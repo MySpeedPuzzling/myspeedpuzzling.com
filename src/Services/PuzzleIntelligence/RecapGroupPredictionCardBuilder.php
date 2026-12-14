@@ -63,7 +63,7 @@ readonly final class RecapGroupPredictionCardBuilder
             basisParams: $full ? $basisParams : [],
             nextTry: $nextTry,
             nextTryText: $nextTry !== null ? $this->windowFormatter->margin($nextTry->roundedSeconds()) : null,
-            nextTryRangeText: $nextTry !== null && !$nextTry->rough ? $this->windowFormatter->range($nextTry->window()) : null,
+            nextTryRangeText: $nextTry !== null && !$nextTry->rough ? PredictionWindowFormatter::unbroken($this->windowFormatter->range($nextTry->window())) : null,
             full: $full,
             roughNote: $predictedPart !== null && $predictedPart->rough
                 ? RoughEstimateNote::of($guestNames, 'recap_prediction.group.rough_label', $full ? 'recap_prediction.group.rough_guest' : 'recap_prediction.group.rough_guest_other')
@@ -100,7 +100,7 @@ readonly final class RecapGroupPredictionCardBuilder
             rough: $predicted->rough,
             timeText: $this->timeFormatter->shortTime($timeSeconds),
             estimateText: $this->windowFormatter->margin($estimate),
-            rangeText: $zones !== null ? $this->windowFormatter->range($zones->window) : null,
+            rangeText: $zones !== null ? PredictionWindowFormatter::unbroken($this->windowFormatter->range($zones->window)) : null,
             slowerLimitText: $zones !== null && $zone === PredictionZone::Within && $zones->withinUntil !== null ? $this->windowFormatter->limit($zones->withinUntil) : null,
             bar: $zones !== null ? $this->zoneBarFactory->create($zones, $timeSeconds) : null,
             // This one included - the line-up's printed "N together" as it was stored at the add

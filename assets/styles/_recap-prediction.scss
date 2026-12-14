@@ -79,6 +79,11 @@ $rp-track: #e9ecf2;
         margin: .375rem 0 0;
         font-size: .875rem;
         line-height: 1.45;
+
+        // "Your time: 50:12." moves to the next line as a whole
+        > span {
+            display: inline-block;
+        }
     }
 
     &__quiet-text {
@@ -244,8 +249,9 @@ $rp-track: #e9ecf2;
 
     &__next {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: .625rem;
+        gap: .25rem .625rem;
         margin-top: .875rem;
         padding: .625rem .75rem;
         border-radius: 12px;
@@ -267,7 +273,8 @@ $rp-track: #e9ecf2;
 
     &__next-text {
         display: flex;
-        flex: 1 1 auto;
+        // On the smallest phones the time goes under it instead of squeezing it
+        flex: 1 1 8rem;
         flex-direction: column;
         min-width: 0;
     }
@@ -285,6 +292,7 @@ $rp-track: #e9ecf2;
 
     &__next-time {
         flex: 0 0 auto;
+        margin-left: auto;
         color: $rp-heading;
         font-size: 1.25rem;
         font-weight: 600;

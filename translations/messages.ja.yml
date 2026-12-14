@@ -12085,7 +12085,6 @@ insights:
         locked_hint: "メンバーはすべてのパズルで自分の予想タイムを見られます。"
         none: "あなた専用の予想を出すには、まだデータが足りません。"
         tier_estimated: "%tier%（推定）"
-        range80_line: "絶好調の日からゆっくりの日まで：%range%"
         your_pace: "いつものペース：%range%"
         zones: "%great%を切れば好調、%wow%を切れば最高です"
         zones_wow_only: "%wow%を切れば最高です"
@@ -12101,6 +12100,11 @@ insights:
             measured: "{1}あなたのペースと、1人のパズラーで計測したこのパズルの難易度から。|[0,Inf[あなたのペースと、%count%人のパズラーで計測したこのパズルの難易度から。"
             your_solves: "{1}このパズルでのあなた自身の1回の完成と、パズラーの一般的な上達幅から。|[0,Inf[このパズルでのあなた自身の%count%回の完成と、パズラーの一般的な上達幅から。"
             community: "{1}%pieces%ピースでのパズラー1人の一般的なペースです。まだあなた個人の予想ではありません。初回のタイムを記録し始めると、あなた専用の予想が表示されます。|[0,Inf[%pieces%ピースでのパズラー%count%人の一般的なペースです。まだあなた個人の予想ではありません。初回のタイムを記録し始めると、あなた専用の予想が表示されます。"
+        # The puzzle page's card; the sheet has its own short words (certainty)
+        certainty_sentence:
+            high: "この予測にはかなり自信があります"
+            medium: "この予測にはまずまず自信があります"
+            low: "この予測はおおまかなものです"
         certainty:
             high: "かなり確か"
             medium: "まずまず確か"
@@ -20057,10 +20061,6 @@ recap_prediction:
         attempt: "私たちの予測 · %attempt%回目"
         first_try: "私たちの予測 · 初挑戦"
         plain: "私たちの予測"
-    detail:
-        plain: "予測：%range%。あなたのタイム：%time%。"
-        within: "予測：%range%（ゆっくりの日は%limit%まで）。あなたのタイム：%time%。"
-        back_dated: "あなたのタイム：%time%。当時の予測なら%range%でした。"
     bar_label: "予測：%range%。タイム：%time%。"
     zone:
         wow: "最高"
@@ -20070,7 +20070,6 @@ recap_prediction:
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "%time%で完成"
-        detail: "予測：%range%。"
         rough: "おおまかな予想：約%estimate%。"
     good_news:
         personal_best: "このパズルの自己ベスト更新！これまで：%time%"
@@ -20128,10 +20127,6 @@ recap_prediction:
             team: "私たちの予測 · あなたのチーム"
             pair_other: "私たちの予測 · このペア"
             team_other: "私たちの予測 · このチーム"
-        detail:
-            plain: "予測：%range%。一緒のタイム：%time%。"
-            within: "予測：%range%（ゆっくりの日は%limit%まで）。一緒のタイム：%time%。"
-            rough: "予想は約%estimate%。一緒のタイム：%time%。"
         rough_label: "おおまかな予想です：一緒の記録か、このパズルの記録がまだ少なめです。"
         rough_guest:
             one: "おおまかな予想です：%name%さんはゲスト（アカウントなし）なので、ソロのタイムがありません。一緒に記録を追加するたびに正確になります。"
@@ -20146,6 +20141,14 @@ recap_prediction:
         next_try:
             label: "次回の一緒の挑戦"
             rough: "おおまかな予想です"
+        detail:
+            time: "一緒のタイム：%time%。"
+            rough: "予想は約%estimate%。"
+    detail:
+        prediction: "予測：%range%。"
+        time: "あなたのタイム：%time%。"
+        prediction_within: "予測：%range%（ゆっくりの日は%limit%まで）。"
+        back_then: "当時の予測なら%range%でした。"
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.
     # headline / message speak to nobody (pairs and teams get them too), *_you to one player.

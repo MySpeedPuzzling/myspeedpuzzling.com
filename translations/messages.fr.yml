@@ -12089,7 +12089,6 @@ insights:
         locked_hint: "Les membres voient leur propre temps pour chaque puzzle."
         none: "Pas encore assez de données pour ta propre estimation."
         tier_estimated: "%tier% (estimé)"
-        range80_line: "D’un super jour à un jour plus tranquille : %range%"
         your_pace: "Ton rythme : %range%"
         zones: "Moins de %great%, c’est un super temps ; moins de %wow%, waouh !"
         zones_wow_only: "Moins de %wow%, waouh !"
@@ -12105,6 +12104,11 @@ insights:
             measured: "{1}Ton rythme et la difficulté du puzzle, mesurée sur 1 puzzler.|[0,Inf[Ton rythme et la difficulté du puzzle, mesurée sur %count% puzzlers."
             your_solves: "{1}Ta propre résolution de ce puzzle et la progression habituelle des puzzlers.|[0,Inf[Tes %count% résolutions de ce puzzle et la progression habituelle des puzzlers."
             community: "{1}Le rythme habituel d'un puzzler à %pieces% pièces – pas encore le tien. Le tien arrive dès que tu chronomètres tes premiers essais.|[0,Inf[Le rythme habituel de %count% puzzlers à %pieces% pièces – pas encore le tien. Le tien arrive dès que tu chronomètres tes premiers essais."
+        # The puzzle page's card; the sheet has its own short words (certainty)
+        certainty_sentence:
+            high: "Ici, nous sommes assez sûrs de nous"
+            medium: "Ici, nous sommes plutôt sûrs de nous"
+            low: "Ici, ce n’est qu’une estimation approximative"
         certainty:
             high: "Assez sûre"
             medium: "Plutôt sûre"
@@ -20089,10 +20093,6 @@ recap_prediction:
         attempt: "Notre prédiction · essai n° %attempt%"
         first_try: "Notre prédiction · premier essai"
         plain: "Notre prédiction"
-    detail:
-        plain: "Notre prédiction : %range%. Ton temps : %time%."
-        within: "Notre prédiction : %range%, jusqu’à %limit% un jour plus tranquille. Ton temps : %time%."
-        back_dated: "Ton temps : %time%. À l’époque, nous aurions prédit %range%."
     bar_label: "Notre prédiction : %range%. Le temps : %time%."
     zone:
         wow: "Waouh"
@@ -20102,7 +20102,6 @@ recap_prediction:
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Terminé en %time%"
-        detail: "Notre prédiction : %range%."
         rough: "Notre estimation approximative : environ %estimate%."
     good_news:
         personal_best: "Nouveau record personnel sur ce puzzle ! Avant : %time%"
@@ -20160,10 +20159,6 @@ recap_prediction:
             team: "Notre prédiction · votre équipe"
             pair_other: "Notre prédiction · ce duo"
             team_other: "Notre prédiction · cette équipe"
-        detail:
-            plain: "Notre prédiction : %range%. Votre temps ensemble : %time%."
-            within: "Notre prédiction : %range%, jusqu’à %limit% un jour plus tranquille. Votre temps ensemble : %time%."
-            rough: "Nous avions estimé environ %estimate%. Votre temps ensemble : %time%."
         rough_label: "Juste une estimation approximative : il y a encore trop peu de résultats ensemble ou sur ce puzzle."
         rough_guest:
             one: "Juste une estimation approximative : %name% participe sans compte, nous n’avons donc pas ses temps en solo. Elle s’améliore à chaque résultat que vous ajoutez ensemble."
@@ -20178,6 +20173,14 @@ recap_prediction:
         next_try:
             label: "Votre prochain essai ensemble"
             rough: "juste une estimation approximative"
+        detail:
+            time: "Votre temps ensemble : %time%."
+            rough: "Nous avions estimé environ %estimate%."
+    detail:
+        prediction: "Notre prédiction : %range%."
+        time: "Ton temps : %time%."
+        prediction_within: "Notre prédiction : %range%, jusqu’à %limit% un jour plus tranquille."
+        back_then: "À l’époque, nous aurions prédit %range%."
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.
     # headline / message speak to nobody (pairs and teams get them too), *_you to one player.

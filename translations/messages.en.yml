@@ -12341,7 +12341,6 @@ insights:
         locked_hint: "Members see their own time for every puzzle."
         none: "Not enough data for your own estimate yet."
         tier_estimated: "%tier% (estimated)"
-        range80_line: "From a great day to a slower one: %range%"
         your_pace: "Your pace: %range%"
         zones: "Under %great% is a great time, under %wow% a wow"
         zones_wow_only: "Under %wow% is a wow"
@@ -12357,6 +12356,11 @@ insights:
             measured: "{1}Your pace and the puzzle's difficulty, measured on 1 solver.|[0,Inf[Your pace and the puzzle's difficulty, measured on %count% solvers."
             your_solves: "{1}Your own solve of this puzzle and how much puzzlers usually improve.|[0,Inf[Your own %count% solves of this puzzle and how much puzzlers usually improve."
             community: "{1}The usual pace of 1 puzzler at %pieces% pieces - not your own yet. Yours comes as you time your first tries.|[0,Inf[The usual pace of %count% puzzlers at %pieces% pieces - not your own yet. Yours comes as you time your first tries."
+        # The puzzle page's card; the sheet has its own short words (certainty)
+        certainty_sentence:
+            high: "We’re quite sure about this one"
+            medium: "We’re fairly sure about this one"
+            low: "This one is only a rough guess"
         certainty:
             high: "Quite sure"
             medium: "Fairly sure"
@@ -20351,10 +20355,6 @@ recap_prediction:
         attempt: "Our prediction · attempt %attempt%"
         first_try: "Our prediction · first try"
         plain: "Our prediction"
-    detail:
-        plain: "Our prediction: %range%. Your time: %time%."
-        within: "Our prediction: %range%, up to %limit% on a slower day. Your time: %time%."
-        back_dated: "Your time: %time%. Back then we would have predicted %range%."
     bar_label: "Our prediction: %range%. The time: %time%."
     zone:
         wow: "Wow"
@@ -20364,7 +20364,6 @@ recap_prediction:
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Finished in %time%"
-        detail: "Our prediction: %range%."
         rough: "Our rough guess: about %estimate%."
     good_news:
         personal_best: "New personal best on this puzzle! Before: %time%"
@@ -20422,10 +20421,6 @@ recap_prediction:
             team: "Our prediction · your team"
             pair_other: "Our prediction · this pair"
             team_other: "Our prediction · this team"
-        detail:
-            plain: "Our prediction: %range%. Your time together: %time%."
-            within: "Our prediction: %range%, up to %limit% on a slower day. Your time together: %time%."
-            rough: "We guessed about %estimate%. Your time together: %time%."
         rough_label: "Only a rough guess: there are too few results together or on this puzzle so far."
         rough_guest:
             one: "Only a rough guess: %name% is a guest, so we have no solo times for them. It gets better with every result you add together."
@@ -20440,6 +20435,14 @@ recap_prediction:
         next_try:
             label: "Your next try together"
             rough: "only a rough guess"
+        detail:
+            time: "Your time together: %time%."
+            rough: "We guessed about %estimate%."
+    detail:
+        prediction: "Our prediction: %range%."
+        time: "Your time: %time%."
+        prediction_within: "Our prediction: %range%, up to %limit% on a slower day."
+        back_then: "Back then we would have predicted %range%."
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.
     # headline / message speak to nobody (pairs and teams get them too), *_you to one player.

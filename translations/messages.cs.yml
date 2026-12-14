@@ -12092,7 +12092,6 @@ insights:
         locked_hint: "Členové vidí u každého puzzle svůj vlastní čas."
         none: "Pro tvůj vlastní odhad zatím nemáme dost dat."
         tier_estimated: "%tier% (odhad)"
-        range80_line: "Od skvělého dne po pomalejší: %range%"
         your_pace: "Tvoje tempo: %range%"
         zones: "Pod %great% je to skvělý čas, pod %wow% fofr"
         zones_wow_only: "Pod %wow% je to fofr"
@@ -12108,6 +12107,11 @@ insights:
             measured: "{1}Tvoje tempo a obtížnost puzzle změřená na 1 puzzlerovi.|[0,Inf[Tvoje tempo a obtížnost puzzle změřená na %count% puzzlerech."
             your_solves: "{1}Tvoje vlastní složení tohoto puzzle a to, jak se puzzleři obvykle zlepšují.|[0,Inf[Tvých %count% složení tohoto puzzle a to, jak se puzzleři obvykle zlepšují."
             community: "{1}Obvyklé tempo 1 puzzlera u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[2,4]Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[0,Inf[Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy."
+        # The puzzle page's card; the sheet has its own short words (certainty)
+        certainty_sentence:
+            high: "Tady si jsme docela jistí"
+            medium: "Tady si jsme celkem jistí"
+            low: "Tohle je jen hrubý tip"
         certainty:
             high: "Docela jistý"
             medium: "Přibližný"
@@ -20092,10 +20096,6 @@ recap_prediction:
         attempt: "Naše předpověď · pokus č. %attempt%"
         first_try: "Naše předpověď · první pokus"
         plain: "Naše předpověď"
-    detail:
-        plain: "Naše předpověď: %range%. Tvůj čas: %time%."
-        within: "Naše předpověď: %range%, v pomalejší den až %limit%. Tvůj čas: %time%."
-        back_dated: "Tvůj čas: %time%. Tehdy bychom předpověděli %range%."
     bar_label: "Naše předpověď: %range%. Čas: %time%."
     zone:
         wow: "Fofr"
@@ -20105,7 +20105,6 @@ recap_prediction:
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Hotovo za %time%"
-        detail: "Naše předpověď: %range%."
         rough: "Náš hrubý tip: asi %estimate%."
     good_news:
         personal_best: "Nový osobní rekord na tomto puzzle! Dosud: %time%"
@@ -20163,10 +20162,6 @@ recap_prediction:
             team: "Naše předpověď · váš tým"
             pair_other: "Naše předpověď · tato dvojice"
             team_other: "Naše předpověď · tento tým"
-        detail:
-            plain: "Naše předpověď: %range%. Váš společný čas: %time%."
-            within: "Naše předpověď: %range%, v pomalejší den až %limit%. Váš společný čas: %time%."
-            rough: "Tipovali jsme asi %estimate%. Váš společný čas: %time%."
         rough_label: "Jen hrubý tip: zatím je málo společných výsledků nebo výsledků na tomto puzzle."
         rough_guest:
             one: "Jen hrubý tip: %name% je host, takže sólové časy nemáme. S každým vaším společným výsledkem bude přesnější."
@@ -20181,6 +20176,14 @@ recap_prediction:
         next_try:
             label: "Váš další společný pokus"
             rough: "jen hrubý tip"
+        detail:
+            time: "Váš společný čas: %time%."
+            rough: "Tipovali jsme asi %estimate%."
+    detail:
+        prediction: "Naše předpověď: %range%."
+        time: "Tvůj čas: %time%."
+        prediction_within: "Naše předpověď: %range%, v pomalejší den až %limit%."
+        back_then: "Tehdy bychom předpověděli %range%."
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.
     # headline / message speak to nobody (pairs and teams get them too), *_you to one player.

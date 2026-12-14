@@ -1,6 +1,6 @@
 # How predictions feel to players
 
-Status: **all decisions made 2026-12-14 (B, Friendly zones); the implementation plan waits for approval** (started 2026-12-13). Nothing is built. The brief: [`prediction-feel-brief.md`](./prediction-feel-brief.md).
+Status: **built 2026-12-14** (B, Friendly zones; decisions and go-ahead by Jan the same day, started 2026-12-13). The brief: [`prediction-feel-brief.md`](./prediction-feel-brief.md).
 
 The model stays as it is. This is about what a player reads after (and before) a solve.
 
@@ -50,7 +50,7 @@ A test with players: two versions, two halves of the members, 30 days, one quiet
 | # | Question | Recommendation | Decided |
 |---|---|---|---|
 | 1 | Which direction | B | **B, Friendly zones** (Jan 2026-12-14, after round 2: "definitely seems to be the best for me") |
-| 2 | Zone names | Wow / Great / Your pace on the bar; nothing named on the slow side | **Wow / Great / Your pace** (cs Fofr / Skvělé / Vaše tempo), Jan 2026-12-14 |
+| 2 | Zone names | Wow / Great / Your pace on the bar; nothing named on the slow side | **Wow / Great / Your pace** (cs Fofr / Skvělé / Tvoje tempo), Jan 2026-12-14 |
 | 3 | Widen the outer range to 85 or 90 % | No | **Keep 80 %**, Jan 2026-12-14 |
 | 4 | Slow-side wording | "Within your range" / "This one took its time" | **As recommended**; a fastest-ever time takes the headline, a true good fact is the green line, Jan 2026-12-14 |
 | 5 | Rough estimates | No zones; the guess is at fault, not the players | **As recommended**, Jan 2026-12-14 |
@@ -66,7 +66,8 @@ randomly based on a speed, not one static message"). The numbers and the zone na
 most 45 characters. At most two per set are about the crystal ball, always the full "crystal ball" / "věštecká koule"; the
 rest are about the puzzle, the pieces or the cat, never about the player. "You're getting faster" is said only when the
 player's own times show it: 42 % of the slow finishes with a trend belong to players who are currently getting slower. A pair
-or team is addressed in the plural. No message on a solve added later or for another member.
+or team is addressed in the plural. A solve added later has its own set; another member gets no message. The final texts are
+`recap_prediction.say.*` in the six translation files - the lists below are what Jan read, a few were shortened.
 
 **Wow** - headlines: Wow, superfast! / Páni, to byl fofr! · That was lightning! / To byl blesk! · Full speed ahead! / Plný plyn! · What a pace! / To bylo tempo!
 
@@ -209,7 +210,7 @@ Own history covers 60 %, a real achievement 70 %, at least a fact 99 %. So 978 s
 - Two ends can round to the same value: then that zone and its odds sentence are left out. Up to 300 pieces this is 27 % of cards on the fast side and 21 % on the slow side; at 500 and 1000 pieces under 2 %.
 - "About 1 in 10" holds by size: the fastest zone is 13.4 % up to 300 pieces, 9.4 % at 500, 8.9 % at 1000 (416 cards); the slowest 13.5, 11.0 and 8.4 %.
 - Over an hour the bar labels are short (1:40, 1:51, 2:05, 2:10 h); four long ones do not fit a phone.
-- Firm pair/team estimates get the same card without any odds ("1 in 10", "3 in 4"). Rough ones get no zones. A solve added later keeps "Your window back then".
+- Firm pair/team estimates get the same card without any odds ("1 in 10", "3 in 4"). Rough ones get no zones. A solve added later says "Back then we would have predicted 57–64 min." with its own texts (Jan 2026-12-14: "Your window back then" was unclear).
 - The site and both apps are light only, so there is no dark version.
 
 ## Research, what applies to us
@@ -226,6 +227,17 @@ Marked [A] read in full, [B] abstract or summary, [C] second-hand.
 8. **Keep it optional, and keep others out of the moment.** Measuring can reduce enjoyment ([A](https://marketing.wharton.upenn.edu/wp-content/uploads/2016/10/Etkin-Jordan-11-12-15-Hidden-Cost.pdf)); comparing with others lowered play, positive feedback raised long-term play ([B](https://research.vu.nl/ws/files/1237378/Burgers%20Eden%20van%20Engelenburg%20Buningh%20(2015).pdf)). So the player's own history comes before other players' times.
 
 Weak spots: no study tests "celebrate fast, normalise slow" directly, and evidence on lowering expectations on purpose is mixed ([C](https://link.springer.com/article/10.1007/s11747-024-01078-x)).
+
+## As built
+
+- **Zones**: `PredictionZones::of(window, range80)`; a time on a line belongs to the calmer side. Ends that meet after rounding leave a zone out; without an 80 % range (models v1, v2) there are three: Great, Your pace, the open one.
+- **Bar**: `PredictionZoneBarFactory` gives every zone a fixed share of the width (18/20/30/18/14), so names and minutes never overlap at 320 px in any language; the dot keeps its place inside its zone, 3-97 %.
+- **Texts**: `RecapTextSet` (which set, how many), `RecapTextPicker` (draws on every open). The recap is never kept by the apps' page cache (`NativeSnapshotPolicy`), so the texts do not change under the player's eyes.
+- **Good news**: `GetRecapGoodNewsFacts` (two statements: the player's own results, everybody else's as two counts) and `RecapGoodNewsPicker` (the order: personal best, faster than last time, than the first time, best at the size, faster than usual, getting faster, faster than most first tries, among the first 5, a milestone; only in slow zones also: a harder puzzle, the count of the month, one more finished). "First try of others" leaves out players who opted out of rankings.
+- **Who sees what** did not change: the whole card for the player and an admin; another member the time, our prediction and the bar without names.
+- **Puzzle page**: `insights/estimate/_zones.html.twig`, also for a firm pair/team estimate; a rough one says "Probably 50–80 min". Lists and their sheet keep one line, the sheet says "Most likely time" and "From a great day to a slower one".
+- **The exact rates** are on the methodology page only (`puzzle_intelligence.methodology.prediction_zones`).
+- Solved on the way: the recap's title ("Puzzle done!") and the red differences in its history block.
 
 ## Found on the way
 

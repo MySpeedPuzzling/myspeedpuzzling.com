@@ -32,14 +32,15 @@
         </h2>
     </div>
     <p class="recap-prediction__detail" data-testid="recap-prediction-detail">
-        {%- if not card.full -%}
-            {{ 'recap_prediction.other.detail'|trans({'%range%': card.rangeText}) }}
-        {%- elseif card.backDated -%}
-            {{ 'recap_prediction.detail.back_dated'|trans({'%time%': card.timeText, '%range%': card.rangeText}) }}
-        {%- elseif card.slowerLimitText is not null -%}
-            {{ 'recap_prediction.detail.within'|trans({'%time%': card.timeText, '%range%': card.rangeText, '%limit%': card.slowerLimitText}) }}
+        {#- Each sentence stays in one piece where it fits -#}
+        {%- if card.full and card.backDated -%}
+            <span>{{ 'recap_prediction.detail.time'|trans({'%time%': card.timeText}) }}</span>{{ ' ' -}}
+            <span>{{ 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) }}</span>
         {%- else -%}
-            {{ 'recap_prediction.detail.plain'|trans({'%time%': card.timeText, '%range%': card.rangeText}) }}
+            <span>{{ card.slowerLimitText is not null and card.full
+                ? 'recap_prediction.detail.prediction_within'|trans({'%range%': card.rangeText, '%limit%': card.slowerLimitText})
+                : 'recap_prediction.detail.prediction'|trans({'%range%': card.rangeText}) }}</span>
+            {%- if card.full %} <span>{{ 'recap_prediction.detail.time'|trans({'%time%': card.timeText}) }}</span>{% endif -%}
         {%- endif -%}
     </p>
     {% if card.messageKey is not null %}

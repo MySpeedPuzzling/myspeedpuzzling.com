@@ -207,9 +207,9 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertCount(1, $card->filter('[data-testid="estimate-card-line-up"]'));
         self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-none"]'), 'a fit and a stored state: an estimate');
         self::assertMatchesRegularExpression('/\d/', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
-        self::assertCount(1, $card->filter('[data-testid="estimate-card-line-up-range80"]'));
+        self::assertCount(1, $card->filter('[data-testid="estimate-card-line-up-range80"], [data-testid="estimate-card-pace"]'));
         $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]')->count() > 0;
-        self::assertCount($rough ? 0 : 1, $card->filter('[data-testid="estimate-card-line-up-likely"]'), 'the 50 % range only when not rough');
+        self::assertCount($rough ? 0 : 1, $card->filter('[data-testid="estimate-card-zones"]'), 'the zones only when not rough');
 
         $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
         $rows = $frame->filter('[data-testid="line-up-row"]');

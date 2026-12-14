@@ -80,7 +80,7 @@
             {%- if estimate.rough -%}
                 <div data-testid="estimate-card-line-up-range80">{{ 'insights.line_up.probably'|trans({'%range%': range80|prediction_window_range}) }}</div>
             {%- elseif certainty is not null -%}
-                <div class="est-card__note" data-testid="estimate-card-certainty">{{ 'insights.estimate.sheet.certainty'|trans }}: {{ certainty.translationKey|trans }}</div>
+                <div class="est-card__note" data-testid="estimate-card-certainty">{{ ('insights.estimate.certainty_sentence.' ~ certainty.value)|trans }}</div>
             {%- endif -%}
             {%- if estimate.rough -%}
                 {#- Why it is rough: a guest by name (no solo times - the model learns them from the results together), else the

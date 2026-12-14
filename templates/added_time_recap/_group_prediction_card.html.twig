@@ -29,15 +29,17 @@
             </h2>
         </div>
         <p class="recap-prediction__detail" data-testid="recap-group-prediction-detail">
-            {%- if not card.full -%}
-                {{ predicted.rough ? 'recap_prediction.other.rough'|trans({'%estimate%': predicted.estimateText}) : 'recap_prediction.other.detail'|trans({'%range%': predicted.rangeText}) }}
-            {%- elseif predicted.rough -%}
-                {{ (g ~ '.detail.rough')|trans({'%estimate%': predicted.estimateText, '%time%': predicted.timeText}) }}
-            {%- elseif predicted.slowerLimitText is not null -%}
-                {{ (g ~ '.detail.within')|trans({'%time%': predicted.timeText, '%range%': predicted.rangeText, '%limit%': predicted.slowerLimitText}) }}
-            {%- else -%}
-                {{ (g ~ '.detail.plain')|trans({'%time%': predicted.timeText, '%range%': predicted.rangeText}) }}
-            {%- endif -%}
+            {#- Each sentence stays in one piece where it fits -#}
+            <span>
+                {%- if predicted.rough -%}
+                    {{ (card.full ? g ~ '.detail.rough' : 'recap_prediction.other.rough')|trans({'%estimate%': predicted.estimateText}) }}
+                {%- elseif card.full and predicted.slowerLimitText is not null -%}
+                    {{ 'recap_prediction.detail.prediction_within'|trans({'%range%': predicted.rangeText, '%limit%': predicted.slowerLimitText}) }}
+                {%- else -%}
+                    {{ 'recap_prediction.detail.prediction'|trans({'%range%': predicted.rangeText}) }}
+                {%- endif -%}
+            </span>
+            {%- if card.full %} <span>{{ (g ~ '.detail.time')|trans({'%time%': predicted.timeText}) }}</span>{% endif -%}
         </p>
         {% if predicted.messageKey is not null %}
             <p class="recap-prediction__message" data-testid="recap-group-prediction-message">{{ predicted.messageKey|trans }}</p>

@@ -89,6 +89,14 @@ readonly final class PredictionWindowFormatter
         return $this->timeFormatter->shortTime($seconds);
     }
 
+    /**
+     * The same text with every duration kept in one piece ("2h 10min" never breaks between two lines of a sentence)
+     */
+    public static function unbroken(string $text): string
+    {
+        return str_replace('h ', "h\u{00A0}", $text);
+    }
+
     private static function minutesOnly(PredictionWindow $window): bool
     {
         return $window->lowSeconds % 60 === 0

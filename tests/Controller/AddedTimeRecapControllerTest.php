@@ -188,7 +188,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertCount(1, $card);
         self::assertSame($zone, $card->attr('data-zone'));
         self::assertSame($zone, $card->attr('data-texts'));
-        self::assertSame($detail, $crawler->filter('[data-testid="recap-prediction-detail"]')->text());
+        self::assertSame($detail, str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
 
         // One of the set's texts, translated
         self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf($zone, 'headline'));
@@ -308,7 +308,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame('back_dated', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-texts'));
         self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf('back_dated', 'headline'));
-        self::assertSame('Your time: 01:56:40. Back then we would have predicted 1h 40min – 1h 48min.', $crawler->filter('[data-testid="recap-prediction-detail"]')->text());
+        self::assertSame('Your time: 01:56:40. Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
         self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-bar"] .zone-bar__dot--quiet'), 'No verdict');
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
     }
@@ -392,7 +392,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame('other', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-texts'));
         self::assertSame('Finished in 01:56:40', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
-        self::assertSame('Our prediction: 1h 55min – 2h 8min.', $crawler->filter('[data-testid="recap-prediction-detail"]')->text());
+        self::assertSame('Our prediction: 1h 55min – 2h 8min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-message"]'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-bar"] .zone-bar__name'));

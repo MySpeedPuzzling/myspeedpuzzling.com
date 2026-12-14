@@ -12094,7 +12094,6 @@ insights:
         locked_hint: "Mitglieder sehen bei jedem Puzzle ihre eigene Zeit."
         none: "Für deine eigene Schätzung reichen die Daten noch nicht."
         tier_estimated: "%tier% (geschätzt)"
-        range80_line: "Von einem tollen Tag bis zu einem ruhigeren: %range%"
         your_pace: "Dein Tempo: %range%"
         zones: "Unter %great% ist eine tolle Zeit, unter %wow% ein Wow"
         zones_wow_only: "Unter %wow% ist ein Wow"
@@ -12110,6 +12109,11 @@ insights:
             measured: "{1}Dein Tempo und die Schwierigkeit des Puzzles, gemessen an 1 Puzzler.|[0,Inf[Dein Tempo und die Schwierigkeit des Puzzles, gemessen an %count% Puzzlern."
             your_solves: "{1}Deine eigene Lösung dieses Puzzles und wie sehr sich Puzzler meist verbessern.|[0,Inf[Deine eigenen %count% Lösungen dieses Puzzles und wie sehr sich Puzzler meist verbessern."
             community: "{1}Das übliche Tempo von 1 Puzzler bei %pieces% Teilen – noch nicht deins. Deins kommt, sobald du deine ersten Versuche stoppst.|[0,Inf[Das übliche Tempo von %count% Puzzlern bei %pieces% Teilen – noch nicht deins. Deins kommt, sobald du deine ersten Versuche stoppst."
+        # The puzzle page's card; the sheet has its own short words (certainty)
+        certainty_sentence:
+            high: "Hier sind wir uns ziemlich sicher"
+            medium: "Hier sind wir uns einigermaßen sicher"
+            low: "Das hier ist nur eine grobe Schätzung"
         certainty:
             high: "Ziemlich sicher"
             medium: "Einigermaßen sicher"
@@ -20093,10 +20097,6 @@ recap_prediction:
         attempt: "Unsere Vorhersage · Versuch %attempt%"
         first_try: "Unsere Vorhersage · erster Versuch"
         plain: "Unsere Vorhersage"
-    detail:
-        plain: "Unsere Vorhersage: %range%. Deine Zeit: %time%."
-        within: "Unsere Vorhersage: %range%, an einem ruhigeren Tag bis %limit%. Deine Zeit: %time%."
-        back_dated: "Deine Zeit: %time%. Damals hätten wir %range% vorhergesagt."
     bar_label: "Unsere Vorhersage: %range%. Die Zeit: %time%."
     zone:
         wow: "Wow"
@@ -20106,7 +20106,6 @@ recap_prediction:
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Fertig in %time%"
-        detail: "Unsere Vorhersage: %range%."
         rough: "Unsere grobe Schätzung: etwa %estimate%."
     good_news:
         personal_best: "Neue Bestzeit bei diesem Puzzle! Bisher: %time%"
@@ -20164,10 +20163,6 @@ recap_prediction:
             team: "Unsere Vorhersage · euer Team"
             pair_other: "Unsere Vorhersage · dieses Paar"
             team_other: "Unsere Vorhersage · dieses Team"
-        detail:
-            plain: "Unsere Vorhersage: %range%. Eure gemeinsame Zeit: %time%."
-            within: "Unsere Vorhersage: %range%, an einem ruhigeren Tag bis %limit%. Eure gemeinsame Zeit: %time%."
-            rough: "Wir haben etwa %estimate% geschätzt. Eure gemeinsame Zeit: %time%."
         rough_label: "Nur eine grobe Schätzung: Es gibt noch zu wenige gemeinsame Ergebnisse oder Ergebnisse bei diesem Puzzle."
         rough_guest:
             one: "Nur eine grobe Schätzung: %name% ist als Gast dabei, daher haben wir keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
@@ -20182,6 +20177,14 @@ recap_prediction:
         next_try:
             label: "Euer nächster gemeinsamer Versuch"
             rough: "nur eine grobe Schätzung"
+        detail:
+            time: "Eure gemeinsame Zeit: %time%."
+            rough: "Wir haben etwa %estimate% geschätzt."
+    detail:
+        prediction: "Unsere Vorhersage: %range%."
+        time: "Deine Zeit: %time%."
+        prediction_within: "Unsere Vorhersage: %range%, an einem ruhigeren Tag bis %limit%."
+        back_then: "Damals hätten wir %range% vorhergesagt."
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.
     # headline / message speak to nobody (pairs and teams get them too), *_you to one player.

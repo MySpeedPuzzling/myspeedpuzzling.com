@@ -64,7 +64,7 @@
             {{- window is not null ? include('insights/estimate/_zones.html.twig', {window: window, range80: range80}, with_context = false) -}}
             <div class="est-card__lines">
                 {%- if certainty is not null -%}
-                    <div class="est-card__note" data-testid="estimate-card-certainty">{{ 'insights.estimate.sheet.certainty'|trans }}: {{ certainty.translationKey|trans }}</div>
+                    <div class="est-card__note" data-testid="estimate-card-certainty">{{ ('insights.estimate.certainty_sentence.' ~ certainty.value)|trans }}</div>
                 {%- endif -%}
                 <div class="est-card__note">{{ ('insights.estimate.basis.' ~ estimate.basis.value)|trans({'%count%': estimate.basisCount, '%pieces%': pieces_count}) }}</div>
                 {%- if estimate.tier is not null or collection_context|default(null) is not null -%}

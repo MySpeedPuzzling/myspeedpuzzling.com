@@ -265,9 +265,9 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `no-store`), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
   chooser) or the D5 rough state ("A rough estimate ·
   not enough data together yet", never "measured"), "Alone ≈ X" under a line-up's number, an empty tab says how to
-  get one. **A rough estimate shows "≈ time ?", the 80 % line ("8 in 10 solves: …") and the rough note - no 50 %
-  window and no certainty** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
-  sheet follows the same rule; a measured one keeps both windows. **Which tab opens** (Jan 2026-12-11): a stored
+  get one. **A rough estimate shows "≈ time ?", the 80 % range ("Probably …") and the rough note - no friendly
+  zones and no certainty** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
+  sheet follows the same rule; a measured one has the friendly zones (`../insights/prediction-feel.md`). **Which tab opens** (Jan 2026-12-11): a stored
   "Estimates for" line-up wins (an explicit choice beats the habit); D3 applies while the setting is unset - the
   column cannot tell "Solo chosen" from "never chosen", so null = unset = D3, and a stored team that is no longer a
   choice (blocked, archived) counts as unset. Budget: +1 statement for the line-ups (only with line-ups), +1 for a

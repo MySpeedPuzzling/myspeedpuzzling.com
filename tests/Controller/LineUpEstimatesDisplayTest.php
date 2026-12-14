@@ -113,8 +113,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringContainsString('12 together · measured', $card->filter('[data-testid="estimate-card-line-up-state"]')->text());
         self::assertStringContainsString('for you two', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
         self::assertStringContainsString('≈', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
-        self::assertStringContainsString('half of solves land inside', $card->filter('[data-testid="estimate-card-line-up-likely"]')->text(), 'a measured estimate keeps the 50 % window');
-        self::assertStringContainsString('8 in 10 solves', $card->filter('[data-testid="estimate-card-line-up-range80"]')->text());
+        self::assertStringStartsWith('Your pace together: ', $card->filter('[data-testid="estimate-card-pace"]')->text(), 'a measured estimate has the zones');
+        self::assertCount(1, $card->filter('[data-testid="estimate-card-zones"]'));
         self::assertStringStartsWith('Alone ≈', trim($card->filter('[data-testid="estimate-card-alone"]')->text()));
         self::assertStringNotContainsString('est-card--estimated', (string) $card->attr('class'));
         self::assertCount(1, $page->filter('[data-testid="line-up-sheet"]'), 'the web sheet, once per page');
@@ -335,11 +335,9 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame('guest', $rough->attr('data-rough-reason'));
         self::assertSame('A rough estimate · Grandma is a guest, so we have no solo times for them yet. It gets sharper with every result you add together.', trim($rough->text()));
         // STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices - only the 80 % range, no certainty
-        self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-likely"]'));
-        self::assertStringNotContainsString('half of solves land inside', $card->text());
-        self::assertStringNotContainsString('Likely', $card->text());
-        self::assertSame('8 in 10 solves', substr(trim($card->filter('[data-testid="estimate-card-line-up-range80"]')->text()), 0, 14));
-        self::assertStringNotContainsString('·', $card->filter('[data-testid="estimate-card-line-up-range80"]')->text(), 'no certainty after the range');
+        self::assertCount(0, $card->filter('[data-testid="estimate-card-pace"], [data-testid="estimate-card-zones"], [data-testid="estimate-card-zones-text"]'));
+        self::assertStringStartsWith('Probably ', trim($card->filter('[data-testid="estimate-card-line-up-range80"]')->text()));
+        self::assertCount(0, $card->filter('[data-testid="estimate-card-certainty"]'), 'no certainty for a rough one');
         $state = $card->filter('[data-testid="estimate-card-line-up-state"]')->text();
         self::assertStringContainsString('2 together', $state);
         self::assertStringNotContainsString('measured', $state, 'a rough estimate is never "measured"');

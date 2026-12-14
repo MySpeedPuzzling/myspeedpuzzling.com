@@ -44,7 +44,8 @@ readonly final class PredictionZoneBarFactory
         }
 
         $labels = $this->formatter->labels($ends);
-        $open = max(1, (int) round((max($ends) - min($ends)) * self::OPEN_ZONE_SHARE));
+        // Every prediction has the lines of its likely window
+        $open = $ends !== [] ? max(1, (int) round((max($ends) - min($ends)) * self::OPEN_ZONE_SHARE)) : 1;
         $timeZone = $timeSeconds !== null ? $zones->zoneOf($timeSeconds) : null;
 
         $segments = [];

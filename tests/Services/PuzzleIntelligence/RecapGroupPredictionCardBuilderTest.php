@@ -7,10 +7,13 @@ namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\LineUpEstimate;
 use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionZoneBarFactory;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCardBuilder;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapTextPicker;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
-use SpeedPuzzling\Web\Value\RecapPredictionOutcome;
+use SpeedPuzzling\Web\Value\PredictionZone;
+use SpeedPuzzling\Web\Value\RecapTextSet;
 
 /**
  * The pair/team recap card (D6): the outcome against the frozen prediction's shown window (a rough one: against the
@@ -23,50 +26,59 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
     protected function setUp(): void
     {
         $timeFormatter = new PuzzlingTimeFormatter();
-        $this->builder = new RecapGroupPredictionCardBuilder(new PredictionWindowFormatter($timeFormatter), $timeFormatter);
+        $windowFormatter = new PredictionWindowFormatter($timeFormatter);
+        $this->builder = new RecapGroupPredictionCardBuilder($windowFormatter, $timeFormatter, new PredictionZoneBarFactory($windowFormatter), new RecapTextPicker());
     }
 
-    public function testAFirmPredictionReadsTheTimeAgainstItsWindow(): void
+    public function testAFirmPredictionReadsTheTimeAgainstItsZones(): void
     {
-        $predicted = self::estimate(3600, 3300, 3900, 3000, 4300);
+        $predicted = self::estimate(3600, 3300, 3900, 3000, 4300, together: 6);
 
-        $inside = $this->builder->build($predicted, 3650, 2, null, true);
-        self::assertNotNull($inside);
-        self::assertTrue($inside->pair);
-        self::assertNotNull($inside->predicted);
-        self::assertSame(RecapPredictionOutcome::Inside, $inside->predicted->outcome);
-        self::assertFalse($inside->predicted->rough);
-        self::assertNotNull($inside->predicted->rangeText);
-        self::assertNotNull($inside->predicted->band50Width);
-        self::assertNotNull($inside->predicted->dot);
+        foreach ([[2400, PredictionZone::Wow], [3200, PredictionZone::Great], [3650, PredictionZone::Pace], [4200, PredictionZone::Within], [6000, PredictionZone::Long]] as [$time, $zone]) {
+            $card = $this->builder->build($predicted, $time, 2, null, true)?->predicted;
+            self::assertNotNull($card);
+            self::assertSame($zone, $card->zone);
+            self::assertSame(RecapTextSet::ofZone($zone), $card->textSet);
+            self::assertFalse($card->rough);
+            self::assertSame('55–65 min', $card->rangeText);
+            self::assertNotNull($card->bar?->dot);
+            self::assertSame($zone === PredictionZone::Within ? '70 min' : null, $card->slowerLimitText);
+            self::assertSame(7, $card->nthTogether, 'This one included');
+            // Never a text that speaks to one player
+            self::assertStringNotContainsString('_you', $card->headlineKey . $card->messageKey);
+        }
 
-        $ahead = $this->builder->build($predicted, 2400, 3, null, true);
-        self::assertNotNull($ahead?->predicted);
-        self::assertFalse($ahead->pair, 'Three people: a team');
-        self::assertSame(RecapPredictionOutcome::Ahead, $ahead->predicted->outcome);
-
-        $past = $this->builder->build($predicted, 4200, 2, null, true);
-        self::assertSame(RecapPredictionOutcome::Past, $past?->predicted?->outcome);
-        self::assertFalse($past->predicted->farPast);
-
-        $farPast = $this->builder->build($predicted, 6000, 2, null, true);
-        self::assertTrue($farPast?->predicted?->farPast);
+        self::assertTrue($this->builder->build($predicted, 3650, 2, null, true)?->pair);
+        self::assertFalse($this->builder->build($predicted, 3650, 3, null, true)?->pair, 'Three people: a team');
     }
 
-    public function testARoughPredictionHasNoWindowAndCountsAMinuteAsRightOn(): void
+    public function testARoughPredictionHasNoZonesAndAShortGuessIsOurMistake(): void
     {
         $rough = self::estimate(3600, 3300, 3900, 3000, 4300, rough: true);
 
-        $on = $this->builder->build($rough, 3600 + RecapGroupPredictionCardBuilder::ROUGH_INSIDE_SECONDS - 1, 2, null, true);
-        self::assertNotNull($on?->predicted);
-        self::assertTrue($on->predicted->rough);
-        self::assertSame(RecapPredictionOutcome::Inside, $on->predicted->outcome);
-        self::assertNull($on->predicted->rangeText, 'No "likely" window for a rough estimate');
-        self::assertNull($on->predicted->band50Width);
-        self::assertNull($on->predicted->dot);
+        $on = $this->builder->build($rough, 3600 + RecapGroupPredictionCardBuilder::ROUGH_INSIDE_SECONDS - 1, 2, null, true)?->predicted;
+        self::assertNotNull($on);
+        self::assertTrue($on->rough);
+        self::assertSame(RecapTextSet::Pace, $on->textSet);
+        self::assertNull($on->zone);
+        self::assertNull($on->rangeText, 'No "likely" window for a rough estimate');
+        self::assertNull($on->bar);
+        self::assertNull($on->nthTogether);
 
-        self::assertSame(RecapPredictionOutcome::Ahead, $this->builder->build($rough, 3000, 2, null, true)?->predicted?->outcome);
-        self::assertSame(RecapPredictionOutcome::Past, $this->builder->build($rough, 4200, 2, null, true)?->predicted?->outcome);
+        self::assertSame(RecapTextSet::Great, $this->builder->build($rough, 3000, 2, null, true)?->predicted?->textSet);
+        self::assertSame(RecapTextSet::RoughGuess, $this->builder->build($rough, 4200, 2, null, true)?->predicted?->textSet);
+    }
+
+    public function testAnybodyOutsideTheLineUpIsNotAddressed(): void
+    {
+        $other = $this->builder->build(self::estimate(3600, 3300, 3900, 3000, 4300, together: 6), 4200, 2, null, false)?->predicted;
+
+        self::assertNotNull($other);
+        self::assertNull($other->textSet);
+        self::assertNull($other->headlineKey);
+        self::assertNull($other->messageKey);
+        self::assertNull($other->nthTogether);
+        self::assertNotNull($other->bar);
     }
 
     public function testARoughPredictionSaysWhyWhenTheLineUpHasAGuest(): void

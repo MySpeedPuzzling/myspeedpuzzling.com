@@ -101,7 +101,7 @@ readonly final class RecapGroupPredictionCardBuilder
             timeText: $this->timeFormatter->shortTime($timeSeconds),
             estimateText: $this->windowFormatter->margin($estimate),
             rangeText: $zones !== null ? $this->windowFormatter->range($zones->window) : null,
-            slowerLimitText: $zone === PredictionZone::Within && $zones?->withinUntil !== null ? $this->windowFormatter->limit($zones->withinUntil) : null,
+            slowerLimitText: $zones !== null && $zone === PredictionZone::Within && $zones->withinUntil !== null ? $this->windowFormatter->limit($zones->withinUntil) : null,
             bar: $zones !== null ? $this->zoneBarFactory->create($zones, $timeSeconds) : null,
             // This one included - the line-up's printed "N together" as it was stored at the add
             nthTogether: $full && $predicted->resultsTogether > 0 ? $predicted->resultsTogether + 1 : null,

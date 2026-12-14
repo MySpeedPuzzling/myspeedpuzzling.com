@@ -30,6 +30,8 @@ final class MethodologyControllerTest extends WebTestCase
             $crawler = $browser->request('GET', $url);
             $this->assertResponseIsSuccessful($url);
 
+            self::assertCount(3, $crawler->filter('[data-testid="methodology-zones"] strong'), $url . ': the three named zones of the cards');
+
             $section = $crawler->filter('#pair-team-estimates[data-testid="methodology-pair-team"]');
             self::assertCount(1, $section, $url);
             self::assertCount(4, $section->filter('ol li'), $url . ': paces combined, coordination per size, history together, own earlier time');

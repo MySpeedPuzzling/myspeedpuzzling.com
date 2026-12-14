@@ -43,21 +43,6 @@ readonly final class PredictionWindowFormatter
     }
 
     /**
-     * The window's two ends as labels under a drawn window (the recap's window bar): "31" + "36 min" in minutes,
-     * "50min" + "2h 20min" otherwise - the same style as range().
-     *
-     * @return array{0: string, 1: string}
-     */
-    public function ends(PredictionWindow $window): array
-    {
-        if (self::minutesOnly($window)) {
-            return [(string) intdiv($window->lowSeconds, 60), sprintf('%d min', intdiv($window->highSeconds, 60))];
-        }
-
-        return [$this->timeFormatter->compactTime($window->lowSeconds), $this->timeFormatter->compactTime($window->highSeconds)];
-    }
-
-    /**
      * The lines of one zone bar (PredictionZones) in one style, the unit on the last one only - four long labels do not
      * fit a phone: "53", "57", "64", "68 min"; from 90 min on "1:40", "1:51", "2:05", "2:10 h"; tiny puzzles on the
      * 10-second grid "0:50", "1:10 min".
@@ -83,7 +68,7 @@ readonly final class PredictionWindowFormatter
 
         $labels[array_key_last($labels)] .= ' ' . $unit;
 
-        return array_values($labels);
+        return $labels;
     }
 
     /**

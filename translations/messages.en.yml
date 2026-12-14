@@ -3522,7 +3522,8 @@ privacy_policy:
         <ul>
             <li>You provide your email address for logging in and communicating with the platform administrators.</li>
             <li><strong>The email address is not public</strong> – it does not appear anywhere in your profile and other players cannot see it.</li>
-            <li>We never sell your e-mail address or pass it on for anyone else's marketing. Only the service providers who help us run the platform (see section 13) work with it, and – if you have an account with the World Jigsaw Puzzle Federation – we use it to pair the two accounts (see section 11).</li>
+            <li>We never sell your e-mail address or pass it on for anyone else's marketing. We run the platform ourselves: the address is stored in our own database, on a server only we can log in to.</li>
+            <li>It goes to another company only where that is technically necessary: to Amazon Web Services, which delivers our e-mails to you, to Stripe when you pay on the website, and it can be part of an error report in Sentry (see section 13). A third-party application gets it only if you approve that yourself.</li>
             <li>When you create an account with an e-mail address and password, we send you a one-off message with a link to confirm that the address really belongs to you. Apart from that, we only send e-mails your account needs (such as sign-in links, password resets or the confirmation of an account deletion) and the messages you have chosen to receive in your settings.</li>
         </ul>
         <h2>4. Password</h2>
@@ -3601,7 +3602,13 @@ privacy_policy:
         <h2>10. Newsletter</h2>
         <p>If you subscribe to our newsletter (in your settings, or with the form in the footer, which asks you to confirm the subscription by e-mail), we use your e-mail address and preferred language to send it. The legal basis is your consent (Art. 6(1)(a) GDPR). You can unsubscribe at any time with the link in every newsletter or in your settings; we then stop sending it straight away. The subscriber list runs on our own server.</p>
         <h2>11. Pairing with the World Jigsaw Puzzle Federation</h2>
-        <p>The World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) runs the international player database used for official competitions. To find out whether you also have a WJPF player account, we send the WJPF your e-mail address. If they have a player account with the same address, both sides store the other's player identifier, so both platforms know the two accounts belong to the same player. You can also connect the accounts yourself from your WJPF account.</p>
+        <p>The World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) runs the international player database used for official competitions. You can connect your MySpeedPuzzling account with your WJPF player account. This happens only with your explicit consent, never automatically:</p>
+        <ul>
+            <li>You start it yourself from your WJPF account, sign in here and confirm it with the “Connect accounts” button. Until you confirm, no data about you is exchanged.</li>
+            <li>When you confirm, the WJPF receives the identifier of your MySpeedPuzzling profile, and we receive your WJPF player number and the address of your WJPF profile. Your e-mail address is not sent.</li>
+            <li>The legal basis is your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time by writing to <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; we then delete the connection here and ask the WJPF to delete it too.</li>
+        </ul>
+        <p>Before we introduced this rule, we compared e-mail addresses with the WJPF once, in August 2026, to find players with an account on both sides, and connected the accounts whose address matched. We no longer do this. If you want such a connection removed, write to us in the same way.</p>
         <h2>12. Usage statistics, logs and error reports</h2>
         <ul>
             <li><strong>Activity:</strong> we record on which days you were active while signed in, and whether it was in our iOS or Android app or on the website (on an iPhone or iPad, an Android device or a computer), to understand how the platform is used. These records are deleted after 24 months, or immediately together with your account. As long as you have your account, we also keep on which of these you created it, since when and in which version you have used our apps, and from which of these your results were added.</li>
@@ -3677,7 +3684,8 @@ privacy_policy:
         <ul>
             <li>You provide your email address for logging in and communicating with the platform administrators.</li>
             <li><strong>The email address is not public</strong> – it does not appear anywhere in your profile and other players cannot see it.</li>
-            <li>We never sell your e-mail address or pass it on for anyone else's marketing. Only the service providers who help us run the platform (see section 13) work with it, and – if you have an account with the World Jigsaw Puzzle Federation – we use it to pair the two accounts (see section 11).</li>
+            <li>We never sell your e-mail address or pass it on for anyone else's marketing. We run the platform ourselves: the address is stored in our own database, on a server only we can log in to.</li>
+            <li>It goes to another company only where that is technically necessary: to Amazon Web Services, which delivers our e-mails to you, to Stripe when you pay on the website, and it can be part of an error report in Sentry (see section 13). A third-party application gets it only if you approve that yourself.</li>
             <li>When you create an account with an e-mail address and password, we send you a one-off message with a link to confirm that the address really belongs to you. Apart from that, we only send e-mails your account needs (such as sign-in links, password resets or the confirmation of an account deletion) and the messages you have chosen to receive in your settings.</li>
         </ul>
         <h2>4. Password</h2>
@@ -3759,7 +3767,13 @@ privacy_policy:
         <h2>10. Newsletter</h2>
         <p>If you subscribe to our newsletter (in your settings, or with the form in the footer, which asks you to confirm the subscription by e-mail), we use your e-mail address and preferred language to send it. The legal basis is your consent (Art. 6(1)(a) GDPR). You can unsubscribe at any time with the link in every newsletter or in your settings; we then stop sending it straight away. With the form in the footer, we also store the IP address the subscription came from and when you confirmed it, as a record of your consent. The subscriber list runs on our own server.</p>
         <h2>11. Pairing with the World Jigsaw Puzzle Federation</h2>
-        <p>The World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) runs the international player database used for official competitions. To find out whether you also have a WJPF player account, we send the WJPF your e-mail address. If they have a player account with the same address, both sides store the other's player identifier, so both platforms know the two accounts belong to the same player. You can also connect the accounts yourself from your WJPF account.</p>
+        <p>The World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) runs the international player database used for official competitions. You can connect your MySpeedPuzzling account with your WJPF player account. This happens only with your explicit consent, never automatically:</p>
+        <ul>
+            <li>You start it yourself from your WJPF account, sign in here and confirm it with the “Connect accounts” button. Until you confirm, no data about you is exchanged.</li>
+            <li>When you confirm, the WJPF receives the identifier of your MySpeedPuzzling profile, and we receive your WJPF player number and the address of your WJPF profile. Your e-mail address is not sent.</li>
+            <li>The legal basis is your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time by writing to <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; we then delete the connection here and ask the WJPF to delete it too.</li>
+        </ul>
+        <p>Before we introduced this rule, we compared e-mail addresses with the WJPF once, in August 2026, to find players with an account on both sides, and connected the accounts whose address matched. We no longer do this. If you want such a connection removed, write to us in the same way.</p>
         <h2>12. Usage statistics, logs and error reports</h2>
         <ul>
             <li><strong>Activity:</strong> we record on which days you were active while signed in, and whether it was in our iOS or Android app or on the website (on an iPhone or iPad, an Android device or a computer), to understand how the platform is used. These records are deleted after 24 months, or immediately together with your account. As long as you have your account, we also keep on which of these you created it, since when and in which version you have used our apps, and from which of these your results were added.</li>
@@ -3771,9 +3785,9 @@ privacy_policy:
         </ul>
         <p>The legal basis for the activity records, server logs, error reports, searches and unknown barcodes is our legitimate interest in running a secure, working service and understanding how it is used (Art. 6(1)(f) GDPR).</p>
         <h2>13. Who processes data for us</h2>
-        <p>We do not sell personal data. To run the platform, we use these service providers, who process data only on our behalf and according to our instructions, and must protect it at least as well as this policy describes:</p>
+        <p>We do not sell personal data. We run the platform ourselves. These companies provide technical services for it; they process data only on our behalf and according to our instructions, and must protect it at least as well as this policy describes:</p>
         <ul>
-            <li><strong>Hetzner Online GmbH</strong> (Germany) – servers, database and storage of uploaded images, in data centres in the EU,</li>
+            <li><strong>Hetzner Online GmbH</strong> (Germany) – the servers our database runs on (Hetzner owns the hardware and has no login to them) and storage of uploaded images and backups, in data centres in the EU,</li>
             <li><strong>Seznam.cz, a.s.</strong> (Czech Republic) – our mailbox: e-mails you send us (for example to support@myspeedpuzzling.com) are received and stored there,</li>
             <li><strong>Amazon Web Services EMEA SARL</strong> (Luxembourg) – delivery of our e-mails, from a data centre in the EU (Sweden); it keeps addresses our e-mails could not be delivered to, so they are not tried again,</li>
             <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Ireland) – payments for membership,</li>

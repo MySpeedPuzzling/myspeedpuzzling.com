@@ -2991,7 +2991,8 @@ recap_progress:
     <ul>
         <li>E-mail zadáváte pro účely přihlašování a komunikace s administrátory platformy.</li>
         <li><strong>E-mail je neveřejný</strong> – nezobrazuje se nikde v profilu a ostatní hráči ho nevidí.</li>
-        <li>Váš e-mail nikdy neprodáváme ani ho nikomu nepředáváme pro jeho vlastní marketing. Pracují s ním jen poskytovatelé služeb, kteří nám pomáhají platformu provozovat (viz bod 13), a – pokud máte účet u Světové federace skládání puzzle – použijeme ho k propojení obou účtů (viz bod 11).</li>
+        <li>Váš e-mail nikdy neprodáváme ani ho nikomu nepředáváme pro jeho vlastní marketing. Platformu provozujeme sami: adresa je uložená v naší vlastní databázi, na serveru, na který se přihlásíme jen my.</li>
+        <li>Jiné firmě ji předáme, jen když je to technicky nutné: Amazon Web Services, která vám doručuje naše e-maily, Stripe, když platíte na webu, a může být součástí hlášení o chybě v Sentry (viz bod 13). Aplikace třetí strany ji dostane, jen pokud to sami schválíte.</li>
         <li>Když si založíte účet pomocí e-mailu a hesla, pošleme vám jednorázovou zprávu s odkazem, kterým potvrdíte, že adresa opravdu patří vám. Jinak vám posíláme jen e-maily, které váš účet nezbytně potřebuje (např. odkazy pro přihlášení, obnovení hesla nebo potvrzení smazání účtu), a zprávy, jejichž odběr jste si sami zapnuli v nastavení.</li>
     </ul>
     <h2>4. Heslo</h2>
@@ -3070,7 +3071,13 @@ recap_progress:
     <h2>10. Newsletter</h2>
     <p>Pokud se přihlásíte k odběru našeho newsletteru (v nastavení nebo formulářem v patičce webu, kde odběr ještě potvrdíte e-mailem), použijeme k jeho rozesílání vaši e-mailovou adresu a zvolený jazyk. Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR). Odhlásit se můžete kdykoli odkazem v každém newsletteru nebo v nastavení; posílat ho pak okamžitě přestaneme. Seznam odběratelů běží na našem vlastním serveru.</p>
     <h2>11. Propojení se Světovou federací skládání puzzle</h2>
-    <p>Světová federace skládání puzzle (World Jigsaw Puzzle Federation, WJPF, worldjigsawpuzzle.org) spravuje mezinárodní databázi hráčů, která se používá pro oficiální soutěže. Abychom zjistili, jestli máte hráčský účet i u WJPF, pošleme WJPF vaši e-mailovou adresu. Pokud u nich existuje hráčský účet se stejnou adresou, obě strany si uloží hráčský identifikátor té druhé, takže obě platformy vědí, že oba účty patří stejnému hráči. Účty si můžete propojit i sami ze svého účtu u WJPF.</p>
+    <p>Světová federace skládání puzzle (World Jigsaw Puzzle Federation, WJPF, worldjigsawpuzzle.org) spravuje mezinárodní databázi hráčů, která se používá pro oficiální soutěže. Svůj účet na MySpeedPuzzling si můžete propojit s hráčským účtem u WJPF. Děje se to jen s vaším výslovným souhlasem, nikdy automaticky:</p>
+    <ul>
+        <li>Propojení zahájíte sami ze svého účtu u WJPF, přihlásíte se u nás a potvrdíte ho tlačítkem „Propojit účty“. Dokud ho nepotvrdíte, žádné údaje o vás si nevyměňujeme.</li>
+        <li>Po potvrzení dostane WJPF identifikátor vašeho profilu na MySpeedPuzzling a my dostaneme vaše hráčské číslo u WJPF a adresu vašeho profilu u WJPF. Vaši e-mailovou adresu neposíláme.</li>
+        <li>Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR). Odvolat ho můžete kdykoli e-mailem na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; propojení u nás pak smažeme a požádáme WJPF, aby ho smazala také.</li>
+    </ul>
+    <p>Než jsme toto pravidlo zavedli, jednou, v srpnu 2026, jsme s WJPF porovnali e-mailové adresy, abychom našli hráče s účtem na obou stranách, a účty se shodnou adresou jsme propojili. Už to neděláme. Pokud chcete takové propojení zrušit, napište nám stejným způsobem.</p>
     <h2>12. Statistiky používání, logy a hlášení chyb</h2>
     <ul>
         <li><strong>Aktivita:</strong> zaznamenáváme, ve které dny jste byli aktivní jako přihlášení a jestli to bylo v naší aplikaci pro iOS či Android, nebo na webu (na iPhonu či iPadu, na zařízení s Androidem, nebo na počítači), abychom rozuměli tomu, jak se platforma používá. Tyto záznamy se mažou po 24 měsících, případně okamžitě spolu s vaším účtem. Po dobu existence vašeho účtu si také pamatujeme, kde z těchto míst jste ho vytvořili, odkdy a v jaké verzi používáte naše aplikace a odkud z nich byly přidány vaše výsledky.</li>
@@ -3146,7 +3153,8 @@ recap_progress:
     <ul>
         <li>E-mail zadáváte pro účely přihlašování a komunikace s administrátory platformy.</li>
         <li><strong>E-mail je neveřejný</strong> – nezobrazuje se nikde v profilu a ostatní hráči ho nevidí.</li>
-        <li>Váš e-mail nikdy neprodáváme ani ho nikomu nepředáváme pro jeho vlastní marketing. Pracují s ním jen poskytovatelé služeb, kteří nám pomáhají platformu provozovat (viz bod 13), a – pokud máte účet u Světové federace skládání puzzle – použijeme ho k propojení obou účtů (viz bod 11).</li>
+        <li>Váš e-mail nikdy neprodáváme ani ho nikomu nepředáváme pro jeho vlastní marketing. Platformu provozujeme sami: adresa je uložená v naší vlastní databázi, na serveru, na který se přihlásíme jen my.</li>
+        <li>Jiné firmě ji předáme, jen když je to technicky nutné: Amazon Web Services, která vám doručuje naše e-maily, Stripe, když platíte na webu, a může být součástí hlášení o chybě v Sentry (viz bod 13). Aplikace třetí strany ji dostane, jen pokud to sami schválíte.</li>
         <li>Když si založíte účet pomocí e-mailu a hesla, pošleme vám jednorázovou zprávu s odkazem, kterým potvrdíte, že adresa opravdu patří vám. Jinak vám posíláme jen e-maily, které váš účet nezbytně potřebuje (např. odkazy pro přihlášení, obnovení hesla nebo potvrzení smazání účtu), a zprávy, jejichž odběr jste si sami zapnuli v nastavení.</li>
     </ul>
     <h2>4. Heslo</h2>
@@ -3228,7 +3236,13 @@ recap_progress:
     <h2>10. Newsletter</h2>
     <p>Pokud se přihlásíte k odběru našeho newsletteru (v nastavení nebo formulářem v patičce webu, kde odběr ještě potvrdíte e-mailem), použijeme k jeho rozesílání vaši e-mailovou adresu a zvolený jazyk. Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR). Odhlásit se můžete kdykoli odkazem v každém newsletteru nebo v nastavení; posílat ho pak okamžitě přestaneme. U přihlášení formulářem v patičce ukládáme také IP adresu, ze které přihlášení přišlo, a kdy jste odběr potvrdili, jako doklad vašeho souhlasu. Seznam odběratelů běží na našem vlastním serveru.</p>
     <h2>11. Propojení se Světovou federací skládání puzzle</h2>
-    <p>Světová federace skládání puzzle (World Jigsaw Puzzle Federation, WJPF, worldjigsawpuzzle.org) spravuje mezinárodní databázi hráčů, která se používá pro oficiální soutěže. Abychom zjistili, jestli máte hráčský účet i u WJPF, pošleme WJPF vaši e-mailovou adresu. Pokud u nich existuje hráčský účet se stejnou adresou, obě strany si uloží hráčský identifikátor té druhé, takže obě platformy vědí, že oba účty patří stejnému hráči. Účty si můžete propojit i sami ze svého účtu u WJPF.</p>
+    <p>Světová federace skládání puzzle (World Jigsaw Puzzle Federation, WJPF, worldjigsawpuzzle.org) spravuje mezinárodní databázi hráčů, která se používá pro oficiální soutěže. Svůj účet na MySpeedPuzzling si můžete propojit s hráčským účtem u WJPF. Děje se to jen s vaším výslovným souhlasem, nikdy automaticky:</p>
+    <ul>
+        <li>Propojení zahájíte sami ze svého účtu u WJPF, přihlásíte se u nás a potvrdíte ho tlačítkem „Propojit účty“. Dokud ho nepotvrdíte, žádné údaje o vás si nevyměňujeme.</li>
+        <li>Po potvrzení dostane WJPF identifikátor vašeho profilu na MySpeedPuzzling a my dostaneme vaše hráčské číslo u WJPF a adresu vašeho profilu u WJPF. Vaši e-mailovou adresu neposíláme.</li>
+        <li>Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR). Odvolat ho můžete kdykoli e-mailem na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; propojení u nás pak smažeme a požádáme WJPF, aby ho smazala také.</li>
+    </ul>
+    <p>Než jsme toto pravidlo zavedli, jednou, v srpnu 2026, jsme s WJPF porovnali e-mailové adresy, abychom našli hráče s účtem na obou stranách, a účty se shodnou adresou jsme propojili. Už to neděláme. Pokud chcete takové propojení zrušit, napište nám stejným způsobem.</p>
     <h2>12. Statistiky používání, logy a hlášení chyb</h2>
     <ul>
         <li><strong>Aktivita:</strong> zaznamenáváme, ve které dny jste byli aktivní jako přihlášení a jestli to bylo v naší aplikaci pro iOS či Android, nebo na webu (na iPhonu či iPadu, na zařízení s Androidem, nebo na počítači), abychom rozuměli tomu, jak se platforma používá. Tyto záznamy se mažou po 24 měsících, případně okamžitě spolu s vaším účtem. Po dobu existence vašeho účtu si také pamatujeme, kde z těchto míst jste ho vytvořili, odkdy a v jaké verzi používáte naše aplikace a odkud z nich byly přidány vaše výsledky.</li>
@@ -3240,9 +3254,9 @@ recap_progress:
     </ul>
     <p>Právním základem pro záznamy o aktivitě, serverové logy, hlášení chyb, hledání a neznámé čárové kódy je náš oprávněný zájem na provozu bezpečné a funkční služby a na tom, abychom rozuměli, jak se používá (čl. 6 odst. 1 písm. f) GDPR).</p>
     <h2>13. Kdo pro nás údaje zpracovává</h2>
-    <p>Osobní údaje neprodáváme. K provozu platformy využíváme tyto poskytovatele služeb, kteří údaje zpracovávají jen naším jménem a podle našich pokynů a musí je chránit alespoň tak dobře, jak popisují tyto zásady:</p>
+    <p>Osobní údaje neprodáváme. Platformu provozujeme sami. Tyto firmy pro ni poskytují technické služby; údaje zpracovávají jen naším jménem a podle našich pokynů a musí je chránit alespoň tak dobře, jak popisují tyto zásady:</p>
     <ul>
-        <li><strong>Hetzner Online GmbH</strong> (Německo) – servery, databáze a úložiště nahraných obrázků, v datových centrech v EU,</li>
+        <li><strong>Hetzner Online GmbH</strong> (Německo) – servery, na kterých běží naše databáze (Hetzner vlastní hardware a nemá do nich přihlášení), a úložiště nahraných obrázků a záloh, v datových centrech v EU,</li>
         <li><strong>Seznam.cz, a.s.</strong> (Česká republika) – naše e-mailová schránka: e-maily, které nám posíláte (například na support@myspeedpuzzling.com), se přijímají a ukládají tam,</li>
         <li><strong>Amazon Web Services EMEA SARL</strong> (Lucembursko) – doručování našich e-mailů z datového centra v EU (Švédsko); uchovává adresy, na které se naše e-maily nepodařilo doručit, aby se na ně už neposílaly,</li>
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irsko) – platby za členství,</li>

@@ -118,6 +118,8 @@ jobs:
                         -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
                         -clonedSourcePackagesDirPath build/SourcePackages \
                         CODE_SIGNING_ALLOWED=NO build-for-testing
+            -   name: iPhone only
+                run: ./check-iphone-only.sh build/dd/Build/Products
             # Booted explicitly and waited for before the tests, so `xcodebuild test` never races a half-booted simulator
             # (the launch timeouts of 2026-12-02). Not in parallel with the build: tried on #528, the boot starved the
             # runner's CPU - XcodeGen 1 s -> 33 s, build ~50 s -> 6.5 min.
@@ -242,6 +244,9 @@ jobs:
                         MSP_DISPLAY_NAME="$DISPLAY_NAME" \
                         MSP_LINK_HOST="$LINK_HOST" \
                         archive
+            # Before the upload: an iPad in a released version could never be taken back
+            -   name: iPhone only
+                run: ./check-iphone-only.sh "$RUNNER_TEMP/MySpeedPuzzling.xcarchive/Products/Applications"
             -   name: Upload to App Store Connect
                 env:
                     APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}

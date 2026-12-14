@@ -3,8 +3,10 @@
     .venv/bin/python slides.py --captures DIR --out DIR [--locales en cs ..] [--slides 1 2 ..]
 
 DIR/<locale>/<name>.png are simulator screenshots at 1320 x 2868 (never committed). Texts: slides.json.
-Slides 1 and 2 share one big phone, so they always stand next to each other. Prints the lowest contrast of the
-headline against the background (large text needs 3:1) and stops on a text that does not fit.
+DIR/board.json holds the three rows of the leaderboard tile, [[name, time, "face.png"], ..]: real players who agreed, so
+their names and faces stay out of the repository. Slides 1 (ice) and 2 (fire) share two crossed phones, so they always
+stand next to each other. Prints the lowest contrast of the headline against the background (large text needs 3:1) and
+stops on a text that does not fit.
 """
 import argparse
 import json
@@ -18,34 +20,40 @@ from PIL import Image, ImageFont
 from lib.render import JP_FONTS, RUBIK, font_css, render_html
 
 HERE = Path(__file__).resolve().parent
-ICONS = HERE / "slide-icons"  # from bootstrap-icons (MIT), the icons the app uses
 W, H, COUNT = 1320, 2868, 10
 # The store shows the slides with a gap, and the background runs on behind it, so the waves meet again on the other side
 # like one picture behind ten windows. Measured on an iPhone 18 Pro (2026-12-14), in slide pixels: 101 in search results,
-# 55 on the product page. 80 sits between them: a wave is then off by 1-2 points at most in either place. The phone over
-# slides 1 and 2 does not skip the gap - that would lose a strip of the app's screen.
+# 55 on the product page. 80 sits between them: a wave is then off by 1-2 points at most in either place. The phones
+# over slides 1 and 2 skip it too.
 GAP = 80
 STEP = W + GAP
 # The logo's own colours (public/img/speedpuzzling-logo.svg) and the brand coral.
-NAVY, PINK, BLUE, VIOLET, TEAL, CORAL = "#2C3679", "#FD6993", "#6E85DA", "#8947E6", "#52C3CD", "#FE696A"
-# One gradient per layer over all ten slides: the background, then three waves in front of each other.
+NAVY, CORAL, RED = "#2C3679", "#FE696A", "#F95053"
+# One gradient per layer over all ten slides: the background, then three waves in front of each other. It starts with
+# the fire of slide 2; slide 1 lies under the ice.
 LAYERS = [
-    ["#F95053", "#F8506B", "#EE4F8A", "#B04FC9", "#7E50DB", "#5A63CF", "#4A74C9", "#5A63CF", "#B04FC9", "#F8506B"],
-    ["#FF8A7C", "#FF87A2", "#F58BC0", "#CF8BE8", "#A88BF0", "#8C97EC", "#7FA9EE", "#8C97EC", "#CF8BE8", "#FF87A2"],
-    ["#FFB59E", "#FFB3C1", "#FFB6DB", "#E6BDF8", "#CDBBFB", "#B9C3FA", "#AFD0FB", "#B9C3FA", "#E6BDF8", "#FFB3C1"],
-    ["#FFDCCB", "#FFE0E7", "#FFE0F1", "#F3DFFD", "#E7DEFF", "#DEE4FF", "#D8ECFF", "#DEE4FF", "#F3DFFD", "#FFE0E7"],
+    ["#E92F22", "#F0402F", "#EE4F8A", "#B04FC9", "#7E50DB", "#5A63CF", "#4A74C9", "#5A63CF", "#B04FC9", "#F8506B"],
+    ["#FF6A1F", "#FF7A35", "#F58BC0", "#CF8BE8", "#A88BF0", "#8C97EC", "#7FA9EE", "#8C97EC", "#CF8BE8", "#FF87A2"],
+    ["#FFA02E", "#FFB05A", "#FFB6DB", "#E6BDF8", "#CDBBFB", "#B9C3FA", "#AFD0FB", "#B9C3FA", "#E6BDF8", "#FFB3C1"],
+    ["#FFDE8F", "#FFE3B8", "#FFE0F1", "#F3DFFD", "#E7DEFF", "#DEE4FF", "#D8ECFF", "#DEE4FF", "#F3DFFD", "#FFE0E7"],
 ]
 WAVES = [(1080, 170, 2500, 0.4), (1520, 210, 3100, 2.1), (2080, 200, 2700, 4.0)]  # height, swing, length, shift
-LIST = [("collection", CORAL), ("heart", PINK), ("box-arrow-right", VIOLET), ("shop", BLUE), ("shuffle", TEAL),
-        ("stopwatch", CORAL), ("bar-chart-line", PINK), ("calendar-event", VIOLET), ("people", BLUE)]
+ICE = [("#1F5CC8", "#1F78D8"), ("#2F9BEA", "#35B2F0"), ("#7CD4FA", "#86E2FB"), ("#D6F8FF", "#E6FCFF")]
+BARS = [(0, 8), (14, 4), (24, 12), (42, 4), (52, 4), (62, 12), (80, 8), (94, 4), (104, 4), (114, 12), (132, 4), (142, 8),
+        (156, 12), (174, 4), (184, 4), (194, 12), (212, 8), (226, 4), (236, 12), (254, 4), (264, 8)]  # x, width
 TEXT_W = 1190
 
 
+def ice_edge(y: float) -> float:
+    """Where ice meets fire, in the space of slides 1 and 2 with the gap between them."""
+    return W + GAP / 2 + 40 + 110 * math.sin(y / H * 2.2 * math.pi + .6)
+
+
 def background(n: int) -> str:
-    def gradient(i: int, stops: list[str]) -> str:
-        s = "".join(f'<stop offset="{k / (len(stops) - 1):.3f}" stop-color="{c}"/>' for k, c in enumerate(stops))
-        return (f'<linearGradient id="g{i}" gradientUnits="userSpaceOnUse" x1="{-n * STEP}" y1="0" '
-                f'x2="{(COUNT - n) * STEP}" y2="900">{s}</linearGradient>')
+    def gradient(name: str, stops: list[tuple[float, str]], end: float, y2: int) -> str:
+        s = "".join(f'<stop offset="{o:.3f}" stop-color="{c}"/>' for o, c in stops)
+        return (f'<linearGradient id="{name}" gradientUnits="userSpaceOnUse" x1="{-n * STEP}" y1="0" '
+                f'x2="{(end - n) * STEP}" y2="{y2}">{s}</linearGradient>')
 
     def wave(base: float, amp: float, length: float, shift: float) -> str:
         def y(x: int) -> float:
@@ -53,10 +61,21 @@ def background(n: int) -> str:
             return base + amp * math.sin(a * 2 * math.pi + shift) + amp * .45 * math.sin(a * 4.6 + shift * 2)
         return "M" + "L".join(f"{x} {y(x):.1f}" for x in range(-40, W + 41, 20)) + f"L{W + 60} {H + 20}L-60 {H + 20}Z"
 
-    defs = "".join(gradient(i, s) for i, s in enumerate(LAYERS))
-    paths = "".join(f'<path d="{wave(*w)}" fill="url(#g{i + 1})"/>' for i, w in enumerate(WAVES))
-    return (f'<svg class="bg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><defs>{defs}</defs>'
-            f'<rect width="{W}" height="{H}" fill="url(#g0)"/>{paths}</svg>')
+    def paint(name: str) -> str:
+        return (f'<rect width="{W}" height="{H}" fill="url(#{name}0)"/>'
+                + "".join(f'<path d="{wave(*w)}" fill="url(#{name}{i + 1})"/>' for i, w in enumerate(WAVES)))
+
+    defs = "".join(gradient(f"g{i}", [((k + .5) / COUNT, c) for k, c in enumerate(row)], COUNT, 900)
+                   for i, row in enumerate(LAYERS))
+    ice = ""
+    if n < 2:
+        defs += "".join(gradient(f"i{i}", [(0, a), (1, b)], 1.4, 600) for i, (a, b) in enumerate(ICE))
+        edge = "L".join(f"{ice_edge(y) - n * STEP:.1f} {y}" for y in range(-20, H + 41, 20))
+        defs += (f'<clipPath id="ice"><path d="M-60 -20L{edge}L-60 {H + 40}Z"/></clipPath>'
+                 '<filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>')
+        ice = (f'<path d="M{edge}" fill="none" stroke="rgba(60,0,40,.45)" stroke-width="46" filter="url(#soft)"/>'
+               f'<g clip-path="url(#ice)">{paint("i")}</g>')
+    return f'<svg class="bg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><defs>{defs}</defs>{paint("g")}{ice}</svg>'
 
 
 def phone(src: Path, x: float, y: float, w: float, z: int = 1) -> str:
@@ -66,6 +85,13 @@ def phone(src: Path, x: float, y: float, w: float, z: int = 1) -> str:
     return (f'<div class="ph" style="left:{x}px;top:{y}px;width:{w}px;height:{2868 * s + 2 * b}px;border-radius:{r}px;'
             f'padding:{b}px;z-index:{z}"><i style="border-radius:{r - b}px"><img src="{src.as_uri()}" '
             f'style="width:{1320 * s}px"><u style="{island}"></u></i></div>')
+
+
+def tilted(src: Path, n: int, cx: float, cy: float, w: float, angle: float, z: int) -> str:
+    """A phone around (cx, cy) in the space of slides 1 and 2, as seen from the slide at index n."""
+    h = H * w * .958 / W + w * .042
+    return (f'<div style="position:absolute;inset:0;z-index:{z};transform-origin:{cx - n * STEP}px {cy}px;'
+            f'transform:rotate({angle}deg)">{phone(src, cx - n * STEP - w / 2, cy - h / 2, w, z)}</div>')
 
 
 class Locale:
@@ -93,35 +119,49 @@ class Locale:
     def say(self, n: int, top: int, rows: int = 2) -> str:
         t = self.texts[str(n)]
         lines = t["h"].split("|")
-        z = self.size(lines, top)
+        z = self.size(lines + (self.texts["2"]["h"].split("|") if n == 1 else self.texts["1"]["h"].split("|") if n == 2 else []), top)
         return (f'<div class="t"><h1 style="font-size:{z}px">{"<br>".join(lines)}</h1>'
                 f'{self.small_line(t["p"], rows)}</div>')
 
     def slide(self, n: int) -> str:
         one = lambda name: phone(self.cap(name), 150, 930, 1020)  # noqa: E731
-        big = 1500
-        if n == 1:
-            return self.say(1, 186, 1) + phone(self.cap("library-hub"), W - big / 2, 900, big)
-        if n == 2:
-            return self.say(2, 250, 1) + phone(self.cap("library-hub"), -big / 2, 900, big)
+        if n < 3:
+            return (self.say(n, 250, 1) + tilted(self.cap("year"), n - 1, W * .80, 2120, 1180, 13, 2)
+                    + tilted(self.cap("board"), n - 1, STEP + W * .30, 2180, 1180, -13, 3))
         if n == 3:
-            t = self.texts["3"]
-            z = min(76, *(int(850 / (self.bold.getlength(v) / 200)) for v in t["list"]))
-            rows = "".join(f'<li><b style="background:{c}">{self.icon(i)}</b><span>{v}</span></li>'
-                           for (i, c), v in zip(LIST, t["list"], strict=True))
-            return f'<div class="t"><h1 style="font-size:{self.size([t["h"]], 190, 1140)}px">{t["h"]}</h1></div><ul style="font-size:{z}px">{rows}</ul>'
+            return self.tiles()
         if n == 8:
             t = self.texts["8"]
             return (f'<div class="t"><h1 style="font-size:{self.size([t["n"]], 262)}px">{t["n"]}</h1>'
                     f'<h2 style="font-size:{self.size([t["h"]], 98, 1160)}px">{t["h"]}</h2>{self.small_line(t["p"], 2)}</div>'
-                    + one("01-track"))
+                    + one("activity"))
         if n == 10:
             return self.say(10, 206) + phone(self.cap("cmp-d"), 490, 860, 790) + phone(self.cap("cmp-f"), 60, 1450, 960, 2)
-        return self.say(n, 206) + one({4: "lent", 5: "09-solve-times", 6: "06-picker", 7: "10-community", 9: "03-progress"}[n])
+        return self.say(n, 206) + one({4: "lent", 5: "prediction", 6: "picker", 7: "10-community", 9: "progress"}[n])
 
-    @staticmethod
-    def icon(name: str) -> str:
-        return (ICONS / f"{name}.svg").read_text().replace('width="16" height="16"', 'width="70" height="70"')
+    def crop(self, name: str, box: tuple[int, int, int, int]) -> str:
+        p = self.dir / ".crops" / f"{name}.png"
+        p.parent.mkdir(exist_ok=True)
+        Image.open(self.cap(name)).convert("RGB").crop(box).save(p)
+        return p.as_uri()
+
+    def tiles(self) -> str:
+        t = self.texts["3"]
+        fit = lambda text, top, width: min(top, int(width / (self.bold.getlength(text) / 200 * (1 if self.ja else .97))))  # noqa: E731
+        half = fit(max(t["prediction"], t["scan"], t["board"], key=self.bold.getlength), 66, 480)
+        wide = fit(max(t["track"], t["stats"], key=self.bold.getlength), 72, 1090)
+        many = t["many"].split("|")
+        people = json.loads((self.dir.parent / "board.json").read_text("utf-8"))
+        rows = "".join(f'<div class="lr"><b>{i}</b><img src="{(self.dir.parent / face).as_uri()}"><span>{name}</span><em>{time}</em></div>'
+                       for i, (name, time, face) in enumerate(people, 1))
+        code = "".join(f'<rect x="{x}" width="{w}" height="150"/>' for x, w in BARS)
+        return f'''<div class="t"><h1 style="font-size:{self.size([t["h"]], 190, 1180)}px">{t["h"]}</h1></div><div class="b">
+<div class="w"><h3 style="font-size:{wide}px">{t["track"]}</h3><img src="{self.crop("cmp-d", (64, 490, 1256, 1030))}" style="width:1090px;margin:36px auto 0"></div>
+<div><h3 style="font-size:{half}px">{t["prediction"]}</h3><div class="time">{t["time"]}</div><div class="range"><i></i><i></i></div></div>
+<div><h3 style="font-size:{half}px">{t["scan"]}</h3><svg viewBox="-24 -18 320 186" fill="{NAVY}">{code}<g fill="none" stroke="{RED}" stroke-width="7" stroke-linecap="round"><path d="M-18 16V-12H14M258-12h32v28M290 134v28h-32M14 162H-18v-28"/><path d="M-8 75H280"/></g></svg></div>
+<div class="w"><h3 style="font-size:{wide}px">{t["stats"]}</h3><img src="{self.crop("progress", (80, 1020, 1250, 1745))}" style="width:950px;margin:-14px auto 0"></div>
+<div><h3 style="font-size:{half}px">{t["board"]}</h3>{rows}</div>
+<div class="m"><p>{t["more"]}</p><h3 style="font-size:{min(fit(v, 84, 490) for v in many)}px">{"<br>".join(many)}</h3></div></div>'''
 
     def css(self) -> str:
         edge = lambda k: ",".join(f"0 {i}px 0 {NAVY}" for i in range(1, k + 1))  # noqa: E731
@@ -136,9 +176,13 @@ body{{width:{W}px;height:{H}px;overflow:hidden;position:relative;font-family:{fa
 h1{{font-weight:800;line-height:{1.14 if self.ja else 1.02};letter-spacing:{track};white-space:nowrap;text-shadow:{edge(13)},0 26px 44px {sh}}}
 h2{{font-weight:{800 if self.ja else 700};line-height:1.06;letter-spacing:-.024em;margin-top:30px;white-space:nowrap;text-shadow:{edge(7)},0 14px 26px {sh}}}
 p{{font-weight:500;line-height:1.25;margin-top:42px;text-wrap:balance;{'word-break:auto-phrase;' if self.ja else ''}text-shadow:0 2px 3px {sh},0 6px 18px {sh}}}
-ul{{position:absolute;left:80px;width:1160px;top:470px;list-style:none;padding:56px 64px;z-index:5;color:{NAVY};background:#fff;border-radius:72px;box-shadow:0 40px 80px rgba(40,10,50,.28),0 10px 24px rgba(40,10,50,.16)}}
-li{{display:flex;align-items:center;gap:44px;font-weight:{800 if self.ja else 700};letter-spacing:-.02em;height:232px;white-space:nowrap}}li+li{{border-top:3px solid #EDEEF6}}
-li b{{flex:none;width:136px;height:136px;border-radius:40px;color:#fff;display:grid;place-items:center}}"""
+.b{{position:absolute;left:60px;right:60px;top:400px;bottom:70px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:750px 366px 704px 1fr;gap:32px;z-index:5}}
+.b>div{{background:#fff;border-radius:56px;padding:38px 44px;overflow:hidden;box-shadow:0 26px 60px rgba(40,10,50,.26),0 8px 20px rgba(40,10,50,.14);color:{NAVY}}}.b .w{{grid-column:1/3}}.b img{{display:block}}
+.b h3{{line-height:1.08;letter-spacing:-.03em;font-weight:800;margin-bottom:22px;white-space:nowrap}}.b svg{{display:block;height:200px;margin:20px auto 0}}
+.time{{font-size:92px;font-weight:800;letter-spacing:-.04em;margin-top:20px;white-space:nowrap}}.range{{height:26px;border-radius:20px;background:#E6E9F2;margin:34px 0 0;position:relative}}
+.range i{{position:absolute;left:36%;width:22%;height:26px;border-radius:20px;background:#A9ADE6}}.range i+i{{left:48%;width:10px;height:54px;top:-14px;border-radius:6px;background:#4A52C9}}
+.lr{{display:flex;align-items:center;gap:20px;font-size:44px;font-weight:500;padding:12px 0}}.lr b{{width:30px;color:{RED}}}.lr img{{width:76px;height:76px;border-radius:50%}}.lr span{{flex:1}}.lr em{{font-style:normal;font-weight:700}}
+.b .m{{background:{NAVY};color:#fff;display:flex;flex-direction:column;justify-content:center}}.m p{{font-size:{38 if self.ja else 41}px;line-height:1.32;margin:0;text-shadow:none;text-wrap:wrap}}.m h3{{margin:24px 0 0}}"""
 
 
 def contrast(bg: Path, n: int) -> float:

@@ -1,9 +1,303 @@
 {
-"_about": "Texts of the ten App Store slides (slides.py). 'h' = headline, lines split by |. 'p' = the small line. Slide 8 has a number ('n') above its headline. Slide 3 is the feature list.",
-"en": {"1":{"h":"Everything|a puzzler|needs","p":"Collect, plan, lend and track. Timer optional."},"2":{"h":"All in|one app","p":"Owned, lent, wished for and solved"},"3":{"h":"What’s inside","list":["Your whole collection","Wish list","Lent and borrowed","Sell and swap","What to solve next","Stopwatch","Statistics and charts","Puzzle events","A friendly community"]},"4":{"h":"Who has|that puzzle?","p":"Keep track of what you lend and borrow"},"5":{"h":"Will you finish|it tonight?","p":"See your own predicted time before you start"},"6":{"h":"What should|I solve next?","p":"Tell the app your mood and it picks from your shelf"},"7":{"h":"Meet other|puzzlers","p":"Events and puzzle partners, near you and online"},"8":{"n":"600,000+","h":"puzzle times. Add yours.","p":"The world’s largest collection of puzzle times"},"9":{"h":"See yourself|improve","p":"Every puzzle you add, on your own chart"},"10":{"h":"Compare|with friends","p":"Puzzle by puzzle, side by side"}},
-"cs": {"1":{"h":"Vše, co|puzzler|potřebuje","p":"Sbírej, plánuj, půjčuj. Čas měřit nemusíš."},"2":{"h":"V jedné|aplikaci","p":"Vlastněné, půjčené, vysněné i složené"},"3":{"h":"Co v ní najdeš","list":["Celá tvoje sbírka","Seznam přání","Půjčené puzzle","Prodej a výměna","Co skládat dál","Stopky","Statistiky a grafy","Akce a soutěže","Přátelská komunita"]},"4":{"h":"Kdo má|to puzzle?","p":"Přehled o tom, co půjčuješ a co máš půjčené"},"5":{"h":"Stihneš to|dnes večer?","p":"Odhad tvého času ještě před začátkem"},"6":{"h":"Co skládat|dál?","p":"Řekni, na co máš náladu, a dostaneš puzzle z poličky"},"7":{"h":"Potkej další|puzzlery","p":"Akce a parťáci na skládání, poblízku i online"},"8":{"n":"600 000+","h":"časů skládání. Přidej svůj.","p":"Největší sbírka časů skládání puzzle na světě"},"9":{"h":"Sleduj, jak|se zlepšuješ","p":"Každé přidané puzzle ve tvém grafu"},"10":{"h":"Porovnej se|s přáteli","p":"Puzzle po puzzle, vedle sebe"}},
-"de": {"1":{"h":"Alles, was|Puzzler|brauchen","p":"Sammeln, planen, verleihen. Stoppuhr optional."},"2":{"h":"Alles in|einer App","p":"Gesammelt, verliehen, gewünscht und gelöst"},"3":{"h":"Das steckt drin","list":["Deine ganze Sammlung","Wunschliste","Verleihen & Ausleihen","Verkaufen & Tauschen","Was als Nächstes?","Stoppuhr","Statistiken & Diagramme","Puzzle-Events","Nette Community"]},"4":{"h":"Wer hat|das Puzzle?","p":"Behalte im Blick, was du verleihst und ausleihst"},"5":{"h":"Wird es heute|noch fertig?","p":"Deine eigene Zeitprognose, bevor du loslegst"},"6":{"h":"Welches Puzzle|als Nächstes?","p":"Sag, worauf du Lust hast, und zieh eins aus dem Regal"},"7":{"h":"Triff andere|Puzzler","p":"Events und Puzzlepartner, in der Nähe und online"},"8":{"n":"600.000+","h":"Puzzlezeiten. Und deine?","p":"Die weltweit größte Sammlung von Puzzlezeiten"},"9":{"h":"Sieh, wie du|besser wirst","p":"Jedes neue Puzzle in deinem eigenen Diagramm"},"10":{"h":"Vergleiche dich|mit Freunden","p":"Puzzle für Puzzle, direkt nebeneinander"}},
-"es": {"1":{"h":"Todo lo que|un puzzlero|necesita","p":"Colecciona, planifica y presta. Cronómetro opcional."},"2":{"h":"Todo en|una app","p":"Tuyos, prestados, deseados y resueltos"},"3":{"h":"Qué incluye","list":["Toda tu colección","Lista de deseos","Préstamos","Venta e intercambio","Qué puzzle armar","Cronómetro","Estadísticas y gráficos","Eventos de puzzles","Comunidad amigable"]},"4":{"h":"¿Quién tiene|ese puzzle?","p":"Controla lo que prestas y lo que te prestan"},"5":{"h":"¿Lo acabas|esta noche?","p":"Tu tiempo previsto, antes de empezar"},"6":{"h":"¿Qué puzzle|armo ahora?","p":"Di qué te apetece y te saca uno de tu estantería"},"7":{"h":"Conoce a otros|puzzleros","p":"Eventos y compañeros, cerca de ti y en línea"},"8":{"n":"600.000+","h":"tiempos. Añade el tuyo.","p":"La mayor colección de tiempos de puzzles del mundo"},"9":{"h":"Mira cómo|mejoras","p":"Cada puzzle que añades, en tu propio gráfico"},"10":{"h":"Compárate|con amigos","p":"Puzzle a puzzle, lado a lado"}},
-"fr": {"1":{"h":"Tout ce qu’il|faut aux|puzzleurs","p":"Collection, prêts et suivi. Chrono facultatif."},"2":{"h":"Dans une|seule appli","p":"Possédés, prêtés, souhaités et terminés"},"3":{"h":"Au programme","list":["Toute votre collection","Liste de souhaits","Prêts et emprunts","Vente et échange","Quel puzzle ensuite ?","Chronomètre","Statistiques et graphiques","Événements puzzle","Communauté accueillante"]},"4":{"h":"Qui a|ce puzzle ?","p":"Gardez une trace de vos prêts et emprunts"},"5":{"h":"Terminé|ce soir ?","p":"Votre temps estimé, avant de commencer"},"6":{"h":"Quel puzzle|ensuite ?","p":"Selon votre envie, un puzzle tiré de votre étagère"},"7":{"h":"Rencontrez|des puzzleurs","p":"Événements et partenaires, près de chez vous et en ligne"},"8":{"n":"600 000+","h":"temps. Ajoutez le vôtre.","p":"La plus grande collection de temps de puzzle au monde"},"9":{"h":"Voyez vos|progrès","p":"Chaque puzzle ajouté, sur votre propre graphique"},"10":{"h":"Comparez-vous|entre amis","p":"Puzzle par puzzle, côte à côte"}},
-"ja": {"1":{"h":"パズル好きに|必要なもの、|ぜんぶ","p":"集める、貸す、記録する。タイム計測は自由。"},"2":{"h":"ひとつの|アプリに","p":"所有、貸し出し、ほしいもの、完成ずみ"},"3":{"h":"できること","list":["コレクション管理","ウィッシュリスト","貸し借りの記録","売買と交換","次に組むパズル選び","ストップウォッチ","統計とグラフ","パズルイベント","あたたかいコミュニティ"]},"4":{"h":"あのパズル、|誰に貸した？","p":"貸したものも借りたものも、ひと目でわかる"},"5":{"h":"今夜中に|完成できる？","p":"始める前に、自分の予想タイムがわかる"},"6":{"h":"次は|どれを組む？","p":"気分を伝えれば、棚から1つ選んでくれる"},"7":{"h":"パズル仲間と|つながろう","p":"近くやオンラインのイベント、パートナー探しも"},"8":{"n":"600,000+","h":"件のタイム。次はあなた。","p":"世界最大のパズル完成タイムのコレクション"},"9":{"h":"上達が|目に見える","p":"追加したパズルが、自分だけのグラフに"},"10":{"h":"友だちと|比べよう","p":"パズルごとに、並べて比較"}}
+  "_about": "Texts of the ten App Store slides (slides.py). 'h' = headline, lines split by |. 'p' = the small line. Slides 1 and 2 read as one sentence. Slide 3 is the tiles. Slide 8 has a number ('n') above its headline.",
+  "en": {
+    "1": {
+      "h": "Everything|for puzzlers",
+      "p": "Collection, wish list, lending, statistics"
+    },
+    "2": {
+      "h": "and speed|puzzlers",
+      "p": "Stopwatch, predictions, leaderboards"
+    },
+    "3": {
+      "h": "All in one app",
+      "track": "Track & compare",
+      "prediction": "Predictions",
+      "time": "≈ 50 min",
+      "scan": "Barcode scan",
+      "stats": "Statistics & insights",
+      "board": "Leaderboards",
+      "more": "Collection, lending, wish list, events, marketplace, achievements",
+      "many": "… and many,|many more"
+    },
+    "4": {
+      "h": "Who has|that puzzle?",
+      "p": "Keep track of what you lend and borrow"
+    },
+    "5": {
+      "h": "Will you finish|it tonight?",
+      "p": "See your own predicted time before you start"
+    },
+    "6": {
+      "h": "What should|I solve next?",
+      "p": "Tell the app your mood and it picks from your shelf"
+    },
+    "7": {
+      "h": "Meet other|puzzlers",
+      "p": "Events and puzzle partners, near you and online"
+    },
+    "8": {
+      "n": "600,000+",
+      "h": "puzzle times. Add yours.",
+      "p": "The world’s largest collection of puzzle times"
+    },
+    "9": {
+      "h": "See yourself|improve",
+      "p": "Every puzzle you add, on your own chart"
+    },
+    "10": {
+      "h": "Compare|with friends",
+      "p": "Puzzle by puzzle, side by side"
+    }
+  },
+  "cs": {
+    "1": {
+      "h": "Vše pro|puzzlery",
+      "p": "Sbírka, seznam přání, půjčování, statistiky"
+    },
+    "2": {
+      "h": "i speed|puzzlery",
+      "p": "Stopky, předpovědi, žebříčky"
+    },
+    "3": {
+      "h": "Vše v jedné aplikaci",
+      "track": "Sleduj a porovnávej",
+      "prediction": "Předpovědi",
+      "time": "≈ 50 min",
+      "scan": "Čárový kód",
+      "stats": "Statistiky a postřehy",
+      "board": "Žebříčky",
+      "more": "Sbírka, půjčování, seznam přání, akce, tržiště, úspěchy",
+      "many": "… a spousta|dalšího"
+    },
+    "4": {
+      "h": "Kdo má|to puzzle?",
+      "p": "Přehled o tom, co půjčuješ a co máš půjčené"
+    },
+    "5": {
+      "h": "Stihneš to|dnes večer?",
+      "p": "Odhad tvého času ještě před začátkem"
+    },
+    "6": {
+      "h": "Co skládat|dál?",
+      "p": "Řekni, na co máš náladu, a dostaneš puzzle z poličky"
+    },
+    "7": {
+      "h": "Potkej další|puzzlery",
+      "p": "Akce a parťáci na skládání, poblízku i online"
+    },
+    "8": {
+      "n": "600 000+",
+      "h": "časů skládání. Přidej svůj.",
+      "p": "Největší sbírka časů skládání puzzle na světě"
+    },
+    "9": {
+      "h": "Sleduj, jak|se zlepšuješ",
+      "p": "Každé přidané puzzle ve tvém grafu"
+    },
+    "10": {
+      "h": "Porovnej se|s přáteli",
+      "p": "Puzzle po puzzle, vedle sebe"
+    }
+  },
+  "de": {
+    "1": {
+      "h": "Alles für|Puzzler",
+      "p": "Sammlung, Wunschliste, Verleih, Statistiken"
+    },
+    "2": {
+      "h": "und Speed|Puzzler",
+      "p": "Stoppuhr, Prognosen, Ranglisten"
+    },
+    "3": {
+      "h": "Alles in einer App",
+      "track": "Verfolgen & vergleichen",
+      "prediction": "Prognosen",
+      "time": "≈ 50 Min.",
+      "scan": "Barcode-Scan",
+      "stats": "Statistiken & Einblicke",
+      "board": "Ranglisten",
+      "more": "Sammlung, Verleih, Wunschliste, Events, Marktplatz, Erfolge",
+      "many": "… und noch|viel mehr"
+    },
+    "4": {
+      "h": "Wer hat|das Puzzle?",
+      "p": "Behalte im Blick, was du verleihst und ausleihst"
+    },
+    "5": {
+      "h": "Wird es heute|noch fertig?",
+      "p": "Deine eigene Zeitprognose, bevor du loslegst"
+    },
+    "6": {
+      "h": "Welches Puzzle|als Nächstes?",
+      "p": "Sag, worauf du Lust hast, und zieh eins aus dem Regal"
+    },
+    "7": {
+      "h": "Triff andere|Puzzler",
+      "p": "Events und Puzzlepartner, in der Nähe und online"
+    },
+    "8": {
+      "n": "600.000+",
+      "h": "Puzzlezeiten. Und deine?",
+      "p": "Die weltweit größte Sammlung von Puzzlezeiten"
+    },
+    "9": {
+      "h": "Sieh, wie du|besser wirst",
+      "p": "Jedes neue Puzzle in deinem eigenen Diagramm"
+    },
+    "10": {
+      "h": "Vergleiche dich|mit Freunden",
+      "p": "Puzzle für Puzzle, direkt nebeneinander"
+    }
+  },
+  "es": {
+    "1": {
+      "h": "Todo para|puzzleros",
+      "p": "Colección, deseos, préstamos, estadísticas"
+    },
+    "2": {
+      "h": "y speed|puzzleros",
+      "p": "Cronómetro, predicciones, clasificaciones"
+    },
+    "3": {
+      "h": "Todo en una app",
+      "track": "Registra y compara",
+      "prediction": "Predicciones",
+      "time": "≈ 50 min",
+      "scan": "Código de barras",
+      "stats": "Estadísticas y análisis",
+      "board": "Clasificación",
+      "more": "Colección, préstamos, lista de deseos, eventos, mercado, logros",
+      "many": "… y mucho,|mucho más"
+    },
+    "4": {
+      "h": "¿Quién tiene|ese puzzle?",
+      "p": "Controla lo que prestas y lo que te prestan"
+    },
+    "5": {
+      "h": "¿Lo acabas|esta noche?",
+      "p": "Tu tiempo previsto, antes de empezar"
+    },
+    "6": {
+      "h": "¿Qué puzzle|armo ahora?",
+      "p": "Di qué te apetece y te saca uno de tu estantería"
+    },
+    "7": {
+      "h": "Conoce a otros|puzzleros",
+      "p": "Eventos y compañeros, cerca de ti y en línea"
+    },
+    "8": {
+      "n": "600.000+",
+      "h": "tiempos. Añade el tuyo.",
+      "p": "La mayor colección de tiempos de puzzles del mundo"
+    },
+    "9": {
+      "h": "Mira cómo|mejoras",
+      "p": "Cada puzzle que añades, en tu propio gráfico"
+    },
+    "10": {
+      "h": "Compárate|con amigos",
+      "p": "Puzzle a puzzle, lado a lado"
+    }
+  },
+  "fr": {
+    "1": {
+      "h": "Tout pour les|puzzleurs",
+      "p": "Collection, souhaits, prêts, statistiques"
+    },
+    "2": {
+      "h": "et les speed|puzzleurs",
+      "p": "Chronomètre, prédictions, classements"
+    },
+    "3": {
+      "h": "Tout en une appli",
+      "track": "Suivre et comparer",
+      "prediction": "Prédictions",
+      "time": "≈ 50 min",
+      "scan": "Code-barres",
+      "stats": "Statistiques et analyses",
+      "board": "Classements",
+      "more": "Collection, prêts, souhaits, événements, marketplace, succès",
+      "many": "… et bien|plus encore"
+    },
+    "4": {
+      "h": "Qui a|ce puzzle ?",
+      "p": "Gardez une trace de vos prêts et emprunts"
+    },
+    "5": {
+      "h": "Terminé|ce soir ?",
+      "p": "Votre temps estimé, avant de commencer"
+    },
+    "6": {
+      "h": "Quel puzzle|ensuite ?",
+      "p": "Selon votre envie, un puzzle tiré de votre étagère"
+    },
+    "7": {
+      "h": "Rencontrez|des puzzleurs",
+      "p": "Événements et partenaires, près de chez vous et en ligne"
+    },
+    "8": {
+      "n": "600 000+",
+      "h": "temps. Ajoutez le vôtre.",
+      "p": "La plus grande collection de temps de puzzle au monde"
+    },
+    "9": {
+      "h": "Voyez vos|progrès",
+      "p": "Chaque puzzle ajouté, sur votre propre graphique"
+    },
+    "10": {
+      "h": "Comparez-vous|entre amis",
+      "p": "Puzzle par puzzle, côte à côte"
+    }
+  },
+  "ja": {
+    "1": {
+      "h": "パズル好きの|すべてを",
+      "p": "コレクション、ほしい物リスト、貸し借り、統計"
+    },
+    "2": {
+      "h": "スピード|パズラーにも",
+      "p": "ストップウォッチ、予測、ランキング"
+    },
+    "3": {
+      "h": "ぜんぶ、ひとつに",
+      "track": "記録して比べる",
+      "prediction": "タイム予測",
+      "time": "約50分",
+      "scan": "バーコード",
+      "stats": "統計とインサイト",
+      "board": "ランキング",
+      "more": "コレクション、貸し借り、ほしい物リスト、イベント、マーケット、実績",
+      "many": "…まだまだ|あります"
+    },
+    "4": {
+      "h": "あのパズル、|誰に貸した？",
+      "p": "貸したものも借りたものも、ひと目でわかる"
+    },
+    "5": {
+      "h": "今夜中に|完成できる？",
+      "p": "始める前に、自分の予想タイムがわかる"
+    },
+    "6": {
+      "h": "次は|どれを組む？",
+      "p": "気分を伝えれば、棚から1つ選んでくれる"
+    },
+    "7": {
+      "h": "パズル仲間と|つながろう",
+      "p": "近くやオンラインのイベント、パートナー探しも"
+    },
+    "8": {
+      "n": "600,000+",
+      "h": "件のタイム。次はあなた。",
+      "p": "世界最大のパズル完成タイムのコレクション"
+    },
+    "9": {
+      "h": "上達が|目に見える",
+      "p": "追加したパズルが、自分だけのグラフに"
+    },
+    "10": {
+      "h": "友だちと|比べよう",
+      "p": "パズルごとに、並べて比較"
+    }
+  }
 }

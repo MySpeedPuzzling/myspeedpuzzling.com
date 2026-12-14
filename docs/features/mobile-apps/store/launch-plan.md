@@ -86,6 +86,53 @@ in the apps, but the posts do not advertise it.
 > breaks. Interested? Join here: <Google Group link>. Thank you - every tester counts, Google requires 12 who stay for
 > the full 14 days.
 
+### iPhone launch, December 2026 (Android follows - use these first)
+
+iOS went out alone on 2026-12-14. Each link counts its own place (`?from=`); on a phone other than an iPhone it opens the
+Puzzle Tracker App page, which says the Android app is coming soon. Drafts - Jan approves before anything is posted.
+
+**Instagram (feed)**
+
+> Your puzzles now have an app. 🧩
+>
+> MySpeedPuzzling Puzzle Tracker is in the App Store for iPhone. Log every puzzle you finish, keep your collection and
+> wish list in order, remember who borrowed what, and watch your progress over the year. With a stopwatch, or without
+> one - it is for everyone who loves puzzles.
+>
+> Already with us? Sign in and everything is there.
+>
+> Android puzzlers: yours is being tested right now and comes next.
+>
+> Link in bio. If you try it, an honest rating in the App Store helps other puzzlers find us. Thank you!
+
+**Instagram (Story)**: the first App Store picture + "Our iPhone app is here" + link sticker
+`https://myspeedpuzzling.com/get-app?from=instagram`
+
+**Facebook**
+
+> MySpeedPuzzling now has an iPhone app! It is the same account and the same puzzles, made for the puzzle table: log a
+> finished puzzle in a few taps, see your collection and wish list, keep track of puzzles you lent, and look at your
+> year in puzzles. You do not have to be fast, or time yourself at all.
+>
+> The Android app is in testing and comes next.
+>
+> https://myspeedpuzzling.com/get-app?from=facebook
+>
+> We would love to hear what you think, here or as an honest rating in the App Store. It helps other puzzlers find us.
+
+**Discord**
+
+> The MySpeedPuzzling iPhone app is out: https://myspeedpuzzling.com/get-app?from=discord
+> Same account as the website. Android is in closed testing and follows. Found a bug or miss something? Reply here or use
+> Send feedback in the app.
+
+**Newsletter item**
+
+> **MySpeedPuzzling on your iPhone.** The app is in the App Store. It is the MySpeedPuzzling you know - your puzzles,
+> times, collection and the community - with everything one tap away at the puzzle table. Sign in with the account you
+> already have. The Android app is being tested and follows. If something does not work the way you expect, reply to this
+> e-mail, it reaches us. [Get the app](https://myspeedpuzzling.com/get-app?from=newsletter)
+
 ### Launch - Instagram (feed post + Story)
 
 > Track your puzzles. Join the community. MySpeedPuzzling is now in the App Store and on Google Play.

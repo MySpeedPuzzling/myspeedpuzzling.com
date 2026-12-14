@@ -48,8 +48,8 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
     - After deploying the keys: Claude sends a test notification (`AppStoreServerApi::requestTestNotification`) **for
       Production** (a sandbox one carries no app Apple ID, so only Production proves `APP_STORE_APP_APPLE_ID`) and
       checks it arrived (a `store_notification` row of type `TEST`, outcome `test` - it names no subscription, so it is not on the admin page).
-    - **Open:** the Production test notification, sent before the app was live, was answered **401** -
-      re-run this step after the 1.0 release (`docs/TODO.md`).
+    - **Done 2026-12-14, right after the release:** the Production test notification was accepted and arrived
+      (`store_notification`: production, TEST). Sent before the app was live it answered 401.
 11. Users and Access → Sandbox → Test Accounts: 3 sandbox Apple Accounts (purchase, billing failure, refund).
 12. **Streamlined Purchasing**: turn it **off** once an approved binary contains the
     purchase-intent listener (StoreKit `PurchaseIntent`, `PurchaseIntentRouter.swift`, store-billing-bridge.md "Outside the
@@ -119,10 +119,9 @@ never here.
   offer **free 1 week** from 2026-12-02, no end date.
 - Billing Grace Period **16 days**, all renewals, production + sandbox.
 - App Store Server Notifications V2: Production **and** Sandbox URL `https://myspeedpuzzling.com/webhooks/app-store`
-  (the apps run against production). The Production test notification answered **401** before the app was live -
+  (the apps run against production). The Production test notification passed on 2026-12-14 (it answered **401** before the app was live) -
   re-run Apple step 10 after the release.
-- **Streamlined Purchasing is still on** - turn it off (Apple step 12) once an approved binary carries the
-  purchase-intent listener.
+- **Streamlined Purchasing is off** since 2026-12-14 (Apple step 12), with the approved 1.0.
 - Three sandbox testers (storefronts CZ, DE, US); their details are in Jan's private notes.
 
 **Google - Google Cloud (project `myspeedpuzzling-a161d`, the existing Firebase project)**
@@ -192,14 +191,13 @@ controllers read only the raw body and the `Authorization` header, nothing the m
 **Cron (lily, in place since the D114 rollout):** `myspeedpuzzling:store:reconcile` runs hourly at minute `:46` from
 `cron.d/myspeedpuzzling` on lily.srv. The row is inert until somebody runs
 `touch /var/lib/myspeedpuzzling/store-reconcile.on` on lily **after the billing deploy**; `rm` that file stops it again.
-The command never fails the run on a store outage; it sums failures into one Sentry warning. **Paused until the App
-Store release (2026-12-03)** by the marker file `store-reconcile.off-until-launch`, because Apple's production API
-refuses the key until the app is live (the 401 above). After the release: re-run the Production test notification and
-lift the pause.
+The command never fails the run on a store outage; it sums failures into one Sentry warning. **Both stores since 2026-12-14** (the App
+Store release); before it ran with `--store=google_play` only, because Apple's production API refuses the key until the app is
+live.
 
 **One store only: `--store=google_play`** (repeatable, `google_play` / `app_store`; without it every store). The run then
 reads, warns about and marks warned only that store's rows, and asks Apple's notification history only when `app_store`
-is included - so **Google Play is reconciled while the App Store stays paused**. Google needs it from the first Android
+is included - so one store can be reconciled while the other is paused. Google needs it from the first Android
 sale: a failed acknowledge (a Sentry warning "Google Play acknowledge / revoke failed for now") is retried only by the
 next sync of the row, Google refunds an unacknowledged purchase after 3 days, and the 48 h warnings come only from this
 command. While the App Store is paused, the cron row runs

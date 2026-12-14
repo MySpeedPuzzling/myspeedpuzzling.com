@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetRecapGoodNewsFacts;
 use SpeedPuzzling\Web\Results\RecapGoodNewsFacts;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -40,15 +41,15 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
 
     public function testTheOwnEarlierTimes(): void
     {
-        $this->add(9000, '40 days');
-        $this->add(7500, '30 days');
-        $this->add(8000, '20 days');
+        $this->add(9000, 40);
+        $this->add(7500, 30);
+        $this->add(8000, 20);
         // Never compared with: unboxed, waiting for verification, solved after this one, a pair
-        $this->add(100, '15 days', ['unboxed' => true]);
-        $this->add(101, '15 days', ['suspicious' => true]);
-        $this->add(102, '-1 days');
-        $this->add(103, '15 days', ['puzzling_type' => 'duo', 'puzzlers_count' => 2]);
-        $this->add(104, '15 days', ['seconds_to_solve' => null]);
+        $this->add(100, 15, ['unboxed' => true]);
+        $this->add(101, 15, ['suspicious' => true]);
+        $this->add(102, -1);
+        $this->add(103, 15, ['puzzling_type' => 'duo', 'puzzlers_count' => 2]);
+        $this->add(104, 15, ['seconds_to_solve' => null]);
 
         $facts = $this->facts();
         self::assertSame(7500, $facts->previousBest);
@@ -64,8 +65,8 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
     public function testTheUsualTimeOfTheYearAndOfTheYearBefore(): void
     {
         foreach ([7000, 7100, 7200, 7300, 7400] as $index => $seconds) {
-            $this->add($seconds, (30 + $index) . ' days');
-            $this->add($seconds + 2000, (400 + $index) . ' days');
+            $this->add($seconds, 30 + $index);
+            $this->add($seconds + 2000, 400 + $index);
         }
 
         $facts = $this->facts();
@@ -75,11 +76,11 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
 
     public function testOthersAreCountedNeverNamed(): void
     {
-        $this->add(7500, '10 days', ['player_id' => PlayerFixture::PLAYER_REGULAR, 'first_attempt' => true]);
-        $this->add(6500, '10 days', ['player_id' => PlayerFixture::PLAYER_ADMIN, 'first_attempt' => true]);
-        $this->add(9500, '9 days', ['player_id' => PlayerFixture::PLAYER_ADMIN, 'first_attempt' => false]);
+        $this->add(7500, 10, ['player_id' => PlayerFixture::PLAYER_REGULAR, 'first_attempt' => true]);
+        $this->add(6500, 10, ['player_id' => PlayerFixture::PLAYER_ADMIN, 'first_attempt' => true]);
+        $this->add(9500, 9, ['player_id' => PlayerFixture::PLAYER_ADMIN, 'first_attempt' => false]);
         // An imported result has no tracker: a finisher, never a compared first try
-        $this->add(9500, '9 days', ['player_id' => null, 'first_attempt' => true]);
+        $this->add(9500, 9, ['player_id' => null, 'first_attempt' => true]);
 
         $facts = $this->facts();
         self::assertSame(2, $facts->othersFirstTries);
@@ -92,6 +93,23 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
         $this->database->executeStatement('UPDATE player SET ranking_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
         self::assertSame(0, $this->facts()->othersFirstTries);
         self::assertSame(3, $this->facts()->finishersBefore);
+    }
+
+    /**
+     * A result known to its year only stands on 1 January (docs/features/data-import/date-precision.md) - it is no
+     * puzzle "of this month"
+     */
+    public function testAResultKnownToItsYearIsInNoMonth(): void
+    {
+        // The recap opens in the month of the solve
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET tracked_at = :now, finished_at = :now WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_42, 'now' => TestClock::FROZEN_NOW]);
+        $monthStart = TestClock::now()->modify('first day of this month')->setTime(0, 0)->format('Y-m-d H:i:s');
+        $this->add(7500, 0, ['tracked_at' => $monthStart, 'finished_at' => $monthStart, 'finished_at_precision' => 'year']);
+        self::assertSame(1, $this->facts()->nthThisMonth);
+        self::assertSame(2, $this->facts()->nthResult);
+
+        $this->add(7600, 0, ['tracked_at' => $monthStart, 'finished_at' => $monthStart, 'finished_at_precision' => 'month']);
+        self::assertSame(2, $this->facts()->nthThisMonth);
     }
 
     public function testOnlyASoloTimeOfAPlayer(): void
@@ -109,11 +127,11 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
     }
 
     /**
-     * A copy of TIME_42 solved and added this long before it
+     * A copy of TIME_42 solved and added this many days before it
      *
      * @param array<string, null|bool|int|string> $with
      */
-    private function add(int $seconds, string $before, array $with = []): void
+    private function add(int $seconds, int $daysBefore, array $with = []): void
     {
         $this->database->executeStatement(
             <<<'SQL'
@@ -122,13 +140,13 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
                 'id', gen_uuid_v7(),
                 'seconds_to_solve', :seconds::int,
                 'first_attempt', false,
-                'tracked_at', t.tracked_at - :before::interval,
-                'finished_at', COALESCE(t.finished_at, t.tracked_at) - :before::interval
+                'tracked_at', t.tracked_at - make_interval(days => :days::int),
+                'finished_at', COALESCE(t.finished_at, t.tracked_at) - make_interval(days => :days::int)
             ) || :with::jsonb)).*
             FROM puzzle_solving_time t
             WHERE t.id = :id
             SQL,
-            ['id' => PuzzleSolvingTimeFixture::TIME_42, 'seconds' => $seconds, 'before' => $before, 'with' => json_encode($with, flags: JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT)],
+            ['id' => PuzzleSolvingTimeFixture::TIME_42, 'seconds' => $seconds, 'days' => $daysBefore, 'with' => json_encode($with, flags: JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT)],
         );
     }
 }

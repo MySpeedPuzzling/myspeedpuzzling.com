@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Results\RecapGoodNewsFacts;
  * - Own times: solo, timed, boxed, not suspicious, solved before this one - (solved, tracked), the order
  *   GetPredictionBasis and the predictions use.
  * - "Usual" = the median of at least MINIMUM_FOR_USUAL of them at the same piece count in 12 months.
+ * - A result known to its month or year stands on the first day of it, the order the predictions use; a result known to
+ *   its year only is counted in no month.
  * - Counts of results: as the tracker or a registered member of the pair/team (CountsAsSolve), not suspicious.
  * - Other players: only two counts and no names. First tries of players who opted out of rankings are left out, and a
  *   player who opted out themselves is not compared with anybody.
@@ -98,6 +100,8 @@ readonly final class GetRecapGoodNewsFacts
                     pst.seconds_to_solve AS seconds,
                     pst.tracked_at,
                     COALESCE(pst.finished_at, pst.tracked_at) AS solved_at,
+                    -- Known to its year only: stands on 1 January, yet it is no result of that month
+                    (pst.finished_at_precision IS DISTINCT FROM 'year') AS has_month,
                     COALESCE(pst.pieces_count_snapshot, z.pieces_count) AS pieces_count,
                     -- The times this solve can be compared with
                     (pst.puzzling_type = 'solo' AND pst.seconds_to_solve IS NOT NULL AND pst.unboxed = false) AS comparable
@@ -125,7 +129,7 @@ readonly final class GetRecapGoodNewsFacts
                 PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY b.seconds) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count AND b.solved_at < me.solved_at - INTERVAL '1 year' AND b.solved_at >= me.solved_at - INTERVAL '2 years') AS usual_year_earlier,
                 COUNT(*) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count AND b.solved_at < me.solved_at - INTERVAL '1 year' AND b.solved_at >= me.solved_at - INTERVAL '2 years') AS usual_year_earlier_count,
                 COUNT(b.puzzle_id) + 1 AS nth_result,
-                COUNT(b.puzzle_id) FILTER (WHERE DATE_TRUNC('month', b.solved_at) = DATE_TRUNC('month', me.solved_at)) + 1 AS nth_this_month
+                COUNT(b.puzzle_id) FILTER (WHERE b.has_month AND DATE_TRUNC('month', b.solved_at) = DATE_TRUNC('month', me.solved_at)) + 1 AS nth_this_month
             FROM me
             LEFT JOIN before b ON true
             GROUP BY me.suspicious, me.first_attempt, me.solved_at, me.ranking_opted_out

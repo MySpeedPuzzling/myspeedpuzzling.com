@@ -87,6 +87,14 @@ final class RecapPredictionCardBuilderTest extends TestCase
         self::assertSame(RecapTextSet::Wow, $this->card($prediction, 600, facts: new RecapGoodNewsFacts(suspicious: false, firstTry: true))->textSet);
     }
 
+    public function testAPlayerWithAnUnboxedTimeIsNotOnTheirFirstTry(): void
+    {
+        $prediction = new TimePredictionResult(2040, 1860, 2160, 1.0, range80LowSeconds: 1680, range80HighSeconds: 2400);
+
+        self::assertTrue($this->card($prediction, 2000, facts: new RecapGoodNewsFacts(suspicious: false, firstTry: true))->firstTry);
+        self::assertFalse($this->card($prediction, 2000, facts: new RecapGoodNewsFacts(suspicious: false, firstTry: false, previousBest: 5400))->firstTry);
+    }
+
     public function testAnotherMemberGetsNumbersOnly(): void
     {
         $prediction = new TimePredictionResult(2040, 1860, 2160, 1.0, isPersonalized: true, personalSolveCount: 2, predictedAttemptNumber: 3, lastTimeSeconds: 2600);

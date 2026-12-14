@@ -65,7 +65,7 @@ readonly final class RecapPredictionCardBuilder
         $textSet = match (true) {
             !$full => null,
             $backDated => RecapTextSet::BackDated,
-            // A time waiting for verification: no jokes about its speed
+            // A time waiting for verification: calmer texts than Wow's (no speed camera)
             $zone === PredictionZone::Wow && $goodNewsFacts !== null && $goodNewsFacts->suspicious => RecapTextSet::Great,
             !$zone->isOnPaceOrFaster() && RecapGoodNewsPicker::isPersonalBest($goodNewsFacts, $timeSeconds) => RecapTextSet::PersonalBest,
             default => RecapTextSet::ofZone($zone),
@@ -78,14 +78,15 @@ readonly final class RecapPredictionCardBuilder
             textSet: $textSet,
             headlineKey: $texts['headline'] ?? null,
             messageKey: $texts['message'] ?? null,
-            firstTry: $firstTry,
+            // A first try for the prediction, yet the player has an unboxed time here: "first try" would be wrong
+            firstTry: $firstTry && $goodNewsFacts?->previousBest === null,
             attempt: $prediction->isPersonalized ? $prediction->predictedAttemptNumber : null,
             timeText: $this->timeFormatter->shortTime($timeSeconds),
             rangeText: PredictionWindowFormatter::unbroken($this->windowFormatter->range($window, PredictionWindowFormatter::inMinutes($zones))),
             slowerLimitText: $zone === PredictionZone::Within && $zones->withinUntil !== null ? $this->windowFormatter->limit($zones->withinUntil, $zones) : null,
             bar: $this->zoneBarFactory->create($zones, $timeSeconds),
             goodNews: $full && !$backDated && $goodNewsFacts !== null
-                ? $this->goodNewsPicker->pick($goodNewsFacts, $zone, $timeSeconds, $piecesCount, $firstTry && $basis->difficultySource !== DifficultySource::Image ? self::difficulty($prediction, $basis) : null)
+                ? $this->goodNewsPicker->pick($goodNewsFacts, $zone, $timeSeconds, $piecesCount, $firstTry && ($basis->difficultySource ?? $prediction->difficultySource) !== DifficultySource::Image ? self::difficulty($prediction, $basis) : null)
                 : null,
             basisKey: $basisKey,
             basisParams: $basisParams,

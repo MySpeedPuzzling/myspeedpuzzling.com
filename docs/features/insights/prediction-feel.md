@@ -112,7 +112,7 @@ or team is addressed in the plural. A solve added later has its own set; another
 - The stopwatch nods politely. / Stopky uctivě pokyvují.
 - We could boil eggs by your timing. / Podle tebe by šla vařit vajíčka.
 
-**Personal best** - headlines: A new personal best! / Nový osobní rekord! · Your fastest one yet! / Tvůj nejrychlejší čas! · Personal best broken! / Osobní rekord padl!
+**Personal best** - headlines: A new personal best! / Nový osobní rekord! · Faster than ever before! / Rychleji než kdy dřív! · Personal best broken! / Osobní rekord padl!
 
 - We predict, you break records! / My věštíme, ty lámeš rekordy!
 - Past you wants a rematch. / Tvoje minulé já chce odvetu.
@@ -234,9 +234,9 @@ Weak spots: no study tests "celebrate fast, normalise slow" directly, and eviden
 - **Bar**: `PredictionZoneBarFactory` gives every zone a fixed share of the width (18/20/30/18/14), so names and minutes never overlap at 320 px in any language; the dot keeps its place inside its zone, 3-97 %.
 - **Texts**: `RecapTextSet` (which set, how many), `RecapTextPicker` (draws on every open). The recap is never kept by the apps' page cache (`NativeSnapshotPolicy`), so the texts do not change under the player's eyes.
 - **Good news**: `GetRecapGoodNewsFacts` (two statements: the player's own results, everybody else's as two counts) and `RecapGoodNewsPicker` (the order: personal best, faster than last time, than the first time, best at the size, faster than usual, getting faster, faster than most first tries, among the first 5, a milestone; only in slow zones also: a harder puzzle, the count of the month, one more finished). "First try of others" leaves out players who opted out of rankings.
-  A best, "last time" and "first time" count the player's unboxed times too (a best that an unboxed time beats is no best);
-  "usual" is of boxed ones. A puzzle is called harder only when people's times say so, never from its picture alone.
-- **A time waiting for verification** gets the Great texts instead of the Wow ones: no jokes about its speed.
+  A best counts the player's unboxed times too (a best that an unboxed time beats is no best); "usual" is of boxed ones, and
+  "faster than last / first time" is said only when that solve was boxed - "Why?" on the same card knows no unboxed time. A puzzle is called harder only when people's times say so, never from its picture alone.
+- **A time waiting for verification** gets the Great texts instead of the Wow ones: calmer ones, no speed camera.
 - **One time style per card** (`PredictionWindowFormatter::inMinutes()`): the range, the lines in words and the minutes
   under the bar are all in minutes or all in hours.
 - **Small puzzles**: where the fast lines meet, one second under the range is Wow; where the slow ones meet, one second

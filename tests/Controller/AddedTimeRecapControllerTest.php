@@ -310,6 +310,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf('back_dated', 'headline'));
         self::assertSame('Your time: 01:56:40. Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
         self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-bar"] .zone-bar__dot--quiet'), 'No verdict');
+        self::assertSame('Our prediction', $crawler->filter('.recap-prediction__eyebrow')->text());
+        self::assertStringStartsWith('Back then', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('aria-label'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
 
         // Another member: the time in the headline, and no prediction that was never made

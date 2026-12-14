@@ -14,7 +14,9 @@
 {% set quiet = set in ['within', 'long', 'back_dated', 'other'] %}
 <div class="recap-prediction recap-prediction--{{ set }} mb-3" data-testid="recap-prediction" data-zone="{{ card.zone.value }}" data-texts="{{ set }}">
     <p class="recap-prediction__eyebrow">
-        {%- if card.attempt is not null -%}
+        {%- if card.backDated -%}
+            {{ 'recap_prediction.eyebrow.plain'|trans }}
+        {%- elseif card.attempt is not null -%}
             {{ 'recap_prediction.eyebrow.attempt'|trans({'%attempt%': card.attempt}) }}
         {%- elseif card.firstTry -%}
             {{ 'recap_prediction.eyebrow.first_try'|trans }}
@@ -49,7 +51,7 @@
 
     {{ include('insights/estimate/_zone_bar.html.twig', {
         bar: card.bar,
-        label: 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}),
+        label: card.backDated ? 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) : 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}),
         time_text: card.timeText,
         named: card.full,
         quiet_dot: card.backDated or not card.full,

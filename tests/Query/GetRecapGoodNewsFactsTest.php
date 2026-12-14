@@ -63,7 +63,8 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
         // "New personal best" has to beat an unboxed time too
         $this->add(6000, 15, ['unboxed' => true]);
         self::assertSame(6000, $this->facts()->previousBest);
-        self::assertSame(6000, $this->facts()->previousLast);
+        self::assertNull($this->facts()->previousLast, '"Why?" names the last boxed time');
+        self::assertSame(9000, $this->facts()->previousFirst);
         self::assertSame(6000, $this->facts()->previousBestAtSize);
     }
 

@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Results\RecapGoodNewsFacts;
  * - Own times: solo, timed, not suspicious, solved before this one - (solved, tracked), the order
  *   GetPredictionBasis and the predictions use.
  * - "Usual" = the median of at least MINIMUM_FOR_USUAL boxed ones at the same piece count in 12 months.
+ * - The last and the first time are nothing when that solve was unboxed: the predictions know no unboxed time, so "Why?"
+ *   on the same card names another one.
  * - A result known to its month or year stands on the first day of it, the order the predictions use; a result known to
  *   its year only is counted in no month.
  * - Counts of results: as the tracker or a registered member of the pair/team (CountsAsSolve), not suspicious.
@@ -121,8 +123,8 @@ readonly final class GetRecapGoodNewsFacts
                 me.solved_at,
                 me.ranking_opted_out,
                 MIN(b.seconds) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id) AS previous_best,
-                (ARRAY_AGG(b.seconds ORDER BY b.solved_at DESC, b.tracked_at DESC) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_last,
-                (ARRAY_AGG(b.seconds ORDER BY b.solved_at, b.tracked_at) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_first,
+                (ARRAY_AGG(CASE WHEN b.unboxed THEN NULL ELSE b.seconds END ORDER BY b.solved_at DESC, b.tracked_at DESC) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_last,
+                (ARRAY_AGG(CASE WHEN b.unboxed THEN NULL ELSE b.seconds END ORDER BY b.solved_at, b.tracked_at) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_first,
                 MIN(b.seconds) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count) AS best_at_size,
                 COUNT(*) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count) AS results_at_size,
                 PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY b.seconds) FILTER (WHERE b.comparable AND b.unboxed = false AND b.pieces_count = me.pieces_count AND b.solved_at >= me.solved_at - INTERVAL '1 year') AS usual,

@@ -266,11 +266,12 @@ The stored (and the live) `range_low/high` is the window players see - since Ins
     within the raw window - a 2:56-3:04 window around 2:59 shows 2:50-3:00) and the low end is never 0. Examples in the class docblock, edge cases in `PredictionWindowTest` (incl. a sweep proving no end
     moves more than half a step outward).
 - **Text** - `Services\PredictionWindowFormatter` (Twig: `prediction_window(prediction)|prediction_window_range`,
-  `seconds|prediction_margin`): "57–64 min" when the window starts under an hour and ends under 90 min (also past
+  margins through `margin()`): "57–64 min" when the window starts under an hour and ends under 90 min (also past
   the hour: "50–70 min"), otherwise in hours ("50min – 2h 20min", "1h 50min – 2h 20min"), "30s – 1min" on the 10-second grid; margins "20s" / "3 min" / "1h 5min".
 - **Wording** (`puzzle_intelligence.prediction.window.*`, all 6 locales, `PredictionWindowMessagesTest`):
   "Likely 57–64 min · half of solves land inside" (`likely_half` - since 2026-12-14 the friendly zones instead, `docs/features/insights/prediction-feel.md`; cards: `likely` = "Likely 57–64 min").
-- **Outcome** (recap) - read against the **shown** window, so "inside" agrees with the numbers on the card:
+- **Outcome** (recap; **since 2026-12-14 the friendly zones**, `docs/features/insights/prediction-feel.md` - what follows is the
+  wording before them) - read against the **shown** window, so "inside" agrees with the numbers on the card:
   inside = "Inside your likely window – only half of solves do"; outside = side + margin to the nearer shown end,
   "3 min faster than likely" / "5 min slower than likely" - never failure wording. A first try (statistical
   prediction) beating the window is framed as the player's margin: "Your margin: 3 min faster than likely" (README

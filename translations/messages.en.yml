@@ -4758,7 +4758,7 @@ admin:
             web_android: "Web on Android"
             web_computer: "Web on a computer"
             web: "Web"
-            unknown: "Not recorded"
+            unknown: "Web, device not recorded"
         biller:
             stripe: "Stripe (web)"
             app_store: "App Store"

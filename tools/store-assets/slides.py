@@ -4,7 +4,7 @@
 
 DIR/<locale>/<name>.png are simulator screenshots at 1320 x 2868 (never committed). Texts: slides.json.
 DIR/board.json holds the three rows of the leaderboard tile, [[name, time, "face.png"], ..]: real players who agreed, so
-their names and faces stay out of the repository. Slides 1 (violet) and 2 (coral) share two crossed phones, so they always
+their names and faces stay out of the repository. Slides 1 (navy) and 2 (coral) share two crossed phones, so they always
 stand next to each other. Prints the lowest contrast of the headline against the background (large text needs 3:1) and
 stops on a text that does not fit.
 """
@@ -30,7 +30,7 @@ STEP = W + GAP
 # The logo's own colours (public/img/speedpuzzling-logo.svg) and the brand coral.
 NAVY, CORAL, RED = "#2C3679", "#FE696A", "#F95053"
 # One gradient per layer over all ten slides: the background, then three waves in front of each other. Slide 1
-# lies under a violet of its own (FIRST), which ends in a wavy edge at the start of slide 2.
+# lies under a navy of its own (FIRST), which ends in a wavy edge at the start of slide 2.
 LAYERS = [
     ["#F95053", "#F8506B", "#EE4F8A", "#B04FC9", "#7E50DB", "#5A63CF", "#4A74C9", "#5A63CF", "#B04FC9", "#F8506B"],
     ["#FF8A7C", "#FF87A2", "#F58BC0", "#CF8BE8", "#A88BF0", "#8C97EC", "#7FA9EE", "#8C97EC", "#CF8BE8", "#FF87A2"],
@@ -38,7 +38,8 @@ LAYERS = [
     ["#FFDCCB", "#FFE0E7", "#FFE0F1", "#F3DFFD", "#E7DEFF", "#DEE4FF", "#D8ECFF", "#DEE4FF", "#F3DFFD", "#FFE0E7"],
 ]
 WAVES = [(1080, 170, 2500, 0.4), (1520, 210, 3100, 2.1), (2080, 200, 2700, 4.0)]  # height, swing, length, shift
-FIRST = [("#6A4AD6", "#8947E6"), ("#A88BF0", "#BC8BEF"), ("#CDBBFB", "#DABCFA"), ("#E7DEFF", "#EEDFFE")]  # slide 1: the violet
+FIRST = [("#2C3679", "#3E4AA8"), ("#6E85DA", "#7F8DE2"), ("#A9BBF3", "#B3BDF6"), ("#D8E4FF", "#DEE4FF")]  # slide 1: the navy
+FIRST_EDGE = "#F95053"  # its titles mirror slide 2: coral edge on navy, navy edge on coral
 BARS = [(0, 8), (14, 4), (24, 12), (42, 4), (52, 4), (62, 12), (80, 8), (94, 4), (104, 4), (114, 12), (132, 4), (142, 8),
         (156, 12), (174, 4), (184, 4), (194, 12), (212, 8), (226, 4), (236, 12), (254, 4), (264, 8)]  # x, width
 STORE_LOCALE = {"en": "en-US", "cs": "cs", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "ja": "ja"}
@@ -46,7 +47,7 @@ TEXT_W = 1190
 
 
 def first_edge(y: float) -> float:
-    """Where slide 1's violet ends, in the space of slides 1 and 2 with the gap between them."""
+    """Where slide 1's navy ends, in the space of slides 1 and 2 with the gap between them."""
     return W + GAP / 2 + 40 + 110 * math.sin(y / H * 2.2 * math.pi + .6)
 
 
@@ -167,8 +168,9 @@ class Locale:
 <div><h3 style="font-size:{half}px">{t["board"]}</h3>{rows}</div>
 <div class="m"><p>{t["more"]}</p><h3 style="font-size:{min(fit(v, 84, 490) for v in many)}px">{"<br>".join(many)}</h3></div></div>'''
 
-    def css(self) -> str:
-        edge = lambda k: ",".join(f"0 {i}px 0 {NAVY}" for i in range(1, k + 1))  # noqa: E731
+    def css(self, n: int = 0) -> str:
+        depth = FIRST_EDGE if n == 1 else NAVY  # navy would vanish on slide 1
+        edge = lambda k: ",".join(f"0 {i}px 0 {depth}" for i in range(1, k + 1))  # noqa: E731
         sh = "rgba(60,4,40,.32)"
         family = "MPR1c,Rubik" if self.ja else "Rubik"
         track = "-.01em" if self.ja else "-.035em"
@@ -222,7 +224,7 @@ def main() -> None:
     for code in a.locales or texts:
         loc = Locale(code, a.captures.resolve(), texts)
         for n in a.slides:
-            html = page.format(code, loc.css(), background(n - 1) + loc.slide(n))
+            html = page.format(code, loc.css(n), background(n - 1) + loc.slide(n))
             if not any(complete(render_html(html, a.out / code / f"{n:02d}.png", W, H, work), work / f"bg{n}.png")
                        for _ in range(4)):
                 sys.exit(f"{code} slide {n}: Chrome keeps leaving a blank strip")

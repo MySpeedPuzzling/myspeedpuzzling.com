@@ -9,6 +9,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Your pace ≈ 50 %)? The methodology page says so.
 - [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
 - [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
+- [ ] Jan decides: after a long break (2+ months) say so on the card, e.g. "Based on your 3 earlier times on this puzzle, the last one 4 months ago", and warm messages of its own in the two calm zones ("The pieces missed you.").
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
 - [ ] Jan: on small puzzles the fast lines often meet, so one second under the range is already "Wow" (about 27 % of cards up to 300 pieces). Recommended: "Great" there, and the calm zone instead of the last one on the slow side.
 

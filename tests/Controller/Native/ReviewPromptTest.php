@@ -15,7 +15,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The store's rating window (docs/features/mobile-apps/review-prompt.md): the recap signals the moment only to a shell
- * advertising `review-prompt`, only to the solver, right after the save, with five results. When the phone really asks
+ * advertising `review-prompt`, only to the solver, right after the save, with five results, four weeks after the
+ * player's first day in that app. When the phone really asks
  * is ReviewPromptScriptTest's.
  */
 final class ReviewPromptTest extends WebTestCase
@@ -40,6 +41,14 @@ final class ReviewPromptTest extends WebTestCase
             ['time' => self::TIME],
         );
 
+        // Never seen in this app, then a new user, then the other platform only
+        self::assertFalse(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
+        self::firstDayInApp('ios', 27);
+        self::assertFalse(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
+        self::firstDayInApp('android', 60);
+        self::assertFalse(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
+
+        self::firstDayInApp('ios', 28);
         self::assertTrue(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
         self::assertFalse(self::asks($browser, self::OLDER_APP, PlayerFixture::PLAYER_REGULAR));
         self::assertFalse(self::asks($browser, self::WEB, PlayerFixture::PLAYER_REGULAR));
@@ -51,6 +60,16 @@ final class ReviewPromptTest extends WebTestCase
             ['other' => PlayerFixture::PLAYER_PRIVATE, 'player' => PlayerFixture::PLAYER_REGULAR, 'time' => self::TIME],
         );
         self::assertFalse(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
+    }
+
+    private static function firstDayInApp(string $platform, int $daysAgo): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO player_app (id, player_id, platform, first_seen_at, last_seen_at) VALUES (gen_uuid_v7(), :player, :platform, '
+            . TestClock::SQL_NOW . " - :days * INTERVAL '1 day', " . TestClock::SQL_NOW . ')'
+            . ' ON CONFLICT (player_id, platform) DO UPDATE SET first_seen_at = EXCLUDED.first_seen_at',
+            ['player' => PlayerFixture::PLAYER_REGULAR, 'platform' => $platform, 'days' => $daysAgo],
+        );
     }
 
     private static function asks(KernelBrowser $browser, string $userAgent, string $playerId): bool

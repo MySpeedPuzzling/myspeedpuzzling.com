@@ -4873,7 +4873,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "パズル難易度："
         prediction_statistical_example_predicted: "微調整の前："
         prediction_statistical_range: "範囲は「ありそうな幅」で、完成の半分がこの中に入ります。幅は、最近のタイムの安定度、あなたのペースとパズルの難易度についての確かさ、プレイヤーによってこのパズルの感じ方がどれだけ違うか、あなたの好みがどれだけわかっているか、そしてまだ誰も解いていないパズルではピースがどれだけ似て見えるかで決まります。大会や箱の絵なしの完成には、それぞれ専用に調整された幅があります。毎晩、実際の完成の半分が本当にこの中に入るよう調整されます。表示は丸めています。3分未満の予測は10秒単位、それ以外は1分単位で、幅が20分以上なら5分単位、1時間以上の予測では10分単位です。"
-        prediction_zones: "カードでは「ありそうな幅」を<strong>いつものペース</strong>と呼び、実際の完成の半分がここに入ります。それより速いタイムは<strong>好調</strong>（100回のうち約15回）か<strong>最高</strong>（約10回）です。ゆっくりのタイムに名前はありません。約15回はまだ全体の範囲（「絶好調の日からゆっくりの日まで」の行で、10回のうち8回が入ります）の中で、約10回はもっとかかります。"
+        prediction_zones: "カードでは「ありそうな幅」を<strong>いつものペース</strong>と呼び、実際の完成の半分がここに入ります。それより速いタイムは<strong>好調</strong>（100回のうち約15回）か<strong>最高</strong>（約10回）です。長めのタイムに名前はありません。約15回はまだ広めの範囲（10回のうち8回が入ります）の中で、約10回はもっとかかります。"
         prediction_group_title: "ペアとチーム"
         prediction_group_desc: "ペアやチームには、そのメンバー（ゲストも含めた、そのままの組み合わせ）から作る専用の予想があります。4つの要素からできています："
         prediction_group_paces: "<strong>ペースの合計。</strong>全員のソロのペースを速さとして足し合わせます。それぞれ1時間かかる2人なら、何もロスがなければ30分で終わる計算です。"
@@ -12157,7 +12157,7 @@ insights:
         sheet:
             title: "あなたの予想タイム"
             likely: "最もありそうなタイム"
-            range80: "絶好調の日からゆっくりの日まで"
+            range80: "広めに見込んだ範囲"
             basis: "根拠"
             certainty: "確かさ"
             estimated_note: "推定：このパズルは計測できるほどの完成数がまだありません。推定は点線の枠と疑問符で示されます。"
@@ -12623,7 +12623,7 @@ insights:
             text: "設定すると、完成した当日に記録した結果から時間帯ごとのペースがわかります。"
         mark_unboxed:
             title: "箱の絵なしで解いたときは教えてください"
-            text: "箱の絵なしで解くのはずっと難しいです。記録がないと、その結果は調子の悪い日に見えてしまいます。"
+            text: "箱の絵なしで解くのはずっと難しいです。記録がないと、その結果の本当の良さが伝わりません。"
         unrated_puzzles:
             title: "あなたのパズルのうち%count%個はまだ難易度がありません"
             text: "十分な人数が解くと難易度がつきます。その結果も調子と中央値のグラフには含まれます。"
@@ -20150,7 +20150,7 @@ recap_prediction:
     why: "なぜ？"
     hide: "閉じる"
     why_title: "この予測の理由"
-    bar_help: "バーは左ほど速く、右ほどゆっくりです。丸があなたのタイムです。"
+    bar_help: "バーは左へ行くほど速いタイムです。丸があなたのタイムです。"
     tuned: "得意なパズルの傾向も考慮しています。"
     methodology: "予測の仕組み"
     next_try:
@@ -20171,7 +20171,7 @@ recap_prediction:
         from_few: "少数のタイムと似たパズルから"
         from_picture: "絵柄から"
         pace_range: "いつものペース（最も見込んでいた範囲）"
-        whole_range: "絶好調の日からゆっくりの日まで"
+        whole_range: "広めに見込んでいた範囲"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
         eyebrow:
@@ -20199,7 +20199,7 @@ recap_prediction:
     detail:
         prediction: "予測：%range%。"
         time: "あなたのタイム：%time%。"
-        prediction_within: "予測：%range%（ゆっくりの日は%limit%まで）。"
+        prediction_within: "予測：最もありそうなのは%range%、%limit%までは想定内。"
         back_then: "当時の予測なら%range%でした。"
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.

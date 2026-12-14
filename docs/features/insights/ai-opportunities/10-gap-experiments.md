@@ -117,7 +117,46 @@ the members' solo volume were killed by the ablation; repeats after the own earl
 Jan 2026-12-12: a rough estimate with a guest says why ("… is a guest, so we have no solo times for them yet. It gets
 sharper with every result you add together") - being built.
 
+### E9 - breaks: the time since the last solve is in, how much *you* forget is not - **worth a v10 candidate, Jan decides** (2026-12-14)
+A player wrote: several solves within 1-2 months bring great times, months later the same puzzle takes longer again - could
+the prediction count the time since the last solve? It does since v8 (`RepeatSkillModel`, v9's days term). Checked on
+174,220 solo repeats with a stored v9 prediction (production, read-only; the rows before 2026-12-12 are reconstructed).
+The table holds the 98,835 of the last 365 days:
+
+| days since the last solve (last 365 days) | repeats | typical bias | typical miss | faster / Your pace / slower than it, of 100 |
+|---|---|---|---|---|
+| under a week | 40,070 | −0.3 % | 6.7 % | 26 / 51 / 23 |
+| 1-4 weeks | 14,823 | +1.4 % | 7.1 % | 21 / 48 / 31 |
+| 1-3 months | 13,833 | +0.1 % | 6.9 % | 25 / 50 / 25 |
+| 3-6 months | 10,914 | +0.6 % | 6.9 % | 23 / 50 / 27 |
+| 6-12 months | 11,876 | −0.7 % | 6.8 % | 27 / 50 / 23 |
+| over a year | 7,319 | about −0.5 % | 7.1 % | 26 / 50 / 25 |
+
+So on average a long break is priced right; the largest bias is after 1-4 weeks (+1.4 %). Two things are not in the model:
+- **The player's own forgetting.** The miss after a 60+ day break, beyond the player's usual miss, stays with the player: before
+  and after 2026-07-01 it correlates 0.40 (325 players with 8+ of both kinds in both periods); the quarter that kept the
+  most took 2.6 % less than predicted later on, the quarter that kept the least 1.6 % more.
+- **Solves close together, then a break** (3+ earlier solves within 60 days, then 3-12 months; 1,292 repeats): hardly biased
+  (+0.9 %), but the range is too narrow - 46 of 100 in Your pace, 17 past the wider range (10 promised).
+
+Honest test (trained before the cut, tested after it; LightGBM = the headroom, "terms" = a plain linear correction of
+the practice pattern and the player's own earlier misses, each × the gap):
+
+| repeats | v9 | flexible model | terms |
+|---|---|---|---|
+| after 60+ days, cut 08-01 (15,367) / 10-01 (7,869) | 6.9 % / 7.0 % | 6.5 % / 6.7 % (−5 %) | 6.7 % / 6.8 % (−3 %) |
+| close together, then a break (582 / 280) | 8.1 % / 8.9 % | 7.5 % / 8.2 % (−7 to −8 %) | 7.5 % / 8.1 % (−7 to −9 %) |
+| all repeats (41,307 / 22,304) | 6.8 % / 6.9 % | 6.4 % / 6.4 % (−7 %) | 6.7 % / 6.8 % (−2 %) |
+
+With the plain terms a 50-minute puzzle is about 6 seconds closer after a long break and about 20 for the close-together
+pattern (the flexible model: 11 and 20): small, and one solve varies by far more. For comparison, v9 gained 1.5 % over v8.
+The flexible model gains as much on all repeats as after breaks, so repeats have some headroom left beyond breaks (gap map
+#7); with 280 results the difference between the two models in the second row is noise. **Proposed v10 terms:** the player's own after-break miss and their own usual
+repeat miss (both shrunk, as of the solve), solves in the 60 days before the last one, how much the times came down since
+the first try; a wider range for the close-together pattern. Side by side first, like v9.
+
 ## Next, in order
 1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
-3. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).
+3. E9: a v10 repeat candidate with the player's own forgetting, side by side (`docs/TODO.md` "Inbox promises").
+4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).

@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Message\ProposeImportMappings;
 use SpeedPuzzling\Web\Message\ReadImportFile;
 use SpeedPuzzling\Web\Message\ReadWaitingImports;
 use Psr\Log\NullLogger;
+use SpeedPuzzling\Web\Message\RecordEqualImportRows;
 use SpeedPuzzling\Web\Message\RecordImportMappings;
 use SpeedPuzzling\Web\Message\RecordParsedImportRows;
 use SpeedPuzzling\Web\Message\StartImport;
@@ -178,6 +179,27 @@ final class ImportParsingTest extends WebTestCase
         self::assertSame($rows['Results'][2]['id'], $rows['Competitions'][2]['same_as_row_id']);
         self::assertNull($rows['Results'][2]['same_as_row_id']);
         self::assertNull($rows['Competitions'][3]['same_as_row_id']);
+    }
+
+    /**
+     * A sheet with more equal rows than one batch holds: a row points at one that an earlier batch wrote, which this
+     * batch does not load (Sentry WEB-JD).
+     */
+    public function testAnEqualRowIsLinkedToARowOfAnEarlierBatch(): void
+    {
+        $importId = $this->uploaded('Training.xlsx', self::workbook());
+        $this->work();
+        $rows = $this->rows($importId)['Results'];
+        $this->database->update('data_import_row', ['same_as_row_id' => null], ['id' => $rows[6]['id']]);
+        // Tests run in a transaction, so the bus does not clear the entity manager between batches as the worker does
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $envelope = $this->bus->dispatch(new RecordEqualImportRows($importId, $this->sheetId($importId, 'Results'), 1, [
+            $rows[6]['id'] => ['occurrence' => 2, 'sourceKey' => $rows[6]['source_key'], 'sameAs' => $rows[5]['id']],
+        ]));
+
+        self::assertTrue($envelope->last(HandledStamp::class)?->getResult());
+        self::assertSame($rows[5]['id'], $this->rows($importId)['Results'][6]['same_as_row_id']);
     }
 
     public function testAnAnswerParsesOnlyItsSheetAndEveryKeyStaysWhatItWas(): void

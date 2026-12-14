@@ -366,12 +366,13 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
   page answers within 1 s, `in_sheet`). A sheet's own screen counts (it is in front); the screen under it does not.
   Hotwire's session ready state is private in 1.3.1 - `document.readyState` stands for it.
 - `WebProcessWatch.swift` + `MspWebView.navigationDelegate` (TabBar.swift) - a proxy in front of Hotwire's navigation
-  delegate (Session / ColdBootVisit) reports `webViewWebContentProcessDidTerminate` (a breadcrumb per web view; one
+  delegate (Session / ColdBootVisit) reports `webViewWebContentProcessDidTerminate` (a breadcrumb per web view with `in_front`; one
   warning event `Web content process terminated` per burst within 1 s - iOS ends several tabs' processes at once -
-  with `count`, `paths`, fingerprint `["webview-process-terminated"]`, tag `app.in_foreground`) and passes it on, so
+  only when the page the player was looking at was among them, with `count`, `paths`, fingerprint
+  `["webview-process-terminated"]`, tag `screen.path`) and passes it on, so
   Hotwire's own reload still runs. Only where Hotwire's delegate handles the termination (Session): during a cold boot
-  (ColdBootVisit has no handler) WebKit reloads by itself and nothing is reported. Background terminations are sent
-  too (tagged `app.in_foreground=no`) - filter or drop them in Sentry if they turn out to be noise. Reading
+  (ColdBootVisit has no handler) WebKit reloads by itself and nothing is reported. Builds up to 1344 sent every
+  termination (tag `app.in_foreground` = the app, not the page): see "Release day" below. Reading
   `navigationDelegate` back returns Hotwire's delegate (ColdBootVisit compares it).
 - Breadcrumbs from the shell (category: message, path template in `data.path`): `visit` proposed
   (`SceneController.handle`, with context/presentation), started (`showVisitableActivityIndicator` - Hotwire skips it for
@@ -388,6 +389,16 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
 - CI: `ios.yml` TestFlight job, step "Upload dSYMs to Sentry" after the App Store Connect upload - sentry-cli 3.8.4
   (sha256-pinned) `debug-files upload --org speedpuzzling --project ios --type dsym <archive>/dSYMs`; without the
   `SENTRY_AUTH_TOKEN` secret it warns and passes.
+
+**Release day, iOS (checked 2026-12-15, build 1340)** - three open issues, none a crash:
+- `IOS-3` web content process terminated, 10 events of 5 phones: never the page the player was looking at. Hidden tabs
+  and closed sheets while the app was used (iPhone 13 and 13 mini, 4 GB, 75-130 MB free), or every page after 1.5-2.5
+  hours in the background. Hotwire loaded each again by itself. Reported only for the page in front from the next build.
+  On one 4 GB phone the hidden tabs were loaded again at once and ended again four minutes later - loading them only
+  when the tab is opened is an option if pages in front start to die; not done (the Back-after-a-deploy freeze lived there).
+- `IOS-7` `/login-link` without a page for 15 s: the server answered in 4 ms, the mobile connection needed 26 s. The
+  same phone had the page and its code a minute later. The watchdog did its job.
+- `IOS-6` app hang: a local build in our own simulator.
 
 **How to send a test event**: the launch argument `-MSPSentrySelfTest crash` crashes the app 5 s after launch (the report
 goes out on the next launch); `-MSPSentrySelfTest hang` blocks the main thread for 4 s instead. It is compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` on the command line,

@@ -271,7 +271,10 @@ final class MspWebView: WKWebView {
             }
             let proxy = NavigationDelegateProxy(target: newValue) { webView in
                 // WebKit calls its navigation delegate on the main thread
-                MainActor.assumeIsolated { CrashReporting.webContentProcessTerminated(url: webView.url) }
+                MainActor.assumeIsolated {
+                    let inFront = WebProcessWatch.isInFront(inWindow: webView.window != nil, appState: UIApplication.shared.applicationState)
+                    CrashReporting.webContentProcessTerminated(url: webView.url, inFront: inFront)
+                }
             }
             navigationProxy = proxy
             super.navigationDelegate = proxy

@@ -19,13 +19,18 @@ How MySpeedPuzzling goes from the first test build to a launch that puzzlers act
 - **Velocity matters in the first days**: installs, ratings and early retention in the first weeks shape how both stores
   rank a new app (research D §10). Concentrate the outreach into L to L+3, not a trickle.
 
+## Where it stands (Jan 2026-12-15)
+
+The iPhone app went out alone on 2026-12-14. **The big launch - every channel at once - waits until Google has approved the
+Android app**; day L below is that day. No Discord: it does not reach our puzzlers.
+
 ## Timeline
 
 `B` = the day the first Android build is uploaded to the closed-test track. Day counts are calendar days.
 
 | When | What | Who |
 |---|---|---|
-| B-14 to B-1 | **Recruit 18-20 Android testers** (aim above 12: some drop out, and the rule needs 12 "opted in continuously for the preceding 14 days" [research C G7] - a drop below 12 most likely restarts the count (unconfirmed)). Channels: the Instagram Story (drafted separately), personal messages to known active Android players, puzzling Discord servers and Facebook groups (posts below). Testers join a **Google Group** that is set as the closed test's tester list - they join themselves, so no e-mail addresses are collected by hand and none are ever written into the repo. | Jan |
+| B-14 to B-1 | **Recruit 18-20 Android testers** (aim above 12: some drop out, and the rule needs 12 "opted in continuously for the preceding 14 days" [research C G7] - a drop below 12 most likely restarts the count (unconfirmed)). Channels: the Instagram Story (drafted separately), personal messages to known active Android players, Facebook groups (posts below). Testers join a **Google Group** that is set as the closed test's tester list - they join themselves, so no e-mail addresses are collected by hand and none are ever written into the repo. | Jan |
 | B-7 | Play listing complete in the console (title, short/full description, icon, feature graphic, 2+ screenshots - the English set is enough for the test), Data safety, content rating, privacy policy URL, app access instructions (demo account). Play Console's dashboard lists these as set-up tasks before a first release (unconfirmed that every one blocks a closed test - do them anyway, they are needed for production). Texts: this folder. | Jan + agent |
 | **B** | Upload the build to the closed track; post the opt-in link in the Google Group with the "what to try" list below. | Jan |
 | B+1 | Play Console → Testing → Closed testing: check that **≥ 12 testers have opted in** (the 14 days are counted while 12 are opted in, so in practice from the day the 12th joins - unconfirmed how Play counts a mid-test dip). Nudge whoever signed up but did not opt in. | Jan |
@@ -63,7 +68,7 @@ Use the official badges ("Download on the App Store", "Get it on Google Play"), 
   page's web counterpart if one exists. Never inside the apps (`is_web()`).
 - **Switch on the links**: `APP_PUBLIC_SINCE_IOS` / `APP_PUBLIC_SINCE_ANDROID` = that app's launch day (Y-m-d) on lily - the footer's "Get the app", the buttons on
   the Puzzle Tracker App page, `/get-app`, and the statistics on `/admin/apps` start from that day. In every post, mail and
-  QR code use `https://myspeedpuzzling.com/get-app?from=newsletter` (`instagram`, `facebook`, `discord`, `event`, `qr`,
+  QR code use `https://myspeedpuzzling.com/get-app?from=newsletter` (`instagram`, `facebook`, `event`, `qr`,
   `email`), never a bare store link: the stores then report the installs per place (`docs/features/activity-analytics.md`).
 - The **Marketing URL** in App Store Connect points to the Puzzle Tracker App page; once the badges are there, the two
   link each other.
@@ -76,7 +81,7 @@ for them. Plain and friendly; no "free", no "best", no ranking claims about the 
 rounded floors from `tools/store-metadata/numbers.json` (refreshed by `refresh_numbers.py`). The membership is sold
 in the apps, but the posts do not advertise it.
 
-### Tester call - Facebook groups / Discord (before B)
+### Tester call - Facebook groups (before B)
 
 > **Android puzzlers wanted for 2 weeks**
 >
@@ -86,11 +91,12 @@ in the apps, but the posts do not advertise it.
 > breaks. Interested? Join here: <Google Group link>. Thank you - every tester counts, Google requires 12 who stay for
 > the full 14 days.
 
-### iPhone launch, December 2026 (Android follows - use these first)
+### iPhone only, December 2026 (while Android waits for Google)
 
 iOS went out alone on 2026-12-14. Each link counts its own place (`?from=`); on a phone other than an iPhone it opens the
 Puzzle Tracker App page, which says the Android app is coming soon. Drafts - Jan approves before anything is posted.
-Instagram is done separately (Jan 2026-12-14) - nothing to post from here.
+Instagram is done separately (Jan 2026-12-14) - nothing to post from here. The Facebook post waits for the big launch
+(Jan 2026-12-15); the newsletter goes out about 2026-12-18.
 
 **Facebook**
 
@@ -103,12 +109,6 @@ Instagram is done separately (Jan 2026-12-14) - nothing to post from here.
 > https://myspeedpuzzling.com/get-app?from=facebook
 >
 > We would love to hear what you think, here or as an honest rating in the App Store. It helps other puzzlers find us.
-
-**Discord**
-
-> The MySpeedPuzzling iPhone app is out: https://myspeedpuzzling.com/get-app?from=discord
-> Same account as the website. Android is in closed testing and follows. Found a bug or miss something? Reply here or use
-> Send feedback in the app.
 
 **Newsletter item**
 
@@ -149,12 +149,6 @@ Story: frame 1 screenshot + "Track your puzzles. Join the community." + link sti
 > 12,000+ puzzlers and 600,000+ recorded solve times on 45,000+ puzzles, so you can see how long a puzzle takes
 > before you start it. Today it is in the App Store and on Google Play. I am a single developer, so honest feedback
 > (what is confusing, what is missing) is exactly what I am after.
-
-### Launch - Discord (speed puzzling servers)
-
-> MySpeedPuzzling apps are live (iPhone + Android). Same account as the website: track your solves, the stopwatch is
-> one tap away, and your progress charts and comparisons come along. Bugs and ideas → reply here or Send feedback in
-> the app.
 
 ### Newsletter item (feature news - the newsletter promises "no marketing, no promotions")
 
@@ -209,7 +203,7 @@ support URL), 2, 5 (four review accounts - releasing.md), 6 (`primary_category.t
 6. **Category**: Sports (primary) + Lifestyle (secondary) on iOS, Sports on Play - agree? (research D §5)
 7. **The barcode scanner and photo upload inside the shells**: do the camera and the file picker work in the shells
    (WKWebView / Android WebView permissions)? The listings mention photos but not scanning until this is confirmed.
-8. **Tester call channels**: which Facebook groups and Discord servers is MySpeedPuzzling already welcome in?
+8. **Tester call channels**: which Facebook groups is MySpeedPuzzling already welcome in?
 9. **Launch timing** vs. the monthly newsletter date.
 10. **Google Analytics inside the apps** (privacy-answers.md P1): switch it off in the apps (`is_web()`), or keep it and
     confirm Google Signals / Ads linking are off? This changes the privacy labels.

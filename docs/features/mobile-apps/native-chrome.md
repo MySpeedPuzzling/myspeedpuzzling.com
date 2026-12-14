@@ -1395,6 +1395,15 @@ Two gaps after a sign-in, sign-out or account switch, both "a tab keeps the prev
   link): the drop waits until the sheet is gone and then works on the tab's own stack, its top standing for the
   reporter. Android: its own PR (#621).
 
+## One screen for one list (2026-12-15)
+
+A link that shows the **same list** longer, filtered or sorted replaces the screen in the apps
+(`data-turbo-action="replace"`, the web unchanged). Pushed, every tap is a new screen that keeps a picture of the one
+before: on "All puzzlers" a player tapped Show more about 20 times on release day, had 20 screens to go Back through, and
+iOS took the memory of the other tabs (Sentry `IOS-3`). Back now leaves the list. Done: "All puzzlers" and the country
+pages (Show more, period, Solo/All, filters, clear). Works in every installed build. Walked on production before the
+change (iPhone 17 simulator): three taps on Show more = four Backs to leave. Pin: `PlayersDirectoryControllerTest`.
+
 ## Navigation timing (2026-12-05)
 
 Step 2 of the no-blip proposal (research outside the repo, 2026-12-05): until now every number about how long an app

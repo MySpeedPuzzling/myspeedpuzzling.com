@@ -74,7 +74,7 @@ final class StoreReportsSecretsTest extends TestCase
                 $arguments = [...$arguments, ...array_filter($call['args'] ?? [], is_string(...))];
             }
 
-            return array_values($arguments);
+            return $arguments;
         }
 
         self::fail('The store refused, so the read must fail.');

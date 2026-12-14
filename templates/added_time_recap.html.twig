@@ -133,5 +133,8 @@
         {# Push soft ask right after the save (docs/features/mobile-apps/push-notifications.md "Asking for permission"):
            only for the solver who follows someone - after the XP celebration had its moment #}
         {{ include('push/_soft_ask.html.twig', {moment: 'result_saved', trigger: 'load', delay: 3000}) }}
+    {% endif %}{% if ask_for_review and native_bridge_component('review-prompt') %}
+        {# The store's own rating window (docs/features/mobile-apps/review-prompt.md) - later than the push ask, never over it #}
+        <div hidden data-controller="native-review-prompt" data-testid="review-prompt"></div>
     {% endif %}
 {% endblock %}

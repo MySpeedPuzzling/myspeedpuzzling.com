@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
+use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerDuplicateCases;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
@@ -19,6 +20,7 @@ use SpeedPuzzling\Web\Repository\ResultAutoRemovalRepository;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\MspRatingCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
@@ -38,6 +40,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class AddedTimeRecapController extends AbstractController
 {
+    /** The apps ask for a store rating only after this many results (docs/features/mobile-apps/review-prompt.md) */
+    private const int REVIEW_PROMPT_RESULTS = 5;
+
     public function __construct(
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetPlayerProfile $getPlayerProfile,
@@ -56,6 +61,8 @@ final class AddedTimeRecapController extends AbstractController
         readonly private ResultCardPhoto $resultCardPhoto,
         readonly private RecapPredictionCards $recapPredictionCards,
         readonly private RecapGroupPredictionCards $recapGroupPredictionCards,
+        readonly private PlatformDetector $platformDetector,
+        readonly private CountPlayerSolves $countPlayerSolves,
     ) {
     }
 
@@ -184,7 +191,17 @@ final class AddedTimeRecapController extends AbstractController
         // The card of whoever may edit the result shows its cover, switched on or not (docs/features/result-photos.md §4)
         $cardForEditor = $solvingPuzzle->isEditableBy($viewer?->playerId);
 
+        $celebrate = $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now());
+
+        // The store's own rating window in the apps: the solver, right after a save, with enough results - never depending
+        // on how the result went. The phone decides the rest (docs/features/mobile-apps/review-prompt.md)
+        $askForReview = $celebrate
+            && $viewerIsOwner
+            && $this->platformDetector->hasBridgeComponent('review-prompt')
+            && $this->countPlayerSolves->hasAtLeast($viewer->playerId, self::REVIEW_PROMPT_RESULTS);
+
         return $this->render('added_time_recap.html.twig', [
+            'ask_for_review' => $askForReview,
             'duplicates' => $duplicates,
             'viewer_player_id' => $viewer?->playerId,
             'viewer_is_member' => $viewerIsMember,
@@ -214,7 +231,7 @@ final class AddedTimeRecapController extends AbstractController
             'skill_minimum' => PlayerSkillCalculator::MINIMUM_QUALIFYING_PUZZLES,
             'rating' => $rating,
             'rating_progress' => $ratingProgress,
-            'celebrate' => $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now()),
+            'celebrate' => $celebrate,
         ]);
     }
 

@@ -47,6 +47,7 @@ final class PredictionZoneBarFactoryTest extends TestCase
 
         self::assertSame(['61–69 min', '58 min', '58 61 69 75 min'], $say(PredictionZones::of(PredictionWindow::rounded(3660, 4140), PredictionWindow::rounded(3480, 4500))));
         self::assertSame(['1h 18min – 1h 28min', '1h 13min', '1:13 1:18 1:28 1:32 h'], $say(PredictionZones::of(PredictionWindow::rounded(4680, 5280), PredictionWindow::rounded(4380, 5520))));
+        self::assertSame(['50s – 1min 10s', '40s', '0:40 0:50 1:10 1:20 min'], $say(PredictionZones::of(PredictionWindow::rounded(50, 70), PredictionWindow::rounded(40, 80))));
         self::assertSame(['50min – 1h 10min', '40min', '0:40 0:50 1:10 1:40 h'], $say(PredictionZones::of(PredictionWindow::rounded(3000, 4200), PredictionWindow::rounded(2400, 6000))));
     }
 

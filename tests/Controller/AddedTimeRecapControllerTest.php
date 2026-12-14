@@ -311,6 +311,15 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertSame('Your time: 01:56:40. Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
         self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-bar"] .zone-bar__dot--quiet'), 'No verdict');
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
+
+        // Another member: the time in the headline, and no prediction that was never made
+        self::moveTime42To(PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame('Finished in 01:56:40', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
+        self::assertSame('Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-message"]'));
     }
 
     public function testThePlayerSeesTheirNextTry(): void

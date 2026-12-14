@@ -393,7 +393,7 @@ SQL, [
      */
     public function reference(string $rowId): DataImportRow
     {
-        return $this->entityManager->getReference(DataImportRow::class, $rowId)
+        return $this->entityManager->getReference(DataImportRow::class, Uuid::fromString($rowId))
             ?? throw new \LogicException('A reference is always given.');
     }
 

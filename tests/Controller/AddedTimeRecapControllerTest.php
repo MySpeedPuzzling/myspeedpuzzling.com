@@ -146,7 +146,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(6600, 6400, 6900, 1.0, range80LowSeconds: 6000, range80HighSeconds: 7200),
             3,
             'within',
-            'Our prediction: 1h 47min – 1h 55min, up to 2h on a slower day. Your time: 01:56:40.',
+            'Our prediction: most likely 1h 47min – 1h 55min, up to 2h. Your time: 01:56:40.',
             ['wow', 'great', 'pace', 'within', 'long'],
             false,
         ];
@@ -250,7 +250,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertStringContainsString('Your first time on this puzzle', $facts);
         // (8000 - 7300) / 8000 = 8.75 %
         self::assertStringContainsString('about 9 %', $facts);
-        self::assertStringContainsString('From a great day to a slower one', $facts);
+        self::assertStringContainsString('The wider range we expected', $facts);
         self::assertDoesNotMatchRegularExpression('/\b\d+ in \d+\b/', $facts, 'The odds are on the methodology page only');
         self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-facts"] a[href="/en/methodology"]'));
         self::assertStringNotContainsString('kinds of puzzles suit you', (string) $browser->getResponse()->getContent());
@@ -360,7 +360,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42 . '/prediction', server: ['HTTP_USER_AGENT' => self::IOS_USER_AGENT]);
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('From a great day to a slower one', $crawler->filter('[data-testid="recap-prediction-sheet"]')->text());
+        self::assertStringContainsString('The wider range we expected', $crawler->filter('[data-testid="recap-prediction-sheet"]')->text());
         self::assertSelectorExists('meta[name="robots"][content="noindex, nofollow"]');
     }
 

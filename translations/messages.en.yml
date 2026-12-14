@@ -5594,7 +5594,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Puzzle difficulty:"
         prediction_statistical_example_predicted: "Before the refinements:"
         prediction_statistical_range: "The range is the likely window: half of solves land inside it. Its width comes from how steady your recent times are, how sure we are about your pace and the puzzle's difficulty, how differently players find this puzzle, how well we know your taste and, for a puzzle nobody has solved yet, how alike its pieces look; competitions and unboxed solves get their own fitted width. It is fitted every night so that half of real solves really do land inside. Shown rounded: to 10 seconds for predictions under 3 minutes, else to the minute - a window 20 minutes or wider to 5 minutes, or to 10 minutes for predictions of an hour or more."
-        prediction_zones: "On the cards the likely window is called <strong>Your pace</strong>: half of real solves land there. A faster time is <strong>Great</strong> (about 15 in 100 solves) or <strong>Wow</strong> (about 10 in 100). Slower times have no name: about 15 in 100 still land inside the whole range - the line \"From a great day to a slower one\", which holds 8 in 10 solves - and about 10 in 100 take longer."
+        prediction_zones: "On the cards the likely window is called <strong>Your pace</strong>: half of real solves land there. A faster time is <strong>Great</strong> (about 15 in 100 solves) or <strong>Wow</strong> (about 10 in 100). Longer times have no name: about 15 in 100 still land inside the wider range, which holds 8 in 10 solves, and about 10 in 100 take longer."
         prediction_group_title: "Pairs and teams"
         prediction_group_desc: "A pair or a team gets its own estimate, made from the people in it - the exact line-up, guests included. It has four parts:"
         prediction_group_paces: "<strong>Your paces combined.</strong> Everybody's solo pace is added up like speeds: two people who each take an hour would take half an hour if nothing was lost."
@@ -12390,7 +12390,7 @@ insights:
         sheet:
             title: "Your time estimate"
             likely: "Most likely time"
-            range80: "From a great day to a slower one"
+            range80: "The wider range we expect"
             basis: "What it rests on"
             certainty: "How sure"
             estimated_note: "Estimated: the puzzle has too few solves to measure it yet. Estimates have a dashed outline and a question mark."
@@ -12856,7 +12856,7 @@ insights:
             text: "With it, the results you log on the day you solve them tell your pace by the time of day."
         mark_unboxed:
             title: "Tell us when you solved without the box"
-            text: "Solving without the box is much harder. Without the mark such a result looks like a slow day."
+            text: "Solving without the box is much harder. Without the mark, nobody can tell how good such a result really is."
         unrated_puzzles:
             title: "{1}1 of your puzzles has no difficulty yet|[0,Inf[%count% of your puzzles have no difficulty yet"
             text: "A puzzle gets one once enough puzzlers have solved it. Their results still count in your form and median charts."
@@ -20408,7 +20408,7 @@ recap_prediction:
     why: "Why?"
     hide: "Hide"
     why_title: "Why this prediction"
-    bar_help: "On the bar, left is faster and right is slower. The dot is your time."
+    bar_help: "On the bar, the further left, the faster. The dot is your time."
     tuned: "We also looked at which kinds of puzzles suit you."
     methodology: "How predictions work"
     next_try:
@@ -20429,7 +20429,7 @@ recap_prediction:
         from_few: "from a few times and similar puzzles"
         from_picture: "judging by the picture"
         pace_range: "Your pace - where we most expected you"
-        whole_range: "From a great day to a slower one"
+        whole_range: "The wider range we expected"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
         eyebrow:
@@ -20457,7 +20457,7 @@ recap_prediction:
     detail:
         prediction: "Our prediction: %range%."
         time: "Your time: %time%."
-        prediction_within: "Our prediction: %range%, up to %limit% on a slower day."
+        prediction_within: "Our prediction: most likely %range%, up to %limit%."
         back_then: "Back then we would have predicted %range%."
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.

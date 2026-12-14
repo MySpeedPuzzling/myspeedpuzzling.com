@@ -97,6 +97,35 @@ final class RecapTextsTest extends TestCase
     }
 
     /**
+     * We know the time, never the reason: a longer one can come from a long break since the last solve, a child at the
+     * table or a tricky picture. "Up to 55 min on a slower day" told a player it was them (feedback 2026-12-14).
+     */
+    public function testALongerTimeIsNeverASlowDay(): void
+    {
+        $patterns = [
+            'en' => '/\b(slow\w*|(great|good|bad|off) day)\b/iu',
+            'cs' => '/pomal|\bden\b|\bdne\b/iu',
+            'de' => '/langsam|ruhiger|\bTag\b/iu',
+            'es' => '/\blent[oa]|tranquil|\bdía\b/iu',
+            'fr' => '/\blent|tranquil|\bjour\b/iu',
+            'ja' => '/ゆっくり|遅い|不調|の日/u',
+        ];
+
+        foreach (self::LOCALES as $locale) {
+            $texts = self::texts($locale);
+
+            foreach ([...$texts['recap_prediction'], ...$texts['insights.estimate']] as $key => $text) {
+                // A joke about a superfast solve: "the puzzle wants a slow-motion replay"
+                if (str_starts_with($key, 'recap_prediction.say.wow.')) {
+                    continue;
+                }
+
+                self::assertDoesNotMatchRegularExpression($patterns[$locale], $text, "{$locale}: {$key}");
+            }
+        }
+    }
+
+    /**
      * Czech says "ty" and French "tu" to one player (Jan 2026-12-14); only texts for a pair or a team are plural
      */
     public function testCzechAndFrenchAreInformalWithOnePlayer(): void

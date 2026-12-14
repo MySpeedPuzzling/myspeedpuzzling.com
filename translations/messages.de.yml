@@ -4883,7 +4883,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Puzzle-Schwierigkeit:"
         prediction_statistical_example_predicted: "Vor den Verfeinerungen:"
         prediction_statistical_range: "Der Bereich ist das wahrscheinliche Fenster: Die Hälfte der Lösungen landet darin. Seine Breite hängt davon ab, wie gleichmäßig deine letzten Zeiten sind, wie sicher wir uns bei deinem Tempo und der Schwierigkeit des Puzzles sind, wie unterschiedlich Spieler das Puzzle erleben, wie gut wir deine Vorlieben kennen und, bei einem Puzzle, das noch niemand gelöst hat, wie ähnlich seine Teile aussehen; Wettbewerbe und Lösungen ohne Schachtelbild bekommen eine eigene angepasste Breite. Er wird jede Nacht so angepasst, dass wirklich die Hälfte der echten Lösungen darin landet. Angezeigt gerundet: bei Vorhersagen unter 3 Minuten auf 10 Sekunden, sonst auf die Minute – ein Fenster ab 20 Minuten Breite auf 5 Minuten, bei Vorhersagen ab einer Stunde auf 10 Minuten."
-        prediction_zones: "Auf den Karten heißt das wahrscheinliche Fenster <strong>Dein Tempo</strong>: Die Hälfte der echten Lösungen landet dort. Eine schnellere Zeit ist <strong>Super</strong> (etwa 15 von 100 Lösungen) oder <strong>Wow</strong> (etwa 10 von 100). Langsamere Zeiten haben keinen Namen: Etwa 15 von 100 liegen noch im ganzen Bereich - der Zeile „Von einem tollen Tag bis zu einem ruhigeren“, in der 8 von 10 Lösungen landen - und etwa 10 von 100 dauern länger."
+        prediction_zones: "Auf den Karten heißt das wahrscheinliche Fenster <strong>Dein Tempo</strong>: Die Hälfte der echten Lösungen landet dort. Eine schnellere Zeit ist <strong>Super</strong> (etwa 15 von 100 Lösungen) oder <strong>Wow</strong> (etwa 10 von 100). Längere Zeiten haben keinen Namen: Etwa 15 von 100 liegen noch im breiteren Bereich, in dem 8 von 10 Lösungen landen, und etwa 10 von 100 dauern noch länger."
         prediction_group_title: "Paare und Teams"
         prediction_group_desc: "Ein Paar oder Team bekommt eine eigene Schätzung aus den Menschen darin – genau dieser Besetzung, Gäste eingeschlossen. Sie hat vier Teile:"
         prediction_group_paces: "<strong>Eure Tempos zusammen.</strong> Die Solo-Tempos aller werden wie Geschwindigkeiten addiert: Zwei Leute, die jeweils eine Stunde brauchen, bräuchten eine halbe Stunde, wenn nichts verloren ginge."
@@ -12143,7 +12143,7 @@ insights:
         sheet:
             title: "Deine Zeitschätzung"
             likely: "Wahrscheinlichste Zeit"
-            range80: "Von einem tollen Tag bis zu einem ruhigeren"
+            range80: "Der breitere Bereich, mit dem wir rechnen"
             basis: "Worauf sie beruht"
             certainty: "Wie sicher"
             estimated_note: "Geschätzt: Das Puzzle hat noch zu wenige Lösungen, um es zu messen. Schätzungen erkennst du am gestrichelten Rand und am Fragezeichen."
@@ -12609,7 +12609,7 @@ insights:
             text: "Damit zeigen die Ergebnisse, die du am Tag des Legens einträgst, dein Tempo nach Tageszeit."
         mark_unboxed:
             title: "Sag uns, wenn du ohne Vorlagenbild gelegt hast"
-            text: "Ohne Vorlagenbild zu legen ist viel schwerer. Ohne Markierung sieht so ein Ergebnis wie ein langsamer Tag aus."
+            text: "Ohne Vorlagenbild zu legen ist viel schwerer. Ohne Markierung sieht niemand, wie gut so ein Ergebnis wirklich ist."
         unrated_puzzles:
             title: "{1}1 deiner Puzzles hat noch keine Schwierigkeit|[0,Inf[%count% deiner Puzzles haben noch keine Schwierigkeit"
             text: "Ein Puzzle bekommt eine, sobald genug Puzzler es gelegt haben. Seine Ergebnisse zählen trotzdem in deinen Form- und Median-Diagrammen."
@@ -20150,7 +20150,7 @@ recap_prediction:
     why: "Warum?"
     hide: "Ausblenden"
     why_title: "Warum diese Vorhersage"
-    bar_help: "Auf dem Balken ist links schneller und rechts langsamer. Der Punkt ist deine Zeit."
+    bar_help: "Je weiter links auf dem Balken, desto schneller. Der Punkt ist deine Zeit."
     tuned: "Wir haben auch berücksichtigt, welche Puzzles dir liegen."
     methodology: "So funktionieren Vorhersagen"
     next_try:
@@ -20171,7 +20171,7 @@ recap_prediction:
         from_few: "nach wenigen Zeiten und ähnlichen Puzzles"
         from_picture: "nach dem Motiv"
         pace_range: "Dein Tempo - hier haben wir dich am ehesten erwartet"
-        whole_range: "Von einem tollen Tag bis zu einem ruhigeren"
+        whole_range: "Der breitere Bereich, mit dem wir gerechnet haben"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
         eyebrow:
@@ -20199,7 +20199,7 @@ recap_prediction:
     detail:
         prediction: "Unsere Vorhersage: %range%."
         time: "Deine Zeit: %time%."
-        prediction_within: "Unsere Vorhersage: %range%, an einem ruhigeren Tag bis %limit%."
+        prediction_within: "Unsere Vorhersage: am ehesten %range%, bis zu %limit%."
         back_then: "Damals hätten wir %range% vorhergesagt."
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.

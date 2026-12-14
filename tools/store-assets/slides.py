@@ -4,7 +4,7 @@
 
 DIR/<locale>/<name>.png are simulator screenshots at 1320 x 2868 (never committed). Texts: slides.json.
 DIR/board.json holds the three rows of the leaderboard tile, [[name, time, "face.png"], ..]: real players who agreed, so
-their names and faces stay out of the repository. Slides 1 (ice) and 2 (fire) share two crossed phones, so they always
+their names and faces stay out of the repository. Slides 1 (violet) and 2 (coral) share two crossed phones, so they always
 stand next to each other. Prints the lowest contrast of the headline against the background (large text needs 3:1) and
 stops on a text that does not fit.
 """
@@ -29,23 +29,23 @@ GAP = 80
 STEP = W + GAP
 # The logo's own colours (public/img/speedpuzzling-logo.svg) and the brand coral.
 NAVY, CORAL, RED = "#2C3679", "#FE696A", "#F95053"
-# One gradient per layer over all ten slides: the background, then three waves in front of each other. It starts with
-# the fire of slide 2; slide 1 lies under the ice.
+# One gradient per layer over all ten slides: the background, then three waves in front of each other. Slide 1
+# lies under a violet of its own (FIRST), which ends in a wavy edge at the start of slide 2.
 LAYERS = [
-    ["#E92F22", "#F0402F", "#EE4F8A", "#B04FC9", "#7E50DB", "#5A63CF", "#4A74C9", "#5A63CF", "#B04FC9", "#F8506B"],
-    ["#FF6A1F", "#FF7A35", "#F58BC0", "#CF8BE8", "#A88BF0", "#8C97EC", "#7FA9EE", "#8C97EC", "#CF8BE8", "#FF87A2"],
-    ["#FFA02E", "#FFB05A", "#FFB6DB", "#E6BDF8", "#CDBBFB", "#B9C3FA", "#AFD0FB", "#B9C3FA", "#E6BDF8", "#FFB3C1"],
-    ["#FFDE8F", "#FFE3B8", "#FFE0F1", "#F3DFFD", "#E7DEFF", "#DEE4FF", "#D8ECFF", "#DEE4FF", "#F3DFFD", "#FFE0E7"],
+    ["#F95053", "#F8506B", "#EE4F8A", "#B04FC9", "#7E50DB", "#5A63CF", "#4A74C9", "#5A63CF", "#B04FC9", "#F8506B"],
+    ["#FF8A7C", "#FF87A2", "#F58BC0", "#CF8BE8", "#A88BF0", "#8C97EC", "#7FA9EE", "#8C97EC", "#CF8BE8", "#FF87A2"],
+    ["#FFB59E", "#FFB3C1", "#FFB6DB", "#E6BDF8", "#CDBBFB", "#B9C3FA", "#AFD0FB", "#B9C3FA", "#E6BDF8", "#FFB3C1"],
+    ["#FFDCCB", "#FFE0E7", "#FFE0F1", "#F3DFFD", "#E7DEFF", "#DEE4FF", "#D8ECFF", "#DEE4FF", "#F3DFFD", "#FFE0E7"],
 ]
 WAVES = [(1080, 170, 2500, 0.4), (1520, 210, 3100, 2.1), (2080, 200, 2700, 4.0)]  # height, swing, length, shift
-ICE = [("#1F5CC8", "#1F78D8"), ("#2F9BEA", "#35B2F0"), ("#7CD4FA", "#86E2FB"), ("#D6F8FF", "#E6FCFF")]
+FIRST = [("#6A4AD6", "#8947E6"), ("#A88BF0", "#BC8BEF"), ("#CDBBFB", "#DABCFA"), ("#E7DEFF", "#EEDFFE")]  # slide 1: the violet
 BARS = [(0, 8), (14, 4), (24, 12), (42, 4), (52, 4), (62, 12), (80, 8), (94, 4), (104, 4), (114, 12), (132, 4), (142, 8),
         (156, 12), (174, 4), (184, 4), (194, 12), (212, 8), (226, 4), (236, 12), (254, 4), (264, 8)]  # x, width
 TEXT_W = 1190
 
 
-def ice_edge(y: float) -> float:
-    """Where ice meets fire, in the space of slides 1 and 2 with the gap between them."""
+def first_edge(y: float) -> float:
+    """Where slide 1's violet ends, in the space of slides 1 and 2 with the gap between them."""
     return W + GAP / 2 + 40 + 110 * math.sin(y / H * 2.2 * math.pi + .6)
 
 
@@ -67,15 +67,15 @@ def background(n: int) -> str:
 
     defs = "".join(gradient(f"g{i}", [((k + .5) / COUNT, c) for k, c in enumerate(row)], COUNT, 900)
                    for i, row in enumerate(LAYERS))
-    ice = ""
+    first = ""
     if n < 2:
-        defs += "".join(gradient(f"i{i}", [(0, a), (1, b)], 1.4, 600) for i, (a, b) in enumerate(ICE))
-        edge = "L".join(f"{ice_edge(y) - n * STEP:.1f} {y}" for y in range(-20, H + 41, 20))
-        defs += (f'<clipPath id="ice"><path d="M-60 -20L{edge}L-60 {H + 40}Z"/></clipPath>'
+        defs += "".join(gradient(f"i{i}", [(0, a), (1, b)], 1.4, 600) for i, (a, b) in enumerate(FIRST))
+        edge = "L".join(f"{first_edge(y) - n * STEP:.1f} {y}" for y in range(-20, H + 41, 20))
+        defs += (f'<clipPath id="first"><path d="M-60 -20L{edge}L-60 {H + 40}Z"/></clipPath>'
                  f'<filter id="soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="{W + 400}" height="{H + 400}"><feGaussianBlur stdDeviation="26"/></filter>')
-        ice = (f'<path d="M{edge}" fill="none" stroke="rgba(60,0,40,.45)" stroke-width="46" filter="url(#soft)"/>'
-               f'<g clip-path="url(#ice)">{paint("i")}</g>')
-    return f'<svg class="bg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><defs>{defs}</defs>{paint("g")}{ice}</svg>'
+        first = (f'<path d="M{edge}" fill="none" stroke="rgba(60,0,40,.45)" stroke-width="46" filter="url(#soft)"/>'
+               f'<g clip-path="url(#first)">{paint("i")}</g>')
+    return f'<svg class="bg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><defs>{defs}</defs>{paint("g")}{first}</svg>'
 
 
 def phone(src: Path, x: float, y: float, w: float, z: int = 1) -> str:
@@ -154,12 +154,15 @@ class Locale:
         people = json.loads((self.dir.parent / "board.json").read_text("utf-8"))
         rows = "".join(f'<div class="lr"><b>{i}</b><img src="{(self.dir.parent / face).as_uri()}"><span>{name}</span><em>{time}</em></div>'
                        for i, (name, time, face) in enumerate(people, 1))
+        # The text above the chart is longer in some languages: the crop starts at the chart's first grid line
+        grey = np.asarray(Image.open(self.cap("progress")).convert("L"))[:, 320:1200]
+        top = next(y for y in range(900, 1500) if all(abs(np.median(grey[y + k]) - 240) < 3 for k in range(3)))
         code = "".join(f'<rect x="{x}" width="{w}" height="150"/>' for x, w in BARS)
         return f'''<div class="t"><h1 style="font-size:{self.size([t["h"]], 190, 1180)}px">{t["h"]}</h1></div><div class="b">
 <div class="w"><h3 style="font-size:{wide}px">{t["track"]}</h3><img src="{self.crop("cmp-d", (64, 490, 1256, 1030))}" style="width:1090px;margin:36px auto 0"></div>
 <div><h3 style="font-size:{half}px">{t["prediction"]}</h3><div class="time">{t["time"]}</div><div class="range"><i></i><i></i></div></div>
 <div><h3 style="font-size:{half}px">{t["scan"]}</h3><svg viewBox="-24 -18 320 186" fill="{NAVY}">{code}<g fill="none" stroke="{RED}" stroke-width="7" stroke-linecap="round"><path d="M-18 16V-12H14M258-12h32v28M290 134v28h-32M14 162H-18v-28"/><path d="M-8 75H280"/></g></svg></div>
-<div class="w"><h3 style="font-size:{wide}px">{t["stats"]}</h3><img src="{self.crop("progress", (80, 1020, 1250, 1745))}" style="width:950px;margin:-14px auto 0"></div>
+<div class="w"><h3 style="font-size:{wide}px">{t["stats"]}</h3><img src="{self.crop("progress", (80, top - 26, 1250, top + 660))}" style="width:950px;margin:-14px auto 0"></div>
 <div><h3 style="font-size:{half}px">{t["board"]}</h3>{rows}</div>
 <div class="m"><p>{t["more"]}</p><h3 style="font-size:{min(fit(v, 84, 490) for v in many)}px">{"<br>".join(many)}</h3></div></div>'''
 

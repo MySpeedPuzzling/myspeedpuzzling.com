@@ -106,7 +106,7 @@ Edit the files directly; `check.py` enforces the limits and words below and runs
 | | `support_url.txt`, `marketing_url.txt`, `privacy_url.txt` | https, 255 | - |
 | Google Play | `title.txt` | 30 characters | yes (strongest) |
 | | `short_description.txt` | 80 characters | yes |
-| | `full_description.txt` | 4,000 characters (equals the App Store description) | yes |
+| | `full_description.txt` | 4,000 characters (the App Store description; its first sentence speaks to every puzzler since 2026-12-14, the App Store gets it with the next version) | yes |
 | | `changelogs/default.txt` | 500 characters (release notes, not uploaded by the listing workflow) | - |
 
 Rules the checker enforces (`BANNED_*` lists in check.py, per locale):
@@ -133,46 +133,31 @@ Sizes (storyboard.md "Sizes"; `check.py` checks every committed image):
 | Asset | Size | Count | Folder |
 |---|---|---|---|
 | App Store iPhone 6.9" | 1320 × 2868 PNG/JPEG, no alpha | 10 per locale (the slides of `slides.json`); en-GB uses the en-US set unless it has its own | `ios/fastlane/screenshots/<locale>/01.jpg` … `10.jpg` |
-| Google Play phone | 1080 × 1920, no alpha (sides 320-3840, ≤ 2.3:1, ≤ 8 MB) | 8 per locale (the frames of `captions.json`) | `android/fastlane/metadata/android/<locale>/images/phoneScreenshots/01-….png` |
+| Google Play phone | 1080 × 1920, no alpha (sides 320-3840, ≤ 2.3:1, ≤ 8 MB) | 8 per locale (`captions.json`) | `android/fastlane/metadata/android/<locale>/images/phoneScreenshots/01-….jpg` |
 | Play feature graphic | 1024 × 500, no alpha | 1 per locale | `…/<locale>/images/featureGraphic.png` |
 | Play icon | 512 × 512 | en-US (the default) | `…/en-US/images/icon.png` |
 
-Files upload in name order - keep the numbers (Play: the frame ids `01-track` … `10-community`, without 07 and 08).
+Files upload in name order - keep the numbers.
 
 **Consent and data (never skip):** captures show **production data** from a release build, signed in as one of the
 consenting hero accounts (who agreed is recorded outside the repo - the repo is public; never put their names or ids
-here). Every other player visible in a frame must have consented too or be masked (`mask` rectangles in the extras
-file, compose.py) or cropped away. No prices, no marketplace frame, no chat or messages, no private profiles, no
-notifications with other people's names (storyboard.md "Rules for every frame").
+here). Every other player visible in a frame must have consented too or be cropped away. No prices, no marketplace frame, no chat or messages, no private profiles, no
+notifications with other people's names (storyboard.md "Rules for every picture").
 
 ```sh
 PY=tools/store-assets/.venv/bin/python          # setup once: tools/store-assets/README.md
-# 1. capture (README "Captures"): release build -> production, clean status bar, each locale,
-#    into tools/store-assets/captures/<ios|android>/<locale>/<frame-id>.png + capture.json
-# 2. render (the set's look: theme prism, layout framed - storyboard.md; --members-mark if the current set has it)
-$PY -B tools/store-assets/screens/compose.py --theme prism --layout framed --extras <lab>/frames.json
-#    only the number frame after a solve-times change:
-$PY -B tools/store-assets/screens/compose.py --theme prism --layout framed --extras <lab>/frames.json --frames 09-solve-times
-#    App Store: the ten slides (captures and what they need: tools/store-assets/README.md "App Store slides"),
-#    installed as JPEG (quality 93, 4:4:4 - half the size of PNG in the repo)
+# 1. capture on both platforms, every locale (tools/store-assets/README.md), outside the repo: <lab>/cap/<locale>/<name>.png
+# 2. draw and install, as JPEG (quality 93, 4:4:4 - half the size of PNG in the repo)
 $PY tools/store-assets/slides.py --captures <lab>/cap --out <lab>/out --install ios/fastlane/screenshots
-# 3. install the Play set into the folders fastlane reads
-for l in en-US cs-CZ de-DE es-ES fr-FR ja-JP; do
-    d=android/fastlane/metadata/android/$l/images/phoneScreenshots
-    mkdir -p $d && cp tools/store-assets/out/screens/play/$l/*.png $d/
-done
-# feature graphic (chosen variant mascot-bold, all six locales) and Play icon (chosen candidate prism)
-$PY -B tools/store-assets/feature/build_feature.py mascot-bold
-for l in en-US cs-CZ de-DE es-ES fr-FR ja-JP; do
-    cp tools/store-assets/out/feature/mascot-bold/$l.png android/fastlane/metadata/android/$l/images/featureGraphic.png
-done
+$PY tools/store-assets/play.py --captures <lab>/cap-android --out <lab>/out-play --install    # + the banner
+$PY tools/store-assets/play.py --out <lab>/out-play --install                                 # only the banner
+# 3. the Play icon (chosen candidate prism)
 $PY -B tools/store-assets/icon/build_icons.py --install prism   # also rewrites the app icons: a new build for those
 # 4. check: sizes, alpha, and a full set in every locale
 python3 tools/store-metadata/check.py --screenshots both
 ```
 
-Never upload a `--draft` or `--placeholder` render (compose.py stamps them). Look at every frame before committing -
-the checker cannot see a stray name or a price.
+Look at every picture before committing - the checker cannot see a stray name or a price.
 
 ## 4. Publish
 

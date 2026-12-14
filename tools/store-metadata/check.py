@@ -71,7 +71,7 @@ ANDROID_CHANGELOG_MAX = 500
 
 HEADLINE_SOFT_MAX = 28  # aim
 HEADLINE_HARD_MAX = 34  # CJK headlines are counted in characters too, they are short anyway
-FEATURE_GRAPHIC_MAX = 46  # the feature graphic's one line wraps to two lines at 1024 x 500 (build_feature.py)
+FEATURE_GRAPHIC_MAX = 46  # the banner's four short lines (play.py)
 SUBLINE_MAX = 60
 
 # Terms that must not appear in any listing text. Regexes, matched case-insensitively on the NFC text; \b works for

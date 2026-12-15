@@ -47,9 +47,10 @@ final class ShownModelV10Test extends ShownModelV9Test
     {
         $model = self::repeatCorrection();
 
-        // v9's terms and big player terms: a residual more or less moves the numbers by seconds
+        // v9's terms with an intercept of its own (a reader that falls back to v9 fails every inherited parity test, even
+        // where the fixtures' player terms are 0) and big player terms: a residual more or less moves the numbers by seconds
         return new RepeatCorrectionModel(
-            [...$model->coefficients, RepeatCorrectionModel::BIAS => 2.5, RepeatCorrectionModel::LONG => 1.5],
+            [...$model->coefficients, RepeatCorrectionModel::INTERCEPT => 0.13, RepeatCorrectionModel::BIAS => 2.5, RepeatCorrectionModel::LONG => 1.5],
             $model->bucketOffsets,
             $model->brandOffsets,
             $model->consistencyEdges,
@@ -83,9 +84,9 @@ final class ShownModelV10Test extends ShownModelV9Test
      */
     public function testAReconstructedV10RepeatAsOfNowIsTheLiveOne(): void
     {
-        // On the fixtures as they are (their repeats have no stored predictions, so the terms are 0 here - what they are
-        // against the fit and the live statements on stored ones: testTheFitTheLiveStatementsAndTheReconstructionReadTheSameTerms)
+        // The fixtures' repeats with their stored predictions: both player terms are not 0
         $this->pinGlobalRatioSnapshotToTheCurrentTable();
+        $this->giveThePlayerRepeatResiduals();
         $sideBySide = $this->getPlayerPrediction()->sideBySide(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02);
         $live = $this->candidate()->forAddedTime(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, $sideBySide, new SolveConditions());
         self::assertNotNull($live);
@@ -97,6 +98,9 @@ final class ShownModelV10Test extends ShownModelV9Test
         self::assertNotNull($skillRepeat);
         $liveV10 = $playerCorrectedRepeatOf($skillRepeat);
         self::assertNotNull($liveV10);
+        /** @var array{repeats: null|string} $terms */
+        $terms = $this->db()->fetchAssociative('SELECT (' . RepeatResiduals::sql(excludeTime: false, before: false) . ') AS repeats', ['playerId' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertNotSame(0.0, PlayerRepeatTerms::bias(RepeatResiduals::fromJson($terms['repeats'])), 'The bias is not 0 here');
         self::assertSame(CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION, $liveV10->modelVersion);
 
         $timeId = $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2340, new DateTimeImmutable(TestClock::FROZEN_NOW));
@@ -108,6 +112,17 @@ final class ShownModelV10Test extends ShownModelV9Test
         self::assertSame(CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION, $reconstructed->playerCorrectedRepeat->modelVersion);
         self::assertEquals($liveV10->result, $reconstructed->playerCorrectedRepeat->result);
         self::assertEquals($liveV10->result, $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, excludeTimeId: $timeId), "The puzzle page's number");
+    }
+
+    /**
+     * With the player terms not 0 (the fixtures' repeats with stored predictions), every reader still shows the puzzle
+     * page's number - the bulk readers read the long-break residuals from their player row and the bias from their own
+     * residuals.
+     */
+    public function testEveryReaderShowsThePuzzlePagesNumbersWithThePlayerTerms(): void
+    {
+        $this->giveThePlayerRepeatResiduals();
+        $this->testEveryReaderShowsThePuzzlePagesNumbers();
     }
 
     /**
@@ -123,6 +138,10 @@ final class ShownModelV10Test extends ShownModelV9Test
         foreach ([[PuzzleFixture::PUZZLE_1500_01, 500], [PuzzleFixture::PUZZLE_1500_02, 480], [PuzzleFixture::PUZZLE_1500_01, 420], [PuzzleFixture::PUZZLE_1500_02, 420], [PuzzleFixture::PUZZLE_1500_01, 361], [PuzzleFixture::PUZZLE_1500_02, 200]] as $i => [$puzzleId, $daysAgo]) {
             $this->persistSoloTime($puzzleId, 5400 + 300 * $i, $now->modify("-{$daysAgo} days"));
         }
+
+        // An unboxed solve 50 days before the one 420 days ago: no "previous solve" - that one stays 80 days after its last
+        $unboxed = $this->persistSoloTime(PuzzleFixture::PUZZLE_1500_01, 5000, $now->modify('-470 days'));
+        $this->db()->executeStatement('UPDATE puzzle_solving_time SET unboxed = true WHERE id = :id', ['id' => $unboxed]);
 
         for ($day = 150; $day >= 10; $day -= 5) {
             $this->persistSoloTime(PuzzleFixture::PUZZLE_1000_01, 2700 + 37 * ($day % 7), $now->modify("-{$day} days"));

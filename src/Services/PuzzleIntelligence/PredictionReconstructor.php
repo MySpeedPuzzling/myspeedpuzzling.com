@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\ImagePriorInput;
 use SpeedPuzzling\Web\Value\MetricConfidence;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\RepeatCorrectionInputs;
+use SpeedPuzzling\Web\Value\RepeatRefinementInputs;
 use SpeedPuzzling\Web\Value\PredictionInputSolve;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
@@ -439,6 +440,10 @@ final class PredictionReconstructor implements ResetInterface
                     $playerCorrectedRepeat = $skillRepeat !== null && $playerCorrection && $terms !== null
                         ? $this->playerCorrectedRepeatOrNone($playerId, $skillRepeat, $correctionInputs($terms[0], $terms[1]), $candidate)
                         : null;
+                    // v11: v10's moved by the player's own last times on the puzzle
+                    $refinedRepeat = $playerCorrectedRepeat !== null && $candidate->repeatRefinement !== null
+                        ? $this->refinedRepeatOrNone($playerId, $playerCorrectedRepeat, $personal, $prior, $target, $spread, $gapDays, $candidate)
+                        : null;
 
                     $predictions[$target->id] = $shown->withCandidate(
                         true,
@@ -447,6 +452,7 @@ final class PredictionReconstructor implements ResetInterface
                         $skillRepeat,
                         $correctedRepeat,
                         $playerCorrectedRepeat,
+                        $refinedRepeat,
                     );
                 }
 
@@ -509,6 +515,35 @@ final class PredictionReconstructor implements ResetInterface
             return $this->candidateCalculator->playerCorrectedRepeat($skillRepeat, $inputs, $candidate);
         } catch (Throwable $e) {
             $this->logger->warning('Could not reconstruct the v10 repeat prediction of a time - v10 left for the next backfill', [
+                'playerId' => $playerId,
+                'exception' => $e,
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * v11's repeat; null (logged) when it fails - never v10's or the shown prediction with it.
+     *
+     * @param non-empty-list<PredictionInputSolve> $prior the player's solves of the puzzle before the target, oldest first
+     */
+    private function refinedRepeatOrNone(string $playerId, TimePredictionResult $playerCorrectedRepeat, TimePredictionResult $personal, array $prior, PredictionInputSolve $target, float $spread, int $gapDays, CandidateModelParameters $candidate): null|TimePredictionResult
+    {
+        try {
+            $recentLog = RecentPuzzleTimes::recentLog(array_map(static fn (PredictionInputSolve $solve): int => $solve->seconds, $prior));
+
+            return $recentLog !== null ? $this->candidateCalculator->refinedRepeat($playerCorrectedRepeat, new RepeatRefinementInputs(
+                $recentLog,
+                RecentPuzzleTimes::gapDays($prior[count($prior) - 2]->solved ?? null, $prior[count($prior) - 1]->solved),
+                $personal->predictedSeconds,
+                $gapDays,
+                $target->piecesCount,
+                $spread,
+                PiecesGroup::fromPiecesCount($target->piecesCount),
+            ), $candidate) : null;
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not reconstruct the v11 repeat prediction of a time - v11 left for the next backfill', [
                 'playerId' => $playerId,
                 'exception' => $e,
             ]);

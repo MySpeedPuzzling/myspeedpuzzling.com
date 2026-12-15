@@ -33,6 +33,7 @@ enum ShownPredictionModel: string
     case V8 = 'v8';
     case V9 = 'v9';
     case V10 = 'v10';
+    case V11 = 'v11';
 
     /**
      * The candidate model version V7 shows (CandidatePredictionCalculator::MODEL_VERSION - pinned equal by
@@ -62,16 +63,23 @@ enum ShownPredictionModel: string
     public const int PLAYER_CORRECTED_REPEAT_VERSION = 10;
 
     /**
+     * The version of a repeat V11 shows (CandidatePredictionCalculator::REFINED_REPEAT_VERSION, pinned equal by
+     * ShownModelV11Test): v10's repeat moved once more by terms per gap group (README "Candidate v11") - its first tries
+     * stay CANDIDATE_VERSION.
+     */
+    public const int REFINED_REPEAT_VERSION = 11;
+
+    /**
      * Every version a shown candidate prediction can carry: a reader that must tell a candidate's shown prediction from
      * the statistical model's (the repeats' residuals, the time verification's scan) asks for all of them.
      */
-    public const array CANDIDATE_VERSIONS = [self::CANDIDATE_VERSION, self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION, self::PLAYER_CORRECTED_REPEAT_VERSION];
+    public const array CANDIDATE_VERSIONS = [self::CANDIDATE_VERSION, self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION, self::PLAYER_CORRECTED_REPEAT_VERSION, self::REFINED_REPEAT_VERSION];
 
     /**
      * The versions that count the time since the player's last solve of the puzzle explicitly (RepeatSkillModel's gap
      * term, which v9 keeps): only their cards say that the break was taken into account. A new repeat model joins it.
      */
-    public const array BREAK_COUNTING_VERSIONS = [self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION, self::PLAYER_CORRECTED_REPEAT_VERSION];
+    public const array BREAK_COUNTING_VERSIONS = [self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION, self::PLAYER_CORRECTED_REPEAT_VERSION, self::REFINED_REPEAT_VERSION];
 
     public static function fromSetting(null|string $setting): self
     {
@@ -83,16 +91,18 @@ enum ShownPredictionModel: string
      * fitted - before its first fit the statistical model stands in (and its rows say so by their version); V8 only once
      * the candidate's fit carries its repeat model - before that (the deploy, until the first fit with it) V7 stands in;
      * V9 only once it also carries v9's correction (RepeatCorrectionModel) - V8 (or V7) before; V10 once it carries v10's
-     * correction (the readers compute it without v9's) - V9 (or V8, V7) before.
+     * correction (the readers compute it without v9's) - V9 (or V8, V7) before; V11 only once it carries v10's correction and
+     * v11's refinement of it (RepeatRefinementModel) - V10 (or V9, V8, V7) before.
      */
-    public function effective(bool $candidateFitted, bool $skillRepeatsFitted = true, bool $correctedRepeatsFitted = true, bool $playerCorrectedRepeatsFitted = true): self
+    public function effective(bool $candidateFitted, bool $skillRepeatsFitted = true, bool $correctedRepeatsFitted = true, bool $playerCorrectedRepeatsFitted = true, bool $refinedRepeatsFitted = true): self
     {
         return match (true) {
             $this->isCandidate() === false || $candidateFitted === false => self::V3,
             $this->repeatsAccountForSkill() && $skillRepeatsFitted === false => self::V7,
-            $this === self::V10 && $playerCorrectedRepeatsFitted => self::V10,
+            $this === self::V11 && $playerCorrectedRepeatsFitted && $refinedRepeatsFitted => self::V11,
+            $this->repeatsHavePlayerTerms() && $playerCorrectedRepeatsFitted => self::V10,
             $this->repeatsAreCorrected() && $correctedRepeatsFitted === false => self::V8,
-            $this === self::V10 => self::V9,
+            $this->repeatsHavePlayerTerms() => self::V9,
             default => $this,
         };
     }
@@ -108,24 +118,32 @@ enum ShownPredictionModel: string
      */
     public function repeatsAccountForSkill(): bool
     {
-        return $this === self::V8 || $this === self::V9 || $this === self::V10;
+        return $this === self::V8 || $this->repeatsAreCorrected();
     }
 
     /**
      * Whether its repeats are corrected by explicit terms (RepeatCorrectionModel): v9's, or v10's (v9's terms and the
-     * player's own) - v10 shows v9's repeat where it has none of its own.
+     * player's own) and v11's, which moves v10's - each shows the one before where it has none of its own.
      */
     public function repeatsAreCorrected(): bool
     {
-        return $this === self::V9 || $this === self::V10;
+        return $this === self::V9 || $this->repeatsHavePlayerTerms();
     }
 
     /**
-     * Whether its repeats carry the player's own terms (v10's correction, README "Candidate v10").
+     * Whether its repeats carry the player's own terms (v10's correction, README "Candidate v10") - v11's build on them.
      */
     public function repeatsHavePlayerTerms(): bool
     {
-        return $this === self::V10;
+        return $this === self::V10 || $this === self::V11;
+    }
+
+    /**
+     * Whether its repeats are v10's moved by the terms per gap group (RepeatRefinementModel, README "Candidate v11").
+     */
+    public function repeatsAreRefined(): bool
+    {
+        return $this === self::V11;
     }
 
     /**
@@ -139,6 +157,7 @@ enum ShownPredictionModel: string
             self::V8 => $repeat ? self::REPEAT_SKILL_VERSION : self::CANDIDATE_VERSION,
             self::V9 => $repeat ? self::CORRECTED_REPEAT_VERSION : self::CANDIDATE_VERSION,
             self::V10 => $repeat ? self::PLAYER_CORRECTED_REPEAT_VERSION : self::CANDIDATE_VERSION,
+            self::V11 => $repeat ? self::REFINED_REPEAT_VERSION : self::CANDIDATE_VERSION,
         };
     }
 
@@ -147,7 +166,7 @@ enum ShownPredictionModel: string
      * (version 8) and v7's first-try rows, and v7's repeat row where the time has no predictable v8 one (v8 shows v7's
      * then - PredictionsSideBySide::shown(), a fit without the v8 repeat model); v9: its own repeat rows (version 9), v8's
      * where the time has no predictable v9 one, v7's (first tries, and repeats with neither); v10: its own repeat rows
-     * (version 10), then v9's, v8's, v7's the same way; the others: their one version.
+     * (version 10), then v9's, v8's, v7's the same way; v11: its own (version 11), then v10's and so on; the others: their one version.
      */
     public function shownRowsSql(string $rowAlias): string
     {
@@ -159,6 +178,19 @@ enum ShownPredictionModel: string
         );
 
         return match ($this) {
+            self::V11 => sprintf(
+                "(%1\$s.model_version = %2\$d OR (%1\$s.model_version = %3\$d AND NOT %7\$s) OR (%1\$s.model_version = %4\$d AND NOT %7\$s AND NOT %8\$s) OR (%1\$s.model_version = %5\$d AND NOT %7\$s AND NOT %8\$s AND NOT %9\$s) OR (%1\$s.model_version = %6\$d AND (%1\$s.method IS DISTINCT FROM 'personal' OR (NOT %7\$s AND NOT %8\$s AND NOT %9\$s AND NOT %10\$s))))",
+                $rowAlias,
+                self::REFINED_REPEAT_VERSION,
+                self::PLAYER_CORRECTED_REPEAT_VERSION,
+                self::CORRECTED_REPEAT_VERSION,
+                self::REPEAT_SKILL_VERSION,
+                self::CANDIDATE_VERSION,
+                $predictable('refined_row', self::REFINED_REPEAT_VERSION),
+                $predictable('player_row', self::PLAYER_CORRECTED_REPEAT_VERSION),
+                $predictable('corrected_row', self::CORRECTED_REPEAT_VERSION),
+                $predictable('skill_row', self::REPEAT_SKILL_VERSION),
+            ),
             self::V10 => sprintf(
                 "(%1\$s.model_version = %2\$d OR (%1\$s.model_version = %3\$d AND NOT %6\$s) OR (%1\$s.model_version = %4\$d AND NOT %6\$s AND NOT %7\$s) OR (%1\$s.model_version = %5\$d AND (%1\$s.method IS DISTINCT FROM 'personal' OR (NOT %6\$s AND NOT %7\$s AND NOT %8\$s))))",
                 $rowAlias,

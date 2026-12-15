@@ -72,6 +72,12 @@ final readonly class CandidatePredictionCalculator
      */
     public const int PLAYER_CORRECTED_REPEAT_VERSION = 10;
 
+    /**
+     * The model version of the candidate's v11 repeats (README "Candidate v11": v10's repeat moved once more by terms with
+     * their own coefficients per gap group - RepeatRefinementModel) - repeat rows only, like v8 - v10.
+     */
+    public const int REFINED_REPEAT_VERSION = 11;
+
     public function __construct(
         private TimePredictionCalculator $shown = new TimePredictionCalculator(),
     ) {

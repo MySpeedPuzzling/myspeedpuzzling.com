@@ -29,7 +29,7 @@ use SpeedPuzzling\Web\Value\SolveConditions;
  * v9's repeats. The two terms are one definition in three places: the fit (RepeatHistory), the live statements
  * (RepeatResiduals + StatisticalInputsSql::repeatLongMissColumn()) and the reconstruction.
  */
-final class ShownModelV10Test extends ShownModelV9Test
+class ShownModelV10Test extends ShownModelV9Test
 {
     protected const string MODEL = 'v10';
 
@@ -111,7 +111,7 @@ final class ShownModelV10Test extends ShownModelV9Test
         self::assertNotNull($reconstructed?->playerCorrectedRepeat?->result);
         self::assertSame(CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION, $reconstructed->playerCorrectedRepeat->modelVersion);
         self::assertEquals($liveV10->result, $reconstructed->playerCorrectedRepeat->result);
-        self::assertEquals($liveV10->result, $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, excludeTimeId: $timeId), "The puzzle page's number");
+        self::assertEquals($liveV10->result, $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, excludeTimeId: $timeId, model: ShownPredictionModel::V10), "The puzzle page's number at v10");
     }
 
     /**
@@ -302,7 +302,7 @@ final class ShownModelV10Test extends ShownModelV9Test
      * The fixtures' repeats get their stored predictions - without them the player has no residuals and both player
      * terms are 0.
      */
-    private function giveThePlayerRepeatResiduals(): void
+    protected function giveThePlayerRepeatResiduals(): void
     {
         $this->backfill(recompute: false);
         $this->resetReaders();

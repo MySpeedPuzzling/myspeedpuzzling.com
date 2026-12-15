@@ -143,7 +143,11 @@ readonly final class GetPersonalEstimates
                         $playerCorrected = $this->shownModel->repeatsHavePlayerTerms()
                             ? $this->getCandidatePrediction->playerCorrectedRepeatOf($skill, $candidateRow, $repeatResiduals, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate)
                             : null;
-                        $skill = $playerCorrected ?? $this->getCandidatePrediction->correctedRepeatOf($skill, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate) ?? $skill;
+                        // v11: v10's moved by the player's last times on the puzzle
+                        $refined = $playerCorrected !== null && $this->shownModel->repeatsAreRefined()
+                            ? $this->getCandidatePrediction->refinedRepeatOf($playerCorrected, $prediction, $times, $row['last_solved_at'], is_string($row['previous_solved_at'] ?? null) ? $row['previous_solved_at'] : null, $repeatSpread, $inputs->piecesCount, $gapDays, $candidate)
+                            : null;
+                        $skill = $refined ?? $playerCorrected ?? $this->getCandidatePrediction->correctedRepeatOf($skill, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate) ?? $skill;
                     }
                 }
 
@@ -252,10 +256,15 @@ readonly final class GetPersonalEstimates
     /**
      * The statement (expects :playerId, :puzzleIds as a uuid[] literal, :modelVersion and :now; $candidate also
      * :candidateModelVersion; $repeatVolumes = v9's player inputs on the player row, RepeatCorrectionModel; $longMiss also
-     * v10's long-break residuals) - public for EXPLAIN on a production copy (docs/features/insights/estimates.md "Measured").
+     * v10's long-break residuals; $previousSolve = the moment of the player's solve before the last one, v11) - public for EXPLAIN on a production copy (docs/features/insights/estimates.md "Measured").
      */
-    public static function statement(bool $candidate = false, bool $repeatVolumes = false, bool $longMiss = false): string
+    public static function statement(bool $candidate = false, bool $repeatVolumes = false, bool $longMiss = false, bool $previousSolve = false): string
     {
+        // v11 (RecentPuzzleTimes): the times themselves are in `times`
+        $previousSolvedAt = $previousSolve ? ',
+        (array_agg(COALESCE(pst.finished_at, pst.tracked_at) ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.tracked_at DESC))[2] AS previous_solved_at' : '';
+        $previousSolvedAtSelect = $previousSolve ? ',
+    att.previous_solved_at' : '';
         $cte = StatisticalInputsSql::ownPaceCte();
         $columns = StatisticalInputsSql::COLUMNS . ', ' . StatisticalInputsSql::IMAGE_ESTIMATE_COLUMNS;
         $joins = StatisticalInputsSql::JOINS . StatisticalInputsSql::ownPaceCteJoins() . StatisticalInputsSql::imageEstimateJoins(outOfFoldOnly: false);
@@ -293,7 +302,7 @@ attempts AS (
     SELECT
         pst.puzzle_id,
         array_to_json(array_agg(pst.seconds_to_solve ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at)) AS times,
-        max(COALESCE(pst.finished_at, pst.tracked_at)) AS last_solved_at
+        max(COALESCE(pst.finished_at, pst.tracked_at)) AS last_solved_at{$previousSolvedAt}
     FROM puzzle_solving_time pst
     WHERE pst.player_id = :playerId
         AND pst.puzzle_id IN (SELECT id FROM listed)
@@ -344,7 +353,7 @@ SELECT
     player.repeats,
     player.model_parameters,
     player.global_ratios,
-    player.community{$candidateSelect}
+    player.community{$candidateSelect}{$previousSolvedAtSelect}
 FROM listed
 JOIN puzzle p ON p.id = listed.id
 {$joins}
@@ -373,7 +382,7 @@ SQL;
         }
 
         /** @var list<array<string, mixed>> $rows */
-        $rows = $this->database->executeQuery(self::statement($candidate, $candidate && $this->shownModel->repeatsAreCorrected(), $candidate && $this->shownModel->repeatsHavePlayerTerms()), $params)->fetchAllAssociative();
+        $rows = $this->database->executeQuery(self::statement($candidate, $candidate && $this->shownModel->repeatsAreCorrected(), $candidate && $this->shownModel->repeatsHavePlayerTerms(), $candidate && $this->shownModel->repeatsAreRefined()), $params)->fetchAllAssociative();
 
         return $rows;
     }

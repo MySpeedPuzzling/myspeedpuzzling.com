@@ -212,6 +212,8 @@ readonly final class PuzzleSolvingTimeRepository
         bool $withCorrectedRepeatRows = false,
         // The candidate's v10 repeat rows (its fit has v10's correction): the same way
         bool $withPlayerCorrectedRepeatRows = false,
+        // The candidate's v11 repeat rows (its fit has v11's refinement): the same way
+        bool $withRefinedRepeatRows = false,
     ): array {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('time')
@@ -285,6 +287,18 @@ readonly final class PuzzleSolvingTimeRepository
 
                 if ($recomputeCandidateBefore !== null) {
                     $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' stalePlayerCorrected WHERE stalePlayerCorrected.time = time AND stalePlayerCorrected.predictor = :candidate AND stalePlayerCorrected.modelVersion = :playerCorrectedModelVersion AND stalePlayerCorrected.source = :candidateReconstructed AND stalePlayerCorrected.computedAt <= :candidateFittedAt)';
+                }
+            }
+
+            if ($withRefinedRepeatRows) {
+                $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' refinedCandidateRepeat WHERE refinedCandidateRepeat.time = time AND refinedCandidateRepeat.predictor = :candidate AND refinedCandidateRepeat.modelVersion = :candidateModelVersion AND refinedCandidateRepeat.method = :refinedPersonal)'
+                    . ' AND NOT EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' refinedRecord WHERE refinedRecord.time = time AND refinedRecord.predictor = :candidate AND refinedRecord.modelVersion = :refinedModelVersion)';
+                $queryBuilder
+                    ->setParameter('refinedPersonal', TimePredictionMethod::Personal)
+                    ->setParameter('refinedModelVersion', CandidatePredictionCalculator::REFINED_REPEAT_VERSION);
+
+                if ($recomputeCandidateBefore !== null) {
+                    $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' staleRefined WHERE staleRefined.time = time AND staleRefined.predictor = :candidate AND staleRefined.modelVersion = :refinedModelVersion AND staleRefined.source = :candidateReconstructed AND staleRefined.computedAt <= :candidateFittedAt)';
                 }
             }
         }

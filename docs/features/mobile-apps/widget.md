@@ -383,10 +383,11 @@ widget's pencil on Android 12+ (Back = keeps its period). Android 9-11 have no R
   while a personal one is, at once when the stored payload has no `stats` yet; the last widget removed ends the work.
 
 Walked on the emulator 2026-12-15 (API 36, debug build, a mock of the two JSON endpoints, an injected token): the picker
-with its previews; every size above in month and year, as a member, without a membership, nothing solved, an ended streak,
-very large numbers, signed out, a 401, an answer without `stats`; light and dark; English, Czech, German at 200 % font,
-Japanese; Reconfigure, Back, a cancelled placement; the tap of each widget, the app not running; the upgrade from the
-build before with a widget in each old mode. Not walked: a real phone, a token from a real page, other launchers and
+with its previews; every size above (2×1 and 2×3 only as a month), as a member, without a membership, with the streak hidden,
+nothing solved, an ended streak, very large numbers, signed out, a 401, an answer without `stats`; light and dark; English,
+Czech, French, Japanese, German at 200 % font; Reconfigure, Back, a cancelled placement; the taps (My puzzling and the old
+modes also with the app not running); the upgrade from the build before with a widget in each old mode; all widgets removed
+= no work of ours left. Not walked: a real phone, a token from a real page, other launchers and
 grids, Android 9-11, the release build.
 
 Tests: `StatsViewTest` (JVM: payload, streak over midnight, layouts, calendar, text size, the tap), `WidgetModeTest`.

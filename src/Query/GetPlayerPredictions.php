@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\CandidateCentreSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecentPuzzleTimes;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RepeatResiduals;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\StatisticalInputsSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
@@ -66,10 +67,11 @@ final class GetPlayerPredictions implements ResetInterface
 
     /**
      * v8's repeats still to move toward their first-try view (GetCandidatePrediction::skillRepeatOf()), per player:
-     * puzzle id → [statistical centre, repeat spread, pieces, gap days, solves] - read only for the puzzles asked for
+     * puzzle id → [statistical centre, repeat spread, pieces, gap days, solves, the last times, the last moment, the one
+     * before it (v11 - RecentPuzzleTimes)] - read only for the puzzles asked for
      * (withSkillRepeats()), so a page of puzzles never pays for every puzzle the player solved.
      *
-     * @var array<string, array<string, array{0: TimePredictionResult, 1: float, 2: int, 3: int, 4: int}>>
+     * @var array<string, array<string, array{0: TimePredictionResult, 1: float, 2: int, 3: int, 4: int, 5: list<int>, 6: string, 7: null|string}>>
      */
     private array $skillPendingByPlayer = [];
 
@@ -213,13 +215,25 @@ final class GetPlayerPredictions implements ResetInterface
         }
 
         $corrected = $this->shownModel->repeatsAreCorrected() && $candidate[0]->repeatCorrection !== null;
+        // v10: the player's own terms too - the bias from the ratio statement's residuals, the long miss from its player row
+        $playerCorrected = $this->shownModel->repeatsHavePlayerTerms() && $candidate[0]->repeatCorrectionV10 !== null;
+        $repeatResiduals = $playerCorrected ? RepeatResiduals::fromJson(is_string($candidate[1]['repeats'] ?? null) ? $candidate[1]['repeats'] : null) : [];
 
-        foreach ($pending as $puzzleId => [$statistical, $repeatSpread, $piecesCount, $gapDays, $solves]) {
+        foreach ($pending as $puzzleId => [$statistical, $repeatSpread, $piecesCount, $gapDays, $solves, $lastTimes, $lastSolvedAt, $previousSolvedAt]) {
             $skill = $this->getCandidatePrediction->skillRepeatOf($statistical, $views[$puzzleId] ?? null, $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]);
 
             // v9: v8's repeat corrected - the player's volumes from the ratio statement, the brand from the bulk row (none
             // without one: the player's columns and the puzzle's own brand from the personal pass)
-            if ($skill !== null && $corrected) {
+            $playerCorrectedRepeat = $skill !== null && $playerCorrected
+                ? $this->getCandidatePrediction->playerCorrectedRepeatOf($skill, $views[$puzzleId] ?? $candidate[1], $repeatResiduals, $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0])
+                : null;
+
+            if ($playerCorrectedRepeat !== null) {
+                // v11: v10's repeat moved by the player's last times on the puzzle; v10's while the fit has no v11 refinement
+                $skill = ($this->shownModel->repeatsAreRefined()
+                    ? $this->getCandidatePrediction->refinedRepeatOf($playerCorrectedRepeat, $statistical, $lastTimes, $lastSolvedAt, $previousSolvedAt, $repeatSpread, $piecesCount, $gapDays, $candidate[0])
+                    : null) ?? $playerCorrectedRepeat;
+            } elseif ($skill !== null && $corrected) {
                 $skill = $this->getCandidatePrediction->correctedRepeatOf($skill, $views[$puzzleId] ?? $candidate[1], $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]) ?? $skill;
             }
 
@@ -259,7 +273,7 @@ SQL;
             return [];
         }
 
-        /** @var array<string, array{pieces_count: int, times: non-empty-list<int>, last_solved_at: string}> $attempts */
+        /** @var array<string, array{pieces_count: int, times: non-empty-list<int>, last_solved_at: string, previous_solved_at: null|string}> $attempts */
         $attempts = [];
 
         foreach ($rows as $row) {
@@ -267,12 +281,14 @@ SQL;
 
             if (isset($attempts[$puzzleId])) {
                 $attempts[$puzzleId]['times'][] = (int) $row['seconds_to_solve'];
+                $attempts[$puzzleId]['previous_solved_at'] = $attempts[$puzzleId]['last_solved_at'];
                 $attempts[$puzzleId]['last_solved_at'] = $row['solved_at'];
             } else {
                 $attempts[$puzzleId] = [
                     'pieces_count' => (int) $row['pieces_count'],
                     'times' => [(int) $row['seconds_to_solve']],
                     'last_solved_at' => $row['solved_at'],
+                    'previous_solved_at' => null,
                 ];
             }
         }
@@ -315,7 +331,7 @@ SQL;
                 : $prediction;
 
             if ($skill) {
-                $this->skillPendingByPlayer[$playerId][(string) $puzzleId] = [$prediction, $repeatSpread, $attempt['pieces_count'], $gapDays, count($attempt['times'])];
+                $this->skillPendingByPlayer[$playerId][(string) $puzzleId] = [$prediction, $repeatSpread, $attempt['pieces_count'], $gapDays, count($attempt['times']), array_slice($attempt['times'], -RecentPuzzleTimes::COUNT), $attempt['last_solved_at'], $attempt['previous_solved_at']];
             }
         }
 
@@ -337,7 +353,7 @@ SQL;
         $candidateColumns = '';
 
         if ($this->shownModel->isCandidate()) {
-            $candidateColumns = ', (' . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns(withRepeatVolumes: $this->shownModel->repeatsAreCorrected());
+            $candidateColumns = ', (' . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns(withRepeatVolumes: $this->shownModel->repeatsAreCorrected(), withLongMiss: $this->shownModel->repeatsHavePlayerTerms());
             $params['candidateModelVersion'] = CandidatePredictionCalculator::MODEL_VERSION;
         }
 

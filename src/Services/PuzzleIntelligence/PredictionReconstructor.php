@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\ImagePriorInput;
 use SpeedPuzzling\Web\Value\MetricConfidence;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\RepeatCorrectionInputs;
+use SpeedPuzzling\Web\Value\RepeatRefinementInputs;
 use SpeedPuzzling\Web\Value\PredictionInputSolve;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
@@ -252,7 +253,7 @@ final class PredictionReconstructor implements ResetInterface
         // The candidate model (v4, never shown) after every shown prediction is made, with statements of its own - a
         // failure there costs only the candidate's rows of this run, never the shown ones
         try {
-            return $this->withCandidatePredictions($playerId, $predictions, $targets, $priorAttemptsOfTargets, $inputsOfTargets, $imageEstimates, $puzzleFirstAttemptCandidates, $firstAttemptCandidates, $solverPaces, $qualifyingByPuzzle, $repeatResiduals, $knownConditions, $parameters);
+            return $this->withCandidatePredictions($playerId, $predictions, $targets, $priorAttemptsOfTargets, $inputsOfTargets, $imageEstimates, $puzzleFirstAttemptCandidates, $firstAttemptCandidates, $solverPaces, $qualifyingByPuzzle, $repeatResiduals, $knownConditions, $parameters, $playerSolves);
         } catch (Throwable $e) {
             $this->logger->warning('Could not reconstruct the candidate predictions of a player - left for the next backfill', [
                 'playerId' => $playerId,
@@ -280,6 +281,7 @@ final class PredictionReconstructor implements ResetInterface
      * @param array<string, list<PredictionInputSolve>> $qualifyingByPuzzle
      * @param array<string, list<float>> $repeatResiduals
      * @param array<string, SolveConditions> $knownConditions the conditions of targets not in the database
+     * @param list<PredictionInputSolve> $playerSolves the player's solo solves in the insights order (v10's player terms)
      * @return array<string, PredictionsSideBySide>
      */
     private function withCandidatePredictions(
@@ -296,6 +298,7 @@ final class PredictionReconstructor implements ResetInterface
         array $repeatResiduals,
         array $knownConditions = [],
         null|PredictionModelParameters $parameters = null,
+        array $playerSolves = [],
     ): array {
         $candidate = $this->parametersProvider->candidate();
 
@@ -317,6 +320,12 @@ final class PredictionReconstructor implements ResetInterface
         $repeatBrands = [];
         $qualifyingInOrder = [];
         $groupMoments = [];
+        // v10: v9's inputs and the player's own terms (PlayerRepeatTerms) before every solve - one pass over their solves;
+        // a failure there costs only v10's predictions, never v9's or the shown one (the live path's savepoint rule)
+        $playerCorrection = $candidate->repeatSkill !== null && $candidate->repeatCorrectionV10 !== null;
+        $playerTerms = $playerCorrection ? $this->playerTermsOrFailed($playerId, $playerSolves) : [];
+        // One warning per model and pass: a failure of every repeat is one problem, and its times are tried again every run
+        $warned = [];
 
         if ($candidate->repeatSkill !== null) {
             $repeatTargets = array_values(array_filter($targets, static fn (PredictionInputSolve $target): bool => ($priorAttemptsOfTargets[$target->id] ?? []) !== []));
@@ -329,7 +338,7 @@ final class PredictionReconstructor implements ResetInterface
                 $repeatPaces = $this->solverPaces($repeatCandidates, $playerId, $repeatCensored);
                 [$repeatPriorContexts, $repeatImageEstimates, $repeatBrands] = $this->priorContexts($repeatPuzzleIds);
 
-                if ($correction) {
+                if ($correction || $playerCorrection) {
                     $qualifyingInOrder = array_merge(...array_values($qualifyingByPuzzle));
                     usort($qualifyingInOrder, static fn (PredictionInputSolve $a, PredictionInputSolve $b): int => [$a->solved, $a->tracked] <=> [$b->solved, $b->tracked]);
                     $groupMoments = $this->groupMoments($playerId);
@@ -414,17 +423,34 @@ final class PredictionReconstructor implements ResetInterface
 
                     $skillRepeat = $this->candidateCalculator->skillRepeat($personal, $view, $spread, $group, $gapDays, count($prior), $candidate);
                     // v9: v8's repeat corrected - every input as of the solve
+                    $correctionInputs = static fn (float $bias, float $longMiss): RepeatCorrectionInputs => new RepeatCorrectionInputs(
+                        count($prior),
+                        $gapDays,
+                        self::countSolvesBefore($qualifyingInOrder, $target),
+                        RepeatHistory::countBefore($groupMoments, $target->solved),
+                        $repeatBrands[$target->puzzleId] ?? null,
+                        $spread,
+                        $group,
+                        $bias,
+                        $longMiss,
+                    );
                     $correctedRepeat = $skillRepeat !== null && $correction
-                        ? $this->candidateCalculator->correctedRepeat($skillRepeat, new RepeatCorrectionInputs(
-                            count($prior),
-                            $gapDays,
-                            self::countSolvesBefore($qualifyingInOrder, $target),
-                            RepeatHistory::countBefore($groupMoments, $target->solved),
-                            $repeatBrands[$target->puzzleId] ?? null,
-                            $spread,
-                            $group,
-                        ), $candidate)
+                        ? $this->candidateCalculator->correctedRepeat($skillRepeat, $correctionInputs(0.0, 0.0), $candidate)
                         : null;
+                    // v10: the same with the player's own terms as of the solve
+                    $terms = $playerTerms !== false ? $playerTerms[$target->id] ?? null : false;
+                    $playerCorrectedRepeat = match (true) {
+                        $skillRepeat === null || $playerCorrection === false || $terms === null => null,
+                        $terms === false => false,
+                        default => $this->playerCorrectedRepeatOrFailed($playerId, $skillRepeat, $correctionInputs($terms[0], $terms[1]), $candidate, $warned),
+                    };
+                    // v11: v10's moved by the player's own last times on the puzzle
+                    $refinedRepeat = match (true) {
+                        $playerCorrectedRepeat === null || $candidate->repeatRefinement === null => null,
+                        // Without v10's there is nothing to move: failed too, not "none"
+                        $playerCorrectedRepeat === false => false,
+                        default => $this->refinedRepeatOrFailed($playerId, $playerCorrectedRepeat, $personal, $prior, $target, $spread, $gapDays, $candidate, $warned),
+                    };
 
                     $predictions[$target->id] = $shown->withCandidate(
                         true,
@@ -432,6 +458,8 @@ final class PredictionReconstructor implements ResetInterface
                         TimePredictionSource::Reconstructed,
                         $skillRepeat,
                         $correctedRepeat,
+                        $playerCorrectedRepeat,
+                        $refinedRepeat,
                     );
                 }
 
@@ -463,6 +491,81 @@ final class PredictionReconstructor implements ResetInterface
         }
 
         return $predictions;
+    }
+
+    /**
+     * v10's player terms before every solve; false (logged) when they fail - v10 (and v11 on it) then failed in this pass.
+     *
+     * @param list<PredictionInputSolve> $playerSolves
+     * @return false|array<string, array{0: float, 1: float}>
+     */
+    private function playerTermsOrFailed(string $playerId, array $playerSolves): false|array
+    {
+        try {
+            return PlayerRepeatTerms::beforeEverySolve($playerSolves);
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not reconstruct the v10 player terms of a player - v10 left for the next backfill', [
+                'playerId' => $playerId,
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * v10's repeat; false (logged) when it fails - never v9's with it.
+     *
+     * @param array<string, true> $warned the models already logged in this pass
+     */
+    private function playerCorrectedRepeatOrFailed(string $playerId, TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs, CandidateModelParameters $candidate, array &$warned): null|false|TimePredictionResult
+    {
+        try {
+            return $this->candidateCalculator->playerCorrectedRepeat($skillRepeat, $inputs, $candidate);
+        } catch (Throwable $e) {
+            if (isset($warned['v10']) === false) {
+                $this->logger->warning('Could not reconstruct the v10 repeat prediction of a time - v10 left for the next backfill', [
+                    'playerId' => $playerId,
+                    'exception' => $e,
+                ]);
+                $warned['v10'] = true;
+            }
+
+            return false;
+        }
+    }
+
+    /**
+     * v11's repeat; false (logged) when it fails - never v10's with it.
+     *
+     * @param non-empty-list<PredictionInputSolve> $prior the player's solves of the puzzle before the target, oldest first
+     * @param array<string, true> $warned the models already logged in this pass
+     */
+    private function refinedRepeatOrFailed(string $playerId, TimePredictionResult $playerCorrectedRepeat, TimePredictionResult $personal, array $prior, PredictionInputSolve $target, float $spread, int $gapDays, CandidateModelParameters $candidate, array &$warned): null|false|TimePredictionResult
+    {
+        try {
+            $recentLog = RecentPuzzleTimes::recentLog(array_map(static fn (PredictionInputSolve $solve): int => $solve->seconds, $prior));
+
+            return $recentLog !== null ? $this->candidateCalculator->refinedRepeat($playerCorrectedRepeat, new RepeatRefinementInputs(
+                $recentLog,
+                RecentPuzzleTimes::gapDays($prior[count($prior) - 2]->solved ?? null, $prior[count($prior) - 1]->solved),
+                $personal->predictedSeconds,
+                $gapDays,
+                $target->piecesCount,
+                $spread,
+                PiecesGroup::fromPiecesCount($target->piecesCount),
+            ), $candidate) : null;
+        } catch (Throwable $e) {
+            if (isset($warned['v11']) === false) {
+                $this->logger->warning('Could not reconstruct the v11 repeat prediction of a time - v11 left for the next backfill', [
+                    'playerId' => $playerId,
+                    'exception' => $e,
+                ]);
+                $warned['v11'] = true;
+            }
+
+            return false;
+        }
     }
 
     /**
@@ -1328,11 +1431,12 @@ final class PredictionReconstructor implements ResetInterface
     }
 
     /**
-     * Every solo time with seconds of the player, chronological in the insights order.
+     * Every solo time with seconds of the player, chronological in the insights order - public for the guard tests that
+     * pin the reconstruction's inputs to the fit's and the live ones (ShownModelV10Test).
      *
      * @return list<PredictionInputSolve>
      */
-    private function fetchPlayerSolves(string $playerId): array
+    public function fetchPlayerSolves(string $playerId): array
     {
         // The stored centre of a repeat: the statistical model's, whichever model was shown (RepeatResiduals::storedPersonalSql())
         $stored = RepeatResiduals::storedPersonalSql('pst');

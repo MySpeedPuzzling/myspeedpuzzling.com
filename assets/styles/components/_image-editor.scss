@@ -2,14 +2,32 @@
 // Image Editor Component
 // --------------------------------------------------
 
-.image-editor-container {
-    width: 100%;
-    height: 400px;
+// The dark frame around the cropper keeps the image and the crop box's handles away from the screen's edges: on a phone
+// the dialog is only 0.5rem from them, and a landscape photo fills the whole width with the crop box over all of it
+// (autoCropArea 1) - its handles sat in Android's back-gesture zone and iOS's swipe-back edge, so grabbing one went
+// Back instead (tester 2026-12-14). The padding sits on this frame, never on `.image-editor-container`: Cropper sizes
+// itself from its container's offsetWidth, which counts padding.
+.image-editor-frame {
+    padding: 0.75rem;
     background-color: $gray-900;
     overflow: hidden;
 
+    // Below sm the dialog spans the screen (0.5rem margins): 0.5rem + 2.25rem puts the crop box's edge ~45px in, the
+    // handles' outer edge ~38px (measured at 360px) - outside the ~32px edge zones. From sm up the dialog is centered
+    // with a wider margin
+    @include media-breakpoint-down(sm) {
+        padding: 0.75rem 2.25rem;
+    }
+}
+
+// Not clipped itself: the crop box's handles and their touch areas reach past its edges into the frame (Cropper clips
+// the picture in its own wrap box)
+.image-editor-container {
+    width: 100%;
+    height: 380px;
+
     @include media-breakpoint-up(md) {
-        height: 500px;
+        height: 480px;
     }
 }
 
@@ -26,37 +44,89 @@
     margin-left: 0.5rem;
 }
 
-// Cropper.js customizations
-.cropper-view-box {
-    outline: 2px solid $primary;
-    outline-color: $primary;
-}
+// Cropper.js customizations - inside the editor's container, so they win over cropper.min.css, which the controller
+// loads later (lazily) with the same selectors: unscoped, its 5px light-blue dots replaced ours
+.image-editor-container {
+    .cropper-view-box {
+        outline: 2px solid $primary;
+        outline-color: $primary;
+    }
 
-.cropper-line {
-    background-color: $primary;
-}
+    .cropper-line {
+        background-color: $primary;
+    }
 
-.cropper-point {
-    background-color: $primary;
-    height: 10px;
-    width: 10px;
-    opacity: 1;
-}
+    // Every handle centred on the crop box's edge or corner (Cropper puts them 3px out, which suits its 5px dots only)
+    .cropper-point {
+        background-color: $primary;
+        height: 10px;
+        width: 10px;
+        opacity: 1;
+    }
 
-.cropper-point.point-e,
-.cropper-point.point-w {
-    margin-top: -5px;
-}
+    .cropper-point.point-e { right: -5px; margin-top: -5px; }
+    .cropper-point.point-w { left: -5px; margin-top: -5px; }
+    .cropper-point.point-n { top: -5px; margin-left: -5px; }
+    .cropper-point.point-s { bottom: -5px; margin-left: -5px; }
 
-.cropper-point.point-n,
-.cropper-point.point-s {
-    margin-left: -5px;
-}
+    .cropper-point.point-ne,
+    .cropper-point.point-nw,
+    .cropper-point.point-se,
+    .cropper-point.point-sw {
+        --image-editor-corner: 12px;
 
-.cropper-point.point-ne,
-.cropper-point.point-nw,
-.cropper-point.point-se,
-.cropper-point.point-sw {
-    height: 12px;
-    width: 12px;
+        height: var(--image-editor-corner);
+        width: var(--image-editor-corner);
+    }
+
+    .cropper-point.point-ne,
+    .cropper-point.point-nw {
+        top: calc(var(--image-editor-corner) / -2);
+    }
+
+    .cropper-point.point-se,
+    .cropper-point.point-sw {
+        bottom: calc(var(--image-editor-corner) / -2);
+    }
+
+    .cropper-point.point-ne,
+    .cropper-point.point-se {
+        right: calc(var(--image-editor-corner) / -2);
+    }
+
+    .cropper-point.point-nw,
+    .cropper-point.point-sw {
+        left: calc(var(--image-editor-corner) / -2);
+    }
+
+    // Touch: the handles stay small to look at, each with an invisible ~44px hit area around it, and the crop box's
+    // sides a wider strip to grab. A touch on a pseudo-element targets its handle, which is what Cropper reads
+    @media (pointer: coarse) {
+        .cropper-point.point-ne,
+        .cropper-point.point-nw,
+        .cropper-point.point-se,
+        .cropper-point.point-sw {
+            --image-editor-corner: 14px;
+        }
+
+        .cropper-point::after {
+            content: '';
+            position: absolute;
+            inset: -15px;
+        }
+
+        .cropper-line.line-e::after,
+        .cropper-line.line-w::after {
+            content: '';
+            position: absolute;
+            inset: 0 -8px;
+        }
+
+        .cropper-line.line-n::after,
+        .cropper-line.line-s::after {
+            content: '';
+            position: absolute;
+            inset: -8px 0;
+        }
+    }
 }

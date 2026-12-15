@@ -117,7 +117,7 @@ the members' solo volume were killed by the ablation; repeats after the own earl
 Jan 2026-12-12: a rough estimate with a guest says why ("… is a guest, so we have no solo times for them yet. It gets
 sharper with every result you add together") - being built.
 
-### E9 - breaks: the time since the last solve is in, how much *you* forget is not - **worth a v10 candidate, Jan decides** (2026-12-14)
+### E9 - breaks: the time since the last solve is in, how much *you* forget is not - **built as candidate v10, side by side** (2026-12-14 / 15)
 A player wrote: several solves within 1-2 months bring great times, months later the same puzzle takes longer again - could
 the prediction count the time since the last solve? It does since v8 (`RepeatSkillModel`, v9's days term). Checked on
 174,220 solo repeats with a stored v9 prediction (production, read-only; the rows before 2026-12-12 are reconstructed).
@@ -155,8 +155,125 @@ The flexible model gains as much on all repeats as after breaks, so repeats have
 repeat miss (both shrunk, as of the solve), solves in the 60 days before the last one, how much the times came down since
 the first try; a wider range for the close-together pattern. Side by side first, like v9.
 
+**Measured in the repo (2026-12-15, dev copy of production to 2026-12-12, `evaluate-predictions --ablation=v10_forgetting,v10_practice`).**
+Two terms in v9's correction, both behind switches that the daily fit leaves off (`CandidateFeatures::NOT_KEPT`): the
+player's own forgetting (their shrunk, clipped miss of the statistical centre after 60+ day breaks minus after shorter
+ones, κ 5, × ln(1 + gap ÷ 30)) and practice (ln(1 + their solves of the puzzle in the 60 days before the last one) ×
+the same). Typical miss against v9 on the same repeats, cuts 09-01 / 10-01:
+
+| repeats | n | both terms | forgetting only | practice only |
+|---|---|---|---|---|
+| all | 30,217 / 20,777 | −0.23 % / −0.28 % | −0.19 % / −0.22 % | −0.04 % / −0.07 % |
+| 3-12 months since the last | 6,791 / 4,393 | **−0.92 % / −1.01 %** | −0.75 % / −0.82 % | −0.16 % / −0.09 % |
+| 1-2 years | 2,206 / 1,459 | −0.56 % / −0.86 % | −0.55 % / −0.71 % | +0.01 % / −0.05 % |
+| 1-3 months | 4,259 / 2,895 | −0.07 % / −0.09 % | | |
+| under 30 days | 16,625 / 11,774 | +0.07 % / +0.03 % | | |
+| 2 years+ | 336 / 256 | 0 (v9's fade) | | |
+
+The 50 / 80 % hits stay within a point of v9's in every gap bucket. So it passes the flip rule, but it is a quarter of the
+lab's −3 %: about 2 seconds closer on a 50-minute puzzle after a 3-12 month break. Forgetting carries it; practice adds
+next to nothing alone. Not built live (that is a v10 version with its own live statement, reconstruction and backfill,
+like v9) - Jan decides whether 2 seconds are worth it, or whether the next step is a better forgetting term first
+(the flexible model still found −5 % after breaks).
+
+**Final (2026-12-15): two better terms, built as candidate v10.** Two more player terms, measured the same way: **bias** =
+the player's shrunk mean miss over their last 20 repeats (the spread's rows), **long** = their shrunk mean miss after 60+
+day breaks alone, × ln(1 + gap ÷ 30). Against v9, cuts 09-01 / 10-01:
+
+| variant | all repeats | 3-12 months | 1-2 years | under 30 days |
+|---|---|---|---|---|
+| all four (forgetting, practice, bias, long) | −0.60 % / −0.56 % | −1.80 % / −1.74 % | −1.48 % / −1.35 % | ±0 |
+| forgetting alone | −0.19 % / −0.22 % | | | |
+| bias alone | −0.34 % / −0.31 % | | | |
+| long alone | −0.42 % / −0.42 % | −1.38 % / −1.41 % | −1.28 % / −1.33 % | |
+
+r3 (base = v9 + bias + long): adding forgetting and practice −0.04 % / −0.04 % more; without bias +0.14 % / +0.10 %;
+without long +0.23 % / +0.21 %. So **bias + long ≈ −0.55 %** on all repeats, about −1.6 % after 3-12 months, −1.3 % after
+1-2 years; 50 / 80 % hits within about a point of v9's; 2 years+ = 0 (v9's fade). Forgetting and practice were dropped,
+bias and long built as candidate v10 (README "Candidate v10", draft PR #873). Headroom left: the flexible model's −5 %
+after breaks.
+
+### E10 - what is left after v10: the 5 % holds, and most of it is in fresh repeats - **built as v11, see E11** (2026-12-15)
+Measured on the dev copy (times to 2026-12-12), fitted before the cut, tested after it on exactly the rows of the v10
+table (`evaluate-predictions --fit-before=… --repeats-csv=…` writes them with v8 / v9 / v10 and their inputs; lab scripts in
+`tools/e10/`). Every input is strictly before the solve in (solved, tracked). Change of the typical miss against **v10**:
+
+| repeats | n 09-01 / 10-01 | flexible model (LightGBM, 50 inputs) | four terms |
+|---|---|---|---|
+| all | 30,217 / 20,777 | −7.5 % / −7.6 % | **−4.8 % / −5.1 %** |
+| under 30 days | 16,625 / 11,774 | −9.2 % / −9.4 % | −6.8 % / −7.1 % |
+| 1-3 months | 4,259 / 2,895 | −5.8 % / −5.8 % | −3.0 % / −3.2 % |
+| 3-12 months | 6,791 / 4,393 | −5.1 % / −5.0 % | −1.8 % / −1.6 % |
+| 1-2 years | 2,206 / 1,459 | −5.7 % / −4.9 % | −2.7 % / −2.9 % |
+| 2 years+ | 336 / 256 | −6.2 % / −9.4 % | −4.0 % / −7.2 % |
+| after 60+ days | 11,008 / 7,267 | **−5.2 % / −5.1 %** | −2.1 % / −2.2 % |
+
+The four terms' 95 % ranges (players resampled) exclude 0 in every row they were computed for: all −5.2 to −4.3 % / −5.6 to −4.5 %,
+3-12 months −2.5 to −0.9 % / −2.6 to −0.7 %, 1-2 years −4.0 to −1.4 % / −4.5 to −1.2 %, 2 years+ −7.2 to −1.1 % / −10.2 to −3.7 %.
+The two cuts share their test rows from 10-01 on, so they are not two independent tests.
+
+**Real, not a leak:** a shuffled target gives ±0.2 %; only results added within 2 days with nothing back-filled later give
+the same (four terms −4.7 % / −5.0 %); the puzzle term counted only from results recorded by then gives the same; every
+month from September to December is −4 to −6 %; 8 of 10 players with 20+ test repeats get closer.
+
+**Where it comes from.** v10's own inputs, used more flexibly, give −2.7 % after 60+ days; this puzzle's own history takes it
+to −4.1 %; own misses, recent form, activity during the break and other players' repeats add 0.3-0.5 points each.
+Recent form on other puzzles and activity during the break add little on top of the rest (0.1 and 0.3 points). Trained on after-break repeats alone,
+a model with no interactions at all still finds −4.2 %, so it is mostly curves, not interactions. v10 misses them because
+one set of coefficients serves every gap, and over half the repeats are under 30 days.
+
+**The four terms**, each with its own coefficients per gap group (under 30 / 30-59 / 60+ days), a Huber fit on v10's residuals:
+
+| term | what it says | alone, all | alone, after 60+ days |
+|---|---|---|---|
+| recent | mean of the last (up to) 3 times against the centre, steeper when the centre is slower than they were | −2.5 % / −2.8 % | −1.0 % / −1.2 % |
+| puzzle | how other players' repeats of this puzzle came out against their prediction (shrunk, κ 10) | −1.1 % / −1.2 % | −0.4 % / −0.6 % |
+| pace | seconds per piece | −1.3 % / −1.4 % | 0 % / −0.2 % |
+| close | the last two solves within two weeks of each other | −1.0 % / −1.3 % | 0 % / −0.3 % |
+
+"Alone" also includes the new per-gap-group intercept and days slope. Recent + puzzle + pace give −4.6 % / −4.8 %; close adds
+0.2-0.3 points. A fifth, the player's own miss after breaks of a similar length, adds 0.4 points more (−0.7 after 60+ days).
+
+**Still open.** Solves close together, then a break (3+ solves within 60 days, then 3-12 months): 436 / 256 repeats, the four terms
+are 2 % *worse* there (within noise: +0.0018 ± 0.0012), the flexible model 3 % better.
+
+**The ranges after breaks are about right - leave the width.** v10's 50 / 80 % hits: 3-12 months 47.8 / 79.3 and
+47.8 / 79.0, 1-2 years 48.6 / 78.2 and 49.7 / 79.1 - within about 2 points. The misses lean to one side (3-12 months: 12 of 100
+slower than the wide range, 9 faster; 10 promised), which is a centre slightly too fast, not a narrow range. Refitted
+around the four terms the hits stay 48-50 / 78-80 up to 2 years, and the wide range gets 4 % narrower overall (6 % under 30 days).
+
+**Recommendation: build v11 = v10 + these four terms**, side by side first. On a 50-minute puzzle about 10 seconds closer on a
+typical repeat and 4 after a break: nine times v10's own step over v9, but still small next to one solve's variation.
+Not yet measured: the terms were fitted on top of v10's finished correction in the lab, not jointly inside
+`RepeatCorrectionModel`; the PHP ablation has to confirm them. The rest of the after-break headroom (about 3 points) needs
+many small curves - not worth chasing by hand.
+
+### E11 - the four terms inside the real fit - **built as candidate v11 with three of them, side by side** (2026-12-15)
+A stage on v10's finished repeat (`RepeatRefinementModel`), refitted in PHP at both cuts (`--ablation`). All repeats against
+v10, cuts 09-01 / 10-01: **−4.2 % / −4.6 %** (the lab said −4.8 % / −5.1 % with the puzzle term). Table per gap: README "Candidate v11".
+
+| left out of v11 | all repeats | 3+ solves within 60 days, then 3-12 months (n 434 / 254) |
+|---|---|---|
+| nothing | −4.23 % / −4.58 % | +0.39 % / −0.08 % |
+| recent | −1.53 % / −1.75 % | −3.04 % / −3.08 % |
+| pace | −3.00 % / −3.41 % | |
+| close | −4.06 % / −4.37 % | +2.31 % / +1.75 % |
+
+- **What hurt that slice was `recent`, not `close`.** In the first version it was 2.5 % / 2.1 % worse than v10. Weighting the
+  recent times down after 60+ days when the last two solves were close together makes it neutral. That weighting was picked
+  among about 11 variants on this small slice, whose noise is about ±1.5 points, so "neutral" is all it shows.
+- **`puzzle` was left out.** It is worth about 0.5 points. Its live statement reads every repeat of the puzzle: on the three
+  most repeated ones (2,799-3,565 repeats) 69-193 ms the first time and 18-72 ms the second on the dev copy. Lists would
+  need it for every puzzle; a stored value per puzzle needs a migration, is a day old and still has to leave out the
+  player's own repeats.
+- **Holdout:** frozen and measured on March-May / June-August 2026, which were no test rows of any choice: −3.9 % / −4.1 % on
+  all repeats, the slice −4.3 % / −1.6 % (n 332 / 279). The figures above come from rows also used to choose the terms. Table:
+  README "Candidate v11".
+- **A bug the PHP version showed:** a repeat whose earlier solves were deleted read "no recent time" as 0, a full −0.4 clip.
+  Such repeats now keep v10's prediction.
+
 ## Next, in order
 1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
-3. E9: a v10 repeat candidate with the player's own forgetting, side by side (`docs/TODO.md` "Inbox promises").
+3. E9: built as candidate v10 (README "Candidate v10"); shown since 2026-12-15; what is left is in E10; candidate v11 is built side by side (E11), Jan decides about showing it.
 4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).

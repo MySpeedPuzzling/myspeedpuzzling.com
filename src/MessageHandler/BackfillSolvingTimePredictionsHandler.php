@@ -86,6 +86,8 @@ readonly final class BackfillSolvingTimePredictionsHandler
             recomputeCandidateBefore: $recomputeCandidateBefore,
             withSkillRepeatRows: $scope->skillRepeats,
             withCorrectedRepeatRows: $scope->correctedRepeats,
+            withPlayerCorrectedRepeatRows: $scope->playerCorrectedRepeats,
+            withRefinedRepeatRows: $scope->refinedRepeats,
         );
 
         if ($times === []) {
@@ -105,6 +107,12 @@ readonly final class BackfillSolvingTimePredictionsHandler
             : [];
         $correctedRecords = $scope->correctedRepeats
             ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION)[PredictorKind::Candidate->value] ?? []
+            : [];
+        $playerCorrectedRecords = $scope->playerCorrectedRepeats
+            ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION)[PredictorKind::Candidate->value] ?? []
+            : [];
+        $refinedRecords = $scope->refinedRepeats
+            ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::REFINED_REPEAT_VERSION)[PredictorKind::Candidate->value] ?? []
             : [];
         $reevaluate = array_flip($message->reevaluateTimeIds);
         $awaitingImage = array_flip($imageTimeIds);
@@ -210,6 +218,70 @@ readonly final class BackfillSolvingTimePredictionsHandler
 
                     if ($record === null) {
                         $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION, $closed, $now));
+                    } else {
+                        $record->record($closed, $now);
+                    }
+
+                    $written = true;
+                }
+            }
+
+            // ... and its v10 row the same way
+            if ($scope->playerCorrectedRepeats) {
+                $record = $playerCorrectedRecords[$timeId] ?? null;
+
+                if ($sideBySide->playerCorrectedRepeat !== null) {
+                    if ($record === null) {
+                        $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION, $sideBySide->playerCorrectedRepeat, $now));
+                        $written = true;
+                    } elseif ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore)) {
+                        $record->record($sideBySide->playerCorrectedRepeat, $now);
+                        $written = true;
+                    }
+                } elseif ($sideBySide->playerCorrectedRepeatFailed) {
+                    // Failed, not "none": never closed, the next run lists it again (a run takes each player once). A row an
+                    // edit made obsolete goes, or it would stay as if it were current
+                    if ($reevaluated && $record !== null) {
+                        $this->recordRepository->delete($record);
+                        $written = true;
+                    }
+                } elseif ($record === null ? ($candidateRecords[$timeId] ?? null)?->method === TimePredictionMethod::Personal : ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore))) {
+                    $closed = SolvingTimePrediction::notPredictable(TimePredictionSource::Reconstructed, CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION);
+
+                    if ($record === null) {
+                        $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION, $closed, $now));
+                    } else {
+                        $record->record($closed, $now);
+                    }
+
+                    $written = true;
+                }
+            }
+
+            // ... and its v11 row the same way
+            if ($scope->refinedRepeats) {
+                $record = $refinedRecords[$timeId] ?? null;
+
+                if ($sideBySide->refinedRepeat !== null) {
+                    if ($record === null) {
+                        $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::REFINED_REPEAT_VERSION, $sideBySide->refinedRepeat, $now));
+                        $written = true;
+                    } elseif ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore)) {
+                        $record->record($sideBySide->refinedRepeat, $now);
+                        $written = true;
+                    }
+                } elseif ($sideBySide->refinedRepeatFailed) {
+                    // Failed, not "none": never closed, the next run lists it again (a run takes each player once). A row an
+                    // edit made obsolete goes, or it would stay as if it were current
+                    if ($reevaluated && $record !== null) {
+                        $this->recordRepository->delete($record);
+                        $written = true;
+                    }
+                } elseif ($record === null ? ($candidateRecords[$timeId] ?? null)?->method === TimePredictionMethod::Personal : ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore))) {
+                    $closed = SolvingTimePrediction::notPredictable(TimePredictionSource::Reconstructed, CandidatePredictionCalculator::REFINED_REPEAT_VERSION);
+
+                    if ($record === null) {
+                        $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::REFINED_REPEAT_VERSION, $closed, $now));
                     } else {
                         $record->record($closed, $now);
                     }

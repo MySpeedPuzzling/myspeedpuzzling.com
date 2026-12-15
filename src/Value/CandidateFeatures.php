@@ -44,13 +44,30 @@ readonly final class CandidateFeatures
         'v9_volume' => 'v9: ln(1 + the player\'s earlier solo solves) and ln(1 + their earlier pair / team results)',
         'v9_brand' => 'v9: an offset per brand, shrunk toward 0 (κ chosen by the fit)',
         'v9_recency' => 'v9: recent repeats weigh more in the correction\'s fit (half-life RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS; else flat)',
+        'v10_bias' => 'v10: the player\'s own recent miss - the shrunk mean of their last 20 clipped repeat residuals (PlayerRepeatTerms)',
+        'v10_long' => 'v10: the player\'s own miss after long breaks - the shrunk mean of their clipped repeat residuals after 60+ day breaks, × ln(1 + gap ÷ 30)',
+        'v11_recent' => 'v11: the mean of the player\'s last 3 times on the puzzle against v10\'s centre, per gap group (RepeatRefinementModel)',
+        'v11_pace' => 'v11: the predicted seconds per piece, per gap group',
+        'v11_close' => 'v11: the player\'s last two solves of the puzzle came within two weeks',
     ];
 
     /**
      * The parts of v9's repeat correction (RepeatCorrectionModel): they change no first try, so the first tries' ablation
      * skips them and the repeats' ablation refits only the correction without each (PredictionEvaluator::ablation()).
      */
-    public const array REPEAT_CORRECTION = ['v9_bucket', 'v9_attempts', 'v9_days', 'v9_volume', 'v9_brand', 'v9_recency'];
+    public const array REPEAT_CORRECTION = ['v9_bucket', 'v9_attempts', 'v9_days', 'v9_volume', 'v9_brand', 'v9_recency', 'v10_bias', 'v10_long'];
+
+    /**
+     * The player terms only v10's correction has (README "Candidate v10"): v9's own correction is always fitted without
+     * them, v10's is v9's with them (CandidateModelFitter::fitRepeatCorrection(playerTerms:)).
+     */
+    public const array PLAYER_TERMS = ['v10_bias', 'v10_long'];
+
+    /**
+     * The terms of v11's refinement of v10's repeat (README "Candidate v11", RepeatRefinementModel) - no first try and no
+     * v8 / v9 / v10 repeat reads them.
+     */
+    public const array REPEAT_REFINEMENT = ['v11_recent', 'v11_pace', 'v11_close'];
 
     /** Index-noise terms of the flags (CandidateModelParameters::indexVariance()) and the feature that switches each */
     public const array FLAG_TERMS = [

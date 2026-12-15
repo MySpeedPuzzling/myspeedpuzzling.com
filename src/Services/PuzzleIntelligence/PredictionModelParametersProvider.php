@@ -66,20 +66,21 @@ readonly final class PredictionModelParametersProvider
     }
 
     /**
-     * When the candidate was last fitted and whether that fit carries the v8 repeat model and v9's correction - one
+     * When the candidate was last fitted and whether that fit carries the v8 repeat model, v9's correction, v10's and v11's
+     * refinement - one
      * statement (the reconstruction scope's); null = never fitted.
      *
-     * @return null|array{0: DateTimeImmutable, 1: bool, 2: bool}
+     * @return null|array{0: DateTimeImmutable, 1: bool, 2: bool, 3: bool, 4: bool}
      */
     public function candidateFit(): null|array
     {
-        /** @var array{fitted_at: string, skill: bool|null, corrected: bool|null}|false $row */
+        /** @var array{fitted_at: string, skill: bool|null, corrected: bool|null, player_corrected: bool|null, refined: bool|null}|false $row */
         $row = $this->connection->fetchAssociative(
-            "SELECT fitted_at, jsonb_typeof(parameters->'repeat_skill') = 'object' AS skill, jsonb_typeof(parameters->'repeat_correction') = 'object' AS corrected FROM prediction_model_fit WHERE model_version = :modelVersion",
+            "SELECT fitted_at, jsonb_typeof(parameters->'repeat_skill') = 'object' AS skill, jsonb_typeof(parameters->'repeat_correction') = 'object' AS corrected, jsonb_typeof(parameters->'repeat_correction_v10') = 'object' AS player_corrected, jsonb_typeof(parameters->'repeat_refinement') = 'object' AS refined FROM prediction_model_fit WHERE model_version = :modelVersion",
             ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION],
         );
 
-        return $row !== false ? [new DateTimeImmutable($row['fitted_at']), $row['skill'] === true, $row['corrected'] === true] : null;
+        return $row !== false ? [new DateTimeImmutable($row['fitted_at']), $row['skill'] === true, $row['corrected'] === true, $row['player_corrected'] === true, $row['refined'] === true] : null;
     }
 
     /**
@@ -90,6 +91,30 @@ readonly final class PredictionModelParametersProvider
     {
         return $this->connection->fetchOne(
             "SELECT jsonb_typeof(parameters->'repeat_skill') = 'object' AND jsonb_typeof(parameters->'repeat_correction') = 'object' FROM prediction_model_fit WHERE model_version = :modelVersion",
+            ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION],
+        ) === true;
+    }
+
+    /**
+     * Whether the candidate's fit carries v10's correction (CandidateModelParameters::$repeatCorrectionV10) with v8's
+     * repeat model - only then are v10 repeat rows written.
+     */
+    public function candidateHasPlayerCorrectedRepeats(): bool
+    {
+        return $this->connection->fetchOne(
+            "SELECT jsonb_typeof(parameters->'repeat_skill') = 'object' AND jsonb_typeof(parameters->'repeat_correction_v10') = 'object' FROM prediction_model_fit WHERE model_version = :modelVersion",
+            ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION],
+        ) === true;
+    }
+
+    /**
+     * Whether the candidate's fit carries v11's refinement (CandidateModelParameters::$repeatRefinement) with v10's
+     * correction and v8's repeat model - only then are v11 repeat rows written.
+     */
+    public function candidateHasRefinedRepeats(): bool
+    {
+        return $this->connection->fetchOne(
+            "SELECT jsonb_typeof(parameters->'repeat_skill') = 'object' AND jsonb_typeof(parameters->'repeat_correction_v10') = 'object' AND jsonb_typeof(parameters->'repeat_refinement') = 'object' FROM prediction_model_fit WHERE model_version = :modelVersion",
             ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION],
         ) === true;
     }

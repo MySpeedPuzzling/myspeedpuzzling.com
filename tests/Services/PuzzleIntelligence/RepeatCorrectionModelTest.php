@@ -41,14 +41,14 @@ final class RepeatCorrectionModelTest extends TestCase
 
     public function testTheShiftAddsEveryTermTheBucketAndTheBrand(): void
     {
-        $inputs = new RepeatCorrectionInputs(3, 400, 120, 9, 'brand-a', 0.07, PiecesGroup::FiveHundred);
+        $inputs = new RepeatCorrectionInputs(3, 400, 120, 9, 'brand-a', 0.07, PiecesGroup::FiveHundred, 0.0, 0.0);
         // 400 days: past FADE_FROM_DAYS, so (730 - 400) / 365 of the correction
         $expected = (0.012 - 0.021 * log(4) + 0.004 * log(401) - 0.006 * log(121) + 0.003 * log(10) + 0.017 - 0.031) * (330 / 365);
 
         self::assertSame('x|c1|pieces_500|g1_2y', RepeatCorrectionModel::bucketKey($inputs, [0.05, 0.08, 0.12]));
         self::assertEqualsWithDelta($expected, self::model()->shift($inputs), 1e-12);
 
-        $secret = new RepeatCorrectionInputs(3, 10, 120, 9, null, 0.2, PiecesGroup::Thousand);
+        $secret = new RepeatCorrectionInputs(3, 10, 120, 9, null, 0.2, PiecesGroup::Thousand, 0.0, 0.0);
         self::assertEqualsWithDelta(0.012 - 0.021 * log(4) + 0.004 * log(11) - 0.006 * log(121) + 0.003 * log(10), self::model()->shift($secret), 1e-12, 'No brand, a bucket without an offset');
     }
 
@@ -60,7 +60,7 @@ final class RepeatCorrectionModelTest extends TestCase
         self::assertSame(0.0, RepeatCorrectionModel::fadeFor(RepeatCorrectionModel::FADE_TO_DAYS));
         self::assertSame(0.0, RepeatCorrectionModel::fadeFor(3000));
 
-        $longGap = new RepeatCorrectionInputs(3, 900, 120, 9, 'brand-a', 0.07, PiecesGroup::FiveHundred);
+        $longGap = new RepeatCorrectionInputs(3, 900, 120, 9, 'brand-a', 0.07, PiecesGroup::FiveHundred, 0.0, 0.0);
         self::assertSame(0.0, self::model()->shift($longGap), 'Past FADE_TO_DAYS a repeat is exactly v8\'s');
     }
 
@@ -68,7 +68,7 @@ final class RepeatCorrectionModelTest extends TestCase
     {
         $calculator = new CandidatePredictionCalculator();
         $v8 = new TimePredictionResult(3000, 2800, 3200, 0.0, true, personalSolveCount: 2, predictedAttemptNumber: 3, lastTimeSeconds: 3100);
-        $inputs = new RepeatCorrectionInputs(2, 45, 300, 0, null, 0.06, PiecesGroup::FiveHundred);
+        $inputs = new RepeatCorrectionInputs(2, 45, 300, 0, null, 0.06, PiecesGroup::FiveHundred, 0.0, 0.0);
         $parameters = CandidateModelParameters::defaults()->with(repeatCorrection: self::model());
 
         $v9 = $calculator->correctedRepeat($v8, $inputs, $parameters);
@@ -143,6 +143,45 @@ final class RepeatCorrectionModelTest extends TestCase
         self::assertNull($tooFew->repeatCorrection, 'Not enough repeats');
     }
 
+    public function testV10FitsThePlayerTermsAndV9NeverDoes(): void
+    {
+        [$history, $shifts] = self::syntheticWindow(withPlayerTerms: true);
+        $parameters = CandidateModelParameters::defaults()->with(repeatSkill: ShownModelV8Test::repeatSkill());
+        $fitter = new CandidateModelFitter();
+
+        [$v9, $v9Summary] = $fitter->fitRepeatCorrection($history, $shifts, $parameters, CandidateFeatures::kept(), self::WINDOW_END);
+        [$v10, $v10Summary] = $fitter->fitRepeatCorrection($history, $shifts, $v9, CandidateFeatures::kept(), self::WINDOW_END, playerTerms: true);
+
+        self::assertNotNull($v9->repeatCorrection);
+        self::assertArrayNotHasKey(RepeatCorrectionModel::BIAS, $v9->repeatCorrection->coefficients, "v9's correction never has the player terms");
+        self::assertArrayNotHasKey(RepeatCorrectionModel::LONG, $v9->repeatCorrection->coefficients);
+        self::assertNull($v9->repeatCorrectionV10);
+
+        $model = $v10->repeatCorrectionV10;
+        self::assertNotNull($model);
+        self::assertSame($v9->repeatCorrection, $v10->repeatCorrection, "v10's fit leaves v9's model exactly as it was");
+        self::assertEqualsWithDelta(0.4, $model->coefficients[RepeatCorrectionModel::BIAS], 0.05);
+        self::assertEqualsWithDelta(0.1, $model->coefficients[RepeatCorrectionModel::LONG], 0.02);
+        self::assertEqualsWithDelta(-0.03, $model->coefficients[RepeatCorrectionModel::ATTEMPTS], 0.006);
+        self::assertArrayHasKey('repeat_correction_terms', $v9Summary);
+        self::assertArrayHasKey('repeat_correction_v10_terms', $v10Summary);
+        self::assertArrayNotHasKey('repeat_correction_terms', $v10Summary, "v10's summary never overwrites v9's keys");
+
+        $withoutLong = $fitter->fitRepeatCorrection($history, $shifts, $v9, CandidateFeatures::without(['v10_long']), self::WINDOW_END, playerTerms: true)[0]->repeatCorrectionV10;
+        self::assertNotNull($withoutLong);
+        self::assertArrayNotHasKey(RepeatCorrectionModel::LONG, $withoutLong->coefficients, 'A switched-off player term adds nothing');
+
+        $inputs = new RepeatCorrectionInputs(2, 200, 300, 0, null, 0.06, PiecesGroup::FiveHundred, 0.1, -0.2);
+        self::assertEqualsWithDelta(
+            ($model->coefficients[RepeatCorrectionModel::BIAS] * 0.1 - $model->coefficients[RepeatCorrectionModel::LONG] * 0.2 * log(1 + 200 / 30)),
+            $model->shift($inputs) - $model->shift(new RepeatCorrectionInputs(2, 200, 300, 0, null, 0.06, PiecesGroup::FiveHundred, 0.0, 0.0)),
+            1e-12,
+        );
+        $v8 = new TimePredictionResult(3000, 2800, 3200, 0.0, true);
+        self::assertSame((int) round(3000 * exp($model->shift($inputs))), new CandidatePredictionCalculator()->playerCorrectedRepeat($v8, $inputs, $v10)?->predictedSeconds);
+        self::assertNull(new CandidatePredictionCalculator()->playerCorrectedRepeat($v8, $inputs, $v9), 'A fit without the v10 model');
+    }
+
     public function testCountBeforeIsStrict(): void
     {
         self::assertSame(0, RepeatHistory::countBefore([], 5.0));
@@ -155,13 +194,14 @@ final class RepeatCorrectionModelTest extends TestCase
         $inputs = $history->correctionInputs($r);
         $brand = $inputs->brandId !== null ? (['brand-slow' => 0.05, 'brand-fast' => -0.04][$inputs->brandId] ?? 0.0) : 0.0;
 
-        return 0.02 - 0.03 * log(1 + $inputs->previousSolves) + 0.008 * log(1 + $inputs->gapDays) - 0.01 * log(1 + $inputs->soloSolves) + 0.006 * log(1 + $inputs->groupSolves) + $brand;
+        return 0.02 - 0.03 * log(1 + $inputs->previousSolves) + 0.008 * log(1 + $inputs->gapDays) - 0.01 * log(1 + $inputs->soloSolves) + 0.006 * log(1 + $inputs->groupSolves) + $brand
+            + 0.4 * $inputs->bias + 0.1 * $inputs->longMiss * log(1 + $inputs->gapDays / 30);
     }
 
     /**
      * @return array{0: RepeatHistory, 1: array<int, float>}
      */
-    private static function syntheticWindow(): array
+    private static function syntheticWindow(bool $withPlayerTerms = false): array
     {
         $history = new RepeatHistory();
         $history->brands = ['brand-slow', 'brand-fast', 'brand-plain'];
@@ -186,6 +226,12 @@ final class RepeatCorrectionModelTest extends TestCase
             $history->soloSolves[] = $random->getInt(0, 800);
             $history->groupSolves[] = $random->getInt(0, 60);
             $history->brand[] = $random->getInt(-1, 2);
+
+            if ($withPlayerTerms) {
+                $history->bias[] = 0.3 * ($uniform() - 0.5);
+                $history->longMiss[] = 0.3 * ($uniform() - 0.5);
+            }
+
             $shifts[$r] = 0.1 * ($uniform() - 0.5);
             // A few percent of noise and an outlier now and then
             $noise = 0.04 * ($uniform() + $uniform() + $uniform() - 1.5) + ($uniform() < 0.005 ? 0.8 : 0.0);

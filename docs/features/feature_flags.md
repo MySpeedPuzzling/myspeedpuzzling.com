@@ -312,24 +312,29 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   the last solve, `RepeatSkillModel` - first tries are v7's and stay labelled 7, repeats are labelled 8; until the
   candidate's fit carries the v8 repeat model `v8` shows v7's repeats - `ShownPredictionModel::effective()`) or `v9`
   (v8 whose repeats are corrected by explicit terms, `RepeatCorrectionModel` - repeats labelled 9, first tries v7's;
-  until the fit carries `repeat_correction` `v9` shows v8's repeats).
-  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9"
-- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9`) → parameter `predictionShownModel` (`config/services.php`),
+  until the fit carries `repeat_correction` `v9` shows v8's repeats) or `v10` (v9's correction with the player's own
+  recent miss and miss after long breaks - repeats labelled 10; until the fit carries `repeat_correction_v10` `v10`
+  shows v9's repeats) or `v11` (v10's repeat moved by terms per gap group, `RepeatRefinementModel` - repeats labelled 11; until
+  the fit carries `repeat_refinement` `v11` shows v10's repeats; **not shown anywhere yet**).
+  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9", "Candidate v10", "Candidate v11"
+- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9` | `v10` | `v11`) → parameter `predictionShownModel` (`config/services.php`),
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
-  value is `v3`**. Not a Twig global
+  value is `v3`**, so set `v11` only once every service runs an image that knows it. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
   its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
-  and v8 test again plus v9's own - with `v9`). Production: `v9` since 2026-12-12 evening (Jan; lily e538b8a, after #812 +
+  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` - the same one step further - with `v11`). Production: `v10` since
+  2026-12-15 (lily 295f522, after #873, the candidate's fit with `repeat_correction_v10` and the backfill of 176,767 v10
+  rows - README "Candidate v10"); `v9` from 2026-12-12 evening (Jan; lily e538b8a, after #812 +
   the long-gap fade #824 and the refit with it - README "Candidate v9"); `v8` earlier on
   2026-12-12 (Jan; lily 533fec4, after the deploy of #786, the candidate's fit with `repeat_skill` and the backfill of
   175,867 v8 rows - README "Candidate v8"); `v7` from 2026-10-31 to 2026-12-12
-- **Rollback:** `v8` (or `v7`) undoes v9 / v8 at once the same way; set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
+- **Rollback:** `v9` undoes v10, `v8` (or `v7`) undoes v9 / v8 at once the same way; set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so
   (`prediction_model_version = 7`), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
   prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
   the time verification) reads the statistical side row of a v7- or v8-labelled time, so it is v3's exactly either way.
-  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's; from `v9` back to `v8` likewise
+  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's; from `v9` back to `v8` likewise, from `v10` back to `v9` too
 - **Gated files:**
   - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (API v1 `me/predicted-time` - the puzzle page shows the
     Insights estimate since the launch, 2026-12-10; the recap's

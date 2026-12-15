@@ -31,6 +31,18 @@ readonly final class PredictionsSideBySide
         // A repeat's candidate v9 prediction (v8's corrected by explicit terms, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION)
         // - null for a first try and while the candidate's fit has no v9 correction (or no v8 repeat)
         public null|SolvingTimePrediction $correctedRepeat = null,
+        // A repeat's candidate v10 prediction (v8's corrected by v9's terms and the player's own,
+        // CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION) - null for a first try and while the candidate's
+        // fit has no v10 correction (or no v8 repeat)
+        public null|SolvingTimePrediction $playerCorrectedRepeat = null,
+        // A repeat's candidate v11 prediction (v10's moved by terms per gap group,
+        // CandidatePredictionCalculator::REFINED_REPEAT_VERSION) - null for a first try and while the candidate's fit has no
+        // v11 refinement (or no v10 repeat)
+        public null|SolvingTimePrediction $refinedRepeat = null,
+        // The reconstruction of its v10 / v11 prediction failed (logged) - not "there is none": no row closes it, the next
+        // backfill tries again, and while that model is shown the time stays pending (shown()). v11 needs v10's
+        public bool $playerCorrectedRepeatFailed = false,
+        public bool $refinedRepeatFailed = false,
     ) {
     }
 
@@ -60,7 +72,22 @@ readonly final class PredictionsSideBySide
         // is its v8 prediction, v7's where v8 has none (the add's rule, SolvingTimePredictor - a repeat the reconstruction
         // cannot take as one, a missing personal prediction); none of both = the candidate's pass failed, pending; a
         // first try is v7's
-        // v9 the same way one step further: its v9 prediction, else v8's, else v7's
+        // v9 the same way one step further: its v9 prediction, else v8's, else v7's; v10: its own, else v9's, v8's, v7's; v11: its own,
+        // else v10's and so on
+        // The shown repeat model failed: pending like the live add (SolvingTimePredictor), never the model before it - a stored
+        // shown prediction is frozen
+        if ($this->firstTry === false && (($shown->repeatsAreRefined() && $this->refinedRepeatFailed) || ($shown->repeatsHavePlayerTerms() && $this->playerCorrectedRepeatFailed))) {
+            return null;
+        }
+
+        if ($shown->repeatsAreRefined() && $this->firstTry === false && $this->refinedRepeat !== null) {
+            return $this->refinedRepeat->forDisplay();
+        }
+
+        if ($shown->repeatsHavePlayerTerms() && $this->firstTry === false) {
+            return ($this->playerCorrectedRepeat ?? $this->correctedRepeat ?? $this->skillRepeat ?? $this->candidate)?->forDisplay();
+        }
+
         if ($shown->repeatsAreCorrected() && $this->firstTry === false) {
             return ($this->correctedRepeat ?? $this->skillRepeat ?? $this->candidate)?->forDisplay();
         }
@@ -80,9 +107,11 @@ readonly final class PredictionsSideBySide
      * The same predictions with the candidate's: $fitted = the candidate has a fit (a first try it cannot predict then
      * gets a "not predictable" row of its model version); $skillRepeat = a repeat's v8 prediction (null = none: a first
      * try, or a fit without the v8 repeat model); $correctedRepeat = its v9 prediction (null = none: no v8, or a fit
-     * without the v9 correction).
+     * without the v9 correction); $playerCorrectedRepeat = its v10 prediction (null = none: no v8, or a fit without the
+     * v10 correction); $refinedRepeat = its v11 prediction (null = none: no v10, or a fit without the v11 refinement); false = v10's / v11's
+     * computation failed ($playerCorrectedRepeatFailed / $refinedRepeatFailed).
      */
-    public function withCandidate(bool $fitted, null|TimePredictionResult $candidate, TimePredictionSource $source, null|TimePredictionResult $skillRepeat = null, null|TimePredictionResult $correctedRepeat = null): self
+    public function withCandidate(bool $fitted, null|TimePredictionResult $candidate, TimePredictionSource $source, null|TimePredictionResult $skillRepeat = null, null|TimePredictionResult $correctedRepeat = null, null|false|TimePredictionResult $playerCorrectedRepeat = null, null|false|TimePredictionResult $refinedRepeat = null): self
     {
         if ($fitted === false) {
             return $this;
@@ -103,6 +132,14 @@ readonly final class PredictionsSideBySide
             $correctedRepeat !== null && $skillRepeat !== null && $this->firstTry === false
                 ? SolvingTimePrediction::predicted($correctedRepeat, $source, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION)
                 : null,
+            $playerCorrectedRepeat instanceof TimePredictionResult && $skillRepeat !== null && $this->firstTry === false
+                ? SolvingTimePrediction::predicted($playerCorrectedRepeat, $source, CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION)
+                : null,
+            $refinedRepeat instanceof TimePredictionResult && $playerCorrectedRepeat instanceof TimePredictionResult && $skillRepeat !== null && $this->firstTry === false
+                ? SolvingTimePrediction::predicted($refinedRepeat, $source, CandidatePredictionCalculator::REFINED_REPEAT_VERSION)
+                : null,
+            $playerCorrectedRepeat === false,
+            $refinedRepeat === false,
         );
     }
 

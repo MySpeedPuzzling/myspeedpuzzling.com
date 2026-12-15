@@ -707,6 +707,49 @@ html.native-app {
     }
 }
 
+// The iOS app while the keyboard is up (native_keyboard_fields_controller.js sets the class and the variables; never
+// on Android, whose WebView shrinks by itself): iOS keeps the layout viewport as high as without the keyboard, so a
+// `position: fixed` modal ran on under it and a bottom sheet's field, list and button were covered (a player, 2026-12-15).
+// The modal takes what is left above the keyboard and its accessory bar; the sheet sits on them and scrolls inside.
+// docs/features/mobile-apps/keyboard.md "Sheets above the keyboard"
+html.native-app.native-keyboard-up {
+    .modal {
+        top: var(--native-viewport-top, 0);
+        height: var(--native-viewport-height, 100%);
+    }
+
+    @media (max-width: 575.98px) {
+        // data-modal-sheet sizes itself in dvh, which does not know the keyboard either (_dynamic-modal.scss)
+        #dynamic-modal-container:has(.modal-sheet-sm-down) {
+            height: var(--native-viewport-height, 100%);
+        }
+
+        #dynamic-modal-container .modal-dialog.modal-sheet-sm-down {
+            height: calc(100% - 12px);
+        }
+
+        // A picker's list may reach below the sheet's end (the sheet scrolls for it): white behind it, not the page.
+        // Shadows, because they add nothing to scroll
+        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content {
+            box-shadow: 0 -.25rem 1.5rem rgba(0, 0, 0, .12), 0 8rem 0 0 $modal-content-bg, 0 16rem 0 0 $modal-content-bg;
+        }
+
+        // The accessory bar floats and the keyboard has round corners: the sheet's white goes on behind them, not the
+        // page. Placed on the page (absolute), not fixed: once iOS has panned the page the keyboard is below the layout
+        // viewport, and WebKit paints nothing fixed there
+        body:has(.modal.show .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable), .modal.show .modal-sheet-sm-down)::after {
+            position: absolute;
+            top: var(--native-viewport-page-bottom, 100%);
+            right: 0;
+            left: 0;
+            z-index: $zindex-modal;
+            height: calc(100vh - var(--native-viewport-height, 100vh));
+            background: $modal-content-bg;
+            content: "";
+        }
+    }
+}
+
 // Android (Jan's F14, 2026-12-05 - docs/features/mobile-apps/native-chrome.md "Glass top bar"): the shell's top bar
 // lifts to the site's light grey once the page scrolls (Material 3, TopBarLift.kt), and a strip docked right under it
 // takes the same grey with no line or shadow of its own between them - bar and strip lift as one block, as Material's

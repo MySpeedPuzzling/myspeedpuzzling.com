@@ -27,7 +27,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Store numbers: Google answered 403 right after the permission was given (it may take a day) - does the 09:18 import read both stores by 2026-12-16? Then compare one day with both consoles
 - [x] iOS launch day 2026-12-14: `APP_PUBLIC_SINCE_IOS` on lily, the iPhone link leads to the App Store, buttons on the Puzzle Tracker App page
 - [ ] Android launch day: `APP_PUBLIC_SINCE_ANDROID` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
-- [ ] "Puzzle Tracker" in the App Store search: our place in us, gb, cz, de once a week (2026-12-14, release day: cz 58th, others not in the list yet); App Store 1.0.1 carries the new names
+- [ ] "Puzzle Tracker" in the App Store search: our place in us, gb, cz, de once a week (2026-12-14, release day: cz 58th, others not in the list yet); App Store 1.1.0 carries the new names
 - [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
 - [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
 
@@ -92,6 +92,27 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
   term on the group model
 
+## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
+
+Built side by side, not shown. Production steps: prediction-history.md "Production run for v11".
+
+- [ ] The candidate's fit by hand (`repeat_refinement`), right after the deploy
+- [ ] The backfill of the v11 rows (~177,000), before a cron picks it up
+- [ ] v11 against v10 on live repeats, above all several close solves followed by a break of 3-12 months
+- [ ] Jan decides about `PREDICTION_SHOWN_MODEL=v11`
+- [ ] The fit's `memory_peak_mb` covers only what follows the last step (`CandidateFitProgress::lap()` resets the counter): make it the run's peak
+
+## Solo repeats v10 - each player's own bias and after-break miss (`docs/features/puzzle-intelligence/README.md` "Candidate v10", 2026-12-15)
+
+Shown on production since 2026-12-15 (lily 295f522; rollback `v9`). Production steps: prediction-history.md "Production run for v10".
+
+- [x] The candidate's fit by hand: bias +0.186, long +0.183; `memory_peak_mb` 334 (only the end of the run, not its peak), the v10 correction 11 s, the stored fit 23.6 kB
+- [x] The backfill of the v10 rows - the 07:34 cron run wrote them all (176,767 rows, 86 minutes)
+- [x] `PREDICTION_SHOWN_MODEL=v10` on every service (Jan asked for model improvements to go live, 2026-12-15)
+- [ ] Check one new repeat's stored version (10) and its recap card
+- [ ] Around 2026-12-29: v10 against v9 on the repeats added since, long breaks apart
+- [ ] The remaining headroom after breaks (the flexible model's −5 %, 10-gap-experiments.md E9)
+
 ## Solo repeats v9 - v8 corrected by explicit terms (`docs/features/puzzle-intelligence/README.md` "Candidate v9", 2026-12-12)
 
 Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on production (prediction-history.md "Production run for v9"):
@@ -111,7 +132,10 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
 - [x] Device re-check 2026-12-12 (iOS 27.2 simulator + Android 36 emulator, local dev at e7b46cd06): iOS composers, edit, answer, ask and tip clear the accessory bar (18-39 pt, no spacer left); the done line after answering + Back (both); the bell's Q&A row opens from its text (both); Android keeps the keyboard up after Post with the composer in view
 - [ ] iOS: keep the keyboard up after posting a comment - after Post the streamed comment pushed the composer 31-61 pt under the accessory bar and neither the stream re-check (59872dcd2) nor typing brought it back; the iOS app lets the keyboard close on Post for now (keyboard.md "After Post"). Needs a Web Inspector session on the simulator to see why `keep()` does not scroll
 - [ ] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset) - check on a device
-- [ ] iOS: the result detail's web modal scrolls its ✕ off the top while typing (visual viewport panning under a fixed modal) - size web modals to the visual viewport + pan back (the chat's R4-1 approach) if it bothers players
+- [x] iOS: the result detail's web modal scrolled its ✕ off the top while typing - every web modal is sized to what is left above the keyboard (keyboard.md "Sheets above the keyboard", 2026-12-15)
+- [ ] iOS 26: in the New gallery sheet the keyboard bar's ↑ no longer goes from the description to the title (it did before the sheets were sized to the keyboard; keyboard.md "What it costs")
+- [ ] iOS, add form: the puzzle picker's list ends under the keyboard once iOS has panned the page, its last rows cannot be reached (`fit()`, keyboard.md "Seen on the add form") - the add form: browser and simulator walk before and after
+- [ ] iOS, add form: check on a real iPhone that tapping the puzzle field right after picking a brand brings the keyboard (often not in the simulator, also before 2026-12-15)
 - [ ] Autofocus cannot raise the keyboard in either app (platform limit, keyboard.md) - only revisit with a bridge component if players ask
 
 ## Pair/team predictions - frozen prediction on add + recap card (`docs/features/pair-team-predictions/README.md` "As built (step 3)", 2026-12-12)
@@ -1978,18 +2002,18 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Online events with a country show its flag next to "Online" (events page, organization/series pages, event search)
       - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built in #829
       (2026-12-12).
-- [ ] Predictions for repeats learn each player's own forgetting after a long break (and solves close together before
-      it), candidate v10 side by side first - docs/features/insights/ai-opportunities/10-gap-experiments.md E9 (PR
-      #866). Promised to Emma (MSP #648, follow-up F307).
+- [ ] Predictions for repeats learn each player's own miss after a long break - v10 (PR #873), shown since 2026-12-15:
+      ~0.55 % closer on all repeats, ~1.7 % after 3-12 month breaks (10-gap-experiments.md E9). Left: the player who
+      asked is told it is live (MSP #648, F307).
 - [x] Share a puzzle from its page (apps: the system share sheet; web: share or copy the link), plus Share on event
       pages and the list pages' old copy-link dropdowns. Promised to Ciara (MSP #653, follow-up F310) - built 2026-12-15,
       [sharing.md](features/sharing.md); tell Ciara once deployed.
-- [ ] Image editor (add form photo crop): keep the crop box corners away from the screen edges (Android back gesture /
+- [x] Image editor (add form photo crop): keep the crop box corners away from the screen edges (Android back gesture /
       iOS edge swipe) and make the handles easier to grab on touch; a landscape photo fills the width with autoCropArea
-      1. Promised to Simmie (MSP #654, follow-up F311).
+      1. Promised to Simmie (MSP #654, follow-up F311). Shipped #876 (2026-12-15).
 - [x] Quick-add home-screen widget on Android and iOS: a small widget (Add time, maybe Stopwatch + Scan) opening
       /native/shortcut/*, separate from the 2x2 stats widget. Promised to Simmie (MSP #654, follow-up F312). **Built
-      2026-12-15** for 1.0.1 ([widget.md](features/mobile-apps/widget.md) "Quick-add widget") - reply to Simmie once the
+      2026-12-15** for 1.1.0 ([widget.md](features/mobile-apps/widget.md) "Quick-add widget") - reply to Simmie once the
       Android build is out.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)

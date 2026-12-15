@@ -825,6 +825,64 @@ the stored predictions, exactly v8's pattern one step further:
 
 **Rollback:** `PREDICTION_SHOWN_MODEL=v8` - instant; v8's rows keep being written next to v9's.
 
+## Candidate v10: v9's correction with the player's own terms (2026-12-15)
+
+v10 = v8's repeat moved by a second correction with v9's terms and two of the player's own - their recent miss and their
+miss after long breaks (README "Candidate v10", `PlayerRepeatTerms`). v9's pattern one step further: only repeats get
+version 10 (`PLAYER_CORRECTED_REPEAT_VERSION`), a `candidate` row next to v9's (live in a savepoint of its own after
+v9's, reconstructed, backfill listed only while the fit has `repeat_correction_v10`, closed by a "not predictable" row),
+10 is one of `CANDIDATE_VERSIONS`, the calibration at v10 reads 10 → 9 → 8 → 7 (`shownRowsSql()`).
+
+### Production run for v10
+
+1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays `v9`.
+2. Fit the candidate once by hand so its fit carries `repeat_correction_v10` (the summary: `repeat_correction_v10_terms`
+   with `bias=` and `long=`, `seconds_repeat_correction_v10`):
+   `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
+   Then check `memory_peak_mb` and `seconds_repeat_correction_v10` in the summary and the fit's size
+   (`SELECT pg_column_size(parameters) FROM prediction_model_fit WHERE model_version = 7` - a second correction adds
+   about as much as v9's did).
+3. The first backfill after the first v10 fit lists **every historical repeat** (each lacks its v10 row - about as many
+   as v9's backfill wrote, ~175,000 on 2026-12-12): run it by hand detached, once, before the next cron picks it up, and
+   keep it away from other backfill runs; it is resumable per player (`--limit=` to batch it). The v10 rows of every past
+   repeat:
+   `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions > /tmp/backfill-candidate-v10.log 2>&1 &`
+4. Only after Jan's decision and only once **every** service runs the new image (`fromSetting()` reads an unknown
+   value as `v3`): `PREDICTION_SHOWN_MODEL=v10` on every service, recreate them. Stored shown predictions stay what they
+   are (frozen); new repeats store version 10. Check one new repeat's `prediction_model_version` and its recap card.
+
+**Rollback:** `PREDICTION_SHOWN_MODEL=v9` - instant; v9's rows keep being written next to v10's.
+
+## Candidate v11: v10's repeat moved by terms per gap group (2026-12-15)
+
+v11 = v10's finished repeat moved by the player's own last times on the puzzle, the pace and how close the last two solves
+were, fitted per gap group (README "Candidate v11", `RepeatRefinementModel`). v10's pattern one step further: only repeats
+get version 11 (`REFINED_REPEAT_VERSION`), a `candidate` row next to v10's (live in a savepoint of its own after v10's,
+reconstructed, backfill listed only while the fit has `repeat_refinement`, closed by a "not predictable" row), 11 is one of
+`CANDIDATE_VERSIONS`, the calibration at v11 reads 11 → 10 → 9 → 8 → 7 (`shownRowsSql()`).
+
+### Production run for v11
+
+1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays `v10`. The next daily fit carries `repeat_refinement` by itself,
+   and from then on every backfill lists **every historical repeat** (~177,000; v10's took 86 minutes) - so do steps 2 and 3
+   by hand soon after the deploy, away from the crons. A summary key `repeat_refinement_failed` (and a warning) = that fit is
+   stored without v11.
+2. Fit the candidate once by hand:
+   `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
+   Check the three `repeat_refinement_lt30d` / `_30_59d` / `_60d` lines, `seconds_repeat_refinement`, the highest
+   `memory_real_peak_*_mb` (`memory_peak_mb` covers only what follows the last step) and the fit's size
+   (`SELECT pg_column_size(parameters) FROM prediction_model_fit WHERE model_version = 7` - 25.7 kB on the dev copy).
+3. The v11 rows of every past repeat, once, detached, never next to another backfill run (resumable per player, `--limit=`
+   to batch it):
+   `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions > /tmp/backfill-candidate-v11.log 2>&1 &`
+4. Only after Jan's decision and only once **every** service runs the new image (`fromSetting()` reads an unknown value as
+   `v3`): `PREDICTION_SHOWN_MODEL=v11` on every service, recreate them. Stored shown predictions stay what they are
+   (frozen); new repeats store version 11. Check one new repeat's `prediction_model_version` and its recap card.
+
+**Rollback:** `PREDICTION_SHOWN_MODEL=v10` - instant; v10's rows keep being written next to v11's. **Once v11 has been
+shown, roll back by this setting only, never by an image without v11:** such an image does not know version 11, so it reads
+the stored v11 predictions as the statistical model's (the repeats' residuals, the time verification).
+
 ## Pair and team predictions (2026-10-27)
 
 The pair/team model (README "Pair and team predictions") - **never shown**; pair/team times keep `predictable = false`

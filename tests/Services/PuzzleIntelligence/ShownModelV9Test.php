@@ -25,7 +25,7 @@ use SpeedPuzzling\Web\Value\SolveConditions;
  * repeats build on v8's - and its repeats are v8's corrected by explicit terms (RepeatCorrectionModel) on every surface,
  * stored with version 9 next to v8's and v7's rows; a fit without the correction shows v8's repeats.
  */
-final class ShownModelV9Test extends ShownModelV8Test
+class ShownModelV9Test extends ShownModelV8Test
 {
     protected const string MODEL = 'v9';
 
@@ -159,8 +159,11 @@ final class ShownModelV9Test extends ShownModelV8Test
         $this->backfill(recompute: false);
         $v9 = $this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION);
         self::assertNotFalse($v9);
+        // The shown one: v9's row (v10's at v10 - ShownModelV10Test)
+        $shownRow = $this->sideRow($timeId, 'candidate', static::REPEAT_VERSION);
+        self::assertNotFalse($shownRow);
         $shown = $this->shownColumns($timeId);
-        self::assertSame([ShownPredictionModel::CORRECTED_REPEAT_VERSION, 'reconstructed', $v9['predicted_seconds']], $shown);
+        self::assertSame([static::REPEAT_VERSION, 'reconstructed', $shownRow['predicted_seconds']], $shown);
 
         // A repeat with v7's and v8's rows only (written before the v9 correction): listed until its v9 row is there
         $this->db()->executeStatement('DELETE FROM solving_time_prediction WHERE predictor = :candidate AND model_version = :version', ['candidate' => 'candidate', 'version' => CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION]);

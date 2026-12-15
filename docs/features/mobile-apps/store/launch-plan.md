@@ -162,7 +162,7 @@ Story: frame 1 screenshot + "Track your puzzles. Join the community." + link sti
 - **In person:** ask - testers and players who write to us happily - for an honest
   review. Never offer anything in return, never ask only the happy ones through a "do you like us?" filter (both stores
   forbid incentives and gating; research D §6). Reply to every review in the first weeks, in the reviewer's language.
-- **In the apps** (iOS from 1.0.1): the store's own rating window after a saved result - [review-prompt.md](../review-prompt.md).
+- **In the apps** (iOS from 1.1.0): the store's own rating window after a saved result - [review-prompt.md](../review-prompt.md).
 
 ## Numbers to watch
 
@@ -210,5 +210,5 @@ support URL), 2, 5 (four review accounts - releasing.md), 6 (`primary_category.t
 11. **Minimum age** for accounts (privacy-answers.md P5): **decided 2026-12-03** (replacing "none" of 12-02): the Art. 8 GDPR age of digital consent in the EU/EEA (15 CZ, 13-16 elsewhere) and 13 everywhere else; a younger child's account is deleted; organisers may enter younger participants with a parent's or guardian's permission; texts only, no age gate.
 12. **Report button** on profiles, photos and marketplace listings before the first review (privacy-answers.md P3) -
     build it now, or risk a 1.2 question?
-13. **Name** - decided 2026-12-14: "MySpeedPuzzling Puzzle Tracker", subtitle "Jigsaw Collection & Timer" (EN). **The same name in every language except Japanese** (Jan, after the release: being found by "Puzzle Tracker" matters most) - the local words are in the App Store subtitle and Play's short description. App Store: from version 1.0.1. Was: "MySpeedPuzzling Jigsaw Tracker" (EN) / localised suffixes (research D §13) - OK to rename the App Store
+13. **Name** - decided 2026-12-14: "MySpeedPuzzling Puzzle Tracker", subtitle "Jigsaw Collection & Timer" (EN). **The same name in every language except Japanese** (Jan, after the release: being found by "Puzzle Tracker" matters most) - the local words are in the App Store subtitle and Play's short description. App Store: from version 1.1.0. Was: "MySpeedPuzzling Jigsaw Tracker" (EN) / localised suffixes (research D §13) - OK to rename the App Store
     Connect record from plain "MySpeedPuzzling"?

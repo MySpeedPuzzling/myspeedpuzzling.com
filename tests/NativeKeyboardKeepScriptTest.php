@@ -60,6 +60,49 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertNull($facts['room']);
     }
 
+    public function testASheetIsSizedToWhatIsLeftAndBringsItsFieldUp(): void
+    {
+        $facts = $this->scenario('sheet');
+
+        self::assertFalse($facts['before']);
+        self::assertFalse($facts['focusedWithoutKeyboard'], 'a focus alone (a hardware keyboard) leaves the sheet');
+        self::assertTrue($facts['up'], 'the keyboard is up: the sheet takes what is left (_native-app.scss)');
+        self::assertSame('362px', $facts['height']);
+        self::assertSame('662px', $facts['pageBottom'], 'the white behind the bar starts where the visible part ends on the page');
+        self::assertSame([128], $facts['sheetScrolls'], 'the field 120 px under the sheet\'s end comes up inside the sheet, 8 px above it');
+        self::assertSame([], $facts['pageScrolls'], 'never the page behind the sheet');
+        self::assertSame([-68], $facts['scrollsToAFieldAbove'], 'the next field, no resize: down into view');
+        self::assertSame('200px', $facts['listHeight'], 'a picker\'s list ends 8 px above the sheet\'s end');
+        self::assertFalse($facts['down'], 'the keyboard is gone: the sheet is as it was');
+        self::assertFalse($facts['zoomed']);
+        self::assertFalse($facts['cached'], 'never in a copy kept for Back');
+    }
+
+    public function testAndroidSheetsAreLeftAlone(): void
+    {
+        $facts = $this->scenario('sheet', keep: false);
+
+        self::assertFalse($facts['up'], 'Android: the WebView shrinks with the keyboard, the sheet with it');
+        self::assertSame([], $facts['sheetScrolls']);
+        self::assertSame('', $facts['pageBottom']);
+    }
+
+    /**
+     * The rules the class switches on - without them the flag does nothing
+     */
+    public function testTheStylesSizeEverySheetWithTheKeyboard(): void
+    {
+        $styles = file_get_contents(__DIR__ . '/../assets/styles/_native-app.scss');
+        self::assertIsString($styles);
+        $start = strpos($styles, 'html.native-app.native-keyboard-up {');
+        self::assertNotFalse($start);
+        $rules = substr($styles, $start);
+
+        self::assertStringContainsString('height: var(--native-viewport-height, 100%)', $rules);
+        self::assertStringContainsString('#dynamic-modal-container:has(.modal-sheet-sm-down)', $rules, 'the dvh sheets too');
+        self::assertStringContainsString('top: var(--native-viewport-page-bottom, 100%)', $rules);
+    }
+
     public function testAndroidIsLeftToItsShell(): void
     {
         $facts = $this->scenario('composer', keep: false);

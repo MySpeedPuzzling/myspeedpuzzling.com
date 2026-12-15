@@ -7,11 +7,14 @@ namespace SpeedPuzzling\Web\Services\PuzzleIntelligence\Model;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\CursorRows;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerRepeatTerms;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecentPuzzleTimes;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RepeatResiduals;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\StatisticalInputsSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\RepeatCorrectionInputs;
+use SpeedPuzzling\Web\Value\RepeatRefinementInputs;
 
 /**
  * Every repeat with a stored personal prediction, each with the player's repeat spread right before it (their last
@@ -55,15 +58,26 @@ final class RepeatHistory
     public array $brand = [];
     /** @var list<string> */
     public array $brands = [];
+    /** @var list<float> v10 (PlayerRepeatTerms, load(withVolumes: true)): the player's recent miss before this repeat */
+    public array $bias = [];
+    /** @var list<float> v10: the player's miss after long breaks before this repeat */
+    public array $longMiss = [];
+    /** @var list<null|float> v11 (RecentPuzzleTimes, load(withVolumes: true)): the mean ln of the player's last 3 times on the puzzle (null = no earlier one left) */
+    public array $recentLog = [];
+    /** @var list<null|float> v11: days between the player's last two solves of the puzzle before this one (null = only one) */
+    public array $previousGap = [];
+    /** @var list<float> days from the player's first to their last solve of the puzzle before this one - only load(withSpan: true), the evaluation's slice */
+    public array $span = [];
 
     /**
      * @param float $from only repeats solved from then on are kept (the spread before them still comes from the whole history)
      * @param bool $withVolumes also v9's inputs (RepeatCorrectionInputs): the player's solo and pair / team solves before
      *                          each repeat and the puzzle's brand (the candidate's fit and the evaluation; the statistical
      *                          fit reads none of them)
+     * @param bool $withSpan also $span - only the evaluation reads it
      * @param null|DateTimeImmutable $now the real present - a puzzle secret now has no brand (StatisticalInputsSql::NOT_SECRET)
      */
-    public static function load(Connection $connection, float $from, bool $withVolumes = false, null|DateTimeImmutable $now = null): self
+    public static function load(Connection $connection, float $from, bool $withVolumes = false, null|DateTimeImmutable $now = null, bool $withSpan = false): self
     {
         $history = new self();
         // v9: every pair / team result of each member, by its moment - binary-searched per repeat below (a player's
@@ -81,8 +95,16 @@ final class RepeatHistory
         $soloSolves = $withVolumes
             ? 'RANK() OVER (PARTITION BY pst.player_id ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at) - 1'
             : '0';
+        // v11's own-times terms (RecentPuzzleTimes): over the same previous solves as the LAG
+        $ownTimes = $withVolumes
+            ? 'AVG(LN(GREATEST(pst.seconds_to_solve, 1)::double precision)) OVER (own_puzzle ROWS BETWEEN ' . RecentPuzzleTimes::COUNT . ' PRECEDING AND 1 PRECEDING) AS recent_log,
+                    EXTRACT(EPOCH FROM LAG(COALESCE(pst.finished_at, pst.tracked_at), 2) OVER own_puzzle) AS second_last_ts'
+            : 'NULL AS recent_log, NULL AS second_last_ts';
+        $firstSolved = $withSpan
+            ? 'EXTRACT(EPOCH FROM FIRST_VALUE(COALESCE(pst.finished_at, pst.tracked_at)) OVER own_puzzle)'
+            : 'NULL';
         $rows = CursorRows::iterate($connection, "
-            SELECT player_id, puzzle_id, pieces_count, seconds_to_solve, predicted_seconds, solved_ts, tracked_ts, previous_solved_ts, previous_solves, solo_solves, brand_id
+            SELECT recent_log, second_last_ts, first_solved_ts, player_id, puzzle_id, pieces_count, seconds_to_solve, predicted_seconds, solved_ts, tracked_ts, previous_solved_ts, previous_solves, solo_solves, brand_id
             FROM (
                 SELECT pst.player_id, pst.puzzle_id, p.pieces_count, EXTRACT(EPOCH FROM pst.tracked_at) AS tracked_ts, pst.seconds_to_solve, {$stored} AS predicted_seconds, pst.predictable, pst.prediction_method,
                     {$brand} AS brand_id,
@@ -97,7 +119,9 @@ final class RepeatHistory
                         PARTITION BY pst.player_id, pst.puzzle_id
                         ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
                     ) - 1 AS previous_solves,
-                    {$soloSolves} AS solo_solves
+                    {$soloSolves} AS solo_solves,
+                    {$ownTimes},
+                    {$firstSolved} AS first_solved_ts
                 FROM puzzle_solving_time pst
                 JOIN puzzle p ON p.id = pst.puzzle_id
                 WHERE pst.puzzling_type = 'solo'
@@ -105,6 +129,7 @@ final class RepeatHistory
                     AND pst.suspicious = false
                     AND pst.unboxed = false
                     AND pst.seconds_to_solve IS NOT NULL
+                WINDOW own_puzzle AS (PARTITION BY pst.player_id, pst.puzzle_id ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id)
             ) solo
             WHERE seconds_to_solve > 0
                 AND predictable = true
@@ -115,17 +140,23 @@ final class RepeatHistory
 
         $player = null;
         $residuals = [];
+        $terms = new PlayerRepeatTerms();
 
         foreach ($rows as $row) {
-            /** @var array{player_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, predicted_seconds: int|string, solved_ts: float|int|string, tracked_ts: float|int|string, previous_solved_ts: null|float|int|string, previous_solves: int|string, solo_solves: int|string, brand_id: null|string} $row */
+            /** @var array{player_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, predicted_seconds: int|string, solved_ts: float|int|string, tracked_ts: float|int|string, previous_solved_ts: null|float|int|string, previous_solves: int|string, solo_solves: int|string, brand_id: null|string, recent_log: null|float|string, second_last_ts: null|float|int|string, first_solved_ts: null|float|int|string} $row */
             if ($row['player_id'] !== $player) {
                 $player = $row['player_id'];
                 $residuals = [];
+                $terms = new PlayerRepeatTerms();
             }
 
             $seconds = (int) $row['seconds_to_solve'];
             $predicted = (int) $row['predicted_seconds'];
             $solved = (float) $row['solved_ts'];
+            $tracked = (float) $row['tracked_ts'];
+            $previousSolved = $row['previous_solved_ts'] !== null ? (float) $row['previous_solved_ts'] : null;
+            // v10's player terms strictly before this repeat (the live and the reconstruction's tie rule)
+            [$bias, $longMiss] = $withVolumes ? $terms->before($solved, $tracked) : [0.0, 0.0];
 
             if ($solved >= $from) {
                 $history->solved[] = $solved;
@@ -141,7 +172,15 @@ final class RepeatHistory
                 $history->previousSolves[] = (int) $row['previous_solves'];
                 $history->previousSolved[] = $row['previous_solved_ts'] !== null ? (float) $row['previous_solved_ts'] : null;
 
+                if ($withSpan) {
+                    $history->span[] = RecentPuzzleTimes::gapDays($row['first_solved_ts'] !== null ? (float) $row['first_solved_ts'] : null, $previousSolved) ?? 0.0;
+                }
+
                 if ($withVolumes) {
+                    $history->bias[] = $bias;
+                    $history->longMiss[] = $longMiss;
+                    $history->recentLog[] = $row['recent_log'] !== null ? (float) $row['recent_log'] : null;
+                    $history->previousGap[] = RecentPuzzleTimes::gapDays($row['second_last_ts'] !== null ? (float) $row['second_last_ts'] : null, $previousSolved);
                     $history->soloSolves[] = (int) $row['solo_solves'];
                     $history->groupSolves[] = self::countBefore($groupMoments[$row['player_id']] ?? [], $solved);
                     $brandId = $row['brand_id'];
@@ -160,6 +199,10 @@ final class RepeatHistory
             }
 
             $residuals[] = RepeatResiduals::residual($seconds, $predicted);
+
+            if ($withVolumes) {
+                $terms->add($solved, $tracked, $seconds, $predicted, $previousSolved);
+            }
 
             if (count($residuals) > RepeatResiduals::WINDOW) {
                 array_shift($residuals);
@@ -195,6 +238,27 @@ final class RepeatHistory
             $this->soloSolves[$r] ?? 0,
             $this->groupSolves[$r] ?? 0,
             $brand >= 0 ? $this->brands[$brand] : null,
+            $this->spread[$r],
+            $this->group[$r],
+            $this->bias[$r] ?? 0.0,
+            $this->longMiss[$r] ?? 0.0,
+        );
+    }
+
+    /**
+     * v11's inputs of the repeat at $r (load(withVolumes: true)) - null when the player has no earlier solve of the puzzle
+     * any more (deleted or marked since its prediction was stored): v10's repeat then.
+     */
+    public function refinementInputs(int $r): null|RepeatRefinementInputs
+    {
+        $recentLog = $this->recentLog[$r] ?? null;
+
+        return $recentLog === null ? null : new RepeatRefinementInputs(
+            $recentLog,
+            $this->previousGap[$r] ?? null,
+            $this->predicted[$r],
+            $this->gapDays[$r],
+            $this->pieces[$r],
             $this->spread[$r],
             $this->group[$r],
         );

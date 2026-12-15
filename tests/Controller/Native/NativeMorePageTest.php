@@ -25,6 +25,7 @@ final class NativeMorePageTest extends WebTestCase
     /** Route => why the More page does not link it */
     private const array NOT_ON_THE_MORE_PAGE = [
         'homepage' => 'the Home tab',
+        'native_language' => 'the language buttons, a form on both (NativeLanguageTest)',
         'hub' => 'the Home tab',
         'puzzles' => 'the Puzzles tab',
         'puzzle_add' => 'the Add tab',
@@ -106,7 +107,7 @@ final class NativeMorePageTest extends WebTestCase
         // The site stays, and account deletion stays one tap from any tab (Apple 5.1.1(v))
         self::assertGreaterThan(5, $crawler->filter('[data-testid="native-more-explore"] a')->count());
         self::assertGreaterThan(3, $crawler->filter('[data-testid="native-more-learn"] a')->count());
-        self::assertCount(6, $crawler->filter('[data-testid="native-more-language"] a'));
+        self::assertCount(6, $crawler->filter('[data-testid="native-more-language"] button'));
         self::assertStringEndsWith('#danger-zone', (string) $crawler->filter('[data-testid="native-more-delete-account"]')->attr('href'));
         $about = $this->linkedRoutes($crawler->filter('[data-testid="native-more-about"]'));
         self::assertContains('privacy_policy', $about);
@@ -152,18 +153,14 @@ final class NativeMorePageTest extends WebTestCase
             self::assertNull($crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'), $referer);
         }
 
-        // A language switch inside the drawer: its links carry the page on, and the next menu marks it in its language
-        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => 'http://localhost/en/events']);
-        self::assertSame('/native/cs/menu?under=/en/events', $crawler->filter('[data-testid="native-more-language"] a[lang="cs"]')->attr('href'));
-        $crawler = $browser->request('GET', '/native/cs/menu?under=/en/events', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => 'http://localhost/native/en/menu']);
-        self::assertSame('/eventy', $crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'));
-        $crawler = $browser->request('GET', '/native/ja/menu?under=/en/events', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => '']);
-        self::assertSame('/ja/%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88', $crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'));
-        // Only a path of this site
-        foreach (['//evil.example/en/events', 'https://evil.example/en/events', '/en/events"><script>'] as $under) {
-            $crawler = $browser->request('GET', '/native/en/menu?under=' . rawurlencode($under), server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => '']);
-            self::assertNull($crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'), $under);
+        // The page under it in another language than the menu: marked by its path in the menu's language
+        foreach (['cs' => '/eventy', 'ja' => '/ja/%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88'] as $locale => $path) {
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('POST', '/native/' . $locale . '/language', ['sheet' => '1'], server: ['HTTP_USER_AGENT' => $drawer]);
+            $crawler = $browser->request('GET', '/native/' . $locale . '/menu', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => 'http://localhost/en/events']);
+            self::assertSame($path, $crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'));
         }
+        $browser->request('POST', '/native/en/language', ['sheet' => '1'], server: ['HTTP_USER_AGENT' => $drawer]);
 
         // The pushed More page and every other shell: no drawer
         $noDrawer = [
@@ -177,7 +174,6 @@ final class NativeMorePageTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertStringNotContainsString('native-menu-drawer', (string) $crawler->filter('[data-testid="native-more"]')->attr('class'), $url);
             self::assertNull($crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'), $url);
-            self::assertStringNotContainsString('under=', (string) $crawler->filter('[data-testid="native-more-language"] a[lang="cs"]')->attr('href'), $url);
         }
     }
 

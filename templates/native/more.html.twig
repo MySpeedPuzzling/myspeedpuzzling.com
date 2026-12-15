@@ -150,16 +150,18 @@
         </ul>
 
         <h2 class="native-menu-heading" id="native-menu-language">{{ 'native_app.menu.language'|trans }}</h2>
-        <div class="native-menu-languages" data-controller="locale-preference" data-testid="native-more-language" role="group" aria-labelledby="native-menu-language">
+        {# Saves the choice (NativeLanguageController): the sheet closes and the page under it comes back in the new language #}
+        <form method="post" action="{{ path('native_language') }}" class="native-menu-languages" data-controller="locale-preference" data-msp-language data-turbo-action="replace" data-testid="native-more-language" role="group" aria-labelledby="native-menu-language">
+            {% if is_sheet %}<input type="hidden" name="sheet" value="1"><input type="hidden" name="keep" value="0">{% endif %}
             {% for locale, language in {en: ['us', 'English'], cs: ['cz', 'Čeština'], de: ['de', 'Deutsch'], fr: ['fr', 'Français'], es: ['es', 'Español'], ja: ['jp', '日本語']} %}
-                <a class="native-menu-language{{ app.request.locale == locale ? ' is-current' }}"
-                   href="{{ path(is_sheet ? 'native_menu' : 'native_more', {'_locale': locale}|merge(is_sheet and is_android() and native_bridge_component('nav-drawer') and menu_current_path ? {under: menu_current_path} : {})) }}" data-turbo-action="replace"
+                <button type="submit" class="native-menu-language{{ app.request.locale == locale ? ' is-current' }}" formaction="{{ path('native_language', {'_locale': locale}) }}"
+                   {% if not is_sheet %}name="return" value="{{ path('native_more', {'_locale': locale}) }}"{% endif %}
                    {% if app.request.locale == locale %}aria-current="true"{% endif %} aria-label="{{ language[1] }}"
                    data-action="click->locale-preference#save" data-locale-preference-locale-param="{{ locale }}" lang="{{ locale }}">
                     <span class="fi fi-{{ language[0] }}" aria-hidden="true"></span>{{ locale|upper }}
-                </a>
+                </button>
             {% endfor %}
-        </div>
+        </form>
 
         {# Help and legal - the store reviewers' pages (support, privacy, terms, data deletion, delete account) #}
         <nav class="native-menu-links" aria-label="{{ 'native_chrome.more.about'|trans }}" data-testid="native-more-about">

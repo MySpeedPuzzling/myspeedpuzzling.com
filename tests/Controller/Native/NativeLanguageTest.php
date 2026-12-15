@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * The language of the apps is chosen in their menu and stays (native-chrome.md "Choosing the language"): the tabs keep
+ * pages of the language before, and no request of theirs may bring it back.
+ */
+final class NativeLanguageTest extends WebTestCase
+{
+    private const string HTML = 'text/html, application/xhtml+xml';
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function apps(): iterable
+    {
+        yield 'iOS' => [NativeChromeTest::ios('button', 'auth-state', 'top-bar')];
+        yield 'Android' => [NativeChromeTest::android('button', 'auth-state', 'top-bar', 'nav-drawer')];
+    }
+
+    #[DataProvider('apps')]
+    public function testThePlayersChoiceSurvivesThePagesOfTheLanguageBefore(string $app): void
+    {
+        $browser = $this->app($app);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->choose($browser, 'en');
+
+        // The menu's own button, as tapped
+        $crawler = $browser->request('GET', '/native/en/menu');
+        $button = $crawler->filter('[data-testid="native-more-language"] button[lang="cs"]');
+        self::assertSame('/native/cs/language', $button->attr('formaction'));
+        $this->choose($browser, 'cs');
+        self::assertResponseRedirects('/refresh_historical_location', 303);
+        self::assertSame('cs', $this->savedLocale());
+
+        // The page under the sheet loads again, in the new language and with its query
+        $browser->request('GET', '/en/events?tab=past');
+        self::assertResponseRedirects('/eventy?tab=past', 302);
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+
+        // What a page of another tab still asks for in the background is answered, and changes nothing
+        $browser->request('GET', '/en/events', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertResponseIsSuccessful();
+        $browser->request('GET', '/en/events', server: ['HTTP_ACCEPT' => '*/*']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('cs', $this->savedLocale());
+
+        // Started again
+        $browser->request('GET', '/native/tab/puzzles');
+        self::assertResponseRedirects('/puzzle');
+        $crawler = $browser->request('GET', '/puzzle');
+        self::assertResponseIsSuccessful();
+        self::assertSame('cs', $crawler->filter('html')->attr('lang'));
+        self::assertSame('cs', $crawler->filter('meta[name="msp-language"]')->attr('content'));
+    }
+
+    #[DataProvider('apps')]
+    public function testAGuestsChoiceIsRemembered(string $app): void
+    {
+        $browser = $this->app($app);
+
+        // Never chosen: the phone's language starts, a link's page is shown as it is
+        $browser->request('GET', '/native/tab/puzzles', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+        self::assertResponseRedirects('/de/puzzle');
+        $crawler = $browser->request('GET', '/en/events', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('', $crawler->filter('meta[name="msp-language"]')->attr('content'));
+
+        $this->choose($browser, 'cs');
+        $browser->request('GET', '/native/tab/puzzles', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+        self::assertResponseRedirects('/puzzle');
+        $browser->request('GET', '/en/events', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+        self::assertResponseRedirects('/eventy');
+    }
+
+    public function testSigningOutKeepsTheLanguage(): void
+    {
+        $browser = $this->app(NativeChromeTest::ios('button', 'auth-state', 'top-bar'));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->choose($browser, 'cs');
+
+        $browser->request('GET', '/logout', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+
+        self::assertResponseRedirects();
+        self::assertStringEndsWith('/native/cs/odhlaseno', (string) $browser->getResponse()->headers->get('Location'));
+    }
+
+    public function testAPageWithSomethingToLoseIsNotLoadedAgain(): void
+    {
+        $browser = $this->app(NativeChromeTest::ios('button', 'auth-state', 'top-bar'));
+
+        $browser->request('POST', '/native/cs/language', ['sheet' => '1', 'keep' => '1']);
+        self::assertResponseRedirects('/resume_historical_location', 303);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->choose($browser, 'en');
+        // Leads to the player's running stopwatch
+        $browser->request('GET', '/en/stopwatch');
+        $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('meta[name="msp-language"][data-keeps-page]'));
+        $crawler = $browser->request('GET', '/en/events');
+        self::assertCount(0, $crawler->filter('meta[name="msp-language"][data-keeps-page]'));
+    }
+
+    public function testThePushedMorePageAndTheOldMenuGoWhereTheySay(): void
+    {
+        $browser = $this->app(NativeChromeTest::ios('button'));
+
+        $browser->request('POST', '/native/cs/language', ['return' => '/native/cs/more']);
+        self::assertResponseRedirects('/native/cs/more', 303);
+
+        foreach (['https://evil.example/', '//evil.example', ''] as $return) {
+            $browser->request('POST', '/native/cs/language', ['return' => $return]);
+            self::assertResponseRedirects('/native/tab/home', 303);
+        }
+    }
+
+    public function testOnTheWebTheUrlStaysTheLanguage(): void
+    {
+        $browser = $this->app('Mozilla/5.0 (Macintosh) Safari/605.1.15');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['/eventy' => 'cs', '/en/events' => 'en'] as $url => $locale) {
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSame($locale, $this->savedLocale());
+            self::assertCount(0, $crawler->filter('meta[name="msp-language"]'));
+        }
+    }
+
+    private function app(string $userAgent): KernelBrowser
+    {
+        return self::createClient(server: ['HTTP_USER_AGENT' => $userAgent, 'HTTP_ACCEPT' => self::HTML]);
+    }
+
+    private function choose(KernelBrowser $browser, string $locale): void
+    {
+        $browser->request('POST', '/native/' . $locale . '/language', ['sheet' => '1', 'keep' => '0']);
+    }
+
+    private function savedLocale(): null|string
+    {
+        return self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->locale;
+    }
+}

@@ -38,6 +38,7 @@ final class EvaluatePredictionsConsoleCommand extends Command
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Print the whole result as JSON (with the fitted parameters)');
         $this->addOption('candidate', null, InputOption::VALUE_NONE, 'Also fit the candidate model (v4) and compare it with the shown model and its blend on the same first tries and repeats');
         $this->addOption('candidate-off', null, InputOption::VALUE_REQUIRED, 'Comma-separated candidate parts to switch off (' . implode(', ', array_keys(CandidateFeatures::NAMES)) . ')');
+        $this->addOption('repeats-csv', null, InputOption::VALUE_REQUIRED, 'Only write every repeat with v8 / v9 / v10 (fitted before the cut-off) and their inputs to this CSV file');
         $this->addOption('ablation', null, InputOption::VALUE_OPTIONAL, 'Refit the candidate with every part (the not kept ones too) and without each of them (or only the listed ones, comma-separated) and compare', false);
     }
 
@@ -55,6 +56,25 @@ final class EvaluatePredictionsConsoleCommand extends Command
 
         $untilDate = is_string($until) ? DateTimeImmutable::createFromFormat('!Y-m-d', $until) : null;
         $untilDate = $untilDate !== false ? $untilDate : null;
+        $csv = $input->getOption('repeats-csv');
+
+        if (is_string($csv) && $csv !== '') {
+            $file = new \SplFileObject($csv, 'w');
+            $written = 0;
+
+            foreach ($this->evaluator->repeatRows(new DateTimeImmutable($fitBefore)) as $row) {
+                if ($written++ === 0) {
+                    $file->fputcsv(array_keys($row), escape: '');
+                }
+
+                $file->fputcsv(array_values($row), escape: '');
+            }
+
+            $io->success(sprintf('%d repeats written to %s', $written, $csv));
+
+            return self::SUCCESS;
+        }
+
         $ablation = $input->getOption('ablation');
 
         if ($ablation !== false) {

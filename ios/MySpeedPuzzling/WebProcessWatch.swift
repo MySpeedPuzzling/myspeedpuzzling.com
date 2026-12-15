@@ -4,9 +4,25 @@ import WebKit
 /// Which ended web processes a player noticed (docs/features/mobile-apps/crash-reporting.md)
 enum WebProcessWatch {
     /// Only the page in a window of the active app. iOS ends the hidden tabs' and closed sheets' processes whenever it
-    /// needs the memory, and every page's after hours in the background; Hotwire loads those again before they are seen.
+    /// needs the memory, and every page's after hours in the background; Hotwire loads most of those again before they
+    /// are seen, the rest load when they are shown (EndedPage).
     static func isInFront(inWindow: Bool, appState: UIApplication.State) -> Bool {
         inWindow && appState == .active
+    }
+}
+
+/// A page whose web content process ended and that Hotwire 1.3.1 does not load again (native-chrome.md "A page iOS
+/// ended"): white for as long as the player stays in the app. Hotwire reloads through its session's `topmostVisitable`,
+/// which only a screen that appeared once has - a tab loaded in the background (TabPreload) and never opened has none. Nor
+/// does opening it help: the tab has its page, so no visit starts that would notice the dead web view.
+///
+/// So a screen that appears with such a web view loads its page from the start. The web view knows (MspWebView.hasEnded,
+/// until anything loads in it): no timer, nothing loads while the tab is hidden - iOS has just asked for that memory - and
+/// one load per appearance, never a loop.
+enum EndedPage {
+    /// Pure (EndedPageTests). `showsError`: the error screen loads the page itself (Try again, ConnectionReturn)
+    static func loads(hasEnded: Bool, showsError: Bool) -> Bool {
+        hasEnded && !showsError
     }
 }
 

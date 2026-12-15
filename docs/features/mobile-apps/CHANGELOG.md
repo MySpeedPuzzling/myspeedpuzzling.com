@@ -27,6 +27,8 @@ iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test 
   [native-chrome.md](native-chrome.md) "Tab bar contrast"
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)
+- No more blank white tabs: a tab not opened yet whose page iOS had ended to free memory stayed white until the app was
+  left; it loads again when it is opened. Not in build 1366 *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)
 - The bundled path configuration knows the "Add existing events" form of a series *(both)*

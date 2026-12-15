@@ -82,9 +82,11 @@ final class OwnRecordEvaluation
     }
 
     /**
+     * Also v13's evaluation (UsualChangeEvaluation).
+     *
      * @return list<float> the size of the miss, the pinball loss, whether the 50 % and the 80 % range hold
      */
-    private static function measure(int $seconds, TimePredictionResult $prediction): array
+    public static function measure(int $seconds, TimePredictionResult $prediction): array
     {
         $ends = [$prediction->range80LowSeconds ?? $prediction->rangeLowSeconds, $prediction->rangeLowSeconds, $prediction->rangeHighSeconds, $prediction->range80HighSeconds ?? $prediction->rangeHighSeconds];
         $loss = 0.0;

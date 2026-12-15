@@ -918,6 +918,30 @@ v12 learns from v11's rows, which production has since 2026-12-15 (all repeats):
 roll back to an image without v12:** it reads the stored 12s as the statistical model's (the repeats' residuals, the time
 verification).
 
+## Candidate v13: how a player's times usually change (2026-12-15)
+
+v13 = v12's repeat moved by the player's usual change (README "Candidate v13"). **Repeats only:** a row of version 13 (`USUAL_CHANGE_VERSION`) next to the 12; a
+first try stays v12's and is labelled 12. Its fit is the `prediction_model_fit` row of version 13. Nothing shown is rewritten.
+
+### Production run for v13
+
+1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays what it is. Nothing about v13 happens until its first fit.
+2. The daily cron fits it by itself the night after the deploy; by hand, the same day, so that step 3 does not land in the morning's crons:
+   `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
+   Check the line "v13 (usual change)": `own_slope` 0.4-1.1, every intercept within ±0.01, `usual` (gap × later / second / 10+ solves) −0.02 to −0.15, only its 6th and 9th,
+   10+ solves after 30 and 60 days, at or above 0. "not fitted" = under 95 % of the repeats have their row
+   12; "FAILED" = see the warning. The last fit stays, nothing else was touched.
+3. From that fit on every backfill lists **every repeat** for its v13 row. Once, in a container of its own (a deploy kills an `exec`), away from the crons and never next to
+   another backfill (resumable per player): `docker compose run -d --no-deps --name backfill-v13 -e SENTRY_DSN= messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions`
+   On the dev copy: 172,574 repeats of 4,645 players in 3-5 minutes, 86 MB, none failed, no row of another version touched; a second run lists nobody. 1.4 % of them get a "not
+   predictable" 13: the earlier solve was logged later than this one, so nothing was known then - they show their 12.
+4. After two weeks of live rows: `evaluate-predictions --usual-change --fit-before=…`, and the live 13s against the live 12s.
+5. Only after Jan's decision and only once **every** service runs the new image: `PREDICTION_SHOWN_MODEL=v13`, recreate them. Check one new repeat: `prediction_model_version`
+   13, and a first try: 12.
+
+**Rollback:** `PREDICTION_SHOWN_MODEL=v12` - instant; v12's rows keep being written. **Once v13 has been shown, never roll back to an image without v13:** it reads the stored
+13s as the statistical model's.
+
 ## Pair and team predictions (2026-10-27)
 
 The pair/team model (README "Pair and team predictions") - these daily rows are never shown

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalcu
 use SpeedPuzzling\Web\Value\CandidateModelParameters;
 use SpeedPuzzling\Web\Value\OwnRecordModel;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
+use SpeedPuzzling\Web\Value\UsualChangeModel;
 
 /**
  * The fitted parameters of the current model version (prediction_model_fit), defaults before the first fit. The
@@ -45,6 +46,17 @@ readonly final class PredictionModelParametersProvider
         'ownRecordVersion' => CandidatePredictionCalculator::OWN_RECORD_VERSION,
         'ownRecordBaseVersion' => CandidatePredictionCalculator::MODEL_VERSION,
     ];
+
+    /**
+     * v13's fit (UsualChangeModel, :usualChangeVersion) - a row of its own, written by its own step after v12's
+     * (UsualChangeRecalculator). It counts only while v12 is fitted, whose repeats it moves.
+     */
+    public const string USUAL_CHANGE_FROM = "FROM prediction_model_fit usual_change
+        WHERE usual_change.model_version = :usualChangeVersion
+            AND jsonb_typeof(usual_change.parameters->'coefficients') = 'object'
+            AND EXISTS (SELECT 1 " . self::OWN_RECORD_FROM . ')';
+    public const string USUAL_CHANGE_SQL = 'SELECT usual_change.parameters ' . self::USUAL_CHANGE_FROM;
+    public const array USUAL_CHANGE_PARAMS = ['usualChangeVersion' => CandidatePredictionCalculator::USUAL_CHANGE_VERSION, ...self::OWN_RECORD_PARAMS];
 
     public function __construct(
         private Connection $connection,
@@ -90,20 +102,20 @@ readonly final class PredictionModelParametersProvider
 
     /**
      * When the candidate was last fitted, whether that fit carries the v8 repeat model, v9's correction, v10's and v11's
-     * refinement, and when v12 was last fitted on top of it (null = not) - one statement (the reconstruction scope's);
+     * refinement, and when v12 and v13 were last fitted on top of it (null = not) - one statement (the reconstruction scope's);
      * null = never fitted.
      *
-     * @return null|array{0: DateTimeImmutable, 1: bool, 2: bool, 3: bool, 4: bool, 5: null|DateTimeImmutable}
+     * @return null|array{0: DateTimeImmutable, 1: bool, 2: bool, 3: bool, 4: bool, 5: null|DateTimeImmutable, 6: null|DateTimeImmutable}
      */
     public function candidateFit(): null|array
     {
-        /** @var array{fitted_at: string, skill: bool|null, corrected: bool|null, player_corrected: bool|null, refined: bool|null, own_record_fitted_at: null|string}|false $row */
+        /** @var array{fitted_at: string, skill: bool|null, corrected: bool|null, player_corrected: bool|null, refined: bool|null, own_record_fitted_at: null|string, usual_change_fitted_at: null|string}|false $row */
         $row = $this->connection->fetchAssociative(
-            "SELECT fitted_at, jsonb_typeof(parameters->'repeat_skill') = 'object' AS skill, jsonb_typeof(parameters->'repeat_correction') = 'object' AS corrected, jsonb_typeof(parameters->'repeat_correction_v10') = 'object' AS player_corrected, jsonb_typeof(parameters->'repeat_refinement') = 'object' AS refined, (SELECT own_record.fitted_at " . self::OWN_RECORD_FROM . ') AS own_record_fitted_at FROM prediction_model_fit WHERE model_version = :modelVersion',
-            ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION, ...self::OWN_RECORD_PARAMS],
+            "SELECT fitted_at, jsonb_typeof(parameters->'repeat_skill') = 'object' AS skill, jsonb_typeof(parameters->'repeat_correction') = 'object' AS corrected, jsonb_typeof(parameters->'repeat_correction_v10') = 'object' AS player_corrected, jsonb_typeof(parameters->'repeat_refinement') = 'object' AS refined, (SELECT own_record.fitted_at " . self::OWN_RECORD_FROM . ') AS own_record_fitted_at, (SELECT usual_change.fitted_at ' . self::USUAL_CHANGE_FROM . ') AS usual_change_fitted_at FROM prediction_model_fit WHERE model_version = :modelVersion',
+            ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION, ...self::USUAL_CHANGE_PARAMS],
         );
 
-        return $row !== false ? [new DateTimeImmutable($row['fitted_at']), $row['skill'] === true, $row['corrected'] === true, $row['player_corrected'] === true, $row['refined'] === true, $row['own_record_fitted_at'] !== null ? new DateTimeImmutable($row['own_record_fitted_at']) : null] : null;
+        return $row !== false ? [new DateTimeImmutable($row['fitted_at']), $row['skill'] === true, $row['corrected'] === true, $row['player_corrected'] === true, $row['refined'] === true, $row['own_record_fitted_at'] !== null ? new DateTimeImmutable($row['own_record_fitted_at']) : null, $row['usual_change_fitted_at'] !== null ? new DateTimeImmutable($row['usual_change_fitted_at']) : null] : null;
     }
 
     /**
@@ -157,6 +169,25 @@ readonly final class PredictionModelParametersProvider
     {
         /** @var false|null|string $fittedAt */
         $fittedAt = $this->connection->fetchOne('SELECT own_record.fitted_at ' . self::OWN_RECORD_FROM, self::OWN_RECORD_PARAMS);
+
+        return is_string($fittedAt) ? new DateTimeImmutable($fittedAt) : null;
+    }
+
+    public function usualChange(): null|UsualChangeModel
+    {
+        /** @var false|null|string $json */
+        $json = $this->connection->fetchOne(self::USUAL_CHANGE_SQL, self::USUAL_CHANGE_PARAMS);
+
+        return self::usualChangeFromJson(is_string($json) ? $json : null);
+    }
+
+    /**
+     * When v13 was last fitted; null = never, or v12's fit is gone - then no v13 rows.
+     */
+    public function usualChangeFittedAt(): null|DateTimeImmutable
+    {
+        /** @var false|null|string $fittedAt */
+        $fittedAt = $this->connection->fetchOne('SELECT usual_change.fitted_at ' . self::USUAL_CHANGE_FROM, self::USUAL_CHANGE_PARAMS);
 
         return is_string($fittedAt) ? new DateTimeImmutable($fittedAt) : null;
     }
@@ -216,6 +247,24 @@ readonly final class PredictionModelParametersProvider
         }
 
         return is_array($data) ? OwnRecordModel::fromArray($data) : null;
+    }
+
+    /**
+     * v13's fit from USUAL_CHANGE_SQL's column; null = none, or incomplete (UsualChangeModel::fromArray() is all or nothing).
+     */
+    public static function usualChangeFromJson(null|string $json): null|UsualChangeModel
+    {
+        if ($json === null) {
+            return null;
+        }
+
+        try {
+            $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        return is_array($data) ? UsualChangeModel::fromArray($data) : null;
     }
 
     public static function fromJson(null|string $json): PredictionModelParameters

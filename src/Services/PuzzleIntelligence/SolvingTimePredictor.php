@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Query\GetCandidatePrediction;
 use SpeedPuzzling\Web\Query\GetPlayerOwnRecord;
 use SpeedPuzzling\Web\Query\GetPlayerPrediction;
+use SpeedPuzzling\Web\Query\GetPlayerUsualChange;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\Savepoint;
@@ -69,6 +70,7 @@ readonly final class SolvingTimePredictor
         private PredictionReconstructor $predictionReconstructor,
         private ReconstructionScopeProvider $scopeProvider,
         private GetPlayerOwnRecord $getPlayerOwnRecord,
+        private GetPlayerUsualChange $getPlayerUsualChange,
         // PREDICTION_CANDIDATE_ROWS: the candidate's live row only while on
         #[Autowire(param: 'predictionCandidateRows')]
         private bool $candidateRows = false,
@@ -213,9 +215,22 @@ readonly final class SolvingTimePredictor
         }
 
         $ownRecord = $ownRecord === false ? null : $ownRecord;
+        // v13 of a repeat (null = no v13 fit, or no v12): v12's moved by the player's usual change, in a savepoint of its own -
+        // a failing v13 costs only its row
+        $usualChange = $predictions->firstTry ? null : $this->usualChangePrediction($time, $ownRecord, $candidate);
+
+        // v13 is shown and failed: pending, reconstructed in the background
+        if ($shownModel->hasUsualChange() && $usualChange === false) {
+            $this->scheduleReconstruction($time);
+
+            return;
+        }
+
+        $usualChange = $usualChange === false ? null : $usualChange;
         // v8 (PREDICTION_SHOWN_MODEL = v8): a repeat shows its v8 prediction - none = the fit has no v8 repeat model yet,
         // v7's then (ShownPredictionModel::effective()); v9 its v9 prediction, else v8's, else v7's; a first try is v7's
         $shownCandidate = match (true) {
+            $usualChange !== null && $shownModel->hasUsualChange() => $usualChange,
             $ownRecord !== null && $shownModel->hasOwnRecord() => $ownRecord,
             $refinedRepeat !== null && $shownModel->repeatsAreRefined() => $refinedRepeat,
             $playerCorrectedRepeat !== null && $shownModel->repeatsHavePlayerTerms() => $playerCorrectedRepeat,
@@ -247,6 +262,10 @@ readonly final class SolvingTimePredictor
 
         if ($ownRecord !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $ownRecord->modelVersion, $ownRecord, $now);
+        }
+
+        if ($usualChange !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $usualChange->modelVersion, $usualChange, $now);
         }
 
         $this->liveRows->add(...$records);
@@ -289,6 +308,12 @@ readonly final class SolvingTimePredictor
             if ($sideBySide !== null && $scope->withOwnRecord()) {
                 $ownRecord = $this->ownRecordPrediction($time, $sideBySide->ownRecordBase());
                 $sideBySide = $sideBySide->withOwnRecord($ownRecord instanceof SolvingTimePrediction ? $ownRecord->result : $ownRecord, TimePredictionSource::Reconstructed);
+            }
+
+            // ... and v13 on that, the same way
+            if ($sideBySide !== null && $scope->withUsualChange()) {
+                $usualChange = $this->usualChangePrediction($time, $sideBySide->ownRecord, $sideBySide->candidate);
+                $sideBySide = $sideBySide->withUsualChange($usualChange instanceof SolvingTimePrediction ? $usualChange->result : $usualChange, TimePredictionSource::Reconstructed);
             }
         } catch (Throwable $e) {
             if ($savepoint !== null) {
@@ -462,6 +487,39 @@ readonly final class SolvingTimePredictor
             return $ownRecord !== null ? SolvingTimePrediction::predicted($ownRecord, $base->source, CandidatePredictionCalculator::OWN_RECORD_VERSION) : null;
         } catch (Throwable $e) {
             $this->logger->warning('Could not compute the v12 prediction of an added solving time - left for the backfill', [
+                'timeId' => $time->id->toString(),
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * v13's prediction of an added repeat on v12's (README "Candidate v13"), in a savepoint of its own; false = failed
+     * (logged).
+     */
+    private function usualChangePrediction(PuzzleSolvingTime $time, null|SolvingTimePrediction $ownRecord, null|SolvingTimePrediction $candidate): null|false|SolvingTimePrediction
+    {
+        [$v12, $v7] = [$ownRecord?->result, $candidate?->result];
+
+        if ($ownRecord === null || $v12 === null || $v7 === null || $v12->isPersonalized === false || $v7->isPersonalized === false) {
+            return null;
+        }
+
+        try {
+            $usualChange = Savepoint::run($this->connection, 'usual_change_prediction', fn (): null|TimePredictionResult => $this->getPlayerUsualChange->ofSolve(
+                $time->tracker()->id->toString(),
+                $time->puzzle->id->toString(),
+                $v12,
+                $v7->predictedSeconds,
+                SolveMoment::of($time->finishedAt, $time->trackedAt),
+                $time->id->toString(),
+            ));
+
+            return $usualChange !== null ? SolvingTimePrediction::predicted($usualChange, $ownRecord->source, CandidatePredictionCalculator::USUAL_CHANGE_VERSION) : null;
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not compute the v13 prediction of an added solving time - left for the backfill', [
                 'timeId' => $time->id->toString(),
                 'exception' => $e,
             ]);

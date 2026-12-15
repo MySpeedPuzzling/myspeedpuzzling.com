@@ -44,6 +44,8 @@ use SpeedPuzzling\Web\Value\SolveMoment;
  */
 final class ShownModelV12Test extends ShownModelV11Test
 {
+    use HasOwnRecordFit;
+
     protected const string MODEL = 'v12';
 
     /** One statement for the player's record, whatever the kind */
@@ -58,37 +60,12 @@ final class ShownModelV12Test extends ShownModelV11Test
     protected function setUp(): void
     {
         parent::setUp();
-        $this->storeOwnRecordFit(self::model());
+        $this->storeOwnRecordFit(self::ownRecordModel());
     }
 
-    /**
-     * Big terms: a miss, a break or a range read differently anywhere moves the numbers by seconds.
-     */
-    private static function model(): OwnRecordModel
+    protected function withOwnRecord(TimePredictionResult $shown, string $puzzleId, int $v7Seconds): TimePredictionResult
     {
-        return new OwnRecordModel(
-            new OwnRecordPart([], ['intercept' => 0.07, 'record' => 0.31, 'size_record' => 0.23, 'away' => 0.17, 'returning' => 0.29], [1.02, 0.97, 1.03, 0.98]),
-            new OwnRecordPart(['intercept' => 0.013, 'own' => 0.81, 'own_long' => 1.27, 'away' => 0.11], ['intercept' => -0.05, 'record' => 0.27, 'size_record' => 0.19, 'away' => 0.21, 'returning' => 0.33], [0.98, 1.01, 0.99, 1.04]),
-        );
-    }
-
-    protected function withOwnRecord(TimePredictionResult $shown, string $puzzleId): TimePredictionResult
-    {
-        /** @var array{pieces_count: int, gap: null|int|string} $row */
-        $row = $this->db()->fetchAssociative("
-            SELECT pieces_count, (
-                SELECT floor(EXTRACT(EPOCH FROM CAST(:now AS timestamp) - max(COALESCE(finished_at, tracked_at))) / 86400) FROM puzzle_solving_time
-                WHERE player_id = :player AND puzzle_id = puzzle.id AND puzzling_type = 'solo' AND suspicious = false AND unboxed = false AND seconds_to_solve IS NOT NULL
-            ) AS gap
-            FROM puzzle WHERE id = :puzzle
-        ", ['player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => $puzzleId, 'now' => TestClock::FROZEN_NOW]);
-        $record = $this->ownRecord()->ofPlayer(PlayerFixture::PLAYER_REGULAR);
-        self::assertNotNull($record);
-        $moved = $record->apply($shown, $row['pieces_count'], $shown->isPersonalized ? (int) $row['gap'] : null);
-        self::assertNotNull($moved);
-        self::assertNotEquals($shown, $moved, 'v12 moves every prediction here');
-
-        return $moved;
+        return $this->movedByOwnRecord($shown, $puzzleId);
     }
 
     public function testTheVersionsArePinnedEqual(): void
@@ -140,12 +117,12 @@ final class ShownModelV12Test extends ShownModelV11Test
 
         /** @var OwnRecordReconstructor $reconstructor */
         $reconstructor = self::getContainer()->get(OwnRecordReconstructor::class);
-        self::assertEquals([$timeId => $live], $reconstructor->reconstruct(PlayerFixture::PLAYER_REGULAR, [$timeId => $base], self::model()));
+        self::assertEquals([$timeId => $live], $reconstructor->reconstruct(PlayerFixture::PLAYER_REGULAR, [$timeId => $base], self::ownRecordModel()));
 
         // The daily fit's own reading of the same row
         $this->storeRow($timeId, $repeat ? 11 : 7, $base);
         [$row, $inputs] = $this->fitInputs($timeId, $repeat, $moment);
-        self::assertEquals($live, self::model()->part($repeat)->apply($base, $inputs, $row->gapDays));
+        self::assertEquals($live, self::ownRecordModel()->part($repeat)->apply($base, $inputs, $row->gapDays));
         self::assertNotSame(0.0, $inputs->own, 'The misses are seen');
         self::assertNotSame(0.0, $inputs->record);
 
@@ -185,7 +162,7 @@ final class ShownModelV12Test extends ShownModelV11Test
         $stored = $this->sideRow($live, 'candidate', 12);
         self::assertNotFalse($stored);
         self::assertSame('live', $stored['source']);
-        $this->storeOwnRecordFit(new OwnRecordModel(self::model()->firstTry, new OwnRecordPart(['intercept' => 0.4], ['intercept' => 0.0], [1.0, 1.0, 1.0, 1.0])));
+        $this->storeOwnRecordFit(new OwnRecordModel(self::ownRecordModel()->firstTry, new OwnRecordPart(['intercept' => 0.4], ['intercept' => 0.0], [1.0, 1.0, 1.0, 1.0])));
         $this->db()->executeStatement('UPDATE prediction_model_fit SET fitted_at = ' . TestClock::SQL_NOW . ' WHERE model_version = 12');
         $this->backfill(recompute: true);
         self::assertNotSame($atOnce, array_values(array_filter($rows(), static fn (array $row): bool => $row['time_id'] !== $live)));
@@ -344,7 +321,7 @@ final class ShownModelV12Test extends ShownModelV11Test
         self::assertNull($this->shownColumns($timeId)[0]);
         self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
 
-        $this->storeOwnRecordFit(self::model());
+        $this->storeOwnRecordFit(self::ownRecordModel());
         $this->boot('v12');
         $this->backfill(recompute: false);
         self::assertSame(12, $this->shownColumns($timeId)[0]);
@@ -473,35 +450,6 @@ final class ShownModelV12Test extends ShownModelV11Test
         $this->storeRow($timeId, $version, new TimePredictionResult($predicted, (int) ($predicted * 0.86), (int) ($predicted * 1.17), 1.0, $version === 11, range80LowSeconds: (int) ($predicted * 0.74), range80HighSeconds: (int) ($predicted * 1.36), kIndices: 8));
     }
 
-    private function storeRow(string $timeId, int $version, TimePredictionResult $result): void
-    {
-        $this->db()->executeStatement("DELETE FROM solving_time_prediction WHERE time_id = :id AND predictor = 'candidate' AND model_version = :version", ['id' => $timeId, 'version' => $version]);
-        $this->db()->executeStatement("
-            INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, predictable, predicted_seconds, range50_low, range50_high, range80_low, range80_high, method, k_indices, difficulty_used, source, computed_at)
-            VALUES (:row, :id, 'candidate', :version, true, :predicted, :low50, :high50, :low80, :high80, :method, :solvers, :difficulty, 'reconstructed', '2020-01-01')
-        ", [
-            'row' => Uuid::uuid7()->toString(),
-            'id' => $timeId,
-            'version' => $version,
-            'predicted' => $result->predictedSeconds,
-            'low50' => $result->rangeLowSeconds,
-            'high50' => $result->rangeHighSeconds,
-            'low80' => $result->range80LowSeconds,
-            'high80' => $result->range80HighSeconds,
-            'method' => $result->isPersonalized ? 'personal' : 'statistical',
-            'solvers' => $result->kIndices,
-            'difficulty' => $result->difficultyForPlayer,
-        ]);
-    }
-
-    private function storeOwnRecordFit(OwnRecordModel $model): void
-    {
-        $this->db()->executeStatement("
-            INSERT INTO prediction_model_fit (model_version, fitted_at, parameters) VALUES (12, '2020-01-01', CAST(:parameters AS jsonb))
-            ON CONFLICT (model_version) DO UPDATE SET parameters = EXCLUDED.parameters
-        ", ['parameters' => json_encode($model->toArray(), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION)]);
-    }
-
     /**
      * @return array{0: OwnRecordRow, 1: OwnRecordInputs}
      */
@@ -517,10 +465,5 @@ final class ShownModelV12Test extends ShownModelV11Test
         }
 
         self::fail("The fit reads {$timeId}");
-    }
-
-    private function ownRecord(): GetPlayerOwnRecord
-    {
-        return self::getContainer()->get(GetPlayerOwnRecord::class);
     }
 }

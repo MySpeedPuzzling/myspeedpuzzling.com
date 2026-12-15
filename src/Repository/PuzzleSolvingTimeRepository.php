@@ -218,6 +218,10 @@ readonly final class PuzzleSolvingTimeRepository
         // and no row of its own; with a time also the reconstructed ones from before it
         bool $withOwnRecordRows = false,
         null|DateTimeImmutable $recomputeOwnRecordBefore = null,
+        // v13's rows (it has a fit): a boxed repeat with v12's and v7's prediction (UsualChangeSql) and no row of its own; with a
+        // time also the reconstructed ones from before it
+        bool $withUsualChangeRows = false,
+        null|DateTimeImmutable $recomputeUsualChangeBefore = null,
     ): array {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('time')
@@ -320,6 +324,23 @@ readonly final class PuzzleSolvingTimeRepository
                     $queryBuilder
                         ->setParameter('ownRecordReconstructed', TimePredictionSource::Reconstructed)
                         ->setParameter('ownRecordFittedAt', $recomputeOwnRecordBefore);
+                }
+            }
+
+            if ($withUsualChangeRows) {
+                $repeatOf = static fn (string $alias, string $version): string => 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . " {$alias} WHERE {$alias}.time = time AND {$alias}.predictor = :candidate AND {$alias}.predictable = true AND {$alias}.method = :usualChangePersonal AND {$alias}.predictedSeconds > 0 AND {$alias}.modelVersion = {$version})";
+                $conditions[] = 'time.unboxed = false AND ' . $repeatOf('usualChangeOwnRecord', ':usualChangeOwnRecordVersion') . ' AND ' . $repeatOf('usualChangeCandidate', ':candidateModelVersion')
+                    . ' AND NOT EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' usualChange WHERE usualChange.time = time AND usualChange.predictor = :candidate AND usualChange.modelVersion = :usualChangeVersion)';
+                $queryBuilder
+                    ->setParameter('usualChangePersonal', TimePredictionMethod::Personal)
+                    ->setParameter('usualChangeOwnRecordVersion', CandidatePredictionCalculator::OWN_RECORD_VERSION)
+                    ->setParameter('usualChangeVersion', CandidatePredictionCalculator::USUAL_CHANGE_VERSION);
+
+                if ($recomputeUsualChangeBefore !== null) {
+                    $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' staleUsualChange WHERE staleUsualChange.time = time AND staleUsualChange.predictor = :candidate AND staleUsualChange.modelVersion = :usualChangeVersion AND staleUsualChange.source = :usualChangeReconstructed AND staleUsualChange.computedAt <= :usualChangeFittedAt)';
+                    $queryBuilder
+                        ->setParameter('usualChangeReconstructed', TimePredictionSource::Reconstructed)
+                        ->setParameter('usualChangeFittedAt', $recomputeUsualChangeBefore);
                 }
             }
         }

@@ -48,6 +48,11 @@ readonly final class PredictionsSideBySide
         // solve and where there is nothing to build it on; $ownRecordFailed like v10's and v11's
         public null|SolvingTimePrediction $ownRecord = null,
         public bool $ownRecordFailed = false,
+        // A repeat's v13 prediction (v12's moved by how the player's times usually change,
+        // CandidatePredictionCalculator::USUAL_CHANGE_VERSION; withUsualChange()) - null for a first try, while v13 has no fit
+        // and where there is no v12; $usualChangeFailed like v12's
+        public null|SolvingTimePrediction $usualChange = null,
+        public bool $usualChangeFailed = false,
     ) {
     }
 
@@ -83,6 +88,17 @@ readonly final class PredictionsSideBySide
         // shown prediction is frozen
         if ($this->firstTry === false && (($shown->repeatsAreRefined() && $this->refinedRepeatFailed) || ($shown->repeatsHavePlayerTerms() && $this->playerCorrectedRepeatFailed))) {
             return null;
+        }
+
+        // v13: its own repeat, else v12's whole rule; failed = pending
+        if ($shown->hasUsualChange() && $this->firstTry === false) {
+            if ($this->usualChangeFailed) {
+                return null;
+            }
+
+            if ($this->usualChange !== null) {
+                return $this->usualChange->forDisplay();
+            }
         }
 
         // v12: its own prediction of either kind, else v11's whole rule; failed = pending
@@ -188,6 +204,33 @@ readonly final class PredictionsSideBySide
             $this->refinedRepeatFailed,
             $ownRecord instanceof TimePredictionResult ? SolvingTimePrediction::predicted($ownRecord, $source, CandidatePredictionCalculator::OWN_RECORD_VERSION) : null,
             $ownRecord === false,
+        );
+    }
+
+    /**
+     * The same predictions with v13's, after withOwnRecord(): null = none, false = its computation failed ($usualChangeFailed).
+     */
+    public function withUsualChange(null|false|TimePredictionResult $usualChange, TimePredictionSource $source): self
+    {
+        return new self(
+            $this->statistical,
+            $this->firstTry,
+            $this->imageEstimate,
+            $this->image,
+            $this->blend,
+            $this->candidate,
+            $this->skillRepeat,
+            $this->correctedRepeat,
+            $this->playerCorrectedRepeat,
+            $this->refinedRepeat,
+            $this->playerCorrectedRepeatFailed,
+            $this->refinedRepeatFailed,
+            $this->ownRecord,
+            $this->ownRecordFailed,
+            $usualChange instanceof TimePredictionResult && $this->firstTry === false
+                ? SolvingTimePrediction::predicted($usualChange, $source, CandidatePredictionCalculator::USUAL_CHANGE_VERSION)
+                : null,
+            $usualChange === false,
         );
     }
 

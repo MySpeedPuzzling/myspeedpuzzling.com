@@ -58,6 +58,7 @@ readonly final class GetPersonalEstimates
         private TimePredictionCalculator $calculator,
         private GetCandidatePrediction $getCandidatePrediction,
         private GetPlayerOwnRecord $getPlayerOwnRecord,
+        private GetPlayerUsualChange $getPlayerUsualChange,
         // PREDICTION_SHOWN_MODEL: v7 = the candidate's predictions (docs/features/insights/estimates.md "Which number")
         #[Autowire(param: 'predictionShownModel')]
         string $shownModel = 'v3',
@@ -110,6 +111,8 @@ readonly final class GetPersonalEstimates
         $estimates = [];
         // v12: what it knows about the player now - one statement for the whole list
         $ownRecord = $candidate !== null && $this->shownModel->hasOwnRecord() ? $this->getPlayerOwnRecord->ofPlayer($playerId) : null;
+        // v13: the same for how their times usually change
+        $usualChange = $ownRecord !== null && $this->shownModel->hasUsualChange() ? $this->getPlayerUsualChange->ofPlayer($playerId) : null;
 
         foreach ($rows as $row) {
             if (($row['secret'] ?? true) !== false || !is_string($row['puzzle_id'] ?? null)) {
@@ -151,7 +154,9 @@ readonly final class GetPersonalEstimates
                             ? $this->getCandidatePrediction->refinedRepeatOf($playerCorrected, $prediction, $times, $row['last_solved_at'], is_string($row['previous_solved_at'] ?? null) ? $row['previous_solved_at'] : null, $repeatSpread, $inputs->piecesCount, $gapDays, $candidate)
                             : null;
                         // v12: v11's with the player's own record
-                        $refined = $refined !== null ? $ownRecord?->apply($refined, $inputs->piecesCount, $gapDays) ?? $refined : null;
+                        $ownRepeat = $refined !== null ? $ownRecord?->apply($refined, $inputs->piecesCount, $gapDays) : null;
+                        // v13: v12's moved by the player's usual change, against v7's repeat
+                        $refined = ($ownRepeat !== null ? $usualChange?->apply($puzzleId, $ownRepeat, $this->getCandidatePrediction->repeatOf($prediction, $repeatSpread, $inputs->piecesCount, $gapDays, $candidate)->predictedSeconds) : null) ?? $ownRepeat ?? $refined;
                         $skill = $refined ?? $playerCorrected ?? $this->getCandidatePrediction->correctedRepeatOf($skill, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate) ?? $skill;
                     }
                 }

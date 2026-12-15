@@ -319,7 +319,7 @@ final readonly class PredictionEvaluator
         $repeats = $context->repeats;
         $engine = $context->candidateEngine();
 
-        foreach ($this->repeatsAfterTheCut($context, $parameters, $context->from, $until !== null ? (float) $until->getTimestamp() : INF) as $i => [$statistical, , $v8]) {
+        foreach ($this->repeatsAfterTheCut($context, $parameters, $context->from, $until !== null ? (float) $until->getTimestamp() : INF) as $i => [$statistical, $candidate, $v8]) {
             $inputs = $repeats->correctionInputs($i);
             $view = $this->candidateCalculator->firstTryView(CandidateModelFitter::inputsAt($engine, $repeats->player[$i], $repeats->puzzle[$i], $repeats->pieces[$i], $repeats->solved[$i], $repeats->tracked[$i], $context->priors, $context->imageEstimates, $parameters), $parameters);
             $row = [
@@ -330,6 +330,7 @@ final readonly class PredictionEvaluator
                 'after_cut' => $repeats->solved[$i] >= $cut ? 1 : 0,
                 'seconds' => $repeats->seconds[$i],
                 'statistical' => $statistical[0],
+                'v7' => $candidate->predictedSeconds,
                 'view' => $view?->predictedSeconds,
                 'spread' => $repeats->spread[$i],
                 'gap' => $repeats->gapDays[$i],

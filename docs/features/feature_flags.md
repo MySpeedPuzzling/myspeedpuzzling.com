@@ -326,14 +326,15 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   recent miss and miss after long breaks - repeats labelled 10; until the fit carries `repeat_correction_v10` `v10`
   shows v9's repeats) or `v11` (v10's repeat moved by terms per gap group, `RepeatRefinementModel` - repeats labelled 11; until
   the fit carries `repeat_refinement` `v11` shows v10's repeats) or `v12` (v11's repeats and v7's
-  first tries moved by the player's own record, `OwnRecordModel` - both labelled 12; until it has its own fit `v12` shows v11's).
-  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9", "Candidate v10", "Candidate v11", "Candidate v12"
-- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9` | `v10` | `v11` | `v12`) → parameter `predictionShownModel` (`config/services.php`),
+  first tries moved by the player's own record, `OwnRecordModel` - both labelled 12; until it has its own fit `v12` shows v11's) or `v13` (v12's
+  repeats moved by how the player's times usually change, `UsualChangeModel` - repeats labelled 13, first tries v12's; until it has its own fit `v13` shows v12's).
+  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9", "Candidate v10", "Candidate v11", "Candidate v12", "Candidate v13" (not shown)
+- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9` | `v10` | `v11` | `v12` | `v13`) → parameter `predictionShownModel` (`config/services.php`),
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
-  value is `v3`**, so set `v12` only once every service runs an image that knows it. Not a Twig global
+  value is `v3`**, so set a new one only once every service runs an image that knows it. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
   its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
-  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` and `ShownModelV12Test` - the same one and two steps further). Production: `v12` since 2026-12-15 18:23 (lily 45760bb, after #886, its own fit and the v12 rows of 475,807 times - README "Candidate v12"); `v11` from 2026-12-15 15:44 (lily a36891e, after #881, the fit with `repeat_refinement` and the v11 rows of all 176,835 repeats); `v10` earlier on
+  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` and `ShownModelV12Test` - the same one and two steps further - and `ShownModelV13Test` - v11's again plus v13's own - with `v13`). Production: `v12` since 2026-12-15 18:23 (lily 45760bb, after #886, its own fit and the v12 rows of 475,807 times - README "Candidate v12"); `v11` from 2026-12-15 15:44 (lily a36891e, after #881, the fit with `repeat_refinement` and the v11 rows of all 176,835 repeats); `v10` earlier on
   2026-12-15 (lily 295f522, after #873, the candidate's fit with `repeat_correction_v10` and the backfill of 176,767 v10
   rows - README "Candidate v10"); `v9` from 2026-12-12 evening (Jan; lily e538b8a, after #812 +
   the long-gap fade #824 and the refit with it - README "Candidate v9"); `v8` earlier on

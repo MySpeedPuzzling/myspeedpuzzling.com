@@ -72,6 +72,7 @@ final class BackfillSolvingTimePredictionsConsoleCommand extends Command
         $recompute = (bool) $input->getOption('recompute-reconstructed');
         $recomputeImage = (bool) $input->getOption('recompute-image');
         $ownRecordFittedAt = $candidateFittedAt !== null ? $this->parametersProvider->ownRecordFittedAt() : null;
+        $usualChangeFittedAt = $ownRecordFittedAt !== null ? $this->parametersProvider->usualChangeFittedAt() : null;
 
         if ($fittedAt === null) {
             // Not a failure: the cron runs this before the first fit too - pending times still get their shown prediction
@@ -94,6 +95,8 @@ final class BackfillSolvingTimePredictionsConsoleCommand extends Command
                 withRefinedRepeatRows: $candidateFittedAt !== null && $this->parametersProvider->candidateHasRefinedRepeats(),
                 withOwnRecordRows: $ownRecordFittedAt !== null,
                 recomputeOwnRecordBefore: $recompute && $ownRecordFittedAt !== null ? max($candidateFittedAt, $ownRecordFittedAt) : null,
+                withUsualChangeRows: $usualChangeFittedAt !== null,
+                recomputeUsualChangeBefore: $recompute && $usualChangeFittedAt !== null ? max($candidateFittedAt, $ownRecordFittedAt, $usualChangeFittedAt) : null,
             );
 
         if ($limitOption !== null) {

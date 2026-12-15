@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\ConsoleCommands;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\PredictionEvaluator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordRecalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\UsualChangeRecalculator;
 use SpeedPuzzling\Web\Value\CandidateFeatures;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -29,6 +30,7 @@ final class EvaluatePredictionsConsoleCommand extends Command
     public function __construct(
         readonly private PredictionEvaluator $evaluator,
         readonly private OwnRecordRecalculator $ownRecordRecalculator,
+        readonly private UsualChangeRecalculator $usualChangeRecalculator,
     ) {
         parent::__construct();
     }
@@ -43,6 +45,7 @@ final class EvaluatePredictionsConsoleCommand extends Command
         $this->addOption('repeats-csv', null, InputOption::VALUE_REQUIRED, 'Only write every repeat with v8 / v9 / v10 / v11 (fitted before the cut-off) and their inputs to this CSV file; the repeats solved before --until, with those of the fit window (after_cut = 0)');
         $this->addOption('first-tries-csv', null, InputOption::VALUE_REQUIRED, 'Only write every first try with v7 (fitted before the cut-off) and its window inputs to this CSV file, like --repeats-csv');
         $this->addOption('own-record', null, InputOption::VALUE_NONE, 'Only v12 (the player\'s own record): fitted on the STORED v7 / v11 rows before the cut-off and compared with them after it, with and without each of its parts');
+        $this->addOption('usual-change', null, InputOption::VALUE_NONE, 'Only v13 (how the player\'s times usually change): fitted on the STORED v7 / v12 repeats before the cut-off and compared with v12 after it');
         $this->addOption('ablation', null, InputOption::VALUE_OPTIONAL, 'Refit the candidate with every part (the not kept ones too) and without each of them (or only the listed ones, comma-separated) and compare', false);
     }
 
@@ -90,6 +93,12 @@ final class EvaluatePredictionsConsoleCommand extends Command
             $rows = $this->ownRecordRecalculator->evaluate(new DateTimeImmutable($fitBefore), $untilDate);
 
             return $this->printRows($io, $output, $input, ['rows' => $rows], $rows, 'v12 against the predictions it is built on (fitted before ' . $fitBefore . ')');
+        }
+
+        if ($input->getOption('usual-change') === true) {
+            $rows = $this->usualChangeRecalculator->evaluate(new DateTimeImmutable($fitBefore), $untilDate);
+
+            return $this->printRows($io, $output, $input, ['rows' => $rows], $rows, 'v13 against v12 on repeats (fitted before ' . $fitBefore . ')');
         }
 
         $ablation = $input->getOption('ablation');

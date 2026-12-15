@@ -677,6 +677,7 @@ final class PuzzleAddController extends AbstractController
                                 puzzlePhotoBrowserMetadata: $data->puzzlePhotoBrowserMetadata,
                                 // A result hidden until its moment keeps its new puzzle secret too (hidden-results.md §18)
                                 keepSecret: $hiddenUntilCheck?->hiddenUntil !== null && $mode !== PuzzleAddMode::Collection,
+                                nameLanguage: $data->nameLanguage,
                             ),
                         );
                     } finally {

@@ -249,9 +249,11 @@ final class PuzzleTest extends TestCase
             eans: EanList::fromStored('4005556147090'),
             brandCodes: BrandCodeList::fromStored('14709'),
             now: $now,
+            nameLanguage: 'de',
         );
 
         self::assertSame('Seashells', $puzzle->name);
+        self::assertSame('de', $puzzle->nameLanguage);
         self::assertSame([['name' => 'Mušle', 'language' => 'cs']], $puzzle->alternativeNames);
         self::assertSame("\nseashells\nmusle\n", $puzzle->searchNames);
         self::assertSame("\ne:4005556147090\nc:14709\nc:147090\n", $puzzle->searchCodes);

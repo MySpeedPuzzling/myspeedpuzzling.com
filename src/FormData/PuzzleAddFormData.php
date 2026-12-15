@@ -65,6 +65,9 @@ final class PuzzleAddFormData
     #[All([new Length(max: 50)])]
     public array $puzzleBrandCodes = [];
 
+    // The language of a new puzzle's name when its box has no English title - null = English, or not known
+    public null|string $nameLanguage = null;
+
     /**
      * Names of other boxes of a new puzzle ("+ name in another language") - rows without a name are dropped
      *

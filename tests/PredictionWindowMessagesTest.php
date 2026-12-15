@@ -17,7 +17,7 @@ final class PredictionWindowMessagesTest extends KernelTestCase
         'puzzle_intelligence.prediction.window.likely' => ['%range%'],
         'insights.estimate.your_pace' => ['%range%'],
         'insights.estimate.zones' => ['%great%', '%wow%'],
-        'insights.estimate.zones_wow_only' => ['%wow%'],
+        'insights.estimate.zones_great_only' => ['%great%'],
         'insights.line_up.your_pace' => ['%range%'],
         'insights.line_up.probably' => ['%range%'],
         // The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig); its drawn texts: RecapTextsTest

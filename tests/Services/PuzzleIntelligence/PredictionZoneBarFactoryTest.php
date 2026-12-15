@@ -34,6 +34,23 @@ final class PredictionZoneBarFactoryTest extends TestCase
     }
 
     /**
+     * Lines that meet after rounding never make one second a Wow or "took longer" (decision 12)
+     */
+    public function testMeetingLinesLeaveTheFarZoneOut(): void
+    {
+        $zones = PredictionZones::of(PredictionWindow::rounded(240, 300), PredictionWindow::rounded(240, 300));
+
+        self::assertSame(PredictionZone::Great, $zones->zoneOf(239));
+        self::assertSame(PredictionZone::Great, $zones->zoneOf(60));
+        self::assertSame(PredictionZone::Within, $zones->zoneOf(301));
+        self::assertSame(PredictionZone::Within, $zones->zoneOf(900));
+        self::assertNull($zones->wowUnder);
+        self::assertNull($zones->withinUntil);
+        self::assertSame([240, 300], [$zones->outerRange()?->lowSeconds, $zones->outerRange()?->highSeconds]);
+        self::assertNull(PredictionZones::of(PredictionWindow::rounded(240, 300), null)->outerRange(), 'No wider range, nothing to stretch');
+    }
+
+    /**
      * One card, one style: the range, the lines in words and the minutes under the bar
      */
     public function testACardNeverMixesMinutesAndHours(): void
@@ -58,7 +75,9 @@ final class PredictionZoneBarFactoryTest extends TestCase
     {
         yield 'both ranges' => [PredictionWindow::rounded(3420, 3840), PredictionWindow::rounded(3180, 4080), ['wow', 'great', 'pace', 'within', 'long'], ['53', '57', '64', '68 min', null]];
         yield 'no whole range (models before v3)' => [PredictionWindow::rounded(1860, 2160), null, ['great', 'pace', 'long'], ['31', '36 min', null]];
-        yield 'both ends meet' => [PredictionWindow::rounded(1860, 2160), PredictionWindow::rounded(1900, 2100), ['wow', 'pace', 'long'], ['31', '36 min', null]];
+        yield 'both ends meet' => [PredictionWindow::rounded(1860, 2160), PredictionWindow::rounded(1900, 2100), ['great', 'pace', 'within'], ['31', '36 min', null]];
+        yield 'fast ends meet' => [PredictionWindow::rounded(1860, 2160), PredictionWindow::rounded(1860, 2400), ['great', 'pace', 'within', 'long'], ['31', '36', '40 min', null]];
+        yield 'slow ends meet' => [PredictionWindow::rounded(1860, 2160), PredictionWindow::rounded(1680, 2160), ['wow', 'great', 'pace', 'within'], ['28', '31', '36 min', null]];
         yield 'over 90 min' => [PredictionWindow::rounded(6660, 7500), PredictionWindow::rounded(6000, 7800), ['wow', 'great', 'pace', 'within', 'long'], ['1:40', '1:51', '2:05', '2:10 h', null]];
     }
 

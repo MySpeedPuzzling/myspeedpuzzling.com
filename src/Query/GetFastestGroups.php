@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\TimesLeaderboardSql;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\TimesBoardFilter;
 use SpeedPuzzling\Web\Value\SkillTier;
+use SpeedPuzzling\Web\Value\PiecesRange;
 
 readonly final class GetFastestGroups
 {
@@ -84,7 +85,7 @@ readonly final class GetFastestGroups
             {$best}
         FROM puzzle_solving_time pst
         INNER JOIN puzzle ON puzzle.id = pst.puzzle_id
-        WHERE puzzle.pieces_count = :piecesCount
+        WHERE puzzle.pieces_count BETWEEN :piecesMin AND :piecesMax
             AND pst.puzzling_type = 'team'
             AND pst.seconds_to_solve > 0
             AND pst.suspicious = false
@@ -120,7 +121,7 @@ candidate_times AS (
     INNER JOIN puzzle_solving_time pst ON pst.puzzling_team_id = shown.entry_id
         AND pst.seconds_to_solve = shown.best_seconds
     INNER JOIN puzzle ON puzzle.id = pst.puzzle_id
-    WHERE puzzle.pieces_count = :piecesCount
+    WHERE puzzle.pieces_count BETWEEN :piecesMin AND :piecesMax
         AND pst.puzzling_type = 'team'
         AND pst.suspicious = false
         {$filterSql}
@@ -204,7 +205,7 @@ SQL;
                     $notHidden === '' && $filter->isEmpty(),
                     implode('|', ['groups', $piecesCount]),
                     fn (): array => $this->database
-                        ->executeQuery($pool(TimesBoardSnapshot::BEST_SQL, ''), ['piecesCount' => $piecesCount])
+                        ->executeQuery($pool(TimesBoardSnapshot::BEST_SQL, ''), PiecesRange::classParameters($piecesCount))
                         ->fetchAllAssociative(),
                 );
                 $bestTimesBody = match (true) {
@@ -220,8 +221,7 @@ SQL;
                 };
 
                 return $this->database
-                    ->executeQuery($statement($bestTimesBody), $filter->parameters() + [
-                        'piecesCount' => $piecesCount,
+                    ->executeQuery($statement($bestTimesBody), $filter->parameters() + PiecesRange::classParameters($piecesCount) + [
                         'countryCode' => $countryCode?->name,
                         'limit' => max(1, $limit),
                         'above' => max(0, $above),

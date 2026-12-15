@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\TimesLeaderboardSql;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\TimesBoardFilter;
 use SpeedPuzzling\Web\Value\SkillTier;
+use SpeedPuzzling\Web\Value\PiecesRange;
 
 readonly final class GetFastestPlayers
 {
@@ -81,7 +82,7 @@ readonly final class GetFastestPlayers
         FROM puzzle_solving_time pst
         INNER JOIN puzzle p ON p.id = pst.puzzle_id
         WHERE pst.puzzling_type = 'solo'
-          AND p.pieces_count = :piecesCount
+          AND p.pieces_count BETWEEN :piecesMin AND :piecesMax
           AND pst.seconds_to_solve > 0
           AND pst.suspicious = false
           -- A time without a tracker (an imported event result nobody has claimed) is nobody's: not on the board
@@ -119,7 +120,7 @@ FastestTimes AS (
         AND pst.seconds_to_solve = shown.best_seconds
     INNER JOIN puzzle p ON p.id = pst.puzzle_id
     WHERE pst.puzzling_type = 'solo'
-      AND p.pieces_count = :piecesCount
+      AND p.pieces_count BETWEEN :piecesMin AND :piecesMax
       AND pst.suspicious = false
       {$filterSql}
     ORDER BY pst.player_id, COALESCE(pst.finished_at, pst.tracked_at), pst.id
@@ -188,7 +189,7 @@ SQL;
                     $notHidden === '' && $filter->isEmpty(),
                     implode('|', ['solo', $piecesCount]),
                     fn (): array => $this->database
-                        ->executeQuery($pool(TimesBoardSnapshot::BEST_SQL, ''), ['piecesCount' => $piecesCount])
+                        ->executeQuery($pool(TimesBoardSnapshot::BEST_SQL, ''), PiecesRange::classParameters($piecesCount))
                         ->fetchAllAssociative(),
                 );
                 $bestTimesBody = match (true) {
@@ -204,8 +205,7 @@ SQL;
                 };
 
                 return $this->database
-                    ->executeQuery($statement($bestTimesBody), $filter->parameters() + [
-                        'piecesCount' => $piecesCount,
+                    ->executeQuery($statement($bestTimesBody), $filter->parameters() + PiecesRange::classParameters($piecesCount) + [
                         'limit' => max(1, $limit),
                         'above' => max(0, $above),
                         'below' => max(0, $below),

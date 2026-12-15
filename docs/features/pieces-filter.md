@@ -21,8 +21,10 @@ the chips (also the puzzle picker's, `piecesChipValues()`), the pieces hubs `/{N
 the difficulty lists per piece count and the puzzle page's links to them (`PiecesRange::ofClass()` / `classOf()`;
 SQL `sqlWithinClasses()` to filter - index-friendly BETWEENs - and `sqlClassOf()` only to group). The chip's URL
 param is the range (`495-505`); an old `?pieces=500` link still filters exactly 500.
-**Rankings, the MSP rating, ladders, skill tiers, predictions and every insight keep the exact count** - a
-504-piece time is not compared with 500-piece times there (the "Rating grind" picker preset stays exact 500 too).
+**The Times boards (Leaderboards → Records, `GetFastestPlayers/Pairs/Groups`) rank the class too** (since
+2026-12-15, `PiecesRange::classParameters()`: JIGZUP's maker found it missing from the 500 board) - a 504-piece
+time counts on the 500 board. **The MSP rating, skill tiers, predictions and every insight keep the exact count** -
+a 504-piece time is not compared with 500-piece times there (the "Rating grind" picker preset stays exact 500 too).
 Measured on the dev copy of prod data (2026-10-18): see "Performance" below.
 
 ## Where

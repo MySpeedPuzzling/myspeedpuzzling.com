@@ -24,8 +24,8 @@ final readonly class PiecesRange
      * piece-count filter: the class takes in every count within CLASS_TOLERANCE_PERCENT of it, so a
      * box printed with a few pieces more is still a 500-piece puzzle to the people who solve it
      * (JIGZUP prints 504, 2026-10-18): 200 = 198-202, 500 = 495-505, 1000 = 990-1010. Counts below
-     * 200 stay exact - 99 and 100 have pages of their own. Rankings, ratings and insights keep the
-     * exact count everywhere.
+     * 200 stay exact - 99 and 100 have pages of their own. The Times boards (Records, 2026-12-15: JIGZUP
+     * was missing from the 500 board) rank the class too; ratings and insights keep the exact count.
      *
      * @var list<int>
      */
@@ -160,6 +160,19 @@ final readonly class PiecesRange
         $tolerance = intdiv($pieces * self::CLASS_TOLERANCE_PERCENT, 100);
 
         return new self($pieces - $tolerance, $pieces + $tolerance);
+    }
+
+    /**
+     * The class's bounds as the `:piecesMin` / `:piecesMax` parameters of a `pieces_count BETWEEN` condition.
+     *
+     * @return array{piecesMin: int, piecesMax: int}
+     */
+    public static function classParameters(int $pieces): array
+    {
+        $range = self::ofClass($pieces);
+        assert($range->minPieces !== null && $range->maxPieces !== null);
+
+        return ['piecesMin' => $range->minPieces, 'piecesMax' => $range->maxPieces];
     }
 
     /**

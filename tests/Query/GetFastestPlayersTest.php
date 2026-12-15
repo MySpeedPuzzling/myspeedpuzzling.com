@@ -132,6 +132,19 @@ final class GetFastestPlayersTest extends KernelTestCase
         }
     }
 
+    public function testABoxWithAFewExtraPiecesCountsOnItsClassBoard(): void
+    {
+        // JIGZUP prints 504 pieces: its times belong on the 500 board (495-505), never on a board of its own
+        $this->database->executeStatement('UPDATE puzzle SET pieces_count = 504 WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_500_01]);
+        $this->database->executeStatement('UPDATE puzzle SET pieces_count = 506 WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_500_02]);
+
+        $results = $this->query->perPiecesCount(500, 100, null);
+        $pieces = array_map(static fn ($r): int => $r->piecesCount, $results);
+        self::assertContains(504, $pieces);
+        self::assertNotContains(506, $pieces, '506 is outside the 1 % class');
+        self::assertNotEmpty($this->query->perPiecesCount(506, 100, null), 'a count outside every class keeps its exact board');
+    }
+
     public function testPerPiecesCountReturnsEmptyForNonExistentPiecesCount(): void
     {
         // No puzzles with 42 pieces in fixtures

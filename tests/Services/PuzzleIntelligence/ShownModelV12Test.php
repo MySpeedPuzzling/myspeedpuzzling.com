@@ -135,7 +135,7 @@ final class ShownModelV12Test extends ShownModelV11Test
 
         /** @var OwnRecordReconstructor $reconstructor */
         $reconstructor = self::getContainer()->get(OwnRecordReconstructor::class);
-        self::assertEquals([$timeId => $live], $reconstructor->reconstruct(PlayerFixture::PLAYER_REGULAR, [$timeId], [$timeId => $base], self::model()));
+        self::assertEquals([$timeId => $live], $reconstructor->reconstruct(PlayerFixture::PLAYER_REGULAR, [$timeId => $base], self::model()));
 
         // The daily fit's own reading of the same row
         $this->storeRow($timeId, $repeat ? 11 : 7, $base);

@@ -30,12 +30,11 @@ readonly final class OwnRecordReconstructor
     /**
      * Two statements. A time without a base (not predictable, pending, an unboxed solve) is left out of the result.
      *
-     * @param list<string> $timeIds
-     * @param array<string, null|TimePredictionResult> $bases time id => its base prediction after this pass (null = none)
+     * @param array<string, null|TimePredictionResult> $bases the times to predict => their base prediction after this pass (null = none)
      * @return array<string, null|TimePredictionResult> null = there is a base, but v12 has nothing for it (a repeat whose
      *                                                  earlier solve is gone)
      */
-    public function reconstruct(string $playerId, array $timeIds, array $bases, OwnRecordModel $model): array
+    public function reconstruct(string $playerId, array $bases, OwnRecordModel $model): array
     {
         /** @var list<array{id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, counts: bool, unboxed: bool, solved_ts: float|string, tracked_ts: float|string, repeat: null|bool, predicted_seconds: null|int|string, range80_low: null|int|string, range80_high: null|int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative('
@@ -54,7 +53,6 @@ readonly final class OwnRecordReconstructor
             ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
         ", ['playerId' => $playerId, 'firstTryVersion' => CandidatePredictionCalculator::MODEL_VERSION]);
 
-        $targets = array_flip($timeIds);
         $activity = $this->activity($playerId);
         /** @var array<int, list<OwnResult>> $results 0 = first tries, 1 = repeats */
         $results = [0 => [], 1 => []];
@@ -79,7 +77,7 @@ readonly final class OwnRecordReconstructor
                 [$predicted, $low80, $high80] = array_map(static fn (null|int|string $value): null|int => $value !== null ? (int) $value : null, [$row['predicted_seconds'], $row['range80_low'], $row['range80_high']]);
             }
 
-            if ($base !== null && $row['unboxed'] === false && isset($targets[$row['id']])) {
+            if ($base !== null && $row['unboxed'] === false) {
                 $kind = (int) $base->isPersonalized;
                 $gapDays = $base->isPersonalized && $lastSolved !== null ? max(0, (int) floor(($solved - $lastSolved) / 86400)) : null;
                 $predictions[$row['id']] = $base->isPersonalized && $gapDays === null ? null : $model->part($base->isPersonalized)->apply(

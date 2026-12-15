@@ -20,6 +20,7 @@ final class NativeLanguageScriptTest extends TestCase
         $switched = [['page', 'en'], ['hidden'], ['elsewhere', 'cs']];
         $typed = [['page', 'en'], ['type'], ['hidden'], ['elsewhere', 'cs'], ['shown']];
 
+        /** @var array<string, array{list<mixed>, list<mixed>}> $scenarios */
         $scenarios = [
             'iOS: the tab shown again' => [[...$switched, ['shown']], $visit],
             'Android: the shell says it' => [[['page', 'en'], ['elsewhere', 'cs'], ['shownAgain']], $visit],

@@ -825,6 +825,28 @@ the stored predictions, exactly v8's pattern one step further:
 
 **Rollback:** `PREDICTION_SHOWN_MODEL=v8` - instant; v8's rows keep being written next to v9's.
 
+## Candidate v10: v9's correction with the player's own terms (2026-12-15)
+
+v10 = v8's repeat moved by a second correction with v9's terms and two of the player's own - their recent miss and their
+miss after long breaks (README "Candidate v10", `PlayerRepeatTerms`). v9's pattern one step further: only repeats get
+version 10 (`PLAYER_CORRECTED_REPEAT_VERSION`), a `candidate` row next to v9's (live in a savepoint of its own after
+v9's, reconstructed, backfill listed only while the fit has `repeat_correction_v10`, closed by a "not predictable" row),
+10 is one of `CANDIDATE_VERSIONS`, the calibration at v10 reads 10 → 9 → 8 → 7 (`shownRowsSql()`).
+
+### Production run for v10
+
+1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays `v9`.
+2. Fit the candidate once by hand so its fit carries `repeat_correction_v10` (the summary: `repeat_correction_v10_terms`
+   with `bias=` and `long=`, `seconds_repeat_correction_v10`):
+   `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
+3. The v10 rows of every past repeat (resumable, detached, never next to another backfill run):
+   `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions > /tmp/backfill-candidate-v10.log 2>&1 &`
+4. Only after Jan's decision and only once **every** service runs the new image (`fromSetting()` reads an unknown
+   value as `v3`): `PREDICTION_SHOWN_MODEL=v10` on every service, recreate them. Stored shown predictions stay what they
+   are (frozen); new repeats store version 10. Check one new repeat's `prediction_model_version` and its recap card.
+
+**Rollback:** `PREDICTION_SHOWN_MODEL=v9` - instant; v9's rows keep being written next to v10's.
+
 ## Pair and team predictions (2026-10-27)
 
 The pair/team model (README "Pair and team predictions") - **never shown**; pair/team times keep `predictable = false`

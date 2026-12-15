@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\RepeatCorrectionInputs;
+use SpeedPuzzling\Web\Value\RepeatCorrectionModel;
 use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\SizeCurve;
@@ -62,6 +63,13 @@ final readonly class CandidatePredictionCalculator
      * fit (CandidateModelParameters::$repeatCorrection).
      */
     public const int CORRECTED_REPEAT_VERSION = 9;
+
+    /**
+     * The model version of the candidate's v10 repeats (README "Candidate v10": v8's repeat corrected by v9's terms plus
+     * the player's own recent miss and miss after long breaks - a second RepeatCorrectionModel,
+     * CandidateModelParameters::$repeatCorrectionV10) - repeat rows only, like v8 and v9.
+     */
+    public const int PLAYER_CORRECTED_REPEAT_VERSION = 10;
 
     public function __construct(
         private TimePredictionCalculator $shown = new TimePredictionCalculator(),
@@ -337,8 +345,20 @@ final readonly class CandidatePredictionCalculator
      */
     public function correctedRepeat(TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs, CandidateModelParameters $parameters): null|TimePredictionResult
     {
-        $model = $parameters->repeatCorrection;
+        return $this->correctedBy($parameters->repeatCorrection, $skillRepeat, $inputs);
+    }
 
+    /**
+     * v10's repeat: v8's repeat moved by v10's correction (CandidateModelParameters::$repeatCorrectionV10, the player
+     * terms in $inputs) - correctedRepeat()'s calculation with the other model. Null = the fit has no v10 correction.
+     */
+    public function playerCorrectedRepeat(TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs, CandidateModelParameters $parameters): null|TimePredictionResult
+    {
+        return $this->correctedBy($parameters->repeatCorrectionV10, $skillRepeat, $inputs);
+    }
+
+    private function correctedBy(null|RepeatCorrectionModel $model, TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs): null|TimePredictionResult
+    {
         if ($model === null || $skillRepeat->predictedSeconds <= 0) {
             return null;
         }

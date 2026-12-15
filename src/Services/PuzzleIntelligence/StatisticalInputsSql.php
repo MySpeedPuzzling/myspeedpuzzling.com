@@ -148,6 +148,9 @@ final class StatisticalInputsSql
     /** The keys of repeatVolumeColumns() - with candidatePlayerColumns(withRepeatVolumes: true) also on the player row */
     public const array REPEAT_VOLUME_KEYS = ['repeat_solo_solves', 'repeat_group_solves'];
 
+    /** The key of repeatLongMissColumn() - with candidatePlayerColumns(withLongMiss: true) also on the player row (v10) */
+    public const string REPEAT_LONG_MISS_KEY = 'repeat_long_pairs';
+
     /**
      * v9's player inputs (RepeatCorrectionInputs, README "Candidate v9"): the player's solo solves (solo, not suspicious,
      * not unboxed, with seconds - the personal prediction's rule) and the pair / team results they were a member of (the
@@ -184,6 +187,52 @@ final class StatisticalInputsSql
                     {$exclude}
                     {$groupBefore}
             ) AS repeat_group_solves
+        ";
+    }
+
+    /**
+     * v10's long-break residuals (PlayerRepeatTerms, README "Candidate v10"): [seconds, stored centre] of every repeat of
+     * the player that came PlayerRepeatTerms::LONG_BREAK_DAYS or more after their previous solve of that puzzle, oldest
+     * first (json, NULL = none) - PlayerRepeatTerms::longMissFromJson() turns it into the term. The gap first: LAG over
+     * every qualifying solo solve (not suspicious, not unboxed, with seconds - RepeatHistory's LAG), then only the long
+     * ones look up their stored centre (RepeatResiduals::storedPersonalSql(), RepeatResiduals' rows). Expects :playerId;
+     * $excludeTime and $before exactly like repeatVolumeColumns(). Only on a statement of a v10 reader.
+     */
+    public static function repeatLongMissColumn(bool $excludeTime = false, bool $before = false): string
+    {
+        $exclude = $excludeTime ? 'AND lm.id != :excludeTimeId' : '';
+        $beforeCondition = $before ? 'AND (COALESCE(lm.finished_at, lm.tracked_at), lm.tracked_at) < (CAST(:solvedAt AS timestamp), CAST(:trackedAt AS timestamp))' : '';
+        $stored = RepeatResiduals::storedPersonalSql('lg');
+        $longBreakSeconds = PlayerRepeatTerms::LONG_BREAK_DAYS * 86400;
+
+        return "
+            (
+                SELECT json_agg(json_build_array(lr.seconds_to_solve, lr.predicted_seconds) ORDER BY lr.solved_at, lr.tracked_at, lr.id)
+                FROM (
+                    SELECT lg.id, lg.seconds_to_solve, lg.solved_at, lg.tracked_at, {$stored} AS predicted_seconds
+                    FROM (
+                        SELECT lm.*, COALESCE(lm.finished_at, lm.tracked_at) AS solved_at,
+                            LAG(COALESCE(lm.finished_at, lm.tracked_at)) OVER (
+                                PARTITION BY lm.puzzle_id
+                                ORDER BY COALESCE(lm.finished_at, lm.tracked_at), lm.tracked_at, lm.id
+                            ) AS previous_solved_at
+                        FROM puzzle_solving_time lm
+                        WHERE lm.player_id = :playerId
+                            AND lm.puzzling_type = 'solo'
+                            AND lm.suspicious = false
+                            AND lm.unboxed = false
+                            AND lm.seconds_to_solve IS NOT NULL
+                            {$exclude}
+                            {$beforeCondition}
+                    ) lg
+                    WHERE lg.previous_solved_at IS NOT NULL
+                        AND EXTRACT(EPOCH FROM lg.solved_at) - EXTRACT(EPOCH FROM lg.previous_solved_at) >= {$longBreakSeconds}
+                        AND lg.seconds_to_solve > 0
+                        AND lg.predictable = true
+                        AND lg.prediction_method = 'personal'
+                ) lr
+                WHERE lr.predicted_seconds > 0
+            ) AS " . self::REPEAT_LONG_MISS_KEY . "
         ";
     }
 
@@ -236,10 +285,21 @@ final class StatisticalInputsSql
      * puzzle, so a bulk statement carries them once (on its player row) and copies them onto each puzzle's row before
      * the hydration (withPlayerColumns()). Expects :playerId.
      */
-    public static function candidatePlayerColumns(bool $withRepeatVolumes = false): string
+    public static function candidatePlayerColumns(bool $withRepeatVolumes = false, bool $withLongMiss = false): string
     {
         return self::CANDIDATE_FIRST_TRIES_COLUMN . ',' . self::CANDIDATE_TASTE_STATE_COLUMN . ',' . self::candidatePaceRowsColumn()
-            . ($withRepeatVolumes ? ',' . self::repeatVolumeColumns() : '');
+            . ($withRepeatVolumes ? ',' . self::repeatVolumeColumns() : '')
+            . ($withRepeatVolumes && $withLongMiss ? ',' . self::repeatLongMissColumn() : '');
+    }
+
+    /**
+     * The player row's repeat keys asked for (candidatePlayerColumns()): v9's volumes, with $withLongMiss also v10's.
+     *
+     * @return list<string>
+     */
+    public static function repeatPlayerKeys(bool $withRepeatVolumes, bool $withLongMiss): array
+    {
+        return [...($withRepeatVolumes ? self::REPEAT_VOLUME_KEYS : []), ...($withRepeatVolumes && $withLongMiss ? [self::REPEAT_LONG_MISS_KEY] : [])];
     }
 
     /**
@@ -255,7 +315,7 @@ final class StatisticalInputsSql
             $row[$key] = $player[$key] ?? null;
         }
 
-        foreach (self::REPEAT_VOLUME_KEYS as $key) {
+        foreach ([...self::REPEAT_VOLUME_KEYS, self::REPEAT_LONG_MISS_KEY] as $key) {
             if (array_key_exists($key, $player)) {
                 $row[$key] = $player[$key];
             }

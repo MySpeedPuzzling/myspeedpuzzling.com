@@ -1718,6 +1718,70 @@ with v8's gap term).
 
 Production steps: prediction-history.md "Candidate v9"; the open steps: `docs/TODO.md` "Solo repeats v9".
 
+#### Candidate v10 (2026-12-15): each player's own bias and after-break miss - side by side, not shown
+
+A player wrote that a puzzle takes longer again after months away (MSP #648): v8/v9 count the break, but not how much
+*this* player's times drift after one. v10 = v8's repeat moved by a **second** `RepeatCorrectionModel`, fitted exactly
+like v9's (same Huber fit, offsets, κs, window, fade between 365 and 730 days) with two more terms
+(`CandidateFeatures::PLAYER_TERMS`, switches `v10_bias`, `v10_long`):
+
+- **bias** (`RepeatCorrectionModel::BIAS`): the shrunk mean, Σ ÷ (n + 5), of the player's last 20 repeat residuals
+  (ln(time ÷ stored statistical centre), clipped at ±1) - the same 20 rows as the repeat spread (`RepeatResiduals`);
+- **long** (`RepeatCorrectionModel::LONG`): the shrunk mean of the clipped residuals of **all** the player's earlier
+  repeats that came 60+ days after their previous solve of that puzzle, × ln(1 + gap ÷ 30).
+
+Every input is as of the solve, strictly before it in (solved, tracked) - solves of the same moment do not see each
+other. **One definition in three places**: `PlayerRepeatTerms` (the accumulator of the fit's `RepeatHistory` and the
+reconstruction's one pass, and the statics of the live readers), live = the reader's own `RepeatResiduals` list (bias) +
+`StatisticalInputsSql::repeatLongMissColumn()` (the gap by LAG over every qualifying solo solve first, then the stored
+centre only for the long ones; `repeat_long_pairs` = [seconds, centre] pairs, the mean computed in PHP so fit, live and
+reconstruction agree bit for bit - `ShownModelV10Test::testTheFitTheLiveStatementsAndTheReconstructionReadTheSameTerms`).
+
+- **Fit:** right after v9's in the daily candidate fit (`fitRepeatCorrection(playerTerms: true)`), stored as
+  `repeat_correction_v10` in v7's fit JSON (`CandidateModelParameters::$repeatCorrectionV10`); summary keys
+  `repeat_correction_v10_*`, timing `seconds_repeat_correction_v10`. v9's own fit never sees the two terms.
+- **Rows:** repeats labelled 10 (`PLAYER_CORRECTED_REPEAT_VERSION`, in `CANDIDATE_VERSIONS` and
+  `BREAK_COUNTING_VERSIONS`), a `candidate` row next to v9's / v8's / v7's - live in a savepoint of its own after v9's
+  (one small statement: the volumes + `repeat_long_pairs`), reconstructed, backfill listed only with the fit's
+  `repeat_correction_v10`, closed by a "not predictable" row like v9's.
+- **Shown** (`PREDICTION_SHOWN_MODEL=v10`): `effective()` V10 → V9 → V8 → V7 by what the fit carries; a reader asks for
+  `repeat_long_pairs` only at v10 (`firstTryRow(withLongMiss:)`, `candidatePlayerColumns(withLongMiss:)`), so v9's
+  readers read nothing more. Every statement that tells a candidate's shown prediction from the statistical one
+  (`ShownPredictionModel::candidateShownSql()`: `RepeatResiduals::sql()`, `GetSuspiciousTimeCandidates`,
+  `GetPredictionBasis`, `GetAiExportRows`) now says `IN (7, 8, 9, 10)` - the same results while no row has version 10.
+  The live add's v10 reuses v9's inputs row and reads only `repeat_long_pairs` in its own savepoint. `shownRowsSql()` 10 → 9 → 8 → 7.
+- Tests: `ShownModelV10Test` (every v7, v8 and v9 test again), `PlayerRepeatTermsTest`, `RepeatCorrectionModelTest`.
+
+**Measured** (dev copy of production to 2026-12-12; typical miss against v9 on the same repeats, `--ablation`, E9 in
+`docs/features/insights/ai-opportunities/10-gap-experiments.md`): bias + long ≈ **−0.55 %** on all repeats, about
+**−1.6 %** after 3-12 months and **−1.3 %** after 1-2 years, nothing under 30 days, 0 past 2 years (the fade); 50 / 80 %
+hits within about a point of v9's. With both kept, the dropped experiment terms add almost nothing (r3, cuts 09-01 /
+10-01):
+
+| variant (against v9 + bias + long) | all repeats |
+|---|---|
+| + the player's forgetting (long − short miss) + practice before the break | −0.04 % / −0.04 % |
+| without bias | +0.14 % / +0.10 % |
+| without long | +0.23 % / +0.21 % |
+
+Through the real code path (`evaluate-predictions --candidate`, "Repeats: v9 and v10 against v8"): cut 2026-09-01,
+typical miss (MAE of ln) and the 50 / 80 % hits:
+
+| repeats | n | v8 | v9 | v10 | v10 against v9 | hits 50 / 80 v9 → v10 |
+|---|---|---|---|---|---|---|
+| all | 30,217 | 0.0674 | 0.0664 | 0.0660 | **−0.56 %** | 49.2 / 79.6 → 49.3 / 79.7 |
+| under 30 days | 16,625 | 0.0663 | 0.0651 | 0.0651 | ±0 | 49.8 / 80.1 → 50.0 / 80.1 |
+| 1-3 months | 4,259 | 0.0687 | 0.0669 | 0.0667 | −0.4 % | 49.1 / 80.3 → 49.3 / 79.7 |
+| 3-12 months | 6,791 | 0.0688 | 0.0683 | 0.0672 | **−1.7 %** | 48.2 / 78.7 → 47.8 / 79.3 |
+| 1-2 years | 2,206 | 0.0686 | 0.0685 | 0.0675 | **−1.5 %** | 48.9 / 77.2 → 48.6 / 78.2 |
+| 2 years+ | 336 | 0.0723 | 0.0723 | 0.0723 | 0 (the fade) | 47.0 / 79.5 → 47.0 / 79.8 |
+
+The same as the ablation said: about 2-3 seconds closer on a 50-minute puzzle after a break of 3 months to 2 years.
+
+How to evaluate: `--candidate` prints v10 next to v9; `--ablation=v10_bias,v10_long` refits only v10's correction
+without each (rows `v10 (daily parts)`, `v10 without …`). The flip rule is v9's. Production steps: prediction-history.md
+"Production run for v10"; the open steps: `docs/TODO.md` "Solo repeats v10".
+
 ### Pair and team predictions - side by side, never shown (2026-10-27)
 
 Pair/team results get no shown prediction (`predictable = false`; the shown model has only GroupCoordinationFitter's

@@ -210,6 +210,8 @@ readonly final class PuzzleSolvingTimeRepository
         bool $withSkillRepeatRows = false,
         // The candidate's v9 repeat rows (its fit has v9's correction): a repeat - its v7 row personal - without one
         bool $withCorrectedRepeatRows = false,
+        // The candidate's v10 repeat rows (its fit has v10's correction): the same way
+        bool $withPlayerCorrectedRepeatRows = false,
     ): array {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('time')
@@ -271,6 +273,18 @@ readonly final class PuzzleSolvingTimeRepository
 
                 if ($recomputeCandidateBefore !== null) {
                     $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' staleCorrected WHERE staleCorrected.time = time AND staleCorrected.predictor = :candidate AND staleCorrected.modelVersion = :correctedModelVersion AND staleCorrected.source = :candidateReconstructed AND staleCorrected.computedAt <= :candidateFittedAt)';
+                }
+            }
+
+            if ($withPlayerCorrectedRepeatRows) {
+                $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' playerCorrectedCandidateRepeat WHERE playerCorrectedCandidateRepeat.time = time AND playerCorrectedCandidateRepeat.predictor = :candidate AND playerCorrectedCandidateRepeat.modelVersion = :candidateModelVersion AND playerCorrectedCandidateRepeat.method = :playerCorrectedPersonal)'
+                    . ' AND NOT EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' playerCorrectedRecord WHERE playerCorrectedRecord.time = time AND playerCorrectedRecord.predictor = :candidate AND playerCorrectedRecord.modelVersion = :playerCorrectedModelVersion)';
+                $queryBuilder
+                    ->setParameter('playerCorrectedPersonal', TimePredictionMethod::Personal)
+                    ->setParameter('playerCorrectedModelVersion', CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION);
+
+                if ($recomputeCandidateBefore !== null) {
+                    $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' stalePlayerCorrected WHERE stalePlayerCorrected.time = time AND stalePlayerCorrected.predictor = :candidate AND stalePlayerCorrected.modelVersion = :playerCorrectedModelVersion AND stalePlayerCorrected.source = :candidateReconstructed AND stalePlayerCorrected.computedAt <= :candidateFittedAt)';
                 }
             }
         }

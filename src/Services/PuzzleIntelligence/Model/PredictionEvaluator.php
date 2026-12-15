@@ -198,20 +198,21 @@ final readonly class PredictionEvaluator
             }
         }
 
-        $repeatGroups = ['statistical' => new EvaluationGroups(), 'candidate' => new EvaluationGroups(), 'v8' => new EvaluationGroups(), 'v9' => new EvaluationGroups()];
-        // v9 against v8 on the same repeats (README "Candidate v9": the flip rule reads this table)
-        $correctionGroups = ['v8' => new EvaluationGroups(), 'v9' => new EvaluationGroups()];
+        $repeatGroups = ['statistical' => new EvaluationGroups(), 'candidate' => new EvaluationGroups(), 'v8' => new EvaluationGroups(), 'v9' => new EvaluationGroups(), 'v10' => new EvaluationGroups()];
+        // v9 and v10 against v8 on the same repeats (README "Candidate v9" / "Candidate v10": the flip rule reads this table)
+        $correctionGroups = ['v8' => new EvaluationGroups(), 'v9' => new EvaluationGroups(), 'v10' => new EvaluationGroups()];
         $repeats = $context->repeats;
         $shown = $context->parameters;
 
         foreach ($this->repeatsAfterTheCut($context, $candidateParameters, $cut, $end) as $i => [$statistical, $candidate, $v8, $labels]) {
             $v9 = $this->correctedOrV8($repeats, $i, $v8, $candidateParameters);
+            $v10 = $this->correctedOrV8($repeats, $i, $v8, $candidateParameters, playerTerms: true);
 
             foreach ($labels as $label) {
                 $repeatGroups['statistical']->add($label, $repeats->seconds[$i], $statistical[0], $statistical[2], $statistical[3], $statistical[1], $statistical[4]);
                 $repeatGroups['candidate']->add($label, $repeats->seconds[$i], $candidate->predictedSeconds, $candidate->rangeLowSeconds, $candidate->rangeHighSeconds, (int) $candidate->range80LowSeconds, (int) $candidate->range80HighSeconds);
 
-                foreach (['v8' => $v8, 'v9' => $v9] as $name => $prediction) {
+                foreach (['v8' => $v8, 'v9' => $v9, 'v10' => $v10] as $name => $prediction) {
                     $repeatGroups[$name]->add($label, $repeats->seconds[$i], $prediction->predictedSeconds, $prediction->rangeLowSeconds, $prediction->rangeHighSeconds, (int) $prediction->range80LowSeconds, (int) $prediction->range80HighSeconds);
                     $correctionGroups[$name]->add($label, $repeats->seconds[$i], $prediction->predictedSeconds, $prediction->rangeLowSeconds, $prediction->rangeHighSeconds, (int) $prediction->range80LowSeconds, (int) $prediction->range80HighSeconds);
                 }
@@ -284,15 +285,20 @@ final readonly class PredictionEvaluator
     }
 
     /**
-     * v9 of a repeat (RepeatCorrectionModel on v8's) - v8's where the fit has no v9 correction.
+     * v9 of a repeat (RepeatCorrectionModel on v8's) - v8's where the fit has no v9 correction; $playerTerms = v10's
+     * (v8's where the fit has no v10 correction).
      */
-    private function correctedOrV8(RepeatHistory $repeats, int $i, TimePredictionResult $v8, CandidateModelParameters $parameters): TimePredictionResult
+    private function correctedOrV8(RepeatHistory $repeats, int $i, TimePredictionResult $v8, CandidateModelParameters $parameters, bool $playerTerms = false): TimePredictionResult
     {
-        if ($parameters->repeatCorrection === null || !$repeats->hasVolumes()) {
+        if (($playerTerms ? $parameters->repeatCorrectionV10 : $parameters->repeatCorrection) === null || !$repeats->hasVolumes()) {
             return $v8;
         }
 
-        return $this->candidateCalculator->correctedRepeat($v8, $repeats->correctionInputs($i), $parameters) ?? $v8;
+        $corrected = $playerTerms
+            ? $this->candidateCalculator->playerCorrectedRepeat($v8, $repeats->correctionInputs($i), $parameters)
+            : $this->candidateCalculator->correctedRepeat($v8, $repeats->correctionInputs($i), $parameters);
+
+        return $corrected ?? $v8;
     }
 
     private static function attemptsLabel(int $previousSolves): string
@@ -416,17 +422,23 @@ final readonly class PredictionEvaluator
             /** @var array<int, float> $fitted */
             $shifts = $fitted;
         });
-        // Every part (a part moved to CandidateFeatures::NOT_KEPT stays measurable), the daily fit's, each one less
-        $variants = ['v9 all parts' => CandidateFeatures::all(), 'v9 (daily parts)' => CandidateFeatures::kept()];
+        // Every part (a part moved to CandidateFeatures::NOT_KEPT stays measurable), the daily fit's, each one less - a
+        // player term (CandidateFeatures::PLAYER_TERMS) one less of v10's correction
+        $variants = [
+            'v9 all parts' => [CandidateFeatures::all(), false],
+            'v9 (daily parts)' => [CandidateFeatures::kept(), false],
+            'v10 (daily parts)' => [CandidateFeatures::kept(), true],
+        ];
 
         foreach ($parts as $name) {
-            $variants['v9 without ' . $name] = CandidateFeatures::without([...CandidateFeatures::NOT_KEPT, $name]);
+            $playerTerm = in_array($name, CandidateFeatures::PLAYER_TERMS, true);
+            $variants[($playerTerm ? 'v10' : 'v9') . ' without ' . $name] = [CandidateFeatures::without([...CandidateFeatures::NOT_KEPT, $name]), $playerTerm];
         }
 
         $fitted = [];
 
-        foreach ($variants as $variant => $features) {
-            $fitted[$variant] = $this->candidateFitter->fitRepeatCorrection($context->repeats, $shifts, $parameters, $features, $cut)[0];
+        foreach ($variants as $variant => [$features, $playerTerms]) {
+            $fitted[$variant] = [$this->candidateFitter->fitRepeatCorrection($context->repeats, $shifts, $parameters, $features, $cut, $playerTerms)[0], $playerTerms];
         }
 
         $groups = ['v8' => new EvaluationGroups()];
@@ -441,8 +453,8 @@ final readonly class PredictionEvaluator
             $labels = array_values(array_filter($labels, static fn (string $label): bool => !str_contains($label, '·') && !str_starts_with($label, 'pace ')));
             $predictions = ['v8' => $v8];
 
-            foreach ($fitted as $variant => $variantParameters) {
-                $predictions[$variant] = $this->correctedOrV8($repeats, $i, $v8, $variantParameters);
+            foreach ($fitted as $variant => [$variantParameters, $playerTerms]) {
+                $predictions[$variant] = $this->correctedOrV8($repeats, $i, $v8, $variantParameters, $playerTerms);
             }
 
             foreach ($predictions as $name => $prediction) {

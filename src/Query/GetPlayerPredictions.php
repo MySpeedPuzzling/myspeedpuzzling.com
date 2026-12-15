@@ -213,13 +213,22 @@ final class GetPlayerPredictions implements ResetInterface
         }
 
         $corrected = $this->shownModel->repeatsAreCorrected() && $candidate[0]->repeatCorrection !== null;
+        // v10: the player's own terms too - the bias from the ratio statement's residuals, the long miss from its player row
+        $playerCorrected = $this->shownModel->repeatsHavePlayerTerms() && $candidate[0]->repeatCorrectionV10 !== null;
+        $repeatResiduals = $playerCorrected ? RepeatResiduals::fromJson(is_string($candidate[1]['repeats'] ?? null) ? $candidate[1]['repeats'] : null) : [];
 
         foreach ($pending as $puzzleId => [$statistical, $repeatSpread, $piecesCount, $gapDays, $solves]) {
             $skill = $this->getCandidatePrediction->skillRepeatOf($statistical, $views[$puzzleId] ?? null, $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]);
 
             // v9: v8's repeat corrected - the player's volumes from the ratio statement, the brand from the bulk row (none
             // without one: the player's columns and the puzzle's own brand from the personal pass)
-            if ($skill !== null && $corrected) {
+            $playerCorrectedRepeat = $skill !== null && $playerCorrected
+                ? $this->getCandidatePrediction->playerCorrectedRepeatOf($skill, $views[$puzzleId] ?? $candidate[1], $repeatResiduals, $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0])
+                : null;
+
+            if ($playerCorrectedRepeat !== null) {
+                $skill = $playerCorrectedRepeat;
+            } elseif ($skill !== null && $corrected) {
                 $skill = $this->getCandidatePrediction->correctedRepeatOf($skill, $views[$puzzleId] ?? $candidate[1], $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]) ?? $skill;
             }
 
@@ -337,7 +346,7 @@ SQL;
         $candidateColumns = '';
 
         if ($this->shownModel->isCandidate()) {
-            $candidateColumns = ', (' . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns(withRepeatVolumes: $this->shownModel->repeatsAreCorrected());
+            $candidateColumns = ', (' . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns(withRepeatVolumes: $this->shownModel->repeatsAreCorrected(), withLongMiss: $this->shownModel->repeatsHavePlayerTerms());
             $params['candidateModelVersion'] = CandidatePredictionCalculator::MODEL_VERSION;
         }
 

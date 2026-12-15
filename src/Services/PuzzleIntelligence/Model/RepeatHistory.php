@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\PuzzleIntelligence\Model;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\CursorRows;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerRepeatTerms;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RepeatResiduals;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\StatisticalInputsSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
@@ -55,6 +56,10 @@ final class RepeatHistory
     public array $brand = [];
     /** @var list<string> */
     public array $brands = [];
+    /** @var list<float> v10 (PlayerRepeatTerms, load(withVolumes: true)): the player's recent miss before this repeat */
+    public array $bias = [];
+    /** @var list<float> v10: the player's miss after long breaks before this repeat */
+    public array $longMiss = [];
 
     /**
      * @param float $from only repeats solved from then on are kept (the spread before them still comes from the whole history)
@@ -115,17 +120,23 @@ final class RepeatHistory
 
         $player = null;
         $residuals = [];
+        $terms = new PlayerRepeatTerms();
 
         foreach ($rows as $row) {
             /** @var array{player_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, predicted_seconds: int|string, solved_ts: float|int|string, tracked_ts: float|int|string, previous_solved_ts: null|float|int|string, previous_solves: int|string, solo_solves: int|string, brand_id: null|string} $row */
             if ($row['player_id'] !== $player) {
                 $player = $row['player_id'];
                 $residuals = [];
+                $terms = new PlayerRepeatTerms();
             }
 
             $seconds = (int) $row['seconds_to_solve'];
             $predicted = (int) $row['predicted_seconds'];
             $solved = (float) $row['solved_ts'];
+            $tracked = (float) $row['tracked_ts'];
+            $previousSolved = $row['previous_solved_ts'] !== null ? (float) $row['previous_solved_ts'] : null;
+            // v10's player terms strictly before this repeat (the live and the reconstruction's tie rule)
+            [$bias, $longMiss] = $withVolumes ? $terms->before($solved, $tracked) : [0.0, 0.0];
 
             if ($solved >= $from) {
                 $history->solved[] = $solved;
@@ -142,6 +153,8 @@ final class RepeatHistory
                 $history->previousSolved[] = $row['previous_solved_ts'] !== null ? (float) $row['previous_solved_ts'] : null;
 
                 if ($withVolumes) {
+                    $history->bias[] = $bias;
+                    $history->longMiss[] = $longMiss;
                     $history->soloSolves[] = (int) $row['solo_solves'];
                     $history->groupSolves[] = self::countBefore($groupMoments[$row['player_id']] ?? [], $solved);
                     $brandId = $row['brand_id'];
@@ -160,6 +173,10 @@ final class RepeatHistory
             }
 
             $residuals[] = RepeatResiduals::residual($seconds, $predicted);
+
+            if ($withVolumes) {
+                $terms->add($solved, $tracked, $seconds, $predicted, $previousSolved);
+            }
 
             if (count($residuals) > RepeatResiduals::WINDOW) {
                 array_shift($residuals);
@@ -197,6 +214,8 @@ final class RepeatHistory
             $brand >= 0 ? $this->brands[$brand] : null,
             $this->spread[$r],
             $this->group[$r],
+            $this->bias[$r] ?? 0.0,
+            $this->longMiss[$r] ?? 0.0,
         );
     }
 

@@ -399,8 +399,9 @@ solved and recorded before it; 80,261 repeats, typical miss against v12). Script
 - **B is the player's, not chance:** slopes swapped between players lose (+0.1 %). About 0.4 points of the 1.43 come from the player's own history, the rest is the same bend for everybody.
 - **F is B in a more general form and ties with it**, so the simpler one stays. On top of v13 its gain is real but under the 0.15 points asked for. Closeness in difficulty added nothing.
 - **E:** v12 is 1.4 % too slow on repeats of puzzles with difficulty 1.4+ (n 906 in nine months), v13 1.1 %. A term takes it to 0.1 % there and the miss from −1.4 to −2.3 %, but it did not
-  hold in December (32 rows) nor on the months before March, and today's difficulty knows a little of the future. Worth another look on live rows.
+  hold in December (32 rows), and today's difficulty knows a little of the future. Worth another look on live rows.
 - **Width by attempt number** (later attempts hold a little too often, puzzles over 2 hours too rarely): 0.1 % of the ranges' quality, left out.
+- **Not blind:** E and F were scored after the nine months and December had been opened for A + B + D, and the bias that suggested E was seen on them.
 - E13's share of slower second tries stays out: it gained nothing there.
 
 ## Next, in order

@@ -1985,10 +1985,11 @@ shift within ±25 %. A *change* = ln(time ÷ the last time on the puzzle); the *
 - **Failures:** live in a savepoint of its own after v12's, which keeps every row up to 12; "failed" (v12 failing under it, or an unreadable fit too) is not "none": no
   closing row, the next backfill tries again, pending while v13 is the shown one.
 - **Switch:** `PREDICTION_SHOWN_MODEL=v13`, set nowhere: `effective()` V13 → V12 → …, `shownRowsSql()` = a time's row 13, else v12's whole rule.
-- **Cost:** @@COST@@
+- **Cost:** one statement per player, read once by an add; the numbers: prediction-history.md "Production run for v13".
 
 **Measured.** The form was chosen on the months 2025-09 - 2026-02 and frozen with its pass rule; then each month 2026-03 - 2026-11 was predicted by a fit on what was
-solved and recorded before it (v12 = the stored rows, 80,261 repeats). December was opened once, at the end. Typical miss against v12, 95 % intervals over players:
+solved and recorded before it (v12 = the stored rows, 80,261 repeats). December was opened once, at the end - not a perfect holdout: the first of the
+three terms had been looked at on it in E13. Typical miss against v12, 95 % intervals over players:
 
 | | all repeats | under 30 days | 30-59 | later tries 60+ | second tries 60+ |
 |---|---|---|---|---|---|

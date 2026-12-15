@@ -124,7 +124,7 @@ final class FitUsualChangeModelTest extends KernelTestCase
                 WHERE n * gap + puzzle.place < 499
                 RETURNING id, player_id, puzzle_id, seconds_to_solve, tracked_at
             ), repeats AS (
-                SELECT id, seconds_to_solve, EXTRACT(EPOCH FROM tracked_at) / 86400 AS day, 0.2 * (dense_rank() OVER (ORDER BY player_id) % 4) AS share, LAG(seconds_to_solve) OVER (PARTITION BY player_id, puzzle_id ORDER BY tracked_at) AS last_seconds FROM solves
+                SELECT id, seconds_to_solve, EXTRACT(EPOCH FROM tracked_at) / 86400 AS day, 0.1 * (dense_rank() OVER (ORDER BY player_id) % 4) AS share, LAG(seconds_to_solve) OVER (PARTITION BY player_id, puzzle_id ORDER BY tracked_at) AS last_seconds FROM solves
             )
             INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, predictable, predicted_seconds, range50_low, range50_high, range80_low, range80_high, method, source, computed_at)
             SELECT gen_uuid_v7(), id, 'candidate', version, true, predicted, predicted * 0.95, predicted * 1.05, predicted * 0.9, predicted * 1.1, 'personal', 'reconstructed', :now

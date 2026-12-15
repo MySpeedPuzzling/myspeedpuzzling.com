@@ -185,9 +185,12 @@ final class RecapPredictionCardBuilderTest extends TestCase
         self::assertSame(4, $card(2900, '2026-08-03 18:00')->break?->months);
         self::assertSame(RecapTextSet::PersonalBest, $card(3281, '2026-08-03 18:00', facts: new RecapGoodNewsFacts(suspicious: false, firstTry: false, previousBest: 3500, nthResult: 100))->textSet);
 
-        // Years from the twelfth month on
+        // Months up to 12, then the whole years it is more than
+        $year = $card(3281, '2025-12-10 18:00')->break;
+        self::assertSame(['recap_prediction.break.months', 12], [$year?->translationKey(), $year?->count()]);
         $years = $card(3281, '2024-11-01 18:00')->break;
         self::assertSame(['recap_prediction.break.years', 2], [$years?->translationKey(), $years?->count()]);
+        self::assertSame(1, $card(3281, '2024-12-10 18:00')->break?->count(), '24 months: more than a year, not more than 2');
 
         // Under two months an ordinary repeat
         self::assertSame([RecapTextSet::Within, null], [$card(3281, '2026-10-20 18:00')->textSet, $card(3281, '2026-10-20 18:00')->break]);

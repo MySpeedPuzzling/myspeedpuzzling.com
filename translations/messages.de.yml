@@ -20336,12 +20336,12 @@ recap_prediction:
             headline_you:
                 "1": "Willkommen zurück bei diesem Puzzle!"
                 "2": "Ein frohes Wiedersehen!"
-                "3": "Schön, euch zwei wieder zusammen zu sehen!"
+                "3": "Du und dieses Puzzle, wieder vereint!"
             message_you:
                 "1": "Die Teile haben dich vermisst."
                 "2": "Lange nicht gesehen, sagt das Eckteil."
                 "3": "Das Puzzle hat schon nach dir gefragt."
-                "4": "Die Schachtel war schon etwas staubig."
+                "4": "Die Schachtel hat sich aufs Öffnen gefreut."
                 "5": "Die Teile haben schön lange geschlafen."
                 "6": "Alte Freunde, derselbe Tisch."
                 "7": "Die Randteile haben dich sofort erkannt."

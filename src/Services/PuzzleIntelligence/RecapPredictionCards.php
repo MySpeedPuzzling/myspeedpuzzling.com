@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetRecapGoodNewsFacts;
 use SpeedPuzzling\Web\Results\RecapPredictionCard;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PredictionBasis;
 
 /**
@@ -47,9 +48,12 @@ readonly final class RecapPredictionCards
 
         $basis = $full ? ($this->getPredictionBasis->ofTime($solve->timeId) ?? PredictionBasis::none()) : PredictionBasis::none();
 
-        $lastSolveDate = $full && $prediction->isPersonalized && $prediction->lastTimeSeconds !== null
-            ? $this->getPredictionBasis->lastSolveDate($solve->playerId, $solve->puzzleId, $solve->timeId, $prediction->lastTimeSeconds)
-            : null;
+        $lastSolve = $full && $prediction->isPersonalized && $prediction->lastTimeSeconds !== null
+            ? $this->getPredictionBasis->lastSolve($solve->playerId, $solve->puzzleId, $solve->timeId, $prediction->lastTimeSeconds)
+            : ['date' => null, 'day_known' => false];
+        // The break is counted in whole months: only between two solves whose days are known (not an import known to the
+        // month or the year)
+        $breakCountable = $lastSolve['day_known'] && $solve->datePrecision === DatePrecision::Day;
 
         $nextTry = $full && $withNextTry ? $this->getPlayerPrediction->forPuzzle($solve->playerId, $solve->puzzleId) : null;
 
@@ -62,10 +66,10 @@ readonly final class RecapPredictionCards
             backDated: $backDated,
             basis: $basis,
             goodNewsFacts: $full && $withGoodNews && !$backDated ? $this->getRecapGoodNewsFacts->ofTime($solve->timeId) : null,
-            lastSolveDate: $lastSolveDate,
+            lastSolveDate: $lastSolve['date'],
             nextTry: $nextTry !== null && $nextTry->predictedSeconds > 0 ? $nextTry : null,
             full: $full,
-            solvedAt: $solve->finishedAt ?? $solve->trackedAt,
+            solvedAt: $breakCountable ? $solve->finishedAt ?? $solve->trackedAt : null,
         );
     }
 

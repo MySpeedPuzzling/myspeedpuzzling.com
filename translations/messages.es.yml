@@ -20143,8 +20143,8 @@ recap_prediction:
         together: "¡Puzzle número %count% juntos!"
     # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
     break:
-        months: "Hemos contado con tu pausa: %count% mes desde la última vez.|Hemos contado con tu pausa: %count% meses desde la última vez."
-        years: "Hemos contado con tu pausa: más de un año desde la última vez.|Hemos contado con tu pausa: más de %count% años desde la última vez."
+        months: "Hemos tenido en cuenta tu pausa: %count% mes desde la última vez.|Hemos tenido en cuenta tu pausa: %count% meses desde la última vez."
+        years: "Hemos tenido en cuenta tu pausa: más de un año desde la última vez.|Hemos tenido en cuenta tu pausa: más de %count% años desde la última vez."
     basis:
         personal: "Según tu tiempo anterior en este puzzle|Según tus %count% tiempos anteriores en este puzzle"
         solves: "Según tu ritmo habitual en %pieces% piezas y el tiempo de %count% persona más en este puzzle|Según tu ritmo habitual en %pieces% piezas y los tiempos de %count% personas más en este puzzle"
@@ -20339,12 +20339,12 @@ recap_prediction:
             headline_you:
                 "1": "¡Qué bien volver a este puzzle!"
                 "2": "¡Un feliz reencuentro!"
-                "3": "¡Qué gusto veros juntos otra vez!"
+                "3": "¡Tú y este puzzle, juntos otra vez!"
             message_you:
                 "1": "Las piezas te echaban de menos."
                 "2": "¡Cuánto tiempo!, dice la pieza de esquina."
                 "3": "El puzzle preguntaba por ti."
-                "4": "A la caja le hacía falta un plumero."
+                "4": "La caja tenía ganas de abrirse otra vez."
                 "5": "Las piezas se echaron una buena siesta."
                 "6": "Viejos amigos, la misma mesa."
                 "7": "Las piezas del borde te reconocieron."

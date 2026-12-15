@@ -8,7 +8,7 @@ use DateTimeImmutable;
 
 /**
  * The break between two solves of the same puzzle, once it is long enough to be worth a word on the prediction card
- * (docs/features/insights/prediction-feel.md, decision 11): whole calendar months up to a year, then "more than a year".
+ * (docs/features/insights/prediction-feel.md, decision 11): whole calendar months up to 12, then "more than N years".
  * Whether the prediction counted it in depends on the model: ShownPredictionModel::BREAK_COUNTING_VERSIONS.
  */
 readonly final class SolveBreak
@@ -35,14 +35,15 @@ readonly final class SolveBreak
 
     public function translationKey(): string
     {
-        return 'recap_prediction.break.' . ($this->months < 12 ? 'months' : 'years');
+        return 'recap_prediction.break.' . ($this->months <= 12 ? 'months' : 'years');
     }
 
     /**
-     * Months under a year, whole years from then on - both chosen by %count%
+     * Months up to 12, then the whole years it is more than (13 months = "more than a year", 24 = "more than a year" too,
+     * 25 = "more than 2 years") - chosen by %count%
      */
     public function count(): int
     {
-        return $this->months < 12 ? $this->months : intdiv($this->months, 12);
+        return $this->months <= 12 ? $this->months : intdiv($this->months - 1, 12);
     }
 }

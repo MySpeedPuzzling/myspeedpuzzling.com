@@ -63,9 +63,12 @@ readonly final class GetPredictionBasis
     /**
      * When the player's latest solo solve of the puzzle before this time was solved, if it took $seconds - the solve a
      * repeat prediction's "last time" is (null when it is not found or its time changed since, e.g. after an edit). The
-     * same solves GetPlayerPrediction reads as earlier attempts (solo, timed, not suspicious, not unboxed).
+     * same solves GetPlayerPrediction reads as earlier attempts (solo, timed, not suspicious, not unboxed) - and whether its
+     * day is known (an import known to the month is not; one known to the year has no date)
+     *
+     * @return array{date: null|DateTimeImmutable, day_known: bool}
      */
-    public function lastSolveDate(string $playerId, string $puzzleId, string $timeId, int $seconds): null|DateTimeImmutable
+    public function lastSolve(string $playerId, string $puzzleId, string $timeId, int $seconds): array
     {
         $countsAsSolve = CountsAsSolve::condition('earlier');
 
@@ -94,9 +97,12 @@ readonly final class GetPredictionBasis
         // The fact names the month ("Mar 2025"): a result known only to its year (finished_at on 1 January,
         // docs/features/data-import/date-precision.md) gets no date rather than a wrong month.
         if ($row === false || (int) $row['seconds_to_solve'] !== $seconds || $row['finished_at_precision'] === DatePrecision::Year->value) {
-            return null;
+            return ['date' => null, 'day_known' => false];
         }
 
-        return new DateTimeImmutable($row['solved_at']);
+        return [
+            'date' => new DateTimeImmutable($row['solved_at']),
+            'day_known' => $row['finished_at_precision'] === null || $row['finished_at_precision'] === DatePrecision::Day->value,
+        ];
     }
 }

@@ -95,7 +95,8 @@ readonly final class RecapPredictionCardBuilder
                 : null,
             basisKey: $basisKey,
             basisParams: $basisParams,
-            // Said only where it is true: the models before v8 did not move the prediction by the break
+            // Said only for the versions that count the break explicitly (v8 on); v3 and v7 move repeats by coarse gap
+            // buckets at most. The texts above welcome the player back whatever the version: that is true either way.
             break: in_array($basis->modelVersion, ShownPredictionModel::BREAK_COUNTING_VERSIONS, true) ? $break : null,
             // The candidate model (v7) moves a first try by the player's taste for puzzles like this one
             // (CandidatePredictionCalculator::taste()); a repeat has no taste

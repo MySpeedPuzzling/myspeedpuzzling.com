@@ -20398,8 +20398,8 @@ recap_prediction:
         together: "Puzzle number %count% together!"
     # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
     break:
-        months: "We counted in your break: %count% month since the last time.|We counted in your break: %count% months since the last time."
-        years: "We counted in your break: more than a year since the last time.|We counted in your break: more than %count% years since the last time."
+        months: "We took your break into account: %count% month since last time.|We took your break into account: %count% months since last time."
+        years: "We took your break into account: more than a year since last time.|We took your break into account: more than %count% years since last time."
     basis:
         personal: "Based on your earlier time on this puzzle|Based on your %count% earlier times on this puzzle"
         solves: "Based on your usual %pieces%-piece pace and the time of %count% other puzzler on this one|Based on your usual %pieces%-piece pace and the times of %count% other puzzlers on this one"
@@ -20594,12 +20594,12 @@ recap_prediction:
             headline_you:
                 "1": "Welcome back to this one!"
                 "2": "A happy reunion!"
-                "3": "Good to see you two together!"
+                "3": "You and this puzzle, together again!"
             message_you:
                 "1": "The pieces missed you."
                 "2": "Long time no see, says the corner piece."
                 "3": "The puzzle asked where you had been."
-                "4": "The box needed some dusting."
+                "4": "The box was happy to be opened again."
                 "5": "The pieces had a nice long nap."
                 "6": "Old friends, same table."
                 "7": "The edge pieces recognised you at once."

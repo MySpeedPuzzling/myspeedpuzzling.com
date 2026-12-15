@@ -4,6 +4,7 @@ import android.app.Activity
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseReply
 import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseRequest
+import com.myspeedpuzzling.app.billing.StoreBillingContract.RequestedPlan
 import com.myspeedpuzzling.app.billing.StoreBillingContract.RestoreReply
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
@@ -42,12 +43,14 @@ class StoreBillingTest {
         }
     }
 
+    private fun plans(vararg basePlanIds: String) = basePlanIds.map { RequestedPlan(checkNotNull(StoreBillingContract.planOf(it)), it) }
+
     private fun request(plan: String = "monthly", offerToken: String? = null) = PurchaseRequest(plan, plan, token, offerToken)
 
     @Test
     fun connectSendsLocalizedPricesAndTheTrialOffer() = runTest {
         val gateway = FakeGateway()
-        val reply = StoreBilling(gateway).connect(listOf("yearly", "monthly"))
+        val reply = StoreBilling(gateway).connect(plans("yearly", "monthly"))
 
         assertTrue(reply.canMakePayments)
         assertNull(reply.error)
@@ -77,7 +80,7 @@ class StoreBillingTest {
             StorePurchase(listOf("something-else"), "pt-other", purchased = true),
         )
 
-        val reply = StoreBilling(gateway).connect(listOf("monthly"))
+        val reply = StoreBilling(gateway).connect(plans("monthly"))
 
         assertEquals(listOf("pt-owned"), reply.owned.map { it.purchaseToken })
     }
@@ -85,21 +88,21 @@ class StoreBillingTest {
     @Test
     fun connectWithoutTheStoreSaysSo() = runTest {
         val disconnected = FakeGateway().apply { connectCode = BillingResponseCode.SERVICE_DISCONNECTED }
-        val reply = StoreBilling(disconnected).connect(listOf("monthly"))
+        val reply = StoreBilling(disconnected).connect(plans("monthly"))
         assertFalse(reply.canMakePayments)
         assertEquals("store_unavailable", reply.error)
 
         val noProduct = FakeGateway().apply { product = null }
-        assertEquals("product_unavailable", StoreBilling(noProduct).connect(listOf("monthly")).error)
+        assertEquals("product_unavailable", StoreBilling(noProduct).connect(plans("monthly")).error)
 
         val offline = FakeGateway().apply { product = null; productCode = BillingResponseCode.NETWORK_ERROR }
-        assertEquals("network", StoreBilling(offline).connect(listOf("monthly")).error)
+        assertEquals("network", StoreBilling(offline).connect(plans("monthly")).error)
     }
 
     @Test
     fun purchaseLaunchesWithTheAccountTokenAndTheBasePlansOffer() = runTest {
         val gateway = FakeGateway()
-        val billing = StoreBilling(gateway).apply { connect(listOf("monthly", "yearly")) }
+        val billing = StoreBilling(gateway).apply { connect(plans("monthly", "yearly")) }
         val replies = mutableListOf<PurchaseReply>()
 
         billing.purchase(activity, request("yearly")) { replies.add(it) }
@@ -117,9 +120,35 @@ class StoreBillingTest {
     }
 
     @Test
+    fun aDiscountedBasePlanIsSoldNextToTheStandardOne() = runTest {
+        val gateway = FakeGateway()
+        val billing = StoreBilling(gateway)
+
+        // yearly-d20 is not sold (yet): left out of the reply, the rest still comes
+        val reply = billing.connect(plans("monthly", "monthly-d20", "yearly-d20"))
+        assertNull(reply.error)
+        assertEquals(listOf("monthly", "monthly-d20"), reply.products.map { it.basePlanId })
+        assertEquals(listOf("monthly", "monthly"), reply.products.map { it.plan })
+        assertEquals(listOf("150", "120"), reply.products.map { it.price })
+        assertNull("a discounted base plan carries no trial", reply.products[1].introOffer)
+
+        val replies = mutableListOf<PurchaseReply>()
+        // The discounted plan's token does not buy as the standard plan, nor the other way round
+        billing.purchase(activity, request("monthly", "monthly-d20-base")) { replies.add(it) }
+        billing.purchase(activity, PurchaseRequest("monthly", "monthly-d20", token, "monthly-base")) { replies.add(it) }
+        assertEquals(List(2) { PurchaseReply.Failed("invalid_request") }, replies)
+        assertTrue(gateway.launches.isEmpty())
+
+        billing.purchase(activity, PurchaseRequest("monthly", "monthly-d20", token, "monthly-d20-base")) { replies.add(it) }
+        assertEquals("monthly-d20-base", gateway.launches.single().offerToken)
+        gateway.purchasesListener!!(BillingResponseCode.OK, listOf(StorePurchase(listOf("membership"), "pt-3", purchased = true)))
+        assertEquals(PurchaseReply.Purchased("monthly-d20", "pt-3"), replies.last())
+    }
+
+    @Test
     fun theTrialOfferIsBoughtOnlyByItsOwnToken() = runTest {
         val gateway = FakeGateway()
-        val billing = StoreBilling(gateway).apply { connect(listOf("monthly")) }
+        val billing = StoreBilling(gateway).apply { connect(plans("monthly")) }
         val replies = mutableListOf<PurchaseReply>()
 
         billing.purchase(activity, request("monthly", "monthly-trial")) { replies.add(it) }
@@ -140,7 +169,7 @@ class StoreBillingTest {
     @Test
     fun aPendingPurchaseAnswersPending() = runTest {
         val gateway = FakeGateway()
-        val billing = StoreBilling(gateway).apply { connect(listOf("monthly")) }
+        val billing = StoreBilling(gateway).apply { connect(plans("monthly")) }
         val replies = mutableListOf<PurchaseReply>()
 
         billing.purchase(activity, request()) { replies.add(it) }
@@ -154,7 +183,7 @@ class StoreBillingTest {
     @Test
     fun alreadyOwnedAndOtherFailuresAnswerWithTheirCode() = runTest {
         val gateway = FakeGateway()
-        val billing = StoreBilling(gateway).apply { connect(listOf("monthly")) }
+        val billing = StoreBilling(gateway).apply { connect(plans("monthly")) }
         val replies = mutableListOf<PurchaseReply>()
 
         billing.purchase(activity, request()) { replies.add(it) }
@@ -184,7 +213,7 @@ class StoreBillingTest {
         billing.purchase(activity, null) { replies.add(it) }
         assertEquals(listOf(PurchaseReply.Failed("product_unavailable"), PurchaseReply.Failed("invalid_request")), replies)
 
-        billing.connect(listOf("monthly"))
+        billing.connect(plans("monthly"))
         billing.purchase(activity, request()) { replies.add(it) }
         billing.purchase(activity, request("yearly")) { replies.add(it) }
         assertEquals(1, gateway.launches.size)
@@ -201,7 +230,7 @@ class StoreBillingTest {
         assertFalse(billing.isPurchaseRunning)
         gateway.purchases = emptyList()
         // connect re-queries; Play's own list wins
-        assertTrue(billing.connect(listOf("monthly")).owned.isEmpty())
+        assertTrue(billing.connect(plans("monthly")).owned.isEmpty())
     }
 
     @Test
@@ -228,11 +257,11 @@ class StoreBillingTest {
     @Test
     fun aPurchasePlayNeverAnsweredDoesNotBlockTheNextPaywall() = runTest {
         val gateway = FakeGateway()
-        val billing = StoreBilling(gateway).apply { connect(listOf("monthly")) }
+        val billing = StoreBilling(gateway).apply { connect(plans("monthly")) }
         billing.purchase(activity, request()) { }
         assertTrue(billing.isPurchaseRunning)
 
-        billing.connect(listOf("monthly"))
+        billing.connect(plans("monthly"))
         val replies = mutableListOf<PurchaseReply>()
         billing.purchase(activity, request("yearly")) { replies.add(it) }
         gateway.purchasesListener!!(BillingResponseCode.OK, listOf(StorePurchase(listOf("membership"), "pt-2", purchased = true)))
@@ -271,6 +300,7 @@ class StoreBillingTest {
                 StoreOffer("monthly", "trial-1w", listOf("trial"), "monthly-trial", listOf(phase("Free", 0, "P7D"), phase("150,00 Kč", 150_000_000, "P1M"))),
                 // A promo offer without the trial tag is never offered
                 StoreOffer("monthly", "promo", listOf("promo"), "monthly-promo", listOf(phase("Free", 0, "P1M"), phase("150,00 Kč", 150_000_000, "P1M"))),
+                StoreOffer("monthly-d20", null, emptyList(), "monthly-d20-base", listOf(phase("120,00 Kč", 120_000_000, "P1M"))),
                 StoreOffer("yearly", null, emptyList(), "yearly-base", listOf(phase("1 500,00 Kč", 1_500_000_000, "P1Y"))),
             ),
         )

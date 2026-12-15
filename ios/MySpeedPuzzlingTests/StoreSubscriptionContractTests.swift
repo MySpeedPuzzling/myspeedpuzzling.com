@@ -26,10 +26,52 @@ final class StoreSubscriptionContractTests: XCTestCase {
             {"plan": "yearly", "appleProductId": "com.example.coins"}
         ]}
         """))
-        XCTAssertEqual(data.plans, ["yearly", "monthly"])
+        XCTAssertEqual(data.requested.map(\.plan), ["yearly", "monthly"])
 
         let empty: C.ConnectData = try XCTUnwrap(decode("{}"))
-        XCTAssertEqual(empty.plans, ["monthly", "yearly"])
+        XCTAssertEqual(empty.requested, C.standardProducts)
+        XCTAssertEqual(empty.requested.map(\.plan), ["monthly", "yearly"])
+    }
+
+    func testDiscountedProductsAreAcceptedByPattern() throws {
+        XCTAssertEqual(C.plan(of: "com.myspeedpuzzling.membership.monthly.d5"), "monthly")
+        XCTAssertEqual(C.plan(of: "com.myspeedpuzzling.membership.yearly.d20"), "yearly")
+        // A percentage nobody sells today: adding it later needs no new app version
+        XCTAssertEqual(C.plan(of: "com.myspeedpuzzling.membership.monthly.d99"), "monthly")
+
+        for foreign in [
+            "com.myspeedpuzzling.membership.monthly.d", "com.myspeedpuzzling.membership.monthly.d0",
+            "com.myspeedpuzzling.membership.monthly.d05", "com.myspeedpuzzling.membership.monthly.d100",
+            "com.myspeedpuzzling.membership.monthly.d-5", "com.myspeedpuzzling.membership.monthly.d2x",
+            "com.myspeedpuzzling.membership.monthly.d20.x", "com.myspeedpuzzling.membership.monthly.d２０",
+            "com.myspeedpuzzling.membership.monthlyd20", "com.myspeedpuzzling.membership.lifetime.d20",
+            "x.com.myspeedpuzzling.membership.monthly.d20", "",
+        ] {
+            XCTAssertNil(C.plan(of: foreign), foreign)
+        }
+
+        // The standard product and its discounted version together: the page crosses the standard price out
+        let data: C.ConnectData = try XCTUnwrap(decode("""
+        {"products": [
+            {"plan": "monthly", "appleProductId": "com.myspeedpuzzling.membership.monthly"},
+            {"plan": "monthly", "appleProductId": "com.myspeedpuzzling.membership.monthly.d20"},
+            {"plan": "monthly", "appleProductId": "com.myspeedpuzzling.membership.monthly.d20"},
+            {"plan": "monthly", "appleProductId": "com.myspeedpuzzling.membership.yearly.d20"}
+        ]}
+        """))
+        XCTAssertEqual(data.requested.map(\.productId), [
+            "com.myspeedpuzzling.membership.monthly", "com.myspeedpuzzling.membership.monthly.d20",
+        ])
+
+        XCTAssertEqual(
+            C.purchaseRequest(decode("""
+            {"plan": "yearly", "productId": "com.myspeedpuzzling.membership.yearly.d20", "accountToken": "\(token)"}
+            """))?.productId,
+            "com.myspeedpuzzling.membership.yearly.d20"
+        )
+        XCTAssertNil(C.purchaseRequest(decode("""
+        {"plan": "monthly", "productId": "com.myspeedpuzzling.membership.yearly.d20", "accountToken": "\(token)"}
+        """)), "discounted product of another plan")
     }
 
     func testPurchaseIsAcceptedOnlyWithinTheAllowlist() {

@@ -8,6 +8,7 @@ import com.myspeedpuzzling.app.billing.StoreBillingContract.Owned
 import com.myspeedpuzzling.app.billing.StoreBillingContract.ProductInfo
 import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseReply
 import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseRequest
+import com.myspeedpuzzling.app.billing.StoreBillingContract.RequestedPlan
 import com.myspeedpuzzling.app.billing.StoreBillingContract.RestoreReply
 
 /**
@@ -31,7 +32,7 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
 
     val isPurchaseRunning: Boolean get() = running != null
 
-    suspend fun connect(plans: List<String>): ConnectReply {
+    suspend fun connect(plans: List<RequestedPlan>): ConnectReply {
         // A new paywall: a purchase Play never answered (sheet lost with its activity) must not block every later one
         running = null
 
@@ -168,16 +169,15 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
             offer.phases.firstOrNull()?.priceMicros == 0L
     }
 
-    private fun productInfo(product: StoreProduct, plan: String): ProductInfo? {
-        val basePlanId = StoreBillingContract.BASE_PLANS[plan] ?: return null
-        val offers = product.offers.filter { it.basePlanId == basePlanId }
+    private fun productInfo(product: StoreProduct, requested: RequestedPlan): ProductInfo? {
+        val offers = product.offers.filter { it.basePlanId == requested.basePlanId }
         val base = offers.firstOrNull { it.offerId == null } ?: return null
         // The recurring price is the base plan's last phase
         val price = base.phases.lastOrNull() ?: return null
 
         return ProductInfo(
-            plan = plan,
-            basePlanId = basePlanId,
+            plan = requested.plan,
+            basePlanId = requested.basePlanId,
             displayName = product.name,
             displayPrice = price.formattedPrice,
             price = StoreBillingContract.priceFromMicros(price.priceMicros),

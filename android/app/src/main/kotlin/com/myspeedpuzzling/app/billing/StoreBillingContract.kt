@@ -19,31 +19,50 @@ object StoreBillingContract {
     const val PRODUCT_ID = "membership"
     const val TRIAL_OFFER_TAG = "trial"
 
-    /** plan -> base plan id */
+    /** plan -> its standard base plan id */
     val BASE_PLANS: Map<String, String> = linkedMapOf("monthly" to "monthly", "yearly" to "yearly")
+
+    /** `<base plan>-d<percent>`, 1-99 without a leading zero: `monthly-d20` */
+    private val DISCOUNT_SUFFIX = Regex("-d[1-9][0-9]?")
+
+    /**
+     * The plan a base plan id sells, null for anything that is not ours. Next to the standard base plans: their
+     * discounted versions for players with a percentage voucher. A pattern, so a new percentage needs no new app
+     * version. It is an allowlist, not a permission: whether the player may have the discount is checked by the server
+     * alone, before it gives any membership for the purchase (Google refunds what the server refuses).
+     */
+    fun planOf(basePlanId: String): String? = BASE_PLANS.entries.firstOrNull { (_, standard) ->
+        basePlanId == standard ||
+            (basePlanId.startsWith(standard) && DISCOUNT_SUFFIX.matches(basePlanId.removePrefix(standard)))
+    }?.key
+
+    /** One base plan the page asks for. */
+    data class RequestedPlan(val plan: String, val basePlanId: String)
 
     private val UUID_PATTERN = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     private val DAYS_PATTERN = Regex("^P(\\d+)D$")
 
-    /** The products the page asks for, reduced to the allowlisted ones, in the page's order: plan -> base plan id. */
-    fun parseConnect(json: String?): List<String> {
+    /**
+     * The base plans the page asks for, reduced to the allowlisted ones, in the page's order; both standard ones when it
+     * names none. A plan may come twice: standard and discounted (the page shows the standard price crossed out).
+     */
+    fun parseConnect(json: String?): List<RequestedPlan> {
         val products = try {
             JSONObject(json ?: "{}").optJSONArray("products")
         } catch (e: JSONException) {
             null
-        } ?: return BASE_PLANS.keys.toList()
+        } ?: return BASE_PLANS.map { (plan, basePlanId) -> RequestedPlan(plan, basePlanId) }
 
-        val plans = mutableListOf<String>()
+        val plans = mutableListOf<RequestedPlan>()
         for (i in 0 until products.length()) {
             val item = products.optJSONObject(i) ?: continue
-            val plan = item.optString("plan")
+            val requested = RequestedPlan(item.optString("plan"), item.optString("googleBasePlanId"))
             if (
-                BASE_PLANS[plan] != null &&
                 item.optString("googleProductId") == PRODUCT_ID &&
-                item.optString("googleBasePlanId") == BASE_PLANS[plan] &&
-                plan !in plans
+                planOf(requested.basePlanId) == requested.plan &&
+                requested !in plans
             ) {
-                plans.add(plan)
+                plans.add(requested)
             }
         }
         return plans
@@ -60,7 +79,9 @@ object StoreBillingContract {
         }
 
         val plan = data.optString("plan")
-        val basePlanId = BASE_PLANS[plan] ?: return null
+        // A page that names no base plan means the standard one
+        val basePlanId = data.optString("basePlanId").ifEmpty { BASE_PLANS[plan] ?: return null }
+        if (planOf(basePlanId) != plan) return null
         val accountToken = data.optString("accountToken")
         if (data.optString("productId") != PRODUCT_ID || !UUID_PATTERN.matches(accountToken)) return null
 

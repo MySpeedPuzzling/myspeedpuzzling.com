@@ -3,6 +3,7 @@ package com.myspeedpuzzling.app.billing
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseReply
 import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseRequest
+import com.myspeedpuzzling.app.billing.StoreBillingContract.RequestedPlan
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,13 +24,41 @@ class StoreBillingContractTest {
             {"plan": "yearly", "googleProductId": "membership", "googleBasePlanId": "monthly"}
         ]}"""
 
-        assertEquals(listOf("yearly", "monthly"), StoreBillingContract.parseConnect(json))
+        assertEquals(listOf(RequestedPlan("yearly", "yearly"), RequestedPlan("monthly", "monthly")), StoreBillingContract.parseConnect(json))
     }
 
     @Test
     fun connectWithoutProductsAsksForBothPlans() {
-        assertEquals(listOf("monthly", "yearly"), StoreBillingContract.parseConnect("{}"))
-        assertEquals(listOf("monthly", "yearly"), StoreBillingContract.parseConnect("not json"))
+        val both = listOf(RequestedPlan("monthly", "monthly"), RequestedPlan("yearly", "yearly"))
+        assertEquals(both, StoreBillingContract.parseConnect("{}"))
+        assertEquals(both, StoreBillingContract.parseConnect("not json"))
+    }
+
+    @Test
+    fun discountedBasePlansAreAcceptedByPattern() {
+        assertEquals("monthly", StoreBillingContract.planOf("monthly-d5"))
+        assertEquals("yearly", StoreBillingContract.planOf("yearly-d20"))
+        // A percentage nobody sells today: adding it later needs no new app version
+        assertEquals("monthly", StoreBillingContract.planOf("monthly-d99"))
+
+        listOf(
+            "monthly-d", "monthly-d0", "monthly-d05", "monthly-d100", "monthly-d2x", "monthly-d20-x", "monthlyd20",
+            "monthly-trial", "x-monthly-d20", "lifetime-d20", "monthly-d20\n", "",
+        ).forEach { assertNull(it, StoreBillingContract.planOf(it)) }
+
+        val json = """{"products": [
+            {"plan": "monthly", "googleProductId": "membership", "googleBasePlanId": "monthly"},
+            {"plan": "monthly", "googleProductId": "membership", "googleBasePlanId": "monthly-d20"},
+            {"plan": "monthly", "googleProductId": "membership", "googleBasePlanId": "monthly-d20"},
+            {"plan": "monthly", "googleProductId": "membership", "googleBasePlanId": "yearly-d20"}
+        ]}"""
+        assertEquals(listOf(RequestedPlan("monthly", "monthly"), RequestedPlan("monthly", "monthly-d20")), StoreBillingContract.parseConnect(json))
+
+        assertEquals(
+            PurchaseRequest("monthly", "monthly-d20", token, "tok-1"),
+            StoreBillingContract.parsePurchase("""{"plan": "monthly", "basePlanId": "monthly-d20", "productId": "membership", "accountToken": "$token", "offerToken": "tok-1"}""")
+        )
+        assertNull(StoreBillingContract.parsePurchase("""{"plan": "monthly", "basePlanId": "yearly-d20", "productId": "membership", "accountToken": "$token"}"""))
     }
 
     @Test

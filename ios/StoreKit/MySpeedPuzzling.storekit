@@ -92,6 +92,63 @@
           "winbackOffers" : []
         }
       ]
+    },
+    {
+      "id" : "21500002",
+      "localizations" : [
+        {
+          "description" : "",
+          "displayName" : "Membership",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "Membership 20",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "48.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6755000003",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "MySpeedPuzzling membership, billed every year",
+              "displayName" : "Membership (yearly)",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.myspeedpuzzling.membership.yearly.d20",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Yearly 20",
+          "subscriptionGroupID" : "21500002",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "4.80",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6755000004",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "MySpeedPuzzling membership, billed every month",
+              "displayName" : "Membership (monthly)",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.myspeedpuzzling.membership.monthly.d20",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Monthly 20",
+          "subscriptionGroupID" : "21500002",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
     }
   ],
   "version" : {

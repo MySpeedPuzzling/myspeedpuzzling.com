@@ -20,7 +20,7 @@ final class StoreSubscriptionComponent: BridgeComponent {
         case "connect":
             let data: C.ConnectData? = message.data()
             Task {
-                let reply = await billing.connect(plans: data?.plans ?? ["monthly", "yearly"])
+                let reply = await billing.connect(requested: data?.requested ?? C.standardProducts)
                 _ = try? await self.reply(to: "connect", with: reply)
             }
         case "purchase":

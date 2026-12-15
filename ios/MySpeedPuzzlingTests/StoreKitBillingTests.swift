@@ -52,6 +52,8 @@ final class StoreKitBillingTests: XCTestCase {
         session.clearTransactions()
     }
 
+    private let monthlyOnly = [C.RequestedProduct(plan: "monthly", productId: "com.myspeedpuzzling.membership.monthly")]
+
     private func request(_ plan: String) -> C.PurchaseRequest {
         C.PurchaseRequest(plan: plan, productId: C.products[plan]!, accountToken: token, introEligibilityJws: nil)
     }
@@ -72,7 +74,7 @@ final class StoreKitBillingTests: XCTestCase {
 
     func testConnectLoadsBothPlansWithLocalizedPricesAndTheTrial() async throws {
         try startSession(withTrial: true)
-        let reply = await billing.connect(plans: ["yearly", "monthly"])
+        let reply = await billing.connect(requested: C.standardProducts.reversed())
 
         XCTAssertNil(reply.error)
         XCTAssertTrue(reply.canMakePayments)
@@ -112,8 +114,32 @@ final class StoreKitBillingTests: XCTestCase {
 
         // Finished at once (H section 15.3) and still an entitlement, so `owned` and restore return it
         XCTAssertEqual(finished, [productId])
-        let connect = await billing.connect(plans: ["monthly"])
+        let connect = await billing.connect(requested: monthlyOnly)
         XCTAssertEqual(connect.owned.map(\.productId), [productId])
+    }
+
+    func testADiscountedProductIsLoadedBoughtAndRestored() async throws {
+        let discounted = "com.myspeedpuzzling.membership.monthly.d20"
+        let requested = monthlyOnly + [
+            C.RequestedProduct(plan: "monthly", productId: discounted),
+            // Not sold (yet): left out of the reply, the rest still comes
+            C.RequestedProduct(plan: "monthly", productId: "com.myspeedpuzzling.membership.monthly.d7"),
+        ]
+        let reply = await billing.connect(requested: requested)
+        XCTAssertNil(reply.error)
+        XCTAssertEqual(reply.products.map(\.productId), [monthlyOnly[0].productId, discounted])
+        XCTAssertEqual(reply.products.map(\.plan), ["monthly", "monthly"])
+        XCTAssertEqual(reply.products.map(\.price), ["6", "4.8"])
+        XCTAssertNil(reply.products.last?.introOffer, "a discounted product carries no trial")
+
+        let request = C.PurchaseRequest(plan: "monthly", productId: discounted, accountToken: token, introEligibilityJws: nil)
+        guard case let .purchased(productId, _) = await billing.purchase(request, confirmIn: nil) else {
+            return XCTFail("the discounted product was not bought")
+        }
+        XCTAssertEqual(productId, discounted)
+
+        guard case let .ok(jws) = await billing.restore() else { return XCTFail("restore failed") }
+        XCTAssertEqual(try jws.map { try payload($0)["productId"] as? String }, [discounted])
     }
 
     func testAForgedEligibilityJwsBuysNoTrial() async throws {
@@ -171,7 +197,7 @@ final class StoreKitBillingTests: XCTestCase {
 
         try await session.setSimulatedError(nil, forAPI: StoreKitPurchaseAPI())
         try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: StoreKitLoadProductsAPI())
-        let connect = await billing.connect(plans: ["monthly"])
+        let connect = await billing.connect(requested: monthlyOnly)
         // The test environment reports a simulated load failure as a system error
         XCTAssertNotNil(connect.error)
         XCTAssertTrue(connect.products.isEmpty)

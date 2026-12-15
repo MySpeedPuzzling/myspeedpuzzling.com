@@ -373,6 +373,15 @@ Effect on the time with everything else equal, 200+ pieces, the two choosing cut
   regression and one scale fit on rows the daily fit already holds (seconds in the lab); it needs the same own misses per row as live reads, in (solved, tracked) order.
 - **If only one thing is built, the own record on the repeats' centre:** it carries nearly the whole gain. The width part is for truthfulness per player.
 
+### E13 - players who are almost never slower on a second try - **real, but not built: the gain did not hold** (2026-12-15)
+v12 can still predict a second try slower than the first on a very hard puzzle: today's first-try view pulls it up. Over everybody that is right (of the second tries after 60+ days where v12 expected no
+gain at all, 56 % were slower; since 2026-03, n 413). A few players are different: with 30+ such second tries behind them and under 2 % slower, 9 % of their close calls (v12 at 95 %+ of the first time) were
+slower against 36 % of everybody's, and v12 was 3.4 % too slow (n 129, 57 players; groups picked after looking).
+- **The player's usual improvement** as a term does nothing for second tries after 60+ days (0.0 / +0.2 / +0.3 % on 03-01 / 06-01 / 09-01).
+- **The shrunk share of slower second tries**, chosen on 06-01 and 09-01 and frozen before 03-01: close calls −1.0 / −1.5 %, but **+0.5 % [−0.7, +1.7] on the holdout**; these players' close calls −10.8 / −10.0 / −7.2 % [−21, +6]. The
+  80 % range of the rows it speeds up fell from 85 to 74 % there. The direction holds, the size does not (coefficient 0.014-0.030 by fit window). Test it again on live v12 rows; 10-20 such calls a month.
+- **Open, a candidate of its own:** the deviation from the player's usual change, split by direction, on the other repeats: −0.75 / −0.47 % on 06-01 / 09-01 (under 30 days −0.8 / −0.5 %), uneven by month.
+
 ## Next, in order
 1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.

@@ -6,19 +6,22 @@ namespace SpeedPuzzling\Web\Value;
 
 /**
  * The candidate's v11 repeat (README "Candidate v11"): v10's repeat centre moved once more by a few explicit terms, each
- * with its own coefficient per gap group - one set for every gap is what v9 / v10 have, and it averages a repeat of
- * yesterday with one after a year (docs/features/insights/ai-opportunities/10-gap-experiments.md E10):
+ * with its own coefficient per gap group - v9 and v10 have one set for every gap, which averages a repeat of yesterday
+ * with one after a year (docs/features/insights/ai-opportunities/10-gap-experiments.md E10, E11):
  *
  * log centre = log v10 + a_g + β_days,g × ln(1 + days since the last solve)
  *              + β_recent,g × recent + β_fast,g × min(recent - RECENT_KNEE, 0)
- *              + β_puzzle,g × (how other players' repeats of the puzzle came out against their prediction)
- *              + β_pace,g × (ln(v10 seconds per piece) - PACE_CENTRE)
- *              + β_close,g × max(0, ln(CLOSE_DAYS ÷ (1 + days between the last two solves)))
+ *              + β_pace,g × (ln(statistical seconds per piece) - PACE_CENTRE)
+ *              + β_close,g × close
  *
- * with recent = the mean ln of the player's last 3 times on the puzzle - log v10, clipped at ± RECENT_CLIP (the knee: a
- * centre slower than those times is pulled to them harder). Fitted daily on v10's residuals
- * (CandidateModelFitter::fitRepeatRefinement(), `repeat_refinement` in v7's JSON); the window like v9's, around the moved
- * centre. Nothing fades: every term is bounded.
+ * recent = the mean ln of the player's last 3 times on the puzzle (RecentPuzzleTimes) - log v10, clipped at ± RECENT_CLIP
+ * (the knee: a centre slower than those times is pulled to them harder). close = max(0, ln(CLOSE_DAYS ÷ (1 + days between
+ * the last two solves))): the last times came from practising in a row. After a long break (the 60+ day group) such times
+ * say less about now, so both recent terms are weighted by 1 - close ÷ ln CLOSE_DAYS there (two solves on one day: not
+ * at all, two weeks or more apart: fully).
+ *
+ * Fitted daily on v10's residuals (CandidateModelFitter::fitRepeatRefinement(), `repeat_refinement` in v7's JSON); the
+ * window like v9's, around the moved centre.
  */
 readonly final class RepeatRefinementModel
 {
@@ -26,7 +29,6 @@ readonly final class RepeatRefinementModel
     public const string DAYS = 'days';
     public const string RECENT = 'recent';
     public const string RECENT_FAST = 'recent_fast';
-    public const string PUZZLE = 'puzzle';
     public const string PACE = 'pace';
     public const string CLOSE = 'close';
 
@@ -35,7 +37,6 @@ readonly final class RepeatRefinementModel
         self::DAYS => null,
         self::RECENT => 'v11_recent',
         self::RECENT_FAST => 'v11_recent',
-        self::PUZZLE => 'v11_puzzle',
         self::PACE => 'v11_pace',
         self::CLOSE => 'v11_close',
     ];
@@ -45,6 +46,8 @@ readonly final class RepeatRefinementModel
     public const float RECENT_KNEE = 0.08;
     public const float PACE_CENTRE = 1.9;
     public const float CLOSE_DAYS = 15.0;
+    /** From this gap group on the recent times count less when they came close together */
+    public const int LONG_BREAK_DAYS = 60;
 
     /**
      * @param array<string, array<string, float>> $coefficients by gap group, then term (INTERCEPT and TERMS' keys) - a
@@ -69,7 +72,7 @@ readonly final class RepeatRefinementModel
     {
         return match (true) {
             $gapDays < 30 => 'lt30d',
-            $gapDays < 60 => '30_59d',
+            $gapDays < self::LONG_BREAK_DAYS => '30_59d',
             default => '60d',
         };
     }
@@ -82,14 +85,15 @@ readonly final class RepeatRefinementModel
     public static function terms(RepeatRefinementInputs $inputs, float $logCentre): array
     {
         $recent = max(-self::RECENT_CLIP, min(self::RECENT_CLIP, $inputs->recentLog - $logCentre));
+        $close = $inputs->previousGapDays !== null ? max(0.0, log(self::CLOSE_DAYS / (1.0 + max(0.0, $inputs->previousGapDays)))) : 0.0;
+        $carried = $inputs->gapDays >= self::LONG_BREAK_DAYS ? 1.0 - $close / log(self::CLOSE_DAYS) : 1.0;
 
         return [
             self::DAYS => log(1.0 + max(0, $inputs->gapDays)),
-            self::RECENT => $recent,
-            self::RECENT_FAST => min($recent - self::RECENT_KNEE, 0.0),
-            self::PUZZLE => $inputs->puzzleMiss,
-            self::PACE => $logCentre - log(max(1, $inputs->pieces)) - self::PACE_CENTRE,
-            self::CLOSE => $inputs->previousGapDays !== null ? max(0.0, log(self::CLOSE_DAYS / (1.0 + max(0.0, $inputs->previousGapDays)))) : 0.0,
+            self::RECENT => $carried * $recent,
+            self::RECENT_FAST => $carried * min($recent - self::RECENT_KNEE, 0.0),
+            self::PACE => log(max(1, $inputs->statisticalSeconds) / max(1, $inputs->pieces)) - self::PACE_CENTRE,
+            self::CLOSE => $close,
         ];
     }
 

@@ -2015,12 +2015,14 @@ final readonly class CandidateModelFitter
             [$design, $targets, $weights] = [[], [], []];
 
             foreach ($shifts as $r => $shift) {
-                if (RepeatRefinementModel::gapGroup($repeats->gapDays[$r]) !== $group) {
+                $inputs = RepeatRefinementModel::gapGroup($repeats->gapDays[$r]) === $group ? $repeats->refinementInputs($r) : null;
+
+                if ($inputs === null) {
                     continue;
                 }
 
                 $logCentre = log($repeats->predicted[$r]) + $shift + $v10->shift($repeats->correctionInputs($r));
-                $values = RepeatRefinementModel::terms($repeats->refinementInputs($r), $logCentre);
+                $values = RepeatRefinementModel::terms($inputs, $logCentre);
                 $row = [1.0];
 
                 foreach ($terms as $term) {
@@ -2056,8 +2058,14 @@ final readonly class CandidateModelFitter
         $errors = [];
 
         foreach ($shifts as $r => $shift) {
+            $inputs = $repeats->refinementInputs($r);
+
+            if ($inputs === null) {
+                continue;
+            }
+
             $logCentre = log($repeats->predicted[$r]) + $shift + $v10->shift($repeats->correctionInputs($r));
-            $errors[$r] = log($repeats->seconds[$r]) - $logCentre - $model->shift($repeats->refinementInputs($r), $logCentre);
+            $errors[$r] = log($repeats->seconds[$r]) - $logCentre - $model->shift($inputs, $logCentre);
         }
 
         [$spreadWeight, $constant, $gapTerms, $quantiles] = self::repeatWindowOf($repeats, $errors, $v10->consistencyEdges);

@@ -280,19 +280,28 @@ final readonly class PredictionEvaluator
                     'attempt ' . RepeatSkillModel::attemptGroup($repeats->previousSolves[$i]),
                     'size ' . $repeats->group[$i]->value,
                     'attempts ' . self::attemptsLabel($repeats->previousSolves[$i]),
-                    ...($this->practisedBeforeBreak($repeats, $i) ? ['3+ solves within 60 d, then 3-12 m off'] : []),
+                    ...self::practiceLabels($repeats, $i),
                 ],
             ];
         }
     }
 
     /**
-     * Several solves close together, then a break of 3 - 12 months: the slice where a model that reads the recent times
-     * expects too much (E10).
+     * Practice right before a break of 3 - 12 months: the slices where a model that reads the recent times expects too
+     * much (E10, E11) - several solves within 60 days, and the last two within two weeks.
+     *
+     * @return list<string>
      */
-    private function practisedBeforeBreak(RepeatHistory $repeats, int $i): bool
+    private static function practiceLabels(RepeatHistory $repeats, int $i): array
     {
-        return $repeats->previousSolves[$i] >= 3 && $repeats->gapDays[$i] >= 90 && $repeats->gapDays[$i] < 365 && ($repeats->span[$i] ?? INF) <= 60.0;
+        if ($repeats->gapDays[$i] < 90 || $repeats->gapDays[$i] >= 365) {
+            return [];
+        }
+
+        return [
+            ...($repeats->previousSolves[$i] >= 3 && ($repeats->span[$i] ?? INF) <= 60.0 ? ['3+ solves within 60 d, then 3-12 m off'] : []),
+            ...(($repeats->previousGap[$i] ?? INF) <= 14.0 ? ['last two within 14 d, then 3-12 m off'] : []),
+        ];
     }
 
     /**
@@ -371,11 +380,9 @@ final readonly class PredictionEvaluator
     {
         $v10 = $this->correctedOrV8($repeats, $i, $v8, $parameters, playerTerms: true);
 
-        if ($parameters->repeatCorrectionV10 === null || !$repeats->hasVolumes()) {
-            return $v10;
-        }
+        $inputs = $parameters->repeatCorrectionV10 !== null && $repeats->hasVolumes() ? $repeats->refinementInputs($i) : null;
 
-        return $this->candidateCalculator->refinedRepeat($v10, $repeats->refinementInputs($i), $parameters) ?? $v10;
+        return $inputs !== null ? $this->candidateCalculator->refinedRepeat($v10, $inputs, $parameters) ?? $v10 : $v10;
     }
 
     private static function attemptsLabel(int $previousSolves): string

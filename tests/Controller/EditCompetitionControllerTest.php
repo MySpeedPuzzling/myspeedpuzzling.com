@@ -198,6 +198,47 @@ final class EditCompetitionControllerTest extends WebTestCase
         self::assertSame('euro-jigsaw-jam', $after['slug']);
     }
 
+    /**
+     * A date of a series: back to the page it was opened from, else to the series' dates
+     */
+    public function testSavingAnEditionReturnsToItsSeries(): void
+    {
+        $browser = self::createClient();
+        $edition = CompetitionSeriesFixture::EDITION_EJJ_69;
+        $form = '/en/edit-event/' . $edition;
+        $series = '/en/manage-series/' . CompetitionSeriesFixture::SERIES_EJJ;
+        $own = '/en/series/euro-jigsaw-jam-series/ejj-69-may-2026';
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', $form);
+        $browser->submitForm('Save Changes', ['competition_form[name]' => 'EJJ #69 A']);
+        self::assertResponseRedirects($series);
+
+        $browser->request('GET', $form . '?return=' . rawurlencode($own));
+        $browser->submitForm('Save Changes', ['competition_form[name]' => 'EJJ #69 B']);
+        self::assertResponseRedirects($own);
+
+        $browser->request('GET', $form . '?return=' . rawurlencode('//evil.example'));
+        $browser->submitForm('Save Changes', ['competition_form[name]' => 'EJJ #69 C']);
+        self::assertResponseRedirects($series);
+
+        // Its own page is gone with the changed address
+        $browser->request('GET', $form . '?return=' . rawurlencode($own));
+        $browser->submitForm('Save Changes', ['competition_form[slug]' => 'ejj-sixty-nine']);
+        self::assertResponseRedirects($series);
+
+        // Somebody who edits only this date may not open the series
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition SET added_by_player_id = :player WHERE id = :id',
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'id' => $edition],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', $form);
+        self::assertResponseIsSuccessful();
+        $browser->submitForm('Save Changes', ['competition_form[name]' => 'EJJ #69 D']);
+        self::assertResponseRedirects($form);
+    }
+
     public function testRenamingAnEditionKeepsItsUrl(): void
     {
         $browser = self::createClient();

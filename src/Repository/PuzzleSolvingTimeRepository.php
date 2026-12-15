@@ -10,8 +10,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
+use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\PuzzlingTeamMember;
 use SpeedPuzzling\Web\Entity\SolvingTimeGrave;
@@ -359,6 +361,26 @@ readonly final class PuzzleSolvingTimeRepository
             ->setParameter('round', $round->id->toString())
             ->setParameter('category', PuzzlingType::from($round->category->value))
             ->setParameter('roundCategory', $round->category)
+            ->orderBy('time.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The series picks of $series matched to this edition of it - they move with the edition (MoveEventToSeries).
+     *
+     * @return list<PuzzleSolvingTime>
+     */
+    public function findSeriesPicksOfEdition(Competition $edition, CompetitionSeries $series): array
+    {
+        /** @var list<PuzzleSolvingTime> */
+        return $this->entityManager->createQueryBuilder()
+            ->select('time')
+            ->from(PuzzleSolvingTime::class, 'time')
+            ->where('time.competition = :edition')
+            ->andWhere('time.competitionSeries = :series')
+            ->setParameter('edition', $edition->id->toString())
+            ->setParameter('series', $series->id->toString())
             ->orderBy('time.id')
             ->getQuery()
             ->getResult();

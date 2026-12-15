@@ -18,6 +18,8 @@ readonly final class RestructureChoice
         // The calendar day of a competition (`2026-10-06`), null for a series or an undated competition
         public null|string $date,
         public bool $isDraft,
+        // A series still waiting for approval - nobody but its team sees its dates
+        public bool $isPending = false,
     ) {
     }
 

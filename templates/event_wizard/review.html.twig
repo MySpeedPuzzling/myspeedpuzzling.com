@@ -105,6 +105,19 @@
 
     <form method="post" action="{{ path('event_wizard_review', {competitionId: competition.id}) }}" class="d-flex flex-wrap align-items-center gap-2 mt-3">
         <input type="hidden" name="_token" value="{{ csrf_token('event_wizard_review_' ~ competition.id) }}">
+        {#- The last chance to put a date where it belongs - only for whom runs a series -#}
+        {% if managed_series is not empty %}
+            <div class="w-100 mb-2" data-event-wizard-review-series>
+                <label class="form-label" for="event-wizard-series">{{ 'event_wizard.review.series'|trans }}</label>
+                <select class="form-select" name="series" id="event-wizard-series">
+                    <option value="">{{ 'event_wizard.review.series_none'|trans }}</option>
+                    {% for item in managed_series %}
+                        <option value="{{ item.id }}"{% if item.id == chosen_series_id %} selected{% endif %}>{{ item.name }}{% if item.isDraft %} ({{ 'restructure.draft_mark'|trans }}){% elseif not item.isApproved %} ({{ 'restructure.pending_mark'|trans }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+                <div class="form-text">{{ 'event_wizard.review.series_help'|trans }} {{ 'restructure.move_event.fact_format'|trans }}</div>
+            </div>
+        {% endif %}
         <button type="submit" name="action" value="publish" class="btn btn-primary" data-event-wizard-publish>{{ 'event_wizard.review.publish'|trans }}</button>
         <button type="submit" name="action" value="draft" class="btn btn-outline-secondary" data-event-wizard-keep-draft>{{ 'event_wizard.review.keep_draft'|trans }}</button>
         <a href="{{ path(progress.previous(step).route, {competitionId: competition.id}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>

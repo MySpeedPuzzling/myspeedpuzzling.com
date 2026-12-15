@@ -1599,19 +1599,21 @@ paths:
 
   /internal-api/competitions/{competitionId}/move:
     post:
-      summary: Move an edition to another series
+      summary: Move an edition to another series, or a one-time event into one
       operationId: moveEdition
       description: |
-        `MoveEditionToSeries`: the edition moves with its participants, rounds,
+        `MoveEventToSeries`: the edition moves with its participants, rounds,
         results and solving times. Its slug stays unless an edition of the target
         series or a one-time event holds it (409 - send `slug`). Its place follows the target series where it was the
         old series' (a place changed for the edition stays); online follows the
         target; its organization and visibility are the target series'. Its old
         address and its rounds' results addresses answer 301 to the new ones
-        (`event_url_redirect`). Refused (409) for a one-time event, for the series
-        it is in already, and for a draft target series while the edition has
-        participants, official results or linked solving times (a draft never holds
-        those; an empty edition may move into a draft).
+        (`event_url_redirect`). A one-time event becomes a date of
+        the series the same way; its followers follow the series. Refused (409) for a
+        rejected one-time event, for the series it is in already, for online timing
+        into a series that is not online, and for a draft target series (or one
+        waiting for approval, when the event is public) while the event has
+        participants, official results or linked solving times.
 
         Requires `INTERNAL_API_REVIEWER_PLAYER_ID` to be configured.
       parameters:

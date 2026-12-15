@@ -93,6 +93,30 @@ final class EventWizardSeriesDateRoundsTest extends WebTestCase
         self::assertCount(6, $this->roundsOf($seriesId));
     }
 
+    public function testADateTakesItsOwnNameAndAnEmptyOneThePatterns(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $seriesId = $this->startSeries();
+
+        $values = $this->previewValues($this->browser->request('GET', $this->datesUrl($seriesId)));
+        self::assertIsArray($values['names'] ?? null);
+        self::assertSame('Virtual Cup 23 January 2027', $values['names']['2027-01-23']);
+        $values['names']['2027-01-16'] = '  Solo 500 - Unboxed ';
+        $values['names']['2027-01-23'] = ' ';
+
+        // Kept when the list comes back with an error
+        $crawler = $this->browser->request('POST', $this->datesUrl($seriesId), ['selected' => []] + $values);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Solo 500 - Unboxed', $crawler->filter('input[name="names[2027-01-16]"]')->attr('value'));
+
+        $this->browser->request('POST', $this->datesUrl($seriesId), $values);
+        self::assertResponseRedirects();
+        self::assertSame(
+            ['Solo 500 - Unboxed', 'Virtual Cup 23 January 2027', 'Virtual Cup 30 January 2027'],
+            self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT name FROM competition WHERE series_id = :id ORDER BY date_from', ['id' => $seriesId]),
+        );
+    }
+
     public function testAWrongRoundComesBackAsSentAndNothingIsCreated(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\CompetitionUrlField;
@@ -29,6 +30,7 @@ use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OrganizationItemKind;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -190,6 +192,21 @@ final class EditCompetitionController extends AbstractController
                     }
 
                     $this->addFlash('success', $this->translator->trans('competition.flash.updated'));
+
+                    // A date of a series: back to where it was opened, else to the series' dates - the next one is there
+                    if ($seriesId !== null) {
+                        // The page it was opened from may be the edition's own - gone with a changed address (null = unchanged)
+                        $return = $slug === null ? ReturnUrl::tryFrom($request->query->getString('return')) : null;
+
+                        if ($return !== null) {
+                            return $this->redirect($return->path);
+                        }
+
+                        // Who edits only this date (its own maintainer) stays on its form
+                        if ($this->isGranted(CompetitionSeriesEditVoter::COMPETITION_SERIES_EDIT, $seriesId)) {
+                            return $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId]);
+                        }
+                    }
 
                     return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);
                 } catch (CompetitionSlugTaken) {

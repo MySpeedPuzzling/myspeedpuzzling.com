@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\DeleteCompetitionSeries;
 use SpeedPuzzling\Web\Message\EditCompetition;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
-use SpeedPuzzling\Web\Message\MoveEditionToSeries;
+use SpeedPuzzling\Web\Message\MoveEventToSeries;
 use SpeedPuzzling\Web\Message\PublishCompetition;
 use SpeedPuzzling\Web\Message\PublishCompetitionSeries;
 use SpeedPuzzling\Web\Message\ReconcileRoundResults;
@@ -96,10 +96,11 @@ final class SeriesPickTriggersTest extends KernelTestCase
         self::assertSame([$edition, 'date'], $this->editionOf($leaving));
         self::assertSame([null, null], $this->editionOf($arriving));
 
-        $this->scenario->dispatch(new MoveEditionToSeries($edition, $to, self::ADMIN));
+        $this->scenario->dispatch(new MoveEventToSeries($edition, $to, self::ADMIN));
 
-        self::assertSame([null, null], $this->editionOf($leaving));
-        self::assertSame($from, $this->scenario->link($leaving)['competition_series_id']);
+        // Solved at the edition - it goes along with it, as a pick of the new series
+        self::assertSame([$edition, 'date'], $this->editionOf($leaving));
+        self::assertSame($to, $this->scenario->link($leaving)['competition_series_id']);
         self::assertSame([$edition, 'date'], $this->editionOf($arriving));
     }
 

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\EventWizard;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -634,6 +635,70 @@ final class EventWizardTest extends WebTestCase
         self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
         self::assertQueuedEmailCount(1);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
+    }
+
+    /**
+     * creation-wizard.md "Your series first": who runs a series gets it before the question, a new organiser the question alone
+     */
+    public function testAnOrganiserOfSeriesIsOfferedTheirNextDatesFirst(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', '/en/new-event');
+        self::assertResponseIsSuccessful();
+
+        $series = $crawler->filter('[data-your-series]')->extract(['data-your-series']);
+        self::assertContains(OrganizationFixture::SERIES_LANTERN_NIGHTS, $series);
+        self::assertNotContains(CompetitionSeriesFixture::SERIES_EJJ, $series);
+        self::assertSame(
+            '/en/new-event/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS . '/next-dates',
+            $crawler->filter('[data-your-series="' . OrganizationFixture::SERIES_LANTERN_NIGHTS . '"]')->attr('href'),
+        );
+        self::assertStringContainsString('A new regular series', $crawler->filter('main, body')->first()->text());
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/new-event');
+        self::assertCount(0, $crawler->filter('[data-event-wizard-your-series]'));
+        self::assertStringNotContainsString('A new regular series', $crawler->filter('body')->text());
+    }
+
+    public function testReviewPutsTheEventIntoASeriesWhenAsked(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $competitionId = $this->startDraft();
+        self::assertNotNull($competitionId);
+        $path = '/en/new-event/' . $competitionId . '/review';
+
+        $crawler = $this->browser->request('GET', $path);
+        // Nothing is chosen for the organiser
+        self::assertCount(0, $crawler->filter('select[name="series"] option[selected]'));
+        $form = $crawler->selectButton('Publish')->form();
+
+        // Somebody else's series is no answer
+        $values = $form->getPhpValues();
+        $this->browser->request('POST', $path, ['series' => CompetitionSeriesFixture::SERIES_EJJ, 'action' => 'publish'] + $values);
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull($this->database()->fetchOne('SELECT series_id FROM competition WHERE id = :id', ['id' => $competitionId]));
+
+        $this->browser->submit($form, ['series' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
+        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertQueuedEmailCount(0);
+        self::assertSame(
+            ['series_id' => OrganizationFixture::SERIES_LANTERN_NIGHTS, 'is_draft' => false],
+            $this->database()->fetchAssociative('SELECT series_id::text, is_draft FROM competition WHERE id = :id', ['id' => $competitionId]),
+        );
+    }
+
+    public function testKeepAsDraftInASeriesStaysADraft(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $competitionId = $this->startDraft();
+        self::assertNotNull($competitionId);
+
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
+        $this->browser->submit($crawler->selectButton('Keep as draft')->form(), ['series' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
+        self::assertResponseStatusCodeSame(303);
+        self::assertStringContainsString('/en/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS_SLUG . '/', (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertTrue($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
     }
 
     public function testKeepAsDraftAndFinishLaterGoToTheDraftsPage(): void

@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Entity\EventUrlRedirect;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\EventSubscriber\EventUrlRedirectSubscriber;
 use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
-use SpeedPuzzling\Web\Message\MoveEditionToSeries;
+use SpeedPuzzling\Web\Message\MoveEventToSeries;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
@@ -74,7 +74,7 @@ final class EventUrlRedirectSubscriberTest extends WebTestCase
         $this->remember(EventUrlPath::edition('gone-series', 'gone-edition'), Competition::class, OrganizationFixture::EDITION_LANTERN_1);
 
         // The edition moves again afterwards - the row follows it
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new MoveEditionToSeries(
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new MoveEventToSeries(
             competitionId: OrganizationFixture::EDITION_LANTERN_1,
             targetSeriesId: OrganizationFixture::SERIES_RIVERBEND_VIRTUAL,
             actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,
@@ -93,7 +93,7 @@ final class EventUrlRedirectSubscriberTest extends WebTestCase
         $browser = self::createClient();
 
         // An edition moved into a draft series is hidden with the series - its old path stays a 404
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new MoveEditionToSeries(
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new MoveEventToSeries(
             competitionId: OrganizationFixture::EDITION_LANTERN_1,
             targetSeriesId: OrganizationFixture::SERIES_QUIET_PINES_DRAFT,
             actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,

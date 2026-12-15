@@ -308,7 +308,7 @@ class Competition implements EntityWithEvents
     }
 
     /**
-     * Moves an edition to another series (MoveEditionToSeries). The caller checks the slug is free in the target. A
+     * Moves an edition to another series (MoveEventToSeries). The caller checks the slug is free in the target. A
      * place equal to the old series' (copied when the edition was added) takes the target's; a place the organiser
      * changed stays (docs/features/organizations/README.md, P21). Online follows the target series.
      */
@@ -335,6 +335,39 @@ class Competition implements EntityWithEvents
         // Picks of both series may move: the old series lost an edition, the new one gained it
         $this->recordThat(new SeriesEditionsChanged($oldSeries->id));
         $this->recordThat(new SeriesEditionsChanged($target->id));
+    }
+
+    /**
+     * A one-time event becomes a date of a series (MoveEventToSeries). The caller checks the slug is free in the series.
+     * What belongs to the whole is the series' from now on: its organization, its approval and whether it is online. The
+     * event's own draft flag stays - a draft never becomes public by the move. Its place stays too, unless it has none or
+     * goes from in person to online or back; its maintainers keep editing this one date.
+     */
+    public function becomeEditionOf(CompetitionSeries $series, string $slug): void
+    {
+        if ($this->series !== null) {
+            throw new LogicException('An edition moves to another series with moveToSeries().');
+        }
+
+        // The place and its country are one fact - never the event's country with the series' town
+        $hasNoPlace = $this->location === null && ($this->locationCountryCode === null || $this->locationCountryCode === $series->locationCountryCode);
+
+        if ($this->isOnline !== $series->isOnline || $hasNoPlace) {
+            $this->location = $series->location;
+            $this->locationCountryCode = $series->locationCountryCode;
+        }
+
+        $types = $this->eventTypes();
+        $this->assignOrganization(null);
+        $this->series = $series;
+        $this->slug = $slug;
+        $this->isOnline = $series->isOnline;
+        // The same kinds as the series' are not repeated - the event follows its series
+        $this->changeEventTypes($types);
+        $this->approvedAt = null;
+        $this->approvedByPlayer = null;
+
+        $this->recordSeriesEditionsChanged();
     }
 
     public function approve(Player $approvedBy, DateTimeImmutable $approvedAt): void

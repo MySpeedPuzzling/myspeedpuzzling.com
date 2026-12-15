@@ -172,6 +172,22 @@ SQL,
         return $taken === true;
     }
 
+    /**
+     * A taken slug of an edition with the first free number behind it: `-2`, `-3`, …
+     */
+    public function numberedFree(string $base, string $seriesId, null|string $exceptCompetitionId = null): string
+    {
+        // Room for the number within the column's 255 characters
+        $base = $base !== '' ? rtrim(substr($base, 0, 240), '-') : 'edition';
+        $suffix = 2;
+
+        while ($this->isTaken($base . '-' . $suffix, $seriesId, $exceptCompetitionId)) {
+            $suffix++;
+        }
+
+        return $base . '-' . $suffix;
+    }
+
     public static function isValid(string $slug): bool
     {
         return strlen($slug) <= self::MAX_LENGTH && preg_match(self::PATTERN, $slug) === 1;

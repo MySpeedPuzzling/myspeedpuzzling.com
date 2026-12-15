@@ -21,6 +21,11 @@
             <a href="{{ path('event_wizard_series_next_dates', {seriesId: series.id}) }}" class="btn btn-primary" data-next-dates-link>
                 <i class="bi bi-calendar-plus me-1"></i>{{ 'event_wizard_series.next_dates.button'|trans }}
             </a>
+            {% if has_events_to_add %}
+                <a href="{{ path('add_events_to_series', {seriesId: series.id}) }}" class="btn btn-outline-primary" data-add-existing-events-link>
+                    <i class="bi bi-folder-symlink me-1"></i>{{ 'restructure.add_events.title'|trans }}
+                </a>
+            {% endif %}
             <a href="{{ path('manage_series_page', {'seriesId': series.id, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-outline-primary">
                 <i class="bi bi-layout-text-window-reverse me-1"></i>{{ 'page_sections.manage_button'|trans }}
             </a>

@@ -10438,6 +10438,7 @@ organizer_tools:
         reject_organization: "Rechazar organización…"
         to_organization: "Convertir en organización"
         move_edition: "Mover a otra serie"
+        move_event: "Mover a una serie"
         move_round: "Mover a otro evento o edición"
     form:
         organization: "Organización"
@@ -10561,6 +10562,7 @@ organization_page:
         saved: "Cambios guardados."
 restructure:
     draft_mark: "borrador"
+    pending_mark: "pendiente de aprobación"
     slug_invalid: "No se puede usar esta dirección: usa letras, números y guiones."
     move_edition:
         title: "Mover a otra serie"
@@ -10574,11 +10576,32 @@ restructure:
         slug_help: "Solo hace falta cuando la nueva serie ya tiene una edición con la dirección de esta edición."
         slug_taken: "La nueva serie ya tiene una edición con esta dirección: escribe otra."
         same_series: "La edición ya está en esta serie."
-        draft_target: "Esta serie es un borrador, y ya se han unido personas a esta edición o hay resultados vinculados a ella: un borrador nunca los contiene. Publica antes la serie."
+        draft_target: "Esta serie todavía no es pública, y ya se han unido personas a este evento o hay resultados vinculados a él: perderían su página. Publica antes la serie."
         submit: "Mover la edición"
         no_choices: "No hay ninguna otra serie que gestiones. Crea una primero y luego mueve la edición."
         flash:
             moved: "La edición se ha movido. Su dirección anterior lleva aquí."
+    move_event:
+        title: "Mover a una serie"
+        intro: "Convierte %edition% en una de las fechas de una serie que gestionas."
+        fact_stays: "Sus rondas, puzzles, participantes, resultados y fotos se quedan con él."
+        fact_series: "Su organización y su aprobación son a partir de ahora las de la serie, y quienes lo siguen seguirán la serie. Un borrador sigue siendo un borrador."
+        fact_format: "Si es en línea o presencial lo decide la serie. Si eso cambia, también toma su ubicación."
+        submit: "Mover a la serie"
+        no_choices: "Todavía no gestionas ninguna serie. Crea una primero y luego mueve el evento."
+        rejected: "Este evento no se aprobó, así que no se puede mover a una serie."
+        flash:
+            moved: "El evento ya es una fecha de esta serie. Su dirección anterior lleva aquí."
+    add_events:
+        title: "Añadir eventos existentes"
+        intro: "Elige tus eventos que son fechas de %series%. Se mueven juntos a la serie."
+        no_events: "No tienes eventos fuera de una serie."
+        none_selected: "Elige al menos un evento."
+        refused: "No se ha movido nada. %event%: %reason%"
+        rounds: "{1}1 ronda|[0,Inf[%count% rondas"
+        submit: "{0}Mover eventos aquí|{1}Mover 1 evento aquí|[2,Inf[Mover %count% eventos aquí"
+        flash:
+            moved: "{1}1 evento ya es una fecha de esta serie.|[0,Inf[%count% eventos ya son fechas de esta serie."
     move_round:
         title: "Mover a otro evento o edición"
         intro: "Mueve la ronda %round% de %competition% a otro evento o edición que gestionas."
@@ -16897,6 +16920,12 @@ event_wizard:
         qualify_challenges_help: "Como la Speed Puzzle World Series: todos resuelven todos los retos, algunos seguidos con un mismo cronómetro; un tiempo total por campeonato individual, de parejas y de equipos."
         qualify_empty: "Aún no lo sé"
         qualify_empty_help: "Empieza sin rondas y añádelas una a una."
+        series_new: "Una nueva serie regular"
+        your_series_title: "¿Nuevas fechas para una de tus series?"
+        your_series_dates: "{0}Aún sin fechas|{1}1 fecha|[2,Inf[%count% fechas"
+        your_series_all: "Mostrar todas (%count% más)"
+        something_new: "O algo nuevo"
+        add_dates: "Añadir fechas"
     calendar:
         types_help: "Elige una o varias. ¿Organizas una competición? Vuelve atrás y elige una de las respuestas de competición."
         types_required: "Elige al menos un tipo de evento."
@@ -17142,6 +17171,11 @@ event_wizard:
         edit_puzzles: "Editar puzzles"
         no_rounds: "Aún no hay rondas: puedes añadirlas más tarde en la página de rondas."
         same_tables: "La misma mesa durante todo un campeonato: cuando estén los participantes, abre la asignación de mesas de una ronda posterior y elige «Las mismas mesas que» una anterior."
+        series: "¿Forma parte de una de tus series?"
+        series_none: "No, es independiente"
+        series_help: "Si eliges una, el evento se convierte en una de sus fechas y es público cuando lo es la serie."
+        series_gone: "Ya no puedes añadir fechas a esta serie. Elige otra."
+        flash_series_not_public: "Añadido a la serie. Será público cuando lo sea la serie."
     get_ready:
         aria: "Lista «Prepárate»"
         heading: "Prepárate"
@@ -17219,6 +17253,8 @@ event_wizard_series:
         category_required: "Elige quién compite."
         invalid_local_time_row: "Esta hora no existe ese día (esa noche cambia la hora): elige otra hora."
         rounds_refused: "Hay que corregir algunas rondas: mira los campos marcados abajo."
+        existing_events: "¿Ya las creaste como eventos independientes?"
+        date_name: "Nombre de la fecha %date%"
     review:
         series: "Una serie regular"
         dates: "{0}Aún no hay fechas|{1}1 fecha|[2,Inf[%count% fechas"

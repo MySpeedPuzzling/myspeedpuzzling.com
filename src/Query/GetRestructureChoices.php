@@ -27,9 +27,9 @@ readonly final class GetRestructureChoices
      */
     public function series(): array
     {
-        /** @var list<array{id: string, name: string, organization_name: null|string, is_draft: bool}> $rows */
+        /** @var list<array{id: string, name: string, organization_name: null|string, is_draft: bool, is_pending: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
-SELECT cs.id, cs.name, o.name AS organization_name, cs.is_draft
+SELECT cs.id, cs.name, o.name AS organization_name, cs.is_draft, cs.approved_at IS NULL AS is_pending
 FROM competition_series cs
 LEFT JOIN organization o ON o.id = cs.organization_id
 WHERE cs.rejected_at IS NULL
@@ -37,7 +37,7 @@ ORDER BY cs.name, cs.id
 SQL);
 
         return array_map(
-            static fn (array $row): RestructureChoice => new RestructureChoice($row['id'], $row['name'], $row['organization_name'], null, $row['is_draft']),
+            static fn (array $row): RestructureChoice => new RestructureChoice($row['id'], $row['name'], $row['organization_name'], null, $row['is_draft'], $row['is_pending']),
             $rows,
         );
     }

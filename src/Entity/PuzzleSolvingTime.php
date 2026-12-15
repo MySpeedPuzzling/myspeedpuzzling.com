@@ -1051,6 +1051,19 @@ class PuzzleSolvingTime implements EntityWithEvents
     }
 
     /**
+     * The edition this series pick was matched to moved to another series (MoveEventToSeries) - the result was solved
+     * there, so it picks that series from now on, still matched to the edition. The series' reconcile checks the match.
+     */
+    public function seriesPickMovesWithItsEdition(): void
+    {
+        if ($this->competitionSeries === null || $this->competition?->series === null) {
+            throw new LogicException('Only a series pick matched to an edition moves with it.');
+        }
+
+        $this->competitionSeries = $this->competition->series;
+    }
+
+    /**
      * Only a solo time with seconds is ever predicted. Records no domain event on purpose: the backfill
      * writes ~450k of these, and PuzzleSolvingTimeModified would recalculate the insights for each one.
      */

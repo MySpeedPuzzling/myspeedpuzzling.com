@@ -8,7 +8,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 
 /**
  * The one rule for "is this event online": a one-time event by its own flag, an edition by its series' flag. Editions
- * copy their series' flag when they are made or moved (AddEdition, MoveEditionToSeries), but a series edited later does
+ * copy their series' flag when they are made or moved (AddEdition, MoveEventToSeries), but a series edited later does
  * not rewrite them - the events pages (GetEventOccurrences, GetOrganizedEvents) and the edition page go by the series,
  * and so does online timing (docs/features/online-competitions/): who may turn it on (OnlineTimingAvailability), the
  * ⋯ menu's "Online timing" (GetOrganizedEvents) and "Open my competition page" (GetEventAttendance).

@@ -265,6 +265,7 @@ final readonly class NativePathConfiguration
         'add_puzzle_to_round',
         'move_competition_round',
         'move_edition',
+        'add_events_to_series',
         'create_organization_from_series',
         'add_organization',
         'edit_organization',

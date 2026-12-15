@@ -10438,6 +10438,7 @@ organizer_tools:
         reject_organization: "Organisation ablehnen…"
         to_organization: "In eine Organisation umwandeln"
         move_edition: "In eine andere Serie verschieben"
+        move_event: "In eine Serie verschieben"
         move_round: "In eine andere Veranstaltung oder Ausgabe verschieben"
     form:
         organization: "Organisation"
@@ -10561,6 +10562,7 @@ organization_page:
         saved: "Änderungen gespeichert."
 restructure:
     draft_mark: "Entwurf"
+    pending_mark: "wartet auf Freigabe"
     slug_invalid: "Diese Adresse kann nicht verwendet werden – verwenden Sie Buchstaben, Ziffern und Bindestriche."
     move_edition:
         title: "In eine andere Serie verschieben"
@@ -10574,11 +10576,32 @@ restructure:
         slug_help: "Nur nötig, wenn die neue Serie bereits eine Ausgabe mit der Adresse dieser Ausgabe hat."
         slug_taken: "Die neue Serie hat bereits eine Ausgabe mit dieser Adresse – geben Sie eine andere ein."
         same_series: "Die Ausgabe gehört bereits zu dieser Serie."
-        draft_target: "Diese Serie ist ein Entwurf, und für diese Ausgabe haben sich Teilnehmer angemeldet oder es sind Ergebnisse verknüpft – ein Entwurf kann so etwas nie enthalten. Veröffentlichen Sie zuerst die Serie."
+        draft_target: "Diese Serie ist noch nicht öffentlich, und für diese Veranstaltung haben sich Teilnehmer angemeldet oder es sind Ergebnisse verknüpft – sie würden ihre Seite verlieren. Veröffentlichen Sie zuerst die Serie."
         submit: "Ausgabe verschieben"
         no_choices: "Sie verwalten keine andere Serie. Legen Sie zuerst eine an und verschieben Sie dann die Ausgabe."
         flash:
             moved: "Die Ausgabe wurde verschoben. Ihre alte Adresse führt hierher."
+    move_event:
+        title: "In eine Serie verschieben"
+        intro: "Machen Sie %edition% zu einem Termin einer Serie, die Sie verwalten."
+        fact_stays: "Runden, Puzzles, Teilnehmer, Ergebnisse und Fotos bleiben erhalten."
+        fact_series: "Organisation und Freigabe richten sich ab jetzt nach der Serie, und wer der Veranstaltung folgt, folgt der Serie. Ein Entwurf bleibt ein Entwurf."
+        fact_format: "Ob online oder vor Ort, richtet sich nach der Serie. Ändert sich das, gilt auch der Ort der Serie."
+        submit: "In die Serie verschieben"
+        no_choices: "Sie verwalten noch keine Serie. Legen Sie zuerst eine an und verschieben Sie dann die Veranstaltung."
+        rejected: "Diese Veranstaltung wurde nicht freigegeben und kann daher nicht in eine Serie verschoben werden."
+        flash:
+            moved: "Die Veranstaltung ist jetzt ein Termin dieser Serie. Ihre alte Adresse führt hierher."
+    add_events:
+        title: "Vorhandene Veranstaltungen hinzufügen"
+        intro: "Wählen Sie Ihre Veranstaltungen aus, die Termine von %series% sind. Sie werden zusammen in die Serie verschoben."
+        no_events: "Sie haben keine Veranstaltungen außerhalb einer Serie."
+        none_selected: "Wählen Sie mindestens eine Veranstaltung aus."
+        refused: "Es wurde nichts verschoben. %event%: %reason%"
+        rounds: "{1}1 Runde|[0,Inf[%count% Runden"
+        submit: "{0}Veranstaltungen hierher verschieben|{1}1 Veranstaltung hierher verschieben|[2,Inf[%count% Veranstaltungen hierher verschieben"
+        flash:
+            moved: "{1}1 Veranstaltung ist jetzt ein Termin dieser Serie.|[0,Inf[%count% Veranstaltungen sind jetzt Termine dieser Serie."
     move_round:
         title: "In eine andere Veranstaltung oder Ausgabe verschieben"
         intro: "Verschieben Sie die Runde %round% aus %competition% in eine andere Veranstaltung oder Ausgabe, die Sie verwalten."
@@ -16894,6 +16917,12 @@ event_wizard:
         qualify_challenges_help: "Wie die Speed Puzzle World Series: Alle lösen jede Challenge, manche direkt nacheinander mit einer Stoppuhr; eine Gesamtzeit je Einzel-, Paar- und Teammeisterschaft."
         qualify_empty: "Noch nicht sicher"
         qualify_empty_help: "Ohne Runden beginnen und sie einzeln hinzufügen."
+        series_new: "Eine neue regelmäßige Serie"
+        your_series_title: "Neue Termine für eine Ihrer Serien?"
+        your_series_dates: "{0}Noch keine Termine|{1}1 Termin|[2,Inf[%count% Termine"
+        your_series_all: "Alle anzeigen (%count% weitere)"
+        something_new: "Oder etwas Neues"
+        add_dates: "Termine hinzufügen"
     calendar:
         types_help: "Wähle eine oder mehrere Arten. Du veranstaltest einen Wettbewerb? Geh zurück und wähle eine der Wettbewerbs-Antworten."
         types_required: "Wähle mindestens eine Art von Event."
@@ -17139,6 +17168,11 @@ event_wizard:
         edit_puzzles: "Puzzles bearbeiten"
         no_rounds: "Noch keine Runden – Sie können sie später auf der Rundenseite hinzufügen."
         same_tables: "Derselbe Tisch für eine ganze Meisterschaft: Sobald die Teilnehmenden eingetragen sind, öffne die Sitzordnung einer späteren Runde und wähle „Dieselben Tische wie“ eine frühere."
+        series: "Gehört sie zu einer Ihrer Serien?"
+        series_none: "Nein, sie steht für sich"
+        series_help: "Wenn Sie eine auswählen, wird die Veranstaltung ein Termin dieser Serie und ist öffentlich, sobald die Serie es ist."
+        series_gone: "Sie können dieser Serie keine Termine mehr hinzufügen. Wählen Sie eine andere."
+        flash_series_not_public: "Zur Serie hinzugefügt. Öffentlich, sobald die Serie öffentlich ist."
     get_ready:
         aria: "Checkliste zur Vorbereitung"
         heading: "Vorbereitung"
@@ -17216,6 +17250,8 @@ event_wizard_series:
         category_required: "Wählen Sie, wer antritt."
         invalid_local_time_row: "Diese Uhrzeit gibt es an diesem Tag nicht (in dieser Nacht wird die Uhr umgestellt) – wählen Sie eine andere Uhrzeit."
         rounds_refused: "Einige Runden müssen korrigiert werden – siehe die markierten Felder unten."
+        existing_events: "Haben Sie sie schon als einzelne Veranstaltungen angelegt?"
+        date_name: "Name des Termins %date%"
     review:
         series: "Eine regelmäßige Serie"
         dates: "{0}Noch keine Termine|{1}1 Termin|[2,Inf[%count% Termine"

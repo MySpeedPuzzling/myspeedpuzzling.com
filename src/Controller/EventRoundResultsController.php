@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
+use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
 use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\RoundResults\RoundResultsPageBuilder;
+use SpeedPuzzling\Web\Value\EventUrlPath;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,6 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class EventRoundResultsController extends AbstractController
 {
     public function __construct(
+        readonly private GetEventUrlRedirect $getEventUrlRedirect,
         readonly private RoundResultsPageBuilder $roundResultsPageBuilder,
     ) {
     }
@@ -48,6 +51,13 @@ final class EventRoundResultsController extends AbstractController
 
         // A series edition's slug is only unique within its series - its results live under the series URL
         if ($competition->series !== null && $competition->series->slug !== null && $competition->slug !== null) {
+            // An event of this address that moved into a series wins over another series' edition of the same slug
+            $moved = $this->getEventUrlRedirect->target(EventUrlPath::eventRound($competition->slug, $roundSlug));
+
+            if ($moved !== null) {
+                return $this->redirectToRoute($moved['route'], $moved['params'], Response::HTTP_MOVED_PERMANENTLY);
+            }
+
             return $this->redirectToRoute('edition_round_results', [
                 'seriesSlug' => $competition->series->slug,
                 'editionSlug' => $competition->slug,

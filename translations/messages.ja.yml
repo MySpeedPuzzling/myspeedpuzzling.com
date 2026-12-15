@@ -10429,6 +10429,7 @@ organizer_tools:
         reject_organization: "団体を却下…"
         to_organization: "団体にする"
         move_edition: "別のシリーズへ移動"
+        move_event: "シリーズへ移動"
         move_round: "別のイベントまたはエディションへ移動"
     form:
         organization: "団体"
@@ -10552,6 +10553,7 @@ organization_page:
         saved: "変更を保存しました。"
 restructure:
     draft_mark: "下書き"
+    pending_mark: "承認待ち"
     slug_invalid: "このアドレスは使えません。半角の英数字とハイフンを使ってください。"
     move_edition:
         title: "別のシリーズへ移動"
@@ -10565,11 +10567,32 @@ restructure:
         slug_help: "新しいシリーズに、このエディションと同じアドレスのエディションがすでにある場合のみ必要です。"
         slug_taken: "新しいシリーズには、このアドレスのエディションがすでにあります。別のアドレスを入力してください。"
         same_series: "このエディションはすでにこのシリーズにあります。"
-        draft_target: "このシリーズは下書きですが、このエディションにはすでに参加者がいるか、結果が紐付けられています。下書きにはそれらを含められません。先にシリーズを公開してください。"
+        draft_target: "このシリーズはまだ公開されていませんが、このイベントにはすでに参加者がいるか、結果が紐付けられています。移動するとイベントページが見られなくなるため、先にシリーズを公開してください。"
         submit: "エディションを移動"
         no_choices: "管理している別のシリーズがありません。先にシリーズを作成してから、エディションを移動してください。"
         flash:
             moved: "エディションを移動しました。以前のアドレスはこちらに転送されます。"
+    move_event:
+        title: "シリーズへ移動"
+        intro: "%edition%を、管理しているシリーズの日程の1つにします。"
+        fact_stays: "ラウンド、パズル、参加者、結果、写真はそのまま残ります。"
+        fact_series: "団体と承認は今後シリーズの設定に従い、フォローしている人はシリーズをフォローすることになります。下書きは下書きのままです。"
+        fact_format: "オンラインか会場開催かはシリーズに従います。変わる場合は、開催場所もシリーズのものになります。"
+        submit: "シリーズへ移動"
+        no_choices: "管理しているシリーズがまだありません。先にシリーズを作成してから、イベントを移動してください。"
+        rejected: "このイベントは承認されなかったため、シリーズへ移動できません。"
+        flash:
+            moved: "イベントはこのシリーズの日程になりました。以前のアドレスはこちらに転送されます。"
+    add_events:
+        title: "既存のイベントを追加"
+        intro: "%series%の日程にあたる自分のイベントを選んでください。まとめてシリーズへ移動します。"
+        no_events: "シリーズに入っていないイベントはありません。"
+        none_selected: "イベントを1件以上選んでください。"
+        refused: "何も移動されませんでした。%event%：%reason%"
+        rounds: "%count%ラウンド"
+        submit: "{0}イベントをここへ移動|[1,Inf[%count%件のイベントをここへ移動"
+        flash:
+            moved: "%count%件のイベントがこのシリーズの日程になりました。"
     move_round:
         title: "別のイベントまたはエディションへ移動"
         intro: "ラウンド%round%を%competition%から、管理している別のイベントまたはエディションへ移動します。"
@@ -16886,6 +16909,12 @@ event_wizard:
         qualify_challenges_help: "Speed Puzzle World Series のように、全員がすべてのチャレンジを解き、一部は1つのストップウォッチで連続して解きます。個人・ペア・チームの選手権ごとに合計タイムで決まります。"
         qualify_empty: "まだ決めていない"
         qualify_empty_help: "ラウンドなしで始めて、1つずつ追加します。"
+        series_new: "新しい定期シリーズ"
+        your_series_title: "自分のシリーズに新しい日程を追加しますか？"
+        your_series_dates: "{0}日程はまだありません|[1,Inf[日程%count%件"
+        your_series_all: "すべて表示（あと%count%件）"
+        something_new: "または、新しく作成"
+        add_dates: "日程を追加"
     calendar:
         types_help: "1つ以上選んでください。競技会を開催する場合は、前に戻って競技会の選択肢を選んでください。"
         types_required: "イベントの種類を少なくとも1つ選んでください。"
@@ -17131,6 +17160,11 @@ event_wizard:
         edit_puzzles: "パズルを編集"
         no_rounds: "まだラウンドがありません。後からラウンドページで追加できます。"
         same_tables: "選手権を通して同じテーブル: 参加者が揃ったら、後のラウンドの座席配置を開き、前のラウンドと「同じテーブル」を選んでください。"
+        series: "自分のシリーズの1つですか？"
+        series_none: "いいえ、単独のイベントです"
+        series_help: "シリーズを選ぶと、イベントはその日程の1つになり、シリーズが公開されていれば公開されます。"
+        series_gone: "このシリーズにはもう日程を追加できません。別のシリーズを選んでください。"
+        flash_series_not_public: "シリーズに追加しました。シリーズが公開されると公開されます。"
     get_ready:
         aria: "準備チェックリスト"
         heading: "準備"
@@ -17208,6 +17242,8 @@ event_wizard_series:
         category_required: "参加形式を選んでください。"
         invalid_local_time_row: "この日にはこの時刻がありません（その夜に時刻が切り替わります）。別の時刻を選んでください。"
         rounds_refused: "修正が必要なラウンドがあります。下の印の付いた項目を確認してください。"
+        existing_events: "すでに個別のイベントとして作成済みですか？"
+        date_name: "日程%date%の名前"
     review:
         series: "定期シリーズ"
         dates: "{0}まだ日程がありません|{1}1件の日程|[2,Inf[%count%件の日程"

@@ -10,9 +10,10 @@ use SpeedPuzzling\Web\Exceptions\EditionAlreadyInSeries;
 use SpeedPuzzling\Web\Exceptions\EditionNotMovableIntoDraft;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionSlug;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
+use SpeedPuzzling\Web\Exceptions\RejectedEventNotMovable;
 use SpeedPuzzling\Web\FormData\MoveEditionFormData;
 use SpeedPuzzling\Web\FormType\MoveEditionFormType;
-use SpeedPuzzling\Web\Message\MoveEditionToSeries;
+use SpeedPuzzling\Web\Message\MoveEventToSeries;
 use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
 use SpeedPuzzling\Web\Query\GetRestructureChoices;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -22,19 +23,20 @@ use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Services\CompetitionUrlField;
+use SpeedPuzzling\Web\Services\Restructuring\MoveRefusalText;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Move to another series" (docs/features/organizations/README.md "Restructuring tools") → MoveEditionToSeries. The
- * select offers the series the viewer may edit besides the edition's own (admins: every series not rejected). The
+ * "Move to a series" of a one-time event and "Move to another series" of an edition (docs/features/organizations/
+ * README.md "Restructuring tools") → MoveEventToSeries. The select offers the series the viewer may edit besides the
+ * edition's own (admins: every series not rejected), the ones not public yet marked. The
  * address field is needed only when the edition's address is taken in the target series - every refusal is an error on
  * the form (422), success goes to the edition's new page.
  */
@@ -51,6 +53,7 @@ final class MoveEditionController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private CompetitionSeriesRepository $competitionSeriesRepository,
         readonly private CompetitionUrlField $urlField,
+        readonly private MoveRefusalText $moveRefusalText,
     ) {
     }
 
@@ -68,15 +71,10 @@ final class MoveEditionController extends AbstractController
 
         $series = $edition->series;
 
-        // Only an edition moves to another series (a one-time event into a series is a later step, P23)
-        if ($series === null) {
-            throw new NotFoundHttpException();
-        }
-
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         assert($profile !== null);
         $permissions = $this->getCompetitionPermissions->forPlayer($profile->playerId);
-        $currentSeriesId = $series->id->toString();
+        $currentSeriesId = $series?->id->toString();
 
         $choices = array_values(array_filter(
             $this->getRestructureChoices->series(),
@@ -86,7 +84,7 @@ final class MoveEditionController extends AbstractController
 
         $form = $this->createForm(MoveEditionFormType::class, new MoveEditionFormData(), [
             'action' => $this->generateUrl('move_edition', ['competitionId' => $competitionId]),
-            'series_choices' => self::choices($choices, $this->translator->trans('restructure.draft_mark')),
+            'series_choices' => self::choices($choices, $this->translator->trans('restructure.draft_mark'), $this->translator->trans('restructure.pending_mark')),
         ]);
         $form->handleRequest($request);
         // After a taken address: a free one in the chosen series, and the address it would live at
@@ -102,14 +100,14 @@ final class MoveEditionController extends AbstractController
                 $form->get('slug')->addError(new FormError($this->translator->trans('restructure.slug_invalid')));
             } else {
                 try {
-                    $this->messageBus->dispatch(new MoveEditionToSeries(
+                    $this->messageBus->dispatch(new MoveEventToSeries(
                         competitionId: $edition->id->toString(),
                         targetSeriesId: $data->seriesId,
                         actingPlayerId: $profile->playerId,
                         newSlug: $slug,
                     ));
 
-                    $this->addFlash('success', $this->translator->trans('restructure.move_edition.flash.moved'));
+                    $this->addFlash('success', $this->translator->trans($series === null ? 'restructure.move_event.flash.moved' : 'restructure.move_edition.flash.moved'));
 
                     // The same entity, moved by the handler
                     $moved = $this->competitionRepository->get($competitionId);
@@ -127,7 +125,7 @@ final class MoveEditionController extends AbstractController
                 } catch (CompetitionSlugTaken) {
                     $form->get('slug')->addError(new FormError($this->translator->trans('restructure.move_edition.slug_taken')));
                     $target = $this->competitionSeriesRepository->get($data->seriesId);
-                    $suggestedSlug = $this->freeSlug($slug ?? $edition->slug ?? $this->slugGenerator->normalize($edition->name), $target->id->toString(), $competitionId);
+                    $suggestedSlug = $this->slugGenerator->numberedFree($slug ?? $edition->slug ?? $this->slugGenerator->normalize($edition->name), $target->id->toString(), $competitionId);
                     $slugPrefix = $target->slug !== null
                         ? $this->urlField->prefix('edition_detail', 'editionSlug', ['seriesSlug' => $target->slug])
                         : null;
@@ -135,11 +133,8 @@ final class MoveEditionController extends AbstractController
                     $form->get('slug')->addError(new FormError($this->translator->trans('restructure.slug_invalid')));
                 } catch (EditionAlreadyInSeries) {
                     $form->get('seriesId')->addError(new FormError($this->translator->trans('restructure.move_edition.same_series')));
-                } catch (EditionNotMovableIntoDraft) {
-                    $form->get('seriesId')->addError(new FormError($this->translator->trans('restructure.move_edition.draft_target')));
-                } catch (OnlineTimingInUse $inUse) {
-                    // Its rounds use online timing - only into an online series (docs/features/online-competitions/)
-                    $form->get('seriesId')->addError(new FormError($this->translator->trans($inUse->translationKey(), $inUse->translationParameters())));
+                } catch (EditionNotMovableIntoDraft | OnlineTimingInUse | RejectedEventNotMovable $refusal) {
+                    $form->get('seriesId')->addError(new FormError($this->moveRefusalText->of($refusal) ?? $refusal->getMessage()));
                 }
             }
         }
@@ -155,31 +150,16 @@ final class MoveEditionController extends AbstractController
     }
 
     /**
-     * The address itself with `-2`, `-3`, … until one is free in the series
-     */
-    private function freeSlug(string $base, string $seriesId, string $competitionId): string
-    {
-        $base = $base !== '' ? $base : 'edition';
-
-        $suffix = 2;
-
-        while ($this->slugGenerator->isTaken($base . '-' . $suffix, $seriesId, $competitionId)) {
-            $suffix++;
-        }
-
-        return $base . '-' . $suffix;
-    }
-
-    /**
      * @param list<RestructureChoice> $choices
      * @return array<string, string> label => id
      */
-    private static function choices(array $choices, string $draftMark): array
+    private static function choices(array $choices, string $draftMark, string $pendingMark): array
     {
         $options = [];
 
         foreach ($choices as $choice) {
-            $label = $choice->label() . ($choice->isDraft ? ' (' . $draftMark . ')' : '');
+            $mark = $choice->isDraft ? $draftMark : ($choice->isPending ? $pendingMark : null);
+            $label = $choice->label() . ($mark !== null ? ' (' . $mark . ')' : '');
             // Two series of one name stay two options
             $options[isset($options[$label]) ? $label . ' #' . substr($choice->id, -4) : $label] = $choice->id;
         }

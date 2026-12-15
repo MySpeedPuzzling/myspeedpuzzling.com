@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\AddEditions;
 use SpeedPuzzling\Web\Message\AddEventWizardEditions;
 use SpeedPuzzling\Web\Query\GetCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetEventWizardSeries;
+use SpeedPuzzling\Web\Query\GetMovableEvents;
 use SpeedPuzzling\Web\Results\CompetitionSeriesOverview;
 use SpeedPuzzling\Web\Results\EventWizardSeriesEdition;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
@@ -25,6 +26,7 @@ use SpeedPuzzling\Web\Services\EventWizard\EventWizardDatesPrefill;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardSeriesAccess;
 use SpeedPuzzling\Web\Services\EventWizard\SeriesScheduleText;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SeriesEditions\EditionsPreview;
 use SpeedPuzzling\Web\Value\EventWizard\DateRoundRow;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
@@ -82,6 +84,8 @@ final class EventWizardSeriesDatesController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly EventWizardDefaults $defaults,
         private readonly SeriesScheduleText $seriesScheduleText,
+        private readonly GetMovableEvents $getMovableEvents,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -143,7 +147,7 @@ final class EventWizardSeriesDatesController extends AbstractController
         }
 
         $postedIds = $isPost ? $request->request->all('ids') : [];
-        $preview = $form->isSubmitted() && $form->isValid() ? $this->editionsPreview->of($form->getData(), $seriesId, $request->getLocale(), $postedIds) : null;
+        $preview = $form->isSubmitted() && $form->isValid() ? $this->editionsPreview->of($form->getData(), $seriesId, $request->getLocale(), $postedIds, $isPost ? $request->request->all('names') : []) : null;
         $selected = $isPost ? array_values(array_filter($request->request->all('selected'), is_string(...))) : null;
         $selectionError = null;
         // Each date's rounds: the template's, or - once the list was sent - what the organiser made of them
@@ -197,7 +201,11 @@ final class EventWizardSeriesDatesController extends AbstractController
             }
         }
 
+        $player = $this->retrieveLoggedUserProfile->getProfile();
+
         $response = $this->render('event_wizard/series_dates.html.twig', [
+            // "Add existing events" instead of typing them again - on "Add the next dates" only
+            'has_events_to_add' => $progress === null && $player !== null && $series->rejectedAt === null && $this->getMovableEvents->hasAny($player->playerId),
             'form' => $form,
             'series' => $series,
             'progress' => $progress,

@@ -91,7 +91,7 @@ drafts.
 | P20 | Breadcrumbs gain the organization: series "Events › {organization}", edition "Events › {organization} › {series}", event "Events › {organization}" - only while the organization is publicly visible (its team sees it while it is a draft). | The organization is the main thing. |
 | P21 | Moving an edition refreshes its place: a location or country equal to the old series' (copied when the edition was added) takes the new series'; values the organiser changed stay. | Editions copy the place of their series at creation. |
 | P22 | A round's move keeps its wall-clock time zone (`saveDisplayedTimezone()` first) and refuses while its stopwatch runs. | A round without a saved zone would otherwise jump to the new event's country. |
-| P23 | Moving a one-time event into a series (the "annual championship as separate events" pattern) is **not** part of this change - TODO. | Its URL, follows and approval change shape; it needs its own rules. |
+| P23 | Moving a one-time event into a series (the "annual championship as separate events" pattern): not part of the first change, **shipped 2026-12-15** - see "Moving a one-time event into a series". | Organisers created their series' dates as events of their own and had to type them again. |
 
 ## Data model
 
@@ -460,17 +460,37 @@ cannot open.
 
 | Tool | Message | Web (`/{_locale}/…`) | Internal API |
 |---|---|---|---|
-| Move an edition to another series | `MoveEditionToSeries` | `move_edition` - `/move-edition/{competitionId}` | `POST /internal-api/competitions/{id}/move` |
+| Move a one-time event into a series, an edition to another series | `MoveEventToSeries` | `move_edition` - `/move-edition/{competitionId}` | `POST /internal-api/competitions/{id}/move` |
+| Move several one-time events into a series | `MoveEventsToSeries` | `add_events_to_series` - `/add-events-to-series/{seriesId}` | - |
 | Move a round to another event or edition | `MoveRoundToCompetition` | `move_competition_round` - `/move-round/{roundId}` | `POST /internal-api/rounds/{id}/move` |
 | Turn a series into an organization | `CreateOrganizationFromSeries` | `create_organization_from_series` - `/series-to-organization/{seriesId}` | `POST /internal-api/series/{id}/create-organization` |
 
 **Moving an edition**: to another series both managed by the actor (the ⋯ item shows only for people who can edit the
 edition's series). Its slug must be free in the target series - else the web form asks for a new one and the API
 answers 409 (or takes `slug`). Its place follows P21; its organization is the target series'; its visibility follows
-the target series. Participants, rounds, results and times stay with it. A **draft** target series takes only an
-edition without participants, official results and linked solving times (`EditionNotMovableIntoDraft`, 409 - a draft
-never holds those, their listings would show its name). Writes redirect rows: the old edition path and each old round
+the target series. Participants, rounds, results and times stay with it - also the results the old series matched to it
+by itself (a series pick becomes a pick of the new series, still matched to the edition; the reconcile checks it). A
+**draft** target series takes only an edition without participants, official results and linked solving times
+(`EditionNotMovableIntoDraft`, 409 - a draft never holds those, their listings would show its name); so does a series
+**waiting for approval** when the event is public - its people would lose its page. Writes redirect rows: the old edition path and each old round
 results path.
+
+**Moving a one-time event into a series** (P23, 2026-12-15, `Competition::becomeEditionOf()`): the same message and page
+("Move to a series" in the event's ⋯ menu and on its edit page - only for whom edits a series, `manages_series()`).
+
+- Stays: name, dates, texts, logo, links, place (the series' when it had none, or when it goes from in person to online
+  or back), maintainers (they edit this one date), rounds, puzzles, participants, results, photos, its own draft flag.
+- The series' from now on: organization, approval, online. A pending event in an approved series is **public** (Jan
+  2026-12-14); what approving does follows (waiting result links, "official results are out").
+- Its followers follow the series (who follows both keeps one row). `/events/{slug}` and its rounds' results pages 301 - also
+  when another series' edition takes the same slug later (`EventDetailController` reads the redirect first).
+- Known and left: a hidden result saved as a pick of an edition's old series is released into that old series, and a link
+  waiting for an event's approval is dropped when its result moved with an edition meanwhile.
+- Refused: a rejected event (`RejectedEventNotMovable`) or series (`RejectedSeriesTakesNoEvents`), online timing into an in-person series, the hidden target above.
+
+**Several at once** ("Add existing events" on the series page and on "Add the next dates"): the viewer's own one-time events,
+the latest date first, nothing ticked, at most 100. One transaction under every event's participants lock - one refusal
+moves none and is named (`EventRefusedBySeries`); a taken address gets `-2`, `-3`, … instead of a question.
 
 **Moving a round** (D7): to another one-time event or edition the actor manages. It moves the round row, its puzzles
 (with their reveal settings), its table layout and every solving time that **belongs** to it - linked to it, or a time
@@ -503,7 +523,7 @@ removes the redirect of the old series path** "Turn into an organization" wrote;
 (the live page wins - also a draft, P5); an old path whose target is now hidden as a draft (an edition moved into a
 draft series, a round of a draft event, a draft organization) - a redirect never tells a draft's address, not even to
 its team, who reach it from "You organize"; `#round-<id>` anchors of a moved round on its old event page (fragments
-never reach the server); and anything not moved by these three tools.
+never reach the server); and anything not moved by these tools.
 
 ## Internal API
 
@@ -571,8 +591,8 @@ organizations ship (`docs/TODO.md`).
 4. **Events of one organiser not grouped**: clubs and national associations whose championships, regionals and online
    events are separate one-time events; a brand running its own events.
 5. **An annual championship entered as separate one-time events**: a world-level federation's and a national
-   association's yearly championships - needs organization → championship series → yearly edition, i.e. moving a
-   one-time event into a series (P23, later).
+   association's yearly championships - needs organization → championship series → yearly edition, i.e. moving the
+   one-time events into a series (P23).
 
 ## Later (tracked in `docs/TODO.md`)
 
@@ -582,7 +602,6 @@ organizations ship (`docs/TODO.md`).
 - Season rankings (the motivating organiser does not want them - only on demand).
 - Outreach to organisers matching the patterns above; merging the duplicate series of other organisers.
 - Moving participants (round entries, teams) with a round.
-- Moving a one-time event into a series (P23).
 - Page sections on organization pages; an organization's own event calendar export.
 
 ## Performance and privacy

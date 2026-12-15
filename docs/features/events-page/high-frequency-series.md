@@ -47,7 +47,7 @@ list of 200 jams in the form; **(2)** well arranged on the events pages - a jam 
 | H8 | Events pages | Agenda roll-up ≤ 6 chips + "+N more"; index weight measured and kept ≤ ~40 KB per 200 editions; events search finds past editions by round puzzle names; series page with filters, months and a date jump; puzzle page "Used at" lines; round results clearly labelled unofficial next to the official link. |
 | H9 | Conversion tool | `ConvertCompetitionToSeries` gains `keepAsEdition` (web unchanged = `true`); `false` turns an umbrella event into the series: its times become series-level, the competition row goes, its old URL leads to the series. Internal API endpoint. |
 | H10 | Docs, texts | This doc + the plan; English keys during the build, translators add cs, de, es, fr, ja. |
-| H11 | Out of scope | Importing upcoming jams; e-mails to the organiser; a series-level results link field; moving a one-time event into an existing series; format chips. |
+| H11 | Out of scope | Importing upcoming jams; e-mails to the organiser; a series-level results link field; moving a one-time event into an existing series (shipped 2026-12-15, organizations P23); format chips. |
 | H12 | Scenario matrix | 14 scenarios, each covered by tests - [Scenario matrix](#scenario-matrix). |
 | H13 | Parents without children | A series without editions, an event or edition without rounds, an organization without series or events are first class - [Parents without children](#parents-without-children). |
 
@@ -197,7 +197,8 @@ The add and edit handlers always take the rule's **current** answer for a series
 | Change | Recorded by | Event (routed `sync`) | Reconciles |
 |---|---|---|---|
 | edition created (Add edition, Add several dates, internal API editions) | `Competition` constructor | `SeriesEditionsChanged(S)` | S |
-| edition moved to another series | `Competition::moveToSeries()` | both series | old + new |
+| edition moved to another series (its automatic results go along as picks of the new one, `seriesPickMovesWithItsEdition()`) | `Competition::moveToSeries()` | both series | old + new |
+| one-time event moved into a series | `Competition::becomeEditionOf()` | `SeriesEditionsChanged(S)` | S |
 | edition's dates changed (edit form, internal API `PATCH`) | `Competition::edit()` when `dateFrom`/`dateTo` differ | `SeriesEditionsChanged(S)` | S |
 | edition published / unpublished / rejected | `Competition::publish()` / `unpublish()` / `reject()` | `SeriesEditionsChanged(S)` | S |
 | edition deleted | `Competition::recordRemoval()`, called by `DeleteCompetitionHandler` before `remove()` | `SeriesEditionsChanged(S)` | S |

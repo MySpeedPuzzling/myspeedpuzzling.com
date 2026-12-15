@@ -71,6 +71,21 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
 | Series | Series Basics → Dates and rounds → Review | rule (weekly / Nth weekday / picked days, `EditionsPreview` shared with "Add several dates"), "Rounds on each date" (one or more rounds, each with who competes, start, limit) then each date's own rounds in the list, or none (see "Each date's rounds"); re-sending creates nothing twice; the rule fills the series' "When it happens" in the creator's language while it is empty ("Third Saturday of the month at 7:00 PM", picked days: "At 7:00 PM on each date" - `SeriesScheduleText`, `CompetitionSeries::scheduleFromDatesRule()`, also on "Add the next dates"; a typed text is never replaced); Publish publishes the series and its draft dates. Series page: "Add the next dates" (prefilled from the last dates) and a quick "Add puzzle" per date |
 | League (WIZ, 2026-12) | Name and players → Where and when → How results add up → Puzzles → Teams → Check and publish | its own wizard (`LeagueWizardStep`, `src/Controller/LeagueWizard/`), see "A league" below; `EventWizardPath::League` has no event wizard steps |
 
+## Your series first (2026-12-15)
+
+Organiser feedback: someone who runs a series pressed "Add event", created its dates as 14 one-time events and could not
+put them into the series. Now:
+
+- **Entry**: who may edit a series gets "New dates for one of your series?" above the question - each series leads to
+  "Add the next dates". The latest date first (`GetManagedSeries`; the organization of `?organization=` on top), five
+  shown, the rest behind "Show all"; rejected ones never, drafts and pending ones tagged. The path is called "A new
+  regular series" for them. Nothing is guessed from an event's name. Everybody else sees the page as before.
+- **Review**: "Part of one of your series?" (default no). Publish = `PublishEventIntoSeries` (move + publish, one
+  transaction, no admin e-mail), Keep as draft = `MoveEventToSeries`. A refusal comes back on the page (422).
+- **Dates**: each date has its own editable name (`names[<Y-m-d>]`, an empty one takes the pattern's). Saving a date's
+  edit form returns to its series (or a valid `?return=`).
+- Events that exist already: "Add existing events" on the series page (organizations README "Moving a one-time event").
+
 ## Each date's rounds (series, 2026-12-13)
 
 Organiser feedback (a national association's weekly virtual events, often an individual round in the morning and a pairs

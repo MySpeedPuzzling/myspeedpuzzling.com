@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddCompetitionRoundWithPuzzles;
+use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
@@ -49,9 +50,71 @@ final class RestructurePagesTest extends WebTestCase
         self::assertNotContains(OrganizationFixture::SERIES_LANTERN_NIGHTS, $options);
         self::assertNotContains(CompetitionSeriesFixture::SERIES_EJJ, $options);
 
-        // A one-time event has no such page
-        $browser->request('GET', '/en/move-edition/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
-        self::assertResponseStatusCodeSame(404);
+        // A one-time event: "Move to a series" - into any of them
+        $crawler = $browser->request('GET', '/en/move-edition/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
+        self::assertResponseIsSuccessful();
+        self::assertSame($this->trans('restructure.move_event.title'), $crawler->filter('h1')->text());
+
+        $form = $crawler->selectButton($this->trans('restructure.move_event.submit'))->form();
+        $form->setValues(['move_edition_form[seriesId]' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
+        $browser->submit($form);
+        self::assertResponseRedirects('/en/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS_SLUG . '/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG);
+        self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $this->seriesOf(OrganizationFixture::COMPETITION_RIVERBEND_OPEN));
+    }
+
+    public function testAddExistingEventsMovesTheTickedOnesOfTheViewer(): void
+    {
+        $browser = self::createClient();
+        $path = '/en/add-events-to-series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS;
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', $path);
+        self::assertResponseStatusCodeSame(403);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', '/en/manage-series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS);
+        self::assertCount(1, $crawler->filter('[data-add-existing-events-link][href="' . $path . '"]'));
+
+        $crawler = $browser->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        $offered = $crawler->filter('input[name="selected[]"]')->extract(['value']);
+        self::assertContains(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, $offered);
+        self::assertContains(OrganizationFixture::COMPETITION_DRAFT_NIGHT, $offered);
+        // Neither an edition nor somebody else's event, nothing ticked
+        self::assertNotContains(OrganizationFixture::EDITION_VIRTUAL_NEXT, $offered);
+        self::assertNotContains(CompetitionFixture::COMPETITION_WJPC_2024, $offered);
+        self::assertCount(0, $crawler->filter('input[name="selected[]"][checked]'));
+
+        $token = $crawler->filter('form input[name="_token"]')->last()->attr('value');
+
+        // Nothing ticked, and an event the list does not offer
+        $browser->request('POST', $path, ['_token' => $token, 'selected' => [CompetitionFixture::COMPETITION_WJPC_2024]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[role="alert"]', $this->trans('restructure.add_events.none_selected'));
+        self::assertNull($this->seriesOf(CompetitionFixture::COMPETITION_WJPC_2024));
+
+        $browser->request('POST', $path, ['_token' => $token, 'selected' => [OrganizationFixture::COMPETITION_RIVERBEND_OPEN, OrganizationFixture::COMPETITION_DRAFT_NIGHT]]);
+        self::assertResponseRedirects('/en/manage-series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS, 303);
+        self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $this->seriesOf(OrganizationFixture::COMPETITION_RIVERBEND_OPEN));
+        self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $this->seriesOf(OrganizationFixture::COMPETITION_DRAFT_NIGHT));
+    }
+
+    public function testAddExistingEventsNamesTheEventItRefuses(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE competition_series SET approved_at = NULL WHERE id = :id', ['id' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new JoinCompetition(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, PlayerFixture::PLAYER_REGULAR));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $path = '/en/add-events-to-series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS;
+        $token = $browser->request('GET', $path)->filter('form input[name="_token"]')->last()->attr('value');
+
+        $crawler = $browser->request('POST', $path, ['_token' => $token, 'selected' => [OrganizationFixture::COMPETITION_RIVERBEND_OPEN, OrganizationFixture::COMPETITION_DRAFT_NIGHT]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString(OrganizationFixture::COMPETITION_RIVERBEND_OPEN_NAME, $crawler->filter('[role="alert"]')->text());
+        self::assertCount(2, $crawler->filter('input[name="selected[]"][checked]'));
+        self::assertNull($this->seriesOf(OrganizationFixture::COMPETITION_DRAFT_NIGHT));
     }
 
     public function testMoveEditionAsksForANewAddressWhenItsOwnIsTaken(): void

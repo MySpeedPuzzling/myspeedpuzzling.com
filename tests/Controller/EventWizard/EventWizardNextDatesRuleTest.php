@@ -77,7 +77,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
             ['2027-10-26', '2027-11-30', '2027-12-28', '2028-01-25', '2028-02-29', '2028-03-28'],
             $this->checkedDays($crawler),
         );
-        self::assertSame('Lantern Night 26 October 2027', $crawler->filter('[data-date="2027-10-26"] .ev-add-editions-name')->text());
+        self::assertSame('Lantern Night 26 October 2027', $crawler->filter('input[name="names[2027-10-26]"]')->attr('value'));
         self::assertStringContainsString('2027', $crawler->filter('[data-date="2027-10-26"] .ev-add-editions-day')->text());
     }
 
@@ -98,7 +98,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         ]));
         // Without {date} the date goes at the end - every edition gets a name of its own
         self::assertSame(['2028-01-01', '2028-02-05', '2028-03-04'], $this->checkedDays($crawler));
-        self::assertSame('First Saturday Night 1 January 2028', $crawler->filter('[data-date="2028-01-01"] .ev-add-editions-name')->text());
+        self::assertSame('First Saturday Night 1 January 2028', $crawler->filter('input[name="names[2028-01-01]"]')->attr('value'));
 
         // February unchecked
         $this->post($browser, $crawler, ['2028-01-01', '2028-03-04']);

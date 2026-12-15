@@ -285,6 +285,58 @@ final readonly class PredictionEvaluator
     }
 
     /**
+     * Every repeat of the fit's window and after the cut-off, with what v8, v9 and v10 - fitted before the cut-off -
+     * predict for it and the inputs they read (the residual lab's rows, ai-opportunities/10-gap-experiments.md E10). The
+     * rows before the cut-off are the fit's own (in sample), the ones from it on are honest.
+     *
+     * @return iterable<array<string, null|int|float|string>>
+     */
+    public function repeatRows(DateTimeImmutable $fitBefore): iterable
+    {
+        $context = $this->prepare($fitBefore, withImageEstimates: true);
+        $cut = (float) $fitBefore->getTimestamp();
+        [$parameters] = $this->fitCandidate($context, CandidateFeatures::kept());
+        $repeats = $context->repeats;
+        $engine = $context->candidateEngine();
+
+        foreach ($this->repeatsAfterTheCut($context, $parameters, $context->from, INF) as $i => [$statistical, , $v8]) {
+            $inputs = $repeats->correctionInputs($i);
+            $view = $this->candidateCalculator->firstTryView(CandidateModelFitter::inputsAt($engine, $repeats->player[$i], $repeats->puzzle[$i], $repeats->pieces[$i], $repeats->solved[$i], $repeats->tracked[$i], $context->priors, $context->imageEstimates, $parameters), $parameters);
+            $row = [
+                'player' => $repeats->player[$i],
+                'puzzle' => $repeats->puzzle[$i],
+                'solved' => $repeats->solved[$i],
+                'tracked' => $repeats->tracked[$i],
+                'after_cut' => $repeats->solved[$i] >= $cut ? 1 : 0,
+                'seconds' => $repeats->seconds[$i],
+                'statistical' => $statistical[0],
+                'view' => $view?->predictedSeconds,
+                'spread' => $repeats->spread[$i],
+                'gap' => $repeats->gapDays[$i],
+                'previous_solves' => $repeats->previousSolves[$i],
+                'solo' => $repeats->soloSolves[$i],
+                'groups' => $repeats->groupSolves[$i],
+                'brand' => $inputs->brandId,
+                'pieces' => $repeats->pieces[$i],
+                'size' => $repeats->group[$i]->value,
+                'bias' => $inputs->bias,
+                'long_miss' => $inputs->longMiss,
+            ];
+            $predictions = ['v8' => $v8, 'v9' => $this->correctedOrV8($repeats, $i, $v8, $parameters), 'v10' => $this->correctedOrV8($repeats, $i, $v8, $parameters, playerTerms: true)];
+
+            foreach ($predictions as $name => $prediction) {
+                $row[$name] = $prediction->predictedSeconds;
+                $row[$name . '_l50'] = $prediction->rangeLowSeconds;
+                $row[$name . '_h50'] = $prediction->rangeHighSeconds;
+                $row[$name . '_l80'] = $prediction->range80LowSeconds;
+                $row[$name . '_h80'] = $prediction->range80HighSeconds;
+            }
+
+            yield $row;
+        }
+    }
+
+    /**
      * v9 of a repeat (RepeatCorrectionModel on v8's) - v8's where the fit has no v9 correction; $playerTerms = v10's
      * (v8's where the fit has no v10 correction).
      */

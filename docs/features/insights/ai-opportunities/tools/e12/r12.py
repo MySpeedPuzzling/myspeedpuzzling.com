@@ -21,3 +21,6 @@ d=pd.concat([pd.read_pickle(L+f'V-{f}-2026-09-01.pkl')[['player','solved','track
 for N in(10,20,30,50):
     P=[(x.a.values[-2*N:-N],x.a.values[-N:],x.ten.values[-2*N:-N],x.ten.values[-N:],x.h.values[-2*N:-N],x.h.values[-N:]) for x in G if len(x)>=2*N]; m=np.array([[np.median(p[0]),np.median(p[1]),p[2].mean(),p[3].mean(),p[4].mean(),p[5].mean()] for p in P]); c=lambda a,b: pd.Series(m[:,a]).corr(pd.Series(m[:,b]),method='spearman')
     print(f'  last {N}: players {len(P)}; typical miss 10/50/90 % of players {np.round(100*np.quantile(m[:,1],[.1,.5,.9]),1)}, against the {N} before: rho {c(0,1):.2f}, median change {100*np.median(np.abs(m[:,0]-m[:,1])):.1f} points | share within 10 %: rho {c(2,3):.2f}, median {100*np.median(m[:,3]):.0f}% | share inside the 80 % range: rho {c(4,5):.2f}')
+print('\n##### really slower than the first time, 2nd tries of 300+ pieces, the three test windows')
+z=pd.concat([pd.read_pickle(L+f'V-R-{c}.pkl').query('te') for c in CU]); z=z[(z.n==1)&(z.pieces>=300)]; z['g']=gapb(z.gap)
+for nm,d in(('all',z),('after a marked first try',z[z.fa1.astype(bool)])): print(f'  {nm}: '+', '.join(f'{g} {100*(x.y>x["first"]).mean():.1f}% (n {len(x)})' for g,x in d.groupby('g')))

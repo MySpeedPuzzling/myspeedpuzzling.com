@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
+use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Message\SetPuzzleSlowThreshold;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -19,6 +20,7 @@ use SpeedPuzzling\Web\Repository\SuspiciousTimePuzzleConfirmationRepository;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
 use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * "A hard puzzle" (docs/features/suspicious-time-review.md): the threshold is bound to the puzzle's piece count - a
@@ -36,6 +38,7 @@ readonly final class SetPuzzleSlowThresholdHandler
         private SuspiciousTimeDecisionRecorder $suspiciousTimeDecisionRecorder,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -94,5 +97,7 @@ readonly final class SetPuzzleSlowThresholdHandler
                 'previous_slow_threshold' => $previous,
             ],
         );
+
+        $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));
     }
 }

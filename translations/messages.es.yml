@@ -10828,12 +10828,14 @@ karma:
         all: "Desde siempre"
         12m: "Últimos 12 meses"
     breakdown:
+        time_decision: "%count% verificación de tiempo|%count% verificaciones de tiempo"
         puzzle_added: "%count% puzzle nuevo|%count% puzzles nuevos"
         change_request: "%count% cambio aceptado|%count% cambios aceptados"
         merge_request: "%count% duplicado fusionado|%count% duplicados fusionados"
         decision: "%count% decisión|%count% decisiones"
         direct_edit: "%count% edición|%count% ediciones"
     item:
+        time_decision: "Verificaste un tiempo"
         puzzle_added: "Puzzle nuevo con su EAN"
         change_request: "Se aceptó tu cambio sugerido"
         merge_request: "Se fusionó tu reporte de duplicado"
@@ -10868,6 +10870,10 @@ karma:
         history_link: "¿Por qué lo he recibido?"
         what_counts: "Qué cuenta"
         rules:
+            time:
+                what: "La verificación de un tiempo por un moderador"
+                when: "Decidir si un tiempo inusual es correcto. Una importación de hoja de cálculo decidida de una vez cuenta como una."
+                value: "+1"
             puzzle:
                 what: "Un puzzle nuevo con su EAN"
                 when: "Cuando se aprueba. El código de barras permite encontrarlo escaneando."

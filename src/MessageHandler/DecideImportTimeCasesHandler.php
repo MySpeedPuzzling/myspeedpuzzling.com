@@ -82,8 +82,8 @@ readonly final class DecideImportTimeCasesHandler
         foreach (array_slice($cases, 0, DecideImportTimeCases::LIMIT) as $case) {
             try {
                 $this->messageBus->dispatch($message->mark
-                    ? new MarkSolvingTimeSuspicious($case['caseId'], $message->decidedById, $everyReason, $message->note, $case['fingerprint'])
-                    : new TrustSolvingTime($case['caseId'], $message->decidedById, $message->note, $case['fingerprint'], SuspiciousTimeCaseStatus::Pending));
+                    ? new MarkSolvingTimeSuspicious($case['caseId'], $message->decidedById, $everyReason, $message->note, $case['fingerprint'], $message->batchId)
+                    : new TrustSolvingTime($case['caseId'], $message->decidedById, $message->note, $case['fingerprint'], SuspiciousTimeCaseStatus::Pending, $message->batchId));
                 $decided++;
             } catch (HandlerFailedException $exception) {
                 $cause = $exception->getPrevious();

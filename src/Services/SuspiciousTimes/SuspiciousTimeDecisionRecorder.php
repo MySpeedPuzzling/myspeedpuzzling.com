@@ -22,6 +22,12 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeReason;
  */
 readonly final class SuspiciousTimeDecisionRecorder
 {
+    /** Snapshot key: made through the internal API - nobody's moderation work, earns no karma (KarmaDerivation) */
+    public const string VIA_INTERNAL_API = 'via_internal_api';
+
+    /** Snapshot key: the import ("Add" batch id) whose card was decided as a whole - 1 karma for the card */
+    public const string IMPORT_CARD = 'import_card';
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
@@ -30,6 +36,7 @@ readonly final class SuspiciousTimeDecisionRecorder
 
     /**
      * @param list<SuspiciousTimeReason> $reasonsShown
+     * @param array<string, mixed> $details how the decision was made (the snapshot keys above)
      */
     public function recordAboutTime(
         SuspiciousTimeDecisionKind $decision,
@@ -38,6 +45,7 @@ readonly final class SuspiciousTimeDecisionRecorder
         null|Player $decidedBy,
         array $reasonsShown = [],
         null|string $note = null,
+        array $details = [],
     ): void {
         $this->entityManager->persist(new SuspiciousTimeDecision(
             id: Uuid::uuid7(),
@@ -62,6 +70,7 @@ readonly final class SuspiciousTimeDecisionRecorder
                 'score' => $case?->score,
                 'reasons' => $case->reasons ?? [],
                 'fingerprint' => SuspicionFingerprint::ofTime($time),
+                ...$details,
             ],
             decidedById: $decidedBy?->id,
             decidedByName: $decidedBy?->name,

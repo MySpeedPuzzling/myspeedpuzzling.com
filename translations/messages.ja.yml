@@ -10819,12 +10819,14 @@ karma:
         all: "全期間"
         12m: "過去12か月"
     breakdown:
+        time_decision: "タイムの確認%count%件|タイムの確認%count%件"
         puzzle_added: "新しいパズル%count%個|新しいパズル%count%個"
         change_request: "承認された変更%count%件|承認された変更%count%件"
         merge_request: "統合された重複%count%件|統合された重複%count%件"
         decision: "判断%count%件|判断%count%件"
         direct_edit: "編集%count%件|編集%count%件"
     item:
+        time_decision: "タイムを確認しました"
         puzzle_added: "EAN付きの新しいパズル"
         change_request: "あなたの変更の提案が承認されました"
         merge_request: "あなたの重複の報告が統合されました"
@@ -10859,6 +10861,10 @@ karma:
         history_link: "何で獲得したの？"
         what_counts: "カウントされるもの"
         rules:
+            time:
+                what: "モデレーターによるタイムの確認"
+                when: "通常と異なるタイムが正しいかどうかを判断したとき。スプレッドシートの取り込みをまとめて判断した場合は1件と数えます。"
+                value: "+1"
             puzzle:
                 what: "EAN付きの新しいパズル"
                 when: "承認されたとき。バーコードがあれば、スキャンで見つけられるようになります。"

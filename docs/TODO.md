@@ -2033,8 +2033,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       contrast"). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
 - [ ] Android app: the same question for its tab bar - the pink tile behind the active tab has 1.2:1 against the white bar
       (Jan 2026-12-15: separately, it does not block iOS).
-- [ ] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
-      decisions; today KarmaDerivation counts none. Promised to Vroni (MSP #664, follow-up F317).
+- [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
+      decisions; done 2026-12-15 (`docs/features/karma.md`). Promised to Vroni (MSP #664, follow-up F317).
 - [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318).

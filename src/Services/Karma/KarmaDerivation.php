@@ -22,6 +22,9 @@ namespace SpeedPuzzling\Web\Services\Karma;
  * - a moderator's decision on a change request, a merge request or a new puzzle, and a direct edit → the moderator,
  *   made by a person in the admin UI. A decision on one's own proposal or puzzle counts once in total: the proposal
  *   when it counts (approved), the decision otherwise
+ * - a moderator's decision in the time verification queue (Jan 2026-12-15) → the moderator: needs verification, looks
+ *   fine, unmark, keep marked. A puzzle's slow threshold counts once per moderator and puzzle, an import card decided as
+ *   a whole once. Nothing for one's own time, for what the app or SQL did, and for the internal API
  * - outdated requests, brands, events: nothing. Admins count like everybody (Jan 2026-10-12 - including the proposals
  *   the internal API files in its reviewer's name, INTERNAL_API_REVIEWER_PLAYER_ID); the readers join the player
  *   through ELIGIBLE_PLAYER
@@ -60,6 +63,7 @@ SQL : '';
         $reporterFilter = $playerFilter('r.reporter_id');
         $mergeReporterFilter = $playerFilter('q.reporter_id');
         $deciderFilter = $playerFilter('d.decided_by_id');
+        $timeDeciderFilter = $playerFilter('s.decided_by_id');
         $creditFilter = $scoped ? 'AND c.added_by IN (:karmaPlayerIds)' : '';
 
         return <<<SQL
@@ -112,6 +116,28 @@ karma_puzzle_items AS (
       AND {$hasEan}
       {$creditFilter}
 ),
+-- what a person decided in the time verification queue. One press is one karma: an import card decided as a whole logs a
+-- row per result (up to 200), and a threshold could be set and removed again and again
+karma_time_decisions AS (
+    SELECT DISTINCT ON (s.decided_by_id, s.press) s.decided_by_id, s.decided_at, s.puzzle_id, s.puzzle_name
+    FROM (
+        SELECT d.decided_by_id, d.decided_at, d.id,
+               -- an import card is about many puzzles - its one line names none
+               CASE WHEN d.snapshot->>'import_card' IS NULL THEN d.puzzle_id END AS puzzle_id,
+               CASE WHEN d.snapshot->>'import_card' IS NULL THEN d.snapshot->>'puzzle_name' END AS puzzle_name,
+               CASE WHEN d.decision = 'slow_threshold_set' THEN 'threshold-' || d.puzzle_id
+                    ELSE COALESCE('import-' || (d.snapshot->>'import_card'), d.id::text)
+               END AS press
+        FROM suspicious_time_decision d
+        WHERE d.decided_by_id IS NOT NULL
+          AND d.decision IN ('marked', 'trusted', 'unmarked', 'kept_after_reply', 'slow_threshold_set')
+          -- deciding about one's own time helps nobody else
+          AND d.tracker_id IS DISTINCT FROM d.decided_by_id
+          AND d.snapshot->>'via_internal_api' IS NULL
+    ) s
+    WHERE TRUE {$timeDeciderFilter}
+    ORDER BY s.decided_by_id, s.press, s.decided_at, s.id
+),
 karma_items AS (
     SELECT * FROM karma_puzzle_items
     UNION ALL
@@ -158,6 +184,11 @@ karma_items AS (
       AND own_merge.id IS NULL
       AND own_puzzle.puzzle_id IS NULL
       {$deciderFilter}
+    UNION ALL
+    SELECT t.decided_by_id, 'time_decision', t.decided_at, p.id, COALESCE(p.name, t.puzzle_name), NULL, true
+    FROM karma_time_decisions t
+    LEFT JOIN puzzle_redirect rd ON rd.old_puzzle_id = t.puzzle_id
+    LEFT JOIN puzzle p ON p.id = COALESCE(rd.survivor_puzzle_id, t.puzzle_id)
 )
 SQL;
     }

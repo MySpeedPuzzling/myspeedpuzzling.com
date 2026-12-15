@@ -29,7 +29,10 @@ readonly final class SuspiciousTimeTrust
     ) {
     }
 
-    public function trust(SuspiciousTimeCase $case, Player $decidedBy, null|string $note): void
+    /**
+     * @param array<string, mixed> $details how the decision was made (SuspiciousTimeDecisionRecorder's snapshot keys)
+     */
+    public function trust(SuspiciousTimeCase $case, Player $decidedBy, null|string $note, array $details = []): void
     {
         $time = $case->time;
         $now = $this->clock->now();
@@ -52,6 +55,7 @@ readonly final class SuspiciousTimeTrust
             $case,
             $decidedBy,
             note: $note,
+            details: $details,
         );
     }
 }

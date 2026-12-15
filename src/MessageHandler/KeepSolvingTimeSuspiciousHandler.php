@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseNotFound;
 use SpeedPuzzling\Web\Message\KeepSolvingTimeSuspicious;
+use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeNoticeRepository;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReplyAnswer;
 use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * "Keep it marked" on the "Player replied" tab (docs/features/suspicious-time-review.md, "Moderator queue"): the
@@ -34,6 +36,7 @@ readonly final class KeepSolvingTimeSuspiciousHandler
         private PlayerRepository $playerRepository,
         private SuspiciousTimeDecisionRecorder $suspiciousTimeDecisionRecorder,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -85,5 +88,7 @@ readonly final class KeepSolvingTimeSuspiciousHandler
             $case->reasonsShown(),
             $message->note,
         );
+
+        $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));
     }
 }

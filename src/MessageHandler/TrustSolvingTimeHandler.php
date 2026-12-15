@@ -5,19 +5,22 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
-use SpeedPuzzling\Web\Value\EscalationSubject;
-use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseNotFound;
+use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Message\TrustSolvingTime;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeTrust;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * "Looks fine" in the queue (docs/features/suspicious-time-review.md, "Moderator queue") - on the case as the page
@@ -31,6 +34,7 @@ readonly final class TrustSolvingTimeHandler
         private ModerationEscalationGuard $moderationEscalationGuard,
         private PlayerRepository $playerRepository,
         private SuspiciousTimeTrust $suspiciousTimeTrust,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -70,6 +74,13 @@ readonly final class TrustSolvingTimeHandler
             $this->moderationEscalationGuard->assertDecidable(EscalationSubject::TimeCase, $message->caseId, $moderator);
         }
 
-        $this->suspiciousTimeTrust->trust($case, $moderator, $message->note);
+        $this->suspiciousTimeTrust->trust(
+            $case,
+            $moderator,
+            $message->note,
+            $message->importCard !== null ? [SuspiciousTimeDecisionRecorder::IMPORT_CARD => $message->importCard] : [],
+        );
+
+        $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));
     }
 }

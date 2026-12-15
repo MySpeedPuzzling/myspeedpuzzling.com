@@ -10826,12 +10826,14 @@ karma:
         all: "Za celou dobu"
         12m: "Posledních 12 měsíců"
     breakdown:
+        time_decision: "%count% ověření času|%count% ověření času|%count% ověření času"
         puzzle_added: "%count% nové puzzle|%count% nová puzzle|%count% nových puzzlí"
         change_request: "%count% přijatá změna|%count% přijaté změny|%count% přijatých změn"
         merge_request: "%count% sloučený duplikát|%count% sloučené duplikáty|%count% sloučených duplikátů"
         decision: "%count% rozhodnutí|%count% rozhodnutí|%count% rozhodnutí"
         direct_edit: "%count% úprava|%count% úpravy|%count% úprav"
     item:
+        time_decision: "Ověření času"
         puzzle_added: "Nové puzzle s EAN kódem"
         change_request: "Tvoje navržená změna byla přijata"
         merge_request: "Tvůj nahlášený duplikát byl sloučen"
@@ -10866,6 +10868,10 @@ karma:
         history_link: "Za co mám karmu?"
         what_counts: "Co se počítá"
         rules:
+            time:
+                what: "Ověření času moderátorem"
+                when: "Rozhodnutí, jestli je neobvyklý čas v pořádku. Import z tabulky rozhodnutý najednou se počítá jako jedno."
+                value: "+1"
             puzzle:
                 what: "Nové puzzle s EAN kódem"
                 when: "Jakmile je schválené. Díky čárovému kódu ho půjde najít naskenováním."

@@ -14,10 +14,12 @@ use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleMergeAudit;
 use SpeedPuzzling\Web\Entity\PuzzleMergeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleModerationDecision;
+use SpeedPuzzling\Web\Entity\SuspiciousTimeDecision;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Query\GetPlayerKarma;
 use SpeedPuzzling\Web\Results\KarmaItem;
 use SpeedPuzzling\Web\Services\Karma\KarmaRecalculator;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\KarmaKind;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
@@ -26,6 +28,7 @@ use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
+use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
 
 /**
  * The karma rule, one case at a time (docs/features/karma.md). Every test works on players of its own, so the
@@ -281,6 +284,73 @@ final class KarmaDerivationTest extends KernelTestCase
         self::assertSame('approved', $this->database->fetchOne('SELECT status FROM puzzle_change_request WHERE id = :id', ['id' => $request->id->toString()]));
     }
 
+    /** Jan 2026-12-15: deciding in the time verification queue takes time and helps everybody */
+    public function testAModeratorsTimeDecisionsCount(): void
+    {
+        $moderator = $this->player();
+        $puzzler = $this->player();
+        $puzzle = $this->puzzle(null, ean: null);
+
+        foreach ([SuspiciousTimeDecisionKind::Marked, SuspiciousTimeDecisionKind::KeptAfterReply, SuspiciousTimeDecisionKind::Unmarked, SuspiciousTimeDecisionKind::Trusted] as $kind) {
+            $this->timeDecision($kind, $puzzle, $moderator, $puzzler);
+        }
+
+        self::assertSame(4, $this->karmaOf($moderator));
+        self::assertSame(4, $this->getPlayerKarma->breakdown($this->id($moderator))->of(KarmaKind::TimeDecision));
+        self::assertSame(0, $this->karmaOf($puzzler), 'The player whose time it is gets nothing');
+
+        $item = $this->getPlayerKarma->items($this->id($moderator), 1, 0)[0];
+        self::assertSame(KarmaKind::TimeDecision, $item->kind);
+        self::assertSame($puzzle->id->toString(), $item->puzzleId);
+
+        // The full run (daily) agrees with the scoped one
+        $this->recalculator->recalculateAll();
+        self::assertSame(4, $this->storedKarma($moderator));
+    }
+
+    public function testTimeDecisionsThatAreNobodysHelpDoNotCount(): void
+    {
+        $moderator = $this->player();
+        $puzzler = $this->player();
+        $puzzle = $this->puzzle(null, ean: null);
+
+        // Their own time, the app's own unmark, SQL, the internal API, a threshold taken away
+        $this->timeDecision(SuspiciousTimeDecisionKind::Trusted, $puzzle, $moderator, $moderator);
+        $this->timeDecision(SuspiciousTimeDecisionKind::CorrectedAutomatically, $puzzle, null, $puzzler);
+        $this->timeDecision(SuspiciousTimeDecisionKind::MarkedOutsideApp, $puzzle, null, $puzzler);
+        $this->timeDecision(SuspiciousTimeDecisionKind::Marked, $puzzle, $moderator, $puzzler, [SuspiciousTimeDecisionRecorder::VIA_INTERNAL_API => true]);
+        $this->timeDecision(SuspiciousTimeDecisionKind::SlowThresholdRemoved, $puzzle, $moderator, null);
+
+        self::assertSame(0, $this->karmaOf($moderator));
+    }
+
+    public function testAnImportCardAndAPuzzlesThresholdCountOnce(): void
+    {
+        $moderator = $this->player();
+        $other = $this->player();
+        $puzzler = $this->player();
+        $puzzle = $this->puzzle(null, ean: null);
+        $card = [SuspiciousTimeDecisionRecorder::IMPORT_CARD => Uuid::uuid7()->toString()];
+
+        for ($result = 0; $result < 3; $result++) {
+            $this->timeDecision(SuspiciousTimeDecisionKind::Trusted, $puzzle, $moderator, $puzzler, $card);
+        }
+
+        self::assertSame(1, $this->karmaOf($moderator));
+        self::assertNull($this->getPlayerKarma->items($this->id($moderator), 1, 0)[0]->puzzleName, 'A card is about many puzzles');
+
+        // Set, removed and set again - one puzzle, one karma; another puzzle and another moderator count on their own
+        $this->timeDecision(SuspiciousTimeDecisionKind::SlowThresholdSet, $puzzle, $moderator, null);
+        $this->timeDecision(SuspiciousTimeDecisionKind::SlowThresholdRemoved, $puzzle, $moderator, null);
+        $this->timeDecision(SuspiciousTimeDecisionKind::SlowThresholdSet, $puzzle, $moderator, null);
+        self::assertSame(2, $this->karmaOf($moderator));
+
+        $this->timeDecision(SuspiciousTimeDecisionKind::SlowThresholdSet, $this->puzzle(null, ean: null), $moderator, null);
+        $this->timeDecision(SuspiciousTimeDecisionKind::SlowThresholdSet, $puzzle, $other, null);
+        self::assertSame(3, $this->karmaOf($moderator));
+        self::assertSame(1, $this->karmaOf($other));
+    }
+
     public function testTheRecalculationIsIdempotentAndMatchesTheHistory(): void
     {
         $adder = $this->player();
@@ -478,6 +548,29 @@ final class KarmaDerivationTest extends KernelTestCase
         );
 
         return $request;
+    }
+
+    /**
+     * @param array<string, mixed> $details
+     */
+    private function timeDecision(SuspiciousTimeDecisionKind $kind, Puzzle $puzzle, null|Player $decidedBy, null|Player $tracker, array $details = []): void
+    {
+        $this->entityManager->persist(new SuspiciousTimeDecision(
+            id: Uuid::uuid7(),
+            decision: $kind,
+            decidedAt: new DateTimeImmutable('2026-12-01 10:00'),
+            puzzleId: $puzzle->id,
+            timeId: $tracker !== null ? Uuid::uuid7() : null,
+            trackerId: $tracker?->id,
+            caseId: null,
+            reasonsShown: [],
+            note: null,
+            snapshot: ['puzzle_name' => $puzzle->name, ...$details],
+            decidedById: $decidedBy?->id,
+            decidedByName: $decidedBy?->name,
+            decidedByCode: $decidedBy?->code,
+        ));
+        $this->entityManager->flush();
     }
 
     private function decision(

@@ -20171,8 +20171,8 @@ recap_prediction:
         together: "Puzzle numéro %count% ensemble !"
     # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
     break:
-        months: "Ta pause est prise en compte : %count% mois depuis la dernière fois.|Ta pause est prise en compte : %count% mois depuis la dernière fois."
-        years: "Ta pause est prise en compte : plus d’un an depuis la dernière fois.|Ta pause est prise en compte : plus de %count% ans depuis la dernière fois."
+        months: "%count% mois depuis ta dernière fois sur ce puzzle. C’est pris en compte.|%count% mois depuis ta dernière fois sur ce puzzle. C’est pris en compte."
+        years: "Plus d’un an depuis ta dernière fois sur ce puzzle. C’est pris en compte.|Plus de %count% ans depuis ta dernière fois sur ce puzzle. C’est pris en compte."
     basis:
         personal: "D’après ton temps précédent sur ce puzzle|D’après tes %count% temps précédents sur ce puzzle"
         solves: "D’après ton rythme habituel en %pieces% pièces et le temps de %count% autre personne sur ce puzzle|D’après ton rythme habituel en %pieces% pièces et les temps de %count% autres personnes sur ce puzzle"

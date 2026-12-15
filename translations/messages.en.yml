@@ -20433,8 +20433,8 @@ recap_prediction:
         together: "Puzzle number %count% together!"
     # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
     break:
-        months: "We took your break into account: %count% month since last time.|We took your break into account: %count% months since last time."
-        years: "We took your break into account: more than a year since last time.|We took your break into account: more than %count% years since last time."
+        months: "%count% month since you last solved this puzzle. We took that into account.|%count% months since you last solved this puzzle. We took that into account."
+        years: "More than a year since you last solved this puzzle. We took that into account.|More than %count% years since you last solved this puzzle. We took that into account."
     basis:
         personal: "Based on your earlier time on this puzzle|Based on your %count% earlier times on this puzzle"
         solves: "Based on your usual %pieces%-piece pace and the time of %count% other puzzler on this one|Based on your usual %pieces%-piece pace and the times of %count% other puzzlers on this one"

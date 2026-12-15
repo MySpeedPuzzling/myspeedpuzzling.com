@@ -31,10 +31,10 @@ final class PuzzledCardStorageOutageTest extends WebTestCase
         $browser = self::createClient();
         $container = self::getContainer();
         $database = $container->get(Connection::class);
+        /** @var ToggleableFailingFilesystemAdapter $storage */
         $storage = $container->get('app.storage.s3_adapter');
-        assert($storage instanceof ToggleableFailingFilesystemAdapter);
+        /** @var MockClock $clock */
         $clock = $container->get('clock');
-        assert($clock instanceof MockClock);
 
         $storage->write('puzzled-outage.jpg', self::jpeg(), new Config());
         $database->executeStatement('UPDATE puzzle SET image = :image WHERE id = :id', ['image' => 'puzzled-outage.jpg', 'id' => PuzzleFixture::PUZZLE_500_03]);

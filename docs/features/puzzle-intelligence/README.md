@@ -1782,7 +1782,7 @@ How to evaluate: `--candidate` prints v10 next to v9; `--ablation=v10_bias,v10_l
 without each (rows `v10 (daily parts)`, `v10 without …`). The flip rule is v9's. Production steps: prediction-history.md
 "Production run for v10"; the open steps: `docs/TODO.md` "Solo repeats v10".
 
-#### Candidate v11 (2026-12-15): v10's repeat moved by terms per gap group - side by side, not shown
+#### Candidate v11 (2026-12-15): v10's repeat moved by terms per gap group - shown since 2026-12-15
 
 v10 uses one set of coefficients for every gap, while over half of the repeats come within 30 days. v11 = v10's finished
 repeat × e^(shift) (`RepeatRefinementModel`), with its own coefficients for gaps under 30 / 30-59 / 60+ days: an

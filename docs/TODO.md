@@ -94,12 +94,12 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
 
-Built side by side, not shown. Production steps: prediction-history.md "Production run for v11".
+Shown on production since 2026-12-15 15:44 (lily a36891e; roll back to `v10` by the setting only, never by an older image). Production steps: prediction-history.md "Production run for v11".
 
-- [ ] The candidate's fit by hand (`repeat_refinement`), right after the deploy
-- [ ] The backfill of the v11 rows (~177,000), before a cron picks it up
+- [x] The candidate's fit by hand (`repeat_refinement`), right after the deploy
+- [x] The backfill of the v11 rows (~177,000), before a cron picks it up
 - [ ] v11 against v10 on live repeats, above all several close solves followed by a break of 3-12 months
-- [ ] Jan decides about `PREDICTION_SHOWN_MODEL=v11`
+- [x] Jan decides about `PREDICTION_SHOWN_MODEL=v11`
 - [ ] The fit's `memory_peak_mb` covers only what follows the last step (`CandidateFitProgress::lap()` resets the counter): make it the run's peak
 
 ## Solo repeats v10 - each player's own bias and after-break miss (`docs/features/puzzle-intelligence/README.md` "Candidate v10", 2026-12-15)
@@ -2002,9 +2002,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Online events with a country show its flag next to "Online" (events page, organization/series pages, event search)
       - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built in #829
       (2026-12-12).
-- [ ] Predictions for repeats learn each player's own miss after a long break - v10 (PR #873), shown since 2026-12-15:
-      ~0.55 % closer on all repeats, ~1.7 % after 3-12 month breaks (10-gap-experiments.md E9). Left: the player who
-      asked is told it is live (MSP #648, F307).
+- [x] Predictions for repeats learn each player's own miss after a long break - v10 (PR #873), shown since 2026-12-15:
+      ~0.55 % closer on all repeats, ~1.7 % after 3-12 month breaks (10-gap-experiments.md E9). The player who
+      asked was told it is live (MSP #657, 2026-12-15).
 - [x] Share a puzzle from its page (apps: the system share sheet; web: share or copy the link), plus Share on event
       pages and the list pages' old copy-link dropdowns. Promised to Ciara (MSP #653, follow-up F310) - built 2026-12-15,
       [sharing.md](features/sharing.md); tell Ciara once deployed.

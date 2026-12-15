@@ -188,6 +188,12 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '15 minutes',
             ],
+            // Per player, and the test players are the same in every run - a test of the limit uses it up and resets it
+            'voucher_claim' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 hour',
+            ],
             // Per player, and the test players are the same in every run
             'store_purchase' => [
                 'policy' => 'sliding_window',

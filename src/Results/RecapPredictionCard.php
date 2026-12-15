@@ -31,8 +31,6 @@ final readonly class RecapPredictionCard
         public null|int $attempt,
         public string $timeText,
         public string $rangeText,
-        // The end of the whole range, for a time past the likely window but inside it; null otherwise
-        public null|string $slowerLimitText,
         public PredictionZoneBar $bar,
         public null|RecapGoodNews $goodNews,
         public string $basisKey,
@@ -47,7 +45,6 @@ final readonly class RecapPredictionCard
         public array $facts,
         public null|TimePredictionResult $nextTry,
         public null|string $nextTryRangeText,
-        public null|string $nextTryText,
         // The player's best time here, where the next try is expected no faster than it: the range leads then, with a word
         // about the best time instead of a number that reads as "you will be slower" (OwnBestOutlook)
         public null|string $nextTryBestText,

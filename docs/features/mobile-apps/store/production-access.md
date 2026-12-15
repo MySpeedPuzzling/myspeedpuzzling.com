@@ -1,7 +1,7 @@
 # Google Play: applying for production access
 
-Prepared 2026-12-14 (store texts and pictures: updating-listings.md). On 14 December the Console counted 12 testers for
-12 days in a row, so the 14 days are complete about **16-17 December 2026**. Nobody may be removed from the tester list before that. Then: Play Console →
+Prepared 2026-12-14 (store texts and pictures: updating-listings.md). On 15 December (21:15 Prague) the Console counted 12 testers for
+13 days in a row, so the button should open on **16 December 2026**. Jan's OK to apply as soon as it does: 2026-12-15. Nobody may be removed from the tester list before that. Then: Play Console →
 Dashboard → *Apply for production*. Google answers by e-mail, usually within 7 days. Access is only a permission: nothing is published by it.
 The release follows as soon as access is granted and Jan says so (iOS is out since 2026-12-14, no joint launch day any more). Keep the closed test running until the answer arrives.
 
@@ -20,7 +20,7 @@ differ. Every answer is under 300 characters, in case the fields are short. Refr
 
 **How did testers engage with the app?**
 
-> About 40 players of our website tested the app, 24 to 33 of them every day since 2 December. They used it like real users: logging solve times, the
+> More than 40 players of our website tested the app, 23 to 32 of them every day since 2 December. They used it like real users: logging solve times, the
 > stopwatch, photos, their puzzle collection, statistics, comments and notifications. This matches how players use our website.
 
 **Summary of the feedback, and how it was collected**

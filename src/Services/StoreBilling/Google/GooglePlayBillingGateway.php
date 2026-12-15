@@ -19,7 +19,7 @@ use SpeedPuzzling\Web\Value\StoreSubscriptionState;
  * The Google Play side of a sync (H §11.4, §12.4 - §12.6): `purchases.subscriptionsv2.get` is the source of truth
  * ("You must call the Google Play Developer API after receiving Real-time developer notifications", row G6), mapped
  * onto our states; after a committed record the server acknowledges what it delivers and revokes with a full refund
- * what doubles a living Stripe subscription.
+ * what doubles a living Stripe subscription or was bought at a discount the player has no voucher for.
  */
 final readonly class GooglePlayBillingGateway implements StoreBillingGateway
 {
@@ -45,7 +45,8 @@ final readonly class GooglePlayBillingGateway implements StoreBillingGateway
         try {
             if ($result->shouldRevokeAndRefund) {
                 $this->api->revokeWithFullRefund($snapshot->storeKey);
-                $this->logger->warning('Google Play purchase revoked with a full refund - the player already pays through Stripe', [
+                $this->logger->warning('Google Play purchase revoked with a full refund', [
+                    'reason' => $result->status->value,
                     'store_subscription_id' => $result->storeSubscriptionId,
                     'player_id' => $result->playerId,
                 ]);
@@ -125,7 +126,7 @@ final readonly class GooglePlayBillingGateway implements StoreBillingGateway
             environment: array_key_exists('testPurchase', $purchase) ? StoreEnvironment::Sandbox : StoreEnvironment::Production,
             storeKey: $purchaseToken,
             productId: $productId,
-            plan: GooglePlayProducts::plan($basePlanId),
+            plan: GooglePlayProducts::plan($productId, $basePlanId),
             state: $state,
             autoRenew: $autoRenew,
             expiresAt: $expiresAt,
@@ -141,6 +142,7 @@ final readonly class GooglePlayBillingGateway implements StoreBillingGateway
             latestTransactionId: is_string($orderId) ? mb_substr($orderId, 0, 64) : null,
             acknowledged: ($purchase['acknowledgementState'] ?? null) === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
             raw: $purchase,
+            discountPercent: GooglePlayProducts::discountPercent($productId),
         );
     }
 

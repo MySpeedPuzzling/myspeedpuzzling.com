@@ -10,33 +10,23 @@ use SpeedPuzzling\Web\Results\PersonalEstimate;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\EstimateBasis;
-use SpeedPuzzling\Web\Value\EstimateCertainty;
 use SpeedPuzzling\Web\Value\OwnBestOutlook;
 
 /**
- * How a personal estimate is shown (docs/features/insights/estimates.md): the certainty bar (the 80 % range on the
- * time × 0.5 … × 1.5), how sure in words, what is marked as estimated, and the puzzle page's collection context.
+ * How a personal estimate is shown (docs/features/insights/estimates.md): its rounded time and windows, what is
+ * marked as estimated, and the puzzle page's collection context.
  */
 final class PersonalEstimateTest extends TestCase
 {
-    public function testTheBarAndTheCertaintyFollowThe80PercentRange(): void
+    public function testOnlyAMeasuredPuzzleIsNotMarkedAsEstimated(): void
     {
-        // A measured 500 on a steady player: 80 % range 3240-4080 s around 3600 s (23 % wide)
+        // A measured 500 on a steady player
         $measured = self::estimate(EstimateBasis::Measured, 3600, 3420, 3840, 3240, 4080);
-        self::assertSame(['left' => 40, 'right' => 37], $measured->bar());
-        self::assertSame(EstimateCertainty::High, $measured->certainty());
         self::assertFalse($measured->isEstimated());
 
-        // A picture-only estimate: 80 % range 2520-4680 s (60 % wide) - wide, a rough estimate, marked as estimated
+        // A picture-only estimate is marked as estimated
         $picture = self::estimate(EstimateBasis::Picture, 3600, 3060, 4200, 2520, 4680);
-        self::assertSame(['left' => 20, 'right' => 20], $picture->bar());
-        self::assertSame(EstimateCertainty::Low, $picture->certainty());
         self::assertTrue($picture->isEstimated());
-
-        // Beyond the bar's scale the segment stops short of its ends
-        $wild = self::estimate(EstimateBasis::FirstSolves, 3600, 1800, 7200, 900, 9000);
-        self::assertSame(['left' => 0, 'right' => 0], $wild->bar());
-        self::assertSame(EstimateCertainty::Medium, self::estimate(EstimateBasis::FirstSolves, 3600, 3000, 4300, 2900, 4600)->certainty());
     }
 
     public function testTheShownTimeAndWindows(): void
@@ -48,7 +38,7 @@ final class PersonalEstimateTest extends TestCase
         self::assertSame([3120, 4020], [$estimate->range80()?->lowSeconds, $estimate->range80()?->highSeconds]);
     }
 
-    public function testACommunityTimeHasNoWindowNoBarAndNoCertainty(): void
+    public function testACommunityTimeHasNoWindow(): void
     {
         $community = new PersonalEstimate('p', 500, EstimateBasis::Community, null, 7, DifficultyTier::Hard, false, communitySeconds: 3470, communityPlayers: 312);
 
@@ -58,8 +48,6 @@ final class PersonalEstimateTest extends TestCase
         self::assertSame(3600, $community->roundedSeconds());
         self::assertNull($community->window());
         self::assertNull($community->range80());
-        self::assertNull($community->bar());
-        self::assertNull($community->certainty());
         self::assertSame(312, $community->basisCount());
     }
 

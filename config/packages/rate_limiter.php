@@ -347,6 +347,13 @@ return App::config([
                 'limit' => 10,
                 'interval' => '1 hour',
             ],
+            // Claiming a voucher (ClaimVoucherController), per player: a code is worth a permanent discount or free months,
+            // so nobody gets to guess them. Far above what a person mistypes
+            'voucher_claim' => [
+                'policy' => 'sliding_window',
+                'limit' => 15,
+                'interval' => '1 hour',
+            ],
             // In-app store billing (review S3): attach / restore and the Apple intro eligibility, per player - every
             // request is a store API call on our quota. The paywall sends a purchase, a restore and each owned item once
             // per 30 minutes: far below this

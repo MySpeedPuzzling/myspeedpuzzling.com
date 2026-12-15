@@ -1162,6 +1162,17 @@ curl -s -X PUT -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: 
 #    "items": [{"index": 0, "puzzleId": "…", "status": "stored"}]}
 ```
 
+### Vouchers
+
+| Method | Path | Purpose | Body |
+|---|---|---|---|
+| `POST` | `/internal-api/vouchers` | Create vouchers, by the rules of `/admin/vouchers/new` (`201` with the codes - the only time they are shown) | `type` (`percentage_discount` \| `free_months`, required), `percentage` (1-100) or `months` (1-24), `validUntil` (last day, required), `count` (1-200, default 1), `maxUses` (players per code, default 1, discounts only), `note` |
+
+- `usableInApps` in the answer says in which app a discount of this percentage can be used; the website takes any
+  ([in-app-discounts.md](mobile-apps/in-app-discounts.md)).
+- Lifetime vouchers are created only with `myspeedpuzzling:vouchers:generate`.
+- A code is worth money: never put one into an issue, a commit or a log. The audit log keeps the number, not the codes.
+
 ### AI exports
 
 Read-only NDJSON exports for the [myspeedpuzzling/ai](https://github.com/myspeedpuzzling/ai) repository (its D2: MSP data

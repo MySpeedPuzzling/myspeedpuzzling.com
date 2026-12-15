@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreDiscountAuthorization;
 use SpeedPuzzling\Web\Message\RevokeGiftVouchersOfPayment;
 use SpeedPuzzling\Web\Tests\TestDouble\MessageBusSpy;
 use Stripe\Charge;
@@ -333,7 +334,7 @@ final class TerminateMembershipDueToDisputeHandlerTest extends TestCase
             clock: new MockClock($now ?? new DateTimeImmutable('2026-08-10 12:50:00')),
             lockFactory: new LockFactory(new InMemoryStore()),
             logger: new NullLogger(),
-            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger(), $this->createStub(StoreDiscountAuthorization::class)),
             messageBus: $this->messageBus,
         );
     }

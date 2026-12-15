@@ -1,1 +1,1 @@
-La première version de l'app MySpeedPuzzling : vos temps, vos puzzles, les classements et les événements, avec une barre d'onglets pensée pour le téléphone. Déjà un compte ? Connectez-vous, tout est là.
+Deux widgets pour votre écran d'accueil : « Ajout rapide » lance en un geste l'ajout d'un temps, le chrono ou le scanner, et « Mes puzzles » affiche vos puzzles, vos pièces et votre temps du mois ou de l'année. L'icône de l'app montre notre logo et l'écran de lancement est net. Merci de tester avec nous !

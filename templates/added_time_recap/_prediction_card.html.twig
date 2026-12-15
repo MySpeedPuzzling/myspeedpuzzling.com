@@ -1,7 +1,7 @@
 {#
     The recap's prediction card (RecapPredictionCard, built by RecapPredictionCardBuilder - docs/features/insights/
-    prediction-feel.md). From the top: whose prediction it is, a warm headline, our prediction and the time in plain words,
-    a short message, the zone bar, one good fact, what the prediction rested on + "Why?", the next try. The headline and the
+    prediction-feel.md). From the top: whose prediction it is, a warm headline, a short message,
+    our prediction and the time on the bar (_range_bar.html.twig), one good fact, what the prediction rested on + "Why?", the next try. The headline and the
     message are drawn anew every time the card opens; the numbers never change.
     "Why?" expands in place on the web (<details>); the apps open it as their native sheet (route
     added_time_recap_prediction, NativePathConfiguration::PREDICTION_SHEET_ROUTES - iOS medium detent with a grabber,
@@ -33,28 +33,22 @@
             {{- card.headlineKey is not null ? card.headlineKey|trans : 'recap_prediction.other.headline'|trans({'%time%': card.timeText}) -}}
         </h2>
     </div>
-    <p class="recap-prediction__detail" data-testid="recap-prediction-detail">
-        {#- Each sentence stays in one piece where it fits -#}
-        {%- if card.backDated -%}
-            {%- if card.full -%}<span>{{ 'recap_prediction.detail.time'|trans({'%time%': card.timeText}) }}</span>{{ ' ' }}{%- endif -%}
-            <span>{{ 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) }}</span>
-        {%- else -%}
-            <span>{{ card.slowerLimitText is not null and card.full
-                ? 'recap_prediction.detail.prediction_within'|trans({'%range%': card.rangeText, '%limit%': card.slowerLimitText})
-                : 'recap_prediction.detail.prediction'|trans({'%range%': card.rangeText}) }}</span>
-            {%- if card.full %} <span>{{ 'recap_prediction.detail.time'|trans({'%time%': card.timeText}) }}</span>{% endif -%}
-        {%- endif -%}
-    </p>
+    {#- The box and the flag on the bar say our prediction and the time. Only a prediction made afterwards explains itself -#}
+    {% if card.backDated %}
+        <p class="recap-prediction__detail" data-testid="recap-prediction-detail">{{ 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) }}</p>
+    {% endif %}
     {% if card.messageKey is not null %}
         <p class="recap-prediction__message" data-testid="recap-prediction-message">{{ card.messageKey|trans }}</p>
     {% endif %}
 
-    {{ include('insights/estimate/_zone_bar.html.twig', {
+    {{ include('insights/estimate/_range_bar.html.twig', {
         bar: card.bar,
-        label: card.backDated ? 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) : 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}),
+        label: card.backDated ? 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) ~ (card.full ? ' ' ~ 'recap_prediction.detail.time'|trans({'%time%': card.timeText})) : 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}),
         time_text: card.timeText,
+        time_label: card.full ? null : 'recap_prediction.bar.time'|trans,
         named: card.full,
-        quiet_dot: card.backDated or not card.full,
+        quiet: card.backDated or not card.full,
+        good: set == 'personal_best',
         testid: 'recap-prediction-bar',
     }, with_context = false) }}
 
@@ -107,9 +101,9 @@
                 <span class="recap-prediction__next-label">{{ 'recap_prediction.next_try.label'|trans }}</span>
                 <span class="recap-prediction__next-sub">{{ card.nextTryBestText is not null
                     ? 'recap_prediction.next_try.bar_high'|trans({'%time%': card.nextTryBestText})
-                    : 'recap_prediction.next_try.likely'|trans({'%range%': card.nextTryRangeText}) }}</span>
+                    : 'recap_prediction.next_try.likely'|trans }}</span>
             </span>
-            <span class="recap-prediction__next-time">≈ {{ card.nextTryBestText is not null ? card.nextTryRangeText : card.nextTryText }}</span>
+            <span class="recap-prediction__next-time range-chip range-chip--large">{{ card.nextTryRangeText }}</span>
         </div>
     {% endif %}
 </div>

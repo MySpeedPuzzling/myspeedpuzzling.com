@@ -21,7 +21,7 @@ final readonly class StoreRecordResult
         public null|string $handOverToStripeSubscriptionId = null,
         /** Google: acknowledge the purchase now (mapped, alive, accepted, no conflict) */
         public bool $shouldAcknowledge = false,
-        /** Google: revoke with a full refund now - bought next to a living Stripe subscription (H §12.6) */
+        /** Google: revoke with a full refund now - bought next to a living Stripe subscription (H §12.6), or at a discount without its voucher */
         public bool $shouldRevokeAndRefund = false,
         /** Apple: an admin moved the row to this player - write their token onto the purchase (Set App Account Token) */
         public bool $assignedByAdmin = false,

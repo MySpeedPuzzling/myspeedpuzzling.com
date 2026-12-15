@@ -1,1 +1,1 @@
-První verze aplikace MySpeedPuzzling: tvoje časy, puzzle, žebříčky a akce s ovládáním uzpůsobeným pro telefon. Máš už účet? Přihlas se a všechno tu najdeš.
+Dva widgety na plochu: Rychlé přidání jedním klepnutím spustí zápis času, stopky nebo skener a Moje skládání ukáže tvoje puzzle, dílky a čas za tento měsíc nebo rok. Ikona aplikace ukazuje naše logo a úvodní obrazovka je ostrá. Děkujeme, že testuješ s námi!

@@ -32,6 +32,7 @@ readonly class MembershipBillingWriter
         private MembershipRepository $membershipRepository,
         private StoreBillingSettings $settings,
         private LoggerInterface $logger,
+        private StoreDiscountAuthorization $discountAuthorization,
     ) {
     }
 
@@ -64,6 +65,7 @@ readonly class MembershipBillingWriter
             $membership = new Membership(Uuid::uuid7(), $player, $now);
             $membership->becomeStoreBilled($subscription, StoreProjection::of($subscription, $acceptSandbox), $now);
             $this->membershipRepository->save($membership);
+            $this->discountAuthorization->spend($subscription, $player, $now);
 
             return [StoreRecordStatus::Active, null];
         }
@@ -206,6 +208,7 @@ readonly class MembershipBillingWriter
         }
 
         $membership->becomeStoreBilled($subscription, StoreProjection::of($subscription, $this->settings->acceptSandbox), $now);
+        $this->discountAuthorization->spend($subscription, $membership->player, $now);
     }
 
     /**

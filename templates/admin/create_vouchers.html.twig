@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New vouchers{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-4">New vouchers</h1>
+
+    <div class="card shadow">
+        <div class="card-body">
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <button type="submit" class="btn btn-primary">Create vouchers</button>
+                <a class="btn btn-link" href="{{ path('admin_vouchers') }}">Cancel</a>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

@@ -83,7 +83,7 @@ final class RecapTextsTest extends TestCase
      */
     public function testTheOwnBestTextsAreCompleteShortAndKind(): void
     {
-        $expected = ['insights.estimate.own_best.best'];
+        $expected = ['insights.estimate.own_best.best', 'insights.estimate.own_best.here'];
 
         foreach (OwnBestOutlook::cases() as $outlook) {
             foreach (range(1, OwnBestOutlook::TEXTS) as $number) {
@@ -170,7 +170,7 @@ final class RecapTextsTest extends TestCase
             $texts = self::texts($locale);
 
             foreach ([...$texts['recap_prediction'], ...$texts['insights.estimate'], ...$texts['added_time_recap'], ...$texts['puzzle_intelligence.prediction']] as $key => $text) {
-                if (preg_match('/recap_prediction\.(group|zone\.pace_group|say\.(team|rough_guess))\b/', $key) === 1) {
+                if (preg_match('/recap_prediction\.(group|say\.(team|rough_guess))\b/', $key) === 1) {
                     continue;
                 }
 

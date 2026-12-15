@@ -31,17 +31,19 @@ final class StoreSnapshots
         bool $acknowledged = true,
         bool $ownedByAnotherAccount = false,
         null|string $offerPhase = null,
+        null|int $discountPercent = null,
+        null|DateTimeImmutable $startedAt = null,
     ): StoreSnapshot {
         return new StoreSnapshot(
             store: $store,
             environment: $environment,
             storeKey: $storeKey,
-            productId: $store === StoreKind::AppStore ? 'com.myspeedpuzzling.membership.monthly' : 'membership',
+            productId: ($store === StoreKind::AppStore ? 'com.myspeedpuzzling.membership.monthly' : 'membership') . ($discountPercent !== null ? '.d' . $discountPercent : ''),
             plan: MembershipPlan::Monthly,
             state: $state,
             autoRenew: $autoRenew,
             expiresAt: $expiresAt ?? TestClock::now()->modify('+20 days'),
-            startedAt: TestClock::now()->modify('-10 days'),
+            startedAt: $startedAt ?? TestClock::now()->modify('-10 days'),
             accountToken: $accountToken,
             linkedStoreKey: $linkedStoreKey,
             basePlanId: $store === StoreKind::GooglePlay ? 'monthly' : null,
@@ -53,6 +55,7 @@ final class StoreSnapshots
             acknowledged: $acknowledged,
             ownedByAnotherAccount: $ownedByAnotherAccount,
             raw: ['fixture' => true],
+            discountPercent: $discountPercent,
         );
     }
 }

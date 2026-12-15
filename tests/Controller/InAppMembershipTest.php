@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Events\MembershipStarted;
 use SpeedPuzzling\Web\Events\MembershipSubscriptionCancelled;
+use SpeedPuzzling\Web\Message\ClaimVoucher;
 use SpeedPuzzling\Web\Message\NotifyAboutFailedPayment;
 use SpeedPuzzling\Web\MessageHandler\NotifyWhenMembershipStarted;
 use SpeedPuzzling\Web\Message\SyncStoreSubscription;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingGateways;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreTrialEligibility;
 use SpeedPuzzling\Web\Services\StoreBilling\StripeSubscriptionLiveness;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\FreeTrialConditions;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
@@ -126,6 +128,73 @@ final class InAppMembershipTest extends WebTestCase
         if ($store === StoreKind::AppStore) {
             self::assertStringNotContainsString('Google Play', $html, 'App Store 2.3.10');
         }
+    }
+
+    /**
+     * docs/features/mobile-apps/in-app-discounts.md: the discounted products next to the standard ones, no trial, and
+     * never the voucher's code
+     */
+    public function testAVoucherHolderIsSoldTheDiscountedProducts(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STORE_BILLING_DISCOUNTS_IOS', '5,20');
+        $this->overrideFeatureFlagEnv('STORE_BILLING_OFFER_TRIAL', true);
+        $this->registeredDaysAgo($this->browser->getContainer()->get(Connection::class), PlayerFixture::PLAYER_REGULAR, 30);
+        $this->claimTwentyPercent();
+        $ios = NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS'];
+
+        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.2.0;', $ios));
+        self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY, AppStoreProducts::MONTHLY . '.d20', AppStoreProducts::YEARLY . '.d20'], $this->appleProducts($paywall));
+        self::assertSame('false', $paywall->attr('data-store-subscription-blocked-value'));
+        self::assertSame('false', $paywall->attr('data-store-subscription-trial-eligible-value'), 'the discounted products have no trial');
+        self::assertCount(2, $paywall->filter('input[name="store_plan"]'), 'still one row per plan');
+        self::assertStringContainsString('20%', $paywall->filter('[data-testid="store-paywall-discount"]')->text());
+        self::assertStringNotContainsString(VoucherFixture::VOUCHER_PERCENTAGE_AVAILABLE_CODE, (string) $this->browser->getResponse()->getContent());
+
+        // An app that ignores unknown products would sell at the full price without a word
+        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.1.0;', $ios));
+        self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY], $this->appleProducts($paywall));
+        self::assertSame('true', $paywall->attr('data-store-subscription-blocked-value'));
+        self::assertStringContainsString('Update the app', $paywall->filter('[data-testid="store-paywall-discount"]')->text());
+    }
+
+    public function testADiscountTheStoreDoesNotSellIsSaidAndTheFullPriceSold(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STORE_BILLING_DISCOUNTS_IOS', '5');
+        $this->claimTwentyPercent();
+
+        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.2.0;', NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']));
+        self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY], $this->appleProducts($paywall));
+        self::assertSame('false', $paywall->attr('data-store-subscription-blocked-value'));
+
+        $note = $paywall->filter('[data-testid="store-paywall-discount"]')->text();
+        self::assertStringContainsString('full prices', $note);
+        self::assertDoesNotMatchRegularExpression('/web|browser/i', $note, 'never where else to buy');
+    }
+
+    private function claimTwentyPercent(): void
+    {
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new ClaimVoucher(PlayerFixture::PLAYER_REGULAR, VoucherFixture::VOUCHER_PERCENTAGE_AVAILABLE_CODE));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+    }
+
+    private function paywall(string $userAgent): Crawler
+    {
+        $paywall = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent])->filter('[data-testid="native-store-paywall"]');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $paywall);
+
+        return $paywall;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function appleProducts(Crawler $paywall): array
+    {
+        $products = json_decode((string) $paywall->attr('data-store-subscription-products-value'), true);
+        self::assertIsArray($products);
+
+        return array_column($products, 'appleProductId');
     }
 
     public function testNobodyIsEligibleForTheStoreTrialWhileItIsSwitchedOff(): void
@@ -251,6 +320,29 @@ final class InAppMembershipTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => self::WEB]);
         self::assertStringContainsString('reportaproblem.apple.com', $crawler->filter('[data-testid="store-notice-second"]')->text(), 'the web page shows it too');
+    }
+
+    /**
+     * Charged by the store, no membership: the player must read why - the other store's app names no store, so it says nothing
+     */
+    public function testAPurchaseRefusedForItsDiscountIsExplained(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR, discountPercent: 20);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $notices = [];
+
+        foreach (['web' => self::WEB, ...NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS] as $where => $userAgent) {
+            $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter('[data-testid="store-notice-second"]'), $where);
+            $notices[$where] = $this->text($crawler->filter('[data-testid="store-notice-discount"]'));
+            $this->assertNoRawKeys($notices[$where], $where);
+        }
+
+        self::assertNotSame('', $notices['web']);
+        self::assertSame($notices['web'], $notices['iOS']);
+        self::assertSame('', $notices['Android']);
     }
 
     public function testTheWebPageOfAStoreSubscriberOffersNoStripeBilling(): void
@@ -502,7 +594,7 @@ final class InAppMembershipTest extends WebTestCase
     /**
      * A store purchase of the player as the real sync records it, with the store's answer faked
      */
-    private function storeSubscription(StoreKind $store, string $playerId, StoreSubscriptionState $state = StoreSubscriptionState::Active): void
+    private function storeSubscription(StoreKind $store, string $playerId, StoreSubscriptionState $state = StoreSubscriptionState::Active, null|int $discountPercent = null): void
     {
         $container = $this->browser->getContainer();
         $player = $container->get(PlayerRepository::class)->get($playerId);
@@ -517,6 +609,7 @@ final class InAppMembershipTest extends WebTestCase
             storeKey: $storeKey,
             accountToken: $token,
             expiresAt: TestClock::now()->modify('+20 days'),
+            discountPercent: $discountPercent,
         ));
 
         $container->get(MessageBusInterface::class)->dispatch(new SyncStoreSubscription($store, $storeKey));

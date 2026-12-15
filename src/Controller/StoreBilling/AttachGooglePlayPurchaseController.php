@@ -56,7 +56,8 @@ final class AttachGooglePlayPurchaseController extends AbstractController
             || !is_string($purchaseToken)
             || $purchaseToken === ''
             || strlen($purchaseToken) > 1024
-            || $productId !== GooglePlayProducts::PRODUCT_ID
+            || !is_string($productId)
+            || GooglePlayProducts::isMembership($productId) === false
             || !$this->isCsrfTokenValid('store_purchase', is_string($csrfToken) ? $csrfToken : null)
         ) {
             return StorePurchaseAnswer::failed(Response::HTTP_BAD_REQUEST);

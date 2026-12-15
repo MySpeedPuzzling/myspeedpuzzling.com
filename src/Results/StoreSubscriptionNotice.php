@@ -25,6 +25,14 @@ readonly final class StoreSubscriptionNotice
      */
     public function isSecondPaidSubscription(): bool
     {
-        return $this->pending === false && $this->conflict !== null;
+        return $this->pending === false && $this->conflict !== null && $this->isDiscountNotAllowed() === false;
+    }
+
+    /**
+     * Bought at a discount the player has no voucher for: the store charges it, it gives no membership
+     */
+    public function isDiscountNotAllowed(): bool
+    {
+        return $this->pending === false && $this->conflict === StoreSubscriptionConflict::DiscountNotAllowed;
     }
 }

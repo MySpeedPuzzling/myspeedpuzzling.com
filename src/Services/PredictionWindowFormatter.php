@@ -68,17 +68,35 @@ readonly final class PredictionWindowFormatter
      */
     public function labels(PredictionZones $zones): array
     {
-        $lines = $zones->lines();
-
-        [$labels, $unit] = match (true) {
-            self::inMinutes($zones) => [array_map(static fn (int $line): string => (string) intdiv($line, 60), $lines), 'min'],
-            array_any($lines, static fn (int $line): bool => $line % 60 !== 0) => [array_map(static fn (int $line): string => sprintf('%d:%02d', intdiv($line, 60), $line % 60), $lines), 'min'],
-            default => [array_map(static fn (int $line): string => sprintf('%d:%02d', intdiv($line, 3600), intdiv($line % 3600, 60)), $lines), 'h'],
-        };
-
+        [$labels, $unit] = self::clock($zones->lines(), $zones);
         $labels[array_key_last($labels)] .= ' ' . $unit;
 
         return $labels;
+    }
+
+    /**
+     * The short form for the white box and the lists, where the range is the number itself: "53–58 min", from an hour on
+     * "1:50–2:02 h", tiny puzzles "0:50–1:10 min". In the style of the card's zones when it has them
+     */
+    public function compact(PredictionWindow $window, null|PredictionZones $zones = null): string
+    {
+        [$labels, $unit] = self::clock([$window->lowSeconds, $window->highSeconds], $zones ?? PredictionZones::of($window, null));
+
+        return $labels[0] . '–' . $labels[1] . ' ' . $unit;
+    }
+
+    /**
+     * @param non-empty-list<int> $seconds
+     *
+     * @return array{0: non-empty-list<string>, 1: string} the numbers and their one unit
+     */
+    private static function clock(array $seconds, PredictionZones $zones): array
+    {
+        return match (true) {
+            self::inMinutes($zones) => [array_map(static fn (int $line): string => (string) intdiv($line, 60), $seconds), 'min'],
+            array_any($zones->lines(), static fn (int $line): bool => $line % 60 !== 0) => [array_map(static fn (int $line): string => sprintf('%d:%02d', intdiv($line, 60), $line % 60), $seconds), 'min'],
+            default => [array_map(static fn (int $line): string => sprintf('%d:%02d', intdiv($line, 3600), intdiv($line % 3600, 60)), $seconds), 'h'],
+        };
     }
 
     /**
@@ -98,11 +116,12 @@ readonly final class PredictionWindowFormatter
     }
 
     /**
-     * The same text with every duration kept in one piece ("2h 10min" never breaks between two lines of a sentence)
+     * The same text with every duration and a range in minutes kept in one piece ("2h 10min" and "53–58 min" never break
+     * between two lines of a sentence)
      */
     public static function unbroken(string $text): string
     {
-        return str_replace('h ', "h\u{00A0}", $text);
+        return (string) preg_replace('/(?<=\d)–(?=\d)/u', "–\u{2060}", str_replace(['h ', ' min'], ["h\u{00A0}", "\u{00A0}min"], $text));
     }
 
     private static function minutesOnly(PredictionWindow $window): bool

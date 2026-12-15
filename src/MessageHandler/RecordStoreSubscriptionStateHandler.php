@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreDiscountAuthorization;
 use SpeedPuzzling\Web\Value\StoreAccountToken;
 use SpeedPuzzling\Web\Value\StoreKind;
 use SpeedPuzzling\Web\Value\StoreRecordResult;
@@ -50,6 +52,7 @@ readonly final class RecordStoreSubscriptionStateHandler
         private StoreBillingSettings $settings,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private StoreDiscountAuthorization $discountAuthorization,
     ) {
     }
 
@@ -86,11 +89,8 @@ readonly final class RecordStoreSubscriptionStateHandler
         $subscription->applySnapshot($snapshot, $now, $message->revokedAt);
         $subscription->rememberEventSignedAt($message->eventSignedAt);
 
-        if ($linked !== null) {
-            $linked->replacedBy($subscription, $now);
-        }
-
         if ($player === null) {
+            $this->replaceLinked($linked, $subscription, $now);
             $subscription->flagConflict(StoreSubscriptionConflict::UnknownAccount);
             $this->logger->info('Store subscription matches no player', [
                 'store' => $snapshot->store->value,
@@ -104,6 +104,10 @@ readonly final class RecordStoreSubscriptionStateHandler
         if ($subscription->player === null) {
             $subscription->belongsTo($player);
         }
+
+        // Before anything is granted: a discounted product needs the player's own voucher of that discount
+        $this->discountAuthorization->authorize($subscription, $player, $now);
+        $this->replaceLinked($linked, $subscription, $now);
 
         if ($subscription->sharedOwnership) {
             $this->logger->warning('Store subscription owned through Family Sharing or a group - never projected', [
@@ -119,6 +123,10 @@ readonly final class RecordStoreSubscriptionStateHandler
             $message->stripeRunning,
             $now,
         );
+
+        if ($subscription->isDiscountAllowed() === false && $subscription->state->isAliveSource()) {
+            $status = StoreRecordStatus::DiscountNotAllowed;
+        }
 
         // Acknowledge / refund follow the writer's decision - a later claimer override must not turn a purchase that
         // doubles a living Stripe subscription into an acknowledged one (review N1)
@@ -141,6 +149,17 @@ readonly final class RecordStoreSubscriptionStateHandler
         }
 
         return $this->result($status, $subscription, $snapshot, $player, $handOverToStripe, $writerStatus, $message->assignToPlayerId !== null);
+    }
+
+    /**
+     * A refused discounted purchase replaces nothing: it gives no membership, so the subscription before it must not lose
+     * the period it still has.
+     */
+    private function replaceLinked(null|StoreSubscription $linked, StoreSubscription $subscription, DateTimeImmutable $now): void
+    {
+        if ($linked !== null && $subscription->isDiscountAllowed()) {
+            $linked->replacedBy($subscription, $now);
+        }
     }
 
     private function claimingPlayer(null|string $playerId): null|Player
@@ -246,7 +265,9 @@ readonly final class RecordStoreSubscriptionStateHandler
             && $writerStatus === StoreRecordStatus::Active;
 
         $shouldRevoke = $isGoogle
-            && $writerStatus === StoreRecordStatus::StripeAlive
+            && ($writerStatus === StoreRecordStatus::StripeAlive
+                // An admin who moves a discounted chain to a player without the voucher decides about its money separately
+                || ($writerStatus === StoreRecordStatus::DiscountNotAllowed && $assignedByAdmin === false))
             && $subscription->state->isAliveSource()
             && $subscription->revokedAt === null;
 

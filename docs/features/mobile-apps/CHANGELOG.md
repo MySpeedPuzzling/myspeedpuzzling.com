@@ -12,12 +12,12 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 Sent to Apple 2026-12-15 20:23 Prague; it goes live by itself after the approval. It was 1.0.1 until the quick-add widget
 came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15). In-app discounts: 1.2.0.
 
-iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
+iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test build 1462 (2026-12-15, everything below).
 
 - A home-screen widget with your own statistics, "My puzzling": puzzles solved, pieces and time of this month or this
   year, for members their streak and active days too, more of it the larger the widget is. Android's widget list now has
   Puzzlers I follow and Community today as widgets of their own, nothing is asked when they are placed; widgets already
-  on the home screen stay as they are *(Android)* - [widget.md](widget.md) "My puzzling"; in no build yet
+  on the home screen stay as they are *(Android)* - [widget.md](widget.md) "My puzzling"
 - A second home-screen widget, "Quick add": Add time in one tap (1×1 on Android, small and lock screen on iOS), wider /
   medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"
 - A personal widget, "My puzzling": the running month or year on the home screen and the lock screen, for members with the

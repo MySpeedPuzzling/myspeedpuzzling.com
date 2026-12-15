@@ -94,11 +94,14 @@ that would otherwise be forgotten. Newest section on top.
 
 ## v12 - the player's own record (`docs/features/puzzle-intelligence/README.md` "Candidate v12", 2026-12-15)
 
-Built side by side, not shown. Production steps: prediction-history.md "Production run for v12".
+Shown on production since 2026-12-15 18:23 (lily 45760bb, after #886). Roll back with `PREDICTION_SHOWN_MODEL=v11` only.
 
-- [ ] The fit by hand (the `prediction_model_fit` row of version 12), then the backfill of the v12 rows
-- [ ] v12 against v11 / v7 on live rows: repeats 60+ days after the puzzle, ranges after a break from puzzling
-- [ ] Jan decides about `PREDICTION_SHOWN_MODEL=v12` and the card's line about a break from puzzling (`recap_prediction.away.*`)
+- [x] The fit by hand, then the backfill of the v12 rows - done 2026-12-15: fit 3 min, backfill 6.5 min, 475,807 times of 5,520
+  players, none failed
+- [ ] Around 2026-12-29: v12 against v11 / v7 on live rows: repeats 60+ days after the puzzle, ranges after a break from puzzling
+- [x] `PREDICTION_SHOWN_MODEL=v12` with the card's line about a break from puzzling (`recap_prediction.away.*`) - shown under Jan's
+  standing go-ahead to deliver improvements
+- [ ] Jan decides: show players the model's record with them ("within 10 % in 23 of your last 30 predictions"), from 30 predictions on?
 
 ## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
 

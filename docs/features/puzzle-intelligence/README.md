@@ -1782,7 +1782,7 @@ How to evaluate: `--candidate` prints v10 next to v9; `--ablation=v10_bias,v10_l
 without each (rows `v10 (daily parts)`, `v10 without …`). The flip rule is v9's. Production steps: prediction-history.md
 "Production run for v10"; the open steps: `docs/TODO.md` "Solo repeats v10".
 
-#### Candidate v11 (2026-12-15): v10's repeat moved by terms per gap group - shown since 2026-12-15
+#### Candidate v11 (2026-12-15): v10's repeat moved by terms per gap group - shown 2026-12-15, v12's base since
 
 v10 uses one set of coefficients for every gap, while over half of the repeats come within 30 days. v11 = v10's finished
 repeat × e^(shift) (`RepeatRefinementModel`), with its own coefficients for gaps under 30 / 30-59 / 60+ days: an
@@ -1864,7 +1864,11 @@ without. The stored fit 25.7 kB (23.7 kB without). **`memory_peak_mb` is not the
 How to evaluate: `--candidate` prints v11 next to v10; `--ablation=v11_recent,v11_pace,v11_close` refits v11 without each.
 Production steps: prediction-history.md "Production run for v11"; the open steps: `docs/TODO.md` "Solo repeats v11".
 
-#### Candidate v12 (2026-12-15): the player's own record - side by side, not shown
+#### Candidate v12 (2026-12-15): the player's own record - shown since 2026-12-15
+
+**On production** since 2026-12-15 18:23 (lily 45760bb). On the times added from 2026-11-01 on (rows reconstructed after the
+solve, so not a live test): repeats' typical miss 4.82 % against v11's 4.88 % (n 13,477), their 80 % range holds 80.3 %
+against 80.0 %; first tries (n 26,804) keep their centre, 79.4 % against 78.6 %.
 
 A player told us that we keep predicting them too slow: the model should learn from its own misses. v12 takes the finished
 prediction - **v7's first try or v11's repeat** - and moves it by what the player's earlier predictions and their breaks from

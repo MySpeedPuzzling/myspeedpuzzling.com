@@ -34,6 +34,18 @@ final class ActivityCalendarStreakCalculatorTest extends TestCase
         self::assertSame(['2026-04-16'], $streak->longestStreakDates);
     }
 
+    /** The apps' widget asks for the player's own day; without one it stays the clock's */
+    public function testTheDayMayBeGiven(): void
+    {
+        $calculator = new ActivityCalendarStreakCalculator(new MockClock('2026-04-16 12:00:00'));
+        $days = ['2026-04-14', '2026-04-15'];
+
+        self::assertSame(2, $calculator->calculate($days)->current);
+        self::assertSame(2, $calculator->calculate($days, new \DateTimeImmutable('2026-04-15'))->current);
+        self::assertSame(0, $calculator->calculate($days, new \DateTimeImmutable('2026-04-17'))->current);
+        self::assertSame(2, $calculator->calculate($days, new \DateTimeImmutable('2026-04-17'))->longest);
+    }
+
     public function testThreeConsecutiveDaysEndingToday(): void
     {
         $calculator = new ActivityCalendarStreakCalculator(new MockClock('2026-04-16 12:00:00'));

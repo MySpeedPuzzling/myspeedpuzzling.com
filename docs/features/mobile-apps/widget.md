@@ -174,12 +174,14 @@ solved}` (Statistics page counts: `GetPlayerSolvedPuzzles::countSolvesPerMonth()
 or unfinished; a result counts in the month of its own finish date, "this month" = now in the player's time zone; no
 previous month - the Statistics page's month-over-month delta is members-only), `progress {level, xp, xpToNextLevel, levelProgress}`
 (null unless XP is shown to the player - `XpFeatureGate` - and they did not opt out), `rating {pieces, rating, rank,
-total}` (`GetPlayerRatingRanking::allForPlayer()`, null when opted out of rankings or unrated), `following[]` (≤ 5 from
+total}` (`GetPlayerRatingRanking::allForPlayer()`, null when opted out of rankings or unrated), `stats` (2026-12-15, "My
+puzzling" below), `following[]` (≤ 5 from
 `GetRecentActivity::ofPlayerFavorites()`: never suspicious, blocked players left out; a private player the viewer may
 not see, an imported result, a relay leg and a secret puzzle (`GetSecretPuzzles` - the feed itself hides only a
 secret puzzle's picture; Home's feed leaves it out, so does the widget) are **left out**, not masked; a pair/team names only its visible members,
 `groupSize` counts all; the feed's LIMIT runs before these filters - and before its own private-player filter - so
-15 candidates first and, when fewer than 5 rows are left, one more read of 60). Nothing members-only. Hidden-until results are no results yet, so they cannot appear.
+15 candidates first and, when fewer than 5 rows are left, one more read of 60). Members-only: the days, months and
+streak of `stats`, `null` for everybody else. Hidden-until results are no results yet, so they cannot appear.
 
 **Android**: `WidgetComponent` → `WidgetAuthStore` (app-private SharedPreferences: token, account, last payload;
 `WidgetTokenChange` decides keep / refresh / drop). `CommunityWidgetWorker` counts the personal widgets on each run,
@@ -288,6 +290,63 @@ Walked 2026-12-15 against a local server, signed out:
   `widgetAccentable`, the symbol keeps its own style), StandBy, a signed-in tap (the pages behind are the quick actions'), Android
   9-11 (no previewLayout: the logo mark in the picker), a launcher with very small cells (the disc-only and the three
   discs layouts are unit-tested sizes only), a real phone.
+
+## My puzzling: the personal statistics widget (both apps, 1.1.0)
+
+The player's running **month or year** (chosen per widget, "This month" / "This year", changeable later): puzzles
+solved, pieces, time - and for members their streak and active days / months. The size decides how much is shown.
+Jan's decisions (2026-12-15): the **streak is for members only** (a free trial counts); everybody else sees solved,
+pieces and time with no streak, no lock and no upsell on the widget; one option (month / year); Android's picker lists
+the widgets one by one (Quick add, My puzzling, Puzzlers I follow, Community).
+
+### The contract: `stats` in `GET /native/widget/me_v1.json`
+
+```json
+"stats": {
+  "today": "2026-12-15",
+  "month": {"key": "2026-12", "solved": 14, "pieces": 7500, "seconds": 61234, "activeDays": [1, 2, 5]},
+  "year": {"key": "2026", "solved": 188, "pieces": 94000, "seconds": 812345, "perMonth": [12, 9, 20, 11, 15, 18, 14, 16, 22, 19, 18, 14]},
+  "streak": {"current": 5, "longest": 12, "lastDay": "2026-12-14"}
+}
+```
+
+Added to version 1 like any field (only ever additions); an app reads a payload without it (an old cached one) as "not
+here yet". Built by `NativeWidgetStats`, no counting rule of its own:
+
+- **`today`**: the player's own day (`player.timezone`, UTC while unknown); `month.key` and `year.key` are the month and
+  year of that day. A widget names the period from `key`, never from the phone's clock: a payload from last month is
+  last month's.
+- **`solved`, `pieces`, `seconds`** = the tiles of the player's own Statistics page for the period, scope All
+  (`PlayerStatisticsReportBuilder::totalsWithin()`: the year is loaded once, the month counted inside it): solo + pair +
+  team, never suspicious; an unfinished result gives its pieces placed and time, no solve; a result known only to its
+  month or year counts on its first day without its time, one without a date nowhere; a hidden-until result is no result
+  yet.
+- **`month.activeDays`** (day numbers, ascending) = the activity calendar's days, the same rule (solo + pair + team, day
+  precision only, an unfinished solve is an active day). **`year.perMonth`** (12 numbers, January first; months to come
+  are 0) = the Statistics page's activity chart; a result known only to its year is in no month, so they may add up to
+  less than `year.solved`. Both `null` for a player without a membership (or trial), as behind the lock on the site.
+- **`streak`**: the running streak over **all** active days - not cut at the start of the month as the calendar's is.
+  `current` > 0 when the last active day is today or yesterday (not solved yet today = still running), `longest` = the
+  longest ever, `lastDay` = the last active day (`null` without any). `null` for a player without a membership and for one who hid
+  their streak (`streak_opted_out`, [opt-out.md](../opt-out.md)); a member who hid it keeps `activeDays` and `perMonth`.
+  **A phone that was offline over midnight ends the streak itself**: no streak once `lastDay` is before yesterday.
+- A result's day is stored as entered, never converted, and the form offers UTC's day: west of Greenwich tonight's result
+  may be on "tomorrow", so `lastDay` may be one day after `today` (the streak runs). Far east of it a morning's result is
+  on yesterday - the streak runs on, but a second one in the evening is the first on today. Known, not worth a rule.
+
+Cost: one statement more than before per count (the year's solo and group rows), for a member one for all active days
+(3 ms warm for 666 days on a production-sized copy).
+
+### The tap
+
+`/native/widget/open?show=me&period=month` or `…&period=year`, in the Me tab, the same on both platforms: one redirect to
+the player's Statistics page in that period (`?year=&month=` / `?year=`, "now" in the player's time zone; for the hours
+in which the player is already in a month UTC has not reached, the page opens the one that is ending). `period` is read only with
+`show=me`; anything else or none = the page without a period, as "My stats" opens it. The widget never sends a URL.
+
+Tests: `NativeWidgetPersonalTest` (the numbers against the page's report with every kind of result, the streak across a
+month border, a gap, opted out, an ended membership, a trial, nothing solved, the zone around midnight, the tap),
+`ActivityCalendarStreakCalculatorTest`, `HiddenResultCanaryTest` (the owner's own widget), `NativeContractTest`.
 
 ## Lines in shared files (merged with #521, #522, #525, #526 on 2026-12-02)
 

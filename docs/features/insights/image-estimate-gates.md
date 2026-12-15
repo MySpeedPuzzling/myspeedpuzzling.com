@@ -111,7 +111,7 @@ kinds are never pooled to pass.
 k = 0 prediction on the picture estimate (`solving_time_prediction`, `predictor = 'candidate'`, `k_indices = 0`,
 `difficulty_source = 'image'`) - its window carries taste, pace and lookalike terms the image row's never had. Gate v2
 measured the image row. Gate v3 measures what players actually see and keeps the picture's proven guarantee.
-With v12 shown the k = 0 centre is still v7's, its range is moved by the player's own record; the gate measures the v7 rows:
+With v12 or v13 shown the k = 0 centre is still v7's, its range is moved by the player's own record; the gate measures the v7 rows:
 
 A size group × image kind opens for a picture-only first try only when **both** pass (`ImageEstimateGate::shownCandidateFailures()`):
 

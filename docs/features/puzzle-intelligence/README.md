@@ -582,7 +582,7 @@ effective_ratio = player_ratio × gap_correction
 
 Personalized estimate for how long a puzzle will take a specific player, with **calibrated windows**: the range is the
 50 % "likely" window (half of solves land inside it), next to it the 80 % range. Model version 3 (Insights stream 3b,
-`TimePredictionCalculator::MODEL_VERSION`) is the statistical base; production shows v12, built on it ("The shown model
+`TimePredictionCalculator::MODEL_VERSION`) is the statistical base; production shows v13, built on it ("The shown model
 switch", "Candidate v12" below). The research behind every number: `docs/features/insights/prediction-research.md`
 (§2 Q1/Q2, piece-count groups, §12 windows).
 
@@ -1867,7 +1867,7 @@ without. The stored fit 25.7 kB (23.7 kB without). **`memory_peak_mb` is not the
 How to evaluate: `--candidate` prints v11 next to v10; `--ablation=v11_recent,v11_pace,v11_close` refits v11 without each.
 Production steps: prediction-history.md "Production run for v11"; the open steps: `docs/TODO.md` "Solo repeats v11".
 
-#### Candidate v12 (2026-12-15): the player's own record - shown since 2026-12-15
+#### Candidate v12 (2026-12-15): the player's own record - shown 2026-12-15, v13's base since
 
 **On production** since 2026-12-15 18:23 (lily 45760bb). On the times added from 2026-11-01 on (rows reconstructed after the
 solve, so not a live test): repeats' typical miss 4.82 % against v11's 4.88 % (n 13,477), their 80 % range holds 80.3 %
@@ -1918,7 +1918,7 @@ recorded no later than this one. Anything without a predictable base row or with
   read the statistical model's side row for such a time. An unboxed solve gets no 12 and shows v7's / v11's.
 - **Failures:** live in a savepoint of its own (`Savepoint::run()`), v7-v11 untouched; "failed" is not "none" (nor is a stored
   fit that cannot be read): no closing row, the next backfill tries again, and while v12 is the shown one the time stays pending.
-- **Shown** (`PREDICTION_SHOWN_MODEL=v12`, production since 2026-12-15; `.env` stays `v3`): `effective()` V12 → V11 → … → V7, `shownRowsSql()` = a time's
+- **Shown** (`PREDICTION_SHOWN_MODEL=v12`, production 2026-12-15 18:23 to 22:39, the rollback of v13; `.env` stays `v3`): `effective()` V12 → V11 → … → V7, `shownRowsSql()` = a time's
   row 12, else v11's whole rule.
 - **Serving:** one statement (`GetPlayerOwnRecord`) for the player whatever the number of puzzles: the fit, the last 200
   results per kind, the last 40 days. An add runs it once. The puzzle page, the lists, the estimates and the Picker's cards run
@@ -1960,7 +1960,7 @@ fitted everything before the cut. On the dev copy with 2026-09-01 it prints −1
 steps: prediction-history.md "Production run for v12"; the open steps: `docs/TODO.md` "v12 - the player's own record". The
 lab: E12 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
 
-#### Candidate v13 (2026-12-15): how a player's times usually change - side by side, not shown
+#### Candidate v13 (2026-12-15): how a player's times usually change - shown since 2026-12-15
 
 v13 takes **v12's finished repeat** and moves it (centre and ranges together) by three small things it knows about the player. A first try is
 v12's: no row 13, shown as 12. No new table, no migration.
@@ -1991,7 +1991,7 @@ tries (0.95 → 1.08 %).
   warning at most, the last fit stays. v13 counts as fitted only while v12 does.
 - **Failures:** live in a savepoint of its own after v12's, which keeps every row up to 12; "failed" (v12 failing under it, or an unreadable fit too) is not "none": no
   closing row, the next backfill tries again, pending while v13 is the shown one. A page shows v12 while the fit cannot be read.
-- **Switch:** `PREDICTION_SHOWN_MODEL=v13`, set nowhere: `effective()` V13 → V12 → …, `shownRowsSql()` = a time's row 13, else v12's whole rule.
+- **Switch:** `PREDICTION_SHOWN_MODEL=v13`, production since 2026-12-15 22:39 (`.env` stays `v3`): `effective()` V13 → V12 → …, `shownRowsSql()` = a time's row 13, else v12's whole rule.
 - **Cost:** one statement per player. An add reads only the puzzles solved more than once: with its SAVEPOINT and RELEASE 3.6 ms (median; the first, cold one
   29) for the player with the most solo times (2,807) on the dev copy, 1-3 ms for the others tried. The puzzle page, the lists and the estimates run it only at v13, whole history:
   12 ms for that player. The daily fit with v13 took 3 minutes there (v13's own step 15 s), 328 MB PHP, 608 MB resident.
@@ -2028,7 +2028,7 @@ Those v7 and v12 rows come from later fits, so it was repeated in PHP with **eve
 On a 50-minute puzzle this is a few seconds for a typical player and minutes for the few v12 always expects too little of.
 
 How to evaluate: `evaluate-predictions --usual-change --fit-before=…`. Only v13 is fitted before the cut there, the stored v7 / v12 rows under it are today's fit's: 2026-09-01 on the dev copy
-prints −1.33 % (miss) and −1.29 % (ranges) - expect about that on production. Production steps: prediction-history.md "Production run for v13";
+prints −1.33 % (miss) and −1.29 % (ranges), production the same day −1.37 % and −1.32 % (31,802 repeats, every gap group better). Production steps: prediction-history.md "Production run for v13";
 what was tried and left out: E14 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
 
 ### Pair and team predictions - v1 side by side (2026-10-27), v2 shown since 2026-12-12

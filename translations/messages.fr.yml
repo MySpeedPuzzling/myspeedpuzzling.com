@@ -1297,7 +1297,7 @@ competition_referees:
     "heading": "Modération"
     "edit": "Modifier le puzzle"
     "history": "Historique"
-    "review_approval": "Vérifier et approuver"
+    "review_approval": "Vérifier"
   "meta":
     "title": "%brand% %name% – Puzzle %pieces% pièces"
     "title_with_local_name": "%brand% %name% (%local_name%) – Puzzle %pieces% pièces"

@@ -1308,7 +1308,7 @@ competition_referees:
     "heading": "Moderování"
     "edit": "Upravit puzzle"
     "history": "Historie"
-    "review_approval": "Zkontrolovat a schválit"
+    "review_approval": "Zkontrolovat"
   "meta":
     "title": "%brand% %name% – puzzle %pieces% dílků"
     "title_with_local_name": "%brand% %name% (%local_name%) – puzzle %pieces% dílků"

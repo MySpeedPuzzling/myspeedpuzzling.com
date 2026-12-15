@@ -312,7 +312,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $browser->request('GET', $url);
         self::assertCount(1, $crawler->filter($link), 'admin');
-        self::assertSame('Review and approve', trim($crawler->filter($link)->text()));
+        self::assertSame('Review', trim($crawler->filter($link)->text()));
 
         $browser->click($crawler->filter($link)->link());
         $this->assertResponseIsSuccessful();

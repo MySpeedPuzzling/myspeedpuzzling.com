@@ -101,6 +101,8 @@ Shown on production since 2026-12-15 18:23 (lily 45760bb, after #886). Roll back
 - [ ] Around 2026-12-29: v12 against v11 / v7 on live rows: repeats 60+ days after the puzzle, ranges after a break from puzzling
 - [x] `PREDICTION_SHOWN_MODEL=v12` with the card's line about a break from puzzling (`recap_prediction.away.*`) - shown under Jan's
   standing go-ahead to deliver improvements
+- [ ] Around 2027-04: players who are almost never slower on a second try, on live v12 rows (10-gap-experiments.md E13)
+- [ ] The direction-split "usual change" term on the other repeats (E13, about −0.5 %), tested on its own once v12 has live rows
 - [ ] Jan decides: show players the model's record with them ("within 10 % in 23 of your last 30 predictions"), from 30 predictions on?
 
 ## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)

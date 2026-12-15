@@ -17,7 +17,6 @@ use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Mercure\Update;
 
 /**
  * An event with several online rounds: the page of a personal link shows one round - and follows the stopwatch of every
@@ -188,10 +187,12 @@ final class OnlineEventRoundsPushTest extends WebTestCase
 
     private function pushedTopic(): string
     {
-        $topics = array_map(static fn (Update $update): array => $update->getTopics(), self::hub()->getPublishedUpdates());
-        self::assertCount(1, $topics);
+        $updates = self::hub()->getPublishedUpdates();
+        self::assertCount(1, $updates);
+        $topic = $updates[0]->getTopics()[0] ?? null;
+        self::assertIsString($topic);
 
-        return $topics[0][0] ?? '';
+        return $topic;
     }
 
     private static function hub(): NullMercureHub

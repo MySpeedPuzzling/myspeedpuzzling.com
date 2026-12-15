@@ -14,5 +14,13 @@
 	     Release - MSP_APS_ENVIRONMENT in project.yml -->
 	<key>aps-environment</key>
 	<string>$(MSP_APS_ENVIRONMENT)</string>
+	<!-- The Keychain group shared with the widget (the My puzzling widget's token, Shared/WidgetAuth.swift). The app's own
+	     group stays first: the first one is the default for every item saved without a group (InstallationId.swift), so an
+	     update moves nothing. The team's profiles allow every group with its prefix - no capability in the portal -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.myspeedpuzzling.app</string>
+		<string>$(AppIdentifierPrefix)com.myspeedpuzzling.app.shared</string>
+	</array>
 </dict>
 </plist>

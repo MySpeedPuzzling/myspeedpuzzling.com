@@ -128,6 +128,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             TabLinksCapability.self,
             // A long press on a link: Open, Copy Link, Share… (LinkMenu.swift, native-chrome.md "Link menu")
             LinkMenuCapability.self,
+            // The My puzzling widget's read-only token (WidgetComponent.swift, widget.md "My puzzling on iOS")
+            WidgetComponent.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them

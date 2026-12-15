@@ -62,6 +62,8 @@ only) - without a `tab`, nothing is opened.
 - The quick-add widget: `com.myspeedpuzzling.app:/widget/shortcut/{add,stopwatch,scan}` → `WidgetLink.shortcutURL`
   (exact shape, its own three-name whitelist, then `IncomingLinks.shortcutURL`) → `openIncoming`, from
   `scene(_:willConnectTo:)` (cold) and `scene(_:openURLContexts:)` (warm) - the same calls as the community widget.
+- The My puzzling widget: `com.myspeedpuzzling.app:/widget/stats/{month,year,sign-in}` → `WidgetLink.statsURL` (exact shape,
+  three names) → `/native/widget/open?show=me&period=…` in the Me tab (widget.md "My puzzling on iOS").
 
 **Android** (`IncomingLinks.kt`, `AppShortcuts.kt`, `MainActivity.kt`, `AndroidManifest.xml`):
 - App Links intent filter `android:autoVerify="true"`, `https://${linkHost}` + one `pathPattern` per link shape,

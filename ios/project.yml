@@ -37,6 +37,8 @@ targets:
     platform: iOS
     sources:
       - path: MySpeedPuzzling
+      # Compiled into the app and the widget: the widget's token, numbers and dates (widget.md "My puzzling on iOS")
+      - path: Shared
     dependencies:
       - package: HotwireNative
       # The dynamic build: it ships its dSYM, so the SDK's own frames symbolicate and App Store Connect gets every
@@ -65,7 +67,7 @@ targets:
         # host comes from MSP_LINK_HOST, Config/*.xcconfig; a sandbox TestFlight build overrides it - ios.yml;
         # docs/features/mobile-apps/links-and-quick-actions.md) and aps-environment (push notifications,
         # MSP_APS_ENVIRONMENT per configuration below; the App ID needs the Push Notifications capability -
-        # docs/features/mobile-apps/push-notifications.md)
+        # docs/features/mobile-apps/push-notifications.md), and the Keychain group shared with the widget (no capability)
         CODE_SIGN_ENTITLEMENTS: MySpeedPuzzling/MySpeedPuzzling.entitlements
         # The name under the icon; a sandbox TestFlight build overrides it (ios.yml, releasing.md)
         MSP_DISPLAY_NAME: MySpeedPuzzling
@@ -92,15 +94,17 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/MySpeedPuzzling.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MySpeedPuzzling
         BUNDLE_LOADER: $(TEST_HOST)
-  # The home-screen widget (docs/features/mobile-apps/widget.md): fetches the public community snapshot itself, so no
-  # App Group and no entitlements - automatic signing registers its App ID like the app's
+  # The home-screen widgets (docs/features/mobile-apps/widget.md). They fetch their numbers themselves; the player's token
+  # comes from the Keychain group shared with the app. No App Group - automatic signing registers the App ID like the app's
   MySpeedPuzzlingWidget:
     type: app-extension
     platform: iOS
     sources:
       - path: MySpeedPuzzlingWidget
+      - path: Shared
     settings:
       base:
+        CODE_SIGN_ENTITLEMENTS: MySpeedPuzzlingWidget/MySpeedPuzzlingWidget.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app.widget
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic

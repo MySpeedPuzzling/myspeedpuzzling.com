@@ -104,7 +104,8 @@ apps in all 6 locales (iOS `MySpeedPuzzlingWidget/<lang>.lproj/Localizable.strin
 - Target `MySpeedPuzzlingWidget` in `project.yml`, bundle id `com.myspeedpuzzling.app.widget`, embedded in the app. It
   has its own hand-kept Info.plist, preprocessed like the app's: the versions and `MSP_BASE_URL` come from the same
   build settings, so the TestFlight job's overrides reach it, and `NSAllowsLocalNetworking` is in Debug only.
-- It has **no App Group and no entitlements**: the widget fetches the public JSON itself (`CommunitySnapshotLoader`,
+- It has **no App Group**; its one entitlement is the Keychain group it shares with the app, used only by "My puzzling"
+  (below, "My puzzling on iOS"). The community widget fetches the public JSON itself (`CommunitySnapshotLoader`,
   `URLSession` with protocol caching, so the ETag and max-age work) and keeps the last good payload in its own
   `UserDefaults`. Without a connection it shows the last numbers, or a "no connection" line before it ever had any.
 - Timeline: one entry, next refresh after `refreshAfterSeconds` (clamped). After a failure it retries in 15 minutes.
@@ -212,6 +213,60 @@ device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at
 
 **iOS**: the player's own numbers are a widget of their own, "My puzzling" (next section). "Puzzlers I follow" is not on
 iOS yet (`docs/TODO.md`); the token and the Keychain group it needs are there.
+
+### My puzzling on iOS (1.1.0, 2026-12-15)
+
+The numbers, the contract (`stats` in `me_v1.json`) and Jan's decisions are the same on both platforms; this is how the
+iPhone does it. Kind `MyPuzzlingWidget` (permanent), `MySpeedPuzzlingWidget/MyPuzzlingWidget.swift`; what both targets
+compile is in `ios/Shared/`.
+
+| Size | Member | Everybody else |
+|---|---|---|
+| small | solved, streak and pieces (without a running streak pieces and time) | solved, pieces, time |
+| medium | + time, and a card: the streak over the month's active days or the year's bars | solved, the other period's solved, a card with pieces and time |
+| large | + the longest streak, dates / numbers in the calendar / bars, the other period's solved | a card per period: pieces and time; solved, pieces and time of the other one |
+| lock screen, circular | the streak, else solved | solved |
+| lock screen, rectangular | period, solved, streak (else pieces) | period, solved, pieces |
+
+- **No streak, no lock, no upsell**: what is `null` is simply not drawn. An ended streak is not mentioned either; the large
+  widget keeps "Longest: 12 days". Nothing puzzled yet = "A fresh month / Which puzzle comes first?" with the year's numbers;
+  only unfinished puzzles (pieces and time, no solve) = the pieces lead instead of "0 solved".
+- **One choice**, Edit Widget → Show: This month / This year (`AppIntentConfiguration`, `MyPuzzlingIntent.period`; its raw
+  values `month` / `year` are saved in placed widgets - never rename).
+- **The token is in a shared Keychain group, not in an App Group.** `$(AppIdentifierPrefix)com.myspeedpuzzling.app.shared`
+  in both entitlements files; the code reads the name from Info.plist `MSPKeychainGroup`. An App Group must be registered
+  in Apple's developer portal and added to both App IDs; a Keychain group needs only the entitlement, every profile of the
+  team already allows `XBVR8YE2W6.*`. The app's **own group stays first** in its list: the first one is where an item saved
+  without a group goes, so `InstallationId` stays where it was (checked: an id stored by the build before this one is
+  read by this one, same group).
+- The item is readable after the first unlock, on this device only, and never logged. **Only the app writes it**
+  (`WidgetComponent` → `WidgetAuth.accept`: keep, refresh, other account, signed out - as on Android; the page in front
+  reports, not a hidden tab), **the widget only reads it**. Its `UserDefaults` hold the last numbers stamped with the account's
+  id - another account's are never drawn - and the hash of a refused token, so a 401 is not asked again.
+- **Late answers**: the widget reads the Keychain again after each fetch. If the player signed out or switched meanwhile,
+  the answer - or the 401 - of the old token is dropped (`PuzzlingStatsLoader`).
+- **Refresh**: at once when a token arrives, changes or goes and when the app goes to the background (a time just saved shows
+  on the home screen), else by `refreshAfterSeconds` (15 min to 6 h), 15 minutes after a failure.
+- **Days** (`PuzzlingMoment`): the timeline has an entry for now and the next two midnights, so a phone without a connection
+  ends a streak and starts a new month by itself. The server's `today` is the anchor, the phone's midnights carry it on. An
+  earlier month is shown as a fresh one, never under the new name.
+- **Tap**: `com.myspeedpuzzling.app:/widget/stats/{month|year}` → `WidgetLink.statsURL` → `/native/widget/open?show=me&period=…`
+  in the Me tab, cold and warm; `…/stats/sign-in` (signed out) only opens the Me tab. Any other name does nothing.
+- **Privacy**: every number is `privacySensitive`: where the system hides private content, the calendar shows no days and the
+  bars are flat. The gallery's example has made-up numbers.
+- A server without `stats`: "Your numbers are on their way".
+
+XCTest: `MyPuzzlingWidgetTests` (token, account switch, late answers, payload, days, links). The two tests with the real
+Keychain are skipped in a build without signing (CI). **The first TestFlight build is the real check of the signing**; on
+its archive: `codesign -d --entitlements - MySpeedPuzzling.app`, the same for `PlugIns/MySpeedPuzzlingWidget.appex` - both
+must list the shared group. The TestFlight job checks exactly that before the upload (`ios/check-keychain-group.sh`).
+
+Walked 2026-12-15 (iPhone 18 Pro simulator, iOS 27.2, Debug build, local server): the token from a really signed-in page;
+small, medium and large placed, both lock-screen sizes placed and the rectangular one tapped; light, dark, tinted; month to
+year in Edit Widget; member, non-member, sign-out, another account, an answer 25 s late that arrived after the sign-out
+(not shown), an error and no answer (numbers stay), a server without `stats`, the server's real `stats`; taps cold and warm,
+signed out too. All 6 languages, the smallest sizes, very large numbers and the hidden numbers were checked as drawn views,
+not placed. Not walked: a real iPhone, StandBy, VoiceOver read aloud, a real midnight (unit-tested).
 
 ## Quick-add widget (both apps, 2026-12-15)
 
@@ -408,7 +463,7 @@ The branch was rebased onto main after the push, native-chrome, links and free-t
   firewall: it needs the player's language.
 - `ios/project.yml`: the app target's dependency `- target: MySpeedPuzzlingWidget` and the `MySpeedPuzzlingWidget`
   target after `MySpeedPuzzlingTests`. The app target keeps `CODE_SIGN_ENTITLEMENTS` and `MSP_APS_ENVIRONMENT`
-  (Debug/Release); the widget needs no entitlements.
+  (Debug/Release); the widget has its own (the shared Keychain group) and both targets compile `Shared`.
 - `ios/MySpeedPuzzling/SceneController.swift`: `WidgetLink.open(connectionOptions.urlContexts, …)` at the end of
   `willConnectTo`, and `scene(_:openURLContexts:)` calling `WidgetLink.open(URLContexts, …)`.
 - `android/.../MainActivity.kt`: `openWidget(intent)` next to `openPush` / `openIncoming` in `onCreate` and in

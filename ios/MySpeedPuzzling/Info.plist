@@ -33,6 +33,9 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- The Keychain group of both entitlements files, with the team's prefix (Shared/WidgetAuth.swift) -->
+	<key>MSPKeychainGroup</key>
+	<string>$(DEVELOPMENT_TEAM).com.myspeedpuzzling.app.shared</string>
 	<key>MSPBaseURL</key>
 	<string>$(MSP_BASE_URL)</string>
 	<!-- Links from this host open the app (IncomingLinks.swift, MySpeedPuzzling.entitlements) -->

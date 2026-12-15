@@ -28,19 +28,13 @@
                 {{- predicted.headlineKey is not null ? predicted.headlineKey|trans : 'recap_prediction.other.headline'|trans({'%time%': predicted.timeText}) -}}
             </h2>
         </div>
-        <p class="recap-prediction__detail" data-testid="recap-group-prediction-detail">
-            {#- Each sentence stays in one piece where it fits -#}
-            <span>
-                {%- if predicted.rough -%}
-                    {{ (card.full ? g ~ '.detail.rough' : 'recap_prediction.other.rough')|trans({'%estimate%': predicted.estimateText}) }}
-                {%- elseif card.full and predicted.slowerLimitText is not null -%}
-                    {{ 'recap_prediction.detail.prediction_within'|trans({'%range%': predicted.rangeText, '%limit%': predicted.slowerLimitText}) }}
-                {%- else -%}
-                    {{ 'recap_prediction.detail.prediction'|trans({'%range%': predicted.rangeText}) }}
-                {%- endif -%}
-            </span>
-            {%- if card.full %} <span>{{ (g ~ '.detail.time')|trans({'%time%': predicted.timeText}) }}</span>{% endif -%}
-        </p>
+        {#- A rough guess has no bar, so it is said in words; else the box and the flag on the bar say both -#}
+        {% if predicted.rough %}
+            <p class="recap-prediction__detail" data-testid="recap-group-prediction-detail">
+                <span>{{ (card.full ? g ~ '.detail.rough' : 'recap_prediction.other.rough')|trans({'%estimate%': predicted.estimateText}) }}</span>
+                {%- if card.full %} <span>{{ (g ~ '.detail.time')|trans({'%time%': predicted.timeText}) }}</span>{% endif -%}
+            </p>
+        {% endif %}
         {% if predicted.messageKey is not null %}
             <p class="recap-prediction__message" data-testid="recap-group-prediction-message">{{ predicted.messageKey|trans }}</p>
         {% endif %}
@@ -51,13 +45,13 @@
                 <span data-rough-reason="{{ card.roughNote is not null and card.roughNote.guest ? 'guest' : 'generic' }}">{{ card.roughNote is not null ? card.roughNote.key|trans(card.roughNote.params) : (g ~ '.rough_label')|trans }}</span>
             </p>
         {% else %}
-            {{ include('insights/estimate/_zone_bar.html.twig', {
+            {{ include('insights/estimate/_range_bar.html.twig', {
                 bar: predicted.bar,
                 label: 'recap_prediction.bar_label'|trans({'%range%': predicted.rangeText, '%time%': predicted.timeText}),
                 time_text: predicted.timeText,
+                time_label: (card.full ? g ~ '.your_time' : 'recap_prediction.bar.time')|trans,
                 named: card.full,
-                group: true,
-                quiet_dot: not card.full,
+                quiet: not card.full,
                 testid: 'recap-group-prediction-bar',
             }, with_context = false) }}
         {% endif %}
@@ -83,14 +77,14 @@
             <span class="recap-prediction__next-text">
                 <span class="recap-prediction__next-label">{{ (g ~ '.next_try.label')|trans }}</span>
                 <span class="recap-prediction__next-sub">
-                    {%- if card.nextTryRangeText is not null -%}
-                        {{ 'recap_prediction.next_try.likely'|trans({'%range%': card.nextTryRangeText}) }}
+                    {%- if not card.nextTry.rough -%}
+                        {{ 'recap_prediction.next_try.likely'|trans }}
                     {%- else -%}
                         {{ (g ~ '.next_try.rough')|trans }}
                     {%- endif -%}
                 </span>
             </span>
-            <span class="recap-prediction__next-time{% if card.nextTry.rough %} recap-prediction__next-time--rough{% endif %}">≈ {{ card.nextTryText }}{% if card.nextTry.rough %}<span class="visually-hidden"> ?</span>{% endif %}</span>
+            <span class="recap-prediction__next-time range-chip range-chip--large{{ card.nextTry.rough ? ' range-chip--rough' }}">{{ card.nextTryRangeText }}{% if card.nextTry.rough %}<span class="visually-hidden"> ?</span>{% endif %}</span>
         </div>
     {% endif %}
 </div>

@@ -4887,7 +4887,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Obtížnost puzzle:"
         prediction_statistical_example_predicted: "Před zpřesněním:"
         prediction_statistical_range: "Rozsah je pravděpodobné okno: dovnitř padne polovina složení. Jeho šířka vychází z toho, jak vyrovnané jsou vaše poslední časy, jak jistí si jsme vaším tempem a obtížností puzzle, jak rozdílně ho hráči vnímají, jak dobře známe vaši chuť a u puzzle, které ještě nikdo neskládal, z toho, jak podobně vypadají jeho dílky; soutěže a skládání bez obrázku z krabice mají svou vlastní naladěnou šířku. Každou noc se ladí tak, aby dovnitř opravdu padla polovina skutečných složení. Zobrazuje se zaokrouhlený: u predikcí pod 3 minuty na 10 sekund, jinak na minuty – okno široké 20 minut a víc na 5 minut, u predikcí od jedné hodiny na 10 minut."
-        prediction_zones: "Na kartách se pravděpodobnému oknu říká <strong>Tvoje tempo</strong>: padne do něj polovina skutečných složení. Rychlejší čas je <strong>Skvělé</strong> (asi 15 ze 100 složení) nebo <strong>Fofr</strong> (asi 10 ze 100). Delší časy jméno nemají: asi 15 ze 100 je ještě uvnitř širšího rozmezí, kam padne 8 z 10 složení, a asi 10 ze 100 trvá ještě déle."
+        prediction_zones: "Na kartách se pravděpodobnému oknu říká <strong>Naše předpověď</strong>: padne do něj polovina skutečných složení. Rychlejší čas je <strong>Skvělé</strong> (asi 15 ze 100 složení) nebo <strong>Fofr</strong> (asi 10 ze 100). Delší časy jméno nemají: asi 15 ze 100 je ještě uvnitř širšího rozmezí, kam padne 8 z 10 složení, a asi 10 ze 100 trvá ještě déle."
         prediction_group_title: "Dvojice a týmy"
         prediction_group_desc: "Dvojice nebo tým dostane vlastní odhad, sestavený z lidí v ní – z přesné sestavy, včetně hostů. Má čtyři části:"
         prediction_group_paces: "<strong>Vaše tempa dohromady.</strong> Sólo tempa všech se sečtou jako rychlosti: dva lidé, kterým to každému trvá hodinu, by to zvládli za půl hodiny, kdyby se nic neztratilo."
@@ -12134,18 +12134,17 @@ puzzle_tags:
 
 insights:
     estimate:
-        for_you: "≈ %time% pro tebe"
+        for_you: "%time% pro tebe"
+        most_likely: "Nejspíš pro tebe"
         community_time: "Obvykle ≈ %time%"
         locked: "≈ ? pro tebe"
         locked_hint: "Členové vidí u každého puzzle svůj vlastní čas."
         none: "Pro tvůj vlastní odhad zatím nemáme dost dat."
         tier_estimated: "%tier% (odhad)"
-        your_pace: "Tvoje tempo: %range%"
-        zones: "Pod %great% je to skvělý čas, pod %wow% fofr"
-        zones_great_only: "Pod %great% je to skvělý čas"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
         own_best:
             best: "Tvůj rekord na tomto puzzle: %time%"
+            here: "Tvůj nejlepší čas tady"
             bar_high:
                 1: "Laťka je pořádně vysoko!"
                 2: "Překonat ho bude výzva. Troufneš si?"
@@ -12170,15 +12169,14 @@ insights:
             measured: "{1}Tvoje tempo a obtížnost puzzle změřená na 1 puzzlerovi.|[0,Inf[Tvoje tempo a obtížnost puzzle změřená na %count% puzzlerech."
             your_solves: "{1}Tvoje vlastní složení tohoto puzzle a to, jak se puzzleři obvykle zlepšují.|[0,Inf[Tvých %count% složení tohoto puzzle a to, jak se puzzleři obvykle zlepšují."
             community: "{1}Obvyklé tempo 1 puzzlera u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[2,4]Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[0,Inf[Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy."
+        # The same on the puzzle page's card, under the bar
+        basis_short:
+            picture: "Tvoje tempo a obrázek"
+            first_solves: "{1}Tvoje tempo a první složení|[0,Inf[Tvoje tempo a prvních %count% složení"
+            measured: "{1}Tvoje tempo a 1 složení|[0,Inf[Tvoje tempo a %count% složení"
+            your_solves: "{1}Tvoje vlastní složení|[0,Inf[Tvoje vlastní složení (%count%×)"
+            community: "{1}Obvyklé tempo 1 puzzlera u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[2,4]Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[0,Inf[Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy."
         # The puzzle page's card; the sheet has its own short words (certainty)
-        certainty_sentence:
-            high: "Tady si jsme docela jistí"
-            medium: "Tady si jsme celkem jistí"
-            low: "Tohle je jen hrubý tip"
-        certainty:
-            high: "Docela jistý"
-            medium: "Přibližný"
-            low: "Hrubý odhad"
         a11y:
             estimated_short: "(odhad)"
             for_you: "pro tebe"
@@ -12190,7 +12188,6 @@ insights:
             likely: "Nejpravděpodobnější čas"
             range80: "Širší rozmezí, se kterým počítáme"
             basis: "Z čeho vychází"
-            certainty: "Jak je jistý"
             estimated_note: "Odhad: puzzle má zatím příliš málo složení, aby šlo změřit. Odhady poznáš podle čárkovaného okraje a otazníku."
         context:
             hardest_1: "Nejtěžší puzzle s %pieces% dílky ve tvé sbírce"
@@ -12221,17 +12218,18 @@ insights:
             together: "{1}Z vašeho 1 společného výsledku.|[2,4]Z vašich %count% společných výsledků.|[0,Inf[Z vašich %count% společných výsledků."
             members: "Z vlastního tempa každého z vás."
             own_time: "Z vašeho vlastního tempa."
-        for_you_two: "≈ %time% pro vás dva"
-        for_your_team: "≈ %time% pro váš tým"
-        your_pace: "Vaše společné tempo: %range%"
-        probably: "Nejspíš %range%"
+        for_you_two: "%time% pro vás dva"
+        for_your_team: "%time% pro váš tým"
+        most_likely_two: "Nejspíš pro vás dva"
+        most_likely_team: "Nejspíš pro váš tým"
+        rough_label: "Náš hrubý odhad"
         rough: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "Hrubý odhad · %name% je host, takže sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
             many: "[0,4]Hrubý odhad · ve tvém týmu jsou %count% hosté, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější.|[5,Inf[Hrubý odhad · ve tvém týmu je %count% hostů, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
         none: "Pro tuto sestavu zatím odhad nemáme."
-        alone: "Samostatně ≈ %time%"
+        alone: "Samostatně %time%"
         empty:
             pair: "Zatím nemáš žádný pár. Přidej čas s někým a objeví se tady."
             team: "Zatím nemáš žádný tým. Přidej čas jako tým a objeví se tady."
@@ -12942,7 +12940,7 @@ insights:
         beaten: "{0}poraženo|{1}z 1 poraženo|[2,Inf[z %count% poraženo"
         few_solvers: "zatím málo puzzlerů"
         picker: "Všechna nesložená puzzle v „Co skládat dál?“"
-        note: "≈ = váš čas na puzzle, stejný jako na jeho stránce – klepnutím uvidíte pravděpodobné rozmezí a jak je jistý. Poraženo = podíl veřejných prvních pokusů na puzzle, který by tento čas překonal."
+        note: "Rozmezí je naše předpověď pro vás, stejná jako na stránce puzzle – klepnutím uvidíte i širší rozmezí a z čeho vychází. Poraženo = podíl veřejných prvních pokusů na puzzle, který by překonal čas uprostřed rozmezí."
     top:
         try_next:
             kicker: "Zkuste příště"
@@ -20176,8 +20174,14 @@ recap_prediction:
     zone:
         wow: "Fofr"
         great: "Skvělé"
-        pace: "Tvoje tempo"
-        pace_group: "Vaše tempo"
+    # The white box and the flag on the bar, and the limits under it ("under 50", "up to 62 min")
+    bar:
+        prediction: "Naše předpověď"
+        back_then: "Tehdy"
+        your_time: "Tvůj čas"
+        time: "Čas"
+        under: "pod %time%"
+        up_to: "až %time%"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Hotovo za %time%"
@@ -20216,12 +20220,12 @@ recap_prediction:
     why: "Proč?"
     hide: "Skrýt"
     why_title: "Proč tahle předpověď"
-    bar_help: "Čím víc vlevo na pruhu, tím rychleji. Tečka je tvůj čas."
+    bar_help: "Čím víc vlevo na pruhu, tím rychleji. Vlaječka je tvůj čas."
     tuned: "Vzali jsme v úvahu i to, jaká puzzle ti sedí."
     methodology: "Jak předpovědi fungují"
     next_try:
         label: "Tvůj další pokus"
-        likely: "naše předpověď: %range%"
+        likely: "naše předpověď"
         # The next try is expected no faster than the player's best time here
         bar_high: "tvůj rekord %time% nasadil laťku vysoko!"
     fact:
@@ -20242,6 +20246,8 @@ recap_prediction:
         whole_range: "Širší rozmezí, se kterým jsme počítali"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
+        # The flag on the bar
+        your_time: "Váš společný čas"
         eyebrow:
             pair: "Naše předpověď · vy dva"
             team: "Naše předpověď · váš tým"
@@ -20338,7 +20344,7 @@ recap_prediction:
                 "2": "Další je hotové!"
                 "3": "A je složeno!"
             headline_you:
-                "1": "Pěkně ve tvém rozmezí"
+                "1": "Každý dílek na svém místě!"
             message:
                 "1": "Krabice prázdná, mise splněna."
                 "2": "Věštecká koule spokojeně kývá."

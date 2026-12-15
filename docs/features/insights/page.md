@@ -54,7 +54,7 @@ morphing it. The skill map strips, the profile bars and the pace bars are plain 
 | 7 | You against the median solver | `histogram` | the histogram + takeaway; lock: "N outliers found" | + the outliers both ways |
 | 8 | Close calls | `closeCalls` | yes (places only, nobody named) | yes |
 | 9-10 | Rating opportunities + forecast | lazy frame `insights_rating` (`RatingOpportunities` + `RatingForecast` from one `RatingModel`) | one lock each: "N moves found, worth up to +X points" / "N entries leave your rating within 2 months" | moves (most points / per hour), portfolio strips, pending puzzles, the path onto the ladder (near the ladder only), forecast chart + milestones |
-| 10b | Try next from your shelf | lazy frame `insights_shelf` (`ShelfPicks`) | lock: "N unsolved puzzles on your shelf" | up to 12 picks: stream 6c's estimate line (≈ time, certainty bar, tier chip, the shared sheet), share of solvers beaten |
+| 10b | Try next from your shelf | lazy frame `insights_shelf` (`ShelfPicks`) | lock: "N unsolved puzzles on your shelf" | up to 12 picks: stream 6c's estimate line (the likely range, tier chip, the shared sheet), share of solvers beaten |
 | 11 | Re-solve radar | lazy frame `insights_resolve` (`ResolveRadar`) | lock: "N old puzzles you would likely beat now" | scatter + best candidates + Puzzle Picker link |
 | 12 | Learning curve | `learningCurve` | lock: "your learning curve across N repeated puzzles" | chart you vs all solvers + puzzles improved most |
 | 13 | Pairs & teams | lazy frame `insights_pairs` (`PairsTeamsSynergy` + `LineUpSynergies`) | takeaway with the count of results together; lock: "N pairs and teams analysed" | "How you do together" (the pair/team model's synergy per pair/team + what your paces predict - pair-team-predictions README "As built (step 6)"), pairs and teams apart, together vs. alone, best results together |
@@ -193,7 +193,7 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
   neutrally that there is no place; private: no rating. The rating over time (improvement frame) shows the rating
   only - the snapshot's stored place follows another rule than today's ladder and the opt-out - and nothing for a
   private profile.
-- **Shelf picks show stream 6c's estimate line** (`insights/estimate/_line.html.twig`: ≈ time, certainty bar, tier chip,
+- **Shelf picks show stream 6c's estimate line** (`insights/estimate/_line.html.twig`: the likely range, tier chip,
   a tap opens the shared `#estimate-sheet`) - the same numbers as the puzzle page and the lists (ShelfPicks reads
   `GetPersonalEstimates` since 6c). The controller resolves them for the picks with `ResolvePersonalEstimates`
   (members only, null for a guest); the line is a button, so the row's picture and name are

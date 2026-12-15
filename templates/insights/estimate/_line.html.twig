@@ -1,10 +1,11 @@
 {#
     A personal time estimate on a list row (option C, docs/features/insights/estimates.md): one line under the name -
-    the time, a tiny certainty bar, the puzzle's tier chip - that never wraps; when space runs out the chip's label goes
-    first, the time never does. A tap opens the sheet (#estimate-sheet in base.html.twig) with the windows, what it
-    rests on and how sure it is. Renders nothing without an estimate for the puzzle - a locked or opted-out viewer keeps
+    the likely range in its white box ("53–58 min") or the player's own best, the puzzle's tier chip - that never wraps; when
+    space runs out the chip's label goes first, the range never does. A tap opens the sheet (#estimate-sheet in
+    base.html.twig) with both ranges and what they rest on. Renders nothing without an estimate for the puzzle - a locked or opted-out viewer keeps
     the row as it was (ResolvePersonalEstimates).
-    Inputs: estimates (null|PersonalEstimates), puzzle_id, name (the puzzle's name, for the sheet), class (optional)
+    Inputs: estimates (null|PersonalEstimates), puzzle_id, name (the puzzle's name, for the sheet), class (optional),
+            range_first (optional: the range even where the own best is faster - the Picker compares the two in words)
 #}
 {%- set estimate = estimates is not null ? estimates.of(puzzle_id) : null -%}
 {%- if estimate is not null and estimate.isLineUp -%}
@@ -14,11 +15,10 @@
     <button type="button" class="est-line est-line--line-up{{ estimate.rough ? ' est-line--estimated' }} {{ class|default('') }}" data-testid="estimate-line" data-basis="line-up"
         {{ include('insights/line_up/_sheet_values.html.twig', {estimate: estimate, line_up: estimates.lineUp, name: name|default('')}, with_context = false) }}>
         <i class="bi bi-people-fill est-line__icon est-line__icon--line-up" aria-hidden="true"></i>
-        <span class="est-line__time">≈&nbsp;{{ estimate|estimate_time }}{% if estimate.rough %}<span class="est-line__q" aria-hidden="true">?</span>{% endif %}</span>
+        <span class="est-line__time range-chip{{ estimate.rough ? ' range-chip--rough' }}">{{ estimate|estimate_range }}{% if estimate.rough %}<span class="est-line__q" aria-hidden="true">?</span>{% endif %}</span>
         <span class="visually-hidden">
             {{- 'insights.line_up.a11y.line'|trans({'%names%': estimates.lineUp.membersLabel(5)}) -}}{% if estimate.rough %} {{ 'insights.estimate.a11y.estimated_short'|trans }}{% endif -%}
         </span>
-        {{- include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: true}, with_context = false) -}}
         <span class="visually-hidden">{{ 'insights.estimate.a11y.details'|trans }}</span>
     </button>
 {%- elseif estimate is not null -%}
@@ -27,11 +27,17 @@
         {%- if estimate.isCommunity -%}
             <i class="bi bi-people est-line__icon" aria-hidden="true"></i>
         {%- endif -%}
-        <span class="est-line__time">≈&nbsp;{{ estimate|estimate_time }}</span>
+        {#- Their own best where our range is no better than it - as on the puzzle page (prediction-feel.md, decision 13) -#}
+        {%- set best_leads = estimate.leadsWithOwnBest and not range_first|default(false) -%}
+        {%- if best_leads -%}
+            <i class="bi bi-trophy-fill est-line__icon est-line__icon--best" aria-hidden="true"></i>
+            <span class="est-line__time">{{ estimate.bestSeconds|shortTime }}</span>
+        {%- else -%}
+            <span class="est-line__time{{ estimate.isCommunity ? '' : ' range-chip' }}{{ estimate.isEstimated ? ' range-chip--rough' }}">{{ estimate|estimate_range }}</span>
+        {%- endif -%}
         <span class="visually-hidden">
-            {{- estimate.isCommunity ? 'insights.estimate.a11y.community'|trans : (estimate.isEstimated ? 'insights.estimate.a11y.estimated'|trans : 'insights.estimate.a11y.for_you'|trans) -}}
+            {{- best_leads ? 'insights.estimate.own_best.here'|trans : estimate.isCommunity ? 'insights.estimate.a11y.community'|trans : (estimate.isEstimated ? 'insights.estimate.a11y.estimated'|trans : 'insights.estimate.a11y.for_you'|trans) -}}
         </span>
-        {{- include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: true}, with_context = false) -}}
         {%- if estimate.tier is not null -%}
             {{- include('insights/estimate/_chip.html.twig', {estimate: estimate}, with_context = false) -}}
         {%- endif -%}

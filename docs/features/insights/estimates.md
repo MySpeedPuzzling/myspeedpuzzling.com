@@ -9,11 +9,11 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 
 | Where | What |
 |---|---|
-| Puzzle page | The card above the actions (`insights/estimate/_card.html.twig`): what it rests on ("20 solves · measured"), "≈ 3h for you", the zone bar and the same in words ("Your pace: 2h 40min – 3h", "Under 2h 40min is a great time, under 2h 30min a wow" - [`prediction-feel.md`](./prediction-feel.md), no odds), "We're quite sure about this one", what it rests on in a sentence, the tier chip, and a context line from the player's collection ("The 2nd-hardest 1000-piece puzzle in your collection"). The head's tier shows the estimated tier ("Hard?", dashed) in place of "not enough data" |
-| Collections (system + custom), wishlist, unsolved | One line under the pieces (`insights/estimate/_line.html.twig`): **≈ time · tiny certainty bar · tier chip**. It does not depend on the collections' "Display" menu (Off / My times - the "+ predictions" option was retired 2026-12-10, a stored value reads as "My times"). In selection mode a tap on the line opens the sheet and never ticks the card |
-| Puzzle Picker card | The same line in place of the card's prediction row. The "vs your best" line stays: measured from the raw prediction (never the rounded time) and said only when the difference is at least the shown time's rounding step - "≈ 3h" never "beats" a 3:04:00 best by 30 seconds (`PuzzlePickerCardEstimateTest`) |
+| Puzzle page | The card above the actions (`insights/estimate/_card.html.twig`): "Most likely for you", our prediction as the range on its zones ([`prediction-feel.md`](./prediction-feel.md), decision 15 - no single time, no odds), the player's own best when they have one, what it rests on ("Your pace and 214 solves"), the tier chip, and a context line from the player's collection ("The 2nd-hardest 1000-piece puzzle in your collection"). The head's tier shows the estimated tier ("Hard?", dashed) in place of "not enough data" |
+| Collections (system + custom), wishlist, unsolved | One line under the pieces (`insights/estimate/_line.html.twig`): **the range in a small box ("53–58 min") · tier chip**; the player's own best with a trophy where the range is no better than it. It does not depend on the collections' "Display" menu (Off / My times - the "+ predictions" option was retired 2026-12-10, a stored value reads as "My times"). In selection mode a tap on the line opens the sheet and never ticks the card |
+| Puzzle Picker card | The same line in place of the card's prediction row. "Could beat your record by …" stays: measured from the raw prediction and said only from a rounding step (5 or 10 minutes) on, like "… slower than your best"; the line shows the range here even where the best time is faster (`PuzzlePickerCardEstimateTest`) |
 | Marketplace card | The same line under the puzzle's link; an estimated tier on the picture's corner (dashed ring + "?") |
-| The sheet | A tap on a line opens `#estimate-sheet` (one per page, `base.html.twig`): the time, the 50 % likely window, the 80 % range, what it rests on, how sure, the tier. A bottom sheet on phones |
+| The sheet | A tap on a line opens `#estimate-sheet` (one per page, `base.html.twig`): the likely range, the wider one, what it rests on, the tier. A bottom sheet on phones |
 
 Free players: the puzzle page shows the lock "≈ ? for you" (opens `#membersExclusiveModal`); every other
 surface stays as it is today (its own lock where it has one: the list's locked difficulty icon, the Picker's locked
@@ -83,23 +83,21 @@ picture's tier where its gate passed (both dashed + "?").
 
 ## How it reads
 
-- **Time** (`Value\EstimateTime`): 5 minutes under an hour, 10 minutes from an hour on, the minute under 10 minutes
-  (deviation from the plan: 5-minute steps turned a 7-minute 300 into "5 min"), never 0; "≈" in front everywhere.
+- **The range** (decision 15): wherever one number used to stand, `estimate|estimate_range` prints the likely range in its short form.
+- **A single time** (`Value\EstimateTime`), since decision 15 only for the typical time of a size ("Typically ≈ 1h 20min") and for comparing with the player's best: 5 minutes under an hour, 10 minutes from an hour on, the minute under 10 minutes
+  (deviation from the plan: 5-minute steps turned a 7-minute 300 into "5 min"), never 0; "≈" in front.
   It never contradicts the window next to it: when the step would put it outside the shown 50 % window, or move it by
   more than a quarter of that window (52:40 in "50–55 min" used to read "≈ 55min", its slow end), it rounds on the
   window's step ("≈ 53min"; "≈ 1h 5min" in a 1h 1min – 1h 9min window).
 - **The player's own best** (`Value\OwnBestOutlook`, prediction-feel.md decision 13): a puzzle solved before shows the
   best time on it (`attempts.best_seconds`, unboxed ones included) and an encouraging sentence. Where the prediction, raw
-  or as shown, is no faster than it, the best time is the card's and the sheet's headline instead of "≈ … for you", our
-  prediction stays as "Your pace", and the certainty is left out. The list line keeps "≈ 50min".
+  or as shown, is no faster than it, the best time leads the card, the sheet and the list line, and our
+  range stands under it on the card.
 - **Windows**: Phase 3c's `PredictionWindow` / `PredictionWindowFormatter` (nearest step, ties inward); the 80 % range
   only in the sheet and on the card. Shown together, both go through one formatting decision
   (`PredictionWindowFormatter::ranges()`, Twig `prediction_window_ranges()`): minutes only when both qualify, else both
   in hours - "1h – 1h 9min" with "57min – 1h 14min", never next to "57–74 min".
-- **Certainty bar**: the 80 % range drawn on a scale of the time × 0.5 … × 1.5, the time in the middle - wide = unsure.
-  No numbers on it, hidden from screen readers.
-- **How sure** (`EstimateCertainty`, from the 80 % range ÷ the time): ≤ 30 % "Quite sure", ≤ 55 % "Fairly sure", wider
-  "A rough estimate" (a measured 500 of a steady player ~25 %, a picture-only estimate ~45-60 %).
+- **How sure** is the width of the range itself (decision 15; the words "Quite sure" and the certainty bar went with it).
 - **Estimated vs measured is never colour alone**: dashed outline + "?" after the tier + "(estimated)" in the accessible
   name (chip, corner); the card's outline is dashed too and its time carries a hidden "(estimated)" (it already says
   "for you"); the line's hidden text says "for you, estimated". The sheet gives the focus back to the line it was opened
@@ -157,7 +155,7 @@ before. The rendering of the picks is 6b's.
   once per page, the Picker card, gate pass vs fail on a k = 0 puzzle (gate record read once), a secret puzzle on a
   list.
 - `tests/Value/EstimateTimeTest.php` - rounding, never outside the shown window (a sweep).
-- `tests/Results/PersonalEstimateTest.php` - bar, certainty, community, collection context.
+- `tests/Results/PersonalEstimateTest.php` - rounding, windows, community, collection context.
 - `tests/Services/Insights/ResolveRadarAndShelfPicksTest.php` - shelf picks statements (4) and the picture pick behind
   its gate; `InsightsLazyPartsBudgetTest` shelf budget 7 → 5.
 

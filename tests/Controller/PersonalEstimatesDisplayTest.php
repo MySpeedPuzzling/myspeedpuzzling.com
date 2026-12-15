@@ -60,13 +60,16 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $card = $page->filter('[data-testid="estimate-card"]');
         self::assertCount(1, $card);
-        self::assertStringContainsString('for you', $card->filter('[data-testid="estimate-card-time"]')->text());
-        self::assertStringContainsString('≈', $card->text());
-        // The friendly zones (docs/features/insights/prediction-feel.md): the bar and the same in words - no odds, no dot yet
-        self::assertStringStartsWith('Your pace: ', $card->filter('[data-testid="estimate-card-pace"]')->text());
-        self::assertMatchesRegularExpression('/^Under .+ is a (great time, under .+ a )?wow$/', $card->filter('[data-testid="estimate-card-zones-text"]')->text());
-        self::assertGreaterThanOrEqual(4, $card->filter('[data-testid="estimate-card-zones"] .zone-bar__zone')->count());
-        self::assertCount(0, $card->filter('.zone-bar__dot'));
+        // The range is the prediction (docs/features/insights/prediction-feel.md, decision 15): no single time, no odds, no flag yet
+        self::assertSame('Most likely for you', $card->filter('[data-testid="estimate-card-title"]')->text());
+        self::assertStringNotContainsString('≈', $card->text());
+        $bar = $card->filter('[data-testid="estimate-card-zones"]');
+        self::assertSame('Our prediction', $bar->filter('.range-bar__label')->text());
+        self::assertMatchesRegularExpression('/^[\d:]+–[\d:]+ (min|h)$/', $bar->filter('.range-bar__range')->text());
+        self::assertGreaterThanOrEqual(3, $bar->filter('.range-bar__zone')->count());
+        self::assertCount($bar->filter('.range-bar__zone--wow')->count(), $bar->filter('.range-bar__limit--fast'));
+        self::assertCount(0, $bar->filter('.range-bar__flag'));
+        self::assertMatchesRegularExpression('/^(Your pace and|Your own) .*solve/', $card->filter('[data-testid="estimate-card-basis"]')->text());
         self::assertDoesNotMatchRegularExpression('/\d+ in \d+|half of/', $card->text());
         // The panel has no prediction of its own - one time per puzzle on the page
         self::assertCount(0, $page->filter('#puzzleInsights .prediction-window'));
@@ -95,19 +98,12 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
             $this->repeatsTake($ratio);
             $card = $browser->request('GET', '/en/puzzle/' . $solved)->filter('[data-testid="estimate-card"]');
             $ownBest = $card->filter('[data-testid="estimate-card-own-best"]');
-            $time = $card->filter('[data-testid="estimate-card-time"]')->text();
             self::assertSame($outlook, $ownBest->attr('data-outlook'));
-            self::assertCount(1, $card->filter('[data-testid="estimate-card-pace"]'));
-
-            if ($outlook === 'bar_high') {
-                self::assertSame('Your best here: 01:40:00', $time);
-                self::assertStringNotContainsString('01:40:00', $ownBest->text(), 'said once');
-                self::assertCount(0, $card->filter('[data-testid="estimate-card-certainty"]'));
-            } else {
-                self::assertStringEndsWith('for you', $time);
-                self::assertStringStartsWith('Your best here: 01:40:00 ', $ownBest->text());
-                self::assertCount(1, $card->filter('[data-testid="estimate-card-certainty"]'));
-            }
+            self::assertStringStartsWith('01:40:00 Your best here', $ownBest->text());
+            self::assertCount(1, $card->filter('[data-testid="estimate-card-zones"]'));
+            self::assertCount($outlook === 'bar_high' ? 0 : 1, $card->filter('[data-testid="estimate-card-title"]'));
+            $html = $card->html();
+            self::assertSame($outlook === 'bar_high', strpos($html, 'estimate-card-own-best') < strpos($html, 'estimate-card-zones'), 'The best time leads where the prediction is no faster than it');
         }
     }
 
@@ -142,7 +138,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertCount(1, $lock);
         self::assertStringContainsString('≈ ? for you', $lock->text());
         self::assertSame('#membersExclusiveModal', $lock->attr('data-bs-target'));
-        self::assertCount(0, $page->filter('[data-testid="estimate-card-time"], [data-testid="estimate-sheet"]'), 'no members-only content');
+        self::assertCount(0, $page->filter('[data-testid="estimate-card-title"], [data-testid="estimate-sheet"]'), 'no members-only content');
 
         $this->startCountingQueries($browser);
         $list = $browser->request('GET', '/en/wish-list/' . self::FREE);
@@ -160,7 +156,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $page->filter('[data-testid="estimate-card-opted-out"]'));
-        self::assertCount(0, $page->filter('[data-testid="estimate-card-time"], [data-testid="estimate-line"]'));
+        self::assertCount(0, $page->filter('[data-testid="estimate-card-title"], [data-testid="estimate-line"]'));
     }
 
     public function testListsShowOneLinePerRowForOneStatementMore(): void
@@ -191,16 +187,16 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         // No gate record yet: closed - no time, and the prior alone is never shown either
         $page = $browser->request('GET', $url);
         self::assertCount(1, $page->filter('[data-testid="estimate-card-none"]'));
-        self::assertCount(0, $page->filter('[data-testid="estimate-card-time"]'));
+        self::assertCount(0, $page->filter('[data-testid="estimate-card-title"]'));
 
         // 500 pieces × box passed its gate
         $this->storeGateRecord($browser, passing: true);
         $this->startCountingQueries($browser);
         $page = $browser->request('GET', $url);
         $card = $page->filter('[data-testid="estimate-card"]');
-        self::assertCount(1, $card->filter('[data-testid="estimate-card-time"]'));
+        self::assertCount(1, $card->filter('[data-testid="estimate-card-title"]'));
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'));
-        self::assertStringContainsString('from the picture', $card->text());
+        self::assertSame('Your pace and the picture', $card->filter('[data-testid="estimate-card-basis"]')->text());
         self::assertCount(1, $card->filter('[data-testid="estimate-chip"][data-estimated]'));
         $gateReads = array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'image_estimate_evaluation'));
         self::assertCount(1, $gateReads, 'the gate record, once per request');
@@ -222,7 +218,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_04);
 
         self::assertCount(1, $page->filter('[data-testid="estimate-card-none"]'));
-        self::assertCount(0, $page->filter('[data-testid="estimate-card-time"]'));
+        self::assertCount(0, $page->filter('[data-testid="estimate-card-title"]'));
     }
 
     public function testASecretPuzzleOnAListHasNoEstimate(): void
@@ -348,7 +344,9 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
             self::assertSame('button', $line->nodeName(), "{$name}: a button");
             self::assertSame('button', $line->attr('type'));
             self::assertSame('estimate-sheet', $line->attr('data-controller'));
-            self::assertStringStartsWith('≈', trim($line->filter('.est-line__time')->text()));
+            // The range; the player's own best or the typical time of the size where there is none to show
+            self::assertMatchesRegularExpression('/^([\d:]+–[\d:]+ (min|h)|[\d:]+|≈.+)$/u', trim($line->filter('.est-line__time')->text()), $name);
+            self::assertSame($line->attr('data-basis') === 'community', str_starts_with(trim($line->filter('.est-line__time')->text()), '≈'), $name);
             self::assertNotSame('', (string) $line->attr('data-estimate-sheet-time-value'));
             self::assertNotSame('', (string) $line->attr('data-estimate-sheet-basis-value'));
 

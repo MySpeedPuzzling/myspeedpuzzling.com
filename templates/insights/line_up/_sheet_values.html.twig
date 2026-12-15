@@ -3,14 +3,13 @@
     with them - _sheet_values.html.twig's twin, docs/features/pair-team-predictions/README.md D4).
     A rough one says so in the basis row - why, when the line-up has a guest ("A rough estimate · Anna is a guest, so we have
     no solo times for them yet. …"), else "A rough estimate · not enough data on this line-up or puzzle yet" - not with the solo note, and
-    shows no 50 % window and no certainty (STATUS.md "Gate verdict").
+    shows the wider range only (STATUS.md "Gate verdict").
     Inputs: estimate (LineUpEstimate), line_up (LineUp), name (the puzzle's name, optional)
 #}
 {%- set window = estimate.window -%}
 {%- set range80 = estimate.range80 -%}
-{%- set certainty = estimate.certainty -%}
 {%- set range_texts = prediction_window_ranges(window, range80) -%}
-{%- set time_text = (line_up.kind.value == 'pair' ? 'insights.line_up.for_you_two' : 'insights.line_up.for_your_team')|trans({'%time%': estimate|estimate_time}) -%}
+{%- set time_text = (line_up.kind.value == 'pair' ? 'insights.line_up.for_you_two' : 'insights.line_up.for_your_team')|trans({'%time%': estimate.rough ? range_texts[1] : range_texts[0]}) -%}
 {%- if estimate.rough -%}
     {#- A guest by name, else the generic sentence (LineUp::roughNote()) -#}
     {%- set rough_note = line_up.roughNote -%}
@@ -28,10 +27,9 @@ data-controller="estimate-sheet"
 data-action="estimate-sheet#open"
 data-estimate-sheet-name-value="{{ name|default('') }} · {{ line_up_name|trim }}"
 data-estimate-sheet-time-value="{{ time_text }}"
-{# rough: no 50 % row and no certainty (an empty value hides the row) - the card's rule, STATUS.md "Gate verdict" #}
-data-estimate-sheet-likely-value="{{ estimate.rough ? '' : range_texts[0] }}"
-data-estimate-sheet-range80-value="{{ range_texts[1] }}"
+{# The headline is the range: the likely one, for a rough one the wider (STATUS.md "Gate verdict") - an empty value hides the row #}
+data-estimate-sheet-likely-value=""
+data-estimate-sheet-range80-value="{{ estimate.rough ? '' : range_texts[1] }}"
 data-estimate-sheet-basis-value="{{ basis_text }}"
-data-estimate-sheet-certainty-value="{{ certainty is not null and not estimate.rough ? certainty.translationKey|trans : '' }}"
 data-estimate-sheet-estimated-value="false"
 data-estimate-sheet-puzzle-value="{{ estimate.puzzleId }}"

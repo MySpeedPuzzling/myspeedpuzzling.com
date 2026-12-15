@@ -52,7 +52,6 @@ final class RecapPredictionCardBuilderTest extends TestCase
             self::assertStringStartsWith(RecapTextPicker::PREFIX . $zone->value . '.headline', (string) $card->headlineKey);
             self::assertStringStartsWith(RecapTextPicker::PREFIX . $zone->value . '.message', (string) $card->messageKey);
             self::assertSame('31–36 min', $card->rangeText);
-            self::assertSame($zone === PredictionZone::Within ? '40 min' : null, $card->slowerLimitText);
             self::assertSame($zone->isOnPaceOrFaster(), $card->bar->dotIsOnPaceOrFaster);
         }
     }
@@ -108,7 +107,7 @@ final class RecapPredictionCardBuilderTest extends TestCase
         self::assertNull($card->goodNews);
         self::assertSame([], $card->facts);
         self::assertNull($card->nextTry);
-        self::assertNull($card->nextTryText);
+        self::assertNull($card->nextTryRangeText);
     }
 
     public function testBasisFollowsWhatThePredictionRestedOn(): void

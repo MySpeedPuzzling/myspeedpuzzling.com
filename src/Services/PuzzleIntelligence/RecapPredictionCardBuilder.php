@@ -92,7 +92,6 @@ readonly final class RecapPredictionCardBuilder
             attempt: $prediction->isPersonalized ? $prediction->predictedAttemptNumber : null,
             timeText: $this->timeFormatter->shortTime($timeSeconds),
             rangeText: PredictionWindowFormatter::unbroken($this->windowFormatter->range($window, PredictionWindowFormatter::inMinutes($zones))),
-            slowerLimitText: $zone === PredictionZone::Within && $zones->withinUntil !== null ? $this->windowFormatter->limit($zones->withinUntil, $zones) : null,
             bar: $this->zoneBarFactory->create($zones, $timeSeconds),
             goodNews: $full && !$backDated && $goodNewsFacts !== null
                 ? $this->goodNewsPicker->pick($goodNewsFacts, $zone, $timeSeconds, $piecesCount, $firstTry && ($basis->difficultySource ?? $prediction->difficultySource) !== DifficultySource::Image ? self::difficulty($prediction, $basis) : null)
@@ -108,8 +107,7 @@ readonly final class RecapPredictionCardBuilder
             tuned: $full && $firstTry && in_array($basis->modelVersion, ShownPredictionModel::TASTE_VERSIONS, true),
             facts: $full ? $this->facts($prediction, $basis, $piecesCount, $zones, $lastSolveDate) : [],
             nextTry: $full ? $nextTry : null,
-            nextTryRangeText: $full && $nextTry !== null ? PredictionWindowFormatter::unbroken($this->windowFormatter->range(PredictionWindowTwigExtension::windowOf($nextTry))) : null,
-            nextTryText: $full && $nextTry !== null ? $this->windowFormatter->margin($nextTry->predictedSeconds) : null,
+            nextTryRangeText: $full && $nextTry !== null ? $this->windowFormatter->compact(PredictionWindowTwigExtension::windowOf($nextTry)) : null,
             nextTryBestText: $full && $nextTry !== null ? $this->bestHardToBeat($nextTry, $timeSeconds, $nextTryBest) : null,
             full: $full,
         );

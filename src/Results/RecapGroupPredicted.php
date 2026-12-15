@@ -25,8 +25,6 @@ final readonly class RecapGroupPredicted
         // "42 min" - the estimate as shown (EstimateTime, inside its window)
         public string $estimateText,
         public null|string $rangeText,
-        // The end of the whole range, for a time past the likely window but inside it; null otherwise
-        public null|string $slowerLimitText,
         public null|PredictionZoneBar $bar,
         // "Puzzle number 6 together!" - null for the first one and for anybody outside the line-up
         public null|int $nthTogether,

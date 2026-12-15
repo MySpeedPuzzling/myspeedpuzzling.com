@@ -25,8 +25,7 @@ final readonly class RecapGroupPredictionCard
         public string $basisKey,
         public array $basisParams,
         public null|LineUpEstimate $nextTry,
-        public null|string $nextTryText,
-        // Null for a rough next try - no "likely" range (D5, the gate verdict)
+        // The likely range, for a rough next try the wider one (D5, the gate verdict)
         public null|string $nextTryRangeText,
         // The whole card (basis line, next try) - a member of the line-up, or an admin; anybody else: the prediction and a
         // neutral headline only

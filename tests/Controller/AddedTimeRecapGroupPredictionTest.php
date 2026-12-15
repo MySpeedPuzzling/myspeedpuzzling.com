@@ -47,7 +47,7 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertCount(1, $card);
         self::assertContains($card->attr('data-texts'), ['wow', 'great', 'pace', 'within', 'long', 'rough_guess']);
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-message"]'));
-        self::assertStringContainsString('Your time together: ', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
+        self::assertStringContainsString('Your time together', $card->text());
         self::assertStringContainsString('you two', $card->filter('.recap-prediction__eyebrow')->text());
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-basis"]'));
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-next"]'));
@@ -157,7 +157,7 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         // 42 min against our guess of 40: the guess was short, in the plural, and no zones to draw
         self::assertSame('rough_guess', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-texts'));
         self::assertSame('We guessed about 40 min. Your time together: 42:00.', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
-        self::assertCount(0, $crawler->filter('.zone-bar'));
+        self::assertCount(0, $crawler->filter('.range-bar'));
 
         // Another member of MSP: the guest too, in neutral words
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);

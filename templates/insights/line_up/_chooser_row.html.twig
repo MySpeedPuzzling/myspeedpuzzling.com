@@ -1,5 +1,5 @@
 {#
-    One row of the chooser (_chooser_rows.html.twig and the Pair tab's "Choose people…"): a line-up with its own ≈ time
+    One row of the chooser (_chooser_rows.html.twig and the Pair tab's "Choose people…"): a line-up with its own range
     for the puzzle; a tap shows it. A line-up of the viewer's travels as its team id, a new one ("Choose people…") as its
     people's codes - never a player id (D7). iOS/web: a checkmark on the shown one (HIG inset list); Android: a radio
     (Material 3 single choice). On the web the card's frame re-renders (`estimate-card`); in the apps the puzzle page
@@ -27,7 +27,7 @@
         </span>
         <span class="lu-row__time{{ estimate is not null and estimate.rough ? ' lu-row__time--rough' }}">
             {%- if estimate is not null -%}
-                ≈&nbsp;{{ estimate|estimate_time }}{% if estimate.rough %}<span aria-hidden="true">?</span><span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif %}
+                {{ estimate|estimate_range }}{% if estimate.rough %}<span aria-hidden="true">?</span><span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif %}
             {%- else -%}
                 <span class="lu-row__no-time">{{ 'insights.line_up.row.no_estimate'|trans }}</span>
             {%- endif -%}

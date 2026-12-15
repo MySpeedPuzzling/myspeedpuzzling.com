@@ -15,7 +15,6 @@ export default class extends Controller {
         likely: String,
         range80: String,
         basis: String,
-        certainty: String,
         estimated: Boolean,
         puzzle: String,
     };
@@ -34,7 +33,6 @@ export default class extends Controller {
         this.fill(sheet, 'likely', this.likelyValue);
         this.fill(sheet, 'range80', this.range80Value);
         this.fill(sheet, 'basis', this.basisValue);
-        this.fill(sheet, 'certainty', this.certaintyValue);
 
         const tier = sheet.querySelector('[data-estimate-sheet-field="tier"]');
         const chip = this.element.querySelector('.est-chip');

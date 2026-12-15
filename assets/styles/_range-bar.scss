@@ -1,0 +1,246 @@
+// Our prediction as the range (templates/insights/estimate/_range_bar.html.twig, docs/features/insights/prediction-feel.md,
+// decision 15): a white box on the zones, the player's time as a flag over it, and the small box on lists and the next try.
+// Greens on the fast side, quiet greys after the box - never red. The site is light only.
+
+$rb-ring: #1a8a5b; // 4.3:1 on white
+$rb-ink: #2b3445;
+$rb-mint-text: #116b48;
+
+.range-bar {
+    --box: 50px;
+    --track: 32px;
+    // How far the neighbours run under the box's round ends
+    --under: 24px;
+    --flag: #{$rb-mint-text};
+    container-type: inline-size;
+    position: relative;
+    height: calc(var(--box) + 21px);
+    margin: .75rem 0 .5rem;
+    font-variant-numeric: tabular-nums;
+
+    // No limits to show
+    &--plain {
+        height: var(--box);
+    }
+
+    &--timed {
+        margin-top: 3rem;
+    }
+
+    // Past the box, or no verdict: calm slate
+    &--quiet {
+        --flag: #55607a;
+    }
+
+    &__zone {
+        position: absolute;
+        top: calc((var(--box) - var(--track)) / 2);
+        left: calc(var(--from) * 1%);
+        display: grid;
+        width: calc(var(--share) * 1%);
+        height: var(--track);
+        place-items: center;
+        border-right: 2px solid #fff;
+        color: #0b3b28;
+        font-size: .78125rem;
+        font-weight: 500;
+        line-height: 1;
+        white-space: nowrap;
+
+        &--wow {
+            background: #42d697;
+        }
+
+        &--great {
+            background: #9fe9c8;
+        }
+
+        &--within {
+            background: #d9e0ea;
+        }
+
+        &--long {
+            background: #eceff5;
+        }
+
+        &--before {
+            width: calc(var(--share) * 1% + var(--under));
+            padding-right: var(--under);
+            border-right: 0;
+        }
+
+        &--after {
+            left: calc(var(--from) * 1% - var(--under));
+            width: calc(var(--share) * 1% + var(--under));
+        }
+
+        &:first-child {
+            border-radius: 16px 0 0 16px;
+        }
+
+        &--last {
+            border-right: 0;
+            border-radius: 0 16px 16px 0;
+        }
+    }
+
+    &__box {
+        position: absolute;
+        z-index: 2;
+        top: 0;
+        left: calc(var(--from) * 1%);
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        width: calc(var(--share) * 1%);
+        height: var(--box);
+        border: 2px solid $rb-ring;
+        border-radius: 25px;
+        background: #fff;
+        // The white gap, all around the box
+        box-shadow: 0 0 0 2px #fff;
+        color: $rb-ink;
+        white-space: nowrap;
+    }
+
+    &__label {
+        color: $rb-mint-text;
+        font-size: .71875rem;
+        font-weight: 500;
+        line-height: 14px;
+    }
+
+    &__range {
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: -.02em;
+        line-height: 22px;
+
+        // More than 11 characters
+        &--long {
+            font-size: 1.125rem;
+        }
+    }
+
+    &__limit {
+        position: absolute;
+        top: calc(var(--box) + 7px);
+        font-size: .78125rem;
+        line-height: 14px;
+        white-space: nowrap;
+
+        // Under its own zone
+        &--fast {
+            left: 0;
+            color: $rb-mint-text;
+        }
+
+        // Ends at its line
+        &--slow {
+            right: calc(100% - var(--at) * 1%);
+            color: #5b667b;
+        }
+    }
+
+    // The player's time: the stem stands in its zone, over the box it stops at the border
+    &__stem {
+        position: absolute;
+        z-index: 1;
+        top: -9px;
+        left: calc(var(--x) * 1%);
+        width: 2px;
+        height: 18px;
+        margin-left: -1px;
+        background: var(--flag);
+    }
+
+    &__flag {
+        position: absolute;
+        z-index: 3;
+        bottom: calc(100% + 8px);
+        left: calc(var(--x) * 1%);
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        padding: 6px 10px;
+        // Slides against its own width, so it never leaves the card
+        transform: translateX(calc(-14px - var(--x) * (100% - 28px) / 100));
+        border-radius: 10px;
+        background: var(--flag);
+        color: #fff;
+        font-size: .75rem;
+        line-height: 16px;
+        white-space: nowrap;
+
+        b {
+            color: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+    }
+
+    // A rough pair/team guess: the box alone, dashed - marked by words and outline, never by colour alone
+    &--rough &__box {
+        position: relative;
+        left: 0;
+        width: max-content;
+        padding: 0 1.25rem;
+        border-color: #6b7487;
+        border-style: dashed;
+    }
+
+    &--rough &__label {
+        color: #5b667b;
+    }
+}
+
+@container (max-width: 285px) {
+    .range-bar__limit {
+        font-size: .75rem;
+    }
+
+    .range-bar__zone {
+        font-size: .6875rem;
+        letter-spacing: -.01em;
+    }
+
+    .range-bar__label {
+        font-size: .65625rem;
+        letter-spacing: -.01em;
+    }
+
+    .range-bar__range {
+        font-size: 1.0625rem;
+
+        &--long {
+            font-size: .9375rem;
+        }
+    }
+}
+
+// The small box: list rows and the next try
+.range-chip {
+    display: inline-block;
+    padding: 0 8px;
+    border: 1.5px solid $rb-ring;
+    border-radius: 99px;
+    background: #fff;
+    color: $rb-ink;
+    font-size: .8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 19px;
+    white-space: nowrap;
+
+    &--large {
+        padding: 3px 10px;
+        border-width: 2px;
+        font-size: 1.0625rem;
+        line-height: 24px;
+    }
+
+    &--rough {
+        border-color: #6b7487;
+        border-style: dashed;
+    }
+}

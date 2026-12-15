@@ -117,7 +117,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
      * TIME_42 = 7000 s (1:56:40), PLAYER_WITH_STRIPE (member), solo, added 5 days ago on the day it was solved.
      * The headline and the message are drawn by chance - the card carries their set (data-texts).
      *
-     * @return iterable<string, array{TimePredictionResult, int, non-empty-string, non-empty-string, list<string>, bool}>
+     * @return iterable<string, array{TimePredictionResult, int, non-empty-string, non-empty-list<string>, list<string>, bool}>
      */
     public static function storedPredictions(): iterable
     {
@@ -125,7 +125,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(8000, 7800, 8400, 1.0, range80LowSeconds: 7200, range80HighSeconds: 9000),
             3,
             'wow',
-            'Our prediction: 2h 10min – 2h 20min. Your time: 01:56:40.',
+            ['2:10–2:20 h', 'under 2:00', 'up to 2:30 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             true,
         ];
@@ -133,7 +133,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(7500, 7200, 7800, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 7600, range80LowSeconds: 6600, range80HighSeconds: 8400),
             3,
             'great',
-            'Our prediction: 2h – 2h 10min. Your time: 01:56:40.',
+            ['2:00–2:10 h', 'under 1:50', 'up to 2:20 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             true,
         ];
@@ -141,7 +141,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(7100, 6800, 7400, 1.0, range80LowSeconds: 6400, range80HighSeconds: 7900),
             3,
             'pace',
-            'Our prediction: 1h 53min – 2h 3min. Your time: 01:56:40.',
+            ['1:53–2:03 h', 'under 1:50', 'up to 2:10 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             true,
         ];
@@ -149,7 +149,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(6600, 6400, 6900, 1.0, range80LowSeconds: 6000, range80HighSeconds: 7200),
             3,
             'within',
-            'Our prediction: most likely 1h 47min – 1h 55min, up to 2h. Your time: 01:56:40.',
+            ['1:47–1:55 h', 'under 1:40', 'up to 2:00 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             false,
         ];
@@ -157,7 +157,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(6250, 6000, 6500, 1.0, range80LowSeconds: 5700, range80HighSeconds: 6800),
             3,
             'long',
-            'Our prediction: 1h 40min – 1h 48min. Your time: 01:56:40.',
+            ['1:40–1:48 h', 'under 1:35', 'up to 1:53 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             false,
         ];
@@ -166,7 +166,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(7500, 7200, 7800, 1.0),
             2,
             'great',
-            'Our prediction: 2h – 2h 10min. Your time: 01:56:40.',
+            ['2:00–2:10 h'],
             ['great', 'pace', 'long'],
             true,
         ];
@@ -174,11 +174,11 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
     /**
      * @param non-empty-string $zone
-     * @param non-empty-string $detail
+     * @param non-empty-list<string> $shown the box and the limits under the bar
      * @param list<string> $zones
      */
     #[DataProvider('storedPredictions')]
-    public function testTheCardReadsTheSolveAgainstTheShownPrediction(TimePredictionResult $result, int $modelVersion, string $zone, string $detail, array $zones, bool $mint): void
+    public function testTheCardReadsTheSolveAgainstTheShownPrediction(TimePredictionResult $result, int $modelVersion, string $zone, array $shown, array $zones, bool $mint): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -191,7 +191,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertCount(1, $card);
         self::assertSame($zone, $card->attr('data-zone'));
         self::assertSame($zone, $card->attr('data-texts'));
-        self::assertSame($detail, str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-detail"]'), 'The box and the flag say it');
 
         // One of the set's texts, translated
         self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf($zone, 'headline'));
@@ -201,9 +201,11 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $bar = $crawler->filter('[data-testid="recap-prediction-bar"]');
         self::assertSame('img', $bar->attr('role'));
         self::assertStringStartsWith('Our prediction: ', (string) $bar->attr('aria-label'));
-        self::assertSame($zones, $bar->filter('.zone-bar__zone')->each(static fn ($node): string => str_replace('zone-bar__zone zone-bar__zone--', '', (string) $node->attr('class'))));
-        self::assertSame(array_values(array_intersect_key(['wow' => 'Wow', 'great' => 'Great', 'pace' => 'Your pace'], array_flip($zones))), $bar->filter('.zone-bar__name')->each(static fn ($node): string => $node->text()));
-        self::assertCount($mint ? 0 : 1, $bar->filter('.zone-bar__dot--quiet'));
+        self::assertSame(array_values(array_diff($zones, ['pace'])), $bar->filter('.range-bar__zone')->each(static fn ($node): string => preg_match('/range-bar__zone--(wow|great|within|long)/', (string) $node->attr('class'), $match) === 1 ? $match[1] : ''));
+        self::assertSame(array_values(array_intersect_key(['wow' => 'Wow', 'great' => 'Great'], array_flip($zones))), array_values(array_filter($bar->filter('.range-bar__zone')->each(static fn ($node): string => $node->text()), static fn (string $name): bool => $name !== '')));
+        self::assertSame($shown, $bar->filter('.range-bar__range, .range-bar__limit')->each(static fn ($node): string => $node->text()));
+        self::assertSame('Your time 01:56:40', $bar->filter('.range-bar__flag')->text());
+        self::assertSame(!$mint, str_contains((string) $bar->attr('class'), 'range-bar--quiet'));
 
         // A slow zone always has something good to say
         if (!$mint) {
@@ -366,12 +368,13 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame('back_dated', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-texts'));
         self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf('back_dated', 'headline'));
-        self::assertSame('Your time: 01:56:40. Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
-        self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-bar"] .zone-bar__dot--quiet'), 'No verdict');
+        self::assertSame('Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
+        self::assertStringContainsString('range-bar--quiet', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('class'), 'No verdict');
+        self::assertSame('Back then', $crawler->filter('[data-testid="recap-prediction-bar"] .range-bar__label')->text());
         self::assertSame('Our prediction', $crawler->filter('.recap-prediction__eyebrow')->text());
         self::assertStringStartsWith('Back then', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('aria-label'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
-        self::assertStringContainsString('our prediction: ', $crawler->filter('[data-testid="recap-prediction-next"]')->text());
+        self::assertStringContainsString('our prediction', $crawler->filter('[data-testid="recap-prediction-next"]')->text());
 
         // A best time the next try is expected no faster than is named here too - an unboxed one, so the prediction stays
         $database->executeStatement(
@@ -409,8 +412,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $next = $crawler->filter('[data-testid="recap-prediction-next"]');
         self::assertCount(1, $next);
         self::assertStringContainsString('Your next try', $next->text());
-        self::assertStringContainsString('our prediction: ', $next->text());
-        self::assertMatchesRegularExpression('/≈ \d/', $next->filter('.recap-prediction__next-time')->text());
+        self::assertStringContainsString('our prediction', $next->text());
+        self::assertMatchesRegularExpression('/^[\d:]+–[\d:]+ (min|h)$/', $next->filter('.recap-prediction__next-time')->text());
     }
 
     public function testTheAppsOpenWhyAsTheirSheet(): void
@@ -475,11 +478,12 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame('other', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-texts'));
         self::assertSame('Finished in 01:56:40', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
-        self::assertSame('Our prediction: 1h 55min – 2h 8min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
+        self::assertSame(['Our prediction', '1:55–2:08 h', 'Time 01:56:40'], $crawler->filter('[data-testid="recap-prediction-bar"]')->filter('.range-bar__label, .range-bar__range, .range-bar__flag')->each(static fn ($node): string => $node->text()));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-message"]'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-bar"] .zone-bar__name'));
-        self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-bar"] .zone-bar__dot--quiet'));
+        self::assertSame('', implode('', $crawler->filter('[data-testid="recap-prediction-bar"] .range-bar__zone')->each(static fn ($node): string => $node->text())));
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-bar"] .range-bar__limit'));
+        self::assertStringContainsString('range-bar--quiet', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('class'));
         self::assertMatchesRegularExpression('/^Our prediction: .+\. The time: .+\.$/', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('aria-label'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-basis"]'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-why"]'));

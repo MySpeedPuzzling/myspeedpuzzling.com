@@ -42,7 +42,6 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
             self::assertFalse($card->rough);
             self::assertSame('55–65 min', $card->rangeText);
             self::assertNotNull($card->bar?->dot);
-            self::assertSame($zone === PredictionZone::Within ? '70 min' : null, $card->slowerLimitText);
             self::assertSame(7, $card->nthTogether, 'This one included');
             // Never a text that speaks to one player
             self::assertStringNotContainsString('_you', $card->headlineKey . $card->messageKey);
@@ -117,7 +116,6 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
         self::assertSame('recap_prediction.group.basis.together', $full->basisKey);
         self::assertSame(['%count%' => 4], $full->basisParams);
         self::assertSame($next, $full->nextTry);
-        self::assertNotNull($full->nextTryText);
         self::assertNotNull($full->nextTryRangeText);
 
         $other = $this->builder->build($predicted, 3650, 2, $next, false);
@@ -129,8 +127,8 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
         $roughNext = $this->builder->build(null, 3650, 2, self::estimate(3400, 3100, 3700, 2900, 4000, rough: true), true);
         self::assertNotNull($roughNext);
         self::assertNull($roughNext->predicted, 'Nothing was stored for the time: only the next try');
-        self::assertNotNull($roughNext->nextTryText);
-        self::assertNull($roughNext->nextTryRangeText, 'A rough next try has no "likely" range');
+        self::assertNotNull($roughNext->nextTryRangeText, 'A rough next try shows the wider range');
+        self::assertNotSame($full->nextTryRangeText, $roughNext->nextTryRangeText);
     }
 
     public function testNothingToShowIsNoCard(): void

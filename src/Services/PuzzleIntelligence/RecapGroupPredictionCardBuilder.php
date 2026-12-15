@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Results\RecapGroupPredictionCard;
 use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
-use SpeedPuzzling\Web\Value\PredictionZone;
 use SpeedPuzzling\Web\Value\PredictionZones;
 use SpeedPuzzling\Web\Value\RecapTextSet;
 use SpeedPuzzling\Web\Value\RoughEstimateNote;
@@ -62,8 +61,7 @@ readonly final class RecapGroupPredictionCardBuilder
             basisKey: $full && $predictedPart !== null ? $basisKey : '',
             basisParams: $full ? $basisParams : [],
             nextTry: $nextTry,
-            nextTryText: $nextTry !== null ? $this->windowFormatter->margin($nextTry->roundedSeconds()) : null,
-            nextTryRangeText: $nextTry !== null && !$nextTry->rough ? PredictionWindowFormatter::unbroken($this->windowFormatter->range($nextTry->window())) : null,
+            nextTryRangeText: $nextTry !== null ? $this->windowFormatter->compact($nextTry->rough ? $nextTry->range80() : $nextTry->window()) : null,
             full: $full,
             roughNote: $predictedPart !== null && $predictedPart->rough
                 ? RoughEstimateNote::of($guestNames, 'recap_prediction.group.rough_label', $full ? 'recap_prediction.group.rough_guest' : 'recap_prediction.group.rough_guest_other')
@@ -101,7 +99,6 @@ readonly final class RecapGroupPredictionCardBuilder
             timeText: $this->timeFormatter->shortTime($timeSeconds),
             estimateText: $this->windowFormatter->margin($estimate),
             rangeText: $zones !== null ? PredictionWindowFormatter::unbroken($this->windowFormatter->range($zones->window, PredictionWindowFormatter::inMinutes($zones))) : null,
-            slowerLimitText: $zones !== null && $zone === PredictionZone::Within && $zones->withinUntil !== null ? $this->windowFormatter->limit($zones->withinUntil, $zones) : null,
             bar: $zones !== null ? $this->zoneBarFactory->create($zones, $timeSeconds) : null,
             // This one included - the line-up's printed "N together" as it was stored at the add
             nthTogether: $full && $predicted->resultsTogether > 0 ? $predicted->resultsTogether + 1 : null,

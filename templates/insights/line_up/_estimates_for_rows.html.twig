@@ -1,6 +1,6 @@
 {#
     "Estimates for" (EstimatesForController, docs/features/pair-team-predictions/README.md D4): Solo, then the viewer's
-    line-ups, the stored one ticked; with a puzzle each row has its own ≈ time for it. Every row is a small POST
+    line-ups, the stored one ticked; with a puzzle each row has its own range for it. Every row is a small POST
     (ChangeEstimatesLineUpController) - on the web a Drive submission answered by a refresh with the scroll kept, in the
     apps' native sheet (`in_sheet`) /refresh_historical_location. Masked members carry no player id in here.
     Inputs: line_ups, current_team_id, puzzle_id, solo_estimate, estimates (by index), return_path, in_frame
@@ -21,7 +21,7 @@
                 <span class="lu-row__body">
                     <span class="lu-row__name">{{ 'insights.line_up.estimates_for.solo'|trans }}</span>
                 </span>
-                {%- if solo_estimate is not null -%}<span class="lu-row__time">≈&nbsp;{{ solo_estimate|estimate_time }}</span>{%- endif -%}
+                {%- if solo_estimate is not null -%}<span class="lu-row__time">{{ solo_estimate|estimate_range }}</span>{%- endif -%}
                 {%- if not radio and is_current -%}<i class="bi bi-check2 lu-row__check" aria-hidden="true"></i>{%- endif -%}
             </button>
         </form>
@@ -44,7 +44,7 @@
                     {%- if puzzle_id is not null -%}
                         <span class="lu-row__time{{ estimate is not null and estimate.rough ? ' lu-row__time--rough' }}">
                             {%- if estimate is not null -%}
-                                ≈&nbsp;{{ estimate|estimate_time }}{% if estimate.rough %}<span aria-hidden="true">?</span><span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif %}
+                                {{ estimate|estimate_range }}{% if estimate.rough %}<span aria-hidden="true">?</span><span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif %}
                             {%- else -%}
                                 <span class="lu-row__no-time">{{ 'insights.line_up.row.no_estimate'|trans }}</span>
                             {%- endif -%}

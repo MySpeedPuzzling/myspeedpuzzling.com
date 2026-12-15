@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\EstimateBasis;
-use SpeedPuzzling\Web\Value\EstimateCertainty;
 use SpeedPuzzling\Web\Value\EstimateTime;
 use SpeedPuzzling\Web\Value\OwnBestOutlook;
 use SpeedPuzzling\Web\Value\PredictionWindow;
@@ -16,17 +15,13 @@ use SpeedPuzzling\Web\Value\PredictionWindow;
  * (docs/features/insights/estimates.md). The time is the prediction every other surface shows for the same player and
  * puzzle - personal or statistical (GetPlayerPrediction) - and, only for a puzzle nobody has solved (k = 0) where
  * ImageEstimateGate passes, the picture-only one. A player with no pace at any piece count gets the community's usual
- * time for the piece count instead (`community`: no prediction, no window, no bar).
+ * time for the piece count instead (`community`: no prediction, no window).
  *
  * The tier is the puzzle's, never personal: measured from 5 indices on, else estimated (dashed, "?") - from the shrunk
  * difficulty at 1-4 indices, from the picture at 0 where the gate passes; null = none to show.
  */
 readonly final class PersonalEstimate
 {
-    /** The certainty bar spans the time × 0.5 … × 1.5; the 80 % range is drawn on it */
-    private const float BAR_FROM = 0.5;
-    private const float BAR_TO = 1.5;
-
     public function __construct(
         public string $puzzleId,
         public int $piecesCount,
@@ -131,54 +126,6 @@ readonly final class PersonalEstimate
     public function isCommunity(): bool
     {
         return $this->basis === EstimateBasis::Community;
-    }
-
-    /**
-     * The 80 % range (raw ends) relative to the time; null without one
-     */
-    public function relativeWidth(): null|float
-    {
-        $prediction = $this->prediction;
-
-        if ($prediction === null || $prediction->predictedSeconds <= 0) {
-            return null;
-        }
-
-        $low = $prediction->range80LowSeconds ?? $prediction->rangeLowSeconds;
-        $high = $prediction->range80HighSeconds ?? $prediction->rangeHighSeconds;
-
-        return max(0, $high - $low) / $prediction->predictedSeconds;
-    }
-
-    public function certainty(): null|EstimateCertainty
-    {
-        $width = $this->relativeWidth();
-
-        return $width !== null ? EstimateCertainty::fromRelativeWidth($width) : null;
-    }
-
-    /**
-     * Where the 80 % range sits on the certainty bar (the time × 0.5 … × 1.5, the time in the middle), as the CSS
-     * insets of its segment in percent of the bar: wide = unsure. Null without a range.
-     *
-     * @return null|array{left: int, right: int}
-     */
-    public function bar(): null|array
-    {
-        $prediction = $this->prediction;
-
-        if ($prediction === null || $prediction->predictedSeconds <= 0) {
-            return null;
-        }
-
-        $low = ($prediction->range80LowSeconds ?? $prediction->rangeLowSeconds) / $prediction->predictedSeconds;
-        $high = ($prediction->range80HighSeconds ?? $prediction->rangeHighSeconds) / $prediction->predictedSeconds;
-        $span = self::BAR_TO - self::BAR_FROM;
-
-        $left = (int) round(max(0.0, min(0.48, ($low - self::BAR_FROM) / $span)) * 100);
-        $right = (int) round(max(0.0, min(0.48, (self::BAR_TO - $high) / $span)) * 100);
-
-        return ['left' => $left, 'right' => $right];
     }
 
     /**

@@ -43,7 +43,7 @@ for non-members server-side.
 |---|---|
 | Source: my collection / not in my collection / any puzzle | Source: *specific* collections (multi-select) — custom collections are already members-only, so this is gated by nature |
 | Solved state: any / never / solved before, solve-count range | Difficulty tier (1–6) |
-| Last solved more than X days/weeks/months ago | Prediction on the card (value + range + "vs. your best") |
+| Last solved more than X days/weeks/months ago | Prediction on the card (range + "vs. your best") |
 | My fastest / latest / first time `<` or `>` X | Predicted time range / "I have ~N minutes" using *my* prediction |
 | Pieces (chips + custom range), brand (multi) | Prediction gap filter: "I'm slower / faster than predicted by ≥ X min or %" (both directions) |
 | "I have ~N minutes" using the community solo average (`puzzle_statistics.average_time_solo`) | Pick order "largest gap first" (both directions) |
@@ -154,8 +154,8 @@ rendered (Twig + Turbo Drive); the only JS is the filter sheet, chips and a tiny
 - **Card**: modelled on the puzzle detail page but compact — reuse `puzzle/_badges.html.twig`,
   the `puzzle_image('puzzle_medium')` filter, `compactTime`/`puzzlingTime` filters, and the
   wording of `PuzzleTimes.html.twig` "my attempts" (`puzzle_times.my_attempts.*` keys). CTAs use
-  existing routes: `stopwatch_puzzle`, `puzzle_add`, `puzzle_detail`. Prediction row copies the
-  copy/logic of `_difficulty_section.html.twig:65-98` (personalised vs. statistical wording).
+  existing routes: `stopwatch_puzzle`, `puzzle_add`, `puzzle_detail`. The prediction row is the
+  estimate line (`insights/estimate/_line.html.twig`, always the range).
 - **Show 5 more**: v1 over-fetches 6 rows, renders 5 hidden (`d-none`) and reveals them with a
   10-line Stimulus controller (same trick as `MostSolvedPuzzles` `showLimit`). Zero extra requests,
   instant. If unlimited "more" is wanted later, switch to the chained Turbo-Frame pattern
@@ -391,7 +391,7 @@ statement (a DISTINCT ON relation) and the fitted parameters from `GetPlayerPred
 the personal pass, no query of its own). Puzzles with 1-4 solves now get a prediction; one without any index does not.
 Pinned equal to `GetPlayerPredictions` by `GetPuzzlePickerSuggestionsTest`, thin sizes included.
 
-**With the candidate model shown (`PREDICTION_SHOWN_MODEL=v7`, puzzle-intelligence README "The shown model switch")**
+**With the candidate model shown (`PREDICTION_SHOWN_MODEL=v7` and later, puzzle-intelligence README "The shown model switch")**
 the cards are the candidate's (`GetPlayerPredictions`, the same calculation as the puzzle page) and the pre-LIMIT centre
 is its SQL twin `CandidateCentreSql::centreSql()` - no table of its own (the "materialise" option was not needed: the
 centre can be mirrored exactly). What depends on the player and the piece count is computed in PHP by the calculator's

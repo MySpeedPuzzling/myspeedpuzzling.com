@@ -43,7 +43,7 @@ use Symfony\Component\HttpFoundation\Request;
  * otherwise (see usesPersonalPrediction()).
  *
  * Who's solving (`solving`, docs/features/pair-team-predictions/README.md D4): `solo` or one of the viewer's line-ups
- * (a team id) - the cards' ≈ times are that line-up's; absent = the viewer's "Estimates for". Members with
+ * (a team id) - the cards' predictions are that line-up's; absent = the viewer's "Estimates for". Members with
  * predictions only; the controller resolves the id against the viewer's own line-ups (an unknown one = solo).
  */
 final readonly class PuzzlePickerCriteria

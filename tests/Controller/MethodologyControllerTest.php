@@ -41,7 +41,7 @@ final class MethodologyControllerTest extends WebTestCase
 
         $text = $browser->request('GET', '/en/methodology')->filter('#pair-team-estimates')->text();
         self::assertStringContainsString('6 months ago counts half as much', $text);
-        self::assertStringContainsString('marked as rough and shows no likely window', $text);
+        self::assertStringContainsString('marked as rough and shows only the wider range', $text);
         self::assertStringContainsString('never changes later', $text);
         self::assertStringNotContainsString('half of', $text, 'no "1 in 2" claim for pairs and teams');
         self::assertStringNotContainsString('8 in 10', $text);

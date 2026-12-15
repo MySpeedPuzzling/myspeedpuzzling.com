@@ -1,6 +1,6 @@
 # Prediction history - storing the prediction on every solving time
 
-Status: **live 2026-09-30** - stored on add/edit, production backfilled (393,074 times), self-healing cron 4x a day. The UI comes later - see [`../../TODO.md`](../../TODO.md) §"Prediction history".
+Status: **live 2026-09-30** - stored on add/edit, production backfilled (393,074 times), self-healing cron 4x a day. Shown on the recap, the Insights page and as a sort on the profile; what is left: [`../../TODO.md`](../../TODO.md) §"Prediction history".
 **Since 2026-12-09 a stored shown prediction is frozen** - written once, never rewritten by a new fit, model or switch;
 back-dated adds store theirs in the same request (§"A shown prediction is frozen").
 
@@ -81,8 +81,8 @@ The rules since then:
 3. **An edit that changes what the prediction depends on** forgets it (`forgetPrediction()`), and the backfill message
    makes a new one: the puzzle (`moveToPuzzle()`), the solve's day, solo ↔ pair/team, a time appearing or going, the
    owner - and since 2026-12-09 also **unboxed** and **at an event or not** (`isAtEvent()` = an event or a series pick;
-   which event does not matter) **when the stored prediction read them**: only the candidate model's (v7) first try
-   does (`SolveConditions`; `predictionReadSolveConditions()` = predictable, statistical method, version 7 - a repeat's
+   which event does not matter) **when the stored prediction read them**: only a candidate model's first try
+   does (`SolveConditions`; `predictionReadSolveConditions()` = predictable, statistical method, a version in `CANDIDATE_VERSIONS`, so 7 or 12 - a repeat's
    window, a v3 prediction and "not predictable" stay), in `modify()` and in `linkToEvent()` ("Link my results" queues
    the reconstruction through `EventLinkRule::linkNow()`). `takeOverFrom()` (duplicates' "Keep this one" moving an event
    link onto a copy without one) does not invalidate - open question on the PR. Editing only the
@@ -92,7 +92,7 @@ The rules since then:
    the async message is queued) and computes it by the very path that will store it.
 5. **The shown candidate failing never freezes the statistical prediction** (review of #726): a fitted candidate always
    answers (a "not predictable" one included), so while it is the shown model (`ShownPredictionModel::effective()` =
-   v7) a missing candidate prediction is a failure the reconstructor swallowed (or `candidatePrediction()` caught on the
+   v7 or later) a missing candidate prediction is a failure the reconstructor swallowed (or `candidatePrediction()` caught on the
    live path) - `PredictionsSideBySide::shown()` returns null and nothing is stored: the back-dated add and the live add
    queue the async message, the backfill leaves the time pending (the next one, at the latest the daily cron, comes
    back), the recap shows nothing for it. **Accepted consequence**: a shown prediction made by the statistical model
@@ -161,7 +161,7 @@ pending row" is one sequential scan per run.
 - Reading: `GetSolvingTimePrediction::byTimeId()` (null = not evaluated).
 - The entity invalidates by itself: `modify()` calls `forgetPrediction()` when the puzzling type, the solve date
   (`finished_at`), "has a time" (`seconds` null ↔ set), unboxed or "at an event" (`isAtEvent()`) changed (the last two
-  since 2026-12-09, only for a stored candidate (v7) first try - the one prediction that reads them); `linkToEvent()`
+  since 2026-12-09, only for a stored candidate first try, version 7 or 12 - the one prediction that reads them); `linkToEvent()`
   when "at an event" changed (same condition); `moveToPuzzle()` always;
   `replaceTeam()` / `transferOwnership()` when the puzzling type or the owner changed. Changing only the seconds,
   comment, photo, which event, first-attempt flag keeps the prediction (that is the whole point - the outcome follows
@@ -268,10 +268,12 @@ The stored (and the live) `range_low/high` is the window players see - since Ins
 - **Text** - `Services\PredictionWindowFormatter` (Twig: `prediction_window(prediction)|prediction_window_range`,
   margins through `margin()`): "57–64 min" when the window starts under an hour and ends under 90 min (also past
   the hour: "50–70 min"), otherwise in hours ("50min – 2h 20min", "1h 50min – 2h 20min"), "30s – 1min" on the 10-second grid; margins "20s" / "3 min" / "1h 5min".
-- **Wording** (`puzzle_intelligence.prediction.window.*`, all 6 locales, `PredictionWindowMessagesTest`):
-  "Likely 57–64 min · half of solves land inside" (`likely_half` - since 2026-12-14 the friendly zones instead, `docs/features/insights/prediction-feel.md`; cards: `likely` = "Likely 57–64 min").
+- **Wording**: `puzzle_intelligence.prediction.window.likely` ("Likely 57–64 min", all 6 locales,
+  `PredictionWindowMessagesTest`) only on the Insights page's frames; everywhere else the range itself is the
+  prediction, in its short form (`compact()`, Twig `estimate|estimate_range`: "53–58 min") -
+  `docs/features/insights/prediction-feel.md`, decision 15.
 - **Outcome** (recap; **since 2026-12-14 the friendly zones**, `docs/features/insights/prediction-feel.md` - what follows is the
-  wording before them) - read against the **shown** window, so "inside" agrees with the numbers on the card:
+  wording before them, removed with its keys) - read against the **shown** window, so "inside" agrees with the numbers on the card:
   inside = "Inside your likely window – only half of solves do"; outside = side + margin to the nearer shown end,
   "3 min faster than likely" / "5 min slower than likely" - never failure wording. A first try (statistical
   prediction) beating the window is framed as the player's margin: "Your margin: 3 min faster than likely" (README
@@ -280,17 +282,15 @@ The stored (and the live) `range_low/high` is the window players see - since Ins
   `TimePredictionCalculator::FIRST_CALIBRATED_WINDOW_MODEL_VERSION` = 3, `TimePredictionResult::$calibratedWindow`
   false, set by `GetSolvingTimePrediction`) never claims "half of solves": its range reads "Likely 57–64 min" and a hit
   "Inside your likely window" (`hit_uncalibrated`) - v1/v2 ranges held 29 % of first tries and 76 % of repeats.
-- **Surfaces**: the add-time recap (`added_time_recap/_performance_summary.html.twig`, stored prediction + outcome),
-  the puzzle page Insights (`puzzle/_difficulty_section.html.twig`, live), the Puzzle Picker card
-  (`puzzle_picker/_card.html.twig`), the collections "+ predictions" pill tooltip (`_puzzle_library_item.html.twig`);
-  for every signed-in viewer since the Insights launch (2026-12-10), the personal estimate card and list lines take
-  the puzzle page's, the Picker card's and the pill's place with the same numbers (`docs/features/insights/estimates.md`).
+- **Surfaces**: the recap card (`added_time_recap/_prediction_card.html.twig`, stored), the puzzle page's estimate card, the
+  list / Picker / marketplace lines and their sheet (`templates/insights/estimate/`, live,
+  `docs/features/insights/estimates.md`), the Insights page.
   The add-time pace check shows a point "usual time" only, the result detail no prediction. API v1 keeps the raw
   seconds: `range_low_seconds` / `range_high_seconds` = the 50 % window, `range80_low_seconds` /
   `range80_high_seconds` (additive, 2026-10) = the 80 % range, null on rows stored before model v3
-  (`docs/features/api/README.md`). The point estimate keeps its existing format (`~57min 23s`, `compactTime`, not
-  rounded). The 80 % range is not shown on these surfaces - it belongs in the Insights detail sheet (Phase 6), which
-  gets it rounded the same way through `prediction_range80(prediction)` (null when the prediction has none).
+  (`docs/features/api/README.md`). On the cards and lists no
+  point time stands next to a range; the 80 % range is the bar's outer zones and the sheet's "The wider range we
+  expect", rounded the same way (none when the prediction has none).
 - **Methodology page**: `puzzle_intelligence.methodology.prediction_statistical_range` describes the calibrated likely
   window (was P25-P75 + safety bounds, all 6 locales).
 
@@ -404,7 +404,7 @@ version in `solving_time_prediction` (Insights plan §3.5, research §5):
 |---|---|
 | `id` | UUIDv7 |
 | `time_id` | the solving time (FK, `ON DELETE CASCADE` - it goes with its time; a merge moves the time and keeps it) |
-| `predictor` | `statistical` (the shown model), `image`, `blend` (Insights 5d, first tries only - "Image and blend predictions" below; `PredictorKind`) |
+| `predictor` | `statistical` (v3), `image`, `blend` (Insights 5d, first tries only - "Image and blend predictions" below), `candidate` (v4-v12), `group` / `group_baseline` / `group_shown` (pairs and teams); `PredictorKind` |
 | `model_version` | the model version that made it; unique `(time_id, predictor, model_version)` |
 | `source` | `live` / `reconstructed` |
 | `predictable` | false = no prediction possible from what there was |
@@ -530,7 +530,7 @@ three predictors written from scratch, 36,224 + 1,637 image rows) in 275 s; the 
 ## The candidate model (v4, 2026-10)
 
 The prediction model review's proposals (README "Step 8", "The candidate model (v4)") built as a **candidate**: computed
-for every solo time next to the shown model and **never shown**. One more predictor in `solving_time_prediction`:
+for every solo time next to the shown model (never shown until v7, 2026-10-31). One more predictor in `solving_time_prediction`:
 
 - `predictor = candidate`, `model_version = CandidatePredictionCalculator::MODEL_VERSION` (7 since "Candidate v7", 6 since
   "Candidate v6", 5 with the taste factor, 4 before - "The taste factor (v5)", "Candidate v6", "Candidate v7" below; all
@@ -710,7 +710,7 @@ Jan's decision: the shown prediction becomes the candidate v7's (README "Step 8"
 `PREDICTION_SHOWN_MODEL`, feature_flags.md). For the stored predictions:
 
 - **The model is on every row.** `prediction_model_version` of a shown prediction = the model that made it: 3 (the
-  statistical model) or 7 (`ShownPredictionModel::CANDIDATE_VERSION` = `CandidatePredictionCalculator::MODEL_VERSION`,
+  statistical model), 8-12 (the later candidates) or 7 (`ShownPredictionModel::CANDIDATE_VERSION` = `CandidatePredictionCalculator::MODEL_VERSION`,
   pinned equal - a candidate bump must decide whether the switch follows; the statistical model's version must never take
   the value 7). `TimePredictionCalculator::MODEL_VERSION` stays 3: it is the statistical model's (its side rows, its fit,
   the image gates). Accuracy statistics keep the two apart by it, and `calibratedWindow` holds for both (≥ 3).
@@ -944,8 +944,8 @@ first try stays v12's and is labelled 12. Its fit is the `prediction_model_fit` 
 
 ## Pair and team predictions (2026-10-27)
 
-The pair/team model (README "Pair and team predictions") - **never shown**; pair/team times keep `predictable = false`
-on `puzzle_solving_time`. Two more predictors in `solving_time_prediction`, a row each per model version of
+The pair/team model (README "Pair and team predictions") - these daily rows are never shown
+themselves (the shown one is `group_shown`); pair/team times keep `predictable` NULL on `puzzle_solving_time`. Two more predictors in `solving_time_prediction`, a row each per model version of
 `Group\GroupPredictionModel::VERSIONS` - since 2026-12-11 version 1 and version 2 side by side (README "Model v2"):
 
 - `group` - the model: first tries and repeats (`method = personal` for a repeat that starts from the same pair's/team's

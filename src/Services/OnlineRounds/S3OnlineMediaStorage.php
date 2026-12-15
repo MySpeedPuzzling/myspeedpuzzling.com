@@ -8,6 +8,9 @@ use AsyncAws\Core\Exception\Http\ClientException;
 use AsyncAws\S3\Exception\NoSuchKeyException;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
+use SpeedPuzzling\Web\Services\Storage\ObjectStorageSpan;
+use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
+use SpeedPuzzling\Web\Value\ObjectStorageOperation;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
 use SpeedPuzzling\Web\Value\OnlineMediaObjectList;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
@@ -23,6 +26,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * - presignGet(): a short-lived URL for a look (control room thumbnails, the review).
  * - head() / delete(): the server's own requests, through the store's server-side client.
  * - probe(): does the store answer at all (the circuit breaker, before it closes again).
+ *
+ * The server's own requests are spans in the Sentry trace (ObjectStorageTracing); a presigned URL is made without one.
  */
 final readonly class S3OnlineMediaStorage implements OnlineMediaStorage
 {
@@ -35,6 +40,7 @@ final readonly class S3OnlineMediaStorage implements OnlineMediaStorage
         private OnlineMediaStores $stores,
         private S3QueryPresigner $presigner,
         private ClockInterface $clock,
+        private ObjectStorageTracing $tracing,
     ) {
     }
 
@@ -80,24 +86,26 @@ final readonly class S3OnlineMediaStorage implements OnlineMediaStorage
 
     public function inspect(OnlineEntryMedia $media): null|OnlineMediaObject
     {
-        $result = $this->stores->client($media->store)->headObject([
-            'Bucket' => $this->stores->bucket($media->store),
-            'Key' => $media->objectKey,
-        ]);
+        return $this->tracing->trace(ObjectStorageOperation::Metadata, $media->objectKey, function () use ($media): null|OnlineMediaObject {
+            $result = $this->stores->client($media->store)->headObject([
+                'Bucket' => $this->stores->bucket($media->store),
+                'Key' => $media->objectKey,
+            ]);
 
-        try {
-            $result->resolve();
-        } catch (NoSuchKeyException) {
-            return null;
-        }
+            try {
+                $result->resolve();
+            } catch (NoSuchKeyException) {
+                return null;
+            }
 
-        $bytes = $result->getContentLength();
+            $bytes = $result->getContentLength();
 
-        if ($bytes === null) {
-            return null;
-        }
+            if ($bytes === null) {
+                return null;
+            }
 
-        return new OnlineMediaObject($media->objectKey, $bytes, $result->getContentType(), $result->getLastModified());
+            return new OnlineMediaObject($media->objectKey, $bytes, $result->getContentType(), $result->getLastModified());
+        });
     }
 
     /**
@@ -106,59 +114,67 @@ final readonly class S3OnlineMediaStorage implements OnlineMediaStorage
      */
     public function probe(OnlineMediaStore $store): bool
     {
-        try {
-            $this->stores->client($store)->headObject([
-                'Bucket' => $this->stores->bucket($store),
-                'Key' => self::PROBE_KEY,
-            ])->resolve();
-        } catch (ClientException) {
-            // NoSuchKeyException (404) included - an answer
-            return true;
-        } catch (\Throwable) {
-            return false;
-        }
+        return $this->tracing->trace(ObjectStorageOperation::Probe, self::PROBE_KEY, function (ObjectStorageSpan $span) use ($store): bool {
+            try {
+                $this->stores->client($store)->headObject([
+                    'Bucket' => $this->stores->bucket($store),
+                    'Key' => self::PROBE_KEY,
+                ])->resolve();
+            } catch (ClientException) {
+                // NoSuchKeyException (404) included - an answer
+                return true;
+            } catch (\Throwable $exception) {
+                $span->storageFailed($exception);
 
-        return true;
+                return false;
+            }
+
+            return true;
+        });
     }
 
     public function delete(OnlineEntryMedia $media): void
     {
-        // A key that is not there (never uploaded, deleted before) is no error in S3
-        $this->stores->client($media->store)->deleteObject([
-            'Bucket' => $this->stores->bucket($media->store),
-            'Key' => $media->objectKey,
-        ])->resolve();
+        $this->tracing->trace(ObjectStorageOperation::Delete, $media->objectKey, function () use ($media): void {
+            // A key that is not there (never uploaded, deleted before) is no error in S3
+            $this->stores->client($media->store)->deleteObject([
+                'Bucket' => $this->stores->bucket($media->store),
+                'Key' => $media->objectKey,
+            ])->resolve();
+        });
     }
 
     public function listObjects(OnlineMediaStore $store, string $prefix, null|string $startAfter, int $limit): OnlineMediaObjectList
     {
-        $input = [
-            'Bucket' => $this->stores->bucket($store),
-            'Prefix' => $prefix,
-            'MaxKeys' => max(1, min(1000, $limit)),
-        ];
+        return $this->tracing->trace(ObjectStorageOperation::List, $prefix, function () use ($store, $prefix, $startAfter, $limit): OnlineMediaObjectList {
+            $input = [
+                'Bucket' => $this->stores->bucket($store),
+                'Prefix' => $prefix,
+                'MaxKeys' => max(1, min(1000, $limit)),
+            ];
 
-        if ($startAfter !== null) {
-            $input['StartAfter'] = $startAfter;
-        }
-
-        $result = $this->stores->client($store)->listObjectsV2($input);
-        $objects = [];
-
-        // This page only - the result would fetch every following page by itself
-        foreach ($result->getContents(true) as $object) {
-            $key = $object->getKey();
-
-            if ($key === null) {
-                continue;
+            if ($startAfter !== null) {
+                $input['StartAfter'] = $startAfter;
             }
 
-            $objects[] = new OnlineMediaObject($key, (int) $object->getSize(), null, $object->getLastModified());
-        }
+            $result = $this->stores->client($store)->listObjectsV2($input);
+            $objects = [];
 
-        $last = $objects === [] ? null : $objects[count($objects) - 1]->key;
+            // This page only - the result would fetch every following page by itself
+            foreach ($result->getContents(true) as $object) {
+                $key = $object->getKey();
 
-        return new OnlineMediaObjectList($objects, $result->getIsTruncated() === true ? $last : null);
+                if ($key === null) {
+                    continue;
+                }
+
+                $objects[] = new OnlineMediaObject($key, (int) $object->getSize(), null, $object->getLastModified());
+            }
+
+            $last = $objects === [] ? null : $objects[count($objects) - 1]->key;
+
+            return new OnlineMediaObjectList($objects, $result->getIsTruncated() === true ? $last : null);
+        });
     }
 
     public function deleteObjects(OnlineMediaStore $store, array $keys): array
@@ -167,25 +183,27 @@ final readonly class S3OnlineMediaStorage implements OnlineMediaStorage
             return [];
         }
 
-        $result = $this->stores->client($store)->deleteObjects([
-            'Bucket' => $this->stores->bucket($store),
-            'Delete' => [
-                'Objects' => array_map(static fn (string $key): array => ['Key' => $key], $keys),
-                // Only the failures come back
-                'Quiet' => true,
-            ],
-        ]);
+        return $this->tracing->trace(ObjectStorageOperation::DeleteMany, $keys[0], function () use ($store, $keys): array {
+            $result = $this->stores->client($store)->deleteObjects([
+                'Bucket' => $this->stores->bucket($store),
+                'Delete' => [
+                    'Objects' => array_map(static fn (string $key): array => ['Key' => $key], $keys),
+                    // Only the failures come back
+                    'Quiet' => true,
+                ],
+            ]);
 
-        $failed = [];
+            $failed = [];
 
-        foreach ($result->getErrors() as $error) {
-            $key = $error->getKey();
+            foreach ($result->getErrors() as $error) {
+                $key = $error->getKey();
 
-            if ($key !== null) {
-                $failed[] = $key;
+                if ($key !== null) {
+                    $failed[] = $key;
+                }
             }
-        }
 
-        return $failed;
+            return $failed;
+        });
     }
 }

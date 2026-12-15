@@ -393,7 +393,8 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
 **Release day, iOS (checked 2026-12-15, build 1340)** - three open issues, none a crash:
 - `IOS-3` web content process terminated, 10 events of 5 phones: never the page the player was looking at. Hidden tabs
   and closed sheets while the app was used (iPhone 13 and 13 mini, 4 GB, 75-130 MB free), or every page after 1.5-2.5
-  hours in the background. Hotwire loaded each again by itself. Reported only for the page in front from the next build.
+  hours in the background. Hotwire loaded the tabs opened before again by itself, not a preloaded tab nobody had
+  opened: blank until the app was left (fixed, native-chrome.md "A page iOS ended"). Reported only for the page in front from the next build.
   On one 4 GB phone the hidden tabs were loaded again at once and ended again four minutes later - loading them only
   when the tab is opened is an option if pages in front start to die; not done (the Back-after-a-deploy freeze lived there).
 - `IOS-7` `/login-link` without a page for 15 s: the server answered in 4 ms, the mobile connection needed 26 s. The

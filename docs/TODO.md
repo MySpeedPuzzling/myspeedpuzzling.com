@@ -2056,6 +2056,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318).
+- [ ] Apps: no blank white page and no endless loading - a tab whose web process iOS ended loads itself again, a hanging
+      connection ends in the error screen with Try again, and reports when a page stays empty (iOS and Android).
+      Promised to Allison (MSP #670, follow-up F321).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

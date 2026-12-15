@@ -562,6 +562,28 @@ button, swipe back, a cancelled swipe, the tab re-tapped, the site down, a page 
 button, the swipe and the outage froze (page with its own files: with both layers off). After: 6 of 6, and the same with
 layer 2 alone.
 
+## A page iOS ended (the blank white tabs, 2026-12-15)
+
+A player opened Me and got a white page, then the same on every tab but Home; leaving the app and coming back brought them
+all. Not the connection: iOS had ended the web content processes of the three tabs loaded in the background (Tab preload),
+and Hotwire iOS 1.3.1 loads an ended page again through its session's `topmostVisitable`, which only a screen that
+appeared once has. A preloaded tab nobody opened has none - `Session.reload()` and the check on return to the foreground
+both skip it. Opening it starts no visit (the tab has its page), so the web view stayed dead; having appeared, it was
+found on the next return from outside the app. 1.0.0 and the first 1.1.0 build (1366) have it.
+
+- **The fix** (`EndedPage` in WebProcessWatch.swift): the web view remembers that its process ended until anything loads in
+  it (`MspWebView.hasEnded`); a screen that appears with such a web view loads its page from the start
+  (`MspWebViewController.loadEndedPage`), with the normal loading state, error screen and watchdog. Not over an error
+  screen (it loads by itself). One load per appearance, nothing while the tab is hidden: iOS has just asked for the memory.
+- **Checked** (simulator, iOS 26.1): tabs never opened, ended in the background or in front, came back white without the
+  fix and show their page with it; tabs opened before load again by Hotwire itself. The ☰ sheet opened again after its
+  process ended shows its page too (walked with the fix only). `EndedTabsWalkTests` with `ios/ci/end_web_processes.sh`; `EndedPageTests` pins
+  Hotwire's gap and fails once Hotwire closes it.
+- **Android** has no such hole (emulator, the same three cases): Hotwire replaces every tab's session when the renderer is
+  gone, opened or not.
+- **Not covered**: a process that ends while a hidden tab's very first load still runs (a second or two after the launch) -
+  Hotwire's `ColdBootVisit` does not hear it. The watchdog reports such a tab 15 s after it was opened.
+
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 
 Jan: "i like coral disc and i like own user avatar". Research and mockups (outside the repo): the tab bar research
@@ -732,6 +754,36 @@ Android's tile behind the selected tab is as faint (1.2:1, but a white bar and a
 after a saved time (`native_haptic_controller.js`, rendered for such a shell only - the add form is unchanged), the
 scanner's read / duplicate / unknown / invalid (instead of `navigator.vibrate`, which iOS lacks), and the stopwatch's
 start, pause and resume.
+
+## Path configuration file (2026-12-15)
+
+`/native/path-configuration/{ios,android}_v1.json` and `/.well-known/apple-app-site-association` are built from the
+router (`NativePathConfiguration`, `NativeAppLinks`). On production they took 207-322 ms at the median. Two costs, measured
+locally in production mode (FrankenPHP workers, no debug, 2026-12-15):
+
+- the first `getRouteCollection()` of every PHP worker: ~340-380 ms (it parses the attributes of every controller, 3,387
+  routes; the compiled routes a request normally uses do not hold it) and 14 MB kept in that worker. Workers start
+  again after 500 requests, so a few hundred calls a day probably mostly met one that had not loaded it yet (inferred: the
+  production medians are close to this cold cost);
+- matching every route against every rule: ~65-75 ms per path configuration on each request, also in a warm worker.
+
+`NativeConfigurationCache` keeps all three answers in one PHP file, `native_configuration.php`, in the build directory next
+to the router's compiled routes. `cache:clear` writes it while the image is built (an optional cache warmer); without it
+the first request does.
+
+| local, time to first byte | before | after |
+|---|---|---|
+| path configuration, worker's first request | 395-435 ms | 14-16 ms the first time in a container (the file is compiled), then ~2 ms |
+| path configuration, warm worker | 58-89 ms | ~2 ms |
+| association file, first / warm | 317 ms / 3.5-5 ms | 4 ms / ~2 ms |
+
+- **Never stale across deploys**: the file is part of the image and `var/` is no volume, so old and new containers running
+  side by side each read their own. No shared cache, no key, no lifetime. A new release = a new image = a new file.
+- **Only the platform changes the answer**: both classes read the routes and constants, nothing of the request, the player,
+  a setting or the clock (Symfony refuses environment variables in routes). Keep it so: anything else in there would freeze
+  at image build time.
+- **Dev and tests** (debug on) keep nothing: every request builds afresh, a changed route shows at once.
+- HTTP headers and the JSON are unchanged, byte for byte. Tests: `NativeConfigurationCacheTest`.
 
 ## Night 2026-12-04 - Android native feel and robustness
 

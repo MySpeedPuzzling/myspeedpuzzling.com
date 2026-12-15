@@ -8,6 +8,7 @@ import com.myspeedpuzzling.app.billing.StoreBillingContract.Owned
 import com.myspeedpuzzling.app.billing.StoreBillingContract.ProductInfo
 import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseReply
 import com.myspeedpuzzling.app.billing.StoreBillingContract.PurchaseRequest
+import com.myspeedpuzzling.app.billing.StoreBillingContract.RequestedPlan
 import com.myspeedpuzzling.app.billing.StoreBillingContract.RestoreReply
 
 /**
@@ -19,11 +20,11 @@ import com.myspeedpuzzling.app.billing.StoreBillingContract.RestoreReply
  * ownership, never talks to our server and **never acknowledges** a purchase (the server does, H section 12.6).
  */
 class StoreBilling(private val gateway: PlayBillingGateway) {
-    private var product: StoreProduct? = null
+    private var products: Map<String, StoreProduct> = emptyMap()
     private var owned: List<StorePurchase> = emptyList()
     private var running: Running? = null
 
-    private class Running(val basePlanId: String, val onReply: (PurchaseReply) -> Unit)
+    private class Running(val productId: String, val basePlanId: String, val onReply: (PurchaseReply) -> Unit)
 
     init {
         gateway.purchasesListener = ::onPurchasesUpdated
@@ -31,7 +32,10 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
 
     val isPurchaseRunning: Boolean get() = running != null
 
-    suspend fun connect(plans: List<String>): ConnectReply {
+    /** Which of our subscriptions the store account has, as far as this process knows - for the store's manage page. */
+    val ownedProductId: String get() = ownedOfOurs(owned).firstOrNull()?.productId ?: StoreBillingContract.PRODUCT_ID
+
+    suspend fun connect(plans: List<RequestedPlan>): ConnectReply {
         // A new paywall: a purchase Play never answered (sheet lost with its activity) must not block every later one
         running = null
 
@@ -41,18 +45,21 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
         }
         val canMakePayments = gateway.subscriptionsSupported()
 
-        val (code, loaded) = gateway.queryProduct(StoreBillingContract.PRODUCT_ID)
-        if (loaded != null) product = loaded
+        // One by one: a discounted subscription Play does not sell (yet) must not take the standard one with it
+        val answers = plans.map { it.productId }.distinct().associateWith { gateway.queryProduct(it) }
+        val loaded = answers.mapNotNull { (productId, answer) -> answer.second?.let { productId to it } }.toMap()
+        products = products + loaded
         refreshOwned()
 
-        val products = plans.mapNotNull { plan -> loaded?.let { productInfo(it, plan) } }
+        val sold = plans.mapNotNull { plan -> loaded[plan.productId]?.let { productInfo(it, plan) } }
+        val failure = answers.values.firstOrNull { it.first != BillingResponseCode.OK }?.first
         val error = when {
-            products.isNotEmpty() -> null
-            code != BillingResponseCode.OK -> connectError(code)
+            sold.isNotEmpty() -> null
+            failure != null -> connectError(failure)
             else -> "product_unavailable"
         }
 
-        return ConnectReply(canMakePayments, products, ownedOfOurs(owned), error)
+        return ConnectReply(canMakePayments, sold, ownedOfOurs(owned), error)
     }
 
     /**
@@ -67,14 +74,14 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
             return
         }
 
-        val offers = product?.offers.orEmpty().filter { it.basePlanId == request.basePlanId }
+        val offers = products[request.productId]?.offers.orEmpty().filter { it.basePlanId == request.basePlanId }
         val baseOffer = offers.firstOrNull { it.offerId == null }
         if (baseOffer == null) {
             onReply(PurchaseReply.Failed("product_unavailable"))
             return
         }
 
-        // Only a token this app returned for that base plan: the base plan itself, or its trial offer
+        // Only a token this app returned for that base plan of that subscription: the base plan itself, or its trial offer
         val trialOffer = trialOffer(offers)
         val offerToken = when (request.offerToken) {
             null, baseOffer.offerToken -> baseOffer.offerToken
@@ -85,15 +92,15 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
             }
         }
 
-        running = Running(request.basePlanId, onReply)
-        val code = gateway.launchBillingFlow(activity, StoreBillingContract.PRODUCT_ID, offerToken, request.accountToken)
+        running = Running(request.productId, request.basePlanId, onReply)
+        val code = gateway.launchBillingFlow(activity, request.productId, offerToken, request.accountToken)
         if (code != BillingResponseCode.OK) {
             finish(replyFor(code))
         }
     }
 
     fun onPurchasesUpdated(responseCode: Int, purchases: List<StorePurchase>) {
-        val ours = purchases.filter { StoreBillingContract.PRODUCT_ID in it.productIds }
+        val ours = purchases.filter { purchase -> purchase.productIds.any(StoreBillingContract::isMembership) }
         if (ours.isNotEmpty()) {
             owned = (ours + owned).distinctBy { it.purchaseToken }
         }
@@ -106,11 +113,16 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
             return
         }
 
-        val purchased = ours.firstOrNull { it.purchased }
+        // Another of our subscriptions completing while this sheet is open (a pending one) is not this purchase's answer:
+        // the server learns that one from RTDN, the sheet goes on
+        val bought = ours.filter { current.productId in it.productIds }
+        if (ours.isNotEmpty() && bought.isEmpty()) return
+
+        val purchased = bought.firstOrNull { it.purchased }
         finish(
             when {
-                purchased != null -> PurchaseReply.Purchased(current.basePlanId, purchased.purchaseToken)
-                ours.isNotEmpty() -> PurchaseReply.Pending
+                purchased != null -> PurchaseReply.Purchased(current.basePlanId, purchased.purchaseToken, current.productId)
+                bought.isNotEmpty() -> PurchaseReply.Pending
                 else -> PurchaseReply.Failed("unknown")
             }
         )
@@ -168,16 +180,15 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
             offer.phases.firstOrNull()?.priceMicros == 0L
     }
 
-    private fun productInfo(product: StoreProduct, plan: String): ProductInfo? {
-        val basePlanId = StoreBillingContract.BASE_PLANS[plan] ?: return null
-        val offers = product.offers.filter { it.basePlanId == basePlanId }
+    private fun productInfo(product: StoreProduct, requested: RequestedPlan): ProductInfo? {
+        val offers = product.offers.filter { it.basePlanId == requested.basePlanId }
         val base = offers.firstOrNull { it.offerId == null } ?: return null
         // The recurring price is the base plan's last phase
         val price = base.phases.lastOrNull() ?: return null
 
         return ProductInfo(
-            plan = plan,
-            basePlanId = basePlanId,
+            plan = requested.plan,
+            basePlanId = requested.basePlanId,
             displayName = product.name,
             displayPrice = price.formattedPrice,
             price = StoreBillingContract.priceFromMicros(price.priceMicros),
@@ -187,10 +198,12 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
             introOffer = trialOffer(offers)?.let {
                 IntroOffer(StoreBillingContract.normalisePeriod(it.phases.first().billingPeriod), it.offerToken)
             },
+            productId = product.productId,
         )
     }
 
-    private fun ownedOfOurs(purchases: List<StorePurchase>): List<Owned> = purchases
-        .filter { StoreBillingContract.PRODUCT_ID in it.productIds }
-        .map { Owned(StoreBillingContract.PRODUCT_ID, it.purchaseToken, it.purchased) }
+    private fun ownedOfOurs(purchases: List<StorePurchase>): List<Owned> = purchases.mapNotNull { purchase ->
+        purchase.productIds.firstOrNull(StoreBillingContract::isMembership)
+            ?.let { Owned(it, purchase.purchaseToken, purchase.purchased) }
+    }
 }

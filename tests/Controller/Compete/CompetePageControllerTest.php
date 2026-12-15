@@ -100,7 +100,11 @@ final class CompetePageControllerTest extends WebTestCase
         $consent = $crawler->filter('.compete-consent');
         self::assertStringContainsString('You can object by writing to support@myspeedpuzzling.com', $consent->text());
         self::assertStringContainsString('I understand', $consent->filter('label[for="compete-consent"]')->text());
-        self::assertStringNotContainsString('agree', $consent->text());
+        // The sentence for a team's phone holder waits hidden - the page may move to a pairs round without a reload
+        $forTeams = $consent->filter('[data-compete-show="team"]');
+        self::assertCount(1, $forTeams);
+        self::assertNotNull($forTeams->attr('hidden'));
+        self::assertStringNotContainsString('agree', str_replace($forTeams->text(), '', $consent->text()));
         self::assertStringContainsString('30 days after they were taken', $consent->text());
         self::assertStringNotContainsString('and so do you', $consent->text());
         self::assertCount(1, $consent->filter('a[href$="#online-competitions"]'));

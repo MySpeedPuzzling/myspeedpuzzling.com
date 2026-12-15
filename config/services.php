@@ -349,6 +349,9 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/SocialLogin/AppleProviderWithInlineKey.php',
             // value object, not a service
             __DIR__ . '/../src/Services/Storage/SpooledOperation.php',
+            // made per operation by ObjectStorageTracing / around the S3 client's transport, not services
+            __DIR__ . '/../src/Services/Storage/ObjectStorageSpan.php',
+            __DIR__ . '/../src/Services/Storage/ObjectStorageAttemptCounter.php',
             // exception internal to EmailDomainMailCheck, not a service
             __DIR__ . '/../src/Services/Email/DnsLookupFailed.php',
             // value object built by PuzzleResponseFactory::insightsFor(), not a service
@@ -510,6 +513,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([
             service('monolog.logger.object_storage'),
             null, // own transport - autowiring would hand it the framework http_client
+            service(HubInterface::class),
         ]);
 
     // Amazon SES (docs/features/mass-mailing/README.md): stream marking, suppression and which transport sends
@@ -535,14 +539,15 @@ return static function (ContainerConfigurator $configurator): void {
             service('logger'),
         ]);
 
-    // The Puzzled colour mosaic fetches a year's covers (up to 600) from the internal image proxy at once: a client of its
-    // own, because the framework's keeps 6 connections per host (600 covers = 100 rounds); bounded per cover
-    $services->set('puzzled_mosaic.http_client', HttpClientInterface::class)
+    // The Puzzled pictures fetch their covers (up to 600 for the colour mosaic, 9 for a share card) from the internal
+    // image proxy at once: a client of its own, because the framework's keeps 6 connections per host (600 covers = 100
+    // rounds); how long one may take is given per request (PuzzledCoverFetcher::fetch())
+    $services->set('puzzled_covers.http_client', HttpClientInterface::class)
         ->factory([HttpClient::class, 'create'])
-        ->args([['timeout' => 10, 'max_duration' => 20], \SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaic::CONCURRENT]);
+        ->args([['timeout' => 10, 'max_duration' => 20], \SpeedPuzzling\Web\Services\Puzzled\PuzzledCoverFetcher::CONCURRENT]);
 
-    $services->set(\SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaic::class)
-        ->arg('$httpClient', service('puzzled_mosaic.http_client'));
+    $services->set(\SpeedPuzzling\Web\Services\Puzzled\PuzzledCoverFetcher::class)
+        ->arg('$httpClient', service('puzzled_covers.http_client'));
 
     $services->set('mailer.transport_factory.amazon', SesTransportFactory::class)
         ->args([service('event_dispatcher'), service('ses.http_client'), service('logger')])

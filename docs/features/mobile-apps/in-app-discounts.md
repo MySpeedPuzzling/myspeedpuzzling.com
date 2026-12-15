@@ -1,7 +1,7 @@
 # Percentage vouchers in the apps
 
 A percentage voucher gives its discount for as long as the subscription runs. On the web that is a Stripe coupon with
-`duration: forever`. The apps (1.2.0 and newer) give the same through the stores. Decided by Jan on 2026-12-15: levels
+`duration: forever`. The apps (1.1.0 and newer) give the same through the stores. Decided by Jan on 2026-12-15: levels
 5, 10, 15 and 20 %, and nobody without a voucher may get the discount.
 
 ## Why separate products
@@ -44,7 +44,7 @@ The ids are public and a modified app can ask a store for any of them, so **buyi
 
 | The player's voucher | Page |
 |---|---|
-| level sold in this store, app 1.2.0+ (also somebody whose discounted in-app subscription ended) | discounted products, the standard price crossed out, no trial |
+| level sold in this store, app 1.1.0+ (also somebody whose discounted in-app subscription ended) | discounted products, the standard price crossed out, no trial |
 | level sold in this store, older app | "update the app first", nothing is sold - never the full price without a word |
 | level not sold in this store | a note that the prices are full, standard products |
 
@@ -53,6 +53,9 @@ A discounted product the store does not return makes the plan unavailable; the f
 ## Adding a level
 
 No app release is needed: the apps accept every `.d1` - `.d99`.
+
+The first switch-on waits until 1.1.0 is out: its test builds iOS 1366 and Android 1462 and older say 1.1.0 but do not know
+the discounted products (the paywall then calls the plan unavailable, never the full price).
 
 1. GitHub Actions → **Store discounts**, mode `dry-run`: prints the price of every country (at least the percentage below
    the standard price there; Apple: its highest price point that keeps the promise). Then mode `create`: the two

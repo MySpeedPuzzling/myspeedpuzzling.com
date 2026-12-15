@@ -40,7 +40,7 @@ final class CompeteTextsTest extends KernelTestCase
     private const array DETECTION_INDIRECT = ['detection_test', 'detection_test_again'];
 
     // Chosen in a ternary or passed on - not visible to the t('…') pattern
-    private const array INDIRECT = ['pieces_question_left', 'pieces_question_placed', 'pieces_reported_left', 'pieces_reported_placed'];
+    private const array INDIRECT = ['pieces_question_left', 'pieces_question_placed', 'pieces_reported_left', 'pieces_reported_placed', 'team_one_phone', 'team_one_phone_only_link'];
 
     private const array PLURAL = ['time_limit', 'status_pending', 'check_uploads_pending', 'check_uploads_refused', 'video_strip_title'];
 

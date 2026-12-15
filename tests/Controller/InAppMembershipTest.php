@@ -142,7 +142,7 @@ final class InAppMembershipTest extends WebTestCase
         $this->claimTwentyPercent();
         $ios = NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS'];
 
-        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.2.0;', $ios));
+        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.1.0;', $ios));
         self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY, AppStoreProducts::MONTHLY . '.d20', AppStoreProducts::YEARLY . '.d20'], $this->appleProducts($paywall));
         self::assertSame('false', $paywall->attr('data-store-subscription-blocked-value'));
         self::assertSame('false', $paywall->attr('data-store-subscription-trial-eligible-value'), 'the discounted products have no trial');
@@ -151,7 +151,7 @@ final class InAppMembershipTest extends WebTestCase
         self::assertStringNotContainsString(VoucherFixture::VOUCHER_PERCENTAGE_AVAILABLE_CODE, (string) $this->browser->getResponse()->getContent());
 
         // An app that ignores unknown products would sell at the full price without a word
-        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.1.0;', $ios));
+        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.0.0;', $ios));
         self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY], $this->appleProducts($paywall));
         self::assertSame('true', $paywall->attr('data-store-subscription-blocked-value'));
         self::assertStringContainsString('Update the app', $paywall->filter('[data-testid="store-paywall-discount"]')->text());
@@ -162,7 +162,7 @@ final class InAppMembershipTest extends WebTestCase
         $this->overrideFeatureFlagEnvValue('STORE_BILLING_DISCOUNTS_IOS', '5');
         $this->claimTwentyPercent();
 
-        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.2.0;', NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']));
+        $paywall = $this->paywall(str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.1.0;', NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']));
         self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY], $this->appleProducts($paywall));
         self::assertSame('false', $paywall->attr('data-store-subscription-blocked-value'));
 

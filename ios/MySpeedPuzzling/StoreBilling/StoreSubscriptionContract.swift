@@ -14,10 +14,31 @@ enum StoreSubscriptionContract {
         "yearly": "com.myspeedpuzzling.membership.yearly",
     ]
 
-    static let allProductIds: Set<String> = Set(products.values)
-
+    /// The plan a product id sells, nil for anything that is not ours. Next to the two products above: their discounted
+    /// versions for players with a percentage voucher, `<product id>.d<percent>` with 1-99 and no leading zero
+    /// (`com.myspeedpuzzling.membership.monthly.d20`). A pattern, so a new percentage needs no new app version. It is
+    /// an allowlist, not a permission: whether the player may have the discount is checked by the server alone, before
+    /// it gives any membership for the purchase.
     static func plan(of productId: String) -> String? {
-        products.first(where: { $0.value == productId })?.key
+        for (plan, id) in products {
+            if productId == id { return plan }
+            guard productId.hasPrefix(id + ".d") else { continue }
+            let percent = productId.dropFirst(id.count + 2)
+            if (1...2).contains(percent.count), percent.first != "0", percent.allSatisfy({ ("0"..."9").contains($0) }) {
+                return plan
+            }
+        }
+        return nil
+    }
+
+    /// One product the page asks for.
+    struct RequestedProduct: Equatable {
+        let plan: String
+        let productId: String
+    }
+
+    static let standardProducts = ["monthly", "yearly"].compactMap { plan in
+        products[plan].map { RequestedProduct(plan: plan, productId: $0) }
     }
 
     // MARK: Requests (web -> native)
@@ -30,16 +51,18 @@ enum StoreSubscriptionContract {
 
         let products: [Item]?
 
-        /// The allowlisted plans the page asks for, in its order; both plans when it names none.
-        var plans: [String] {
-            guard let products else { return ["monthly", "yearly"] }
-            var plans: [String] = []
+        /// The allowlisted products the page asks for, in its order; both standard ones when it names none. A plan may
+        /// come twice: the standard product and its discounted version (the page shows the standard price crossed out).
+        var requested: [RequestedProduct] {
+            guard let products else { return StoreSubscriptionContract.standardProducts }
+            var requested: [RequestedProduct] = []
             for item in products {
-                guard let plan = item.plan, let id = StoreSubscriptionContract.products[plan],
-                      item.appleProductId == id, !plans.contains(plan) else { continue }
-                plans.append(plan)
+                guard let plan = item.plan, let id = item.appleProductId,
+                      StoreSubscriptionContract.plan(of: id) == plan,
+                      !requested.contains(where: { $0.productId == id }) else { continue }
+                requested.append(RequestedProduct(plan: plan, productId: id))
             }
-            return plans
+            return requested
         }
     }
 
@@ -59,7 +82,7 @@ enum StoreSubscriptionContract {
 
     /// nil = something outside the allowlist (`invalid_request`).
     static func purchaseRequest(_ data: PurchaseData?) -> PurchaseRequest? {
-        guard let data, let plan = data.plan, let productId = products[plan], data.productId == productId,
+        guard let data, let plan = data.plan, let productId = data.productId, self.plan(of: productId) == plan,
               let token = data.accountToken.flatMap(UUID.init(uuidString:)) else {
             return nil
         }

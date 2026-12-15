@@ -51,7 +51,7 @@ class StoreSubscriptionComponent(
             "restore" -> scope.launch {
                 replyTo("restore", StoreBillingContract.toJson(billing.restore(), ::messageFor))
             }
-            "manage" -> manage()
+            "manage" -> manage(billing)
             else -> Log.w(TAG, "Unknown event ${message.event}")
         }
     }
@@ -67,9 +67,9 @@ class StoreSubscriptionComponent(
     }
 
     /** Opens Play's subscription page; answers "closed" when the app is in front again. */
-    private fun manage() {
+    private fun manage(billing: StoreBilling) {
         val activity = activity ?: return
-        val intent = Intent(Intent.ACTION_VIEW, StoreBillingContract.manageUrl(activity.packageName).toUri())
+        val intent = Intent(Intent.ACTION_VIEW, StoreBillingContract.manageUrl(activity.packageName, billing.ownedProductId).toUri())
 
         try {
             activity.startActivity(intent)

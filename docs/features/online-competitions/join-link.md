@@ -635,6 +635,11 @@ round (`OnlineAccess`: live, else next, else the most recent) and used to follow
   - Another round's `online.settings` / `online.puzzle` messages are ignored.
   - **One stream.** The topics stay the same when the page moves to another round, so the stream stays open
     (`sameTopics()`); only a round that got online timing meanwhile opens a new one.
+- **The names follow.** The bar, the welcome screen (round, pair/team, its members) and "You are not entered in this round"
+  are painted from the state (`compete_flow.js` `pageNames()`); they kept the round the page was loaded with. "Start timer"
+  and the watch link follow too, the results link hides on another round, the pieces answer starts empty.
+  Still open: who confirmed the photo notice (or the intro) in a solo round goes straight to the checklist of a pairs
+  round, so the "you agree for everyone at your table" line is not shown to them.
 - **Presence follows.** The heartbeat's cached view of a link (60 s) named the round before, so a phone that had moved was
   missing in the new round's control room for up to a minute and fetched its state with every beat. A state read with
   another round now drops that view (`OnlineAccessLight::roundIs()`).

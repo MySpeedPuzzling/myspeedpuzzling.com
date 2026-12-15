@@ -65,11 +65,11 @@ readonly final class PuzzledCardRenderer
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 14;
+    public const int VERSION = 15;
 
     public const int STORY_MAX_BYTES = 1_500_000;
     public const int OG_MAX_BYTES = 300_000;
-    // The largest a cover is ever drawn (the single tier's big piece on the 1080 px Story is well below it)
+    // Covers come as 1200 px renditions (PuzzledCards::COVER_PRESET); an original still waiting for its upload is shrunk to this
     public const int COVER_MAX_EDGE = 1400;
     public const float MIN_CONTRAST = 4.5;
     /**

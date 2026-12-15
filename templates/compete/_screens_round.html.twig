@@ -7,15 +7,13 @@
     {{ include('compete/_round_puzzle.html.twig', {variant: 'card'}) }}
     <div class="compete-clock" role="timer" data-compete-field="elapsed">00:00:00</div>
     <p class="compete-clock-caption" id="compete-waiting-line" data-compete-field="waitingLine">{{ 'compete.screen.waiting'|trans }}</p>
-    {% if round is not null %}
-        <p class="compete-limit" data-compete-field="timeLimit">{{ 'compete.page.time_limit'|trans({'%count%': minutes_limit}) }}</p>
-    {% endif %}
+    <p class="compete-limit" data-compete-show="round" data-compete-field="timeLimit"{% if round is null %} hidden{% endif %}>{{ round is not null ? 'compete.page.time_limit'|trans({'%count%': minutes_limit}) : '' }}</p>
     <p class="compete-keep-open small">{{ 'compete.screen.keep_open'|trans }}</p>
     {#- An organiser of the event (CompetePageController::organiserStopwatchUrl()): the round is started on its stopwatch page -#}
     {%~ if organiser_stopwatch_url is defined and organiser_stopwatch_url is not null %}
     <p class="compete-organiser-start small" data-compete-organiser-start>
         <span class="d-block mb-2">{{ 'compete.screen.organiser_start'|trans }}</span>
-        <a href="{{ organiser_stopwatch_url }}" class="btn btn-sm btn-primary"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}</a>
+        <a href="{{ organiser_stopwatch_url }}" class="btn btn-sm btn-primary" data-compete-round-link="{{ round.id }}"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}</a>
     </p>
     {%~ endif %}
     {%~ if detection is defined and detection is not null %}
@@ -98,7 +96,8 @@
     <p class="compete-alert" data-compete-show="afterPending" role="status" hidden>{{ 'compete.timeup.keep_open'|trans }}</p>
 
     {% if results_url is not null %}
-        <p><a class="btn btn-outline-primary" href="{{ results_url }}" data-turbo="false"><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'compete.timeup.results_link'|trans }}</a></p>
+        {# The results of the round the page was loaded with - hidden once the page is about another one #}
+        <p data-compete-only-round="{{ round.id }}"><a class="btn btn-outline-primary" href="{{ results_url }}" data-turbo="false"><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'compete.timeup.results_link'|trans }}</a></p>
     {% endif %}
 
     {{ include('compete/_connect.html.twig') }}

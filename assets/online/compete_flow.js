@@ -742,7 +742,7 @@ export function fill(text, params = {}) {
     let result = String(text ?? '');
 
     for (const [name, value] of Object.entries(params)) {
-        result = result.replaceAll(`%${name}%`, String(value));
+        result = result.replaceAll(`%${name}%`, () => String(value));
     }
 
     return result;
@@ -917,6 +917,28 @@ export function memoryStorage() {
         },
         removeItem: (key) => {
             items.delete(key);
+        },
+    };
+}
+
+/**
+ * Who competes in what, for the page's bar and its welcome screen: the page moves to another round of the event without a
+ * reload (a solo round in the morning, a pairs round in the afternoon), so the round and the team of the state held now,
+ * never the ones the page was loaded with. `team` is null in a solo round and for somebody in no team.
+ *
+ * @returns {{round: string, person: string, team: null|{name: string, members: string[], everyoneHasLink: boolean}}}
+ */
+export function pageNames(state) {
+    const text = (value) => (typeof value === 'string' ? value : '');
+    const team = state?.team ?? null;
+
+    return {
+        round: text(state?.round?.name),
+        person: text(state?.participant?.name),
+        team: team === null ? null : {
+            name: text(team.name),
+            members: (Array.isArray(team.members) ? team.members : []).map((member) => text(member?.name)).filter((name) => name !== ''),
+            everyoneHasLink: team.everyoneHasLink === true,
         },
     };
 }

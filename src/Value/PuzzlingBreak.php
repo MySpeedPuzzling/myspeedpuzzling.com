@@ -17,7 +17,10 @@ readonly final class PuzzlingBreak
     /** The model's own long break: 30 days */
     public const int FROM_DAYS = OwnRecord::BREAK_DAYS;
 
-    /** "A little less sure" is said only when the break alone made the range this much wider (prediction-feel.md 11b) */
+    /**
+     * "A little less sure" is said only when the break alone made the range this much wider: from here on most cards show
+     * other ranges for it, below only about half do (measured, prediction-feel.md 11b)
+     */
     public const float NOTICEABLE_WIDENING = 1.05;
 
     private function __construct(

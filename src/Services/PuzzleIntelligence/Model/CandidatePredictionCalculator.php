@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\RepeatCorrectionInputs;
 use SpeedPuzzling\Web\Value\RepeatCorrectionModel;
+use SpeedPuzzling\Web\Value\RepeatRefinementInputs;
 use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\SizeCurve;
@@ -44,8 +45,10 @@ use SpeedPuzzling\Web\Value\WindowBucket;
  * v7: the pace rows carry the difficulty-adjusted offset on their drift (AdjustedPace - the player's level on the
  * average puzzle, CandidateEngine / candidate_pace_offset), and the taste term the player's own difficulty slope
  * (TasteState::slopeTerm()).
+ *
+ * Not final only for the tests: a subclass is the one way to make a single repeat model fail.
  */
-final readonly class CandidatePredictionCalculator
+readonly class CandidatePredictionCalculator
 {
     /** The model version of the candidate's rows (solving_time_prediction, prediction_model_fit) - 5 = v4 + the taste factor, 6 = v5 + the image interval, the k = 0 picture term and the unboxed window, 7 = v6 + the difficulty-adjusted pace and the player's difficulty slope */
     public const int MODEL_VERSION = 7;
@@ -70,6 +73,12 @@ final readonly class CandidatePredictionCalculator
      * CandidateModelParameters::$repeatCorrectionV10) - repeat rows only, like v8 and v9.
      */
     public const int PLAYER_CORRECTED_REPEAT_VERSION = 10;
+
+    /**
+     * The model version of the candidate's v11 repeats (README "Candidate v11": v10's repeat moved once more by terms with
+     * their own coefficients per gap group - RepeatRefinementModel) - repeat rows only, like v8 - v10.
+     */
+    public const int REFINED_REPEAT_VERSION = 11;
 
     public function __construct(
         private TimePredictionCalculator $shown = new TimePredictionCalculator(),
@@ -355,6 +364,38 @@ final readonly class CandidatePredictionCalculator
     public function playerCorrectedRepeat(TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs, CandidateModelParameters $parameters): null|TimePredictionResult
     {
         return $this->correctedBy($parameters->repeatCorrectionV10, $skillRepeat, $inputs);
+    }
+
+    /**
+     * v11's repeat (RepeatRefinementModel): v10's repeat ($v10 - playerCorrectedRepeat()'s result) moved by the refinement's
+     * terms, with v11's window. Null = the fit has no v11 model.
+     */
+    public function refinedRepeat(TimePredictionResult $v10, RepeatRefinementInputs $inputs, CandidateModelParameters $parameters): null|TimePredictionResult
+    {
+        $model = $parameters->repeatRefinement;
+
+        if ($model === null || $v10->predictedSeconds <= 0) {
+            return null;
+        }
+
+        $gap = RepeatSkillModel::gapBucket($inputs->gapDays);
+        $centre = $v10->predictedSeconds * exp($model->shift($inputs, log($v10->predictedSeconds)));
+        $keys = RepeatSkillModel::keys(WindowBucket::quartile($inputs->spread, $model->consistencyEdges), $inputs->group, $gap);
+        $window = TimePredictionCalculator::window($centre, $model->sigma($inputs->spread, $gap), $model->quantilesFor($keys));
+
+        return new TimePredictionResult(
+            predictedSeconds: TimePredictionCalculator::seconds($centre),
+            rangeLowSeconds: $window[1],
+            rangeHighSeconds: $window[2],
+            difficultyForPlayer: 0.0,
+            isPersonalized: true,
+            personalSolveCount: $v10->personalSolveCount,
+            predictedAttemptNumber: $v10->predictedAttemptNumber,
+            lastTimeSeconds: $v10->lastTimeSeconds,
+            range80LowSeconds: $window[0],
+            range80HighSeconds: $window[3],
+            windowBucket: $keys[0],
+        );
     }
 
     private function correctedBy(null|RepeatCorrectionModel $model, TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs): null|TimePredictionResult

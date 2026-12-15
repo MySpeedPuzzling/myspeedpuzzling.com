@@ -195,12 +195,12 @@ final class RecapPredictionCardBuilderTest extends TestCase
         // Under two months an ordinary repeat
         self::assertSame([RecapTextSet::Within, null], [$card(3281, '2026-10-20 18:00')->textSet, $card(3281, '2026-10-20 18:00')->break]);
 
-        // Every model that counts the break says it (v8, v9, v10)
+        // Every model that counts the break says it (v8 - v11)
         foreach (ShownPredictionModel::BREAK_COUNTING_VERSIONS as $version) {
             self::assertNotNull($card(3281, '2026-08-03 18:00', $version)->break);
         }
 
-        self::assertNotNull($card(3281, '2026-08-03 18:00', ShownPredictionModel::PLAYER_CORRECTED_REPEAT_VERSION)->break);
+        self::assertNotNull($card(3281, '2026-08-03 18:00', ShownPredictionModel::REFINED_REPEAT_VERSION)->break);
 
         // A model that did not count the break never says it did; another member learns nothing of it
         foreach ([null, ShownPredictionModel::CANDIDATE_VERSION, 3] as $version) {

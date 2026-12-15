@@ -16,7 +16,7 @@ use SpeedPuzzling\Web\Value\StatisticalPredictionInputs;
 /**
  * A candidate fit between its steps (CandidateModelFitter): the parameters fitted so far, the summary, and - once the
  * window is sampled - everything the remaining steps read, so the caller can release the attempt set, the engines and
- * the priors before them (CandidateModelRecalculator; the daily fit runs in a 512 MB container).
+ * the priors before them (CandidateModelRecalculator; the daily fit runs with memory_limit=1G).
  */
 final class CandidateFitProgress
 {

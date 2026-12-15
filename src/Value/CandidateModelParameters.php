@@ -109,6 +109,9 @@ readonly final class CandidateModelParameters
         // v10: v9's correction with the player's own terms (RepeatCorrectionModel::BIAS / LONG) - null = a fit from
         // before it (v10 then shows v9's repeats)
         public null|RepeatCorrectionModel $repeatCorrectionV10 = null,
+        // v11: v10's repeat moved once more by terms with their own coefficients per gap group (RepeatRefinementModel) -
+        // null = a fit from before it (v11 then shows v10's repeats)
+        public null|RepeatRefinementModel $repeatRefinement = null,
     ) {
         $this->switches = CandidateFeatures::fromArray($features);
         $this->paceParameters = PredictionModelParameters::defaults()->with(thinSizes: $thinSizes);
@@ -168,6 +171,7 @@ readonly final class CandidateModelParameters
         null|RepeatSkillModel $repeatSkill = null,
         null|RepeatCorrectionModel $repeatCorrection = null,
         null|RepeatCorrectionModel $repeatCorrectionV10 = null,
+        null|RepeatRefinementModel $repeatRefinement = null,
     ): self {
         return new self(
             indexNoise: $indexNoise ?? $this->indexNoise,
@@ -205,6 +209,7 @@ readonly final class CandidateModelParameters
             repeatSkill: $repeatSkill ?? $this->repeatSkill,
             repeatCorrection: $repeatCorrection ?? $this->repeatCorrection,
             repeatCorrectionV10: $repeatCorrectionV10 ?? $this->repeatCorrectionV10,
+            repeatRefinement: $repeatRefinement ?? $this->repeatRefinement,
         );
     }
 
@@ -412,6 +417,7 @@ readonly final class CandidateModelParameters
             'repeat_skill' => $this->repeatSkill?->toArray(),
             'repeat_correction' => $this->repeatCorrection?->toArray(),
             'repeat_correction_v10' => $this->repeatCorrectionV10?->toArray(),
+            'repeat_refinement' => $this->repeatRefinement?->toArray(),
             'fitted_at' => $this->fittedAt?->format(DATE_ATOM),
             'summary' => $this->summary,
         ];
@@ -497,6 +503,7 @@ readonly final class CandidateModelParameters
             repeatSkill: is_array($data['repeat_skill'] ?? null) ? RepeatSkillModel::fromArray($data['repeat_skill']) : null,
             repeatCorrection: is_array($data['repeat_correction'] ?? null) ? RepeatCorrectionModel::fromArray($data['repeat_correction']) : null,
             repeatCorrectionV10: is_array($data['repeat_correction_v10'] ?? null) ? RepeatCorrectionModel::fromArray($data['repeat_correction_v10']) : null,
+            repeatRefinement: is_array($data['repeat_refinement'] ?? null) ? RepeatRefinementModel::fromArray($data['repeat_refinement']) : null,
         );
     }
 

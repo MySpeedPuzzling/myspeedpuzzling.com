@@ -92,11 +92,21 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
   term on the group model
 
+## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
+
+Built side by side, not shown. Production steps: prediction-history.md "Production run for v11".
+
+- [ ] The candidate's fit by hand (`repeat_refinement`), right after the deploy
+- [ ] The backfill of the v11 rows (~177,000), before a cron picks it up
+- [ ] v11 against v10 on live repeats, above all several close solves followed by a break of 3-12 months
+- [ ] Jan decides about `PREDICTION_SHOWN_MODEL=v11`
+- [ ] The fit's `memory_peak_mb` covers only what follows the last step (`CandidateFitProgress::lap()` resets the counter): make it the run's peak
+
 ## Solo repeats v10 - each player's own bias and after-break miss (`docs/features/puzzle-intelligence/README.md` "Candidate v10", 2026-12-15)
 
 Shown on production since 2026-12-15 (lily 295f522; rollback `v9`). Production steps: prediction-history.md "Production run for v10".
 
-- [x] The candidate's fit by hand: bias +0.186, long +0.183; peak 334 MB, the v10 correction 11 s, the stored fit 23.6 kB
+- [x] The candidate's fit by hand: bias +0.186, long +0.183; `memory_peak_mb` 334 (only the end of the run, not its peak), the v10 correction 11 s, the stored fit 23.6 kB
 - [x] The backfill of the v10 rows - the 07:34 cron run wrote them all (176,767 rows, 86 minutes)
 - [x] `PREDICTION_SHOWN_MODEL=v10` on every service (Jan asked for model improvements to go live, 2026-12-15)
 - [ ] Check one new repeat's stored version (10) and its recap card

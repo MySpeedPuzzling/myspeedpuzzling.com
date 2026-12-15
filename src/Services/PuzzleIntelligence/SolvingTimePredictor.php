@@ -146,7 +146,7 @@ readonly final class SolvingTimePredictor
 
         // v8 of a repeat (null = the fit has no v8 repeat model yet): in a savepoint of its own - a failing v8 costs only its
         // row (the backfill writes it later), never v7's row or, while v7 is shown, its shown prediction
-        [$candidate, $skillRepeatOf, $correctedRepeatOf, $playerCorrectedRepeatOf] = $candidate === false || $candidate === null ? [null, null, null, null] : $candidate;
+        [$candidate, $skillRepeatOf, $correctedRepeatOf, $playerCorrectedRepeatOf, $refinedRepeatOf] = $candidate === false || $candidate === null ? [null, null, null, null, null] : $candidate;
         $skillRepeat = $skillRepeatOf !== null ? $this->skillRepeatPrediction($time, $skillRepeatOf) : null;
         $shownModel = ShownPredictionModel::fromSetting($this->shownModel);
         $skillShown = $shownModel->repeatsAccountForSkill();
@@ -176,7 +176,7 @@ readonly final class SolvingTimePredictor
         // own after v9's - a failing v10 costs only its row
         $playerCorrectedRepeat = $playerCorrectedRepeatOf !== null && $skillRepeat !== null ? $this->correctedRepeatPrediction($time, $playerCorrectedRepeatOf, $skillRepeat, 'v10') : null;
 
-        // v10 is shown and failed: pending, reconstructed in the background
+        // v10 (or v11, which builds on it) is shown and failed: pending, reconstructed in the background
         if ($shownModel->repeatsHavePlayerTerms() && $playerCorrectedRepeat === false) {
             $this->scheduleReconstruction($time);
 
@@ -184,9 +184,22 @@ readonly final class SolvingTimePredictor
         }
 
         $playerCorrectedRepeat = $playerCorrectedRepeat === false ? null : $playerCorrectedRepeat;
+        // v11 of a repeat (null = the fit has no v11 refinement yet, or no v10): on v10's prediction, in a savepoint of its
+        // own - a failing v11 costs only its row
+        $refinedRepeat = $refinedRepeatOf !== null && $playerCorrectedRepeat !== null ? $this->correctedRepeatPrediction($time, $refinedRepeatOf, $playerCorrectedRepeat, 'v11') : null;
+
+        // v11 is shown and failed: pending, reconstructed in the background
+        if ($shownModel->repeatsAreRefined() && $refinedRepeat === false) {
+            $this->scheduleReconstruction($time);
+
+            return;
+        }
+
+        $refinedRepeat = $refinedRepeat === false ? null : $refinedRepeat;
         // v8 (PREDICTION_SHOWN_MODEL = v8): a repeat shows its v8 prediction - none = the fit has no v8 repeat model yet,
         // v7's then (ShownPredictionModel::effective()); v9 its v9 prediction, else v8's, else v7's; a first try is v7's
         $shownCandidate = match (true) {
+            $refinedRepeat !== null && $shownModel->repeatsAreRefined() => $refinedRepeat,
             $playerCorrectedRepeat !== null && $shownModel->repeatsHavePlayerTerms() => $playerCorrectedRepeat,
             $correctedRepeat !== null && $shownModel->repeatsAreCorrected() => $correctedRepeat,
             $skillRepeat !== null && $skillShown => $skillRepeat,
@@ -208,6 +221,10 @@ readonly final class SolvingTimePredictor
 
         if ($playerCorrectedRepeat !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $playerCorrectedRepeat->modelVersion, $playerCorrectedRepeat, $now);
+        }
+
+        if ($refinedRepeat !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $refinedRepeat->modelVersion, $refinedRepeat, $now);
         }
 
         $this->liveRows->add(...$records);
@@ -301,7 +318,7 @@ readonly final class SolvingTimePredictor
     }
 
     /**
-     * @return null|false|array{0: SolvingTimePrediction, 1: null|Closure(): (null|SolvingTimePrediction), 2: null|Closure(SolvingTimePrediction): (null|SolvingTimePrediction), 3: null|Closure(SolvingTimePrediction): (null|SolvingTimePrediction)} [v7, a repeat's v8, v9 and v10 still to compute - skillRepeatPrediction(), correctedRepeatPrediction()]; false = it failed (logged); null = the candidate has nothing (no fit)
+     * @return null|false|array{0: SolvingTimePrediction, 1: null|Closure(): (null|SolvingTimePrediction), 2: null|Closure(SolvingTimePrediction): (null|SolvingTimePrediction), 3: null|Closure(SolvingTimePrediction): (null|SolvingTimePrediction), 4: null|Closure(SolvingTimePrediction): (null|SolvingTimePrediction)} [v7, a repeat's v8, v9, v10 and v11 still to compute - skillRepeatPrediction(), correctedRepeatPrediction()]; false = it failed (logged); null = the candidate has nothing (no fit)
      */
     private function candidatePrediction(PuzzleSolvingTime $time, PredictionsSideBySide $predictions): null|false|array
     {
@@ -360,7 +377,7 @@ readonly final class SolvingTimePredictor
     }
 
     /**
-     * v9's (or v10's - $model) prediction of an added repeat (on v8's), in a savepoint of its own; false = failed (logged).
+     * v9's (or v10's, v11's - $model) prediction of an added repeat (on v8's; v11 on v10's), in a savepoint of its own; false = failed (logged).
      *
      * @param Closure(SolvingTimePrediction): (null|SolvingTimePrediction) $correctedRepeatOf
      */
@@ -378,9 +395,11 @@ readonly final class SolvingTimePredictor
             $this->connection->rollBack();
 
             // One message per model: v9's keeps its Sentry issue
-            $this->logger->warning($model === 'v10'
-                ? 'Could not compute the v10 repeat prediction of an added solving time - left for the backfill'
-                : 'Could not compute the v9 repeat prediction of an added solving time - left for the backfill', [
+            $this->logger->warning(match ($model) {
+                'v11' => 'Could not compute the v11 repeat prediction of an added solving time - left for the backfill',
+                'v10' => 'Could not compute the v10 repeat prediction of an added solving time - left for the backfill',
+                default => 'Could not compute the v9 repeat prediction of an added solving time - left for the backfill',
+            }, [
                 'timeId' => $time->id->toString(),
                 'exception' => $e,
             ]);

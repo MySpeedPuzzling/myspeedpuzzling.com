@@ -76,7 +76,7 @@ readonly final class GetPlayerPrediction
     ): null|TimePredictionResult {
         $model ??= $this->shownModel;
         $candidate = $model->isCandidate();
-        $personalPrediction = $this->personalPrediction($playerId, $puzzleId, $excludeTimeId, $before, $candidate, $model->repeatsAccountForSkill(), $model->repeatsAreCorrected(), $model->repeatsHavePlayerTerms());
+        $personalPrediction = $this->personalPrediction($playerId, $puzzleId, $excludeTimeId, $before, $candidate, $model->repeatsAccountForSkill(), $model->repeatsAreCorrected(), $model->repeatsHavePlayerTerms(), $model->repeatsAreRefined());
 
         if ($personalPrediction !== null) {
             return $personalPrediction;
@@ -159,8 +159,10 @@ readonly final class GetPlayerPrediction
      *                        inputs ride the same one-puzzle statement; v8's while the fit has no v9 correction
      * @param bool $playerTerms v10's repeat (GetCandidatePrediction::playerCorrectedRepeatOf()) - its long-break residuals
      *                          ride the same statement too; v9's while the fit has no v10 correction
+     * @param bool $refined v11's repeat (GetCandidatePrediction::refinedRepeatOf()) on v10's, from the times read here; v10's
+     *                      while the fit has no v11 refinement
      */
-    private function personalPrediction(string $playerId, string $puzzleId, null|string $excludeTimeId, null|SolveMoment $before, bool $candidate, bool $skill = false, bool $corrected = false, bool $playerTerms = false): null|TimePredictionResult
+    private function personalPrediction(string $playerId, string $puzzleId, null|string $excludeTimeId, null|SolveMoment $before, bool $candidate, bool $skill = false, bool $corrected = false, bool $playerTerms = false, bool $refined = false): null|TimePredictionResult
     {
         $excludeFilter = $excludeTimeId !== null ? 'AND pst.id != :excludeTimeId' : '';
         $beforeFilter = $before !== null
@@ -259,7 +261,11 @@ SQL;
                     ? $this->getCandidatePrediction->correctedRepeatOf($skillRepeat, $row, $repeatSpread, $piecesCount, $gapDays, $count, $candidateParameters)
                     : null;
 
-                return $playerCorrectedRepeat ?? $correctedRepeat ?? $skillRepeat;
+                $refinedRepeat = $refined && $playerCorrectedRepeat !== null
+                    ? $this->getCandidatePrediction->refinedRepeatOf($playerCorrectedRepeat, $personal, $times, $rows[$count - 1]['solved_at'], $rows[$count - 2]['solved_at'] ?? null, $repeatSpread, $piecesCount, $gapDays, $candidateParameters)
+                    : null;
+
+                return $refinedRepeat ?? $playerCorrectedRepeat ?? $correctedRepeat ?? $skillRepeat;
             }
         }
 

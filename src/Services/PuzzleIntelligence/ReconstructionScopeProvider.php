@@ -43,16 +43,19 @@ readonly final class ReconstructionScopeProvider
         $correctedRepeats = $skillRepeats && ($candidateFit[2] ?? false);
         // ... and so does v10's
         $playerCorrectedRepeats = $skillRepeats && ($candidateFit[3] ?? false);
+        // v11 moves v10's repeat: only with v10's correction
+        $refinedRepeats = $playerCorrectedRepeats && ($candidateFit[4] ?? false);
 
         return new ReconstructionScope(
             $fittedAt,
             $candidateFittedAt,
             // The candidate's while it is the shown model and fitted (v8: with its repeat model, v9: with its correction too),
             // else the statistical model's
-            $shown->effective($candidateFittedAt !== null, $skillRepeats, $correctedRepeats, $playerCorrectedRepeats),
+            $shown->effective($candidateFittedAt !== null, $skillRepeats, $correctedRepeats, $playerCorrectedRepeats, $refinedRepeats),
             $skillRepeats,
             $correctedRepeats,
             $playerCorrectedRepeats,
+            $refinedRepeats,
         );
     }
 }

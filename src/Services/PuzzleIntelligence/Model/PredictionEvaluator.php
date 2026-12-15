@@ -198,21 +198,22 @@ final readonly class PredictionEvaluator
             }
         }
 
-        $repeatGroups = ['statistical' => new EvaluationGroups(), 'candidate' => new EvaluationGroups(), 'v8' => new EvaluationGroups(), 'v9' => new EvaluationGroups(), 'v10' => new EvaluationGroups()];
+        $repeatGroups = ['statistical' => new EvaluationGroups(), 'candidate' => new EvaluationGroups(), 'v8' => new EvaluationGroups(), 'v9' => new EvaluationGroups(), 'v10' => new EvaluationGroups(), 'v11' => new EvaluationGroups()];
         // v9 and v10 against v8 on the same repeats (README "Candidate v9" / "Candidate v10": the flip rule reads this table)
-        $correctionGroups = ['v8' => new EvaluationGroups(), 'v9' => new EvaluationGroups(), 'v10' => new EvaluationGroups()];
+        $correctionGroups = ['v8' => new EvaluationGroups(), 'v9' => new EvaluationGroups(), 'v10' => new EvaluationGroups(), 'v11' => new EvaluationGroups()];
         $repeats = $context->repeats;
         $shown = $context->parameters;
 
         foreach ($this->repeatsAfterTheCut($context, $candidateParameters, $cut, $end) as $i => [$statistical, $candidate, $v8, $labels]) {
             $v9 = $this->correctedOrV8($repeats, $i, $v8, $candidateParameters);
             $v10 = $this->correctedOrV8($repeats, $i, $v8, $candidateParameters, playerTerms: true);
+            $v11 = $this->refinedOrV10($repeats, $i, $v8, $candidateParameters);
 
             foreach ($labels as $label) {
                 $repeatGroups['statistical']->add($label, $repeats->seconds[$i], $statistical[0], $statistical[2], $statistical[3], $statistical[1], $statistical[4]);
                 $repeatGroups['candidate']->add($label, $repeats->seconds[$i], $candidate->predictedSeconds, $candidate->rangeLowSeconds, $candidate->rangeHighSeconds, (int) $candidate->range80LowSeconds, (int) $candidate->range80HighSeconds);
 
-                foreach (['v8' => $v8, 'v9' => $v9, 'v10' => $v10] as $name => $prediction) {
+                foreach (['v8' => $v8, 'v9' => $v9, 'v10' => $v10, 'v11' => $v11] as $name => $prediction) {
                     $repeatGroups[$name]->add($label, $repeats->seconds[$i], $prediction->predictedSeconds, $prediction->rangeLowSeconds, $prediction->rangeHighSeconds, (int) $prediction->range80LowSeconds, (int) $prediction->range80HighSeconds);
                     $correctionGroups[$name]->add($label, $repeats->seconds[$i], $prediction->predictedSeconds, $prediction->rangeLowSeconds, $prediction->rangeHighSeconds, (int) $prediction->range80LowSeconds, (int) $prediction->range80HighSeconds);
                 }
@@ -279,8 +280,79 @@ final readonly class PredictionEvaluator
                     'attempt ' . RepeatSkillModel::attemptGroup($repeats->previousSolves[$i]),
                     'size ' . $repeats->group[$i]->value,
                     'attempts ' . self::attemptsLabel($repeats->previousSolves[$i]),
+                    ...self::practiceLabels($repeats, $i),
                 ],
             ];
+        }
+    }
+
+    /**
+     * Practice right before a break of 3 - 12 months: the slices where a model that reads the recent times expects too
+     * much (E10, E11) - several solves within 60 days, and the last two within two weeks.
+     *
+     * @return list<string>
+     */
+    private static function practiceLabels(RepeatHistory $repeats, int $i): array
+    {
+        if ($repeats->gapDays[$i] < 90 || $repeats->gapDays[$i] >= 365) {
+            return [];
+        }
+
+        return [
+            ...($repeats->previousSolves[$i] >= 3 && ($repeats->span[$i] ?? INF) <= 60.0 ? ['3+ solves within 60 d, then 3-12 m off'] : []),
+            ...(($repeats->previousGap[$i] ?? INF) <= 14.0 ? ['last two within 14 d, then 3-12 m off'] : []),
+        ];
+    }
+
+    /**
+     * Every repeat of the fit's window and after the cut-off, with what v8, v9, v10 and v11 - fitted before the cut-off -
+     * predict for it and the inputs they read (the residual lab's rows, ai-opportunities/10-gap-experiments.md E10). The
+     * rows before the cut-off are the fit's own (in sample), the ones from it on are honest.
+     *
+     * @return iterable<array<string, null|int|float|string>>
+     */
+    public function repeatRows(DateTimeImmutable $fitBefore, null|DateTimeImmutable $until = null): iterable
+    {
+        $context = $this->prepare($fitBefore, withImageEstimates: true);
+        $cut = (float) $fitBefore->getTimestamp();
+        [$parameters] = $this->fitCandidate($context, CandidateFeatures::kept());
+        $repeats = $context->repeats;
+        $engine = $context->candidateEngine();
+
+        foreach ($this->repeatsAfterTheCut($context, $parameters, $context->from, $until !== null ? (float) $until->getTimestamp() : INF) as $i => [$statistical, , $v8]) {
+            $inputs = $repeats->correctionInputs($i);
+            $view = $this->candidateCalculator->firstTryView(CandidateModelFitter::inputsAt($engine, $repeats->player[$i], $repeats->puzzle[$i], $repeats->pieces[$i], $repeats->solved[$i], $repeats->tracked[$i], $context->priors, $context->imageEstimates, $parameters), $parameters);
+            $row = [
+                'player' => $repeats->player[$i],
+                'puzzle' => $repeats->puzzle[$i],
+                'solved' => $repeats->solved[$i],
+                'tracked' => $repeats->tracked[$i],
+                'after_cut' => $repeats->solved[$i] >= $cut ? 1 : 0,
+                'seconds' => $repeats->seconds[$i],
+                'statistical' => $statistical[0],
+                'view' => $view?->predictedSeconds,
+                'spread' => $repeats->spread[$i],
+                'gap' => $repeats->gapDays[$i],
+                'previous_solves' => $repeats->previousSolves[$i],
+                'solo' => $repeats->soloSolves[$i],
+                'groups' => $repeats->groupSolves[$i],
+                'brand' => $inputs->brandId,
+                'pieces' => $repeats->pieces[$i],
+                'size' => $repeats->group[$i]->value,
+                'bias' => $inputs->bias,
+                'long_miss' => $inputs->longMiss,
+            ];
+            $predictions = ['v8' => $v8, 'v9' => $this->correctedOrV8($repeats, $i, $v8, $parameters), 'v10' => $this->correctedOrV8($repeats, $i, $v8, $parameters, playerTerms: true), 'v11' => $this->refinedOrV10($repeats, $i, $v8, $parameters)];
+
+            foreach ($predictions as $name => $prediction) {
+                $row[$name] = $prediction->predictedSeconds;
+                $row[$name . '_l50'] = $prediction->rangeLowSeconds;
+                $row[$name . '_h50'] = $prediction->rangeHighSeconds;
+                $row[$name . '_l80'] = $prediction->range80LowSeconds;
+                $row[$name . '_h80'] = $prediction->range80HighSeconds;
+            }
+
+            yield $row;
         }
     }
 
@@ -299,6 +371,18 @@ final readonly class PredictionEvaluator
             : $this->candidateCalculator->correctedRepeat($v8, $repeats->correctionInputs($i), $parameters);
 
         return $corrected ?? $v8;
+    }
+
+    /**
+     * v11 of a repeat (RepeatRefinementModel on v10's) - v10's where the fit has no refinement.
+     */
+    private function refinedOrV10(RepeatHistory $repeats, int $i, TimePredictionResult $v8, CandidateModelParameters $parameters): TimePredictionResult
+    {
+        $v10 = $this->correctedOrV8($repeats, $i, $v8, $parameters, playerTerms: true);
+
+        $inputs = $parameters->repeatCorrectionV10 !== null && $repeats->hasVolumes() ? $repeats->refinementInputs($i) : null;
+
+        return $inputs !== null ? $this->candidateCalculator->refinedRepeat($v10, $inputs, $parameters) ?? $v10 : $v10;
     }
 
     private static function attemptsLabel(int $previousSolves): string
@@ -356,9 +440,10 @@ final readonly class PredictionEvaluator
         $startedAt = microtime(true);
         $context = $this->prepare($fitBefore, withImageEstimates: true);
         [$cut, $end] = [(float) $fitBefore->getTimestamp(), $until !== null ? (float) $until->getTimestamp() : INF];
-        // v9's parts change no first try: they are measured on the repeats below, refitting only v9's correction
-        $firstTryParts = array_values(array_diff($only !== [] ? $only : array_keys(CandidateFeatures::NAMES), CandidateFeatures::REPEAT_CORRECTION));
-        $repeatParts = array_values(array_intersect($only !== [] ? $only : CandidateFeatures::REPEAT_CORRECTION, CandidateFeatures::REPEAT_CORRECTION));
+        // v9's, v10's and v11's parts change no first try: they are measured on the repeats below, refitting only their model
+        $allRepeatParts = [...CandidateFeatures::REPEAT_CORRECTION, ...CandidateFeatures::REPEAT_REFINEMENT];
+        $firstTryParts = array_values(array_diff($only !== [] ? $only : array_keys(CandidateFeatures::NAMES), $allRepeatParts));
+        $repeatParts = array_values(array_intersect($only !== [] ? $only : $allRepeatParts, $allRepeatParts));
         $variants = $only === [] || $firstTryParts !== [] ? ['all parts' => CandidateFeatures::all()] : [];
 
         foreach ($firstTryParts as $name) {
@@ -422,23 +507,31 @@ final readonly class PredictionEvaluator
             /** @var array<int, float> $fitted */
             $shifts = $fitted;
         });
-        // Every part (a part moved to CandidateFeatures::NOT_KEPT stays measurable), the daily fit's, each one less - a
-        // player term (CandidateFeatures::PLAYER_TERMS) one less of v10's correction
+        // Every part (a part moved to CandidateFeatures::NOT_KEPT stays measurable), the daily fit's, each one less of the
+        // model it belongs to: v9's correction, v10's (CandidateFeatures::PLAYER_TERMS) or v11's refinement (REPEAT_REFINEMENT)
         $variants = [
-            'v9 all parts' => [CandidateFeatures::all(), false],
-            'v9 (daily parts)' => [CandidateFeatures::kept(), false],
-            'v10 (daily parts)' => [CandidateFeatures::kept(), true],
+            'v9 all parts' => [CandidateFeatures::all(), 9],
+            'v9 (daily parts)' => [CandidateFeatures::kept(), 9],
+            'v10 (daily parts)' => [CandidateFeatures::kept(), 10],
+            'v11 all parts' => [CandidateFeatures::all(), 11],
+            'v11 (daily parts)' => [CandidateFeatures::kept(), 11],
         ];
 
         foreach ($parts as $name) {
-            $playerTerm = in_array($name, CandidateFeatures::PLAYER_TERMS, true);
-            $variants[($playerTerm ? 'v10' : 'v9') . ' without ' . $name] = [CandidateFeatures::without([...CandidateFeatures::NOT_KEPT, $name]), $playerTerm];
+            $version = match (true) {
+                in_array($name, CandidateFeatures::REPEAT_REFINEMENT, true) => 11,
+                in_array($name, CandidateFeatures::PLAYER_TERMS, true) => 10,
+                default => 9,
+            };
+            $variants['v' . $version . ' without ' . $name] = [CandidateFeatures::without([...CandidateFeatures::NOT_KEPT, $name]), $version];
         }
 
         $fitted = [];
 
-        foreach ($variants as $variant => [$features, $playerTerms]) {
-            $fitted[$variant] = [$this->candidateFitter->fitRepeatCorrection($context->repeats, $shifts, $parameters, $features, $cut, $playerTerms)[0], $playerTerms];
+        foreach ($variants as $variant => [$features, $version]) {
+            $fitted[$variant] = [$version === 11
+                ? $this->candidateFitter->fitRepeatRefinement($context->repeats, $shifts, $parameters, $features, $cut)[0]
+                : $this->candidateFitter->fitRepeatCorrection($context->repeats, $shifts, $parameters, $features, $cut, playerTerms: $version === 10)[0], $version];
         }
 
         $groups = ['v8' => new EvaluationGroups()];
@@ -453,8 +546,10 @@ final readonly class PredictionEvaluator
             $labels = array_values(array_filter($labels, static fn (string $label): bool => !str_contains($label, '·') && !str_starts_with($label, 'pace ')));
             $predictions = ['v8' => $v8];
 
-            foreach ($fitted as $variant => [$variantParameters, $playerTerms]) {
-                $predictions[$variant] = $this->correctedOrV8($repeats, $i, $v8, $variantParameters, $playerTerms);
+            foreach ($fitted as $variant => [$variantParameters, $version]) {
+                $predictions[$variant] = $version === 11
+                    ? $this->refinedOrV10($repeats, $i, $v8, $variantParameters)
+                    : $this->correctedOrV8($repeats, $i, $v8, $variantParameters, playerTerms: $version === 10);
             }
 
             foreach ($predictions as $name => $prediction) {
@@ -484,7 +579,7 @@ final readonly class PredictionEvaluator
         $priors = PriorLookup::fit($set, $manufacturers, $cut);
         $from = (float) $fitBefore->modify('-' . PredictionModelRecalculator::FIT_WINDOW_MONTHS . ' months')->getTimestamp();
         // v9's inputs only for the candidate's measurements (the statistical one reads none of them)
-        $repeats = RepeatHistory::load($this->connection, $from, withVolumes: $withImageEstimates, now: $this->clock->now());
+        $repeats = RepeatHistory::load($this->connection, $from, withVolumes: $withImageEstimates, now: $this->clock->now(), withSpan: $withImageEstimates);
         $imageEstimates = $withImageEstimates ? $this->outOfFoldImageEstimates() : [];
 
         $parameters = $this->fitter->fit($engine, $priors, $repeats, $from, $cut, $fitBefore, $imageEstimates);

@@ -159,9 +159,9 @@ class ShownModelV7Test extends KernelTestCase
     }
 
     /**
-     * The shown one of the candidate's live predictions [v7, a repeat's v8, its v9, its v10] (GetCandidatePrediction::forAddedTime()).
+     * The shown one of the candidate's live predictions [v7, a repeat's v8, its v9, its v10, its v11] (GetCandidatePrediction::forAddedTime()).
      *
-     * @param null|array{0: SolvingTimePrediction, 1: null|\Closure(): (null|SolvingTimePrediction), 2: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction), 3: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction)} $live
+     * @param null|array{0: SolvingTimePrediction, 1: null|\Closure(): (null|SolvingTimePrediction), 2: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction), 3: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction), 4: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction)} $live
      */
     protected function liveShown(null|array $live): null|TimePredictionResult
     {
@@ -173,8 +173,10 @@ class ShownModelV7Test extends KernelTestCase
         $skillRepeat = $live[1] !== null ? ($live[1])() : null;
         $correctedRepeat = $skillRepeat !== null && $live[2] !== null ? ($live[2])($skillRepeat) : null;
         $playerCorrectedRepeat = $skillRepeat !== null && $live[3] !== null ? ($live[3])($skillRepeat) : null;
+        $refinedRepeat = $playerCorrectedRepeat !== null && $live[4] !== null ? ($live[4])($playerCorrectedRepeat) : null;
 
         $shown = match (true) {
+            $model->repeatsAreRefined() && $refinedRepeat !== null => $refinedRepeat,
             $model->repeatsHavePlayerTerms() && $playerCorrectedRepeat !== null => $playerCorrectedRepeat,
             $model->repeatsAreCorrected() && $correctedRepeat !== null => $correctedRepeat,
             $model->repeatsAccountForSkill() && $skillRepeat !== null => $skillRepeat,

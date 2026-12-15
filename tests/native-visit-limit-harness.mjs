@@ -3,7 +3,7 @@
 // happened as JSON. tests/Controller/Native/NativeVisitLimitScriptTest.php runs it with `--serve`; the fresh window, fresh
 // Turbo and virtual clock per scenario are explained in tests/native-page-cache-harness.mjs.
 //
-// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'with-response'|'form'|'superseded',
+// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'with-response'|'form'|'superseded'|'at-once',
 //         hidden: [from, to] ms, wait: ms}
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -160,6 +160,10 @@ async function run(input) {
         case 'visit':
             visit('/en/puzzle');
             break;
+        // The page on screen asks for itself again (the app back after a while, a saved edit's `refresh` stream)
+        case 'refresh':
+            visit('/en/faq', { action: 'replace' });
+            break;
         // The answer of a form comes along with the visit: nothing is requested
         case 'with-response':
             visit('/en/puzzle', { response: { statusCode: 200, responseHTML: page('answer'), redirected: false } });
@@ -170,6 +174,11 @@ async function run(input) {
         case 'superseded':
             visit('/en/puzzle');
             setTimeout(() => visit('/en/hub'), 8000);
+            break;
+        // Two visits in one go (a link tapped twice, a redirect)
+        case 'at-once':
+            visit('/en/puzzle');
+            visit('/en/hub');
             break;
         default:
             throw new Error(`unknown kind ${input.kind}`);

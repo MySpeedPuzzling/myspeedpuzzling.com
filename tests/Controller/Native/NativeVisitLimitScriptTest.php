@@ -61,6 +61,18 @@ final class NativeVisitLimitScriptTest extends TestCase
         self::assertEqualsWithDelta(32000, $result['log'][0]['at'], 2500);
     }
 
+    public function testARefreshOfThePageOnScreenNeverTakesItAway(): void
+    {
+        // It hangs unseen: the page stays, with whatever was typed into it
+        $result = $this->harness(['kind' => 'refresh', 'answerAfter' => null]);
+
+        self::assertSame(['/en/faq'], array_column($result['requests'], 'path'));
+        self::assertFalse($result['requests'][0]['aborted']);
+        self::assertSame([], $result['log']);
+        self::assertSame([], $result['beacons']);
+        self::assertSame('first', $result['text']);
+    }
+
     public function testAFormIsNeverCutOff(): void
     {
         $result = $this->harness(['kind' => 'form', 'answerAfter' => 30000, 'wait' => 29000]);
@@ -84,6 +96,15 @@ final class NativeVisitLimitScriptTest extends TestCase
 
         self::assertSame([['failed', '/en/hub']], array_map(static fn (array $entry): array => [$entry['event'], $entry['path'] ?? null], $result['log']));
         self::assertEqualsWithDelta(20000, $result['log'][0]['at'], 1500);
+    }
+
+    public function testTwoVisitsAtOnceAreCountedOnce(): void
+    {
+        $result = $this->harness(['kind' => 'at-once', 'answerAfter' => null]);
+
+        self::assertSame([['failed', '/en/hub']], array_map(static fn (array $entry): array => [$entry['event'], $entry['path'] ?? null], $result['log']));
+        self::assertEqualsWithDelta(12000, $result['log'][0]['at'], 1500);
+        self::assertCount(1, $result['beacons']);
     }
 
     /**

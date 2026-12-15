@@ -3,8 +3,9 @@
 // fetches have no time limit of their own, so a dead connection left the loading logo on screen for minutes.
 // Works in every installed version of the apps. docs/features/mobile-apps/native-chrome.md "No endless loading".
 //
-// Only a visit's own page request (a GET): never a form's submission, a frame, a refresh in the background, nor the first
-// page of a web view (the shell loads that one before any script runs).
+// Only a visit's own page request (a GET): never a form's submission, a frame, nor the first page of a web view (the shell
+// loads that one before any script runs). And never a refresh of the page on screen: it hangs unseen, while a failure
+// would put the error screen over a good page and lose what the player typed into it.
 
 /**
  * Without the first byte of an answer. Production, 7 days in December 2026: 99.9 % of ~14,800 visits were loaded within
@@ -16,7 +17,7 @@ export const PAGE_LIMIT_MS = 40000;
 export const TICK_MS = 1000;
 /** One tick never counts more: the time a phone kept the page suspended is not time spent waiting */
 const MAX_STEP_MS = 2000;
-/** Turbo's SystemStatusCode.timeoutFailure - the shells show "This is taking too long" and try again by themselves */
+/** Turbo's SystemStatusCode.timeoutFailure - iOS shows "This is taking too long", Android "No connection" */
 const TIMEOUT_FAILURE = -1;
 
 function report(win, visit) {
@@ -68,9 +69,10 @@ export function installNativeVisitLimit(Turbo, win = window) {
         stop();
         win.setTimeout(() => {
             const visit = Turbo.navigator.currentVisit;
-            if (!visit) {
+            if (!visit || visit.isPageRefresh) {
                 return;
             }
+            // Two visits started in one go: the first one's watch ends here
             stop();
             watch = { visit, waited: 0, last: Date.now(), answered: false, timer: win.setInterval(tick, TICK_MS) };
         }, 0);

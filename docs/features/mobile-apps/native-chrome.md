@@ -591,20 +591,25 @@ layer 2 alone.
 
 A connection that is there but never answers left the loading logo on screen: over 3 minutes for a page opened from a
 link on both platforms and for Android's start, 60-75 s for the start on iOS (measured with a proxy that takes every request
-and answers none). Now it ends in the error screen, "This is taking too long" with Try again.
+and answers none). Now it ends in the error screen with Try again.
 
 - **A page opened inside the apps** (a Turbo visit; Turbo's fetches have no time limit): `assets/native_visit_limit.js`,
   website code, so it works in every installed version. 12 s without the first byte of an answer, 40 s for the whole page
   once the server answers, only time with the page visible. Then the request is cancelled (a late answer changes nothing)
-  and the visit fails as Turbo's timeout (-1). Only a visit's own GET: never a form, a frame or a refresh in the background.
+  and the visit fails as Turbo's timeout (-1). Only a visit's own GET: never a form or a frame, and never a
+  refresh of the page on screen (the app back after 15 minutes, a saved edit): that one hangs unseen, a failure would put
+  the error screen over a good page with what was typed into it.
   **Why 12 s**: 7 days of "Navigation timing" in December 2026, ~14,800 visits: 99.9 % had their page within 3.8 s, one took
   longer than 12 s (loads that never end are not in that data).
 - **A web view's first page on iOS** (the start, a tab, a sheet, a reload): `LoadLimit.silence`, 15 s without any data
   (WebKit's own is 60 s), set in `MspWebView.load`. It starts again with every piece of data, so it is no limit for a slow page.
 - **iOS after a failed visit**: Hotwire asks for the page itself (`LoadLimit.check`, 8 s instead of 30 s) and loads it once
-  more. Kept on purpose: when only the web view's connection is dead, the page comes by itself.
+  more. Kept on purpose: when only the web view's connection is dead, the page comes by itself (not one that needs sign-in:
+  the check has no session, is redirected, and the error screen shows at once).
 - **Measured** (iOS 26.1 simulator): the start ~21 s, a page from a link 36-38 s.
-- **Not covered**: the first page on Android (still over 3 minutes); the error screen tries again by itself only when the
+- **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
+  error screen comes after about 42 s, with the text "No connection".
+- **Not covered**: the first page on Android (still over 3 minutes) and its Try again, which loads the same way; the error screen tries again by itself only when the
   phone's connection changes or the player comes back to it ("Back online"), not when just the server is back.
 - **Counted**: `POST /native/visit-error` with kind `no_answer` (Loki, channel `native_app`) for each visit given up, also
   when iOS then loads the page by itself.

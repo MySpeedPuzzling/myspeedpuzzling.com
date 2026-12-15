@@ -1,0 +1,93 @@
+# The store products of one discount level for players with a percentage voucher
+# (docs/features/mobile-apps/in-app-discounts.md "Adding a level"). Creates DRAFTS only, through
+# tools/store-metadata/discounts.rb: never submits to review, never activates, never touches the standard membership.
+# Each store job runs in its GitHub environment (app-store / play), as the store listings do.
+name: Store discounts
+
+permissions:
+    contents: read
+
+on:
+    workflow_dispatch:
+        inputs:
+            store:
+                description: 'Which store'
+                type: choice
+                options: [both, app-store, play]
+                default: both
+            percent:
+                description: 'The levels, e.g. 20 or 5 10 15'
+                type: string
+                required: true
+            mode:
+                description: 'dry-run = print every price, change nothing; create = create or complete the drafts'
+                type: choice
+                options: [dry-run, create]
+                default: dry-run
+
+concurrency:
+    group: store-discounts
+    cancel-in-progress: false
+
+defaults:
+    run:
+        working-directory: tools/store-metadata
+
+env:
+    PERCENT: ${{ inputs.percent }}
+    MODE: ${{ inputs.mode }}
+
+jobs:
+    app-store:
+        name: App Store (${{ inputs.percent }} %, ${{ inputs.mode }})
+        if: inputs.store != 'play'
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
+        environment: app-store
+        steps:
+            -   uses: actions/checkout@v7
+            # Pinned to a commit (v1.338.0, 2026-11-06): it runs in a job that holds the App Store Connect key
+            -   uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+                with:
+                    working-directory: tools/store-metadata
+                    bundler-cache: true
+            -   name: App Store Connect API key
+                env:
+                    APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+                    APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+                    APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+                run: |
+                    umask 077
+                    python3 -c 'import json, os; print(json.dumps({"key_id": os.environ["APP_STORE_CONNECT_KEY_ID"], "issuer_id": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "key": os.environ["APP_STORE_CONNECT_API_KEY_P8"], "in_house": False}))' \
+                        > "$RUNNER_TEMP/asc-api-key.json"
+                    echo "ASC_API_KEY_JSON=$RUNNER_TEMP/asc-api-key.json" >> "$GITHUB_ENV"
+            -   name: Discounted memberships
+                run: |
+                    for percent in $PERCENT; do
+                        echo "== $percent %"
+                        bundle exec ruby discounts.rb apple --percent "$percent" $([ "$MODE" = create ] && echo --write)
+                    done
+            -   if: always()
+                run: rm -f "$RUNNER_TEMP/asc-api-key.json"
+
+    play:
+        name: Google Play (${{ inputs.percent }} %, ${{ inputs.mode }})
+        if: inputs.store != 'app-store'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        environment: play
+        steps:
+            -   uses: actions/checkout@v7
+            # Pinned to a commit (v1.338.0, 2026-11-06): it runs in a job that holds the Play service account key
+            -   uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+                with:
+                    working-directory: tools/store-metadata
+                    bundler-cache: true
+            -   name: Discounted memberships
+                env:
+                    SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+                run: |
+                    for percent in $PERCENT; do
+                        echo "== $percent %"
+                        bundle exec ruby discounts.rb play --percent "$percent" $([ "$MODE" = create ] && echo --write)
+                    done

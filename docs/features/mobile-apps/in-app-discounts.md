@@ -54,7 +54,12 @@ A discounted product the store does not return makes the plan unavailable; the f
 
 No app release is needed: the apps accept every `.d1` - `.d99`.
 
-1. Create the two products in each store (iOS: a new subscription group, Android: a new subscription) and wait until they can be bought.
+1. GitHub Actions → **Store discounts**, mode `dry-run`: prints the price of every country (at least the percentage below
+   the standard price there; Apple: its highest price point that keeps the promise). Then mode `create`: the two
+   products in each store as drafts, with the names and countries of the standard membership (iOS: a new subscription
+   group, Android: a new subscription). Running it again completes what is missing.
+   By hand afterwards: the App Store review screenshot and "Add for Review"; "Activate" both base plans in Play Console.
+   Wait until the products can be bought.
 2. Add the number to `STORE_BILLING_DISCOUNTS_IOS` / `STORE_BILLING_DISCOUNTS_ANDROID`.
 
 Taking a number out of the setting stops new sales. Subscribers keep their price.

@@ -60,6 +60,14 @@ final class CreateVouchersFormType extends AbstractType
             'help' => 'The end of that day. A discount already in use never ends.',
             'widget' => 'single_text',
             'input' => 'datetime_immutable',
+            // A text field the date picker takes over (datepicker_controller.js); the posted value stays yyyy-MM-dd
+            'html5' => false,
+            'format' => 'yyyy-MM-dd',
+            'attr' => [
+                'class' => 'date-picker',
+                'autocomplete' => 'off',
+                'data-datepicker-options' => '{"dateFormat": "Y-m-d", "altInput": true}',
+            ],
         ]);
 
         $builder->add('note', TextType::class, [

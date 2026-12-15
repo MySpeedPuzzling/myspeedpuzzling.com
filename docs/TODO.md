@@ -1979,8 +1979,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built in #829
       (2026-12-12).
 - [ ] Predictions for repeats learn each player's own forgetting after a long break (and solves close together before
-      it), candidate v10 side by side first - docs/features/insights/ai-opportunities/10-gap-experiments.md E9 (PR
-      #866). Promised to Emma (MSP #648, follow-up F307).
+      it) - measured 2026-12-15 (draft PR #873): ~1 % closer after 3-12 month breaks, ~2 s on a 50-min puzzle; Jan decides
+      whether to build v10 live or improve the term first (10-gap-experiments.md E9). Emma is told the outcome (MSP #648, F307).
 - [x] Share a puzzle from its page (apps: the system share sheet; web: share or copy the link), plus Share on event
       pages and the list pages' old copy-link dropdowns. Promised to Ciara (MSP #653, follow-up F310) - built 2026-12-15,
       [sharing.md](features/sharing.md); tell Ciara once deployed.

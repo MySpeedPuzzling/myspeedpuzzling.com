@@ -7,10 +7,12 @@ namespace SpeedPuzzling\Web\Services\PhotoStash;
 use SpeedPuzzling\Web\Services\BrowserImageSummary;
 use SpeedPuzzling\Web\Value\StashedPhoto;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
+use Symfony\Component\Form\ClearableErrorsInterface;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -30,8 +32,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * The add/edit-time form's photos usually arrive as tokens only: the browser uploaded them in the background
  * (DirectPhotoUpload) and restore() treats them exactly like kept ones.
+ *
+ * A photo the object storage did not hand over right now is not lost: the form is refused, but keeps its token, so
+ * saving again tries again - a photo taken with the camera inside the form may exist nowhere else
+ * (docs/features/photo-uploads/README.md §4.3).
  */
-readonly final class FormPhotoStash
+final class FormPhotoStash implements ResetInterface
 {
     public const string REQUEST_KEY = 'photo_stash';
     // `photo_metadata[<field>]`: the browser's summary of the photo it sends (assets/photo_metadata.js), JSON
@@ -39,19 +45,29 @@ readonly final class FormPhotoStash
     // The file fields of every form using it - "photo" is the one of "Suggest a change", "logo" the event/series forms'
     public const array FIELDS = ['puzzlePhoto', 'finishedPuzzlesPhoto', 'photo', 'logo'];
 
+    /** @var array<string, string> field => token of a photo the storage did not hand over in this request */
+    private array $unreachable = [];
+
     public function __construct(
-        private PhotoStash $photoStash,
-        private TranslatorInterface $translator,
+        private readonly PhotoStash $photoStash,
+        private readonly TranslatorInterface $translator,
     ) {
+    }
+
+    public function reset(): void
+    {
+        $this->unreachable = [];
     }
 
     /**
      * @template T
      * @param FormInterface<T> $form
-     * @return array<string, null|string> field => token of the photo put back; null = its token does not work any more
+     * @return array<string, null|string> field => token of the photo put back; null = its photo could not be put back
      */
     public function restore(Request $request, FormInterface $form, string $playerId): array
     {
+        $this->unreachable = [];
+
         if ($request->isMethod('POST') === false) {
             return [];
         }
@@ -76,6 +92,8 @@ readonly final class FormPhotoStash
 
             if ($file !== null) {
                 $files[$field] = $file;
+            } elseif ($this->photoStash->isUnreachable($token)) {
+                $this->unreachable[$field] = $token;
             }
         }
 
@@ -118,18 +136,45 @@ readonly final class FormPhotoStash
     }
 
     /**
-     * A kept photo that could not be put back is said out loud - saving without it silently would lose it.
+     * A kept photo that could not be put back is said out loud - saving without it silently would lose it. One that is
+     * only unreachable now stays in the form (keep()), so nothing may say that a photo is missing.
      *
      * @template T
      * @param FormInterface<T> $form
      * @param array<string, null|string> $restored
+     * @param bool $alsoAtTheTop of a long form: on a phone the photo's own place is far below what the player sees first
      */
-    public function reportLost(FormInterface $form, array $restored): void
+    public function reportLost(FormInterface $form, array $restored, bool $alsoAtTheTop = false): void
     {
+        $unreachable = false;
+
         foreach ($restored as $field => $token) {
-            if ($token === null && $form->isSubmitted() && $form->get($field)->getData() === null) {
-                $form->get($field)->addError(new FormError($this->translator->trans('photo_stash.lost')));
+            if ($token !== null || $form->isSubmitted() === false || $form->get($field)->getData() !== null) {
+                continue;
             }
+
+            if (isset($this->unreachable[$field]) === false) {
+                $form->get($field)->addError(new FormError($this->translator->trans('photo_stash.lost')));
+
+                continue;
+            }
+
+            $unreachable = true;
+
+            // "A photo is required" - of this field, or of the box photo the finish photo would have served as
+            foreach ([$field, 'puzzlePhoto'] as $complaining) {
+                $child = $form->has($complaining) ? $form->get($complaining) : null;
+
+                if ($child instanceof ClearableErrorsInterface && $child->getData() === null) {
+                    $child->clearErrors();
+                }
+            }
+
+            $form->get($field)->addError(new FormError($this->translator->trans('photo_stash.unreachable')));
+        }
+
+        if ($unreachable && $alsoAtTheTop) {
+            $form->addError(new FormError($this->translator->trans('photo_stash.unreachable')));
         }
     }
 
@@ -156,6 +201,17 @@ readonly final class FormPhotoStash
 
             $child = $form->get($field);
             $file = $child->getData();
+
+            if ($file === null && isset($this->unreachable[$field])) {
+                // Still kept - the token stays in the form and the next save tries again
+                $photo = $this->photoStash->describe($this->unreachable[$field], $playerId);
+
+                if ($photo !== null) {
+                    $kept[$field] = $photo;
+                }
+
+                continue;
+            }
 
             // A photo that failed its own validation is not kept - the player picks another one
             if ($file instanceof UploadedFile === false || count($child->getErrors()) > 0) {

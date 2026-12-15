@@ -79,7 +79,8 @@ check, secret puzzle, a new puzzle created in Step 1. **Only the dispatch differ
 - **Photos:** copies the cover and photos 2-5 from the PhotoStash (expires after 24 h) to a durable owner-only key
   `private/hidden-results/<player>/<id>/<n>.jpg`. Same convention as `private/copies/`: never a public URL, the owner
   previews through a presigned GET like `CopyPhotoUrls`. Every file pruner and `GetStoredFileReferences` learns the
-  prefix so the files are not deleted as orphans.
+  prefix so the files are not deleted as orphans. One of photos 2-5 that cannot be read is left out, and the player is
+  told (`hidden_results.flash.photos_not_saved`).
 - **Stopwatch:** a stopwatch save finishes the stopwatch **now**, not at release.
 - **Custom fields and photos 2-5:** the controller's "after the result, never throws" steps (`AddFormCustomFields`,
   `ResultPhotosForm`) are stored into the payload instead of written, and replayed at release (§5).

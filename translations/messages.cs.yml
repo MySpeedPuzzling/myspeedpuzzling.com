@@ -8601,6 +8601,7 @@ photo_stash:
     kept_logo: "Tvoje logo tu zůstalo, nemusíš ho vybírat znovu."
     remove: "Odebrat"
     lost: "Fotku se tentokrát nepodařilo podržet – vyber ji prosím znovu."
+    unreachable: "Tvoji fotku se teď nepodařilo načíst. Ve formuláři pořád je – zkus za chvíli znovu uložit, nebo ji vyber znovu."
 review_results:
     page:
         title: "Kontrola tvých výsledků"
@@ -20894,6 +20895,7 @@ hidden_results:
         saved_reveal: "Uloženo. Skryto do odhalení puzzle (%moment%) - do té doby ho vidíš jen ty."
         saved_reveal_manual: "Uloženo. Skryto do odhalení puzzle - do té doby ho vidíš jen ty."
         already_saved: "Tento výsledek už je uložený a čeká na zobrazení."
+        photos_not_saved: "Výsledek je uložený, ale jednu fotku se nepodařilo nahrát - přidej ji úpravou výsledku, až se zobrazí.|Výsledek je uložený, ale %count% fotky se nepodařilo nahrát - přidej je úpravou výsledku, až se zobrazí.|Výsledek je uložený, ale %count% fotek se nepodařilo nahrát - přidej je úpravou výsledku, až se zobrazí."
         shown: "Tvůj výsledek je teď zobrazený."
         still_waiting: "Teď ho zobrazit nešlo - dál čeká, zkusíme to znovu."
         waiting_for_reveal: "Puzzle je ještě tajné - tvůj výsledek se zobrazí, jakmile bude odhalené."

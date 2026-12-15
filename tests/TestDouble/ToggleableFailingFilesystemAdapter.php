@@ -13,11 +13,12 @@ use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use League\Flysystem\UnableToWriteFile;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpClient\Exception\TransportException;
 
 /**
  * Stands in for the raw S3 adapter (app.storage.s3_adapter) in tests. Default
  * is a plain in-memory pass-through; setFailing(true) simulates an object
- * storage outage. fileExists() then throws a raw \RuntimeException on purpose:
+ * storage outage, with the HTTP client's exception as the cause. fileExists() then throws a raw \RuntimeException on purpose:
  * the real AsyncAwsS3Adapter leaks unwrapped AsyncAws NetworkException there.
  */
 final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
@@ -25,6 +26,9 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
     private ClockedInMemoryFilesystemAdapter $inner;
 
     private bool $failing = false;
+
+    /** @var list<string> */
+    private array $stuck = [];
 
     public function __construct(ClockInterface $clock)
     {
@@ -36,9 +40,17 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
         $this->failing = $failing;
     }
 
+    /**
+     * Failures stick to single objects: only those whose path contains one of these fail
+     */
+    public function setStuck(string ...$pathParts): void
+    {
+        $this->stuck = array_values($pathParts);
+    }
+
     public function fileExists(string $path): bool
     {
-        if ($this->failing) {
+        if ($this->fails($path)) {
             throw new \RuntimeException('Simulated object storage network timeout');
         }
 
@@ -52,8 +64,8 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function write(string $path, string $contents, Config $config): void
     {
-        if ($this->failing) {
-            throw UnableToWriteFile::atLocation($path, 'Simulated object storage outage');
+        if ($this->fails($path)) {
+            throw UnableToWriteFile::atLocation($path, 'Simulated object storage outage', self::outage());
         }
 
         $this->inner->write($path, $contents, $config);
@@ -61,11 +73,11 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function writeStream(string $path, $contents, Config $config): void
     {
-        if ($this->failing) {
+        if ($this->fails($path)) {
             // The real S3 attempt consumes (part of) the stream before failing
             fread($contents, 3);
 
-            throw UnableToWriteFile::atLocation($path, 'Simulated object storage outage');
+            throw UnableToWriteFile::atLocation($path, 'Simulated object storage outage', self::outage());
         }
 
         $this->inner->writeStream($path, $contents, $config);
@@ -73,8 +85,8 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function read(string $path): string
     {
-        if ($this->failing) {
-            throw UnableToReadFile::fromLocation($path, 'Simulated object storage outage');
+        if ($this->fails($path)) {
+            throw UnableToReadFile::fromLocation($path, 'Simulated object storage outage', self::outage());
         }
 
         return $this->inner->read($path);
@@ -82,8 +94,8 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function readStream(string $path)
     {
-        if ($this->failing) {
-            throw UnableToReadFile::fromLocation($path, 'Simulated object storage outage');
+        if ($this->fails($path)) {
+            throw UnableToReadFile::fromLocation($path, 'Simulated object storage outage', self::outage());
         }
 
         return $this->inner->readStream($path);
@@ -91,8 +103,8 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function delete(string $path): void
     {
-        if ($this->failing) {
-            throw UnableToDeleteFile::atLocation($path, 'Simulated object storage outage');
+        if ($this->fails($path)) {
+            throw UnableToDeleteFile::atLocation($path, 'Simulated object storage outage', self::outage());
         }
 
         $this->inner->delete($path);
@@ -120,8 +132,8 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function mimeType(string $path): FileAttributes
     {
-        if ($this->failing) {
-            throw UnableToRetrieveMetadata::mimeType($path, 'Simulated object storage outage');
+        if ($this->fails($path)) {
+            throw UnableToRetrieveMetadata::mimeType($path, 'Simulated object storage outage', self::outage());
         }
 
         return $this->inner->mimeType($path);
@@ -129,8 +141,8 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function lastModified(string $path): FileAttributes
     {
-        if ($this->failing) {
-            throw UnableToRetrieveMetadata::lastModified($path, 'Simulated object storage outage');
+        if ($this->fails($path)) {
+            throw UnableToRetrieveMetadata::lastModified($path, 'Simulated object storage outage', self::outage());
         }
 
         return $this->inner->lastModified($path);
@@ -138,8 +150,8 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function fileSize(string $path): FileAttributes
     {
-        if ($this->failing) {
-            throw UnableToRetrieveMetadata::fileSize($path, 'Simulated object storage outage');
+        if ($this->fails($path)) {
+            throw UnableToRetrieveMetadata::fileSize($path, 'Simulated object storage outage', self::outage());
         }
 
         return $this->inner->fileSize($path);
@@ -157,10 +169,20 @@ final class ToggleableFailingFilesystemAdapter implements FilesystemAdapter
 
     public function copy(string $source, string $destination, Config $config): void
     {
-        if ($this->failing) {
-            throw UnableToCopyFile::fromLocationTo($source, $destination);
+        if ($this->fails($source) || $this->fails($destination)) {
+            throw UnableToCopyFile::fromLocationTo($source, $destination, self::outage());
         }
 
         $this->inner->copy($source, $destination, $config);
+    }
+
+    private function fails(string $path): bool
+    {
+        return $this->failing || array_any($this->stuck, static fn (string $part): bool => str_contains($path, $part));
+    }
+
+    private static function outage(): TransportException
+    {
+        return new TransportException('Simulated idle timeout');
     }
 }

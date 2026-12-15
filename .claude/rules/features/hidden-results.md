@@ -29,7 +29,7 @@ built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (o
   no new puzzle. **Fails closed** (`could_not_check`). Collection mode ignores it. "When an event starts" = a Tom Select
   of the event picker's cards (`CompetitionChoicesBuilder::roundOption()`, endpoint `options`/`optgroups`, plain select
   as the fallback; §15 "The round picker looks like the event picker"). `SaveHiddenResultHandler` checks it
-  all again, copies photos, finishes a stopwatch now, queues the release.
+  all again, copies photos (one of 2-5 that cannot be read is left out, counted and told), finishes a stopwatch now, queues the release.
 - **Release:** `ReleaseHiddenResultWhenDue` (async + `DelayStamp`, queued on save / Change time / not-first-try) = the
   precision path - follows a round moved later, drops stale messages; `myspeedpuzzling:release-hidden-results` every
   15 min (lily `4-59/15`) = the safety net (worst case 15 min late). `ReleaseHiddenResult` (sync, outside the transaction):

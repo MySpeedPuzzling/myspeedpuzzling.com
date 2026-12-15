@@ -8593,6 +8593,7 @@ photo_stash:
     kept_logo: "Votre logo est toujours là, inutile de le choisir à nouveau."
     remove: "Retirer"
     lost: "Votre photo n’a pas pu être conservée cette fois – veuillez la choisir à nouveau."
+    unreachable: "Nous n’avons pas pu ouvrir votre photo à l’instant. Elle est toujours dans le formulaire – enregistrez à nouveau dans un moment, ou choisissez la photo à nouveau."
 review_results:
     page:
         title: "Vérifier vos résultats"
@@ -20891,6 +20892,7 @@ hidden_results:
         saved_reveal: "Enregistré. Masqué jusqu'à la révélation du puzzle (%moment%) - d'ici là, toi seul le vois."
         saved_reveal_manual: "Enregistré. Masqué jusqu'à la révélation du puzzle - d'ici là, toi seul le vois."
         already_saved: "Ce résultat est déjà enregistré et attend d'être affiché."
+        photos_not_saved: "Ton résultat est enregistré, mais une photo n'a pas pu être envoyée - ajoute-la en modifiant le résultat une fois qu'il sera affiché.|Ton résultat est enregistré, mais %count% photos n'ont pas pu être envoyées - ajoute-les en modifiant le résultat une fois qu'il sera affiché."
         shown: "Ton résultat est maintenant affiché."
         still_waiting: "Il n'a pas pu être affiché pour l'instant - il reste en attente, nous réessaierons."
         waiting_for_reveal: "Le puzzle est encore secret - ton résultat sera affiché dès sa révélation."

@@ -19,6 +19,8 @@ final class ObjectStorageSpan
 
     private null|string $error = null;
 
+    private bool $outage = false;
+
     private null|int $bytes = null;
 
     public function __construct(
@@ -43,12 +45,22 @@ final class ObjectStorageSpan
             return;
         }
 
+        $this->outage = ObjectStorageFailure::isOutage($exception);
+
         while ($exception->getPrevious() !== null) {
             $exception = $exception->getPrevious();
         }
 
         $class = get_debug_type($exception);
         $this->error = substr($class, (int) strrpos('\\' . $class, '\\'));
+    }
+
+    /**
+     * It failed for another reason than an answer like "no such object"
+     */
+    public function hadOutage(): bool
+    {
+        return $this->outage;
     }
 
     /**

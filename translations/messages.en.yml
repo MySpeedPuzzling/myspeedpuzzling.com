@@ -9046,6 +9046,7 @@ photo_stash:
     kept_logo: "Your logo is still here, no need to choose it again."
     remove: "Remove"
     lost: "Your photo could not be kept this time – please choose it again."
+    unreachable: "We could not open your photo just now. It is still in the form – save again in a moment, or choose the photo again."
 review_results:
     page:
         title: "Review your results"
@@ -21153,6 +21154,7 @@ hidden_results:
         saved_reveal: "Saved. Hidden until the puzzle is revealed (%moment%) - only you see it until then."
         saved_reveal_manual: "Saved. Hidden until the puzzle is revealed - only you see it until then."
         already_saved: "This result is already saved and waiting to be shown."
+        photos_not_saved: "Your result is saved, but a photo could not be uploaded - add it by editing the result once it is shown.|Your result is saved, but %count% photos could not be uploaded - add them by editing the result once it is shown."
         shown: "Your result is shown now."
         still_waiting: "It couldn't be shown just now - it keeps waiting, we'll try again."
         waiting_for_reveal: "This puzzle is still secret - your result is shown once it's revealed."

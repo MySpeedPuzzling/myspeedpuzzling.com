@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Message\ForgetStashedPhoto;
 use SpeedPuzzling\Web\Message\MarkStashedPhotoPreview;
 use SpeedPuzzling\Web\Message\RecordPhotoStashEntry;
 use SpeedPuzzling\Web\Query\GetPhotoStashEntry;
+use SpeedPuzzling\Web\Services\Storage\ObjectStorageFailure;
 use SpeedPuzzling\Web\Value\StashedPhoto;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
 use SpeedPuzzling\Web\Value\UploadedImageMetadataSource;
@@ -55,6 +56,9 @@ final class PhotoStash implements ResetInterface
 
     /** @var list<string> */
     private array $temporaryFiles = [];
+
+    /** @var array<string, true> tokens whose photo is kept, but the storage did not hand it over */
+    private array $unreachable = [];
 
     public function __construct(
         readonly private Filesystem $filesystem,
@@ -277,7 +281,8 @@ final class PhotoStash implements ResetInterface
     }
 
     /**
-     * The kept photo as if it had just been uploaded - the form validates it again.
+     * The kept photo as if it had just been uploaded - the form validates it again. Null = not to be had now:
+     * isUnreachable() tells a photo that is still kept from one that is gone.
      */
     public function restore(string $token, string $playerId): null|UploadedFile
     {
@@ -310,6 +315,10 @@ final class PhotoStash implements ResetInterface
                 fclose($source);
             }
         } catch (FilesystemException $e) {
+            if (ObjectStorageFailure::isOutage($e)) {
+                $this->unreachable[$token] = true;
+            }
+
             $this->logger->warning('Could not restore a kept photo', [
                 'exception' => $e,
             ]);
@@ -318,6 +327,15 @@ final class PhotoStash implements ResetInterface
         }
 
         return new UploadedFile($path, $meta['name'], $meta['mime'], UPLOAD_ERR_OK, test: true);
+    }
+
+    /**
+     * restore() of this request failed only because the object storage did: the token still works, the next try may get
+     * the photo.
+     */
+    public function isUnreachable(string $token): bool
+    {
+        return isset($this->unreachable[$token]);
     }
 
     /**
@@ -401,6 +419,7 @@ final class PhotoStash implements ResetInterface
         }
 
         $this->temporaryFiles = [];
+        $this->unreachable = [];
     }
 
     /**

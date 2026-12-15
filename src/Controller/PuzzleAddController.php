@@ -57,6 +57,7 @@ use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
 use SpeedPuzzling\Web\Services\MistypedYearNormalizer;
+use SpeedPuzzling\Web\Results\ResultPhotosOutcome;
 use SpeedPuzzling\Web\Services\PhotoStash\EmptyPhotoParts;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Query\IsRoundPuzzleUnboxed;
@@ -87,6 +88,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -403,7 +405,7 @@ final class PuzzleAddController extends AbstractController
             $initialMode = $data->mode->value;
         }
 
-        $this->formPhotoStash->reportLost($addTimeForm, $restoredPhotos);
+        $this->formPhotoStash->reportLost($addTimeForm, $restoredPhotos, alsoAtTheTop: true);
         // What the browser read from each photo before it shrank it (docs/features/upload-image-metadata.md)
         $browserPhotoMetadata = $this->formPhotoStash->browserMetadata($request, $restoredPhotos, $userProfile->playerId);
         $data->puzzlePhotoBrowserMetadata = $browserPhotoMetadata['puzzlePhoto'] ?? null;
@@ -1068,7 +1070,7 @@ final class PuzzleAddController extends AbstractController
             customValues: $this->addFormCustomFields->submittedForLater($request),
         );
 
-        $this->messageBus->dispatch(new SaveHiddenResult(
+        $envelope = $this->messageBus->dispatch(new SaveHiddenResult(
             hiddenResultId: $timeId,
             playerId: $playerId,
             puzzleId: $data->puzzle,
@@ -1082,6 +1084,13 @@ final class PuzzleAddController extends AbstractController
         ));
 
         $this->addFlash('success', $this->addFormHiddenUntil->savedMessage($hiddenUntil, $pendingReveal));
+
+        // Photos 2-5 that could not be read back - never left out in silence
+        $photos = $envelope->last(HandledStamp::class)?->getResult();
+
+        if ($photos instanceof ResultPhotosOutcome && $photos->notSaved > 0) {
+            $this->addFlash('warning', $this->translator->trans('hidden_results.flash.photos_not_saved', ['%count%' => $photos->notSaved]));
+        }
 
         return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
     }

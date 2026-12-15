@@ -165,6 +165,7 @@ and `multiscan_controller.js` (quick-add):
 | Refused form (422: first try, missing field, …) | Photos come back as tokens with their preview | The form with the error; photos shown in their drop areas, "Your photo is still here" |
 | Photo too large even after shrinking (a 200 MP shot the browser cannot decode) | Not uploaded; Save takes it out | "This photo is too large to upload (N MB)." next to the field (unchanged) |
 | HEIC the browser cannot shrink | Uploaded as it is (≤ 60 MB, type guessed from the extension when the browser gives none); `ImageOptimizer` shrinks it on the server as before | As a normal upload, slower |
+| The server cannot read an uploaded photo back when the form is saved (§4.3) | The form is refused (422), the token stays in it; the next save reads again | At the top of the form and next to the photo: "We could not open your photo just now. It is still in the form - save again in a moment, or choose the photo again." Everything typed is there |
 | Player picks another photo / edits it | Old upload aborted, its place let go, new one starts | The status line restarts |
 | The phone hands over a photo of 0 bytes, or one the browser cannot read (§4.2) | Taken out of the form when picked - never uploaded, never sent | Next to the field: "This photo could not be read from your device, so it is not attached. You can save without it, or pick it again…" Save works |
 | A save dies at once with a photo inside the request (§4.2) | It may be the connection or the photo - both are said | Red alert: "It may be the connection, or the photo could not be sent from your device" + "Try again" and "Save without the photo"; the photo is named when it happens again at once |
@@ -245,6 +246,48 @@ Not covered on purpose: the feedback form's screenshots (own controller, same up
 still sends the picture with the form) and the other photo forms, which send photos with the form only; the server's
 floor is the add/edit-time form's only.
 
+### 4.3 When the object storage fails
+
+In 90 days (to 2026-12-15) about 1,160 reads and writes failed: timeouts and 503s, in bursts, and sticking to single
+objects - the next object was fine. Each cost ~6.5 s, and nothing bounded their sum. Four rules:
+
+**1. Every failure is a Flysystem exception.** `FailoverS3Adapter::operation()` turns whatever the HTTP client or AsyncAws
+throws into the operation's own `UnableTo…` exception, original as `previous`, so `catch (FilesystemException)` is
+enough everywhere. Before, a body that stopped halfway escaped as a raw `TransportException` - a 500 on the add form.
+Bugs (`\TypeError`, `\LogicException`) pass through a read untouched. `ObjectStorageFailure::isOutage()` tells an outage from
+"there is no such object".
+
+**2. A download that stops halfway is tried again, once, from the start.** Symfony's retrying client lets a response go
+once its headers are good, so a stalled body was never retried. `ObjectStorageRetryStrategy` holds the body of a `GET`
+back until it is complete: the failed attempt's bytes are thrown away, the caller gets one attempt's bytes or an
+exception. It is the same single retry as for any other failure. The cost: an object is in memory while it is read
+(photos are at most 60 MB).
+
+**3. One web request loses at most 12 seconds to a failing storage, in all** (`ObjectStoragePatience`). Only lost time
+counts - operations that failed, or took a whole idle timeout (3 s) to succeed:
+
+| Lost so far | The next operation gets | Why |
+| --- | --- | --- |
+| under 6 s | the full treatment: 3 s idle timeout, one retry, at most 10 s | 6 s is what one stuck object costs |
+| 6-12 s | one attempt, 1.5 s idle timeout | a healthy object is still served: photo reads take 100 ms, p95 260 ms, p99 1.1 s (Sentry, 2026-12-02 to 12-15) |
+| 12 s | is not asked: a write or delete goes to the spool, a read fails at once | several objects failed, this is an outage; below the 20 s after which the form says that saving takes long |
+
+One object alone cannot use it up (an operation ends after 10 s). Consumers, crons and the spool's drain have no limit:
+it applies only while a main request is being handled, and is reset between requests.
+
+**4. A save never fails because of it, and never drops a photo in silence:**
+
+| | Before | Now |
+| --- | --- | --- |
+| A kept photo cannot be read back | "Your photo could not be kept" and the token gone - a photo taken inside the form was lost; a stall halfway: error page | Refused with "It is still in the form - save again in a moment, or choose the photo again", the token stays. Choosing again makes a new object, which gets past a stuck one |
+| The result's photo cannot be written | Spooled, "will be uploaded automatically" | The same |
+| A form refused for another reason while its photo went to the spool | The next page said "Your data is saved!" | No such note - nothing was saved |
+| One of photos 2-5 cannot be read, normal result | Saved without it, and told | The same |
+| One of photos 2-5 cannot be read, hidden result | Saved without it, **not told** | Told (`hidden_results.flash.photos_not_saved`) |
+
+Every form with `FormPhotoStash` (organizers' forms, proposals, admin) keeps its photo the same way; the add and edit
+forms also say it at the top, the others next to the photo. A photo that is really gone (expired, never arrived) still says "could not be kept, please choose it again".
+
 ## 5. Telemetry
 
 `POST /-/photo-upload-report` (`sendBeacon`, `PhotoUploadReportController`) → log channel **`photo_upload`**, its own
@@ -314,5 +357,8 @@ clients - one player tapping Save many times fires it (docs/TODO.md).
   `photo_dropped` marker; `tests/Controller/PhotoUploads/UnreadablePhotoTest.php` - the start's `empty` answer, an
   empty photo part saved without (add, edit) and "photo required" for a new puzzle, the marker's flash (once; page and
   modal; garbage ignored), the new report fields cut and cleaned at info. Multiscan has no script test.
+- A failing object storage (§4.3): `tests/Services/Storage/ObjectStorageFailuresTest.php` - every kind of failure in every
+  operation, the body that stops halfway, the 12 seconds (real S3 adapter and retrying client, a clock the fake storage
+  moves); `tests/Controller/PhotoUploads/SaveWithFailingStorageTest.php` - the add form's save in each case.
 - Real browser (2026-10-18): Selenium Chromium on the compose network against a worktree build, MinIO as the store,
   with the network throttled and uploads made to fail - see the PR description.

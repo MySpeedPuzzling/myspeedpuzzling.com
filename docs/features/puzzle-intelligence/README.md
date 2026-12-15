@@ -1592,7 +1592,7 @@ pass with a repeat to predict (its puzzles' first attempts, unfinished results, 
 
 Production steps: prediction-history.md "Candidate v8".
 
-#### Candidate v9 (2026-12-12): v8's repeats corrected by explicit terms - side by side, not shown
+#### Candidate v9 (2026-12-12): v8's repeats corrected by explicit terms - shown 2026-12-12 to 2026-12-15
 
 **Why.** The residual lab (`docs/features/insights/ai-opportunities/09-out-of-the-box.md` §4b-4c) trained a flexible
 correction (LightGBM, Huber) on v8's own residuals - 481k solo times on production, every fact known before the solve,
@@ -1718,7 +1718,7 @@ with v8's gap term).
 
 Production steps: prediction-history.md "Candidate v9"; the open steps: `docs/TODO.md` "Solo repeats v9".
 
-#### Candidate v10 (2026-12-15): each player's own bias and after-break miss - side by side, not shown
+#### Candidate v10 (2026-12-15): each player's own bias and after-break miss - shown since 2026-12-15
 
 A player wrote that a puzzle takes longer again after months away (MSP #648): v8/v9 count the break, but not how much
 *this* player's times drift after one. v10 = v8's repeat moved by a **second** `RepeatCorrectionModel`, fitted exactly

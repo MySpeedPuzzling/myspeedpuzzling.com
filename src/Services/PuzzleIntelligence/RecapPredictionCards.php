@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\SolveMoment;
  * (AddedTimeRecapPredictionController). Statements: 1 (basis) + 1 for a repeat (the last solve's date) + 1
  * for a version that counts the time away from puzzling (v12; + 2 after a break of 30+ days), and only on the
  * recap itself 2 for the good-news line + the puzzle page's own prediction for the next try
- * (GetPlayerPrediction::forPuzzle()).
+ * (GetPlayerPrediction::forPuzzle(), and 1 for the player's best time it is put next to).
  */
 readonly final class RecapPredictionCards
 {
@@ -74,6 +74,7 @@ readonly final class RecapPredictionCards
             goodNewsFacts: $full && $withGoodNews && !$backDated ? $this->getRecapGoodNewsFacts->ofTime($solve->timeId) : null,
             lastSolveDate: $lastSolve['date'],
             nextTry: $nextTry !== null && $nextTry->predictedSeconds > 0 ? $nextTry : null,
+            nextTryBest: $nextTry?->isPersonalized === true ? $this->getPredictionBasis->bestTime($solve->playerId, $solve->puzzleId) : null,
             full: $full,
             awayDays: $full && !$backDated && in_array($basis->modelVersion, ShownPredictionModel::AWAY_COUNTING_VERSIONS, true)
                 ? $this->awayDaysThatCounted($solve, $prediction->isPersonalized)

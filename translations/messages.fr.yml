@@ -12140,6 +12140,21 @@ insights:
         your_pace: "Ton rythme : %range%"
         zones: "Moins de %great%, c’est un super temps ; moins de %wow%, waouh !"
         zones_great_only: "Moins de %great%, c’est un super temps"
+        # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
+        own_best:
+            best: "Ton meilleur temps ici : %time%"
+            bar_high:
+                1: "Tu as mis la barre très haut !"
+                2: "Difficile à battre. Tu tentes le coup ?"
+                3: "Même la boule de cristal est impressionnée."
+            within_reach:
+                1: "Un nouveau record est à ta portée !"
+                2: "Un nouveau record est tout proche !"
+                3: "Envie d’un nouveau record ?"
+            likely:
+                1: "La boule de cristal voit un nouveau record !"
+                2: "C’est le moment d’un nouveau record !"
+                3: "Il ne demande qu’à être battu."
         state:
             picture: "Pas encore résolu · d'après l'image"
             first_solves: "{1}1 résolution pour l'instant · premières résolutions|[0,Inf[%count% résolutions pour l'instant · premières résolutions"
@@ -20204,6 +20219,8 @@ recap_prediction:
     next_try:
         label: "Ton prochain essai"
         likely: "notre prédiction : %range%"
+        # The next try is expected no faster than the player's best time here
+        bar_high: "ton record de %time% a mis la barre très haut !"
     fact:
         first_time: "Ton premier temps sur ce puzzle"
         first_time_on: "Ton premier temps sur ce puzzle (%date%)"

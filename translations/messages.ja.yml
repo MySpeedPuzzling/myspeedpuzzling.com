@@ -12136,6 +12136,21 @@ insights:
         your_pace: "いつものペース：%range%"
         zones: "%great%を切れば好調、%wow%を切れば最高です"
         zones_great_only: "%great%を切れば好調です"
+        # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
+        own_best:
+            best: "ここでの自己ベスト：%time%"
+            bar_high:
+                1: "かなり高いハードルです！"
+                2: "更新は難関。挑戦してみますか？"
+                3: "水晶玉も感心しています。"
+            within_reach:
+                1: "自己ベスト更新が見えています！"
+                2: "新記録まであと少し！"
+                3: "新記録に挑戦しませんか？"
+            likely:
+                1: "水晶玉には、もう新記録が見えています！"
+                2: "そろそろ新記録の出番です！"
+                3: "このタイム、更新を待っています。"
         state:
             picture: "まだ完成者なし · 画像から推定"
             first_solves: "{1}これまで1回の完成 · 最初の完成から|[0,Inf[これまで%count%回の完成 · 最初の完成から"
@@ -20172,6 +20187,8 @@ recap_prediction:
     next_try:
         label: "次の挑戦"
         likely: "予測：%range%"
+        # The next try is expected no faster than the player's best time here
+        bar_high: "自己ベスト%time%は高いハードルです！"
     fact:
         first_time: "このパズルでの初めてのタイム"
         first_time_on: "このパズルでの初めてのタイム（%date%）"

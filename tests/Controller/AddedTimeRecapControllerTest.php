@@ -371,6 +371,20 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertSame('Our prediction', $crawler->filter('.recap-prediction__eyebrow')->text());
         self::assertStringStartsWith('Back then', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('aria-label'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
+        self::assertStringContainsString('our prediction: ', $crawler->filter('[data-testid="recap-prediction-next"]')->text());
+
+        // A best time the next try is expected no faster than is named here too - an unboxed one, so the prediction stays
+        $database->executeStatement(
+            <<<'SQL'
+            INSERT INTO puzzle_solving_time
+            SELECT (jsonb_populate_record(t, jsonb_build_object('id', gen_uuid_v7(), 'unboxed', true, 'first_attempt', false, 'seconds_to_solve', 5000))).*
+            FROM puzzle_solving_time t
+            WHERE t.id = :id
+            SQL,
+            ['id' => PuzzleSolvingTimeFixture::TIME_42],
+        );
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+        self::assertStringContainsString('your best, 01:23:20, set the bar high!', $crawler->filter('[data-testid="recap-prediction-next"]')->text());
 
         // Another member: the time in the headline, and no prediction that was never made
         self::moveTime42To(PlayerFixture::PLAYER_ADMIN);

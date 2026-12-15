@@ -12145,6 +12145,21 @@ insights:
         your_pace: "Dein Tempo: %range%"
         zones: "Unter %great% ist eine tolle Zeit, unter %wow% ein Wow"
         zones_great_only: "Unter %great% ist eine tolle Zeit"
+        # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
+        own_best:
+            best: "Deine Bestzeit hier: %time%"
+            bar_high:
+                1: "Du hast die Latte hoch gelegt!"
+                2: "Schwer zu schlagen. Traust du dich?"
+                3: "Sogar unsere Kristallkugel ist beeindruckt."
+            within_reach:
+                1: "Eine neue Bestzeit ist in Reichweite!"
+                2: "Eine neue ist ganz nah!"
+                3: "Bereit für eine neue Bestzeit?"
+            likely:
+                1: "Unsere Kristallkugel sieht schon eine neue!"
+                2: "Zeit für eine neue Bestzeit!"
+                3: "Sie wartet nur darauf, geschlagen zu werden."
         state:
             picture: "Noch nicht gelöst · nach dem Bild"
             first_solves: "{1}Bisher 1 Lösung · erste Lösungen|[0,Inf[Bisher %count% Lösungen · erste Lösungen"
@@ -20208,6 +20223,8 @@ recap_prediction:
     next_try:
         label: "Dein nächster Versuch"
         likely: "unsere Vorhersage: %range%"
+        # The next try is expected no faster than the player's best time here
+        bar_high: "deine Bestzeit %time% hat die Latte hoch gelegt!"
     fact:
         first_time: "Deine erste Zeit bei diesem Puzzle"
         first_time_on: "Deine erste Zeit bei diesem Puzzle (%date%)"

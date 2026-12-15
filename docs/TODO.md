@@ -9,6 +9,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Your pace ≈ 50 %)? The methodology page says so.
 - [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
 - [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
+- [ ] "Your best here" (decision 13) for a pair's or team's repeat on the same puzzle: the card still leads with "≈ …" there.
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
 
 ## WJPF connections only with consent (`docs/features/wjpf-pairing/README.md`, 2026-12-14)

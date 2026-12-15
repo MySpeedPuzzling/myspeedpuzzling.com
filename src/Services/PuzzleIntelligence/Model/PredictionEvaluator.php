@@ -357,6 +357,57 @@ final readonly class PredictionEvaluator
     }
 
     /**
+     * Every first try of the fit's window and after the cut-off, with what the candidate (v7) - fitted before the cut-off -
+     * predicts for it as of its solve and the window's inputs (the own-benchmark lab's rows, ai-opportunities/10-gap-experiments.md
+     * E12). The taste states are replayed from the window's start, so every row reads only what was known before it; the rows
+     * before the cut-off still share the fit's parameters (in sample).
+     *
+     * @return iterable<array<string, null|int|float|string>>
+     */
+    public function firstTryRows(DateTimeImmutable $fitBefore, null|DateTimeImmutable $until = null): iterable
+    {
+        $context = $this->prepare($fitBefore, withImageEstimates: true);
+        $cut = (float) $fitBefore->getTimestamp();
+        [$parameters] = $this->fitCandidate($context, CandidateFeatures::kept());
+        $engine = $context->candidateEngine();
+        $set = $context->set;
+        $tasteStates = [];
+
+        foreach (self::afterTheCut($context, $context->from, $until !== null ? (float) $until->getTimestamp() : INF, withUnboxed: false) as [, $i]) {
+            $predictions = $this->predictAll($context, $parameters, $i, $tasteStates);
+
+            if ($predictions === null) {
+                continue;
+            }
+
+            [$statistical, , $candidate] = $predictions;
+            $pace = CandidatePredictionCalculator::pace(CandidateModelFitter::inputsFor($engine, $i, $context->priors, $context->imageEstimates, $parameters), $parameters);
+
+            yield [
+                'player' => (string) $set->player[$i],
+                'puzzle' => (string) $set->puzzle[$i],
+                'solved' => $set->solved[$i],
+                'tracked' => $set->tracked[$i],
+                'after_cut' => $set->solved[$i] >= $cut ? 1 : 0,
+                'seconds' => (int) $set->seconds[$i],
+                'pieces' => (int) $set->pieces[$i],
+                'size' => PiecesGroup::fromPiecesCount((int) $set->pieces[$i])->value,
+                'k' => $candidate->kIndices,
+                'difficulty' => $candidate->difficultyForPlayer,
+                'experience' => $engine->experienceOf($i),
+                'spread' => $pace[2] ?? null,
+                'pace_source' => $candidate->paceSource?->value,
+                'statistical' => $statistical->predictedSeconds,
+                'v7' => $candidate->predictedSeconds,
+                'v7_l50' => $candidate->rangeLowSeconds,
+                'v7_h50' => $candidate->rangeHighSeconds,
+                'v7_l80' => $candidate->range80LowSeconds,
+                'v7_h80' => $candidate->range80HighSeconds,
+            ];
+        }
+    }
+
+    /**
      * v9 of a repeat (RepeatCorrectionModel on v8's) - v8's where the fit has no v9 correction; $playerTerms = v10's
      * (v8's where the fit has no v10 correction).
      */

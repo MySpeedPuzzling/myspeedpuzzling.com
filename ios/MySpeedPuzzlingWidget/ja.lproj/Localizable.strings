@@ -21,3 +21,16 @@
 "quickadd.stopwatch" = "ストップウォッチ";
 "quickadd.scan" = "スキャン";
 "quickadd.add_short" = "追加";
+
+/* The My puzzling widget (widget.md "My puzzling"); the counted words are in Localizable.stringsdict */
+"stats.name" = "マイパズル";
+"stats.description" = "今月または今年のパズル数、ピース数、パズル時間。";
+"stats.period" = "表示";
+"stats.period.month" = "今月";
+"stats.period.year" = "今年";
+"stats.time" = "パズル時間";
+"stats.fresh_month" = "新しい月";
+"stats.fresh_year" = "新しい年";
+"stats.fresh_text" = "最初のパズルはどれにする？";
+"stats.signed_out" = "アプリを開いてサインインすると、ここに記録が表示されます。";
+"stats.waiting" = "数字を準備しています。";

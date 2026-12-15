@@ -2,12 +2,13 @@ import SwiftUI
 import WidgetKit
 
 /// The home-screen widget: the community's last 24 hours (docs/features/mobile-apps/widget.md). It fetches the public
-/// snapshot itself every ~30 minutes (the server can ask for less often) - no App Group, nothing personal.
+/// snapshot itself every ~30 minutes (the server can ask for less often), nothing personal.
 @main
 struct MySpeedPuzzlingWidgets: WidgetBundle {
     var body: some Widget {
         CommunityWidget()
         QuickAddWidget()
+        MyPuzzlingWidget()
     }
 }
 

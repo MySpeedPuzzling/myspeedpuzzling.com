@@ -113,6 +113,11 @@ extension SceneController: UIWindowSceneDelegate {
         retryPageInFront()
     }
 
+    /// Leaving the app right after saving a time: the My puzzling widget counts it at once, not in half an hour
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        PersonalWidget.reload()
+    }
+
     /// The page in front (a sheet's included) tries again when it shows "No connection" (or "too slow") and the phone
     /// is online - never a hidden tab's page: that one waits until it is shown (ConnectionReturn)
     private func retryPageInFront(online: Bool? = nil) {

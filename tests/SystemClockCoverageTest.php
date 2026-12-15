@@ -140,6 +140,7 @@ final class SystemClockCoverageTest extends TestCase
     private const array RELATIVE_LITERALS_ALLOWED = [
         'Controller/DetailPagesJsonLdTest.php' => [["'+2 days'"], 'The expected text of a DateInterval (%R%a days) between two given dates.'],
         'Controller/InternalApi/RoundsInternalApiTest.php' => [["'tomorrow'"], self::INPUT],
+        'Controller/Native/NativeWidgetPersonalTest.php' => [["'today'"], 'A key of the widget\'s JSON (stats.today), no moment.'],
         'Controller/OnlineRounds/OnlineRoundSettingsControllerTest.php' => [["'+1 hour'", "'-5 minutes'", "'-90 minutes'", "'-30 minutes'"], self::STOPWATCH_TABLE],
         'Controller/StaleDocumentControllerTest.php' => [["'yesterday'"], self::INPUT],
         'Services/LiveResults/LiveResultsCurrentRoundTest.php' => [["'now'"], 'The key of the shared fixture tests/fixtures/live-current-round-cases.json - each case carries an absolute moment the PHP and the JS twin both judge.'],

@@ -17,7 +17,7 @@ iOS: TestFlight build 1352 (2026-12-15, still named 1.0.1, everything below but 
 - A second home-screen widget, "Quick add": Add time in one tap (1×1 on Android, small and lock screen on iOS), wider /
   medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"; after build 1352, not in it
 - The tab bar is easier to see (a player asked, for people with impaired sight): a coral border around the selected tab and a
-  whiter, less see-through bar, readable over pictures and dark pages too; iOS 26 and newer *(iOS)* -
+  whiter, less see-through bar, so the labels read better over pictures; iOS 26 and newer *(iOS)* -
   [native-chrome.md](native-chrome.md) "Tab bar contrast"
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)

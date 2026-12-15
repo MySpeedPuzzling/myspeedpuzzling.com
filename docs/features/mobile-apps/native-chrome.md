@@ -673,8 +673,11 @@ behind the glass** (selected label over the picture 4.9:1) and **a coral #C22B2F
   content whatever lies between - white labels on the white plate. Setting it on the bar itself does not reach them.
 - The picture on Me has no coral ring of its own there (`ProfileTabAvatar.states(ringed:)`); on iOS 17-18 it keeps it.
 
-Walked on 26.1 and 27.2 signed out, over white and near-black pages, with and without Reduce Transparency
-(`TabBarContrastWalkTests`). Not walked: a real iPhone, the picture on Me in the app itself (seen in the test app only).
+**Known limit**: over a nearly black page the plate turns grey and the selected label has 3.5:1 (26.1) / 4.2:1 (27.2), under
+the 4.5:1 for text (the border 4.3:1 / 5.0:1, the other labels over 15:1). `plateOpacity` 1 would give 4.9:1 and no glass.
+
+Walked on 26.1 and 27.2 signed out, over white and near-black pages, with Reduce Transparency, with Increase Contrast and
+with neither (`TabBarContrastWalkTests`); a made-up picture on Me with a temporary build. Not walked: a real iPhone.
 Android's tile behind the selected tab is as faint (1.2:1, but a white bar and a dark label): docs/TODO.md, on its own.
 
 ## WP13 - No dead taps

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Storage;
 
 use AsyncAws\Core\HttpClient\AwsRetryStrategy;
 use Psr\Log\LoggerInterface;
+use Sentry\State\HubInterface;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\RetryableHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -44,15 +45,18 @@ final class ObjectStorageHttpClientFactory
 
     public const int RETRY_DELAY_MS = 200;
 
-    public static function create(LoggerInterface $logger, null|HttpClientInterface $transport = null): HttpClientInterface
+    public static function create(LoggerInterface $logger, null|HttpClientInterface $transport = null, null|HubInterface $hub = null): HttpClientInterface
     {
         $transport ??= HttpClient::create();
 
+        $transport = $transport->withOptions([
+            'timeout' => self::IDLE_TIMEOUT_SECONDS,
+            'max_duration' => self::MAX_DURATION_SECONDS,
+        ]);
+
         return new RetryableHttpClient(
-            $transport->withOptions([
-                'timeout' => self::IDLE_TIMEOUT_SECONDS,
-                'max_duration' => self::MAX_DURATION_SECONDS,
-            ]),
+            // Below the retries: every attempt counts on the operation's span
+            $hub === null ? $transport : ObjectStorageAttemptCounter::around($transport, $hub),
             new AwsRetryStrategy(
                 delayMs: self::RETRY_DELAY_MS,
                 multiplier: 2.0,

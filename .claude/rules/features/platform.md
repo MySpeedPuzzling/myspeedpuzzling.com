@@ -28,6 +28,10 @@ paths:
   - "src/**/Wjpf/**"
   - "src/**/*ActivityDaily*"
   - "src/**/*PlayerLocale*"
+  - "config/packages/sentry.php"
+  - "src/Services/Storage/**"
+  - "src/Twig/TemplateTracingTwigExtension.php"
+  - "docs/features/tracing.md"
 ---
 
 # Platform and operations
@@ -43,3 +47,4 @@ Loaded automatically when you read or edit files of this area (the sandbox insta
 `docs/ci-pipeline.md` — one workflow (`test.yml`) from push to production: ParaTest in 4 shards dealt out by the last main run's test durations (`test-history`, slowest classes first) on Postgres 18.7 (as production), the image builds while the gates run (`sha-<commit>` only), `deploy` re-tags it `main` + fires the lily webhook once the gates pass (`deploy-fast` right after the image when a same-repo PR already verified the exact tree), out-of-order guard, carried `/build` assets via the `website:build-assets` image. **Mobile apps** (`ios.yml`, `android.yml`, same doc "Mobile apps"): GitHub-hosted runners only; `*.md`/`fastlane/**` changes skip them (not required checks - if they ever become required, use an always-run job instead of `paths`); a newer push cancels the build in flight, release runs (`workflow_dispatch`) have a `run_id` group and are never cancelled; iOS: `build-for-testing` once, then an explicit simulator boot (never in parallel with the build - it starves the CPU) + `test-without-building` with one retry (8 min cap per attempt), pinned+sha256-checked+cached XcodeGen release binary, cached SwiftPM clones, no DerivedData cache; Android = pinned `setup-gradle` (Gradle home cache, wrapper validation), no setup-java cache
 
 Health checks: `/-/health-check/liveness` is Traefik's load balancer check and answers 503 while `/tmp/drain` exists - lily.srv's drain-first blue-green rollout drains an old container that way before stopping it. Docker's health check is `/-/health-check/container`, which ignores the drain. Never change the Traefik health check path label casually: a `traefik.*` label differing between old and new containers makes Traefik drop the service for ~11 s
+- **Tracing (Sentry)**: `docs/features/tracing.md` - every object storage operation is a span `object_storage` (`ObjectStorageTracing`: operation, kind, outcome ok/failed/spooled/served_from_spool, bytes, attempts; **never a path, id or message**; the operation runs once whatever tracing does; a new top folder of the bucket goes into `KINDS`). Templates: the bundle's Twig tracing is off, `TemplateTracingTwigExtension` records the outermost templates + those of 5 ms or more, at most 50 spans a transaction, totals in `twig.render_ms` / `twig.templates` - the SDK keeps only 1,000 spans (then queries vanish) and Sentry refuses heavy transactions (`too_large:transaction`)

@@ -8,6 +8,7 @@ use League\Flysystem\Config;
 use League\Flysystem\FilesystemAdapter;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Value\ObjectStorageOperation;
 use Symfony\Component\Lock\LockFactory;
 
 /**
@@ -30,6 +31,7 @@ final readonly class UploadSpoolProcessor
         private LockFactory $lockFactory,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private ObjectStorageTracing $tracing,
     ) {
     }
 
@@ -101,7 +103,10 @@ final readonly class UploadSpoolProcessor
         try {
             // Empty Config: no per-object ACL, matching the live upload path
             // (see the visibility comment in config/packages/oneup_flysystem.php)
-            $this->s3Adapter->writeStream($key, $stream, new Config());
+            $this->tracing->trace(ObjectStorageOperation::DrainWrite, $key, function (ObjectStorageSpan $span) use ($key, $stream): void {
+                $span->bytes($stream);
+                $this->s3Adapter->writeStream($key, $stream, new Config());
+            });
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);
@@ -145,7 +150,9 @@ final readonly class UploadSpoolProcessor
             return false;
         }
 
-        $this->s3Adapter->delete($operation->key);
+        $this->tracing->trace(ObjectStorageOperation::DrainDelete, $operation->key, function () use ($operation): void {
+            $this->s3Adapter->delete($operation->key);
+        });
         $this->spool->resolve($operation->key);
 
         return true;

@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Services\Storage;
 use League\Flysystem\Config;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
+use Sentry\State\Hub;
+use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
 use SpeedPuzzling\Web\Services\Storage\SpooledOperationType;
 use SpeedPuzzling\Web\Services\Storage\UploadSpool;
 use SpeedPuzzling\Web\Services\Storage\UploadSpoolProcessor;
@@ -39,6 +41,7 @@ final class UploadSpoolProcessorTest extends TestCase
             new LockFactory(new InMemoryStore()),
             $this->clock,
             $this->logger,
+            new ObjectStorageTracing(new Hub()),
         );
     }
 

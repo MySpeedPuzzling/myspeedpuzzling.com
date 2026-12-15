@@ -12,7 +12,9 @@ use League\Flysystem\Config;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToWriteFile;
 use PHPUnit\Framework\TestCase;
+use Sentry\State\Hub;
 use SpeedPuzzling\Web\Services\Storage\FailoverS3Adapter;
+use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
 use SpeedPuzzling\Web\Services\Storage\SpooledOperationType;
 use SpeedPuzzling\Web\Services\Storage\UploadSpool;
 use SpeedPuzzling\Web\Services\UploadFailureCollector;
@@ -38,7 +40,7 @@ final class FailoverS3AdapterTest extends TestCase
         $this->spool = new UploadSpool(new ClockedInMemoryFilesystemAdapter($clock), $clock, new InMemoryLogger());
         $this->collector = new UploadFailureCollector();
         $this->logger = new InMemoryLogger();
-        $this->adapter = new FailoverS3Adapter($this->s3, $this->spool, $this->collector, $this->logger);
+        $this->adapter = new FailoverS3Adapter($this->s3, $this->spool, $this->collector, $this->logger, new ObjectStorageTracing(new Hub()));
     }
 
     public function testHappyPathWritesThroughToS3(): void
@@ -202,7 +204,7 @@ final class FailoverS3AdapterTest extends TestCase
                 ? new MockResponse('', ['http_code' => 204])
                 : new MockResponse('<CopyObjectResult><ETag>"e"</ETag></CopyObjectResult>');
         }));
-        $adapter = new FailoverS3Adapter(new AsyncAwsS3Adapter($s3, 'puzzle'), $this->spool, $this->collector, $this->logger);
+        $adapter = new FailoverS3Adapter(new AsyncAwsS3Adapter($s3, 'puzzle'), $this->spool, $this->collector, $this->logger, new ObjectStorageTracing(new Hub()));
 
         $adapter->copy('a.jpg', 'b.jpg', new Config());
         $adapter->move('b.jpg', 'c.jpg', new Config());
@@ -233,6 +235,7 @@ final class FailoverS3AdapterTest extends TestCase
             new UploadSpool($failingSpoolAdapter, new MockClock(TestClock::now()), new InMemoryLogger()),
             $this->collector,
             $this->logger,
+            new ObjectStorageTracing(new Hub()),
         );
         $this->s3->setFailing(true);
 

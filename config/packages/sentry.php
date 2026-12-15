@@ -40,6 +40,12 @@ return App::config([
                 // PREPARE spans are noise and inflate transaction envelopes
                 'ignore_prepare_spans' => true,
             ],
+            // A span per partial, block and macro filled the SDK's 1,000 spans of a transaction and made Sentry refuse
+            // the heavy pages as too large; TemplateTracingTwigExtension records the templates that matter instead
+            // (docs/features/tracing.md)
+            'twig' => [
+                'enabled' => false,
+            ],
         ],
         'register_error_listener' => false,
         // SDK errors (like HTTP send failures) go to a dedicated channel: visible in

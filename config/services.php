@@ -349,6 +349,9 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/SocialLogin/AppleProviderWithInlineKey.php',
             // value object, not a service
             __DIR__ . '/../src/Services/Storage/SpooledOperation.php',
+            // made per operation by ObjectStorageTracing / around the S3 client's transport, not services
+            __DIR__ . '/../src/Services/Storage/ObjectStorageSpan.php',
+            __DIR__ . '/../src/Services/Storage/ObjectStorageAttemptCounter.php',
             // exception internal to EmailDomainMailCheck, not a service
             __DIR__ . '/../src/Services/Email/DnsLookupFailed.php',
             // value object built by PuzzleResponseFactory::insightsFor(), not a service
@@ -510,6 +513,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([
             service('monolog.logger.object_storage'),
             null, // own transport - autowiring would hand it the framework http_client
+            service(HubInterface::class),
         ]);
 
     // Amazon SES (docs/features/mass-mailing/README.md): stream marking, suppression and which transport sends

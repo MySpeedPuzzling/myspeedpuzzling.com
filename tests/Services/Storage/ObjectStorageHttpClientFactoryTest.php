@@ -9,7 +9,10 @@ use AsyncAws\Core\Exception\Http\NetworkException;
 use AsyncAws\S3\S3Client;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageHttpClientFactory;
+use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
+use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
+use SpeedPuzzling\Web\Value\ObjectStorageOperation;
 use Symfony\Component\HttpClient\DecoratorTrait;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -91,16 +94,19 @@ final class ObjectStorageHttpClientFactoryTest extends TestCase
         $address = stream_socket_get_name($server, false);
         self::assertIsString($address);
 
+        $sentry = new TracedHub();
+        $tracing = new ObjectStorageTracing($sentry->hub);
         $client = new S3Client(
             self::configuration('http://' . $address),
-            httpClient: ObjectStorageHttpClientFactory::create(new InMemoryLogger(), self::withIdleTimeout(HttpClient::create(), 0.6)),
+            // With the attempt counter in the chain, as production has it
+            httpClient: ObjectStorageHttpClientFactory::create(new InMemoryLogger(), self::withIdleTimeout(HttpClient::create(), 0.6), $sentry->hub),
         );
 
         // Real time on purpose: measures how long the call takes, not a moment of the app
         $startedAt = microtime(true);
 
         try {
-            $client->headObject(['Bucket' => 'bucket', 'Key' => 'photo.jpg'])->resolve();
+            $tracing->trace(ObjectStorageOperation::Metadata, 'photo.jpg', static fn (): bool => $client->headObject(['Bucket' => 'bucket', 'Key' => 'photo.jpg'])->resolve());
             self::fail('A server that never answers must surface as a NetworkException');
         } catch (NetworkException $exception) {
             self::assertStringContainsString('Idle timeout', $exception->getPrevious()?->getMessage() ?? '');
@@ -116,6 +122,11 @@ final class ObjectStorageHttpClientFactoryTest extends TestCase
         fclose($server);
 
         self::assertSame(1 + ObjectStorageHttpClientFactory::MAX_RETRIES, $connections);
+
+        [$span] = $sentry->finishedSpans();
+        self::assertSame(1 + ObjectStorageHttpClientFactory::MAX_RETRIES, $span->getData('storage.attempts'));
+        self::assertSame('failed', $span->getData('storage.outcome'));
+        self::assertGreaterThan(1.0, $span->getEndTimestamp() - $span->getStartTimestamp(), 'Both waits are inside the span');
     }
 
     /**

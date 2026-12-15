@@ -11,6 +11,9 @@ use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
+use Sentry\State\Hub;
+use Sentry\State\HubInterface;
+use Sentry\Tracing\Span;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
@@ -20,9 +23,11 @@ use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Services\OnlineRounds\S3OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\S3QueryPresigner;
+use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
+use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -37,6 +42,7 @@ final class S3OnlineMediaStorageTest extends TestCase
     private const string KEY = 'online/018d0050-0000-0000-0000-000000000001/018d0050-0000-0000-0000-000000000101/018d0050-0000-0000-0000-000000000201/019a0000-0000-7000-8000-000000000001.jpg';
 
     private MockClock $clock;
+    private null|HubInterface $hub = null;
 
     protected function setUp(): void
     {
@@ -210,6 +216,23 @@ XML, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/
         self::assertSame(['DELETE https://garage.example.org/evidence/' . self::KEY], $requests);
     }
 
+    public function testTheServersOwnRequestsAreSpansWithoutTheObjectsKey(): void
+    {
+        $sentry = new TracedHub();
+        $this->hub = $sentry->hub;
+        $media = $this->media(OnlineMediaStore::Primary);
+
+        $this->storage(new MockHttpClient(new MockResponse('', ['http_code' => 404])))->inspect($media);
+        $this->storage(new MockHttpClient(new MockResponse('', ['http_code' => 204])))->delete($media);
+        self::assertFalse($this->storage(new MockHttpClient(new MockResponse('', ['error' => 'refused'])))->probe(OnlineMediaStore::Primary));
+        $this->storage(new MockHttpClient())->presignPut($media);
+
+        $spans = $sentry->finishedSpans();
+        self::assertSame(['metadata', 'delete', 'probe'], array_map(static fn (Span $span): null|string => $span->getDescription(), $spans));
+        self::assertSame(['ok', 'ok', 'failed'], array_map(static fn (Span $span): mixed => $span->getData('storage.outcome'), $spans));
+        self::assertStringNotContainsString(self::KEY, $sentry->serialized());
+    }
+
     private function storage(MockHttpClient $httpClient): S3OnlineMediaStorage
     {
         return new S3OnlineMediaStorage(
@@ -237,6 +260,7 @@ XML, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/
             ),
             new S3QueryPresigner(),
             $this->clock,
+            new ObjectStorageTracing($this->hub ?? new Hub()),
         );
     }
 

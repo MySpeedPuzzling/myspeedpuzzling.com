@@ -240,6 +240,23 @@ final class RecapPredictionCardBuilderTest extends TestCase
         }
     }
 
+    public function testANextTryNoFasterThanTheBestTimeNamesTheBestTime(): void
+    {
+        $prediction = new TimePredictionResult(3200, 3000, 3400, 1.0);
+        $next = new TimePredictionResult(2995, 2860, 3118, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 2955);
+        $text = fn (null|RecapGoodNewsFacts $facts, null|TimePredictionResult $next = null): null|string => $this->builder->build($prediction, 2955, 500, false, PredictionBasis::none(), $facts, nextTry: $next)->nextTryBestText;
+        $firstTry = new RecapGoodNewsFacts(suspicious: false, firstTry: true);
+
+        self::assertSame('49:15', $text($firstTry, $next));
+        // An earlier time was faster still
+        self::assertSame('48:00', $text(new RecapGoodNewsFacts(suspicious: false, firstTry: false, previousBest: 2880), $next));
+        // Expected faster than the best time, waiting for verification, or no longer the last solve of the puzzle
+        self::assertNull($text(new RecapGoodNewsFacts(suspicious: false, firstTry: true), new TimePredictionResult(2700, 2600, 2800, 1.0, isPersonalized: true, lastTimeSeconds: 2955)));
+        self::assertNull($text(new RecapGoodNewsFacts(suspicious: true, firstTry: true), $next));
+        self::assertNull($text($firstTry, new TimePredictionResult(2995, 2860, 3118, 1.0, isPersonalized: true, lastTimeSeconds: 2800)));
+        self::assertNull($text(null, $next));
+    }
+
     private function card(TimePredictionResult $prediction, int $time, bool $backDated = false, null|PredictionBasis $basis = null, null|RecapGoodNewsFacts $facts = null): RecapPredictionCard
     {
         return $this->builder->build($prediction, $time, 500, $backDated, $basis ?? PredictionBasis::none(), $facts);

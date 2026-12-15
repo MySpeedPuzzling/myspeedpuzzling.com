@@ -9,6 +9,8 @@ $est-ink: #2b3445;
 $est-muted: #6b7488;
 $est-ref: #4e54c8;
 $est-grid: #e3e9ef;
+$est-mint: #42d697;
+$est-mint-text: #116b48;
 
 // --- Tier chip ----------------------------------------------------------------------------------------------------------
 
@@ -195,6 +197,30 @@ $est-grid: #e3e9ef;
         font-weight: 600;
         line-height: 1.25;
         font-variant-numeric: tabular-nums;
+    }
+
+    // The player's own best on the puzzle and one encouraging sentence
+    &__own-best {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        margin: .5rem 0 .125rem;
+        padding: .5rem .625rem;
+        border-radius: 10px;
+        background: rgba($est-mint, .12);
+        font-size: .8125rem;
+        line-height: 1.4;
+
+        > .bi {
+            flex: 0 0 auto;
+            color: $est-mint-text;
+        }
+
+        strong {
+            display: block;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
     }
 
     &__lines {

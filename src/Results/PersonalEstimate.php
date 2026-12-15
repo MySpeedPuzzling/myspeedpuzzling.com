@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\EstimateBasis;
 use SpeedPuzzling\Web\Value\EstimateCertainty;
 use SpeedPuzzling\Web\Value\EstimateTime;
+use SpeedPuzzling\Web\Value\OwnBestOutlook;
 use SpeedPuzzling\Web\Value\PredictionWindow;
 
 /**
@@ -41,6 +42,8 @@ readonly final class PersonalEstimate
         // `community` only: the median pace at the piece count and how many puzzlers it rests on
         public null|int $communitySeconds = null,
         public int $communityPlayers = 0,
+        // `your_solves` only: the player's fastest time on the puzzle, unboxed ones included (what the recap calls their best)
+        public null|int $bestSeconds = null,
     ) {
     }
 
@@ -55,6 +58,27 @@ readonly final class PersonalEstimate
     public function roundedSeconds(): int
     {
         return EstimateTime::rounded($this->seconds(), $this->window());
+    }
+
+    /**
+     * How the time stands next to the player's own best on this puzzle; null for a puzzle they have not solved
+     */
+    public function ownBest(): null|OwnBestOutlook
+    {
+        if ($this->basis !== EstimateBasis::YourSolves || $this->bestSeconds === null) {
+            return null;
+        }
+
+        return OwnBestOutlook::of($this->seconds(), $this->roundedSeconds(), $this->bestSeconds);
+    }
+
+    /**
+     * The time is no better than the player's own best: that best time leads, never a time that reads as "you will be
+     * slower" (prediction-feel.md, decision 13)
+     */
+    public function leadsWithOwnBest(): bool
+    {
+        return $this->ownBest() === OwnBestOutlook::BarHigh;
     }
 
     /**

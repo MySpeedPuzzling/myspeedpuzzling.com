@@ -98,12 +98,34 @@ final class GetPersonalEstimatesTest extends KernelTestCase
                 self::assertNotNull($estimate, "{$playerId} × {$puzzleId}");
                 self::assertEquals($single, $estimate->prediction, "{$playerId} × {$puzzleId}: the same time as the puzzle page");
                 self::assertSame($single->isPersonalized, $estimate->basis === EstimateBasis::YourSolves);
+                self::assertSame($single->isPersonalized, $estimate->bestSeconds !== null, "{$playerId} × {$puzzleId}: the own best only of a puzzle the player solved");
                 $bases[$estimate->basis->value] = true;
             }
         }
 
         self::assertArrayHasKey('your_solves', $bases);
         self::assertArrayHasKey('first_solves', $bases);
+    }
+
+    public function testTheOwnBestCountsAnUnboxedTimeThePredictionDoesNot(): void
+    {
+        /** @var array{id: string, player_id: string, puzzle_id: string, best: int} $solve */
+        $solve = $this->database->fetchAssociative("
+            SELECT (array_agg(id))[1] AS id, player_id, puzzle_id, min(seconds_to_solve) AS best
+            FROM puzzle_solving_time
+            WHERE player_id = '" . PlayerFixture::PLAYER_REGULAR . "' AND puzzling_type = 'solo' AND suspicious = false AND unboxed = false AND seconds_to_solve IS NOT NULL
+            GROUP BY player_id, puzzle_id HAVING count(*) >= 2 ORDER BY puzzle_id LIMIT 1
+        ");
+        $before = $this->estimates->forPuzzles($solve['player_id'], [$solve['puzzle_id']], static fn (): bool => true)[$solve['puzzle_id']];
+        self::assertSame($solve['best'], $before->bestSeconds);
+
+        // The fastest of them was an unboxed one after all: still the best time, no longer an input of the prediction
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET unboxed = true WHERE player_id = :player AND puzzle_id = :puzzle AND seconds_to_solve = :best', ['player' => $solve['player_id'], 'puzzle' => $solve['puzzle_id'], 'best' => $solve['best']]);
+
+        $after = $this->estimates->forPuzzles($solve['player_id'], [$solve['puzzle_id']], static fn (): bool => true)[$solve['puzzle_id']];
+        self::assertSame($solve['best'], $after->bestSeconds);
+        self::assertEquals($this->single->forPuzzle($solve['player_id'], $solve['puzzle_id']), $after->prediction);
+        self::assertLessThan($before->prediction?->personalSolveCount, $after->prediction?->personalSolveCount);
     }
 
     public function testAWholeListIsOneStatement(): void

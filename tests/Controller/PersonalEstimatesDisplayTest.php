@@ -53,6 +53,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
     public function testAMemberGetsTheCardWithTheSameTimeTheInsightsPanelShowedBefore(): void
     {
         $browser = $this->browser(player: self::MEMBER);
+        $this->repeatsTake(0.75);
 
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
 
@@ -71,6 +72,43 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertCount(0, $page->filter('#puzzleInsights .prediction-window'));
         self::assertCount(1, $page->filter('[data-testid="estimate-sheet"]'), 'the sheet, once per page');
         self::assertCount(0, $page->filter('[data-testid="estimate-card-locked"]'));
+    }
+
+    /**
+     * A prediction no better than the player's own best never reads as "you will be slower" (prediction-feel.md, decision 13)
+     */
+    public function testThePlayersOwnBestIsOnTheCard(): void
+    {
+        $browser = $this->browser(player: self::MEMBER);
+        /** @var string $solved */
+        $solved = $this->connection()->fetchOne("
+            SELECT pst.puzzle_id FROM puzzle_solving_time pst JOIN puzzle p ON p.id = pst.puzzle_id
+            WHERE pst.player_id = :player AND pst.puzzling_type = 'solo' AND pst.suspicious = false AND pst.unboxed = false AND pst.seconds_to_solve IS NOT NULL
+                AND p.hide_until IS NULL AND p.hide_image_until IS NULL
+            GROUP BY pst.puzzle_id ORDER BY pst.puzzle_id LIMIT 1
+        ", ['player' => self::MEMBER]);
+
+        $this->connection()->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = 6000 WHERE player_id = :player AND puzzle_id = :puzzle', ['player' => self::MEMBER, 'puzzle' => $solved]);
+
+        // The next time expected a quarter faster than the best one, then slower than it
+        foreach ([[0.75, 'likely'], [1.1, 'bar_high']] as [$ratio, $outlook]) {
+            $this->repeatsTake($ratio);
+            $card = $browser->request('GET', '/en/puzzle/' . $solved)->filter('[data-testid="estimate-card"]');
+            $ownBest = $card->filter('[data-testid="estimate-card-own-best"]');
+            $time = $card->filter('[data-testid="estimate-card-time"]')->text();
+            self::assertSame($outlook, $ownBest->attr('data-outlook'));
+            self::assertCount(1, $card->filter('[data-testid="estimate-card-pace"]'));
+
+            if ($outlook === 'bar_high') {
+                self::assertSame('Your best here: 01:40:00', $time);
+                self::assertStringNotContainsString('01:40:00', $ownBest->text(), 'said once');
+                self::assertCount(0, $card->filter('[data-testid="estimate-card-certainty"]'));
+            } else {
+                self::assertStringEndsWith('for you', $time);
+                self::assertStringStartsWith('Your best here: 01:40:00 ', $ownBest->text());
+                self::assertCount(1, $card->filter('[data-testid="estimate-card-certainty"]'));
+            }
+        }
     }
 
     public function testAnEstimatedTierIsDashedWithAQuestionMarkAndSaysEstimated(): void
@@ -403,6 +441,15 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         TestingLogin::asPlayer($browser, $player);
 
         return $browser;
+    }
+
+    /**
+     * Every repeat takes this share of the time before it (the fixtures' few repeats would make the next one slower)
+     */
+    private function repeatsTake(float $ratio): void
+    {
+        $this->connection()->executeStatement('UPDATE player_improvement_ratio SET median_ratio = :ratio', ['ratio' => $ratio]);
+        $this->connection()->executeStatement('UPDATE global_improvement_ratio SET median_ratio = :ratio', ['ratio' => $ratio]);
     }
 
     private function connection(): Connection

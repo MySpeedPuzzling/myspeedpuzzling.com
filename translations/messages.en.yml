@@ -12385,6 +12385,21 @@ insights:
         your_pace: "Your pace: %range%"
         zones: "Under %great% is a great time, under %wow% a wow"
         zones_great_only: "Under %great% is a great time"
+        # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
+        own_best:
+            best: "Your best here: %time%"
+            bar_high:
+                1: "You set the bar high!"
+                2: "A tough one to beat. Dare to try?"
+                3: "Even our crystal ball is impressed."
+            within_reach:
+                1: "A new best is within reach!"
+                2: "You’re close to a new one!"
+                3: "Ready for a new best?"
+            likely:
+                1: "Our crystal ball sees a new one coming!"
+                2: "Time for a new best!"
+                3: "It’s ready to be beaten."
         state:
             picture: "No solves yet · from the picture"
             first_solves: "{1}1 solve so far · first solves|[0,Inf[%count% solves so far · first solves"
@@ -20459,6 +20474,8 @@ recap_prediction:
     next_try:
         label: "Your next try"
         likely: "our prediction: %range%"
+        # The next try is expected no faster than the player's best time here
+        bar_high: "your best, %time%, set the bar high!"
     fact:
         first_time: "Your first time on this puzzle"
         first_time_on: "Your first time on this puzzle (%date%)"

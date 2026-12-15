@@ -105,9 +105,11 @@
             <span class="recap-prediction__next-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
             <span class="recap-prediction__next-text">
                 <span class="recap-prediction__next-label">{{ 'recap_prediction.next_try.label'|trans }}</span>
-                <span class="recap-prediction__next-sub">{{ 'recap_prediction.next_try.likely'|trans({'%range%': card.nextTryRangeText}) }}</span>
+                <span class="recap-prediction__next-sub">{{ card.nextTryBestText is not null
+                    ? 'recap_prediction.next_try.bar_high'|trans({'%time%': card.nextTryBestText})
+                    : 'recap_prediction.next_try.likely'|trans({'%range%': card.nextTryRangeText}) }}</span>
             </span>
-            <span class="recap-prediction__next-time">≈ {{ card.nextTryText }}</span>
+            <span class="recap-prediction__next-time">≈ {{ card.nextTryBestText is not null ? card.nextTryRangeText : card.nextTryText }}</span>
         </div>
     {% endif %}
 </div>

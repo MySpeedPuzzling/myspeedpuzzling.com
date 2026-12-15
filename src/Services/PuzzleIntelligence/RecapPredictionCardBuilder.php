@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Twig\PredictionWindowTwigExtension;
 use SpeedPuzzling\Web\Value\DifficultySource;
+use SpeedPuzzling\Web\Value\OwnBestOutlook;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PredictionBasis;
 use SpeedPuzzling\Web\Value\PredictionZone;
@@ -108,8 +109,26 @@ readonly final class RecapPredictionCardBuilder
             nextTry: $full ? $nextTry : null,
             nextTryRangeText: $full && $nextTry !== null ? PredictionWindowFormatter::unbroken($this->windowFormatter->range(PredictionWindowTwigExtension::windowOf($nextTry))) : null,
             nextTryText: $full && $nextTry !== null ? $this->windowFormatter->margin($nextTry->predictedSeconds) : null,
+            nextTryBestText: $full && $nextTry !== null ? $this->bestHardToBeat($nextTry, $timeSeconds, $goodNewsFacts) : null,
             full: $full,
         );
+    }
+
+    /**
+     * The player's best time on the puzzle, this solve included, where the next try is expected no faster than it. Only
+     * while this solve is still their last one there: a recap opened later knows nothing of the times in between.
+     */
+    private function bestHardToBeat(TimePredictionResult $nextTry, int $timeSeconds, null|RecapGoodNewsFacts $facts): null|string
+    {
+        if ($facts === null || $facts->suspicious || $nextTry->lastTimeSeconds !== $timeSeconds) {
+            return null;
+        }
+
+        $best = min($timeSeconds, $facts->previousBest ?? $timeSeconds);
+        // As shown: whole minutes
+        $shown = (int) round($nextTry->predictedSeconds / 60) * 60;
+
+        return OwnBestOutlook::of($nextTry->predictedSeconds, $shown, $best) === OwnBestOutlook::BarHigh ? $this->timeFormatter->shortTime($best) : null;
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapTextPicker;
+use SpeedPuzzling\Web\Value\OwnBestOutlook;
 use SpeedPuzzling\Web\Value\RecapTextSet;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
@@ -73,6 +74,31 @@ final class RecapTextsTest extends TestCase
 
             foreach ($ballsOfSet as $set => $count) {
                 self::assertLessThanOrEqual(2, $count, "{$locale}: {$set}: more than two crystal balls get old");
+            }
+        }
+    }
+
+    /**
+     * The sentences next to the player's own best time on the puzzle page (OwnBestOutlook) - the same rules
+     */
+    public function testTheOwnBestTextsAreCompleteShortAndKind(): void
+    {
+        $expected = ['insights.estimate.own_best.best'];
+
+        foreach (OwnBestOutlook::cases() as $outlook) {
+            foreach (range(1, OwnBestOutlook::TEXTS) as $number) {
+                $expected[] = $outlook->translationKey($number);
+            }
+        }
+
+        foreach (self::LOCALES as $locale) {
+            [$ball, $crystalBall] = self::CRYSTAL_BALL[$locale];
+            $texts = array_filter(self::texts($locale)['insights.estimate'], static fn (string $key): bool => str_starts_with($key, 'insights.estimate.own_best.'), ARRAY_FILTER_USE_KEY);
+            self::assertEqualsCanonicalizing($expected, array_keys($texts), $locale);
+
+            foreach ($texts as $key => $text) {
+                self::assertSame(preg_match_all($ball, $text), preg_match_all($crystalBall, $text), "{$locale}: {$key}: {$text}");
+                self::assertLessThanOrEqual(self::LONGEST_MESSAGE, mb_strlen($text), "{$locale}: {$key}: {$text}");
             }
         }
     }

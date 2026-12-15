@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Puzzled;
 
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetYearRecap;
+use SpeedPuzzling\Web\Results\Puzzled\PuzzledCard;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Results\Puzzled\RecapPersonalityReason;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Services\Puzzled\PuzzledCards;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardSignature;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\ClockedInMemoryFilesystemAdapter;
 use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 use League\Flysystem\Filesystem;
@@ -130,7 +132,6 @@ final class PuzzledCardsTest extends KernelTestCase
             $container->get(PuzzledCardRenderer::class),
             $container->get(CardCache::class),
             $filesystem,
-            new MockClock(TestClock::now()),
             new NullLogger(),
         );
 
@@ -138,6 +139,91 @@ final class PuzzledCardsTest extends KernelTestCase
         $facts = new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, ['fine.jpg', 'slow.jpg', null], $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
 
         self::assertSame(['jpeg bytes', null, null], $cards->covers($facts));
+    }
+
+    /**
+     * A puzzle without a picture to show (none, or still secret) has no path in the facts: its colour tile is the
+     * finished card, kept like any other
+     */
+    public function testACardWhoseCoverIsAbsentOnPurposeIsKept(): void
+    {
+        $clock = new MockClock(TestClock::now());
+        $kept = new Filesystem(new ClockedInMemoryFilesystemAdapter($clock));
+        $cards = $this->cards($clock, new Filesystem(new InMemoryFilesystemAdapter()), $kept);
+        $facts = $this->withCovers([null, null]);
+
+        $card = $cards->get($facts, PuzzledCardVariant::Og, PuzzledCardStyle::Light, 'en');
+
+        self::assertTrue($card->complete);
+        self::assertSame([$this->pathOf($cards, $facts)], self::files($kept));
+    }
+
+    /**
+     * The database names a picture storage does not have: never kept as the card, but not drawn on every request either
+     */
+    public function testACoverMissingForGoodIsDrawnAgainOnlyNowAndThen(): void
+    {
+        $clock = new MockClock(TestClock::now());
+        $kept = new Filesystem(new ClockedInMemoryFilesystemAdapter($clock));
+        $cards = $this->cards($clock, new Filesystem(new InMemoryFilesystemAdapter()), $kept);
+        $facts = $this->withCovers(['gone.jpg', null]);
+        $get = static fn (): PuzzledCard => $cards->get($facts, PuzzledCardVariant::Og, PuzzledCardStyle::Light, 'en');
+
+        self::assertFalse($get()->complete);
+        $files = self::files($kept);
+        self::assertCount(1, $files);
+        self::assertNotSame($this->pathOf($cards, $facts), $files[0], 'Never under the complete card\'s path');
+        $drawnAt = $kept->lastModified($files[0]);
+
+        $clock->sleep(PuzzledCards::INCOMPLETE_KEEP_SECONDS - 1);
+        self::assertFalse($get()->complete);
+        self::assertSame($drawnAt, $kept->lastModified($files[0]), 'The kept drawing is served');
+
+        $clock->sleep(2);
+        self::assertFalse($get()->complete);
+        self::assertSame($files, self::files($kept));
+        self::assertSame($clock->now()->getTimestamp(), $kept->lastModified($files[0]), 'Drawn again');
+    }
+
+    private function cards(MockClock $clock, Filesystem $storage, Filesystem $kept): PuzzledCards
+    {
+        return new PuzzledCards(
+            self::getContainer()->get(PuzzledCardRenderer::class),
+            new CardCache($kept, $clock, new NullLogger()),
+            $storage,
+            new NullLogger(),
+        );
+    }
+
+    /**
+     * @param list<null|string> $covers
+     */
+    private function withCovers(array $covers): PuzzledCardFacts
+    {
+        $facts = $this->facts(PlayerFixture::PLAYER_REGULAR);
+
+        return new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, $covers, $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
+    }
+
+    private function pathOf(PuzzledCards $cards, PuzzledCardFacts $facts): string
+    {
+        return PuzzledCards::pathOf($facts->playerId, $cards->versionOf($facts, PuzzledCardVariant::Og, PuzzledCardStyle::Light, 'en'), 'jpg');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function files(Filesystem $filesystem): array
+    {
+        $files = [];
+
+        foreach ($filesystem->listContents('', true) as $item) {
+            if ($item->isFile()) {
+                $files[] = $item->path();
+            }
+        }
+
+        return $files;
     }
 
     private function facts(string $playerId): PuzzledCardFacts

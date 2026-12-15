@@ -435,6 +435,15 @@ an hour after its owner went private), not turned private for a signed-in browse
 `private, no-store`). Kept on local disk by `CardCache` (kind `puzzled`, `cards/puzzled/<playerId>/<version>.<ext>`,
 `KEEP_HOURS` = 48). A cover storage cannot read becomes a colour tile (warning logged), never a failed card.
 
+**A card with an unread cover** (its path is in `PuzzledCardFacts::$covers`, its bytes did not come) is incomplete
+(`PuzzledCard::$complete`): answered `no-store`, so no browser, service worker or crawler keeps it, and kept on the
+server only for `PuzzledCards::INCOMPLETE_KEEP_SECONDS` (2 minutes) in a file of its own, never under the complete
+card's path. The first request after that draws it again, and a complete card is then kept as above. Why not zero: with
+storage not answering, one drawing waits for every cover's timeouts, and a share step asks for the same card several
+times. The same limit covers a picture missing for good (the database names it, storage answers 404): at most one
+drawing per 2 minutes while somebody looks, without telling a 404 from an outage - `FailoverS3Adapter::fileExists()`
+answers "no" to both. A cover without a path (no picture, or still secret) misses nothing: that card is complete.
+
 ### The share slide
 
 `templates/puzzled/slides/_share.html.twig` + `_share_buttons.html.twig` + `puzzled_share_controller.js`; in an

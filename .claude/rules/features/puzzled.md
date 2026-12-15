@@ -48,7 +48,7 @@ the doc and this file when behaviour changes.
   of an opened public page (`publicPage` argument, asks `isPublicPageOpenTo()`: the last slide's card + og meta). The controller rebuilds the
   facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private,
   or a private owner who closed the public page, never keeps their name on an old card). The signature is the card's
-  only gate (no session). Cache: `public, max-age=3600`, never immutable.
+  only gate (no session). Cache: `public, max-age=3600`, never immutable (`no-store` when a cover could not be read).
 - **Personality icons come only from `tools/badge-art`** (copied by `tools/puzzled-art/personality_icons.py`, no AI)
   and ship only after the **image quality gate** (doc "The image quality gate": automatic checks + an independent
   blind reviewer, every score ≥ 4). An image that fails is cut, never shipped "almost good". Piece shapes come only
@@ -196,7 +196,10 @@ the doc and this file when behaviour changes.
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.
 - Fonts (`PuzzledCardFonts`): Rubik → Noto Sans JP subset (`assets/fonts/NotoSansJP/`, its README says how to cut it)
   → Droid fallback; by each font's `cmap`, never by locale; a character no font has is left out (no tofu).
-- `CardCache` kind `puzzled`, 48 h; a cover storage cannot read is a colour tile (warning), never a failed card.
+- `CardCache` kind `puzzled`, 48 h; a cover storage cannot read is a colour tile (warning), never a failed card - and
+  that card (`PuzzledCard::$complete` false: a path in the facts without bytes) is `no-store` and kept only 2 minutes in
+  a file of its own (`PuzzledCards::INCOMPLETE_KEEP_SECONDS`), a picture missing for good included. A null path (no
+  picture, still secret) is a complete card. Never ask `fileExists()` whether a picture is gone: it says no in an outage.
 - Share slide (`slides/_share.html.twig`, `_share_buttons.html.twig`, `puzzled_share_controller.js`): on the Dark
   style's navy with glows (`.pz-wash--glow`; every text, chip and button ≥ 4.5:1; ja font stack with bold), fits a
   360x740 phone whole - the title, a **preview** of the chosen Story card (the signed JPEG itself, 9:16, as tall as

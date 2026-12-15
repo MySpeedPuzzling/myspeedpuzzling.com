@@ -199,7 +199,7 @@ final class EditTimeController extends AbstractController
         // A photo kept from a refused submit goes back into its empty file input first (FormPhotoStash)
         $restoredPhotos = $this->formPhotoStash->restore($request, $editTimeForm, $player->playerId);
         $editTimeForm->handleRequest($request);
-        $this->formPhotoStash->reportLost($editTimeForm, $restoredPhotos);
+        $this->formPhotoStash->reportLost($editTimeForm, $restoredPhotos, alsoAtTheTop: true);
         // What the browser read from the photo before it shrank it (docs/features/upload-image-metadata.md)
         $browserPhotoMetadata = $this->formPhotoStash->browserMetadata($request, $restoredPhotos, $player->playerId);
         $data->finishedPuzzlesPhotoBrowserMetadata = $browserPhotoMetadata['finishedPuzzlesPhoto'] ?? null;

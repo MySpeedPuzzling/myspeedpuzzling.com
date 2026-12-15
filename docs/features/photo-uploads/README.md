@@ -165,7 +165,7 @@ and `multiscan_controller.js` (quick-add):
 | Refused form (422: first try, missing field, …) | Photos come back as tokens with their preview | The form with the error; photos shown in their drop areas, "Your photo is still here" |
 | Photo too large even after shrinking (a 200 MP shot the browser cannot decode) | Not uploaded; Save takes it out | "This photo is too large to upload (N MB)." next to the field (unchanged) |
 | HEIC the browser cannot shrink | Uploaded as it is (≤ 60 MB, type guessed from the extension when the browser gives none); `ImageOptimizer` shrinks it on the server as before | As a normal upload, slower |
-| The server cannot read an uploaded photo back when the form is saved (§4.3) | The form is refused (422), the token stays in it; the next save reads again | At the top of the form: "We could not open your photo just now. It is still in the form - save again in a moment, or choose the photo again." Everything typed is there |
+| The server cannot read an uploaded photo back when the form is saved (§4.3) | The form is refused (422), the token stays in it; the next save reads again | At the top of the form and next to the photo: "We could not open your photo just now. It is still in the form - save again in a moment, or choose the photo again." Everything typed is there |
 | Player picks another photo / edits it | Old upload aborted, its place let go, new one starts | The status line restarts |
 | The phone hands over a photo of 0 bytes, or one the browser cannot read (§4.2) | Taken out of the form when picked - never uploaded, never sent | Next to the field: "This photo could not be read from your device, so it is not attached. You can save without it, or pick it again…" Save works |
 | A save dies at once with a photo inside the request (§4.2) | It may be the connection or the photo - both are said | Red alert: "It may be the connection, or the photo could not be sent from your device" + "Try again" and "Save without the photo"; the photo is named when it happens again at once |
@@ -285,7 +285,8 @@ it applies only while a main request is being handled, and is reset between requ
 | One of photos 2-5 cannot be read, normal result | Saved without it, and told | The same |
 | One of photos 2-5 cannot be read, hidden result | Saved without it, **not told** | Told (`hidden_results.flash.photos_not_saved`) |
 
-A photo that is really gone (expired, never arrived) still says "could not be kept, please choose it again".
+Every form with `FormPhotoStash` (organizers' forms, proposals, admin) keeps its photo the same way; the add and edit
+forms also say it at the top, the others next to the photo. A photo that is really gone (expired, never arrived) still says "could not be kept, please choose it again".
 
 ## 5. Telemetry
 

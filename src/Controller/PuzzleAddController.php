@@ -405,7 +405,7 @@ final class PuzzleAddController extends AbstractController
             $initialMode = $data->mode->value;
         }
 
-        $this->formPhotoStash->reportLost($addTimeForm, $restoredPhotos);
+        $this->formPhotoStash->reportLost($addTimeForm, $restoredPhotos, alsoAtTheTop: true);
         // What the browser read from each photo before it shrank it (docs/features/upload-image-metadata.md)
         $browserPhotoMetadata = $this->formPhotoStash->browserMetadata($request, $restoredPhotos, $userProfile->playerId);
         $data->puzzlePhotoBrowserMetadata = $browserPhotoMetadata['puzzlePhoto'] ?? null;

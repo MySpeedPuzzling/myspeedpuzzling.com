@@ -336,7 +336,7 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
                     throw ObjectStorageFailure::isUntranslated($exception) ? $translate($exception) : $exception;
                 } finally {
                     // Also when the spool helped out: the time is gone
-                    if ($span->hasFailed()) {
+                    if ($span->hadOutage()) {
                         $storageFailed();
                     }
                 }

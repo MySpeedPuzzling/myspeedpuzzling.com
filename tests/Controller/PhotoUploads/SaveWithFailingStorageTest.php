@@ -71,6 +71,42 @@ final class SaveWithFailingStorageTest extends WebTestCase
         self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM result_photo WHERE puzzle_solving_time_id = :id', ['id' => $ids['time_id']]));
     }
 
+    public function testTheEditFormKeepsAPhotoThatCanNotBeReadBackToo(): void
+    {
+        $browser = $this->signedIn();
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $ids = $this->ids($crawler);
+        $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $this->submission($crawler, 'Edited Stuck Photo Puzzle'),
+            'photo_stash' => ['finishedPuzzlesPhoto' => $this->uploadedPhoto($browser)],
+            ...$ids,
+        ]);
+        self::assertResponseRedirects();
+        $photo = $this->database()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $ids['time_id']]);
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . $ids['time_id']);
+        $token = $this->uploadedPhoto($browser);
+        $this->storage()->setStuck($token);
+        $crawler = $browser->request('POST', '/en/edit-time/' . $ids['time_id'], [
+            'edit_puzzle_solving_time_form' => [
+                '_token' => (string) $crawler->filter('input[name="edit_puzzle_solving_time_form[_token]"]')->attr('value'),
+                'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+                'puzzle' => $ids['new_puzzle_id'],
+                'timeHours' => '0',
+                'timeMinutes' => '43',
+                'timeSeconds' => '13',
+                'finishedAt' => '12.07.2026',
+            ],
+            'photo_stash' => ['finishedPuzzlesPhoto' => $token],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString(self::UNREACHABLE, $crawler->filter('form')->text());
+        self::assertSame('43', $crawler->filter('input[name="edit_puzzle_solving_time_form[timeMinutes]"]')->attr('value'));
+        self::assertSame($token, $crawler->filter('input[name="photo_stash[finishedPuzzlesPhoto]"]')->attr('value'));
+        self::assertSame($photo, $this->database()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $ids['time_id']]));
+    }
+
     public function testAPhotoThatNeverArrivedIsStillAskedForAgain(): void
     {
         $browser = $this->signedIn();

@@ -142,8 +142,9 @@ final class FormPhotoStash implements ResetInterface
      * @template T
      * @param FormInterface<T> $form
      * @param array<string, null|string> $restored
+     * @param bool $alsoAtTheTop of a long form: on a phone the photo's own place is far below what the player sees first
      */
-    public function reportLost(FormInterface $form, array $restored): void
+    public function reportLost(FormInterface $form, array $restored, bool $alsoAtTheTop = false): void
     {
         $unreachable = false;
 
@@ -168,10 +169,11 @@ final class FormPhotoStash implements ResetInterface
                     $child->clearErrors();
                 }
             }
+
+            $form->get($field)->addError(new FormError($this->translator->trans('photo_stash.unreachable')));
         }
 
-        if ($unreachable) {
-            // At the top of the form: the photo itself is shown as kept, far below on a phone
+        if ($unreachable && $alsoAtTheTop) {
             $form->addError(new FormError($this->translator->trans('photo_stash.unreachable')));
         }
     }

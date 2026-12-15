@@ -27,6 +27,7 @@ import {
     goneSince,
     loadConsent,
     photosAgreed,
+    recordingAllowed,
     loadIntroSeen,
     loadProgress,
     markAlive,
@@ -560,9 +561,13 @@ const scenarios = {
         assert.equal(screen(pairs), 'welcome', 'agreed for themselves only - asked for the table');
 
         const { progress } = open(pairs);
-        progress.teamConsent = true;
+        progress.teamConsent = 'team-1';
         saveProgress(storage, PARTICIPANT, 'round-pairs', progress);
         assert.equal(screen(pairs), 'checklist', 'the same pair/team round after a reload: not asked twice');
+
+        pairs.team.id = 'team-2';
+        assert.equal(screen(pairs), 'welcome', 'moved to another pair in the round: another table');
+        pairs.team.id = 'team-1';
 
         pairs.round.id = 'round-teams';
         assert.equal(screen(pairs), 'welcome', 'another pair/team round: another table');
@@ -573,6 +578,20 @@ const scenarios = {
         assert.equal(screen(pairs), 'waiting');
         storage.setItem(`msp-compete:${PARTICIPANT}:round-teams`, JSON.stringify({ consentSent: true, ready: false }));
         assert.equal(screen(pairs), 'welcome');
+    },
+
+    async 'recording waits for the welcome of the round on screen - the report of a photo taken before never does'() {
+        const open = { preview: false, linkDead: false, welcomeDone: true, secondScreen: false, state: state() };
+
+        assert.equal(recordingAllowed(open), true);
+        assert.equal(recordingAllowed({ ...open, welcomeDone: false }), false);
+        assert.equal(recordingAllowed({ ...open, secondScreen: true }), false);
+        assert.equal(recordingAllowed({ ...open, state: state({ entry: null }) }), false);
+        // A solo round's photo finished uploading while the pairs round's welcome is on screen, or on a second screen
+        assert.equal(recordingAllowed({ ...open, welcomeDone: false, ofTakenPhoto: true }), true);
+        assert.equal(recordingAllowed({ ...open, secondScreen: true, state: state({ entry: null }), ofTakenPhoto: true }), true);
+        assert.equal(recordingAllowed({ ...open, preview: true, ofTakenPhoto: true }), false);
+        assert.equal(recordingAllowed({ ...open, linkDead: true, ofTakenPhoto: true }), false);
     },
 
     async 'a run is one start of the round clock: after a Reset and a new start no tap and no pieces carry over - the set-up does'() {

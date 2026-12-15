@@ -642,7 +642,9 @@ round (`OnlineAccess`: live, else next, else the most recent) and used to follow
 - **The photo notice is asked again for a pair/team round** (2026-12-16, camera rounds only). What a person agreed to for
   themselves in a solo round does not count for their table: the welcome screen comes back once per pair/team round, with
   "you agree for everyone at your table" and an unticked box (`compete_flow.js` `photosAgreed()`). The answer is kept
-  with the round's set-up on the device (`teamConsent`), so a reload does not ask twice. Agreeing for a team covers the
+  with the round's set-up on the device (`teamConsent`, the team's id), so a reload does not ask twice; somebody moved
+  to another pair in the round is asked for that table. The report of a photo already taken never waits for the welcome
+  (`recordingAllowed()`): a solo round's photo may finish uploading while the pairs round asks. Agreeing for a team covers the
   person's own solo rounds. A device that was already ready in that round before this change is not asked mid-round. The
   simple timer takes no photos and still asks nothing.
 - **Presence follows.** The heartbeat's cached view of a link (60 s) named the round before, so a phone that had moved was

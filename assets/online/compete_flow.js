@@ -67,7 +67,8 @@ export const DEVICE_KEY = 'msp-online-device';
  * @typedef {object} Progress   one participant's progress in one round on this device - its run part (finishes,
  *                              pieces) is the current run's
  * @property {boolean} consentSent    consent.given was recorded for this round
- * @property {boolean} teamConsent    the photos were agreed to for everyone at the table of this pair/team round
+ * @property {string|boolean} teamConsent   the pair/team (its id) the photos were agreed to for, false for none, true for
+ *                                    a device that was ready before the mark existed
  * @property {boolean} ready          "I'm ready" was tapped (device.ready)
  * @property {Finish[]} finishes      this run's Finished taps
  * @property {{eventId: string, momentMs: number}[]} detections   this run's finish candidates recorded on this device
@@ -815,10 +816,31 @@ export function saveConsent(storage, participantId, atMs) {
 /**
  * The photos were agreed to for this round (join-link.md §3.3, D8). In a pair/team round the person holding the phone
  * agrees for everyone at the table, so what they agreed to for themselves in a solo round does not count there - they
- * are asked once per pair/team round. Agreeing for a team covers the person's own solo rounds too.
+ * are asked once per pair/team round (and again when the organiser moves them to another pair/team in it). Agreeing
+ * for a team covers the person's own solo rounds too.
  */
 export function photosAgreed(state, consent, progress) {
-    return isTeamRound(state) ? progress?.teamConsent === true : consent === true;
+    if (!isTeamRound(state)) {
+        return consent === true;
+    }
+
+    return progress?.teamConsent === true || (typeof state.team.id === 'string' && progress?.teamConsent === state.team.id);
+}
+
+/**
+ * Whether the page may record an event or a photo (compete_controller.js mayRecord()). A report about a photo already
+ * taken (`ofTakenPhoto`, with the round the photo is of) never waits for the welcome on screen: the photo was agreed to
+ * in its own round, the page may be on the welcome of the next one by now - dropped here, its evidence would be lost.
+ *
+ * @param {{preview: boolean, linkDead: boolean, welcomeDone: boolean, secondScreen: boolean, state: object|null, ofTakenPhoto?: boolean}} input
+ */
+export function recordingAllowed({ preview, linkDead, welcomeDone, secondScreen, state, ofTakenPhoto = false }) {
+    if (preview || linkDead) {
+        return false;
+    }
+
+    // A second screen watches - the camera phone records (photos this device took before still report their upload)
+    return ofTakenPhoto || (welcomeDone && !secondScreen && Boolean(state?.round) && Boolean(state?.entry));
 }
 
 export function isTeamRound(state) {
@@ -850,8 +872,9 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
         progress.consentSent = stored.consentSent === true;
         // A device that got ready before the team's agreement had a mark of its own (December 2026) is not asked again in
         // the middle of that round
-        progress.teamConsent = stored.teamConsent === true
-            || (stored.teamConsent === undefined && stored.consentSent === true && stored.ready === true);
+        progress.teamConsent = stored.teamConsent === undefined
+            ? stored.consentSent === true && stored.ready === true
+            : (typeof stored.teamConsent === 'string' || stored.teamConsent === true) && stored.teamConsent;
         progress.ready = stored.ready === true;
         progress.emptyMat = stored.emptyMat === true;
         progress.seen = stored.seen && typeof stored.seen === 'object' ? { ...stored.seen } : {};

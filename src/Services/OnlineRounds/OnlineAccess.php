@@ -82,7 +82,8 @@ readonly final class OnlineAccess
         $memberRound = match (true) {
             $held !== null => $held->memberRound,
             $entered !== null => $entered->memberRound,
-            $round === null => null,
+            // Live, and they are entered in none of the live rounds (firstEntered() looked)
+            $round === null || $live !== [] => null,
             default => $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()),
         };
         $team = $memberRound === null ? null : OnlineEntryHolder::teamOf($memberRound);

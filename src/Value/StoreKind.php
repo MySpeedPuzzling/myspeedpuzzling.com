@@ -31,7 +31,8 @@ enum StoreKind: string
     {
         return match ($this) {
             self::AppStore => 'https://apps.apple.com/account/subscriptions',
-            self::GooglePlay => 'https://play.google.com/store/account/subscriptions?sku=membership&package=com.myspeedpuzzling.app',
+            // The list, not one product: a discounted membership is a subscription of its own (GooglePlayProducts::discounted())
+            self::GooglePlay => 'https://play.google.com/store/account/subscriptions',
         };
     }
 

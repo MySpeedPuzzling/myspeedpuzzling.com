@@ -9,6 +9,10 @@
     {% set own_store = app_store is null or notice.store == app_store %}
     {% if notice.pending %}
         <div class="alert alert-info" data-testid="store-notice-pending">{{ 'native_app.membership.store_pending'|trans }}</div>
+    {% elseif notice.isDiscountNotAllowed %}
+        {% if own_store %}
+            <div class="alert alert-warning" data-testid="store-notice-discount">{{ ('native_app.paywall.result.discount_not_allowed_' ~ notice.store.value)|trans }}</div>
+        {% endif %}
     {% elseif notice.isSecondPaidSubscription %}
         <div class="alert alert-warning" data-testid="store-notice-second">
             {% if own_store %}

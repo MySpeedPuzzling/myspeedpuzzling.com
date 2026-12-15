@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Results\StoreSubscriptionNotice;
 use SpeedPuzzling\Web\Services\Membership\MembershipPlanSwitching;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\StoreBilling\InAppDiscounts;
 use SpeedPuzzling\Web\Services\StoreBilling\InAppPaywall;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreMembershipCatalogue;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreTrialEligibility;
@@ -51,6 +52,7 @@ final class MembershipController extends AbstractController
         readonly private StoreTrialEligibility $storeTrialEligibility,
         readonly private MessageBusInterface $messageBus,
         readonly private GetPurchasedGiftVouchers $getPurchasedGiftVouchers,
+        readonly private InAppDiscounts $inAppDiscounts,
     ) {
     }
 
@@ -87,7 +89,7 @@ final class MembershipController extends AbstractController
 
         // The apps never get the web's prices, plans, voucher, trial or referral (docs/features/mobile-apps/README.md D5)
         if ($this->platformDetector->isNativeApp()) {
-            return $this->renderInApp($player, $membership, $now, StoreMembershipCatalogue::planOrNull($request->query->get('plan')));
+            return $this->renderInApp($player, $membership, $now, StoreMembershipCatalogue::planOrNull($request->query->get('plan')), PlatformDetector::appVersion((string) $request->headers->get('User-Agent', '')));
         }
 
         $isCzk = $request->getLocale() === 'cs';
@@ -136,7 +138,7 @@ final class MembershipController extends AbstractController
      *
      * `$plan` (`?plan=`, an App Store purchase intent - NativeMembershipOpenController) only preselects that plan.
      */
-    private function renderInApp(Player $player, null|PlayerMembership $membership, DateTimeImmutable $now, null|string $plan): Response
+    private function renderInApp(Player $player, null|PlayerMembership $membership, DateTimeImmutable $now, null|string $plan, null|string $appVersion): Response
     {
         // The component and the platform's switch (STORE_BILLING_ENABLED_IOS / _ANDROID): off = the status page as before
         $sells = $this->platformDetector->sellsInApp();
@@ -161,15 +163,20 @@ final class MembershipController extends AbstractController
             ?? $this->messageBus->dispatch(new EnsureStoreAccountToken($playerId))->last(HandledStamp::class)?->getResult();
         assert(is_string($accountToken));
 
+        $discount = $this->inAppDiscounts->forPlayer($player, $this->platformDetector->detect(), $appVersion, $now);
+        $sellsDiscount = $discount !== null && $discount->isOffered();
+
         return $this->render('membership/native_store.html.twig', [
             'membership' => $membership,
             'now' => $now,
             'app_store' => $appStore,
             'notices' => $notices,
             'account_token' => $accountToken,
-            'products' => StoreMembershipCatalogue::forBridge(),
+            'products' => StoreMembershipCatalogue::forBridge($sellsDiscount ? $discount->percent : null),
+            'discount' => $discount,
             'preselected_plan' => $plan ?? StoreMembershipCatalogue::MONTHLY,
-            'trial_eligible' => $this->storeTrialEligibility->isEligible($playerId),
+            // The discounted products carry no trial
+            'trial_eligible' => $sellsDiscount === false && $this->storeTrialEligibility->isEligible($playerId),
             'free_days_until' => $membership !== null && InAppPaywall::isActiveOnlyThroughGrant($membership, $now) ? $membership->grantedUntil : null,
         ]);
     }

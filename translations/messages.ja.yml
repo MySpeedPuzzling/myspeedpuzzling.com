@@ -667,6 +667,7 @@
     "expired": "このバウチャーは有効期限が切れています。"
     "revoked": "お支払いが返金されたため、このバウチャーは無効になりました。"
     "usage_limit_reached": "このバウチャーは利用上限に達しています。"
+    "too_many_attempts": "試行回数が多すぎます。1時間後にもう一度お試しください。"
     "lifetime_member": "既に永久メンバーシップをお持ちのため、このバウチャーを使っても特典は追加されません。他のパズラーに譲ってあげてください！"
   "claimed":
     "free_months": "バウチャーを利用しました！メンバーシップに%count%か月分の無料期間が追加されました。"
@@ -18064,6 +18065,11 @@ native_app:
         play_subscriptions: "Google Playのサブスクリプション"
         terms: "利用規約"
         privacy: "プライバシーポリシー"
+        standard_price: "通常価格："
+        discount:
+            offered: "%discount%%割引をご利用いただけます。下記の価格は割引後の価格で、サブスクリプションが続く間ずっと適用されます。"
+            app_update_needed: "このバージョンのアプリでは、%discount%%割引をまだご利用いただけません。通常価格でのお支払いにならないよう、先にアプリを更新してください。"
+            not_in_this_store: "%discount%%割引は、このアプリでの購入にはご利用いただけません。下記は通常価格です。"
         restore_nothing: "復元できる購入は見つかりませんでした。"
         result:
             active: "ようこそ！メンバーシップが有効になりました。"
@@ -18071,6 +18077,8 @@ native_app:
             other_account: "このサブスクリプションは別のMySpeedPuzzlingアカウントに属しています。利用するにはそのアカウントでサインインしてください。"
             already_member_app_store: "すでにメンバーシップをお持ちのため、この購入で追加されるものはありません。App Storeのサブスクリプションから解約し、reportaproblem.apple.comで返金をリクエストしてください。"
             already_member_google_play: "すでにメンバーシップをお持ちのため、この購入で追加されるものはありません。Google Playにより自動的に返金されます。"
+            discount_not_allowed_app_store: "これは割引価格のメンバーシップですが、お使いのアカウントには対象の割引がないため、この購入ではメンバーシップは有効になりません。App Storeのサブスクリプションで解約し、reportaproblem.apple.comで返金を申請してください。"
+            discount_not_allowed_google_play: "これは割引価格のメンバーシップですが、お使いのアカウントには対象の割引がないため、この購入ではメンバーシップは有効になりません。Google Playから返金されます。"
             failed: "購入は完了しましたが、まだ確認できていません。数分以内にここに表示されます。"
         error:
             network: "ストアに接続できません。インターネット接続を確認して、もう一度お試しください。"

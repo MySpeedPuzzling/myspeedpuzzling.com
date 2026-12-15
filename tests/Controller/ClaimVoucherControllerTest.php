@@ -8,6 +8,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 final class ClaimVoucherControllerTest extends WebTestCase
 {
@@ -61,6 +63,33 @@ final class ClaimVoucherControllerTest extends WebTestCase
 
         // No Stripe customer, nothing to manage - the portal link would only bounce back to this page
         $this->assertSelectorNotExists('a[href$="/billing-portal"]');
+    }
+
+    /**
+     * A code is worth a discount for life - nobody gets to guess one
+     */
+    public function testGuessingCodesIsStopped(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $browser->getContainer()->set('limiter.voucher_claim', new RateLimiterFactory(
+            ['id' => 'voucher_claim_test', 'policy' => 'sliding_window', 'limit' => 2, 'interval' => '1 hour'],
+            new InMemoryStorage(),
+        ));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['does not exist', 'does not exist', 'Too many attempts'] as $answer) {
+            $browser->request('GET', '/en/claim-voucher');
+            $browser->submitForm('Claim voucher', ['claim_voucher_form[code]' => 'GUESSEDCODE12345']);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('form', $answer);
+        }
+
+        // Over the limit a right code is not told from a wrong one
+        $browser->request('GET', '/en/claim-voucher');
+        $browser->submitForm('Claim voucher', ['claim_voucher_form[code]' => VoucherFixture::VOUCHER_AVAILABLE_CODE]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'Too many attempts');
     }
 
     public function testReclaimingOwnVoucherReassuresInsteadOfFailing(): void

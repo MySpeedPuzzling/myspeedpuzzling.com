@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\StoreSubscription;
+use SpeedPuzzling\Web\Entity\VoucherClaim;
 use SpeedPuzzling\Web\Exceptions\StoreSubscriptionNotFound;
 use SpeedPuzzling\Web\Value\StoreKind;
 use SpeedPuzzling\Web\Value\StoreSubscriptionState;
@@ -105,6 +106,31 @@ readonly class StoreSubscriptionRepository
         $subscriptions = $this->entityManager->getRepository(StoreSubscription::class)->findBy(['player' => $playerId]);
 
         return $subscriptions;
+    }
+
+    /**
+     * The voucher claim an earlier subscription of this player had, for this discount or for any
+     */
+    public function findDiscountClaimOfPlayer(string $playerId, null|int $percent = null): null|VoucherClaim
+    {
+        $queryBuilder = $this->entityManager->createQueryBuilder()
+            ->select('claim')
+            ->from(VoucherClaim::class, 'claim')
+            ->join('claim.voucher', 'voucher')
+            ->where('claim.player = :playerId')
+            ->andWhere('EXISTS (SELECT 1 FROM ' . StoreSubscription::class . ' s WHERE s.discountClaim = claim)')
+            ->setParameter('playerId', $playerId)
+            ->orderBy('claim.claimedAt', 'DESC')
+            ->setMaxResults(1);
+
+        if ($percent !== null) {
+            $queryBuilder->andWhere('voucher.percentageDiscount = :percent')->setParameter('percent', $percent);
+        }
+
+        /** @var null|VoucherClaim $claim */
+        $claim = $queryBuilder->getQuery()->getOneOrNullResult();
+
+        return $claim;
     }
 
     public function save(StoreSubscription $subscription): void

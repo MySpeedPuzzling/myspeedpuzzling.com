@@ -44,6 +44,8 @@ final readonly class StoreSnapshot
         /** Apple `inAppOwnershipType` other than PURCHASED (FAMILY_SHARED, ASSIGNED) - never projected (H §11.3) */
         public bool $ownedByAnotherAccount = false,
         public array $raw = [],
+        /** The percentage in a discounted product's id, null for the standard products */
+        public null|int $discountPercent = null,
     ) {
     }
 }

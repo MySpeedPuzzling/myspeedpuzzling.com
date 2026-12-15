@@ -167,6 +167,7 @@ final readonly class AppStoreBillingGateway implements StoreBillingGateway
                 'transaction' => $transaction->payload,
                 'renewalInfo' => $renewal,
             ],
+            discountPercent: AppStoreProducts::discountPercent($transaction->productId),
         );
     }
 }

@@ -28,6 +28,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * page as before billing (no paywall, no Manage / Restore, members-only locks without a membership link) and the
  * purchase endpoints answer 404. Server to server (store notifications, the reconcile) is not affected.
  *
+ * Discounted products per store (STORE_BILLING_DISCOUNTS_IOS / _ANDROID, percentages separated by commas, default none):
+ * what the paywall offers a player with a percentage voucher - display only, StoreDiscountAuthorization decides who gets
+ * a discounted membership whatever is listed here.
+ *
  * Nothing sells while LEGAL_TEXTS_V2 is off (review S5): the paywall links the Terms, and only the drafts carry the
  * in-app subscription section - the texts in force describe Stripe. The reconcile warns when a selling switch is on
  * without them, so the pair cannot be left half-done quietly.
@@ -45,7 +49,32 @@ final readonly class StoreBillingSettings
         public bool $enabledAndroid = false,
         #[Autowire('%legalTextsV2%')]
         public bool $legalTextsV2 = false,
+        /** @var array<null|string> */
+        #[Autowire('%env(csv:STORE_BILLING_DISCOUNTS_IOS)%')]
+        private array $discountsIos = [],
+        /** @var array<null|string> */
+        #[Autowire('%env(csv:STORE_BILLING_DISCOUNTS_ANDROID)%')]
+        private array $discountsAndroid = [],
     ) {
+    }
+
+    /**
+     * The percentages this platform's store sells discounted products of
+     *
+     * @return list<int>
+     */
+    public function discountsIn(Platform $platform): array
+    {
+        $configured = match ($platform) {
+            Platform::Ios => $this->discountsIos,
+            Platform::Android => $this->discountsAndroid,
+            Platform::Web => [],
+        };
+
+        return array_values(array_filter(
+            array_map(static fn (null|string $percent): int => (int) trim((string) $percent), $configured),
+            static fn (int $percent): bool => $percent >= 1 && $percent <= 99,
+        ));
     }
 
     /**

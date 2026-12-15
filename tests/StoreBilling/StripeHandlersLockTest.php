@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreDiscountAuthorization;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Stripe\Customer;
 use Stripe\Service\CustomerService;
@@ -102,6 +103,6 @@ final class StripeHandlersLockTest extends TestCase
 
     private function writer(MembershipRepository $repository): MembershipBillingWriter
     {
-        return new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $repository, new StoreBillingSettings(true), new NullLogger());
+        return new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $repository, new StoreBillingSettings(true), new NullLogger(), $this->createStub(StoreDiscountAuthorization::class));
     }
 }

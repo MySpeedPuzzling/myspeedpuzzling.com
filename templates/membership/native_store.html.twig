@@ -40,6 +40,8 @@
         result_other_account: 'native_app.paywall.result.other_account'|trans,
         result_already_member: ('native_app.paywall.result.already_member_' ~ app_store.value)|trans,
         result_failed: 'native_app.paywall.result.failed'|trans,
+        result_discount_not_allowed: ('native_app.paywall.result.discount_not_allowed_' ~ app_store.value)|trans,
+        standard_price: 'native_app.paywall.standard_price'|trans,
         restore_nothing: 'native_app.paywall.restore_nothing'|trans,
         error_network: 'native_app.paywall.error.network'|trans,
         error_product_unavailable: 'native_app.paywall.error.product_unavailable'|trans,
@@ -51,6 +53,7 @@
          data-store-subscription-store-value="{{ app_store.value }}"
          data-store-subscription-account-token-value="{{ account_token }}"
          data-store-subscription-products-value="{{ products|json_encode }}"
+         data-store-subscription-blocked-value="{{ discount and discount.needsAppUpdate ? 'true' : 'false' }}"
          data-store-subscription-trial-eligible-value="{{ trial_eligible ? 'true' : 'false' }}"
          data-store-subscription-intro-eligibility-url-value="{{ path('native_store_apple_intro_eligibility') }}"
          data-store-subscription-attach-url-value="{{ path(is_app_store ? 'native_store_apple_attach' : 'native_store_google_attach') }}"
@@ -72,6 +75,12 @@
         {% endif %}
 
         {{ include('membership/_store_notices.html.twig', {notices: notices, app_store: app_store}) }}
+
+        {# A percentage discount the player has ready (docs/features/mobile-apps/in-app-discounts.md). Never a code, a way to
+           enter one or the website: what the store charges is the store's own product either way #}
+        {% if discount %}
+            <div class="alert alert-{{ discount.isOffered ? 'success' : 'info' }}" data-testid="store-paywall-discount">{{ ('native_app.paywall.discount.' ~ discount.availability.value)|trans({'%discount%': discount.percent}) }}</div>
+        {% endif %}
 
         {# The web membership page's look (membership.html.twig: the free trial box, "or subscribe right away", the plan
            picker) with the store's own prices; no outer card on phones (Jan 2026-12-03). The trial box exists only when
@@ -106,7 +115,8 @@
                     <fieldset class="membership-plan-options">
                         <legend class="visually-hidden">{{ 'native_app.paywall.choose'|trans }}</legend>
 
-                        {% for product in products %}
+                        {# One row per plan - the script sells its discounted product when there is one #}
+                        {% for product in products|filter(p => p.discountPercent is null) %}
                             <label class="membership-plan" data-store-subscription-target="plan" data-plan="{{ product.plan }}">
                                 <input type="radio" name="store_plan" value="{{ product.plan }}"{% if product.plan == preselected_plan %} checked{% endif %}
                                        data-action="store-subscription#pick">

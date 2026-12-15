@@ -281,6 +281,16 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   binary, it never adds a capability the review did not see.
 - **Removal:** once both stores sell in production for a release - then the component alone decides again.
 
+## In-app store billing: percentage vouchers (`STORE_BILLING_DISCOUNTS_IOS`, `STORE_BILLING_DISCOUNTS_ANDROID`)
+
+- **Feature:** a player with a percentage voucher buys a discounted store product (`docs/features/mobile-apps/in-app-discounts.md`).
+- **Flag:** env vars with percentages separated by commas (`5,10,15,20`, default empty) → `StoreBillingSettings::discountsIn()`,
+  read by `InAppDiscounts` for the paywall, which also asks for app 1.2.0 or newer.
+- **Off (empty):** the paywall says that the discount cannot be used in the app and sells the standard products.
+- **Display only:** `StoreDiscountAuthorization` decides who gets a discounted membership, whatever is listed here.
+- **Turn on** a percentage only once that store's products of it can be bought.
+- **Removal:** a permanent setting.
+
 ## In-app store billing: the free trial in the apps (`STORE_BILLING_OFFER_TRIAL`)
 
 - **Feature:** the stores' free-trial intro offer on the in-app paywall (H §8 option (c), §13.3). **Decided by Jan

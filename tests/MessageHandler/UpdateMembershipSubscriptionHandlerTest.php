@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreDiscountAuthorization;
 use Stripe\Customer;
 use Stripe\Service\CustomerService;
 use Stripe\Service\SubscriptionScheduleService;
@@ -77,7 +78,7 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $playerRepository,
             clock: new MockClock(TestClock::now()),
-            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger(), $this->createStub(StoreDiscountAuthorization::class)),
             storeBillingSettings: new StoreBillingSettings(true),
         );
 
@@ -159,7 +160,7 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $playerRepository,
             clock: new MockClock(TestClock::now()),
-            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger(), $this->createStub(StoreDiscountAuthorization::class)),
             storeBillingSettings: new StoreBillingSettings(true),
         );
 
@@ -247,7 +248,7 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $playerRepository,
             clock: new MockClock(TestClock::now()),
-            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger(), $this->createStub(StoreDiscountAuthorization::class)),
             storeBillingSettings: new StoreBillingSettings(true),
         );
 
@@ -362,7 +363,7 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $this->createStub(PlayerRepository::class),
             clock: new MockClock(TestClock::now()),
-            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger(), $this->createStub(StoreDiscountAuthorization::class)),
             storeBillingSettings: new StoreBillingSettings(true),
         );
 
@@ -495,7 +496,7 @@ final class UpdateMembershipSubscriptionHandlerTest extends TestCase
             logger: new NullLogger(),
             playerRepository: $this->createStub(PlayerRepository::class),
             clock: new MockClock(TestClock::now()),
-            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger(), $this->createStub(StoreDiscountAuthorization::class)),
             storeBillingSettings: new StoreBillingSettings(true),
         );
 

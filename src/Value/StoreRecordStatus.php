@@ -22,6 +22,8 @@ enum StoreRecordStatus: string
     case StripeAlive = 'stripe_alive';
     /** Another store subscription of the player is alive */
     case OtherStoreAlive = 'other_store_alive';
+    /** A discounted product, but the player has no voucher of that discount - no membership (StoreDiscountAuthorization) */
+    case DiscountNotAllowed = 'discount_not_allowed';
     /** No player matches the purchase */
     case UnknownAccount = 'unknown_account';
     /** The row's player deleted the account */

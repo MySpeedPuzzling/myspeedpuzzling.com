@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreMembershipCatalogue;
+use SpeedPuzzling\Web\Value\StoreKind;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * Which product the in-app paywall shows and buys (tests/store-paywall-harness.js): the store returns the standard and
+ * the discounted product of one plan, and only the ids tell them apart - docs/features/mobile-apps/in-app-discounts.md.
+ */
+final class StorePaywallScriptTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{StoreKind, bool}>
+     */
+    public static function answers(): iterable
+    {
+        foreach (StoreKind::cases() as $store) {
+            yield $store->value . ', standard first' => [$store, false];
+            yield $store->value . ', discounted first' => [$store, true];
+        }
+    }
+
+    #[DataProvider('answers')]
+    public function testTheDiscountedProductIsShownAndBought(StoreKind $store, bool $discountedFirst): void
+    {
+        $products = [self::product($store, null), self::product($store, 20)];
+        $did = $this->paywall($store, 20, $discountedFirst ? array_reverse($products) : $products);
+
+        self::assertSame(['span:Standard price:', 's:€6.00', 'span:€4.80', 'span:/ month'], $did['plans'][0]);
+        self::assertNull($did['plans'][1], 'the store returned no yearly product');
+        self::assertIsArray($did['purchase']);
+
+        if ($store === StoreKind::AppStore) {
+            self::assertSame('com.myspeedpuzzling.membership.monthly.d20', $did['purchase']['productId']);
+        } else {
+            self::assertSame('membership.d20', $did['purchase']['productId']);
+            self::assertSame('monthly', $did['purchase']['basePlanId']);
+            self::assertSame('offer-20', $did['purchase']['offerToken']);
+        }
+    }
+
+    #[DataProvider('answers')]
+    public function testWithoutADiscountTheStandardProductIsSold(StoreKind $store, bool $discountedFirst): void
+    {
+        $did = $this->paywall($store, null, [self::product($store, null)]);
+
+        self::assertSame(['span:€6.00', 'span:/ month'], $did['plans'][0]);
+        self::assertIsArray($did['purchase']);
+        self::assertSame($store === StoreKind::AppStore ? 'com.myspeedpuzzling.membership.monthly' : 'membership', $did['purchase']['productId']);
+    }
+
+    /**
+     * The promise is the discount: the full price never takes its place
+     */
+    public function testAMissingDiscountedProductSellsNothing(): void
+    {
+        $did = $this->paywall(StoreKind::AppStore, 20, [self::product(StoreKind::AppStore, null)]);
+
+        self::assertSame([null, null], $did['plans']);
+        self::assertNull($did['purchase']);
+        self::assertTrue($did['buyDisabled']);
+    }
+
+    public function testAnAppThatMustBeUpdatedSellsNothing(): void
+    {
+        $did = $this->paywall(StoreKind::AppStore, null, [self::product(StoreKind::AppStore, null)], blocked: true);
+
+        self::assertNull($did['purchase']);
+        self::assertTrue($did['buyDisabled']);
+    }
+
+    /**
+     * @return array<string, null|string>
+     */
+    private static function product(StoreKind $store, null|int $percent): array
+    {
+        $isApple = $store === StoreKind::AppStore;
+
+        return [
+            'plan' => 'monthly',
+            'productId' => ($isApple ? 'com.myspeedpuzzling.membership.monthly' : 'membership') . ($percent !== null ? '.d' . $percent : ''),
+            'basePlanId' => $isApple ? null : 'monthly',
+            'offerToken' => $isApple ? null : 'offer-' . ($percent ?? 0),
+            'displayPrice' => $percent !== null ? '€4.80' : '€6.00',
+            'price' => $percent !== null ? '4.80' : '6',
+            'currency' => 'EUR',
+            'period' => 'P1M',
+        ];
+    }
+
+    /**
+     * @param list<array<string, null|string>> $products
+     * @return array{plans: list<null|list<string>>, buyDisabled: bool, purchase: null|array<string, string>}
+     */
+    private function paywall(StoreKind $store, null|int $percent, array $products, bool $blocked = false): array
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+        $process = new Process([$node, dirname(__DIR__) . '/store-paywall-harness.js']);
+        $process->setInput((string) json_encode([
+            'store' => $store->value,
+            'catalogue' => StoreMembershipCatalogue::forBridge($percent),
+            'products' => $products,
+            'blocked' => $blocked,
+        ]));
+        $process->mustRun();
+
+        /** @var array{plans: list<null|list<string>>, buyDisabled: bool, purchase: null|array<string, string>} $did */
+        $did = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $did;
+    }
+}

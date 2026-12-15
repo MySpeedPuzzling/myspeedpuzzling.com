@@ -2508,6 +2508,7 @@ badges:
     "expired": "Dieser Gutschein ist abgelaufen."
     "revoked": "Dieser Gutschein gilt nicht mehr, weil die Zahlung erstattet wurde."
     "usage_limit_reached": "Dieser Gutschein hat sein Nutzungslimit erreicht."
+    "too_many_attempts": "Zu viele Versuche. Bitte versuchen Sie es in einer Stunde erneut."
     "lifetime_member": "Sie haben bereits eine lebenslange Mitgliedschaft, daher würde Ihnen dieser Gutschein nichts bringen. Geben Sie ihn an einen anderen Puzzler weiter!"
   "claimed":
     "free_months": "Gutschein eingelöst! Ihrer Mitgliedschaft wurde %count% Gratismonat hinzugefügt.|Gutschein eingelöst! Ihrer Mitgliedschaft wurden %count% Gratismonate hinzugefügt."
@@ -18100,6 +18101,11 @@ native_app:
         play_subscriptions: "Google-Play-Abos"
         terms: "Nutzungsbedingungen"
         privacy: "Datenschutzerklärung"
+        standard_price: "Normaler Preis:"
+        discount:
+            offered: "Dein Rabatt von %discount% % ist bereit. Die Preise unten enthalten ihn schon, und er bleibt, solange dein Abo läuft."
+            app_update_needed: "Diese App-Version kann deinen Rabatt von %discount% % noch nicht nutzen. Aktualisiere zuerst die App, damit du nicht den vollen Preis zahlst."
+            not_in_this_store: "Dein Rabatt von %discount% % gilt nicht für Käufe in dieser App. Die Preise unten sind die vollen Preise."
         restore_nothing: "Es wurden keine Käufe zum Wiederherstellen gefunden."
         result:
             active: "Willkommen als Mitglied! Deine Mitgliedschaft ist aktiv."
@@ -18107,6 +18113,8 @@ native_app:
             other_account: "Dieses Abo gehört zu einem anderen MySpeedPuzzling-Konto. Melde dich mit diesem Konto an, um es zu nutzen."
             already_member_app_store: "Du hast bereits eine Mitgliedschaft, dieser Kauf bringt dir nichts zusätzlich. Kündige ihn in deinen App-Store-Abos und beantrage die Erstattung unter reportaproblem.apple.com."
             already_member_google_play: "Du hast bereits eine Mitgliedschaft, dieser Kauf bringt dir nichts zusätzlich. Google Play erstattet ihn automatisch."
+            discount_not_allowed_app_store: "Das ist eine rabattierte Mitgliedschaft, und dein Konto hat dafür keinen Rabatt. Der Kauf gibt dir deshalb keine Mitgliedschaft. Kündige ihn in deinen App-Store-Abos und beantrage eine Erstattung auf reportaproblem.apple.com."
+            discount_not_allowed_google_play: "Das ist eine rabattierte Mitgliedschaft, und dein Konto hat dafür keinen Rabatt. Der Kauf gibt dir deshalb keine Mitgliedschaft. Google Play erstattet ihn."
             failed: "Dein Kauf ist durchgegangen, aber wir konnten ihn noch nicht bestätigen. Er erscheint hier in wenigen Minuten."
         error:
             network: "Keine Verbindung zum Store. Prüfe deine Internetverbindung und versuche es erneut."

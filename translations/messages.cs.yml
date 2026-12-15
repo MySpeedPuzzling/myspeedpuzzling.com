@@ -2591,6 +2591,7 @@ recap_progress:
     "expired": "Platnost tohoto voucheru vypršela."
     "revoked": "Tento voucher už neplatí, protože platba za něj byla vrácena."
     "usage_limit_reached": "Tento voucher už dosáhl maximálního počtu použití."
+    "too_many_attempts": "Příliš mnoho pokusů. Zkus to prosím znovu za hodinu."
     "lifetime_member": "Už máte doživotní členství, takže by vám tento voucher nic nepřidal. Darujte ho jinému puzzlerovi!"
   "claimed":
     "free_months": "Voucher uplatněn! K vašemu členství jsme přidali %count% měsíc zdarma.|Voucher uplatněn! K vašemu členství jsme přidali %count% měsíce zdarma.|Voucher uplatněn! K vašemu členství jsme přidali %count% měsíců zdarma."
@@ -18098,6 +18099,11 @@ native_app:
         play_subscriptions: "Předplatná v Google Play"
         terms: "Podmínky použití"
         privacy: "Ochrana osobních údajů"
+        standard_price: "Běžná cena:"
+        discount:
+            offered: "Tvoje sleva %discount% % je připravena. Ceny níže už ji obsahují a zůstane ti po celou dobu předplatného."
+            app_update_needed: "Tahle verze aplikace ještě tvou slevu %discount% % neumí použít. Nejdřív aplikaci aktualizuj, ať neplatíš plnou cenu."
+            not_in_this_store: "Slevu %discount% % nejde použít při nákupu v téhle aplikaci. Ceny níže jsou plné ceny."
         restore_nothing: "Nenašli jsme žádné nákupy k obnovení."
         result:
             active: "Vítej mezi členy! Tvoje členství je aktivní."
@@ -18105,6 +18111,8 @@ native_app:
             other_account: "Toto předplatné patří jinému účtu na MySpeedPuzzling. Pro jeho použití se přihlas tím účtem."
             already_member_app_store: "Členství už máš, takže tento nákup nic nepřidá. Zruš ho v předplatných v App Store a o vrácení peněz požádej na reportaproblem.apple.com."
             already_member_google_play: "Členství už máš, takže tento nákup nic nepřidá. Google Play ti ho automaticky vrátí."
+            discount_not_allowed_app_store: "Tohle je zlevněné členství a tvůj účet na něj slevu nemá, takže ti nákup členství nedává. Zruš ho v předplatných App Store a o vrácení peněz požádej na reportaproblem.apple.com."
+            discount_not_allowed_google_play: "Tohle je zlevněné členství a tvůj účet na něj slevu nemá, takže ti nákup členství nedává. Google Play ti peníze vrátí."
             failed: "Nákup proběhl, ale zatím se nám ho nepodařilo potvrdit. Do pár minut se tu objeví."
         error:
             network: "Nepodařilo se spojit s obchodem. Zkontroluj připojení k internetu a zkus to znovu."

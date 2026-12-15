@@ -61,6 +61,7 @@
                     <a class="ev-action-button" href="{{ path('puzzle_add', {series: series.id}) }}" data-series-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
                 {% endif %}
                 {{ include('event_parts/_follow_action.html.twig', {follow_target: page.followTarget, following: page.following, kind: 'series', follow_name: series.name}) }}
+                {{ include('event_parts/_share_action.html.twig', {is_public: series_publicly_visible, title: series.name}) }}
                 {% if series.link %}
                     <a class="ev-action-button" target="_blank" rel="noopener noreferrer" href="{{ series.link }}">{{ 'events.website_link'|trans }}<span aria-hidden="true"> ↗</span></a>
                 {% endif %}

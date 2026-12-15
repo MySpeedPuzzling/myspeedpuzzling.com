@@ -3,7 +3,7 @@
     "The shared header"), in this order - they wrap on phones, 44 px targets:
     1. "I'm going!" / "✓ You're going!" / managed: "Registration" (_going_action); once it is over "Add my time" instead.
        An event without rounds that has started also gets "Add my time" here (its rounds carry their own otherwise).
-    2. The labelled follow star (an edition follows its series, an event itself).
+    2. The labelled follow star (an edition follows its series, an event itself), then Share (publicly visible only).
     3. Registration ↗ (not managed, not over), Website ↗, Official results ↗ (external - the organiser's own page, once
        the event has started: an ongoing online event publishes results after every contest).
     4. ⋯ for the organisers the voter allows, Delete returning to the page's parent.
@@ -15,6 +15,7 @@
     <a class="ev-action-button{{ event_title.isPast ? ' ev-action-primary' }}" href="{{ path('puzzle_add', {competition: event.id}) }}" data-header-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
 {% endif %}
 {{ include('event_parts/_follow_action.html.twig', {follow_target: follow_target, following: following, kind: follow_kind, follow_name: follow_name}) }}
+{{ include('event_parts/_share_action.html.twig', {is_public: is_publicly_visible, title: event_title.label}) }}
 {% if event.registrationLink and not event_title.isPast %}
     <a class="ev-action-button" target="_blank" rel="noopener noreferrer" href="{{ event.registrationLink }}">{{ 'events.registration_link'|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
 {% endif %}

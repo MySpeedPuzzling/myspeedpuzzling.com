@@ -13,5 +13,5 @@
 {%- if own|default(false) %}
     {{ include('result_social/_share_button.html.twig', {time_id: tid, variant: 'menu', from_detail: in_modal|default(false)}) }}
 {%- else %}
-    {{ include('_share_link_button.html.twig', {url: url('puzzle_result_detail', {timeId: tid}), title: puzzle_name, label: 'share_card.share_link'|trans, class: 'dropdown-item hf-menu-item', icon: 'box-arrow-up', copied_label: 'share_card.copied'|trans}) }}
+    {{ include('_share_link_button.html.twig', {url: url('puzzle_result_detail', {timeId: tid}), title: puzzle_name, label: 'share_card.share_link'|trans, class: 'dropdown-item hf-menu-item', copied_label: 'share_card.copied'|trans}) }}
 {%- endif -%}

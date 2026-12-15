@@ -106,6 +106,8 @@ final class PuzzleDetailController extends AbstractController
         }
 
         $isImageHidden = $puzzle->hideImageUntil !== null && $puzzle->hideImageUntil > $this->clock->now();
+        // Only its organisers see a puzzle a competition keeps secret - nothing to send anybody else until it is revealed
+        $isShareable = $puzzle->hideUntil === null || $puzzle->hideUntil <= $this->clock->now();
 
         $puzzleDifficulty = $this->getPuzzleDifficulty->byPuzzleId($puzzleId);
 
@@ -189,6 +191,7 @@ final class PuzzleDetailController extends AbstractController
             'lowest_offer_prices' => PuzzleMarketplaceOffer::lowestPricePerCurrency($marketplaceOffers),
             'has_pending_proposals' => $hasPendingProposals,
             'is_image_hidden' => $isImageHidden,
+            'is_shareable' => $isShareable,
             'puzzle_difficulty' => $puzzleDifficulty,
             'estimates' => $estimates,
             'estimate_collection_context' => $collectionContext,

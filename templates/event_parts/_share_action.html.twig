@@ -1,0 +1,14 @@
+{#
+    The header's Share (owner: foundation, docs/features/sharing.md): the page's clean address (no ?return=) and its
+    name - the apps' share sheet (bridge `share`), a phone browser's own sheet, else the link is copied and the button
+    says so for a moment (share_link_controller.js). Only on a publicly visible page: a draft, an unapproved event or
+    a page shown to its organisers only has nothing to send. Variables: is_public, title
+#}
+{% if is_public %}
+    {{ include('_share_link_button.html.twig', {
+        url: url(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')),
+        title: title,
+        label: 'share'|trans,
+        class: 'ev-action-button ev-action-share',
+    }, with_context = false) }}
+{% endif %}

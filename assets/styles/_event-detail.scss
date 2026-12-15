@@ -147,6 +147,13 @@
     }
 }
 
+// Share is a <button> (share_link_controller.js): without the browser's own border and grey
+.ev-action-share {
+    border: 0;
+    background: none;
+    font-family: inherit;
+}
+
 .ev-action-primary {
     background: $ev-coral-ink;
     box-shadow: none;

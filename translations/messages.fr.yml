@@ -1158,7 +1158,6 @@ competition_referees:
   "name": "Nom/surnom"
   "stopwatches": "Mes chronomètres"
   "missing_name_info": "Nous sommes désolés, mais si vous ne renseignez pas un nom ou surnom, nous ne savons pas comment vous présenter. Par conséquent, tous vos résultats sont non-publics."
-  "share_mention_myspeedpuzzling": "Taggez-nous : <code>@MySpeedPuzzling</code>"
   "wjpc_connection": "Connexion compte de compétition"
 "edit_profile":
   "meta":

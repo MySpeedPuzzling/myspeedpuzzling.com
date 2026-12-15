@@ -585,7 +585,6 @@
   "name": "名前/ニックネーム"
   "stopwatches": "マイストップウォッチ"
   "missing_name_info": "申し訳ございませんが、名前またはニックネームを記入していただけない場合、どのように表示すればよいかわかりません。したがって、すべての結果は非公開となります。"
-  "share_mention_myspeedpuzzling": "タグ付け: <code>@MySpeedPuzzling</code>"
   "wjpc_connection": "競技会アカウント接続"
 "notifications":
   "settings": "通知設定"

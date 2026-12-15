@@ -1,0 +1,26 @@
+{#
+    The player's last times on the zones of what we predicted for each (PredictionTrackRecord, docs/features/insights/
+    prediction-feel.md, decision 14): first thing inside "Why?". Every time is a dot over the zone it was in, hollow where
+    it took longer, the coral one = this solve. The dots drop in one after another when "Why?" opens and this solve lands
+    last (no motion with reduced motion). The plot is one picture for screen readers.
+    Inputs: record (PredictionTrackRecord)
+#}
+<section class="prediction-record" data-testid="recap-prediction-record">
+    <h3 class="prediction-record__title">
+        {{- ('recap_prediction.record.' ~ (record.countsInTitle ? 'title' : 'title_plain'))|trans({'%good%': record.inRangeOrFaster, '%count%': record.count}) -}}
+    </h3>
+    {%- set plot_label = 'recap_prediction.record.plot_label'|trans({'%count%': record.count, '%faster%': record.faster, '%inside%': record.inside, '%longer%': record.longer}) -%}
+    <div class="prediction-record__plot" style="--rows: {{ max(record.height, 3) }}" role="img" aria-label="{{ plot_label }}">
+        {%- for dot in record.dots -%}
+            <span class="prediction-record__dot{{ dot.longer ? ' prediction-record__dot--longer' }}{{ dot.current ? ' prediction-record__dot--current' }}" style="--x: {{ dot.left }}%; --y: {{ dot.row }}; --i: {{ loop.index0 }}"></span>
+        {%- endfor -%}
+    </div>
+    <div aria-hidden="true">
+        {{ include('insights/estimate/_range_bar.html.twig', {bar: prediction_record_bar(), label: plot_label, box_label: 'recap_prediction.record.box'|trans, named: true}, with_context = false) }}
+        <div class="prediction-record__axis">
+            <span><i class="bi bi-arrow-left"></i> {{ 'recap_prediction.record.faster_side'|trans }}</span>
+            <span>{{ 'recap_prediction.record.longer_side'|trans }} <i class="bi bi-arrow-right"></i></span>
+        </div>
+        <p class="prediction-record__key"><span class="prediction-record__dot prediction-record__dot--current"></span>{{ 'recap_prediction.record.this_solve'|trans }}</p>
+    </div>
+</section>

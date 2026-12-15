@@ -37,6 +37,7 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/FindSimilarSpeedPuzzler.php' => self::LONG_WINDOW,
         'Query/GetCandidatePrediction.php' => self::ORDER,
         'Query/GetCoPuzzlers.php' => self::FIRST_LAST . ' The shortcut score decays over a half-life of months.',
+        'Query/GetPredictionTrackRecord.php' => self::ORDER . ' Live predictions are made for results of known days only.',
         'Query/GetPlayerOwnRecord.php' => self::ORDER . ' The days of v12\'s break from puzzling: a result known to its month stands on the first of it, the same for the fit and every reader - an old break off by days; the day it was recorded counts too, so an import is no break. The card counts such a result until the end of its month or year (GetPredictionBasis::awayDays()).',
         'Query/GetPlayerProfile.php' => self::FIRST_LAST . ' The "Estimates for" line-up\'s last time together ("1 day ago").',
         'Query/GetSolvingTimePrediction.php' => self::ORDER . ' The moment of the one pending time whose prediction is computed now.',

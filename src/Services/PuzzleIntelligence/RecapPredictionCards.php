@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\PuzzleIntelligence;
 use SpeedPuzzling\Web\Query\GetPlayerOwnRecord;
 use SpeedPuzzling\Web\Query\GetPlayerPrediction;
 use SpeedPuzzling\Web\Query\GetPredictionBasis;
+use SpeedPuzzling\Web\Query\GetPredictionTrackRecord;
 use SpeedPuzzling\Web\Query\GetRecapGoodNewsFacts;
 use SpeedPuzzling\Web\Results\RecapPredictionCard;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
@@ -20,7 +21,7 @@ use SpeedPuzzling\Web\Value\SolveMoment;
 /**
  * Reads what the recap's prediction card needs besides the stored prediction (the basis row, the last solve's date,
  * the next try) and builds it - for the recap (AddedTimeRecapController) and its "Why?" sheet in the apps
- * (AddedTimeRecapPredictionController). Statements: 1 (basis) + 1 for a repeat (the last solve's date) + 1
+ * (AddedTimeRecapPredictionController). Statements: 2 (basis, the record's dots) + 1 for a repeat (the last solve's date) + 1
  * for a version that counts the time away from puzzling (v12; + 2 after a break of 30+ days), and only on the
  * recap itself 2 for the good-news line + the puzzle page's own prediction for the next try
  * (GetPlayerPrediction::forPuzzle(), and 1 for the player's best time it is put next to).
@@ -32,6 +33,7 @@ readonly final class RecapPredictionCards
         private GetPlayerPrediction $getPlayerPrediction,
         private GetRecapGoodNewsFacts $getRecapGoodNewsFacts,
         private GetPlayerOwnRecord $getPlayerOwnRecord,
+        private GetPredictionTrackRecord $getPredictionTrackRecord,
         private RecapPredictionCardBuilder $builder,
     ) {
     }
@@ -79,6 +81,7 @@ readonly final class RecapPredictionCards
             awayDays: $full && !$backDated && in_array($basis->modelVersion, ShownPredictionModel::AWAY_COUNTING_VERSIONS, true)
                 ? $this->awayDaysThatCounted($solve, $prediction->isPersonalized)
                 : null,
+            record: $full && !$backDated ? $this->getPredictionTrackRecord->asOfTime($solve->timeId) : null,
             solvedAt: $breakCountable ? $solve->finishedAt ?? $solve->trackedAt : null,
         );
     }

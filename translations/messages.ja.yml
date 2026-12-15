@@ -20202,6 +20202,15 @@ recap_prediction:
         likely: "予測"
         # The next try is expected no faster than the player's best time here
         bar_high: "自己ベスト%time%は高いハードルです！"
+    # The dots inside "Why?": our last predictions next to the player's times
+    record:
+        title: "直近%count%回のうち%good%回が、予測の範囲内かそれより速いタイムでした"
+        title_plain: "直近%count%回のタイムと予測の範囲"
+        plot_label: "直近%count%回のタイムと予測の範囲：より速い %faster%回、範囲内 %inside%回、長め %longer%回。"
+        box: "予測の範囲"
+        faster_side: "予測より速い"
+        longer_side: "予測より長め"
+        this_solve: "今回"
     fact:
         first_time: "このパズルでの初めてのタイム"
         first_time_on: "このパズルでの初めてのタイム（%date%）"

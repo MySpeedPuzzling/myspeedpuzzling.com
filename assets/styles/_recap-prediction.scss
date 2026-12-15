@@ -351,6 +351,167 @@ $rp-track: #e9ecf2;
     }
 }
 
+// The player's last times on our ranges (added_time_recap/_prediction_record.html.twig): first thing inside "Why?"
+.prediction-record {
+    padding: .625rem 0 .875rem;
+    border-bottom: 1px solid $rp-track;
+
+    &__title {
+        margin: 0 0 .75rem;
+        color: $rp-heading;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    // Over the bar's zones: 17 columns, 12 px dots fit from 260 px on
+    &__plot {
+        --dot: 12px;
+        position: relative;
+        height: calc(var(--rows) * (var(--dot) + 3px) + 6px);
+    }
+
+    // A ring, a white gap and a light centre
+    &__dot {
+        position: absolute;
+        bottom: calc(var(--y) * (var(--dot) + 3px));
+        left: var(--x);
+        width: var(--dot);
+        height: var(--dot);
+        margin-left: calc(var(--dot) / -2);
+        padding: 1.5px;
+        border: 1.5px solid #1a8a5b;
+        border-radius: 50%;
+        background: #8fe5c0 content-box;
+        animation: prediction-record-drop .38s cubic-bezier(.3, 1.3, .6, 1) both;
+        animation-delay: calc(var(--i) * 22ms);
+
+        // Past our range: hollow, calm slate
+        &--longer {
+            padding: 0;
+            border-color: #6b7487;
+            background: none;
+        }
+
+        // This solve: lands last, then two rings run out from it, twice
+        &--current {
+            z-index: 1;
+            padding: 1.5px;
+            border-color: $rp-coral;
+            background: $rp-coral content-box;
+            box-shadow: 0 0 0 3px rgba($rp-coral, .28);
+            animation: prediction-record-land .5s cubic-bezier(.2, 1.4, .4, 1) 1.05s both;
+
+            &::before,
+            &::after {
+                position: absolute;
+                inset: -1.5px;
+                border: 1.5px solid $rp-coral;
+                border-radius: 50%;
+                content: "";
+                opacity: 0;
+                animation: prediction-record-echo 1.4s cubic-bezier(.15, .6, .35, 1) 1.55s 2;
+            }
+
+            &::after {
+                animation-delay: 1.85s;
+            }
+        }
+    }
+
+    .range-bar {
+        --box: 36px;
+        margin: .125rem 0 0;
+
+        &__label {
+            font-size: .8125rem;
+            font-weight: 600;
+        }
+    }
+
+    &__axis {
+        display: flex;
+        justify-content: space-between;
+        gap: .75rem;
+        margin-top: .375rem;
+        color: $rp-muted;
+        font-size: .75rem;
+        line-height: 1.3;
+
+        > span:last-child {
+            text-align: right;
+        }
+    }
+
+    &__key {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        margin: .625rem 0 0;
+        color: $rp-text;
+        font-size: .8125rem;
+        line-height: 1.3;
+    }
+
+    // The same dot, standing still in the line
+    &__key &__dot {
+        --dot: 12px;
+        position: static;
+        flex: 0 0 auto;
+        margin: 0 0 0 3px;
+        animation: none;
+
+        &::before,
+        &::after {
+            content: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__dot,
+        &__dot::before,
+        &__dot::after {
+            animation: none !important;
+        }
+    }
+}
+
+@keyframes prediction-record-drop {
+    from {
+        opacity: 0;
+        transform: translateY(-28px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes prediction-record-land {
+    from {
+        opacity: 0;
+        transform: translateY(-36px) scale(1.4);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes prediction-record-echo {
+    from {
+        opacity: .75;
+        transform: scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(3);
+    }
+}
+
 // The apps' "Why?" sheet (added_time_recap/prediction_why.html.twig): the facts alone, no card around them
 .recap-prediction-sheet {
     color: $rp-text;

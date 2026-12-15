@@ -20237,6 +20237,15 @@ recap_prediction:
         likely: "naše předpověď"
         # The next try is expected no faster than the player's best time here
         bar_high: "tvůj rekord %time% nasadil laťku vysoko!"
+    # The dots inside "Why?": our last predictions next to the player's times
+    record:
+        title: "%good% z tvých posledních %count% časů bylo v našem rozmezí nebo rychlejších"
+        title_plain: "Tvých posledních %count% časů a naše rozmezí"
+        plot_label: "Tvých posledních %count% časů a naše rozmezí: rychlejších %faster%, v rozmezí %inside%, delších %longer%."
+        box: "Naše rozmezí"
+        faster_side: "rychlejší čas"
+        longer_side: "trvalo to déle"
+        this_solve: "Tohle skládání"
     fact:
         first_time: "Tvůj první čas na tomto puzzle"
         first_time_on: "Tvůj první čas na tomto puzzle (%date%)"

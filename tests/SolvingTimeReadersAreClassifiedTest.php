@@ -53,6 +53,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::HISTORY . ' Counts a round\'s finished results (`pieces_placed IS NULL`) for the feed card.',
         'Query/GetBeatYourTime.php' => self::PERFORMANCE,
         'Query/GetPlayerOwnRecord.php' => 'activity: the misses need seconds (OwnRecordSql::countsAsResult()); the days of a break from puzzling count an unfinished result too - the player did puzzle that day.',
+        'Query/GetPredictionTrackRecord.php' => self::PERFORMANCE,
         'Query/GetQuestionsForYou.php' => self::PERFORMANCE,
         'Query/GetFeedViewerSets.php' => self::PERFORMANCE . ' The viewer\'s own best solo time per puzzle ("You: 41:12", docs/features/home-feed/ranking.md).',
         'Query/GetHomeFeedRows.php' => self::HISTORY . ' The feed lists finish rows, which are never written for an unfinished result.',

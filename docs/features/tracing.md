@@ -17,11 +17,13 @@ op `object_storage`, description = the operation (`read`, `write_stream`, `exist
 | `storage.outcome` | `ok`, `failed` (the caller got the exception; for `exists`: answered without the storage), `spooled`, `served_from_spool`, `copied_by_rewriting` |
 | `storage.error` | short class name of the innermost exception, whenever the storage itself failed - also when the spool then helped |
 | `storage.bytes` | size of what was written or read |
-| `storage.attempts` | HTTP requests made; 2 for a read or a write = the first one failed and was retried |
+| `storage.attempts` | HTTP requests made; 2 for a read or a write = the first one failed (also halfway through the body) and was retried |
 
 - **Where:** in `FailoverS3Adapter` (the only place that knows about the spool), `UploadSpoolProcessor` (`drain_write`,
   `drain_delete` - it bypasses the failover) and `S3OnlineMediaStorage` (the server's own requests for online competition
   media). Attempts are counted below the retries, `ObjectStorageAttemptCounter`.
+- **`storage.error` = `ObjectStorageNotAsked`:** no request was made, the web request had already lost 12 s to the storage
+  (`ObjectStoragePatience`, `docs/features/photo-uploads/README.md` §4.3).
 - **Left out on purpose:** presigned URLs (signed here, no request is made; the browser talks to the storage itself) and
   `listContents()` (a generator: it asks for pages while the caller works, a span would measure the caller).
 - **The whole download is inside the span**, for `readStream()` too: AsyncAws reads the body to its end before it returns

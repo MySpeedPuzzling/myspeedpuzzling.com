@@ -7,6 +7,18 @@ namespace SpeedPuzzling\Web\Services\Storage;
 use League\Flysystem\Config;
 use League\Flysystem\FileAttributes;
 use League\Flysystem\FilesystemAdapter;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\UnableToCheckDirectoryExistence;
+use League\Flysystem\UnableToCheckFileExistence;
+use League\Flysystem\UnableToCopyFile;
+use League\Flysystem\UnableToCreateDirectory;
+use League\Flysystem\UnableToDeleteDirectory;
+use League\Flysystem\UnableToDeleteFile;
+use League\Flysystem\UnableToMoveFile;
+use League\Flysystem\UnableToReadFile;
+use League\Flysystem\UnableToRetrieveMetadata;
+use League\Flysystem\UnableToSetVisibility;
+use League\Flysystem\UnableToWriteFile;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Services\UploadFailureCollector;
 use SpeedPuzzling\Web\Value\ObjectStorageOperation;
@@ -18,8 +30,14 @@ use SpeedPuzzling\Web\Value\ObjectStorageOutcome;
  * the myspeedpuzzling:upload-spooled-files cron), failed deletes are queued,
  * and reads fall back to spooled payloads.
  *
- * Catches \Throwable, not FilesystemException: AsyncAwsS3Adapter::fileExists()
- * leaks raw AsyncAws NetworkException on timeouts.
+ * What the spool can not help with reaches the caller as Flysystem's own exception,
+ * the original one as its previous - so `catch (FilesystemException)` is enough
+ * everywhere. AsyncAwsS3Adapter leaks others: a body that stops halfway is the HTTP
+ * client's TransportException, a timeout of fileExists() AsyncAws' NetworkException.
+ * A bug (\TypeError, \LogicException) is never disguised as a storage failure.
+ *
+ * One web request waits for a failing storage only so long, all its operations
+ * together (ObjectStoragePatience).
  *
  * Every operation is a span in the Sentry trace (ObjectStorageTracing) that says
  * how it ended for the caller. Only listContents() is not: it is a generator that
@@ -33,12 +51,13 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
         private UploadFailureCollector $collector,
         private LoggerInterface $logger,
         private ObjectStorageTracing $tracing,
+        private ObjectStoragePatience $patience,
     ) {
     }
 
     public function fileExists(string $path): bool
     {
-        return $this->tracing->trace(ObjectStorageOperation::Exists, $path, function (ObjectStorageSpan $span) use ($path): bool {
+        return $this->operation(ObjectStorageOperation::Exists, $path, function (ObjectStorageSpan $span) use ($path): bool {
             try {
                 if ($this->inner->fileExists($path)) {
                     return true;
@@ -55,19 +74,19 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
             }
 
             return $spooled;
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToCheckFileExistence::forLocation($path, $exception));
     }
 
     public function directoryExists(string $path): bool
     {
-        return $this->tracing->trace(ObjectStorageOperation::Exists, $path, function () use ($path): bool {
+        return $this->operation(ObjectStorageOperation::Exists, $path, function () use ($path): bool {
             return $this->inner->directoryExists($path);
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToCheckDirectoryExistence::forLocation($path, $exception));
     }
 
     public function write(string $path, string $contents, Config $config): void
     {
-        $this->tracing->trace(ObjectStorageOperation::Write, $path, function (ObjectStorageSpan $span) use ($path, $contents, $config): void {
+        $this->operation(ObjectStorageOperation::Write, $path, function (ObjectStorageSpan $span) use ($path, $contents, $config): void {
             $span->bytes($contents);
 
             try {
@@ -78,7 +97,7 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
                 $this->spoolFailedWrite($path, $contents, $exception);
                 $span->outcome(ObjectStorageOutcome::Spooled);
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToWriteFile::atLocation($path, $exception->getMessage(), $exception));
     }
 
     /**
@@ -86,7 +105,7 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
      */
     public function writeStream(string $path, $contents, Config $config): void
     {
-        $this->tracing->trace(ObjectStorageOperation::WriteStream, $path, function (ObjectStorageSpan $span) use ($path, $contents, $config): void {
+        $this->operation(ObjectStorageOperation::WriteStream, $path, function (ObjectStorageSpan $span) use ($path, $contents, $config): void {
             $contents = $this->ensureSeekable($contents);
             $position = ftell($contents);
             $span->bytes($contents);
@@ -105,12 +124,12 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
                 $this->spoolFailedWrite($path, $contents, $exception);
                 $span->outcome(ObjectStorageOutcome::Spooled);
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToWriteFile::atLocation($path, $exception->getMessage(), $exception));
     }
 
     public function read(string $path): string
     {
-        return $this->tracing->trace(ObjectStorageOperation::Read, $path, function (ObjectStorageSpan $span) use ($path): string {
+        return $this->operation(ObjectStorageOperation::Read, $path, function (ObjectStorageSpan $span) use ($path): string {
             try {
                 $contents = $this->inner->read($path);
                 $span->bytes($contents);
@@ -127,12 +146,12 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
 
                 throw $exception;
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToReadFile::fromLocation($path, $exception->getMessage(), $exception));
     }
 
     public function readStream(string $path)
     {
-        return $this->tracing->trace(ObjectStorageOperation::ReadStream, $path, function (ObjectStorageSpan $span) use ($path) {
+        return $this->operation(ObjectStorageOperation::ReadStream, $path, function (ObjectStorageSpan $span) use ($path) {
             try {
                 // AsyncAws reads the whole body before it hands over the stream: the download is inside the span
                 $stream = $this->inner->readStream($path);
@@ -150,12 +169,12 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
 
                 throw $exception;
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToReadFile::fromLocation($path, $exception->getMessage(), $exception));
     }
 
     public function delete(string $path): void
     {
-        $this->tracing->trace(ObjectStorageOperation::Delete, $path, function (ObjectStorageSpan $span) use ($path): void {
+        $this->operation(ObjectStorageOperation::Delete, $path, function (ObjectStorageSpan $span) use ($path): void {
             try {
                 $this->inner->delete($path);
                 // A spooled pending write must not resurrect the deleted file
@@ -172,40 +191,40 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
                     'path' => $path,
                 ]);
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToDeleteFile::atLocation($path, $exception->getMessage(), $exception));
     }
 
     public function deleteDirectory(string $path): void
     {
-        $this->tracing->trace(ObjectStorageOperation::DeleteMany, $path, function () use ($path): void {
+        $this->operation(ObjectStorageOperation::DeleteMany, $path, function () use ($path): void {
             $this->inner->deleteDirectory($path);
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToDeleteDirectory::atLocation($path, $exception->getMessage(), $exception));
     }
 
     public function createDirectory(string $path, Config $config): void
     {
-        $this->tracing->trace(ObjectStorageOperation::CreateDirectory, $path, function () use ($path, $config): void {
+        $this->operation(ObjectStorageOperation::CreateDirectory, $path, function () use ($path, $config): void {
             $this->inner->createDirectory($path, $config);
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToCreateDirectory::dueToFailure($path, $exception));
     }
 
     public function setVisibility(string $path, string $visibility): void
     {
-        $this->tracing->trace(ObjectStorageOperation::Visibility, $path, function () use ($path, $visibility): void {
+        $this->operation(ObjectStorageOperation::Visibility, $path, function () use ($path, $visibility): void {
             $this->inner->setVisibility($path, $visibility);
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToSetVisibility::atLocation($path, $exception->getMessage(), $exception));
     }
 
     public function visibility(string $path): FileAttributes
     {
-        return $this->tracing->trace(ObjectStorageOperation::Visibility, $path, function () use ($path): FileAttributes {
+        return $this->operation(ObjectStorageOperation::Visibility, $path, function () use ($path): FileAttributes {
             return $this->inner->visibility($path);
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToRetrieveMetadata::visibility($path, $exception->getMessage(), $exception));
     }
 
     public function mimeType(string $path): FileAttributes
     {
-        return $this->tracing->trace(ObjectStorageOperation::Metadata, $path, function (ObjectStorageSpan $span) use ($path): FileAttributes {
+        return $this->operation(ObjectStorageOperation::Metadata, $path, function (ObjectStorageSpan $span) use ($path): FileAttributes {
             try {
                 return $this->inner->mimeType($path);
             } catch (\Throwable $exception) {
@@ -219,12 +238,12 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
 
                 throw $exception;
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToRetrieveMetadata::mimeType($path, $exception->getMessage(), $exception));
     }
 
     public function lastModified(string $path): FileAttributes
     {
-        return $this->tracing->trace(ObjectStorageOperation::Metadata, $path, function (ObjectStorageSpan $span) use ($path): FileAttributes {
+        return $this->operation(ObjectStorageOperation::Metadata, $path, function (ObjectStorageSpan $span) use ($path): FileAttributes {
             try {
                 return $this->inner->lastModified($path);
             } catch (\Throwable $exception) {
@@ -238,12 +257,12 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
 
                 throw $exception;
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToRetrieveMetadata::lastModified($path, $exception->getMessage(), $exception));
     }
 
     public function fileSize(string $path): FileAttributes
     {
-        return $this->tracing->trace(ObjectStorageOperation::Metadata, $path, function (ObjectStorageSpan $span) use ($path): FileAttributes {
+        return $this->operation(ObjectStorageOperation::Metadata, $path, function (ObjectStorageSpan $span) use ($path): FileAttributes {
             try {
                 return $this->inner->fileSize($path);
             } catch (\Throwable $exception) {
@@ -257,7 +276,7 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
 
                 throw $exception;
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToRetrieveMetadata::fileSize($path, $exception->getMessage(), $exception));
     }
 
     public function listContents(string $path, bool $deep): iterable
@@ -267,14 +286,14 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
 
     public function move(string $source, string $destination, Config $config): void
     {
-        $this->tracing->trace(ObjectStorageOperation::Move, $destination, function () use ($source, $destination, $config): void {
+        $this->operation(ObjectStorageOperation::Move, $destination, function () use ($source, $destination, $config): void {
             $this->inner->move($source, $destination, self::withoutRetainedVisibility($config));
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToMoveFile::fromLocationTo($source, $destination, $exception));
     }
 
     public function copy(string $source, string $destination, Config $config): void
     {
-        $this->tracing->trace(ObjectStorageOperation::Copy, $destination, function (ObjectStorageSpan $span) use ($source, $destination, $config): void {
+        $this->operation(ObjectStorageOperation::Copy, $destination, function (ObjectStorageSpan $span) use ($source, $destination, $config): void {
             try {
                 $this->inner->copy($source, $destination, self::withoutRetainedVisibility($config));
             } catch (\Throwable $exception) {
@@ -294,7 +313,35 @@ final readonly class FailoverS3Adapter implements FilesystemAdapter
                     throw $exception;
                 }
             }
-        });
+        }, static fn (\Throwable $exception): FilesystemException => UnableToCopyFile::fromLocationTo($source, $destination, $exception));
+    }
+
+    /**
+     * @template T
+     * @param \Closure(ObjectStorageSpan): T $work
+     * @param \Closure(\Throwable): FilesystemException $translate
+     * @return T
+     */
+    private function operation(ObjectStorageOperation $operation, string $path, \Closure $work, \Closure $translate): mixed
+    {
+        return $this->patience->measure(fn (\Closure $storageFailed): mixed => $this->tracing->trace(
+            $operation,
+            $path,
+            static function (ObjectStorageSpan $span) use ($work, $translate, $storageFailed): mixed {
+                try {
+                    return $work($span);
+                } catch (\Throwable $exception) {
+                    $span->storageFailed($exception);
+
+                    throw ObjectStorageFailure::isUntranslated($exception) ? $translate($exception) : $exception;
+                } finally {
+                    // Also when the spool helped out: the time is gone
+                    if ($span->hasFailed()) {
+                        $storageFailed();
+                    }
+                }
+            },
+        ));
     }
 
     /**

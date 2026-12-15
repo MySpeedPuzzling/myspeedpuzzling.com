@@ -38,12 +38,14 @@ use SpeedPuzzling\Web\Services\SentryTracesSampler;
 use SpeedPuzzling\Web\Services\Session\PostgresSessionHandler;
 use SpeedPuzzling\Web\Services\Storage\FailoverS3Adapter;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageHttpClientFactory;
+use SpeedPuzzling\Web\Services\Storage\ObjectStoragePatience;
 use SpeedPuzzling\Web\Services\Storage\UploadSpool;
 use SpeedPuzzling\Web\Services\Storage\UploadSpoolProcessor;
 use SpeedPuzzling\Web\Services\StripeWebhookHandler;
 use Stripe\StripeClient;
 use Symfony\Bridge\Doctrine\SchemaListener\PdoSessionHandlerSchemaListener;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
+use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\RetryableHttpClient;
 use Symfony\Component\Mailer\Bridge\Amazon\Transport\SesTransportFactory;
@@ -352,6 +354,9 @@ return static function (ContainerConfigurator $configurator): void {
             // made per operation by ObjectStorageTracing / around the S3 client's transport, not services
             __DIR__ . '/../src/Services/Storage/ObjectStorageSpan.php',
             __DIR__ . '/../src/Services/Storage/ObjectStorageAttemptCounter.php',
+            __DIR__ . '/../src/Services/Storage/PatientObjectStorageHttpClient.php',
+            __DIR__ . '/../src/Services/Storage/ObjectStorageRetryStrategy.php',
+            __DIR__ . '/../src/Services/Storage/ObjectStorageNotAsked.php',
             // exception internal to EmailDomainMailCheck, not a service
             __DIR__ . '/../src/Services/Email/DnsLookupFailed.php',
             // value object built by PuzzleResponseFactory::insightsFor(), not a service
@@ -514,7 +519,12 @@ return static function (ContainerConfigurator $configurator): void {
             service('monolog.logger.object_storage'),
             null, // own transport - autowiring would hand it the framework http_client
             service(HubInterface::class),
+            service(ObjectStoragePatience::class),
         ]);
+
+    // Measures how long a web request has waited - never the app's clock, which tests freeze
+    $services->set(ObjectStoragePatience::class)
+        ->arg('$clock', inline_service(MonotonicClock::class));
 
     // Amazon SES (docs/features/mass-mailing/README.md): stream marking, suppression and which transport sends
     // (SES first, the retry, the pause, the transactional fallback) sit in front of the mailer's transports; SNS

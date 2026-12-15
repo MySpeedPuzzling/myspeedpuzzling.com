@@ -51,6 +51,11 @@ final readonly class UploadFailureFlashSubscriber implements EventSubscriberInte
             return;
         }
 
+        // A refused form keeps its photos in the spool too (PhotoStash), but nothing is saved: the text would lie
+        if ($event->getResponse()->isClientError() || $event->getResponse()->isServerError()) {
+            return;
+        }
+
         // Never start a session here (stateless API requests must stay
         // cookie-free); upload flows always come from logged-in users
         if (!$request->hasPreviousSession()) {

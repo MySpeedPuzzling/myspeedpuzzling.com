@@ -58,6 +58,18 @@ final class UploadFailureFlashSubscriberTest extends TestCase
         self::assertSame([], $session->getFlashBag()->get('warning'));
     }
 
+    public function testNoFlashOnARefusedForm(): void
+    {
+        // Its photos were kept in the spool, but "Your data is saved!" would be a lie
+        $this->collector->recordFailure('tmp-uploads/1/token');
+        [$event, $session] = $this->createEvent('POST', withPreviousSession: true);
+        $event->getResponse()->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
+
+        $this->subscriber->onKernelResponse($event);
+
+        self::assertSame([], $session->getFlashBag()->get('warning'));
+    }
+
     public function testNoFlashWithoutFailures(): void
     {
         [$event, $session] = $this->createEvent('POST', withPreviousSession: true);

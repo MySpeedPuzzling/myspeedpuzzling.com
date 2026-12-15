@@ -344,7 +344,8 @@ readonly final class ResultPhotosForm
             $file = $this->photoStash->restore($token, $playerId);
 
             if ($file === null) {
-                return null;
+                // Only the storage does not answer: the photo stays in the row, without a picture
+                return $this->photoStash->isUnreachable($token) ? ResultPhotoTile::kept($token, false) : null;
             }
 
             $photo = $this->photoStash->addPreview($token, $playerId, $file) ?? $photo;

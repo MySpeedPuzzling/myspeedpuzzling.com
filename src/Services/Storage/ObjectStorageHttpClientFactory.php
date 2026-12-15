@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Storage;
 
-use AsyncAws\Core\HttpClient\AwsRetryStrategy;
 use Psr\Log\LoggerInterface;
 use Sentry\State\HubInterface;
 use Symfony\Component\HttpClient\HttpClient;
@@ -32,20 +31,23 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * user-facing request. Every S3 operation used here is idempotent (GET, HEAD,
  * PUT, DELETE; CopyObject is a PUT), and AsyncAws request bodies are replayable,
  * so a retried PUT sends the same bytes.
+ *
+ * A read whose body stops halfway gets the same one retry (ObjectStorageRetryStrategy). What a whole web request may
+ * wait for a failing storage, all its operations together, is ObjectStoragePatience's.
  */
 final class ObjectStorageHttpClientFactory
 {
     /** Seconds without a byte from Hetzner before an attempt is abandoned */
     public const float IDLE_TIMEOUT_SECONDS = 3.0;
 
-    /** Hard cap for a single attempt, uploads included */
+    /** Hard cap for an operation's request, its retry and uploads included */
     public const float MAX_DURATION_SECONDS = 10.0;
 
     public const int MAX_RETRIES = 1;
 
     public const int RETRY_DELAY_MS = 200;
 
-    public static function create(LoggerInterface $logger, null|HttpClientInterface $transport = null, null|HubInterface $hub = null): HttpClientInterface
+    public static function create(LoggerInterface $logger, null|HttpClientInterface $transport = null, null|HubInterface $hub = null, null|ObjectStoragePatience $patience = null): HttpClientInterface
     {
         $transport ??= HttpClient::create();
 
@@ -54,10 +56,10 @@ final class ObjectStorageHttpClientFactory
             'max_duration' => self::MAX_DURATION_SECONDS,
         ]);
 
-        return new RetryableHttpClient(
+        $client = new RetryableHttpClient(
             // Below the retries: every attempt counts on the operation's span
             $hub === null ? $transport : ObjectStorageAttemptCounter::around($transport, $hub),
-            new AwsRetryStrategy(
+            new ObjectStorageRetryStrategy(
                 delayMs: self::RETRY_DELAY_MS,
                 multiplier: 2.0,
                 maxDelayMs: 1000,
@@ -65,5 +67,7 @@ final class ObjectStorageHttpClientFactory
             self::MAX_RETRIES,
             $logger,
         );
+
+        return $patience === null ? $client : PatientObjectStorageHttpClient::around($client, $patience);
     }
 }

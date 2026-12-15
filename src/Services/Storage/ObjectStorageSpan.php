@@ -51,6 +51,11 @@ final class ObjectStorageSpan
         $this->error = substr($class, (int) strrpos('\\' . $class, '\\'));
     }
 
+    public function hasFailed(): bool
+    {
+        return $this->error !== null;
+    }
+
     /**
      * @param string|resource|int|null $contents
      */

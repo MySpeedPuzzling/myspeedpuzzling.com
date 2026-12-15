@@ -18,6 +18,7 @@ use Sentry\State\HubInterface;
 use Sentry\Tracing\Span;
 use SpeedPuzzling\Web\Services\Storage\FailoverS3Adapter;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageHttpClientFactory;
+use SpeedPuzzling\Web\Services\Storage\ObjectStoragePatience;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
 use SpeedPuzzling\Web\Services\Storage\UploadSpool;
 use SpeedPuzzling\Web\Services\UploadFailureCollector;
@@ -30,6 +31,7 @@ use SpeedPuzzling\Web\Value\ObjectStorageOperation;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Every operation on the object storage is a span that says how it ended - and the operation never notices
@@ -107,7 +109,7 @@ final class ObjectStorageTracingTest extends TestCase
         self::assertFalse($adapter->fileExists(self::PATH));
 
         self::assertSame([
-            ['read', 'players', 'failed', null, 'UnableToReadFile'],
+            ['read', 'players', 'failed', null, 'TransportException'],
             ['exists', 'players', 'failed', null, 'RuntimeException'],
         ], $this->recorded());
     }
@@ -256,6 +258,7 @@ final class ObjectStorageTracingTest extends TestCase
             new UploadFailureCollector(),
             new NullLogger(),
             new ObjectStorageTracing($this->sentry->hub),
+            new ObjectStoragePatience(new RequestStack(), new MockClock(TestClock::now())),
         );
     }
 

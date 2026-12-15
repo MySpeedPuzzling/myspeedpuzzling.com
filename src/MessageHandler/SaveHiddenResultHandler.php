@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenReleaseMoment;
+use SpeedPuzzling\Web\Results\ResultPhotosOutcome;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultPhotoStorage;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultReleaseQueue;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
@@ -69,7 +70,7 @@ readonly final class SaveHiddenResultHandler
      * @throws SolvingTimeIdTaken
      * @throws StopwatchCouldNotBeFinished
      */
-    public function __invoke(SaveHiddenResult $message): void
+    public function __invoke(SaveHiddenResult $message): ResultPhotosOutcome
     {
         $id = $message->hiddenResultId->toString();
         $player = $this->playerRepository->get($message->playerId);
@@ -127,9 +128,10 @@ readonly final class SaveHiddenResultHandler
         ));
 
         $stored = [];
+        $notSaved = 0;
 
         try {
-            $payload = $this->withPhotos($message, $playerId, $id, $stored);
+            $payload = $this->withPhotos($message, $playerId, $id, $stored, $notSaved);
 
             $hiddenResult = new HiddenResult(
                 $message->hiddenResultId,
@@ -178,6 +180,8 @@ readonly final class SaveHiddenResultHandler
 
             throw $e;
         }
+
+        return new ResultPhotosOutcome($notSaved);
     }
 
     /**
@@ -205,11 +209,12 @@ readonly final class SaveHiddenResultHandler
     /**
      * The cover (the form's own photo) and photos 2-5 (background uploads) copied to private storage, the photo row in
      * the order the player left it. A background upload that cannot be read back is left out (as StoreResultPhotos
-     * would have).
+     * would have) and counted - the player is told.
      *
      * @param list<string> $stored filled with every object written
+     * @param int $notSaved counts the photos left out
      */
-    private function withPhotos(SaveHiddenResult $message, string $playerId, string $id, array &$stored): HiddenResultPayload
+    private function withPhotos(SaveHiddenResult $message, string $playerId, string $id, array &$stored, int &$notSaved): HiddenResultPayload
     {
         $index = 0;
         $cover = null;
@@ -250,6 +255,7 @@ readonly final class SaveHiddenResultHandler
             $file = $this->photoStash->restore($token, $playerId);
 
             if ($file === null) {
+                $notSaved++;
                 $this->logger->info('A photo of a hidden result uploaded in the background could not be read back', [
                     'hidden_result_id' => $id,
                 ]);

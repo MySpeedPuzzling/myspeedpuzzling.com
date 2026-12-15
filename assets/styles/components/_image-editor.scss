@@ -79,10 +79,25 @@
         width: var(--image-editor-corner);
     }
 
-    .cropper-point.point-ne { top: calc(var(--image-editor-corner) / -2); right: calc(var(--image-editor-corner) / -2); }
-    .cropper-point.point-nw { top: calc(var(--image-editor-corner) / -2); left: calc(var(--image-editor-corner) / -2); }
-    .cropper-point.point-se { bottom: calc(var(--image-editor-corner) / -2); right: calc(var(--image-editor-corner) / -2); }
-    .cropper-point.point-sw { bottom: calc(var(--image-editor-corner) / -2); left: calc(var(--image-editor-corner) / -2); }
+    .cropper-point.point-ne,
+    .cropper-point.point-nw {
+        top: calc(var(--image-editor-corner) / -2);
+    }
+
+    .cropper-point.point-se,
+    .cropper-point.point-sw {
+        bottom: calc(var(--image-editor-corner) / -2);
+    }
+
+    .cropper-point.point-ne,
+    .cropper-point.point-se {
+        right: calc(var(--image-editor-corner) / -2);
+    }
+
+    .cropper-point.point-nw,
+    .cropper-point.point-sw {
+        left: calc(var(--image-editor-corner) / -2);
+    }
 
     // Touch: the handles stay small to look at, each with an invisible ~44px hit area around it, and the crop box's
     // sides a wider strip to grab. A touch on a pseudo-element targets its handle, which is what Cropper reads

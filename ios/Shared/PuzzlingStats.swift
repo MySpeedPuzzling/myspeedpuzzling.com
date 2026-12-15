@@ -139,8 +139,21 @@ struct PuzzlingMoment: Equatable {
     let streak: Int?
     let longestStreak: Int?
 
-    /// Nothing solved in the period yet, or its first day began after the last refresh
-    var isFresh: Bool { (totals?.solved ?? 0) == 0 }
+    /// The number a widget leads with. An unfinished puzzle counts its pieces and time but no solve, so a period with
+    /// only such ones leads with the pieces - never with "0 solved" or as if nothing had been puzzled.
+    enum Lead: Equatable {
+        case solved(Int), pieces(Int), time(Int)
+    }
+
+    var lead: Lead? {
+        guard let totals else { return nil }
+        if totals.solved > 0 { return .solved(totals.solved) }
+        if totals.pieces > 0 { return .pieces(totals.pieces) }
+        return totals.seconds > 0 ? .time(totals.seconds) : nil
+    }
+
+    /// Nothing puzzled in the period yet, or its first day began after the last refresh
+    var isFresh: Bool { lead == nil }
 
     /// - fetchedAt: when the phone got the numbers. The player's time zone may be another one than the phone's, so the
     ///   server's `today` at that moment is the anchor; from there the days go on with the phone's midnights.

@@ -185,6 +185,22 @@ enum StatsFormat {
         )
     }
 
+    static func value(_ lead: PuzzlingMoment.Lead) -> String {
+        switch lead {
+        case .solved(let count): WidgetFormat.number(count)
+        case .pieces(let count): pieces(count)
+        case .time(let seconds): time(seconds)
+        }
+    }
+
+    static func label(_ lead: PuzzlingMoment.Lead) -> Text {
+        switch lead {
+        case .solved(let count): Text("stats.solved \(count)")
+        case .pieces(let count): Text("stats.pieces \(count)")
+        case .time: Text("stats.time")
+        }
+    }
+
     /// Pieces: whole up to 99,999, then "812K"
     static func pieces(_ value: Int) -> String {
         value < 100_000 ? WidgetFormat.number(value) : WidgetFormat.compact(value)
@@ -324,8 +340,8 @@ private struct StatsHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let totals = moment.totals, totals.solved > 0 {
-                Text(verbatim: WidgetFormat.number(totals.solved))
+            if let lead = moment.lead {
+                Text(verbatim: StatsFormat.value(lead))
                     .font(.system(size: size, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(WidgetBrand.statsGradient(scheme))
@@ -333,7 +349,7 @@ private struct StatsHero: View {
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                     .widgetAccentable()
-                Text("stats.solved \(totals.solved)")
+                StatsFormat.label(lead)
                     .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
                     .foregroundStyle(WidgetBrand.ink(scheme))
                     .lineLimit(1)
@@ -408,10 +424,14 @@ private struct StatsLine: View {
 extension PuzzlingMoment {
     fileprivate var otherPeriod: StatsPeriod { period == .month ? .year : .month }
 
-    /// Pieces and time of the period - only what there is (a solve without a measured time has none)
+    /// Pieces and time of the period - only what there is (a solve without a measured time has none) and what the widget
+    /// does not already lead with
     fileprivate var totalLines: [StatsLine.Kind] {
-        guard let totals, totals.solved > 0 else { return [] }
-        return [totals.pieces > 0 ? .pieces(totals.pieces) : nil, totals.seconds > 0 ? .time(totals.seconds) : nil].compactMap { $0 }
+        guard let totals else { return [] }
+        return [
+            totals.solved > 0 && totals.pieces > 0 ? .pieces(totals.pieces) : nil,
+            totals.solved + totals.pieces > 0 && totals.seconds > 0 ? .time(totals.seconds) : nil,
+        ].compactMap { $0 }
     }
 
     fileprivate var streakLine: [StatsLine.Kind] { streak.map { [.streak($0)] } ?? [] }
@@ -607,10 +627,10 @@ private struct StatsFigures: View {
                 if withSolved {
                     StatsFigure(value: WidgetFormat.number(totals.solved), label: Text("stats.solved \(totals.solved)"), size: size)
                 }
-                if totals.pieces > 0 {
+                if totals.solved > 0, totals.pieces > 0 {
                     StatsFigure(value: StatsFormat.pieces(totals.pieces), label: Text("stats.pieces \(totals.pieces)"), size: size)
                 }
-                if totals.seconds > 0 {
+                if totals.solved + totals.pieces > 0, totals.seconds > 0 {
                     StatsFigure(value: StatsFormat.time(totals.seconds), label: Text("stats.time"), size: size)
                 }
             }
@@ -793,7 +813,7 @@ private struct StatsCircular: View {
     var body: some View {
         ZStack {
             AccessoryWidgetBackground()
-            if case .moment(let moment) = content, moment.streak != nil || !moment.isFresh {
+            if case .moment(let moment) = content, moment.streak != nil || (moment.totals?.solved ?? 0) > 0 {
                 let streak = moment.streak
                 VStack(spacing: 0) {
                     Image(systemName: streak == nil ? "puzzlepiece.fill" : "flame.fill")
@@ -820,7 +840,7 @@ private struct StatsCircular: View {
     }
 
     private var empty: LocalizedStringKey {
-        guard case .moment(let moment) = content else { return "stats.name" }
+        guard case .moment(let moment) = content, moment.isFresh else { return "stats.name" }
         return moment.period == .month ? "stats.fresh_month" : "stats.fresh_year"
     }
 
@@ -838,18 +858,20 @@ private struct StatsRectangular: View {
             if case .moment(let moment) = content {
                 title(Text(verbatim: StatsFormat.title(moment.period, moment.today)))
                 Group {
-                    if let totals = moment.totals, totals.solved > 0 {
-                        (Text(verbatim: WidgetFormat.number(totals.solved) + " ").font(.system(size: 17, weight: .heavy, design: .rounded))
-                            + Text("stats.solved \(totals.solved)").font(.system(size: 13, design: .rounded)))
+                    if let lead = moment.lead {
+                        (Text(verbatim: StatsFormat.value(lead) + " ").font(.system(size: 17, weight: .heavy, design: .rounded))
+                            + StatsFormat.label(lead).font(.system(size: 13, design: .rounded)))
                     } else {
                         Text(moment.period == .month ? "stats.fresh_month" : "stats.fresh_year")
                             .font(.system(size: 15, weight: .heavy, design: .rounded))
                     }
                     if let streak = moment.streak {
                         Text(Image(systemName: "flame.fill")) + Text(verbatim: " ") + Text("stats.streak \(streak)")
-                    } else if let totals = moment.totals, totals.pieces > 0 {
+                    } else if let totals = moment.totals, totals.solved > 0, totals.pieces > 0 {
                         Text(verbatim: StatsFormat.pieces(totals.pieces) + " ") + Text("stats.pieces \(totals.pieces)")
-                    } else {
+                    } else if let totals = moment.totals, totals.pieces > 0, totals.seconds > 0 {
+                        Text(verbatim: StatsFormat.time(totals.seconds) + " ") + Text("stats.time")
+                    } else if moment.isFresh {
                         Text("stats.fresh_text")
                     }
                 }

@@ -225,7 +225,8 @@ compile is in `ios/Shared/`.
 | lock screen, rectangular | period, solved, streak (else pieces) | period, solved, pieces |
 
 - **No streak, no lock, no upsell**: what is `null` is simply not drawn. An ended streak is not mentioned either; the large
-  widget keeps "Longest: 12 days". Nothing solved yet = "A fresh month / Which puzzle comes first?" with the year's numbers.
+  widget keeps "Longest: 12 days". Nothing puzzled yet = "A fresh month / Which puzzle comes first?" with the year's numbers;
+  only unfinished puzzles (pieces and time, no solve) = the pieces lead instead of "0 solved".
 - **One choice**, Edit Widget → Show: This month / This year (`AppIntentConfiguration`, `MyPuzzlingIntent.period`; its raw
   values `month` / `year` are saved in placed widgets - never rename).
 - **The token is in a shared Keychain group, not in an App Group.** `$(AppIdentifierPrefix)com.myspeedpuzzling.app.shared`

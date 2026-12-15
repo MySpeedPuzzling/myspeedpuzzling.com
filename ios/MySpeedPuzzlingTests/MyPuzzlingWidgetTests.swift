@@ -308,6 +308,18 @@ final class MyPuzzlingWidgetTests: XCTestCase {
         XCTAssertEqual(moment(november, fetched: "2026-11-30", on: "2026-12-01", .year).totals?.solved, 188)
     }
 
+    func testAPeriodWithOnlyUnfinishedPuzzlesIsNotAFreshOne() {
+        var numbers = stats(today: "2026-12-15", lastDay: "2026-12-15")
+        XCTAssertEqual(moment(numbers, fetched: "2026-12-15", on: "2026-12-15").lead, .solved(14))
+        numbers.month.solved = 0
+        XCTAssertEqual(moment(numbers, fetched: "2026-12-15", on: "2026-12-15").lead, .pieces(7500))
+        numbers.month.pieces = 0
+        XCTAssertEqual(moment(numbers, fetched: "2026-12-15", on: "2026-12-15").lead, .time(61_234))
+        XCTAssertFalse(moment(numbers, fetched: "2026-12-15", on: "2026-12-15").isFresh)
+        numbers.month.seconds = 0
+        XCTAssertTrue(moment(numbers, fetched: "2026-12-15", on: "2026-12-15").isFresh)
+    }
+
     func testAnEarlierYearIsNeverShownAsThisOne() {
         let old = moment(stats(today: "2026-12-31", lastDay: "2026-12-31"), fetched: "2026-12-31", on: "2027-01-01", .year)
         XCTAssertNil(old.totals)

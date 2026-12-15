@@ -88,6 +88,9 @@ readonly final class MarkSolvingTimeSuspiciousHandler
             $message->importCard !== null ? [SuspiciousTimeDecisionRecorder::IMPORT_CARD => $message->importCard] : [],
         );
 
-        $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));
+        // An import card recalculates once, after its last case (DecideImportTimeCasesHandler)
+        if ($message->importCard === null) {
+            $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));
+        }
     }
 }

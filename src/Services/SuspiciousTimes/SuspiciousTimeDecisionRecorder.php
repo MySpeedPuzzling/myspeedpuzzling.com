@@ -25,7 +25,7 @@ readonly final class SuspiciousTimeDecisionRecorder
     /** Snapshot key: made through the internal API - nobody's moderation work, earns no karma (KarmaDerivation) */
     public const string VIA_INTERNAL_API = 'via_internal_api';
 
-    /** Snapshot key: the import ("Add" batch id) whose card was decided as a whole - 1 karma for the card */
+    /** Snapshot key: the import ("Add" batch id) whose card was decided as a whole - 1 karma per moderator and import */
     public const string IMPORT_CARD = 'import_card';
 
     public function __construct(

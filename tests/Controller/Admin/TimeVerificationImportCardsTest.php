@@ -201,8 +201,12 @@ final class TimeVerificationImportCardsTest extends WebTestCase
         foreach ($logged as $line) {
             self::assertSame(['trusted', PlayerFixture::PLAYER_ADMIN], [$line['decision'], $line['decided_by_id']]);
         }
-        // One press is one karma, however many results the card held (docs/features/karma.md)
+        // One karma for the import, however many results its card held (docs/features/karma.md)
         self::assertSame(1, self::getContainer()->get(GetPlayerKarma::class)->breakdown(PlayerFixture::PLAYER_ADMIN)->of(KarmaKind::TimeDecision));
+        $history = $this->browser->request('GET', '/en/my/karma');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('You decided a time verification', $history->filter('#karma-items')->text());
+        self::assertStringContainsString('1 time verification', $history->filter('.karma-breakdown')->text());
         // Nothing is set aside, nobody is told; the typed result's case is as it was
         self::assertSame(0, $this->pairingCount('SELECT COUNT(*) FROM puzzle_solving_time WHERE player_id = :id AND suspicious', ['id' => $scenario['player']->id->toString()]));
         self::assertSame('pending', $this->database->fetchOne('SELECT status FROM suspicious_time_case WHERE id = :id', ['id' => $typedCase]));

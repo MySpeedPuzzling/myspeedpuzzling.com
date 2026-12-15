@@ -22,9 +22,9 @@ namespace SpeedPuzzling\Web\Services\Karma;
  * - a moderator's decision on a change request, a merge request or a new puzzle, and a direct edit → the moderator,
  *   made by a person in the admin UI. A decision on one's own proposal or puzzle counts once in total: the proposal
  *   when it counts (approved), the decision otherwise
- * - a moderator's decision in the time verification queue (Jan 2026-12-15) → the moderator: needs verification, looks
- *   fine, unmark, keep marked. A puzzle's slow threshold counts once per moderator and puzzle, an import card decided as
- *   a whole once. Nothing for one's own time, for what the app or SQL did, and for the internal API
+ * - a moderator's decision in the time verification queue (since 2026-12-15) → the moderator: needs verification, looks
+ *   fine, unmark, keep marked. A puzzle's slow threshold counts once per moderator and puzzle, an import decided
+ *   by its card once per moderator. Nothing for one's own time, for what the app or SQL did, and for the internal API
  * - outdated requests, brands, events: nothing. Admins count like everybody (Jan 2026-10-12 - including the proposals
  *   the internal API files in its reviewer's name, INTERNAL_API_REVIEWER_PLAYER_ID); the readers join the player
  *   through ELIGIBLE_PLAYER
@@ -116,8 +116,8 @@ karma_puzzle_items AS (
       AND {$hasEan}
       {$creditFilter}
 ),
--- what a person decided in the time verification queue. One press is one karma: an import card decided as a whole logs a
--- row per result (up to 200), and a threshold could be set and removed again and again
+-- what a person decided in the time verification queue. An import decided by its card counts once per moderator: the card
+-- logs a row per result (up to 200 a press). A threshold counts once per puzzle: it could be set and removed again and again
 karma_time_decisions AS (
     SELECT DISTINCT ON (s.decided_by_id, s.press) s.decided_by_id, s.decided_at, s.puzzle_id, s.puzzle_name
     FROM (

@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseNotFound;
 use SpeedPuzzling\Web\Message\DecideImportTimeCases;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspicious;
+use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Message\TrustSolvingTime;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeQueue;
@@ -99,6 +100,10 @@ readonly final class DecideImportTimeCasesHandler
                 $this->entityManager->clear();
                 $changed++;
             }
+        }
+
+        if ($decided > 0) {
+            $this->messageBus->dispatch(new RecalculateKarma([$message->decidedById]));
         }
 
         return ['decided' => $decided, 'changed' => $changed, 'more' => $more || count($pending) > count($cases)];

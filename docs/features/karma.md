@@ -16,7 +16,7 @@ admins see the karma surfaces; the review queues and admin pages show it always.
 | An approved puzzle with an EAN | whoever added the **earliest** copy | `puzzle` + `puzzle_merge_audit`, dated `added_at` |
 | A moderator decision: change request approve/reject, merge request approve/reject, puzzle approval | decider | `puzzle_moderation_decision`, `source = 'admin_ui'` |
 | A moderator's direct edit (`puzzle_edited`) | editor | same |
-| A moderator's decision in the time verification queue (Jan 2026-12-15): needs verification, looks fine, unmark, keep marked; "a hard puzzle" (slow threshold) once per moderator and puzzle; an import card decided as a whole = 1 | decider | `suspicious_time_decision` |
+| A moderator's decision in the time verification queue (since 2026-12-15): needs verification, looks fine, unmark, keep marked; "a hard puzzle" (slow threshold) once per moderator and puzzle; an import decided by its card = 1 per moderator | decider | `suspicious_time_decision` |
 | A moderator deciding their own proposal or puzzle | - | **1 in total**: the proposal when it counts (approved), else the decision |
 
 Nothing for: pending, rejected or **outdated** requests (outdated = something else did it, nobody accepted it), brands
@@ -26,8 +26,9 @@ files in its reviewer's name (`INTERNAL_API_REVIEWER_PLAYER_ID`) included, by Ja
 introduced ~1,100 for the reviewer and ~3,350 (mostly moderation decisions) for the other admin. Declined work never
 subtracts; there is no negative karma.
 
-**Time verifications** (`KarmaKind::TimeDecision`, group Moderation): one press = 1 karma. An import card logs a row per
-result (up to 200) - its rows carry the import in `snapshot.import_card` and count once. Nothing for a moderator's own
+**Time verifications** (`KarmaKind::TimeDecision`, group Moderation): Jan asked for karma on time decisions (2026-12-15); the limits here
+are the implementation's. An import card logs a row per result (up to 200 a press) - its rows carry the import in
+`snapshot.import_card` and count once per moderator and import, both directions and every press together. Nothing for a moderator's own
 time, for what the app or SQL did (no decider) and for the internal API (`snapshot.via_internal_api`). Both keys exist
 since 2026-12-15: earlier decisions count one by one, an admin's five included, though some came through the API (the log cannot tell).
 

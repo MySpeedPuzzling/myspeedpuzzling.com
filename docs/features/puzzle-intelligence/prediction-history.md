@@ -404,7 +404,7 @@ version in `solving_time_prediction` (Insights plan §3.5, research §5):
 |---|---|
 | `id` | UUIDv7 |
 | `time_id` | the solving time (FK, `ON DELETE CASCADE` - it goes with its time; a merge moves the time and keeps it) |
-| `predictor` | `statistical` (v3), `image`, `blend` (Insights 5d, first tries only - "Image and blend predictions" below), `candidate` (v4-v12), `group` / `group_baseline` / `group_shown` (pairs and teams); `PredictorKind` |
+| `predictor` | `statistical` (v3), `image`, `blend` (Insights 5d, first tries only - "Image and blend predictions" below), `candidate` (v4-v13), `group` / `group_baseline` / `group_shown` (pairs and teams); `PredictorKind` |
 | `model_version` | the model version that made it; unique `(time_id, predictor, model_version)` |
 | `source` | `live` / `reconstructed` |
 | `predictable` | false = no prediction possible from what there was |
@@ -924,6 +924,10 @@ v13 = v12's repeat moved by the player's usual change (README "Candidate v13"). 
 first try stays v12's and is labelled 12. Its fit is the `prediction_model_fit` row of version 13. Nothing shown is rewritten.
 
 ### Production run for v13
+
+**Done 2026-12-15:** fit 3.5 min, backfill 4 min (174,462 repeats of 4,687 players, none failed; 171,972 predicted, 2,484 "not predictable"), the comparison with v12
+−1.37 % miss and −1.32 % range quality. 98 % of the repeats moved by less than 4 %, three by more than 20 %, every range holds its prediction. Shown the same evening under Jan's
+standing go-ahead, without the two weeks of step 4; the live comparison follows (TODO.md).
 
 1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays what it is. Nothing about v13 happens until its first fit.
 2. The daily cron fits it by itself the night after the deploy; by hand, the same day, so that step 3 does not land in the morning's crons:

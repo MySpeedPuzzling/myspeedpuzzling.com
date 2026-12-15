@@ -104,16 +104,16 @@ Shown on production since 2026-12-15 18:23 (lily 45760bb, after #886). Roll back
   standing go-ahead to deliver improvements
 - [ ] Around 2027-04: players who are almost never slower on a second try, on live v12 rows (10-gap-experiments.md E13)
 - [x] The direction-split "usual change" term on the other repeats (E13) - tested in E14, part of candidate v13
-- [ ] Jan decides: show players the model's record with them ("within 10 % in 23 of your last 30 predictions"), from 30 predictions on?
+- [x] Show players the model's record with them - the dots inside "Why?" since 2026-12-15 (prediction-feel.md, decision 14)
 
 ## v13 - how a player's times usually change (`docs/features/puzzle-intelligence/README.md` "Candidate v13", 2026-12-15)
 
-Side by side, not shown.
+Shown since 2026-12-15 22:39 (lily adc67b5). Roll back to `v12` by the setting only, never by an older image.
 
-- [ ] The fit by hand, then the backfill of the v13 rows (prediction-history.md "Production run for v13")
-- [ ] Two weeks later: v13 against v12 on live rows; hard puzzles (difficulty 1.4+) again, E14's term E; repeats after 6-9 and 10+ solves
-- [ ] Before showing it: walk the puzzle page, a list and the recap card (with a break, too) at `v13` in a browser
-- [ ] Jan decides: `PREDICTION_SHOWN_MODEL=v13`
+- [x] The fit by hand, then the backfill of the v13 rows (prediction-history.md "Production run for v13")
+- [ ] Around 2026-12-29: v13 against v12 on live rows; hard puzzles (difficulty 1.4+) again, E14's term E; repeats after 6-9 and 10+ solves
+- [ ] Walk the puzzle page, a list and the recap card (with a break, too) at `v13` in a browser
+- [x] `PREDICTION_SHOWN_MODEL=v13` - under Jan's standing go-ahead
 
 ## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
 

@@ -54,8 +54,8 @@ A puzzle shows **the same time on every surface**: the card, the lines, the shee
 | The player has no baseline at any piece count (and no repeat) | the community's median direct pace at the piece count (≥ 20 puzzlers), clearly labelled "Typically ≈ …", no window, no bar | `community` | no |
 | Secret puzzle (`hide_until` / `hide_image_until` ahead) | nothing, whatever it has | - | - |
 
-Production shows v12 since 2026-12-15: a repeat is v11's moved by the player's own record, a first try keeps v7's centre
-with the record's ranges (puzzle-intelligence README "Candidate v12"); the table's rule stays.
+Production shows v13 since 2026-12-15: a repeat is v11's moved by the player's own record (v12) and by how their times usually change, a first try keeps v7's centre
+with the record's ranges (puzzle-intelligence README "Candidate v12", "Candidate v13"); the table's rule stays.
 
 **With the candidate shown (`PREDICTION_SHOWN_MODEL=v7`, README "Step 8", "The shown model switch")** the same rule
 with the candidate model v7's numbers, so the estimates still equal every other surface (one statement, as before: the

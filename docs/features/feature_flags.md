@@ -328,25 +328,25 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   the fit carries `repeat_refinement` `v11` shows v10's repeats) or `v12` (v11's repeats and v7's
   first tries moved by the player's own record, `OwnRecordModel` - both labelled 12; until it has its own fit `v12` shows v11's) or `v13` (v12's
   repeats moved by how the player's times usually change, `UsualChangeModel` - repeats labelled 13, first tries v12's; until it has its own fit `v13` shows v12's).
-  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9", "Candidate v10", "Candidate v11", "Candidate v12", "Candidate v13" (not shown)
+  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9", "Candidate v10", "Candidate v11", "Candidate v12", "Candidate v13"
 - **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9` | `v10` | `v11` | `v12` | `v13`) → parameter `predictionShownModel` (`config/services.php`),
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
   value is `v3`**, so set a new one only once every service runs an image that knows it. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
   its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
-  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` and `ShownModelV12Test` - the same one and two steps further - and `ShownModelV13Test` - v11's again plus v13's own - with `v13`). Production: `v12` since 2026-12-15 18:23 (lily 45760bb, after #886, its own fit and the v12 rows of 475,807 times - README "Candidate v12"); `v11` from 2026-12-15 15:44 (lily a36891e, after #881, the fit with `repeat_refinement` and the v11 rows of all 176,835 repeats); `v10` earlier on
+  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` and `ShownModelV12Test` - the same one and two steps further - and `ShownModelV13Test` - v11's again plus v13's own - with `v13`). Production: `v13` since 2026-12-15 22:39 (lily adc67b5, after #893, its own fit and the v13 rows of 171,972 repeats - README "Candidate v13"); `v12` from 2026-12-15 18:23 (lily 45760bb, after #886, its own fit and the v12 rows of 475,807 times - README "Candidate v12"); `v11` from 2026-12-15 15:44 (lily a36891e, after #881, the fit with `repeat_refinement` and the v11 rows of all 176,835 repeats); `v10` earlier on
   2026-12-15 (lily 295f522, after #873, the candidate's fit with `repeat_correction_v10` and the backfill of 176,767 v10
   rows - README "Candidate v10"); `v9` from 2026-12-12 evening (Jan; lily e538b8a, after #812 +
   the long-gap fade #824 and the refit with it - README "Candidate v9"); `v8` earlier on
   2026-12-12 (Jan; lily 533fec4, after the deploy of #786, the candidate's fit with `repeat_skill` and the backfill of
   175,867 v8 rows - README "Candidate v8"); `v7` from 2026-10-31 to 2026-12-12
-- **Rollback:** `v11` undoes v12 at once, by this setting only; every older value works the same way. Set to `v3`, every number computed on read (the puzzle page, collections, the Picker and its
+- **Rollback:** `v12` undoes v13 at once, by this setting only; every older value works the same way. Set to `v3`, every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so
-  (`prediction_model_version` 7-12), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
+  (`prediction_model_version` 7-13), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
   prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
-  the time verification) reads the statistical side row of a time labelled 7-12, so it is v3's exactly either way.
-  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's; from `v9` back to `v8` likewise, and so on up to `v12` back to `v11`
+  the time verification) reads the statistical side row of a time labelled 7-13, so it is v3's exactly either way.
+  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's; from `v9` back to `v8` likewise, and so on up to `v13` back to `v12`
 - **Gated files:**
   - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (API v1 `me/predicted-time` - the puzzle page shows the
     Insights estimate since the launch, 2026-12-10; the recap's
@@ -379,7 +379,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 
 ## Candidate prediction model rows (`PREDICTION_CANDIDATE_ROWS`)
 
-- **Feature:** the candidate prediction model's (v4-v12) rows of `solving_time_prediction` -
+- **Feature:** the candidate prediction model's (v4-v13) rows of `solving_time_prediction` -
   `docs/features/puzzle-intelligence/prediction-history.md` "The candidate model (v4)"
 - **Flag:** env var `PREDICTION_CANDIDATE_ROWS` → parameter `predictionCandidateRows` (`config/services.php`), read by
   `#[Autowire(param:)]`. Not a Twig global

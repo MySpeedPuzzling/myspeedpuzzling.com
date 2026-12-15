@@ -1,6 +1,6 @@
 """E12 B3: is the player's own recent miss of the SHOWN model real? Variants that close every door a leak could use. python o12.py <cut>"""
 import sys; from c12 import *; from m12lib import hub,boot
-cut=sys.argv[1]
+cut=sys.argv[1] if len(sys.argv)>1 else None
 def past(d,h,K,keys=None,strict='row',clip=.4,other=None):
     """strict: row = strictly before in (solved, tracked); day = from earlier calendar days only; known = earlier days and recorded before this one;
     puzzle = known and never from the same puzzle"""

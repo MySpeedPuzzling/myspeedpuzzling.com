@@ -204,7 +204,7 @@ draft); one round → one round.
 
 **Extras** (`EventWizardExtras`): registration on MySpeedPuzzling (limit, window, fee), registration/results elsewhere
 (links), judges, and the toolkit rows - QR name tags (mode), competitor pages (+ live results, time proposals),
-timer screen and stream overlay (preset), overall standings. Off by default, details only when switched on, an
+stopwatch display and stream overlay (preset), overall standings. Off by default, details only when switched on, an
 existing display/standing is shown as "added - Manage" (never deleted from here). Each row writes through its own
 message only when its value changed, **all in one transaction** (`SaveEventWizardExtras`, G2): a row refused while
 writing (the display limit, a standing) writes nothing at all - 422 with that row's error (`EventWizardExtraRefused`

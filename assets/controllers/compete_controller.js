@@ -4,12 +4,13 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import {
     adoptRoundClock,
     adoptState,
-    coversPush,
     countdownDigit,
     deriveView,
     formatClock,
     HEARTBEAT_WITHOUT_STREAM_MS,
     heartbeatEveryMs,
+    isLiveClock,
+    needsNewerState,
     needsStateFetch,
     nextStateCheckAt,
     pushAction,
@@ -18,6 +19,7 @@ import {
     sameTopics,
 } from '../online/round_state.js';
 import { puzzleCard } from '../online/round_puzzle.js';
+import { StateCatchUp } from '../online/state_catch_up.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
 import { BURST_CONTENT_TYPE, createFrameBuffer } from '../online/frame_buffer.js';
@@ -141,11 +143,8 @@ const HIDDEN_WARNING_MS = 3000;
 const START_PHOTO_WITHIN_MS = 3000;
 // A push without asOfMs (an older payload) - the state is fetched, spread over this much time
 const REFRESH_JITTER_MS = 2000;
-// The organiser saved the online timing settings, or another round of the event started, ended or was reset: every open
-// page fetches its state - spread over this much time
+// The organiser saved the online timing settings: every open page fetches its state - spread over this much time
 const PUSH_REFRESH_JITTER_MS = 1000;
-// How often the state is asked for until one is as new as another round's push (a fetch under way, a failed one)
-const WANTED_STATE_TRIES = 5;
 const NOTICE_MS = 7000;
 // The API answers that are clock samples besides /-/time
 const CLOCK_SAMPLE_REQUESTS = ['heartbeat', 'state'];
@@ -251,9 +250,10 @@ export default class extends Controller {
         this.eventsOutbox = null;
         this.mediaOutbox = null;
         this.stateFetch = null;
-        // The read moment of another round's push the state has to catch up with (refreshNewerThan())
-        this.wantedAsOfMs = null;
-        this.wantedTries = 0;
+        this.streamsStarted = 0;
+        // The other rounds of the event whose last push said that they count down or run
+        this.otherLiveRounds = new Set();
+        this.catchUp = new StateCatchUp({ refresh: () => this.refreshState(), state: () => this.state });
         this.closed = false;
         // A tap on this page since it loaded - the sound and Safari's screen lock wait for one (wakeTapNeeded())
         this.touched = false;
@@ -329,6 +329,7 @@ export default class extends Controller {
         window.clearTimeout(this.noticeTimer);
         window.clearTimeout(this.muteTimer);
         window.clearTimeout(this.refreshTimer);
+        this.catchUp?.close();
         window.clearTimeout(this.recheckTimer);
         this.unlisten();
         this.stream?.close();
@@ -813,7 +814,11 @@ export default class extends Controller {
             subscription: this.state.mercure,
             refresh: () => this.refreshState(),
             onMessage: (data) => this.received(data),
+            // A start pushed between the page's render and this stream. Once only: during a deploy the two releases may
+            // list other topics, and a fetch with every new stream would go round in circles
+            refreshOnFirstOpen: this.streamsStarted === 0,
         });
+        this.streamsStarted += 1;
         this.stream.start();
     }
 
@@ -844,7 +849,8 @@ export default class extends Controller {
 
         // Another round of the event started, was scheduled, called off or ended: the page may be about it now
         if (action === 'fetch_newer') {
-            this.refreshNewerThan(data.asOfMs);
+            this.otherLiveRounds[isLiveClock(data) ? 'add' : 'delete'](data.roundId);
+            this.catchUp.want(data.asOfMs);
         }
 
         if (action !== 'adopt') {
@@ -858,6 +864,13 @@ export default class extends Controller {
             this.state = next;
             this.afterStateChange(previous);
 
+            // Reset, called off, or over while another round is live: the page may be about that one now
+            const others = [...this.otherLiveRounds].some((id) => id !== next.round.id);
+
+            if (needsNewerState(next, data, others)) {
+                this.catchUp.want(data.asOfMs);
+            }
+
             return;
         }
 
@@ -867,32 +880,6 @@ export default class extends Controller {
         }
     }
 
-    /**
-     * A state read at the push's moment or later: a fetch under way when it came may have read the rounds before the
-     * change, and one that failed is asked again - a few times, then the page's own checks take over.
-     */
-    refreshNewerThan(asOfMs) {
-        this.wantedAsOfMs = Math.max(this.wantedAsOfMs ?? 0, Number.isFinite(asOfMs) ? asOfMs : 0);
-        this.wantedTries = WANTED_STATE_TRIES;
-        this.refreshSoon(PUSH_REFRESH_JITTER_MS);
-    }
-
-    refreshedForPush() {
-        if (this.closed || this.linkDead || this.wantedAsOfMs === null) {
-            return;
-        }
-
-        this.wantedTries -= 1;
-
-        if (coversPush(this.state, this.wantedAsOfMs) || this.wantedTries <= 0) {
-            this.wantedAsOfMs = null;
-
-            return;
-        }
-
-        this.refreshSoon(PUSH_REFRESH_JITTER_MS);
-    }
-
     refreshSoon(jitterMs = REFRESH_JITTER_MS) {
         if (this.refreshTimer) {
             return;
@@ -900,7 +887,7 @@ export default class extends Controller {
 
         this.refreshTimer = window.setTimeout(() => {
             this.refreshTimer = null;
-            this.refreshState().then(() => this.refreshedForPush());
+            this.refreshState();
         }, Math.random() * jitterMs);
     }
 

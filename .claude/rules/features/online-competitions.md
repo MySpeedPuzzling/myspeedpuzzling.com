@@ -67,7 +67,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   (`*.intro_simple`; the links page while no round of the event films).
 - **A phone follows the stopwatch of every online round of its event** (`forOnlineParticipantOfEvent()`, one stream, the
   shown round's topic first): another round's clock push makes it fetch its state (`round_state.js` `pushAction()`,
-  `coversPush()`), another round's settings/puzzle push nothing - join-link.md "As built: every round of the event…".
+  `state_catch_up.js`), another round's settings/puzzle push nothing - join-link.md "As built: every round of the event…".
 - **End now / any clock change reaches phones by the push** on `/round-stopwatch/{roundId}`; a page without a live
   stream beats every 5 s while the round counts down or runs (`heartbeatEveryMs()`), else 15 s. **The review marks
   earlier runs** (`OnlineEarlierRuns` → `earlierRun` on events/media, shown apart) - join-link.md "As built: End now on

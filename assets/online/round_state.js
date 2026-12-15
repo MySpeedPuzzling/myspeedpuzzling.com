@@ -387,6 +387,35 @@ export function pushAction(state, data) {
 }
 
 /**
+ * Whether the shown round's own clock push may move the page to another round of the event - the state is then fetched
+ * (the push alone keeps the page where it is): a Reset or a start called off, and an end while another round is live
+ * (`otherRoundLive`, known from its push) or on a page without an entry here. An end is otherwise left to the page: it
+ * keeps the "recorded" screen and the 10 seconds to take a tap back.
+ */
+export function needsNewerState(state, data, otherRoundLive) {
+    if (pushAction(state, data) !== 'adopt' || (state.mercure?.topics?.length ?? 0) < 2) {
+        return false;
+    }
+
+    const clock = readClock(data);
+
+    if (clock.startedAtMs === null) {
+        return true;
+    }
+
+    return clock.stoppedAtMs !== null && (otherRoundLive || !state.entry);
+}
+
+/**
+ * Whether a clock push says the round counts down or runs (a start without a stop)
+ */
+export function isLiveClock(data) {
+    const clock = readClock(data);
+
+    return clock !== null && clock.startedAtMs !== null && clock.stoppedAtMs === null;
+}
+
+/**
  * Whether a state was read at or after a push (both `asOfMs` are the server's read moment) - a state fetch already under
  * way when the push came may have read the rounds before the change. A push without `asOfMs` can not be compared.
  */

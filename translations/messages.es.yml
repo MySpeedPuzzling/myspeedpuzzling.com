@@ -17227,7 +17227,7 @@ event_wizard:
         name_tags_qr: "Imprimir acreditaciones con códigos QR"
         name_tags_later: "Imprímelas cuando ya tengas a tus participantes."
         overlay: "Añade el overlay de retransmisión a OBS"
-        timer_screen: "Prueba el cronómetro en el televisor de la sala"
+        timer_screen: "Prueba el cronómetro para la TV de la sala"
         stopwatch_test: "Prueba: inicia el cronómetro sin marcar «Revelar»"
         participant_links: "Ayuda a la gente a vincular sus perfiles"
         participant_links_note: "{1}1 persona de tu lista aún no tiene un perfil de MySpeedPuzzling vinculado: reparte enlaces para vincular o revisa las sugerencias.|[0,Inf[%count% personas de tu lista aún no tienen un perfil de MySpeedPuzzling vinculado: reparte enlaces para vincular o revisa las sugerencias."

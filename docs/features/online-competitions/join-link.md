@@ -624,17 +624,24 @@ round (`OnlineAccess`: live, else next, else the most recent) and used to follow
   round's first (`OfficialResultsSubscription::forOnlineParticipantOfEvent()`, the ids from `OnlineAccess` - no extra
   statement). An event with one round gets exactly what it got before.
   - All rounds, not only the entered ones: the page's round is picked by every round's clock, a person can be entered
-    while their page is open, and the topics are public and carry only a clock.
+    while their page is open, and the topics are public: a clock, and two messages saying only that
+    settings or a puzzle changed.
   - A clock push of another round (start, schedule, cancel, End now, Reset) → the page fetches its state, spread over
-    1 s; only a state read at the push or later counts (`round_state.js` `pushAction()`, `coversPush()`), so a fetch
-    already under way is followed by another.
+    1 s; only a state read at the push or later counts (`round_state.js` `pushAction()`, `state_catch_up.js`), so a fetch
+    already under way or a failed one is followed by another, with growing pauses.
+  - The shown round is reset or called off, or ends while another round is already live (or on a page without an entry):
+    the state is fetched too (`needsNewerState()`). Any other end leaves the page on its "recorded" screen with the undo.
+  - The state is fetched once the first stream is open: a start pushed between the page's render and that moment counts.
   - Another round's `online.settings` / `online.puzzle` messages are ignored.
   - **One stream.** The topics stay the same when the page moves to another round, so the stream stays open
     (`sameTopics()`); only a round that got online timing meanwhile opens a new one.
 - **Presence follows.** The heartbeat's cached view of a link (60 s) named the round before, so a phone that had moved was
   missing in the new round's control room for up to a minute and fetched its state with every beat. A state read with
   another round now drops that view (`OnlineAccessLight::roundIs()`).
+- **Limits.** A page that was open before another round got online timing follows that round only after its next state
+  fetch. Scheduling the next round releases a held "time's up" question (`isLive()` includes a scheduled start), now
+  within a second instead of five.
 - **Not changed.** With two rounds live at once the page shows the one that started first, also to somebody entered only in
   the other. Without a live stream a page without an entry still asks once a minute.
 - Tests: `OnlineEventRoundsPushTest`, `OfficialResultsSubscriptionTest`, `tests/online-round-state-harness.mjs`
-  ("a push of another round…", "a fetch under way…", "one stream while…").
+  ("a push of another round…", "a fetch under way…", "the shown round ends…", "catching up…", "one stream while…").

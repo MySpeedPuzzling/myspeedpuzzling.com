@@ -89,7 +89,7 @@ Repositories (`get()` / `save()` / `delete()` + the finders named here): `Online
 | `src/Services/OnlineRounds/OnlineRoundState.php` | `forParticipant(OnlineAccessContext $context): array` - exactly the JSON of implementation-plan.md §3.1 `state` (`serverNowMs`, `asOfMs` taken when the rows are read, `participant`, `competition`, `round` incl. `RoundClock` fields + `settings`, `entry`, `mercure`) |
 | `src/Services/OnlineRounds/OnlinePresence.php` (interface) | `beat(string $roundId, string $participantId, array $data, int $nowMs): void`; `forRound(string $roundId): array<string, array>` (participant id → last beat incl. `lastSeenMs`). F ships `InMemoryOnlinePresence` (test double, bound in `services_test.php`); A ships the Redis implementation |
 | `src/Services/OnlineRounds/OnlineMediaStorage.php` (interface) | `presignPut(OnlineEntryMedia $media): PresignedUpload` (`url`, `headers`, `expiresAtMs`, `store`); `presignGet(OnlineEntryMedia $media, int $ttlSeconds): string`; `head(OnlineEntryMedia $media): ?int` (bytes, null = missing); `delete(OnlineEntryMedia $media): void`. F ships `FakeOnlineMediaStorage` (tests); A ships the S3 implementation |
-| `OfficialResultsSubscription::forOnlineParticipant(string $roundId): ?array` | public, the round's stopwatch topic only (F adds the method) |
+| `OfficialResultsSubscription::forOnlineParticipant(string $roundId): ?array` | public, the round's stopwatch topic only (F adds the method); since 2026-12-15 the control room's - a participant's page uses `forOnlineParticipantOfEvent()`, every online round of the event |
 
 ---
 

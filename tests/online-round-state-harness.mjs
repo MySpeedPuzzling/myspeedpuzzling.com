@@ -13,6 +13,8 @@ import {
     HEARTBEAT_MS,
     HEARTBEAT_WITHOUT_STREAM_MS,
     heartbeatEveryMs,
+    isLiveClock,
+    needsNewerState,
     needsStateFetch,
     newer,
     nextStateCheckAt,
@@ -23,6 +25,7 @@ import {
     sameTopics,
     SETTINGS_MESSAGE,
 } from '../assets/online/round_state.js';
+import { CATCH_UP_MS, StateCatchUp } from '../assets/online/state_catch_up.js';
 
 const ROUND = '018d0020-0000-0000-0000-000000000101';
 const OTHER_ROUND = '018d0020-0000-0000-0000-000000000102';
@@ -470,6 +473,91 @@ const scenarios = {
         assert.equal(coversPush(state({ asOfMs: pushedAt + 400 }), pushedAt), true);
         assert.equal(coversPush(null, pushedAt), false);
         assert.equal(coversPush(state(), undefined), true, 'nothing to compare with');
+    },
+
+    async 'the shown round ends, is reset or called off: the state is fetched only when another round may take over'() {
+        const topics = [`/round-stopwatch/${ROUND}`, `/round-stopwatch/${OTHER_ROUND}`];
+        const held = { ...state({ startedAtMs: START }), mercure: { topics } };
+        const clock = { roundId: ROUND, status: 'stopped', startedAtMs: START, stoppedAtMs: START + 5000, minutesLimit: 60, asOfMs: START + 5000 };
+        const reset = { ...clock, status: null, startedAtMs: null, stoppedAtMs: null };
+
+        assert.equal(needsNewerState(held, clock, true), true, 'the other round was started before this one was ended');
+        assert.equal(needsNewerState(held, clock, false), false, 'nothing live: the recorded screen and its undo stay');
+        assert.equal(needsNewerState({ ...held, entry: null }, clock, false), true, 'not in this round: nothing to keep');
+        assert.equal(needsNewerState(held, reset, false), true);
+        assert.equal(needsNewerState(held, { ...clock, stoppedAtMs: null }, true), false, 'a start shows by itself');
+        assert.equal(needsNewerState({ ...held, mercure: { topics: [topics[0]] } }, reset, false), false, 'an event with one round: nothing changes');
+        assert.equal(needsNewerState({ ...held, mercure: null }, reset, false), false);
+        assert.equal(needsNewerState(held, { ...clock, roundId: OTHER_ROUND }, true), false, 'the other round has its own rule');
+
+        assert.equal(isLiveClock({ ...clock, stoppedAtMs: null }), true);
+        assert.equal(isLiveClock(clock), false);
+        assert.equal(isLiveClock(reset), false);
+    },
+
+    async 'catching up with a push: fetched until the state is as new, the pauses grow, then it gives up'() {
+        const run = async (answers, pushes = [[0, START]]) => {
+            let held = state({ asOfMs: START - 60_000 });
+            let task = null;
+            const waits = [];
+            const catchUp = new StateCatchUp({
+                refresh: async () => {
+                    const answer = answers.shift();
+
+                    if (answer instanceof Error) {
+                        throw answer;
+                    }
+
+                    held = answer ?? held;
+                },
+                state: () => held,
+                schedule: (next, ms) => {
+                    task = next;
+                    waits.push(ms);
+
+                    return waits.length;
+                },
+                cancel: () => {
+                    task = null;
+                },
+                random: () => 1,
+            });
+
+            for (let step = 0; step < 20; step += 1) {
+                pushes.filter(([at]) => at === step).forEach(([, asOfMs]) => catchUp.want(asOfMs));
+
+                if (task === null) {
+                    break;
+                }
+
+                const next = task;
+                task = null;
+                await next();
+            }
+
+            return { waits, held, catchUp };
+        };
+
+        // The fetch under way when the push came answers with the rounds before it; the next one knows
+        const late = await run([state({ asOfMs: START - 1 }), state({ asOfMs: START + 900 })]);
+        assert.deepEqual(late.waits, [1000, 2000]);
+        assert.equal(late.held.asOfMs, START + 900);
+
+        // Failures: five tries with growing pauses, no more
+        const down = await run([new Error('502'), null, new Error('offline'), null, null, state({ asOfMs: START })]);
+        assert.deepEqual(down.waits, CATCH_UP_MS);
+
+        // A newer push in a long pause starts over
+        const again = await run([null, null, null, state({ asOfMs: START + 50 })], [[0, START], [2, START + 50]]);
+        assert.deepEqual(again.waits, [1000, 2000, 4000, 1000, 2000]);
+
+        // Already as new: nothing to fetch; without a moment neither; closed neither
+        assert.deepEqual((await run([], [[0, START - 60_000]])).waits, []);
+        assert.deepEqual((await run([], [[0, undefined]])).waits, []);
+        const { catchUp, waits } = await run([], []);
+        catchUp.close();
+        catchUp.want(START);
+        assert.deepEqual(waits, []);
     },
 
     async 'one stream while the topics stay the same, whichever round is shown'() {

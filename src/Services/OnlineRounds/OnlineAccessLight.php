@@ -28,8 +28,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   round, their entry in it and its active device. A new link deletes the old token's key once RegenerateOnlineToken
  *   is committed (forget(), from online_link_regenerate - contract §6: this class holds the one definition of the key);
  *   a `device.ready` that hands the entry to another device deletes it too (ApiEventsController) - the old device
- *   learns it was taken over on its next beat, and so does a state read with another round (roundIs(),
- *   ApiStateController). Anything else (a round that starts being the current one for a page without a push, a removed
+ *   learns it was taken over on its next beat. A state read with another round deletes it as well (roundIs(),
+ *   ApiStateController) - the next beat counts for that round. Anything else (a round that starts being the current one for a page without a push, a removed
  *   participant) shows within TTL_SECONDS - for a page held on a round's open end (OnlineAccess::roundWithOpenEnd())
  *   within HELD_FOR_END_TTL_SECONDS: the next round's countdown must reach it in time.
  * - per token, for GENERATION_TTL_SECONDS after a forget(): the link's cache generation (a random id). A lookup stores

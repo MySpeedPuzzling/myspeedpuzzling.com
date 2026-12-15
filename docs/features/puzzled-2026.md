@@ -268,7 +268,7 @@ server, then the chips, then the caption "Every puzzle of your year, sorted by c
   lightest on top - the rainbow runs left to right, light to dark runs down. A year above `MosaicOrder::MAX_TILES`
   (600) is sampled evenly over that order.
 - **Covers**: the internal image proxy's renditions (`puzzle_small`, `puzzle_medium` above 200 px tiles,
-  `puzzle_large` above 400), all asked at once through a client of its own (`puzzled_mosaic.http_client`, 16
+  `puzzle_large` above 400), all asked at once by `PuzzledCoverFetcher` (its client `puzzled_covers.http_client`: 16
   connections - the framework's keeps 6 per host) and read as they arrive; when the first 16 all failed the proxy is
   down and the rest is cancelled. Not a cover (a tile of its colour): an error, a body that is no image or under 100
   bytes, the dev proxy's "?" placeholder (`X-Cache-Status: PLACEHOLDER`; production's proxy answers 404). Any
@@ -433,7 +433,29 @@ kept** (a player who went private never keeps their name on an old card) → the
 **Caching:** `public, max-age=3600` (`SHARED_CACHE_SECONDS`, never immutable: a shared cache keeps an old card at most
 an hour after its owner went private), not turned private for a signed-in browser (while dark, until 2026-12-11:
 `private, no-store`). Kept on local disk by `CardCache` (kind `puzzled`, `cards/puzzled/<playerId>/<version>.<ext>`,
-`KEEP_HOURS` = 48). A cover storage cannot read becomes a colour tile (warning logged), never a failed card.
+`KEEP_HOURS` = 48). A cover that cannot be had becomes a colour tile (warning logged), never a failed card.
+
+**The covers** (`PuzzledCards::covers()`, since 2026-12-15): the internal image proxy's `puzzle_large` renditions, all
+asked at once by `PuzzledCoverFetcher` (shared with the colour slide) - before, up to nine originals were read from
+storage one after another, and when storage stalled the waits added up.
+
+- **Size:** one preset for every variant, tier and style - at most 1200 px, JPEG, upright, sRGB, without metadata. The
+  largest place for a 3:2 cover (a Story of two covers: 642 × 693 px with the tabs, 4 % cut off every edge) needs
+  1130 px; nine covers need about 500, the single tier's big piece 785. `puzzle_medium` (400 px) is too small for almost
+  every Story, and the og shrinks its grid to its smallest cover. Only a cover wider than about 3:2 on a Story of two is
+  scaled up a little (2:1 needs 1507 px; the originals were capped at 1400). The same URLs for every style, so a player's
+  next card finds them in the proxy's cache.
+- **Time:** `COVERS_MAX_SECONDS` = 6 for all covers together (every request's `max_duration`; nine fit the client's 16
+  connections). One stalled cover could take that long before (two storage timeouts of 3 s); the mosaic allows 20. Locally, with
+  a server that never answers for 1 / 3 / 9 of nine covers: 6.2 / 18.6 / 55.9 s before, 6.0 s each after. The storage client's second
+  try is gone with it: the proxy asks storage once, so a rendition it has not cached yet is lost when storage
+  stalls for longer than the limit.
+- **A picture waiting in the upload spool** (uploaded while storage was down) is unknown to the proxy: its original is
+  read from the local spool, never from storage.
+- **Privacy** is decided before: a secret puzzle or picture is a null path in `PuzzledCardFacts::$covers` and is never asked for.
+- Against the originals the pictures look the same; a print file's CMYK now has its true colours, a transparent PNG lies on white
+  instead of navy, and the From my puzzles background can settle on another of the covers' hues when two are close.
+- The span `puzzled_card` / `fetch covers` (data `covers.count`, `covers.missing`) is next to `draw …` in the trace.
 
 ### The share slide
 

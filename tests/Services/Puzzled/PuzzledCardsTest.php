@@ -15,14 +15,23 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
-use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
+use Monolog\Logger;
+use Monolog\LogRecord;
 use Psr\Log\NullLogger;
 use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardRenderer;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledCoverFetcher;
+use SpeedPuzzling\Web\Services\Storage\UploadSpool;
+use SpeedPuzzling\Web\Tests\TestDouble\PuzzledCoversHttpMock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\Exception\TimeoutException;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
  * A card's version is everything it draws (a new name = a new URL, never the old bytes under it), its name follows
@@ -109,35 +118,81 @@ final class PuzzledCardsTest extends KernelTestCase
         self::assertNull($signature->verify('nonsense', 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
     }
 
-    public function testACoverWhoseDownloadTimesOutIsAColourTileNotAFailedCard(): void
+    public function testACoverThatCannotBeFetchedIsAColourTileNotAFailedCard(): void
     {
-        // The storage client's own timeout, thrown while the body streams in - not wrapped by Flysystem (Sentry WEB-J6)
-        $storage = new class extends InMemoryFilesystemAdapter {
-            public function read(string $path): string
-            {
-                if ($path === 'slow.jpg') {
-                    throw new TimeoutException('Idle timeout reached for "https://storage.test/slow.jpg".');
-                }
+        $cover = PuzzledCoversHttpMock::png();
+        $urls = [];
+        $log = new TestHandler();
+        $cards = $this->cards(static function (string $method, string $url) use ($cover, &$urls): MockResponse {
+            $urls[] = $url;
 
-                return parent::read($path);
-            }
-        };
-        $filesystem = new Filesystem($storage);
-        $filesystem->write('fine.jpg', 'jpeg bytes');
+            return match (true) {
+                str_ends_with($url, 'slow.jpg') => new MockResponse((static function (): \Generator {
+                    yield 'half a picture';
+                    // The client's own timeout, thrown while the body streams in (Sentry WEB-J6)
+                    yield new TimeoutException('Idle timeout reached for "http://images.test/slow.jpg".');
+                })(), ['response_headers' => ['Content-Type' => 'image/jpeg']]),
+                str_ends_with($url, 'gone.jpg') => new MockResponse('', ['http_code' => 404]),
+                default => new MockResponse($cover, ['response_headers' => ['Content-Type' => 'image/png']]),
+            };
+        }, log: $log);
+        // null = no picture to show (a secret one): never asked for
+        $facts = $this->factsWithCovers(['first.jpg', 'slow.jpg', null, 'gone.jpg', 'last.jpg']);
 
-        $container = self::getContainer();
-        $cards = new PuzzledCards(
-            $container->get(PuzzledCardRenderer::class),
-            $container->get(CardCache::class),
-            $filesystem,
-            new MockClock(TestClock::now()),
-            new NullLogger(),
+        self::assertSame([$cover, null, null, null, $cover], $cards->covers($facts));
+        self::assertSame(
+            array_map(static fn (string $path): string => 'http://images.test/preset:puzzle_large/plain/' . $path, ['first.jpg', 'slow.jpg', 'gone.jpg', 'last.jpg']),
+            $urls,
         );
 
-        $facts = $this->facts(PlayerFixture::PLAYER_REGULAR);
-        $facts = new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, ['fine.jpg', 'slow.jpg', null], $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
+        $warnings = $log->getRecords();
+        self::assertCount(2, $warnings);
+        self::assertSame(['slow.jpg', 'gone.jpg'], array_map(static fn (LogRecord $record): mixed => $record->context['path'], $warnings));
+        self::assertSame([Level::Warning, Level::Warning], array_map(static fn (LogRecord $record): Level => $record->level, $warnings));
+        self::assertInstanceOf(TransportExceptionInterface::class, $warnings[0]->context['exception']);
+        self::assertSame('The image proxy answered 404', $warnings[1]->context['reason']);
 
-        self::assertSame(['jpeg bytes', null, null], $cards->covers($facts));
+        // The card is drawn all the same
+        $card = $cards->get($facts, PuzzledCardVariant::Og, PuzzledCardStyle::Covers, 'en');
+        self::assertStringStartsWith("\xFF\xD8", $card->content);
+    }
+
+    public function testAnUploadStillWaitingForTheStorageIsReadFromTheLocalSpool(): void
+    {
+        $spool = new UploadSpool(new InMemoryFilesystemAdapter(), new MockClock(TestClock::now()), new NullLogger());
+        $spool->spoolWrite('waiting.jpg', 'the original', 'storage down');
+        $log = new TestHandler();
+        $cards = $this->cards(static fn (): MockResponse => new MockResponse('', ['http_code' => 404]), $spool, $log);
+
+        self::assertSame(['the original', null], $cards->covers($this->factsWithCovers(['waiting.jpg', 'gone.jpg'])));
+        self::assertCount(1, $log->getRecords());
+    }
+
+    /**
+     * @param callable(string, string): MockResponse $imageProxy
+     */
+    private function cards(callable $imageProxy, null|UploadSpool $spool = null, null|TestHandler $log = null): PuzzledCards
+    {
+        $container = self::getContainer();
+
+        return new PuzzledCards(
+            $container->get(PuzzledCardRenderer::class),
+            $container->get(CardCache::class),
+            new PuzzledCoverFetcher(new MockHttpClient($imageProxy), 'http://images.test'),
+            $spool ?? new UploadSpool(new InMemoryFilesystemAdapter(), new MockClock(TestClock::now()), new NullLogger()),
+            new MockClock(TestClock::now()),
+            $log !== null ? new Logger('test', [$log]) : new NullLogger(),
+        );
+    }
+
+    /**
+     * @param list<null|string> $covers
+     */
+    private function factsWithCovers(array $covers): PuzzledCardFacts
+    {
+        $facts = $this->facts(PlayerFixture::PLAYER_REGULAR);
+
+        return new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, $covers, $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
     }
 
     private function facts(string $playerId): PuzzledCardFacts

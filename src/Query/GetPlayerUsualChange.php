@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use RuntimeException;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
@@ -20,7 +21,8 @@ use SpeedPuzzling\Web\Value\SolveMoment;
  * page: their solves with v12's and v7's stored prediction of them as repeats (UsualChangeSql). Null = v13 has no fit.
  *
  * With $before only what was known at that moment (UsualChangeHistory's rule) - an added time's, or a past solve's computed
- * now; without it everything there is.
+ * now; without it everything there is, also a solve dated later than now. A stored fit that cannot be read is none for a page (v12
+ * is shown) and a failure for ofSolve().
  */
 readonly final class GetPlayerUsualChange
 {
@@ -33,10 +35,12 @@ readonly final class GetPlayerUsualChange
     /**
      * v13's prediction of one repeat on v12's - an added one, or a stored one whose shown prediction is computed now: what
      * was known at its moment, the solve itself left out. Null = no fit, or no earlier solve known then.
+     *
+     * @throws RuntimeException the fit is stored but cannot be read: a failure, never "v13 has nothing for this time"
      */
     public function ofSolve(string $playerId, string $puzzleId, TimePredictionResult $v12, int $v7Seconds, SolveMoment $moment, string $timeId): null|TimePredictionResult
     {
-        return $this->ofPlayer($playerId, $timeId, $moment, $puzzleId)?->apply($puzzleId, $v12, $v7Seconds);
+        return $this->read($playerId, $timeId, $moment, $puzzleId, mustBeReadable: true)?->apply($puzzleId, $v12, $v7Seconds);
     }
 
     /**
@@ -44,6 +48,11 @@ readonly final class GetPlayerUsualChange
      *                              are read
      */
     public function ofPlayer(string $playerId, null|string $excludeTimeId = null, null|SolveMoment $before = null, null|string $puzzleId = null): null|PlayerUsualChange
+    {
+        return $this->read($playerId, $excludeTimeId, $before, $puzzleId, mustBeReadable: false);
+    }
+
+    private function read(string $playerId, null|string $excludeTimeId, null|SolveMoment $before, null|string $puzzleId, bool $mustBeReadable): null|PlayerUsualChange
     {
         $params = ['playerId' => $playerId, ...PredictionModelParametersProvider::USUAL_CHANGE_PARAMS];
 
@@ -65,6 +74,10 @@ readonly final class GetPlayerUsualChange
         $model = PredictionModelParametersProvider::usualChangeFromJson($row !== false ? $row['model'] : null);
 
         if ($row === false || $model === null) {
+            if ($mustBeReadable && $row !== false && $row['model'] !== null) {
+                throw new RuntimeException('The v13 fit is stored but cannot be read');
+            }
+
             return null;
         }
 
@@ -76,9 +89,7 @@ readonly final class GetPlayerUsualChange
             $history->add($puzzle, $seconds, (float) $solved, (float) $tracked, $v12, $v7);
         }
 
-        $now = $this->clock->now();
-
-        return new PlayerUsualChange($model, $history, UsualChange::epoch($before->solvedAt ?? $now), UsualChange::epoch($before->trackedAt ?? $now));
+        return new PlayerUsualChange($model, $history, UsualChange::epoch($this->clock->now()), $before);
     }
 
     /**

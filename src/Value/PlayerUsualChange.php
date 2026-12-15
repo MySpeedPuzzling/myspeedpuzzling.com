@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 use SpeedPuzzling\Web\Results\TimePredictionResult;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\UsualChange;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\UsualChangeHistory;
 
 /**
@@ -17,8 +18,10 @@ readonly final class PlayerUsualChange
         private UsualChangeModel $model,
         private UsualChangeHistory $history,
         // Seconds since the epoch, wall time
-        private float $solved,
-        private float $tracked,
+        private float $now,
+        // The moment of a past solve: only what was known then counts. Null = everything stored, also a solve dated later
+        // than now (midnight of a day that has not begun in UTC yet) - as v7's and v12's readers count it
+        private null|SolveMoment $before = null,
     ) {
     }
 
@@ -28,8 +31,9 @@ readonly final class PlayerUsualChange
      */
     public function apply(string $puzzleId, TimePredictionResult $v12, int $v7Seconds): null|TimePredictionResult
     {
-        $last = $v12->isPersonalized ? $this->history->last($puzzleId, $this->solved, $this->tracked) : null;
+        [$solved, $tracked] = $this->before !== null ? [UsualChange::epoch($this->before->solvedAt), UsualChange::epoch($this->before->trackedAt)] : [INF, INF];
+        $last = $v12->isPersonalized ? $this->history->last($puzzleId, $solved, $tracked, $this->before === null ? $this->now : null) : null;
 
-        return $last !== null ? $this->model->apply($v12, $v7Seconds, $last, $this->history->known($last, $this->solved, $this->tracked)) : null;
+        return $last !== null ? $this->model->apply($v12, $v7Seconds, $last, $this->history->known($last, $solved, $tracked)) : null;
     }
 }

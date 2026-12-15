@@ -23,9 +23,10 @@ final class UsualChangeHistory
     private array $repeats = [[], []];
 
     /**
-     * Null = a first try, as far as was known then
+     * Null = a first try, as far as was known then. $now = where the gap ends when there is no moment to look back from
+     * (INF, INF: everything stored counts) - a solve dated later than now is 0 days ago.
      */
-    public function last(string $puzzle, float $solved, float $tracked): null|LastSolve
+    public function last(string $puzzle, float $solved, float $tracked, null|float $now = null): null|LastSolve
     {
         $last = null;
         $count = 0;
@@ -37,7 +38,7 @@ final class UsualChangeHistory
             }
         }
 
-        return $last !== null ? new LastSolve($last[2], ($solved - $last[0]) / 86400, $count) : null;
+        return $last !== null ? new LastSolve($last[2], max(0.0, (($now ?? $solved) - $last[0]) / 86400), $count) : null;
     }
 
     /**

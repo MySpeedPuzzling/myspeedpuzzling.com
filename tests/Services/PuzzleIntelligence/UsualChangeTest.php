@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\UsualChangeFitter;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\UsualChange;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\UsualChangeHistory;
+use SpeedPuzzling\Web\Value\LastSolve;
 use SpeedPuzzling\Web\Value\PredictedSolve;
 use SpeedPuzzling\Web\Value\UsualChangeModel;
 
@@ -21,8 +22,8 @@ final class UsualChangeTest extends TestCase
     public function testAPlayerWithoutRepeatsHasOnlyEverybodysUsualChange(): void
     {
         // 45 days since the only solve (a second try), v12 expects 4 % less than last time, v7 less still
-        self::assertSame(3, UsualChange::kind(45.0, 1));
-        $terms = UsualChange::terms([], 3, -0.04, 0.02, [0.0, 0.0, 0.0, -0.10, 0.0, 0.0]);
+        self::assertSame(4, UsualChange::kind(45.0, 1));
+        $terms = UsualChange::terms([], 4, -0.04, 0.02, [0.0, 0.0, 0.0, 0.0, -0.10, 0.0, 0.0, 0.0, 0.0]);
         self::assertEqualsWithDelta([1.0, -0.06, 0.0, 0.0, 0.0, 0.02], $terms, 1e-9);
     }
 
@@ -47,11 +48,84 @@ final class UsualChangeTest extends TestCase
         self::assertEqualsWithDelta(20.0, $last->gapDays, 1e-9);
         $known = $history->known($last, 220 * self::DAY, 220 * self::DAY);
         self::assertCount(10, $known);
-        $terms = UsualChange::terms($known, 0, -0.05, 0.0, [-0.10, -0.10, 0.0, 0.0, 0.0, 0.0]);
+        $terms = UsualChange::terms($known, 2, -0.05, 0.0, [-0.10, -0.10, -0.10, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
         self::assertLessThan(0.0, $terms[1]);
         self::assertLessThan(0.0, $terms[2]);
         self::assertSame(0.0, $terms[3]);
         self::assertLessThan(0.0, $terms[4], 'Misses below v12 whenever it expected a small change: the own slope pulls the same way');
+    }
+
+    /**
+     * The second try, the later ones and those after ten solves each have a usual change of their own; the coefficients stay
+     * per gap.
+     */
+    public function testTheKindsOfRepeats(): void
+    {
+        $kinds = [];
+
+        foreach ([10.0, 45.0, 60.0] as $gap) {
+            foreach ([2, 9, 1, 10, 40] as $solves) {
+                $kinds[] = UsualChange::kind($gap, $solves);
+            }
+        }
+
+        self::assertSame([0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 8], $kinds);
+        self::assertSame(['under_30', 'under_30', 'under_30', 'days_30_59', 'days_30_59', 'days_30_59', 'later_60', 'second_60', 'later_60'], array_map(UsualChange::group(...), range(0, UsualChange::KINDS - 1)));
+        self::assertSame([6, 7, 8], array_values(array_filter(range(0, UsualChange::KINDS - 1), UsualChange::isLong(...))));
+    }
+
+    /**
+     * Players get 10 % faster nine times, then no more: the repeats after ten solves have a usual change of 0 - and the later
+     * tries' where there are too few of them to say.
+     */
+    public function testTheUsualChangeAfterManySolves(): void
+    {
+        /** @return list<PredictedSolve> */
+        $solves = static function (int $players, int $count): array {
+            $solves = [];
+
+            foreach (range(1, $players) as $player) {
+                foreach ([[700, 5, $count], [380, 35, $count], [0, 70, $count], [600, 70, 2]] as $puzzle => [$start, $gap, $times]) {
+                    $seconds = 9000.0;
+
+                    for ($i = 0; $i < $times; $i++) {
+                        $last = $seconds;
+                        $seconds *= $i > 0 && $i < 10 ? exp(-0.1) : 1.0;
+                        $v12 = $i > 0 ? (int) round($last * exp(-0.05 + 0.02 * sin($player + $i))) : null;
+                        $solves[] = new PredictedSolve("p{$player}", "{$puzzle}", (int) round($seconds), ($start + $i * $gap) * self::DAY, ($start + $i * $gap) * self::DAY, $v12, $v12, 1, 1, 1, 1);
+                    }
+                }
+            }
+
+            usort($solves, static fn (PredictedSolve $a, PredictedSolve $b): int => [$a->player, $a->solved] <=> [$b->player, $b->solved]);
+
+            return $solves;
+        };
+
+        foreach ([[30, 12, 0.0], [2, 12, -0.1]] as [$players, $count, $usual]) {
+            $model = (new UsualChangeFitter(minimumRows: 1))->fit(static fn (): iterable => $solves($players, $count), 800 * self::DAY);
+            self::assertNotNull($model);
+            self::assertEqualsWithDelta([-0.1, $usual, -0.1, $usual], [$model->usual[0], $model->usual[2], $model->usual[6], $model->usual[8]], 0.001);
+        }
+    }
+
+    /**
+     * A page reads everything stored: a solve dated midnight of a day that has not begun in UTC is the last one, 0 days ago
+     * - but a past solve computed again knows nothing later than itself.
+     */
+    public function testASolveDatedAfterNowCountsOnAPage(): void
+    {
+        $history = new UsualChangeHistory();
+        $history->add('a', 5000, 0.0, 0.0, null, null);
+        $history->add('a', 3000, 100.5 * self::DAY, 100 * self::DAY, 4000, 4200);
+        $now = 100 * self::DAY;
+
+        $last = $history->last('a', INF, INF, $now);
+        self::assertNotNull($last);
+        self::assertSame([3000, 0.0, 2], [$last->seconds, $last->gapDays, $last->solves]);
+        self::assertSame(5000, $history->last('a', $now, $now)?->seconds);
+        self::assertEqualsWithDelta(9.5, $history->last('a', INF, INF, 110 * self::DAY)->gapDays ?? null, 1e-9);
+        self::assertCount(1, $history->known(new LastSolve(3000, 70.0, 2), INF, INF));
     }
 
     /**
@@ -71,7 +145,7 @@ final class UsualChangeTest extends TestCase
         self::assertCount(1, $history->known($short, 111 * self::DAY, 111 * self::DAY));
         $long = $history->last('a', 200 * self::DAY, 200 * self::DAY);
         self::assertNotNull($long);
-        self::assertSame([4], array_map(static fn ($repeat): int => $repeat->kind, $history->known($long, 200 * self::DAY, 200 * self::DAY)));
+        self::assertSame([6], array_map(static fn ($repeat): int => $repeat->kind, $history->known($long, 200 * self::DAY, 200 * self::DAY)));
         self::assertNull($history->last('a', 0.0, 0.0), 'A solve at the very same moment is no earlier one');
         self::assertNull($history->last('b', 200 * self::DAY, 200 * self::DAY));
     }

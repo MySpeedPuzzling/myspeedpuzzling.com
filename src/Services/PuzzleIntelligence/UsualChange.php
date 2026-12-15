@@ -13,16 +13,18 @@ use SpeedPuzzling\Web\Value\PastRepeat;
  * reconstruction. Pure: UsualChangeHistory brings the player's earlier repeats, the fit the usual change of everybody.
  *
  * A change = ln(this time ÷ the player's last time on the puzzle). The usual one depends on the kind of repeat: the days
- * since the last solve (under 30, 30 - 59, 60+) and whether it is the second try or a later one.
+ * since the last solve (under 30, 30 - 59, 60+) and whether it is the second try, a later one or one after MANY_SOLVES and
+ * more: who solved a puzzle that often hardly gets faster any more.
  */
 final class UsualChange
 {
-    public const int KINDS = 6;
+    public const int KINDS = 9;
     /** The groups with coefficients of their own */
     public const array GROUPS = ['under_30', 'days_30_59', 'later_60', 'second_60'];
     /** The last known repeats that are read, of the same length of gap (under / from LONG_GAP_DAYS) */
     public const int REPEATS = 60;
     public const int LONG_GAP_DAYS = 60;
+    public const int MANY_SOLVES = 10;
 
     private const float HALF_LIFE = 15.0;
     private const float KAPPA = 5.0;
@@ -37,16 +39,20 @@ final class UsualChange
      */
     public static function kind(float $gapDays, int $solves): int
     {
-        return 2 * match (true) {
+        return 3 * match (true) {
             $gapDays < 30.0 => 0,
             $gapDays < self::LONG_GAP_DAYS => 1,
             default => 2,
-        } + ($solves === 1 ? 1 : 0);
+        } + match (true) {
+            $solves === 1 => 1,
+            $solves >= self::MANY_SOLVES => 2,
+            default => 0,
+        };
     }
 
     public static function isLong(int $kind): bool
     {
-        return $kind >= 4;
+        return $kind >= 6;
     }
 
     /**
@@ -55,10 +61,10 @@ final class UsualChange
     public static function group(int $kind): string
     {
         return match (true) {
-            $kind < 2 => 'under_30',
-            $kind < 4 => 'days_30_59',
-            $kind === 4 => 'later_60',
-            default => 'second_60',
+            $kind < 3 => 'under_30',
+            $kind < 6 => 'days_30_59',
+            $kind === 7 => 'second_60',
+            default => 'later_60',
         };
     }
 

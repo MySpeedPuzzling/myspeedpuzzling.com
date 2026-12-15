@@ -23,6 +23,8 @@ readonly final class UsualChangeFitter
     private const float HALF_LIFE_DAYS = 180.0;
     private const float DELTA = 0.08;
     private const float RIDGE = 0.000001;
+    /** Fewer repeats after many solves than this have no mean of their own: the later tries' (95 were the fewest measured) */
+    private const int MINIMUM_OF_MANY = 50;
 
     public function __construct(
         // In every gap group
@@ -39,16 +41,25 @@ readonly final class UsualChangeFitter
         $from = $until - self::WINDOW_DAYS * 86400;
         $weight = static fn (PredictedSolve $solve): float => 0.5 ** (($until - $solve->solved) / 86400 / self::HALF_LIFE_DAYS);
         $changes = $totals = array_fill(0, UsualChange::KINDS, 0.0);
+        $counts = array_fill(0, UsualChange::KINDS, 0);
 
         foreach (self::repeats($solves()) as [$solve, $last]) {
             if (self::isFitted($solve, $from, $until)) {
                 $kind = UsualChange::kind($last->gapDays, $last->solves);
                 $changes[$kind] += $weight($solve) * UsualChange::change($solve->seconds, $last->seconds);
                 $totals[$kind] += $weight($solve);
+                $counts[$kind]++;
             }
         }
 
         $usual = array_map(static fn (float $change, float $total): float => $total > 0.0 ? round($change / $total, 6) : 0.0, $changes, $totals);
+
+        for ($later = 0; $later < UsualChange::KINDS; $later += 3) {
+            $usual[$later + 2] = $counts[$later + 2] >= self::MINIMUM_OF_MANY ? $usual[$later + 2] : $usual[$later];
+        }
+
+        $usual = array_values($usual);
+
         $design = $targets = $weights = array_fill_keys(UsualChange::GROUPS, []);
 
         foreach (self::repeats($solves()) as [$solve, $last, $known]) {

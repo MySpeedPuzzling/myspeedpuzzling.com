@@ -111,7 +111,7 @@ Shown on production since 2026-12-15 18:23 (lily 45760bb, after #886). Roll back
 Side by side, not shown.
 
 - [ ] The fit by hand, then the backfill of the v13 rows (prediction-history.md "Production run for v13")
-- [ ] Two weeks later: v13 against v12 on live rows; hard puzzles (difficulty 1.4+) again, E14's term E
+- [ ] Two weeks later: v13 against v12 on live rows; hard puzzles (difficulty 1.4+) again, E14's term E; repeats after 6-9 and 10+ solves
 - [ ] Before showing it: walk the puzzle page, a list and the recap card (with a break, too) at `v13` in a browser
 - [ ] Jan decides: `PREDICTION_SHOWN_MODEL=v13`
 

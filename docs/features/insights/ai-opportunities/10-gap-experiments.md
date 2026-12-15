@@ -392,6 +392,7 @@ solved and recorded before it; 80,261 repeats, typical miss against v12). Script
 | B. own slope: how v12's misses go with the change it expects, per player | −0.28 % [−0.39, −0.19] | yes |
 | D. how far v12 is from v7 | −0.28 % [−0.37, −0.19] | yes |
 | **A + B + D** | **−1.43 % [−1.60, −1.25]** | 9 of 9 months |
+| **+ a usual change of its own after 10+ solves** | **−1.47 % [−1.64, −1.30]** | yes, 9 of 9 months |
 | C. the player's own spread as reliability | −0.29 %, nothing on top of A; in the width the wrong sign | no |
 | E. hard puzzles (ln difficulty over 1.15) | +0.01 %; on top of v13 −0.03 % | no |
 | F. own misses on *similar* repeats (closeness in attempt, gap, expected change) | −0.24 %; on top of v13 −0.11 %; in place of B +0.02 % | no |
@@ -401,7 +402,18 @@ solved and recorded before it; 80,261 repeats, typical miss against v12). Script
 - **E:** v12 is 1.4 % too slow on repeats of puzzles with difficulty 1.4+ (n 906 in nine months), v13 1.1 %. A term takes it to 0.1 % there and the miss from −1.4 to −2.3 %, but it did not
   hold in December (32 rows), and today's difficulty knows a little of the future. Worth another look on live rows.
 - **Width by attempt number** (later attempts hold a little too often, puzzles over 2 hours too rarely): 0.1 % of the ranges' quality, left out.
-- **Not blind:** E and F were scored after the nine months and December had been opened for A + B + D, and the bias that suggested E was seen on them.
+- **Many solves (found by the review):** with 10+ earlier solves (n 2,718, 250 players) A + B + D was too fast: mean signed miss +0.29 % with v12, +1.93 % with it. The usual change knew only
+  "second" and "later", and people who solved a puzzle that often hardly get faster any more (−2 % against −8 % under 30 days; after 60+ days 5 % slower). Three answers, rule written first (their bias
+  within 0.5 points of v12's, their miss no worse, the total at −1.33 % or better; numbers chosen before March):
+
+  | | 10+: bias | 10+: miss | all |
+  |---|---|---|---|
+  | **(a) a usual change of its own from 10 solves on** (6 was the other value) | **+0.63 %** | **−1.60 % [−2.88, −0.56]** | **−1.47 %** |
+  | (b) every term × 3 ÷ (3 + solves − 1) | +0.73 % | −1.26 % | −1.21 %, too little |
+  | (c) v12 from 10 solves on | +0.29 % | 0 | −1.40 % |
+
+  December, opened again for (a) only: −1.31 % [−2.13, −0.46] overall, −3.00 % on 136 such repeats. From 6 to 9 solves it stays a little too fast (+0.95 %, v12 −0.41 %; miss −3.3 %).
+- **Not blind:** A had been seen on the 06-01 and 09-01 cuts and on December in E13, the 10+ group was found on the nine months. E and F were scored after the nine months and December had been opened for A + B + D, and the bias that suggested E was seen on them.
 - E13's share of slower second tries stays out: it gained nothing there.
 
 ## Next, in order

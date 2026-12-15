@@ -928,7 +928,8 @@ first try stays v12's and is labelled 12. Its fit is the `prediction_model_fit` 
 1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays what it is. Nothing about v13 happens until its first fit.
 2. The daily cron fits it by itself the night after the deploy; by hand, the same day, so that step 3 does not land in the morning's crons:
    `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
-   Check the line "v13 (usual change)": `own_slope` 0.4-1.1, every intercept within ±0.01, `usual` between −0.03 and −0.15. "not fitted" = under 95 % of the repeats have their row
+   Check the line "v13 (usual change)": `own_slope` 0.4-1.1, every intercept within ±0.01, `usual` (gap × later / second / 10+ solves) −0.02 to −0.15, only its 6th and 9th,
+   10+ solves after 30 and 60 days, at or above 0. "not fitted" = under 95 % of the repeats have their row
    12; "FAILED" = see the warning. The last fit stays, nothing else was touched.
 3. From that fit on every backfill lists **every repeat** for its v13 row. Once, in a container of its own (a deploy kills an `exec`), away from the crons and never next to
    another backfill (resumable per player): `docker compose run -d --no-deps --name backfill-v13 -e SENTRY_DSN= messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions`

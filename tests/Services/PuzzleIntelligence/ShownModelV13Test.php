@@ -70,7 +70,7 @@ final class ShownModelV13Test extends ShownModelV11Test
             $coefficients[$group] = array_combine(UsualChangeModel::TERMS, [0.09 + 0.003 * $index, 0.31, 0.83, 0.57, 0.9, 0.43 + 0.05 * $index]);
         }
 
-        return new UsualChangeModel([-0.06, -0.11, -0.05, -0.1, -0.03, -0.07], $coefficients);
+        return new UsualChangeModel([-0.06, -0.11, -0.02, -0.05, -0.1, -0.015, -0.03, -0.07, -0.01], $coefficients);
     }
 
     protected function withOwnRecord(TimePredictionResult $shown, string $puzzleId, int $v7Seconds): TimePredictionResult
@@ -316,6 +316,56 @@ final class ShownModelV13Test extends ShownModelV11Test
         self::assertFalse($this->sideRow($timeId, 'candidate', 13));
         self::assertNull($this->shownColumns($timeId)[0]);
         self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
+    }
+
+    /**
+     * The same for a time that is added: with v13 shown it waits for the background, with v12 shown only the v13 row is missing.
+     */
+    #[TestWith(['v13', null])]
+    #[TestWith(['v12', 12])]
+    public function testAnUnreadableFitIsAFailureForAnAdd(string $shownModel, null|int $shown): void
+    {
+        $this->boot($shownModel);
+        $this->db()->executeStatement("UPDATE prediction_model_fit SET parameters = jsonb_set(parameters, '{usual}', '[1]') WHERE model_version = 13");
+        $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:39:00');
+        self::assertSame($shown, $this->shownColumns($timeId)[0]);
+        self::assertFalse($this->sideRow($timeId, 'candidate', 13));
+        self::assertNull($this->usualChange()->ofPlayer(PlayerFixture::PLAYER_REGULAR), 'A page shows v12');
+
+        $this->storeUsualChangeFit(self::model());
+        $this->boot($shownModel);
+        $this->backfill(recompute: false);
+        self::assertNotFalse($this->sideRow($timeId, 'candidate', 13));
+        self::assertSame($shown ?? 13, $this->shownColumns($timeId)[0]);
+    }
+
+    /**
+     * A solve stored as midnight of a day that has not begun in UTC (Auckland, Tokyo): the puzzle page and the lists count it
+     * at once, as v7 and v12 do - the same numbers as once that midnight has passed on the same day.
+     */
+    public function testAPageCountsASolveDatedAfterNow(): void
+    {
+        $this->giveThePlayerAHistory();
+        $puzzleId = PuzzleFixture::PUZZLE_1500_02;
+        $v12 = new TimePredictionResult(2900, 2500, 3400, 0.0, true, range80LowSeconds: 2100, range80HighSeconds: 4000);
+        $now = new DateTimeImmutable(TestClock::FROZEN_NOW);
+        $timeId = $this->persistSoloTime($puzzleId, 1800, $now);
+        $this->storeRepeat($timeId, 2300, 2400);
+        $this->db()->executeStatement("UPDATE puzzle_solving_time SET tracked_at = tracked_at - INTERVAL '1 hour', finished_at = tracked_at - INTERVAL '1 hour' WHERE id = :id", ['id' => $timeId]);
+        $numbers = function () use ($puzzleId, $v12): array {
+            $this->resetReaders();
+
+            return [
+                $this->usualChange()->ofPlayer(PlayerFixture::PLAYER_REGULAR)?->apply($puzzleId, $v12, 3100),
+                $this->usualChange()->ofPlayer(PlayerFixture::PLAYER_REGULAR, puzzleId: $puzzleId)?->apply($puzzleId, $v12, 3100),
+            ];
+        };
+        $expected = $numbers();
+        self::assertNotNull($expected[0]);
+        self::assertEquals($expected[0], $expected[1]);
+
+        $this->db()->executeStatement("UPDATE puzzle_solving_time SET finished_at = date_trunc('day', tracked_at) + INTERVAL '1 day' WHERE id = :id", ['id' => $timeId]);
+        self::assertEquals($expected, $numbers());
     }
 
     /**

@@ -14,7 +14,7 @@ Not sent to Apple yet: Jan decides when (2026-12-14: "we can wait").
 iOS: TestFlight build 1352 (2026-12-15, with everything below). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
 
 - A second home-screen widget, "Quick add": Add time in one tap (1×1 on Android, small and lock screen on iOS), wider /
-  medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"
+  medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"; after build 1352, not in it
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -

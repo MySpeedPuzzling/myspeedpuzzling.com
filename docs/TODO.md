@@ -1984,6 +1984,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       #866). Promised to Emma (MSP #648, follow-up F307).
 - [ ] Share a puzzle from its page (apps: the system share sheet; web: share or copy the link), plus Share on event
       pages and the list pages' old copy-link dropdowns. Promised to Ciara (MSP #653, follow-up F310).
+- [ ] Image editor (add form photo crop): keep the crop box corners away from the screen edges (Android back gesture /
+      iOS edge swipe) and make the handles easier to grab on touch; a landscape photo fills the width with autoCropArea
+      1. Promised to Simmie (MSP #654, follow-up F311).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

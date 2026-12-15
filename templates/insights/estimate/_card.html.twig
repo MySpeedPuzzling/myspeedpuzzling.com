@@ -71,7 +71,7 @@
             {%- if own_best is not null -%}
                 <div class="est-card__own-best" data-testid="estimate-card-own-best" data-outlook="{{ own_best.value }}">
                     <i class="bi bi-trophy-fill" aria-hidden="true"></i>
-                    <span>{% if not own_best_leads %}<strong>{{ 'insights.estimate.own_best.best'|trans({'%time%': estimate.bestSeconds|shortTime}) }}</strong>{{ ' ' }}{% endif %}{{ own_best.translationKey(random(1, constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS')))|trans }}</span>
+                    <span>{% if not own_best_leads %}<strong>{{ 'insights.estimate.own_best.best'|trans({'%time%': estimate.bestSeconds|shortTime}) }}</strong>{{ ' ' }}{% endif %}{{ own_best.translationKey(('now'|date('z') + estimate.bestSeconds) % constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS') + 1)|trans }}</span>
                 </div>
             {%- endif -%}
             {{- window is not null ? include('insights/estimate/_zones.html.twig', {window: window, range80: range80}, with_context = false) -}}

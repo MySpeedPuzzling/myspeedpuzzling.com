@@ -108,6 +108,31 @@ readonly final class GetPredictionBasis
     }
 
     /**
+     * The player's best solo time on the puzzle as of now, unboxed included - what "your best" means on the puzzle page too
+     * (GetPersonalEstimates). Null = none
+     */
+    public function bestTime(string $playerId, string $puzzleId): null|int
+    {
+        $countsAsSolve = CountsAsSolve::condition('pst');
+
+        $best = $this->database->fetchOne(
+            <<<SQL
+            SELECT min(pst.seconds_to_solve)
+            FROM puzzle_solving_time pst
+            WHERE pst.player_id = :playerId
+                AND pst.puzzle_id = :puzzleId
+                AND pst.puzzling_type = 'solo'
+                AND pst.seconds_to_solve IS NOT NULL
+                AND {$countsAsSolve}
+                AND pst.suspicious = false
+            SQL,
+            ['playerId' => $playerId, 'puzzleId' => $puzzleId],
+        );
+
+        return is_numeric($best) ? (int) $best : null;
+    }
+
+    /**
      * How many days before this time the player last gave any sign here: solved or recorded any result - solo, in a pair or a
      * team, timed or not - among the ones recorded by then. A result recorded lately ends the break however long ago it
      * was solved; one known only to its month or year counts until the end of it: a break is never overstated. Null = nothing

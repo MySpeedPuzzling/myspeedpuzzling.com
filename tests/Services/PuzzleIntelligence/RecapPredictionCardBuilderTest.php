@@ -244,16 +244,15 @@ final class RecapPredictionCardBuilderTest extends TestCase
     {
         $prediction = new TimePredictionResult(3200, 3000, 3400, 1.0);
         $next = new TimePredictionResult(2995, 2860, 3118, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 2955);
-        $text = fn (null|RecapGoodNewsFacts $facts, null|TimePredictionResult $next = null): null|string => $this->builder->build($prediction, 2955, 500, false, PredictionBasis::none(), $facts, nextTry: $next)->nextTryBestText;
-        $firstTry = new RecapGoodNewsFacts(suspicious: false, firstTry: true);
+        $text = fn (null|int $best, TimePredictionResult $next, bool $backDated = false): null|string => $this->builder->build($prediction, 2955, 500, $backDated, PredictionBasis::none(), null, nextTry: $next, nextTryBest: $best)->nextTryBestText;
 
-        self::assertSame('49:15', $text($firstTry, $next));
-        // An earlier time was faster still
-        self::assertSame('48:00', $text(new RecapGoodNewsFacts(suspicious: false, firstTry: false, previousBest: 2880), $next));
-        // Expected faster than the best time, waiting for verification, or no longer the last solve of the puzzle
-        self::assertNull($text(new RecapGoodNewsFacts(suspicious: false, firstTry: true), new TimePredictionResult(2700, 2600, 2800, 1.0, isPersonalized: true, lastTimeSeconds: 2955)));
-        self::assertNull($text(new RecapGoodNewsFacts(suspicious: true, firstTry: true), $next));
-        self::assertNull($text($firstTry, new TimePredictionResult(2995, 2860, 3118, 1.0, isPersonalized: true, lastTimeSeconds: 2800)));
+        self::assertSame('49:15', $text(2955, $next));
+        self::assertSame('49:15', $text(2955, $next, backDated: true), 'a solve added days later as well');
+        // Another time was faster still
+        self::assertSame('48:00', $text(2880, $next));
+        // Expected faster than the best time; this solve is faster than the best that counts (waiting for verification); none
+        self::assertNull($text(2955, new TimePredictionResult(2700, 2600, 2800, 1.0, isPersonalized: true, lastTimeSeconds: 2955)));
+        self::assertNull($text(3100, $next));
         self::assertNull($text(null, $next));
     }
 

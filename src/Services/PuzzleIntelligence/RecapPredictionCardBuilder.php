@@ -60,6 +60,7 @@ readonly final class RecapPredictionCardBuilder
         bool $full = true,
         null|DateTimeImmutable $solvedAt = null,
         null|int $awayDays = null,
+        null|int $nextTryBest = null,
     ): RecapPredictionCard {
         $window = PredictionWindowTwigExtension::windowOf($prediction);
         $zones = PredictionZones::of($window, PredictionWindowTwigExtension::range80Of($prediction));
@@ -109,22 +110,21 @@ readonly final class RecapPredictionCardBuilder
             nextTry: $full ? $nextTry : null,
             nextTryRangeText: $full && $nextTry !== null ? PredictionWindowFormatter::unbroken($this->windowFormatter->range(PredictionWindowTwigExtension::windowOf($nextTry))) : null,
             nextTryText: $full && $nextTry !== null ? $this->windowFormatter->margin($nextTry->predictedSeconds) : null,
-            nextTryBestText: $full && $nextTry !== null ? $this->bestHardToBeat($nextTry, $timeSeconds, $goodNewsFacts) : null,
+            nextTryBestText: $full && $nextTry !== null ? $this->bestHardToBeat($nextTry, $timeSeconds, $nextTryBest) : null,
             full: $full,
         );
     }
 
     /**
-     * The player's best time on the puzzle, this solve included, where the next try is expected no faster than it. Only
-     * while this solve is still their last one there: a recap opened later knows nothing of the times in between.
+     * The player's best time on the puzzle as of now, where the next try is expected no faster than it. Not under a faster
+     * time on this very card: one waiting for verification does not count as the best yet.
      */
-    private function bestHardToBeat(TimePredictionResult $nextTry, int $timeSeconds, null|RecapGoodNewsFacts $facts): null|string
+    private function bestHardToBeat(TimePredictionResult $nextTry, int $timeSeconds, null|int $best): null|string
     {
-        if ($facts === null || $facts->suspicious || $nextTry->lastTimeSeconds !== $timeSeconds) {
+        if ($best === null || $best > $timeSeconds) {
             return null;
         }
 
-        $best = min($timeSeconds, $facts->previousBest ?? $timeSeconds);
         // As shown: whole minutes
         $shown = (int) round($nextTry->predictedSeconds / 60) * 60;
 

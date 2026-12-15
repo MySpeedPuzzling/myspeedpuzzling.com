@@ -29,8 +29,9 @@ final class PlayerRepeatTerms
 
     /** @var list<float> the last WINDOW clipped residuals, oldest first */
     private array $recent = [];
-    /** @var list<float> the clipped residuals after long breaks, oldest first */
-    private array $long = [];
+    /** The running sum and count of the clipped residuals after long breaks (added oldest first - array_sum's order) */
+    private float $longSum = 0.0;
+    private int $longCount = 0;
     /** @var list<array{0: float, 1: float, 2: float, 3: bool}> solved, tracked, clipped residual, after a long break */
     private array $pending = [];
 
@@ -50,7 +51,8 @@ final class PlayerRepeatTerms
                 }
 
                 if ($entry[3]) {
-                    $this->long[] = $entry[2];
+                    $this->longSum += $entry[2];
+                    $this->longCount++;
                 }
             } else {
                 $kept[] = $entry;
@@ -59,7 +61,7 @@ final class PlayerRepeatTerms
 
         $this->pending = $kept;
 
-        return [self::shrunkMean($this->recent), self::shrunkMean($this->long)];
+        return [self::shrunkMean($this->recent), $this->longSum / ($this->longCount + self::KAPPA)];
     }
 
     /**

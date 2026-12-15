@@ -839,7 +839,13 @@ v9's, reconstructed, backfill listed only while the fit has `repeat_correction_v
 2. Fit the candidate once by hand so its fit carries `repeat_correction_v10` (the summary: `repeat_correction_v10_terms`
    with `bias=` and `long=`, `seconds_repeat_correction_v10`):
    `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
-3. The v10 rows of every past repeat (resumable, detached, never next to another backfill run):
+   Then check `memory_peak_mb` and `seconds_repeat_correction_v10` in the summary and the fit's size
+   (`SELECT pg_column_size(parameters) FROM prediction_model_fit WHERE model_version = 7` - a second correction adds
+   about as much as v9's did).
+3. The first backfill after the first v10 fit lists **every historical repeat** (each lacks its v10 row - about as many
+   as v9's backfill wrote, ~175,000 on 2026-12-12): run it by hand detached, once, before the next cron picks it up, and
+   keep it away from other backfill runs; it is resumable per player (`--limit=` to batch it). The v10 rows of every past
+   repeat:
    `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions > /tmp/backfill-candidate-v10.log 2>&1 &`
 4. Only after Jan's decision and only once **every** service runs the new image (`fromSetting()` reads an unknown
    value as `v3`): `PREDICTION_SHOWN_MODEL=v10` on every service, recreate them. Stored shown predictions stay what they

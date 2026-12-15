@@ -183,6 +183,16 @@ final class ShownModelV10Test extends ShownModelV9Test
 
         self::assertGreaterThan(20, $checked);
         self::assertGreaterThan(0, $long, 'Some repeat has a long break before it');
+
+        // An edit's live read (the time left out, no moment - excludeTime without before): the player's latest solve
+        $last = $solves[count($solves) - 1];
+        self::assertTrue($solves[count($solves) - 2]->isBefore($last), 'Nothing else at its moment');
+        /** @var array{repeats: null|string, repeat_long_pairs: null|string} $edit */
+        $edit = $this->db()->fetchAssociative(
+            'SELECT (' . RepeatResiduals::sql(excludeTime: true, before: false) . ') AS repeats, ' . StatisticalInputsSql::repeatLongMissColumn(excludeTime: true),
+            ['playerId' => PlayerFixture::PLAYER_REGULAR, 'excludeTimeId' => $last->id],
+        );
+        self::assertSame($reconstructed[$last->id], [PlayerRepeatTerms::bias(RepeatResiduals::fromJson($edit['repeats'])), PlayerRepeatTerms::longMissFromJson($edit['repeat_long_pairs'])]);
     }
 
     /**

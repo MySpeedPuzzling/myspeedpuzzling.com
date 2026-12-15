@@ -377,8 +377,10 @@ readonly final class SolvingTimePredictor
         } catch (Throwable $e) {
             $this->connection->rollBack();
 
-            $this->logger->warning('Could not compute the v9 / v10 repeat prediction of an added solving time - left for the backfill', [
-                'model' => $model,
+            // One message per model: v9's keeps its Sentry issue
+            $this->logger->warning($model === 'v10'
+                ? 'Could not compute the v10 repeat prediction of an added solving time - left for the backfill'
+                : 'Could not compute the v9 repeat prediction of an added solving time - left for the backfill', [
                 'timeId' => $time->id->toString(),
                 'exception' => $e,
             ]);

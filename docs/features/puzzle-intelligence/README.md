@@ -1746,7 +1746,10 @@ reconstruction agree bit for bit - `ShownModelV10Test::testTheFitTheLiveStatemen
   `repeat_correction_v10`, closed by a "not predictable" row like v9's.
 - **Shown** (`PREDICTION_SHOWN_MODEL=v10`): `effective()` V10 → V9 → V8 → V7 by what the fit carries; a reader asks for
   `repeat_long_pairs` only at v10 (`firstTryRow(withLongMiss:)`, `candidatePlayerColumns(withLongMiss:)`), so v9's
-  statements are byte for byte what they were. `shownRowsSql()` 10 → 9 → 8 → 7.
+  readers read nothing more. Every statement that tells a candidate's shown prediction from the statistical one
+  (`ShownPredictionModel::candidateShownSql()`: `RepeatResiduals::sql()`, `GetSuspiciousTimeCandidates`,
+  `GetPredictionBasis`, `GetAiExportRows`) now says `IN (7, 8, 9, 10)` - the same results while no row has version 10.
+  The live add's v10 reuses v9's inputs row and reads only `repeat_long_pairs` in its own savepoint. `shownRowsSql()` 10 → 9 → 8 → 7.
 - Tests: `ShownModelV10Test` (every v7, v8 and v9 test again), `PlayerRepeatTermsTest`, `RepeatCorrectionModelTest`.
 
 **Measured** (dev copy of production to 2026-12-12; typical miss against v9 on the same repeats, `--ablation`, E9 in

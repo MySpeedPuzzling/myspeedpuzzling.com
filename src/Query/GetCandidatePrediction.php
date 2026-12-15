@@ -230,20 +230,17 @@ readonly final class GetCandidatePrediction
 
     /**
      * v9's inputs of an added repeat (StatisticalInputsSql::repeatVolumeColumns() and the puzzle's masked brand) - one
-     * small statement, only for a fit with v9's correction, inside v9's own savepoint (SolvingTimePredictor); $playerTerms
-     * = v10's (also repeat_long_pairs), its own statement inside v10's own savepoint.
+     * small statement, only for a fit with v9's correction, inside v9's own savepoint (SolvingTimePredictor).
      *
      * @return null|array<string, mixed>
      */
-    private function repeatInputsRow(string $playerId, string $puzzleId, null|string $excludeTimeId, null|SolveMoment $before, bool $playerTerms): null|array
+    private function repeatInputsRow(string $playerId, string $puzzleId, null|string $excludeTimeId, null|SolveMoment $before): null|array
     {
-        $longMiss = $playerTerms ? ', ' . StatisticalInputsSql::repeatLongMissColumn($excludeTimeId !== null, $before !== null) : '';
-
         /** @var array<string, mixed>|false $row */
         $row = $this->database->fetchAssociative('
             SELECT
                 (SELECT CASE WHEN ' . StatisticalInputsSql::NOT_SECRET . ' THEN p.manufacturer_id END FROM puzzle p WHERE p.id = :puzzleId) AS repeat_brand_id,
-                ' . StatisticalInputsSql::repeatVolumeColumns($excludeTimeId !== null, $before !== null) . $longMiss . '
+                ' . StatisticalInputsSql::repeatVolumeColumns($excludeTimeId !== null, $before !== null) . '
         ', [
             'playerId' => $playerId,
             'puzzleId' => $puzzleId,
@@ -252,6 +249,23 @@ readonly final class GetCandidatePrediction
         ]);
 
         return $row !== false ? $row : null;
+    }
+
+    /**
+     * v10's long-break residuals of an added repeat (StatisticalInputsSql::repeatLongMissColumn() alone) - one small
+     * statement inside v10's own savepoint; the rest of its inputs is v9's row.
+     *
+     * @return array<string, mixed>
+     */
+    private function longMissRow(string $playerId, null|string $excludeTimeId, null|SolveMoment $before): array
+    {
+        /** @var array<string, mixed>|false $row */
+        $row = $this->database->fetchAssociative(
+            'SELECT ' . StatisticalInputsSql::repeatLongMissColumn($excludeTimeId !== null, $before !== null),
+            ['playerId' => $playerId, ...self::momentParams($excludeTimeId, $before)],
+        );
+
+        return $row !== false ? $row : [];
     }
 
     /**
@@ -334,21 +348,30 @@ readonly final class GetCandidatePrediction
         // v9: v8's repeat corrected - its inputs (the player's solo and pair / team volume before the solve, the puzzle's
         // masked brand) by one small statement of its own, run inside v9's own savepoint: whatever fails there costs only
         // v9's row, never v7's or v8's (with v8 shown, its shown prediction)
+        // v9's inputs row, kept for v10 (it reads the same volumes and brand - only its long-break residuals are its own)
+        $inputsRow = null;
         $corrected = $skill !== null && $parameters->repeatCorrection !== null
-            ? function (SolvingTimePrediction $skillRepeat) use ($playerId, $puzzleId, $spread, $piecesCount, $gapDays, $previousSolves, $parameters, $excludeTimeId, $before): null|SolvingTimePrediction {
+            ? function (SolvingTimePrediction $skillRepeat) use ($playerId, $puzzleId, $spread, $piecesCount, $gapDays, $previousSolves, $parameters, $excludeTimeId, $before, &$inputsRow): null|SolvingTimePrediction {
+                $inputsRow = $this->repeatInputsRow($playerId, $puzzleId, $excludeTimeId, $before);
                 $result = $skillRepeat->result !== null
-                    ? $this->correctedRepeatOf($skillRepeat->result, $this->repeatInputsRow($playerId, $puzzleId, $excludeTimeId, $before, false), $spread, $piecesCount, $gapDays, $previousSolves, $parameters)
+                    ? $this->correctedRepeatOf($skillRepeat->result, $inputsRow, $spread, $piecesCount, $gapDays, $previousSolves, $parameters)
                     : null;
 
                 return $result !== null ? SolvingTimePrediction::predicted($result, TimePredictionSource::Live, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION) : null;
             }
             : null;
 
-        // v10: the same with the player's own terms - its own statement (the long-break residuals) in its own savepoint
+        // v10: the same with the player's own terms - v9's inputs row (read again only when v9 did not run or failed) and
+        // one statement of its own (the long-break residuals), in its own savepoint
         $playerCorrected = $skill !== null && $parameters->repeatCorrectionV10 !== null
-            ? function (SolvingTimePrediction $skillRepeat) use ($playerId, $puzzleId, $residuals, $spread, $piecesCount, $gapDays, $previousSolves, $parameters, $excludeTimeId, $before): null|SolvingTimePrediction {
-                $result = $skillRepeat->result !== null
-                    ? $this->playerCorrectedRepeatOf($skillRepeat->result, $this->repeatInputsRow($playerId, $puzzleId, $excludeTimeId, $before, true), $residuals, $spread, $piecesCount, $gapDays, $previousSolves, $parameters)
+            ? function (SolvingTimePrediction $skillRepeat) use ($playerId, $puzzleId, $residuals, $spread, $piecesCount, $gapDays, $previousSolves, $parameters, $excludeTimeId, $before, &$inputsRow): null|SolvingTimePrediction {
+                if ($skillRepeat->result === null) {
+                    return null;
+                }
+
+                $row = $inputsRow ?? $this->repeatInputsRow($playerId, $puzzleId, $excludeTimeId, $before);
+                $result = $row !== null
+                    ? $this->playerCorrectedRepeatOf($skillRepeat->result, [...$row, ...$this->longMissRow($playerId, $excludeTimeId, $before)], $residuals, $spread, $piecesCount, $gapDays, $previousSolves, $parameters)
                     : null;
 
                 return $result !== null ? SolvingTimePrediction::predicted($result, TimePredictionSource::Live, CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION) : null;

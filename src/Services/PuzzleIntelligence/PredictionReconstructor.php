@@ -319,9 +319,10 @@ final class PredictionReconstructor implements ResetInterface
         $repeatBrands = [];
         $qualifyingInOrder = [];
         $groupMoments = [];
-        // v10: v9's inputs and the player's own terms (PlayerRepeatTerms) before every solve - one pass over their solves
+        // v10: v9's inputs and the player's own terms (PlayerRepeatTerms) before every solve - one pass over their solves;
+        // a failure there costs only v10's predictions, never v9's or the shown one (the live path's savepoint rule)
         $playerCorrection = $candidate->repeatSkill !== null && $candidate->repeatCorrectionV10 !== null;
-        $playerTerms = $playerCorrection ? PlayerRepeatTerms::beforeEverySolve($playerSolves) : [];
+        $playerTerms = $playerCorrection ? $this->playerTermsOrNone($playerId, $playerSolves) : [];
 
         if ($candidate->repeatSkill !== null) {
             $repeatTargets = array_values(array_filter($targets, static fn (PredictionInputSolve $target): bool => ($priorAttemptsOfTargets[$target->id] ?? []) !== []));
@@ -436,7 +437,7 @@ final class PredictionReconstructor implements ResetInterface
                     // v10: the same with the player's own terms as of the solve
                     $terms = $playerTerms[$target->id] ?? null;
                     $playerCorrectedRepeat = $skillRepeat !== null && $playerCorrection && $terms !== null
-                        ? $this->candidateCalculator->playerCorrectedRepeat($skillRepeat, $correctionInputs($terms[0], $terms[1]), $candidate)
+                        ? $this->playerCorrectedRepeatOrNone($playerId, $skillRepeat, $correctionInputs($terms[0], $terms[1]), $candidate)
                         : null;
 
                     $predictions[$target->id] = $shown->withCandidate(
@@ -477,6 +478,43 @@ final class PredictionReconstructor implements ResetInterface
         }
 
         return $predictions;
+    }
+
+    /**
+     * v10's player terms before every solve; none (logged) when they fail - v10 then has no prediction in this pass.
+     *
+     * @param list<PredictionInputSolve> $playerSolves
+     * @return array<string, array{0: float, 1: float}>
+     */
+    private function playerTermsOrNone(string $playerId, array $playerSolves): array
+    {
+        try {
+            return PlayerRepeatTerms::beforeEverySolve($playerSolves);
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not reconstruct the v10 player terms of a player - v10 left for the next backfill', [
+                'playerId' => $playerId,
+                'exception' => $e,
+            ]);
+
+            return [];
+        }
+    }
+
+    /**
+     * v10's repeat; null (logged) when it fails - never v9's or the shown prediction with it.
+     */
+    private function playerCorrectedRepeatOrNone(string $playerId, TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs, CandidateModelParameters $candidate): null|TimePredictionResult
+    {
+        try {
+            return $this->candidateCalculator->playerCorrectedRepeat($skillRepeat, $inputs, $candidate);
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not reconstruct the v10 repeat prediction of a time - v10 left for the next backfill', [
+                'playerId' => $playerId,
+                'exception' => $e,
+            ]);
+
+            return null;
+        }
     }
 
     /**

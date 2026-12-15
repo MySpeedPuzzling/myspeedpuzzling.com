@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 
 /**
@@ -45,6 +46,10 @@ readonly final class GetPlayersWithPendingPredictions
         bool $withPlayerCorrectedRepeatRows = false,
         // The candidate's v11 repeat rows (its fit has v11's refinement): a repeat - its v7 row personal - without one
         bool $withRefinedRepeatRows = false,
+        // v12's rows (it has a fit): a boxed time with what v12 is built on (OwnRecordSql) and no row of its own - with a
+        // time also the reconstructed ones from before it
+        bool $withOwnRecordRows = false,
+        null|DateTimeImmutable $recomputeOwnRecordBefore = null,
     ): array {
         $params = ['modelVersion' => TimePredictionCalculator::MODEL_VERSION];
         $candidate = '';
@@ -138,6 +143,26 @@ readonly final class GetPlayersWithPendingPredictions
                         WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :refinedModelVersion
                             AND c.source = 'reconstructed' AND c.computed_at <= :candidateFittedAt
                     )";
+                }
+            }
+
+            if ($withOwnRecordRows) {
+                $candidate .= " OR (pst.unboxed = false AND EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND ((" . OwnRecordSql::isBase('c', false) . ') OR (' . OwnRecordSql::isBase('c', true) . "))
+                ) AND NOT EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :ownRecordVersion
+                ))";
+                $params['ownRecordVersion'] = CandidatePredictionCalculator::OWN_RECORD_VERSION;
+
+                if ($recomputeOwnRecordBefore !== null) {
+                    $candidate .= " OR EXISTS (
+                        SELECT 1 FROM solving_time_prediction c
+                        WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :ownRecordVersion
+                            AND c.source = 'reconstructed' AND c.computed_at <= :ownRecordFittedAt
+                    )";
+                    $params['ownRecordFittedAt'] = $recomputeOwnRecordBefore->format('Y-m-d H:i:s');
                 }
             }
         }

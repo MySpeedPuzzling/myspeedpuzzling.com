@@ -20176,6 +20176,9 @@ recap_prediction:
     break:
         months: "Od posledního složení těchto puzzlí: %count% měsíc. Počítali jsme s tím.|Od posledního složení těchto puzzlí: %count% měsíce. Počítali jsme s tím.|Od posledního složení těchto puzzlí: %count% měsíců. Počítali jsme s tím."
         years: "Od posledního složení těchto puzzlí: víc než rok. Počítali jsme s tím.|Od posledního složení těchto puzzlí: víc než %count% roky. Počítali jsme s tím.|Od posledního složení těchto puzzlí: víc než %count% let. Počítali jsme s tím."
+    away:
+        months: "Vítej zpátky zhruba po měsíci! Naše předpověď je tentokrát o něco méně jistá.|Vítej zpátky zhruba po %count% měsících! Naše předpověď je tentokrát o něco méně jistá.|Vítej zpátky zhruba po %count% měsících! Naše předpověď je tentokrát o něco méně jistá."
+        years: "Vítej zpátky po víc než roce! Naše předpověď je tentokrát o něco méně jistá.|Vítej zpátky po víc než %count% letech! Naše předpověď je tentokrát o něco méně jistá.|Vítej zpátky po víc než %count% letech! Naše předpověď je tentokrát o něco méně jistá."
     basis:
         personal: "Podle tvého dřívějšího času na tomto puzzle|Podle tvých %count% dřívějších časů na tomto puzzle|Podle tvých %count% dřívějších časů na tomto puzzle"
         solves: "Podle tvého obvyklého tempa na %pieces% dílků a času %count% dalšího puzzlera na tomto puzzle|Podle tvého obvyklého tempa na %pieces% dílků a časů %count% dalších puzzlerů na tomto puzzle|Podle tvého obvyklého tempa na %pieces% dílků a časů %count% dalších puzzlerů na tomto puzzle"

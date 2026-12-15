@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PredictionBasis;
 use SpeedPuzzling\Web\Value\PredictionZone;
+use SpeedPuzzling\Web\Value\PuzzlingBreak;
 use SpeedPuzzling\Web\Value\RecapTextSet;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
 
@@ -201,6 +202,7 @@ final class RecapPredictionCardBuilderTest extends TestCase
         }
 
         self::assertNotNull($card(3281, '2026-08-03 18:00', ShownPredictionModel::REFINED_REPEAT_VERSION)->break);
+        self::assertNotNull($card(3281, '2026-08-03 18:00', ShownPredictionModel::OWN_RECORD_VERSION)->break);
 
         // A model that did not count the break never says it did; another member learns nothing of it
         foreach ([null, ShownPredictionModel::CANDIDATE_VERSION, 3] as $version) {
@@ -208,6 +210,34 @@ final class RecapPredictionCardBuilderTest extends TestCase
         }
 
         self::assertNull($card(3281, '2026-08-03 18:00', full: false)->break);
+    }
+
+    /**
+     * Away from puzzling altogether, said from 30 days on and only for a version that counts it - on first tries too.
+     */
+    public function testABreakFromPuzzlingIsSaidOnlyWhenTheModelCountsIt(): void
+    {
+        $away = fn (null|int $days, null|int $version = ShownPredictionModel::OWN_RECORD_VERSION, bool $full = true, bool $repeat = false): null|PuzzlingBreak => $this->builder->build(
+            new TimePredictionResult(3000, 2700, 3300, 1.0, isPersonalized: $repeat, range80LowSeconds: 2500, range80HighSeconds: 3600),
+            3000,
+            500,
+            false,
+            new PredictionBasis(modelVersion: $version, difficultySource: null, kIndices: null, paceSource: null, difficulty: null),
+            full: $full,
+            awayDays: $days,
+        )->away;
+
+        self::assertNull($away(null));
+        self::assertNull($away(29));
+        self::assertNull($away(90, ShownPredictionModel::REFINED_REPEAT_VERSION));
+        self::assertNull($away(90, ShownPredictionModel::CANDIDATE_VERSION));
+        self::assertNull($away(90, null));
+        self::assertNull($away(90, full: false), "Another member's card keeps the player's history to itself");
+
+        foreach ([[30, 'months', 1], [92, 'months', 3], [365, 'months', 12], [366, 'years', 1], [729, 'years', 1], [730, 'years', 2]] as [$days, $unit, $count]) {
+            $break = $away($days, repeat: $days > 100);
+            self::assertSame(['recap_prediction.away.' . $unit, $count], [$break?->translationKey(), $break?->count()]);
+        }
     }
 
     private function card(TimePredictionResult $prediction, int $time, bool $backDated = false, null|PredictionBasis $basis = null, null|RecapGoodNewsFacts $facts = null): RecapPredictionCard

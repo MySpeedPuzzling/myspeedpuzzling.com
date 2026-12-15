@@ -62,4 +62,30 @@ readonly final class TimePredictionResult
             calibratedWindow: $this->calibratedWindow,
         );
     }
+
+    /**
+     * The same prediction with another centre and ranges (v12's, OwnRecordPart::apply()) - what it rests on stays.
+     */
+    public function withCentreAndRanges(int $predictedSeconds, int $rangeLowSeconds, int $rangeHighSeconds, null|int $range80LowSeconds, null|int $range80HighSeconds): self
+    {
+        return new self(
+            predictedSeconds: $predictedSeconds,
+            rangeLowSeconds: $rangeLowSeconds,
+            rangeHighSeconds: $rangeHighSeconds,
+            difficultyForPlayer: $this->difficultyForPlayer,
+            isPersonalized: $this->isPersonalized,
+            personalSolveCount: $this->personalSolveCount,
+            predictedAttemptNumber: $this->predictedAttemptNumber,
+            lastTimeSeconds: $this->lastTimeSeconds,
+            range80LowSeconds: $range80LowSeconds,
+            range80HighSeconds: $range80HighSeconds,
+            difficultySource: $this->difficultySource,
+            kIndices: $this->kIndices,
+            priorLog: $this->priorLog,
+            logDifficulty: $this->logDifficulty,
+            windowBucket: $this->windowBucket,
+            paceSource: $this->paceSource,
+            calibratedWindow: $this->calibratedWindow,
+        );
+    }
 }

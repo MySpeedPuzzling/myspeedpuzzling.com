@@ -214,6 +214,10 @@ readonly final class PuzzleSolvingTimeRepository
         bool $withPlayerCorrectedRepeatRows = false,
         // The candidate's v11 repeat rows (its fit has v11's refinement): the same way
         bool $withRefinedRepeatRows = false,
+        // v12's rows (it has a fit): a boxed time with what v12 is built on - v7's first try, v11's repeat (OwnRecordSql) -
+        // and no row of its own; with a time also the reconstructed ones from before it
+        bool $withOwnRecordRows = false,
+        null|DateTimeImmutable $recomputeOwnRecordBefore = null,
     ): array {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('time')
@@ -299,6 +303,23 @@ readonly final class PuzzleSolvingTimeRepository
 
                 if ($recomputeCandidateBefore !== null) {
                     $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' staleRefined WHERE staleRefined.time = time AND staleRefined.predictor = :candidate AND staleRefined.modelVersion = :refinedModelVersion AND staleRefined.source = :candidateReconstructed AND staleRefined.computedAt <= :candidateFittedAt)';
+                }
+            }
+
+            if ($withOwnRecordRows) {
+                $conditions[] = 'time.unboxed = false AND EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' ownRecordBase WHERE ownRecordBase.time = time AND ownRecordBase.predictor = :candidate AND ownRecordBase.predictable = true AND ((ownRecordBase.modelVersion = :candidateModelVersion AND ownRecordBase.method = :ownRecordStatistical) OR (ownRecordBase.modelVersion = :ownRecordRepeatVersion AND ownRecordBase.method = :ownRecordPersonal)))'
+                    . ' AND NOT EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' ownRecord WHERE ownRecord.time = time AND ownRecord.predictor = :candidate AND ownRecord.modelVersion = :ownRecordVersion)';
+                $queryBuilder
+                    ->setParameter('ownRecordStatistical', TimePredictionMethod::Statistical)
+                    ->setParameter('ownRecordPersonal', TimePredictionMethod::Personal)
+                    ->setParameter('ownRecordRepeatVersion', CandidatePredictionCalculator::REFINED_REPEAT_VERSION)
+                    ->setParameter('ownRecordVersion', CandidatePredictionCalculator::OWN_RECORD_VERSION);
+
+                if ($recomputeOwnRecordBefore !== null) {
+                    $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' staleOwnRecord WHERE staleOwnRecord.time = time AND staleOwnRecord.predictor = :candidate AND staleOwnRecord.modelVersion = :ownRecordVersion AND staleOwnRecord.source = :ownRecordReconstructed AND staleOwnRecord.computedAt <= :ownRecordFittedAt)';
+                    $queryBuilder
+                        ->setParameter('ownRecordReconstructed', TimePredictionSource::Reconstructed)
+                        ->setParameter('ownRecordFittedAt', $recomputeOwnRecordBefore);
                 }
             }
         }

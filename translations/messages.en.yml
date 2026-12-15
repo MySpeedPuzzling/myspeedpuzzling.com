@@ -20435,6 +20435,9 @@ recap_prediction:
     break:
         months: "%count% month since you last solved this puzzle. We took that into account.|%count% months since you last solved this puzzle. We took that into account."
         years: "More than a year since you last solved this puzzle. We took that into account.|More than %count% years since you last solved this puzzle. We took that into account."
+    away:
+        months: "Good to see you back after about a month! Our prediction is a little less sure this time.|Good to see you back after about %count% months! Our prediction is a little less sure this time."
+        years: "Good to see you back after more than a year! Our prediction is a little less sure this time.|Good to see you back after more than %count% years! Our prediction is a little less sure this time."
     basis:
         personal: "Based on your earlier time on this puzzle|Based on your %count% earlier times on this puzzle"
         solves: "Based on your usual %pieces%-piece pace and the time of %count% other puzzler on this one|Based on your usual %pieces%-piece pace and the times of %count% other puzzlers on this one"

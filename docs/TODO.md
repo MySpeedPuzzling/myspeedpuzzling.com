@@ -92,6 +92,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
   term on the group model
 
+## v12 - the player's own record (`docs/features/puzzle-intelligence/README.md` "Candidate v12", 2026-12-15)
+
+Built side by side, not shown. Production steps: prediction-history.md "Production run for v12".
+
+- [ ] The fit by hand (the `prediction_model_fit` row of version 12), then the backfill of the v12 rows
+- [ ] v12 against v11 / v7 on live rows: repeats 60+ days after the puzzle, ranges after a break from puzzling
+- [ ] Jan decides about `PREDICTION_SHOWN_MODEL=v12` and the card's line about a break from puzzling (`recap_prediction.away.*`)
+
 ## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
 
 Shown on production since 2026-12-15 15:44 (lily a36891e; roll back to `v10` by the setting only, never by an older image). Production steps: prediction-history.md "Production run for v11".

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
 use ReflectionMethod;
 use SpeedPuzzling\Web\Value\ImagePriorInput;
@@ -40,6 +41,7 @@ use SpeedPuzzling\Web\Query\GetCandidatePrediction;
 use SpeedPuzzling\Web\Query\GetPlayerPrediction;
 use SpeedPuzzling\Web\Query\GetPlayersWithPendingPredictions;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
@@ -312,6 +314,10 @@ final class CandidatePredictionsSideBySideTest extends KernelTestCase
             $container->get(ClockInterface::class),
             new ReconstructionScopeProvider($this->provider(), candidateRows: false),
             $container->get(GetTimesAwaitingImagePredictions::class),
+            $container->get(OwnRecordReconstructor::class),
+            $this->provider(),
+            $this->database,
+            new NullLogger(),
         );
 
         // Like the bus: in a transaction (the handler locks the player's times)

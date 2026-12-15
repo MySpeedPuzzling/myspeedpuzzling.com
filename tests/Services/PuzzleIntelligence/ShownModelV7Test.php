@@ -82,6 +82,12 @@ class ShownModelV7Test extends KernelTestCase
     /** The puzzle page's statements of a repeat (testThePuzzlePageCostsTheSameStatements()) */
     protected const int REPEAT_PAGE_STATEMENTS = 4;
 
+    /** ... and of a first try (ShownModelV12Test: one more) */
+    protected const int FIRST_TRY_PAGE_STATEMENTS = 2;
+
+    /** What a boxed first try is labelled with (v8 - v11 show v7's; v12 its own) */
+    protected const int FIRST_TRY_VERSION = ShownPredictionModel::CANDIDATE_VERSION;
+
     /** Measured 2026-12-10 - see testTheBackDatedReconstructionOfAFirstTryCostsAFewStatements() */
     private const int BACK_DATED_FIRST_TRY_STATEMENTS = 14;
 
@@ -163,7 +169,7 @@ class ShownModelV7Test extends KernelTestCase
      *
      * @param null|array{0: SolvingTimePrediction, 1: null|\Closure(): (null|SolvingTimePrediction), 2: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction), 3: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction), 4: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction)} $live
      */
-    protected function liveShown(null|array $live): null|TimePredictionResult
+    protected function liveShown(null|array $live, string $puzzleId): null|TimePredictionResult
     {
         if ($live === null) {
             return null;
@@ -183,7 +189,15 @@ class ShownModelV7Test extends KernelTestCase
             default => $live[0],
         };
 
-        return $shown->result;
+        return $shown->result !== null ? $this->withOwnRecord($shown->result, $puzzleId) : null;
+    }
+
+    /**
+     * What v12 makes of it (ShownModelV12Test).
+     */
+    protected function withOwnRecord(TimePredictionResult $shown, string $puzzleId): TimePredictionResult
+    {
+        return $shown;
     }
 
     /**
@@ -228,7 +242,7 @@ class ShownModelV7Test extends KernelTestCase
 
         foreach ($this->puzzleIds() as $puzzleId) {
             $sideBySide = $this->getPlayerPrediction()->sideBySide(PlayerFixture::PLAYER_REGULAR, $puzzleId);
-            $candidate = $this->liveShown($this->candidate()->forAddedTime(PlayerFixture::PLAYER_REGULAR, $puzzleId, $sideBySide, new SolveConditions()));
+            $candidate = $this->liveShown($this->candidate()->forAddedTime(PlayerFixture::PLAYER_REGULAR, $puzzleId, $sideBySide, new SolveConditions()), $puzzleId);
             $shown = $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, $puzzleId);
 
             if ($candidate !== null && $candidate->isPersonalized === false && $candidate->kIndices === 0) {
@@ -378,7 +392,7 @@ class ShownModelV7Test extends KernelTestCase
 
         /** @var array{predictable: bool, predicted_seconds: int, prediction_model_version: int, prediction_source: string} $shown */
         $shown = $this->db()->fetchAssociative('SELECT predictable, predicted_seconds, prediction_model_version, prediction_source FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
-        self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, $shown['prediction_model_version']);
+        self::assertSame(static::FIRST_TRY_VERSION, $shown['prediction_model_version']);
         self::assertSame('live', $shown['prediction_source']);
         self::assertSame($expected->predictedSeconds, $shown['predicted_seconds']);
         self::assertSame($expected->predictedSeconds, $this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::MODEL_VERSION)['predicted_seconds'] ?? null, 'Its side row - written whatever PREDICTION_CANDIDATE_ROWS says');
@@ -445,7 +459,8 @@ class ShownModelV7Test extends KernelTestCase
         $this->backfill(recompute: false);
         $candidate = $this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::MODEL_VERSION);
         self::assertNotFalse($candidate);
-        $shown = [ShownPredictionModel::CANDIDATE_VERSION, 'reconstructed', $candidate['predicted_seconds']];
+        // "Not predictable" is the candidate's answer whatever is built on it
+        $shown = [$candidate['predicted_seconds'] !== null ? static::FIRST_TRY_VERSION : ShownPredictionModel::CANDIDATE_VERSION, 'reconstructed', $candidate['predicted_seconds']];
         self::assertSame($shown, $this->shownColumns($timeId));
 
         $this->boot('v3');
@@ -657,7 +672,7 @@ class ShownModelV7Test extends KernelTestCase
      */
     public function testThePuzzlePageCostsTheSameStatements(): void
     {
-        self::assertSame(2, $this->statementsOf(PuzzleFixture::PUZZLE_500_05));
+        self::assertSame(static::FIRST_TRY_PAGE_STATEMENTS, $this->statementsOf(PuzzleFixture::PUZZLE_500_05));
         self::assertSame(static::REPEAT_PAGE_STATEMENTS, $this->statementsOf(PuzzleFixture::PUZZLE_500_02));
 
         $this->boot('v3');
@@ -755,11 +770,11 @@ class ShownModelV7Test extends KernelTestCase
     }
 
     /**
-     * @return array{predicted_seconds: int, method: null|string, source: string}|false
+     * @return array{predicted_seconds: null|int, method: null|string, source: string}|false
      */
     protected function sideRow(string $timeId, string $predictor, int $version): array|false
     {
-        /** @var array{predicted_seconds: int, method: null|string, source: string}|false */
+        /** @var array{predicted_seconds: null|int, method: null|string, source: string}|false */
         return $this->db()->fetchAssociative(
             'SELECT predicted_seconds, method, source FROM solving_time_prediction WHERE time_id = :id AND predictor = :predictor AND model_version = :version',
             ['id' => $timeId, 'predictor' => $predictor, 'version' => $version],

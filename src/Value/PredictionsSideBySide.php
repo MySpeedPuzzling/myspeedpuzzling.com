@@ -43,6 +43,11 @@ readonly final class PredictionsSideBySide
         // backfill tries again, and while that model is shown the time stays pending (shown()). v11 needs v10's
         public bool $playerCorrectedRepeatFailed = false,
         public bool $refinedRepeatFailed = false,
+        // The v12 prediction of either kind (v7's first try, v11's repeat with the player's own record,
+        // CandidatePredictionCalculator::OWN_RECORD_VERSION; withOwnRecord()) - null while v12 has no fit, for an unboxed
+        // solve and where there is nothing to build it on; $ownRecordFailed like v10's and v11's
+        public null|SolvingTimePrediction $ownRecord = null,
+        public bool $ownRecordFailed = false,
     ) {
     }
 
@@ -78,6 +83,15 @@ readonly final class PredictionsSideBySide
         // shown prediction is frozen
         if ($this->firstTry === false && (($shown->repeatsAreRefined() && $this->refinedRepeatFailed) || ($shown->repeatsHavePlayerTerms() && $this->playerCorrectedRepeatFailed))) {
             return null;
+        }
+
+        // v12: its own prediction of either kind, else v11's whole rule; failed = pending
+        if ($shown->hasOwnRecord() && $this->ownRecordFailed) {
+            return null;
+        }
+
+        if ($shown->hasOwnRecord() && $this->ownRecord !== null) {
+            return $this->ownRecord->forDisplay();
         }
 
         if ($shown->repeatsAreRefined() && $this->firstTry === false && $this->refinedRepeat !== null) {
@@ -140,6 +154,40 @@ readonly final class PredictionsSideBySide
                 : null,
             $playerCorrectedRepeat === false,
             $refinedRepeat === false,
+        );
+    }
+
+    /**
+     * What v12 is built on when everything is computed at once: v11's repeat, or v7's first try - null = nothing to build
+     * on (v11 has none or failed, the first try is not predictable).
+     */
+    public function ownRecordBase(): null|SolvingTimePrediction
+    {
+        $base = $this->firstTry ? $this->candidate : $this->refinedRepeat;
+
+        return $base !== null && $base->result !== null && $base->result->isPersonalized !== $this->firstTry ? $base : null;
+    }
+
+    /**
+     * The same predictions with v12's: null = none, false = its computation failed ($ownRecordFailed).
+     */
+    public function withOwnRecord(null|false|TimePredictionResult $ownRecord, TimePredictionSource $source): self
+    {
+        return new self(
+            $this->statistical,
+            $this->firstTry,
+            $this->imageEstimate,
+            $this->image,
+            $this->blend,
+            $this->candidate,
+            $this->skillRepeat,
+            $this->correctedRepeat,
+            $this->playerCorrectedRepeat,
+            $this->refinedRepeat,
+            $this->playerCorrectedRepeatFailed,
+            $this->refinedRepeatFailed,
+            $ownRecord instanceof TimePredictionResult ? SolvingTimePrediction::predicted($ownRecord, $source, CandidatePredictionCalculator::OWN_RECORD_VERSION) : null,
+            $ownRecord === false,
         );
     }
 

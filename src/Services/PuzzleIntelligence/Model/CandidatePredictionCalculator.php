@@ -80,6 +80,13 @@ readonly class CandidatePredictionCalculator
      */
     public const int REFINED_REPEAT_VERSION = 11;
 
+    /**
+     * The version of v12's rows (README "Candidate v12"): v7's first try or v11's repeat with the player's own record
+     * (OwnRecordModel) - a row of its own next to the one it is built on, for both kinds. Its fit is the
+     * prediction_model_fit row of this version, never a part of v7's.
+     */
+    public const int OWN_RECORD_VERSION = 12;
+
     public function __construct(
         private TimePredictionCalculator $shown = new TimePredictionCalculator(),
     ) {

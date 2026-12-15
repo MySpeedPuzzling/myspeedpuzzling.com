@@ -36,6 +36,9 @@ readonly final class ReconstructionScope
         public bool $playerCorrectedRepeats = false,
         // ... and v11's refinement of v10's (RepeatRefinementModel): v11 repeat rows are written next to v10's
         public bool $refinedRepeats = false,
+        // v12's own fit on top of all that (OwnRecordModel): v12 rows are written next to v7's first tries and v11's repeats;
+        // null = none
+        public null|DateTimeImmutable $ownRecordFittedAt = null,
     ) {
     }
 
@@ -47,6 +50,11 @@ readonly final class ReconstructionScope
     public function withCandidate(): bool
     {
         return $this->candidateFittedAt !== null;
+    }
+
+    public function withOwnRecord(): bool
+    {
+        return $this->ownRecordFittedAt !== null;
     }
 
     /**
@@ -94,6 +102,11 @@ readonly final class ReconstructionScope
         // ... and its v11 row
         if ($this->withCandidate() && $sideBySide->refinedRepeat !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::REFINED_REPEAT_VERSION, $sideBySide->refinedRepeat, $now);
+        }
+
+        // ... and the v12 row of either kind
+        if ($this->withCandidate() && $sideBySide->ownRecord !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::OWN_RECORD_VERSION, $sideBySide->ownRecord, $now);
         }
 
         return $records;

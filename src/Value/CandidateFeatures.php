@@ -49,6 +49,10 @@ readonly final class CandidateFeatures
         'v11_recent' => 'v11: the mean of the player\'s last 3 times on the puzzle against v10\'s centre, per gap group (RepeatRefinementModel)',
         'v11_pace' => 'v11: the predicted seconds per piece, per gap group',
         'v11_close' => 'v11: the player\'s last two solves of the puzzle came within two weeks',
+        'v12_own' => 'v12: the repeat\'s centre moves by the player\'s own recent misses of v11, less under 60 days since the last solve than after (OwnRecordPart)',
+        'v12_away' => 'v12: the repeat\'s centre moves a little after a break from all puzzling',
+        'v12_record' => 'v12: the ranges by how far off the player\'s own earlier predictions were, of every size and of the same size',
+        'v12_away_width' => 'v12: wider ranges after a break from all puzzling, back to normal within a few results',
     ];
 
     /**
@@ -68,6 +72,12 @@ readonly final class CandidateFeatures
      * v8 / v9 / v10 repeat reads them.
      */
     public const array REPEAT_REFINEMENT = ['v11_recent', 'v11_pace', 'v11_close'];
+
+    /**
+     * The parts of v12 (README "Candidate v12", OwnRecordModel): fitted on stored predictions after everything else - no
+     * model before it reads them. They are measured by evaluate-predictions --own-record, never by --ablation.
+     */
+    public const array OWN_RECORD = ['v12_own', 'v12_away', 'v12_record', 'v12_away_width'];
 
     /** Index-noise terms of the flags (CandidateModelParameters::indexVariance()) and the feature that switches each */
     public const array FLAG_TERMS = [

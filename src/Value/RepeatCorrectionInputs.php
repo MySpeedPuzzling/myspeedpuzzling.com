@@ -32,6 +32,8 @@ readonly final class RepeatCorrectionInputs
         // 60 days before the last one
         public float $forgetting = 0.0,
         public int $practice = 0,
+        public float $bias = 0.0,
+        public float $longMiss = 0.0,
     ) {
     }
 

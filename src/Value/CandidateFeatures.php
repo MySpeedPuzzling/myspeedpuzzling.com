@@ -45,6 +45,8 @@ readonly final class CandidateFeatures
         'v9_brand' => 'v9: an offset per brand, shrunk toward 0 (κ chosen by the fit)',
         'v9_recency' => 'v9: recent repeats weigh more in the correction\'s fit (half-life RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS; else flat)',
         'v10_forgetting' => 'v10 (E9): the player\'s own forgetting - their shrunk miss after 60+ day breaks minus their shrunk miss after shorter ones, × ln(1 + gap ÷ 30)',
+        'v10_bias' => 'v10 (E9): the player\'s shrunk mean miss of the statistical centre over their last 20 repeats (the spread\'s residuals)',
+        'v10_long' => 'v10 (E9): their shrunk mean miss after 60+ day breaks alone, × ln(1 + gap ÷ 30)',
         'v10_practice' => 'v10 (E9): ln(1 + their solves of the puzzle in the 60 days before the last one) × ln(1 + gap ÷ 30)',
     ];
 
@@ -52,7 +54,7 @@ readonly final class CandidateFeatures
      * The parts of v9's repeat correction (RepeatCorrectionModel): they change no first try, so the first tries' ablation
      * skips them and the repeats' ablation refits only the correction without each (PredictionEvaluator::ablation()).
      */
-    public const array REPEAT_CORRECTION = ['v9_bucket', 'v9_attempts', 'v9_days', 'v9_volume', 'v9_brand', 'v9_recency', 'v10_forgetting', 'v10_practice'];
+    public const array REPEAT_CORRECTION = ['v9_bucket', 'v9_attempts', 'v9_days', 'v9_volume', 'v9_brand', 'v9_recency', 'v10_forgetting', 'v10_practice', 'v10_bias', 'v10_long'];
 
     /** Index-noise terms of the flags (CandidateModelParameters::indexVariance()) and the feature that switches each */
     public const array FLAG_TERMS = [

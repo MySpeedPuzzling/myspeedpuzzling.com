@@ -59,6 +59,10 @@ final class RepeatHistory
     public array $forgetting = [];
     /** @var list<int> v10 (E9): the player's solves of the puzzle in the 60 days before the last one */
     public array $practice = [];
+    /** @var list<float> v10 (E9): shrunk mean of the last 20 clipped residuals */
+    public array $bias = [];
+    /** @var list<float> v10 (E9): shrunk mean of the clipped residuals after 60+ day breaks */
+    public array $longMiss = [];
 
     /** v10 (E9): a break from this many days on counts as long; the shrinkage of the two means */
     public const int LONG_BREAK_DAYS = 60;
@@ -168,6 +172,9 @@ final class RepeatHistory
                 if ($withVolumes) {
                     $history->forgetting[] = $longSum / ($longCount + self::FORGETTING_KAPPA) - $shortSum / ($shortCount + self::FORGETTING_KAPPA);
                     $history->practice[] = max(0, (int) $row['practice']);
+                    $clippedRecent = array_map(static fn (float $r): float => max(-1.0, min(1.0, $r)), $residuals);
+                    $history->bias[] = array_sum($clippedRecent) / (count($clippedRecent) + self::FORGETTING_KAPPA);
+                    $history->longMiss[] = $longSum / ($longCount + self::FORGETTING_KAPPA);
                     $history->soloSolves[] = (int) $row['solo_solves'];
                     $history->groupSolves[] = self::countBefore($groupMoments[$row['player_id']] ?? [], $solved);
                     $brandId = $row['brand_id'];
@@ -235,6 +242,8 @@ final class RepeatHistory
             $this->group[$r],
             $this->forgetting[$r] ?? 0.0,
             $this->practice[$r] ?? 0,
+            $this->bias[$r] ?? 0.0,
+            $this->longMiss[$r] ?? 0.0,
         );
     }
 

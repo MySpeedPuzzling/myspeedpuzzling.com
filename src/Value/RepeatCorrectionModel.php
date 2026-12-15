@@ -41,6 +41,8 @@ readonly final class RepeatCorrectionModel
     public const string GROUP = 'group';
     public const string FORGETTING = 'forgetting';
     public const string PRACTICE = 'practice';
+    public const string BIAS = 'bias';
+    public const string LONG = 'long';
 
     /** The continuous terms in the design's order, each with the switch that keeps it */
     public const array TERMS = [
@@ -50,6 +52,8 @@ readonly final class RepeatCorrectionModel
         self::GROUP => 'v9_volume',
         self::FORGETTING => 'v10_forgetting',
         self::PRACTICE => 'v10_practice',
+        self::BIAS => 'v10_bias',
+        self::LONG => 'v10_long',
     ];
 
     /** Recent repeats weigh more in the fit (switch v9_recency): weight = 2^(-age ÷ half-life), age before the fit's end */
@@ -95,6 +99,8 @@ readonly final class RepeatCorrectionModel
             self::GROUP => log(1.0 + max(0, $inputs->groupSolves)),
             self::FORGETTING => $inputs->forgetting * log(1.0 + max(0, $inputs->gapDays) / 30.0),
             self::PRACTICE => log(1.0 + max(0, $inputs->practice)) * log(1.0 + max(0, $inputs->gapDays) / 30.0),
+            self::BIAS => $inputs->bias,
+            self::LONG => $inputs->longMiss * log(1.0 + max(0, $inputs->gapDays) / 30.0),
         ];
     }
 

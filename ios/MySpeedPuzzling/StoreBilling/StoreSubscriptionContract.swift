@@ -197,7 +197,7 @@ enum StoreSubscriptionContract {
     /// The native text of a failure code in the app's language; the page prefers its own by code.
     static func message(for code: String) -> String {
         let key = failureCodes.contains(code) ? code : "unknown"
-        return NSLocalizedString("store_billing.error.\(key)", comment: "Store billing failure (store-subscription)")
+        return AppLanguage.text("store_billing.error.\(key)")
     }
 
     /// ISO 8601 duration; whole weeks given in days become weeks (StoreKit may report a week as 7 days).

@@ -53,7 +53,7 @@ struct ErrorScreen: ErrorPresentableView {
             switch phase {
             case .checking:
                 ProgressView()
-                    .accessibilityLabel(NSLocalizedString("blocked.checking", comment: "Error screen while checking"))
+                    .accessibilityLabel(AppLanguage.text("blocked.checking"))
             case .plain:
                 plain
             case .blocked(let report):
@@ -70,10 +70,10 @@ struct ErrorScreen: ErrorPresentableView {
             }
             phase = report.map { .blocked($0) } ?? .plain
         }
-        .alert(NSLocalizedString("blocked.mail_failed.title", comment: "No mail app alert"), isPresented: $mailFailed) {
-            Button(NSLocalizedString("blocked.mail_failed.ok", comment: "No mail app alert button"), role: .cancel) {}
+        .alert(AppLanguage.text("blocked.mail_failed.title"), isPresented: $mailFailed) {
+            Button(AppLanguage.text("blocked.mail_failed.ok"), role: .cancel) {}
         } message: {
-            Text(String(format: NSLocalizedString("blocked.mail_failed.message", comment: "No mail app alert text"), SupportMail.address))
+            Text(String(format: AppLanguage.text("blocked.mail_failed.message"), SupportMail.address))
         }
     }
 
@@ -97,7 +97,7 @@ struct ErrorScreen: ErrorPresentableView {
 
             // Trying again cannot help a missing page or a refused one
             if handler != nil, kind.canRetry {
-                primaryButton(NSLocalizedString("error.retry", comment: "Error screen button"), action: retry)
+                primaryButton(AppLanguage.text("error.retry"), action: retry)
                     .padding(.top, 8)
             }
         }
@@ -112,26 +112,26 @@ struct ErrorScreen: ErrorPresentableView {
                 .foregroundColor(Brand.primary)
                 .accessibilityHidden(true)
 
-            Text(NSLocalizedString("blocked.title", comment: "Blocked screen title"))
+            Text(AppLanguage.text("blocked.title"))
                 .font(.title2.weight(.semibold))
                 .multilineTextAlignment(.center)
 
-            Text(NSLocalizedString(Self.messageKey(report.kind), comment: "Blocked screen text"))
+            Text(AppLanguage.text(Self.messageKey(report.kind)))
                 .font(.body)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
 
             VStack(spacing: 12) {
                 if report.kind.canVerify {
-                    primaryButton(NSLocalizedString("blocked.verify", comment: "Blocked screen button"), action: verify)
+                    primaryButton(AppLanguage.text("blocked.verify"), action: verify)
                     if handler != nil {
-                        secondaryButton(NSLocalizedString("error.retry", comment: "Error screen button"), action: retry)
+                        secondaryButton(AppLanguage.text("error.retry"), action: retry)
                     }
                 } else if handler != nil {
-                    primaryButton(NSLocalizedString("error.retry", comment: "Error screen button"), action: retry)
+                    primaryButton(AppLanguage.text("error.retry"), action: retry)
                 }
 
-                secondaryButton(NSLocalizedString("blocked.support", comment: "Blocked screen button")) {
+                secondaryButton(AppLanguage.text("blocked.support")) {
                     contactSupport(report)
                 }
             }
@@ -186,8 +186,8 @@ struct ErrorScreen: ErrorPresentableView {
         let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
         let details = SupportMail.details(report: report, pageURL: pageURL, platform: "iOS", appVersion: version, now: Date())
         guard let url = SupportMail.url(
-            subject: NSLocalizedString("blocked.mail.subject", comment: "Support e-mail subject"),
-            intro: NSLocalizedString("blocked.mail.intro", comment: "Support e-mail first line"),
+            subject: AppLanguage.text("blocked.mail.subject"),
+            intro: AppLanguage.text("blocked.mail.intro"),
             details: details
         ) else { return }
 
@@ -252,11 +252,11 @@ enum ErrorKind: String {
     }
 
     var title: String {
-        NSLocalizedString("error.\(rawValue).title", comment: "Error screen title")
+        AppLanguage.text("error.\(rawValue).title")
     }
 
     var message: String {
-        NSLocalizedString("error.\(rawValue).message", comment: "Error screen text")
+        AppLanguage.text("error.\(rawValue).message")
     }
 }
 

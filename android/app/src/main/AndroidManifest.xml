@@ -43,9 +43,20 @@
             android:name="io.sentry.auto-init"
             android:value="false" />
 
+        <!-- The language chosen in the app's menu (AppLanguage.kt): AppCompat keeps it before Android 13 -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
         <!-- configChanges: rotating, folding, split screen or a keyboard must not recreate the activity - the WebViews
              and a pending social sign-in (NativeSignIn) live in it. Nor a dark-mode switch (uiMode): the app is light
              only (MspTheme), so nothing changes with it.
+             Nor a language chosen in the app's menu (locale, layoutDirection): MainActivity.onConfigurationChanged.
              screenOrientation: portrait only (Jan 2026-12-04, docs/features/mobile-apps/native-chrome.md "Portrait
              only"). Android 16+ ignores the lock on large screens (sw600dp: tablets, unfolded foldables) - they still
              turn, which is why configChanges keeps `orientation` and the landscape keyboard handling stays
@@ -56,7 +67,7 @@
             android:theme="@style/MspTheme.Starting"
             android:screenOrientation="portrait"
             tools:ignore="LockedOrientationActivity,DiscouragedApi"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">

@@ -22,7 +22,7 @@ final class UIController: WKUIController {
             return
         }
         let alert = UIAlertController(title: message, message: nil, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: NSLocalizedString("alert.ok", comment: "Alert button"), style: .default) { _ in
+        alert.addAction(UIAlertAction(title: AppLanguage.text("alert.ok"), style: .default) { _ in
             completionHandler()
         })
         presenter.present(alert, animated: true)
@@ -34,9 +34,9 @@ final class UIController: WKUIController {
             return
         }
         // The action's own verb in red where the page marks the question as destructive (FrameGuard.swift ConfirmHints)
-        let style = ConfirmHints.style(for: message, defaultButton: NSLocalizedString("alert.ok", comment: "Alert button"))
+        let style = ConfirmHints.style(for: message, defaultButton: AppLanguage.text("alert.ok"))
         let alert = UIAlertController(title: message, message: nil, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: NSLocalizedString("alert.cancel", comment: "Alert button"), style: .cancel) { _ in
+        alert.addAction(UIAlertAction(title: AppLanguage.text("alert.cancel"), style: .cancel) { _ in
             completionHandler(false)
         })
         alert.addAction(UIAlertAction(title: style.button, style: style.destructive ? .destructive : .default) { _ in

@@ -44,6 +44,11 @@ extension SceneController: UIWindowSceneDelegate {
         }
 
         tabBarController.load(HotwireTab.all)
+        QuickActions.publish()
+        AppLanguageComponent.changed = { [weak self] in
+            self?.tabBarController.refreshTitles()
+            QuickActions.publish()
+        }
         // A tapped push (PushNotifications) - also one that launched the app, opened now that the tabs exist
         PushNotifications.shared.tabBarController = tabBarController
         RevealedPage.tabBarController = tabBarController

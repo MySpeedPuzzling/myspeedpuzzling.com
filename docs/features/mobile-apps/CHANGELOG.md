@@ -14,6 +14,8 @@ came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native featur
 
 iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test build 1462 (2026-12-15, everything below).
 
+- The tab labels, the native screens, the quick actions and the home-screen widgets follow the language chosen in the app's
+  menu instead of the phone's *(both)* - [native-chrome.md](native-chrome.md) "Choosing the language"
 - A home-screen widget with your own statistics, "My puzzling": puzzles solved, pieces and time of this month or this
   year, for members their streak and active days too, more of it the larger the widget is. Android's widget list now has
   Puzzlers I follow and Community today as widgets of their own, nothing is asked when they are placed; widgets already

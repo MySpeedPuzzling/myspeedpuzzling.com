@@ -15,7 +15,7 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
     private let searchBar = UISearchBar()
     private weak var component: SearchComponent?
     private var scanLocked = false
-    private var scanTitle = NSLocalizedString("search.scan", comment: "Scan button")
+    private var scanTitle = AppLanguage.text("search.scan")
     /// The app's loading state (LoadingState, as MspWebViewController): white, the logo only on a slow load - never
     /// Hotwire's grey spinner over the empty page
     private let loading = LoadingState()
@@ -29,7 +29,7 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
 
         // The system's search bar as Mail, Notes or Settings show it: the field with Cancel beside it, the scan as the
         // field's own trailing icon (the bookmark slot - it gives way to the clear button while there is text)
-        searchBar.placeholder = NSLocalizedString("search.placeholder", comment: "Search field placeholder")
+        searchBar.placeholder = AppLanguage.text("search.placeholder")
         searchBar.searchBarStyle = .minimal
         searchBar.showsCancelButton = true
         searchBar.showsBookmarkButton = true

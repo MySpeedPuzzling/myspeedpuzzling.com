@@ -35,10 +35,10 @@ final class VerifyViewController: UIViewController, WKNavigationDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = NSLocalizedString("blocked.verify.title", comment: "Verify screen title")
+        title = AppLanguage.text("blocked.verify.title")
         view.backgroundColor = .systemBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: NSLocalizedString("blocked.verify.close", comment: "Verify screen close"),
+            title: AppLanguage.text("blocked.verify.close"),
             style: .plain, target: self, action: #selector(closeTapped)
         )
 

@@ -624,6 +624,11 @@
             {% if native_bridge_component('widget') %}
                 <div hidden data-controller="native-widget" data-native-widget-token-value="{{ logged_user.profile is not null ? native_widget_token() }}" data-native-widget-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"></div>
             {% endif %}
+            {# app-language: the tab labels and the other native texts follow the language chosen in the menu
+               (native_app_language_controller.js, native-chrome.md "Choosing the language") #}
+            {% if native_bridge_component('app-language') %}
+                <div hidden data-controller="native-app-language" data-native-app-language-language-value="{{ native_language() }}"></div>
+            {% endif %}
             {# The native search screen (`search`) is the shell's own: its page sends no top bar #}
             {% if native_bridge_component('button') and currentRoute != 'native_search' %}
                 {{ include('native/_nav_buttons.html.twig') }}

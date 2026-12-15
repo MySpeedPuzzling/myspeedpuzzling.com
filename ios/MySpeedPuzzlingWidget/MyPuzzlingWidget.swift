@@ -12,7 +12,7 @@ struct MyPuzzlingWidget: Widget {
 
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: MyPuzzlingIntent.self, provider: MyPuzzlingProvider()) { entry in
-            MyPuzzlingView(entry: entry)
+            MyPuzzlingView(entry: entry).environment(\.locale, WidgetLanguage.refresh())
         }
         .configurationDisplayName(Text("stats.name"))
         .description(Text("stats.description"))
@@ -151,11 +151,7 @@ extension PuzzlingState {
 enum StatsFormat {
     /// The language of the widget's own words, so "December" never mixes with another language's labels, with the phone's
     /// region, so a number is grouped the same way everywhere in the widget
-    private static let language: Locale = {
-        var parts = Locale.Components(identifier: Bundle.main.preferredLocalizations.first ?? "en")
-        parts.region = Locale.current.region
-        return Locale(components: parts)
-    }()
+    private static var language: Locale { WidgetLanguage.current }
 
     private static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)

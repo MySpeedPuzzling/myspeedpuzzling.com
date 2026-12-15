@@ -193,6 +193,18 @@ extension MspTabBarController {
         }
     }
 
+    /// Another language was chosen in the menu. Unlike an image (above), a title changes safely while the tab is in the bar
+    /// (simulator, iOS 26.1 and 27.2)
+    func refreshTitles() {
+        for (index, tab) in HotwireTab.all.enumerated() {
+            let title = HotwireTab.title(tab.name)
+            if #available(iOS 18.0, *), tabs.indices.contains(index) {
+                tabs[index].title = title
+            }
+            navigator(for: tab)?.rootViewController.tabBarItem.title = title
+        }
+    }
+
     /// The Profile tab's picture changed (or went back to a guest's icon). iOS 26.1+ through the tab's UITabBarItem,
     /// which the glass bar shows without the broken layout (simulator, 26.1 and 27.2); iOS 18.0-26.0 through
     /// `UITab.image` as before this change; iOS 17 has only the item.

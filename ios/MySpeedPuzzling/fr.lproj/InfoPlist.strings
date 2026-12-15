@@ -1,4 +1,4 @@
-/* Home-screen quick actions (Info.plist UIApplicationShortcutItems): the key is the English title */
+/* Home-screen quick actions (AppLanguageComponent.swift QuickActions): the key is the English title */
 "Add time" = "Ajouter un temps";
 "Stopwatch" = "Chronomètre";
 "Scan a puzzle" = "Scanner un puzzle";

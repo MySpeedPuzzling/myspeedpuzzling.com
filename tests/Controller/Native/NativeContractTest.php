@@ -100,6 +100,9 @@ final class NativeContractTest extends WebTestCase
         // The personal home-screen widget's read-only token (widget.md "Personal widget"): `connect` {token, account},
         // both null signed out, no reply - native_widget_controller.js
         'widget',
+        // The language chosen in the menu (native-chrome.md "Choosing the language"): `connect` {language}, null = never
+        // chosen, no reply - native_app_language_controller.js
+        'app-language',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */

@@ -663,7 +663,8 @@ under a sheet waits until the sheet is gone.
   all at once; offline every 5 s. Try again is always there, offline too: iOS can be wrong about the network.
 - Under the loading logo after 8 s: "This is taking longer than usual" (`LoadingState.slowHintDelay`).
 - Tests: `LoadReasonTests`; walks `NoEndlessLoadingTests.testTheReasonIs…` (the proxy's `hang` / `stuck`; `MSPProbeNoInternet`
-  and `MSPProbeOffline` cut the simulator off, debug builds only).
+  / `MSPProbeNoCloudflare` / `MSPProbeOffline` cut the simulator off, debug builds only). Not walked: a page that fails under a
+  sheet (the menu does not open while a page loads, so a walk cannot make one).
 - **Not yet**: Android (its error screen says "No connection" for a server that does not answer).
 
 ## A page iOS ended (the blank white tabs, 2026-12-15)

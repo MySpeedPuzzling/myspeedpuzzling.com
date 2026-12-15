@@ -1,4 +1,4 @@
-import sys,os; sys.path.insert(0,'/Users/janmikes/www/speedpuzzling.cz/.claude/worktrees/v12-own-benchmark/docs/features/insights/ai-opportunities/tools/e12')
+import sys,os
 from c12 import *
 Q=np.array([.1,.25,.75,.9]); cut=sys.argv[1]; tag=sys.argv[2] if len(sys.argv)>2 else ''; full=tag==''
 def cal(q,e,tr):

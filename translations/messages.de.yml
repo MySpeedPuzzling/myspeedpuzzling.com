@@ -1264,6 +1264,7 @@ competition_referees:
     "heading": "Moderation"
     "edit": "Puzzle bearbeiten"
     "history": "Verlauf"
+    "review_approval": "Prüfen und freigeben"
   "meta":
     "title": "%brand% %name% – %pieces% Teile Puzzle"
     "title_with_local_name": "%brand% %name% (%local_name%) – %pieces% Teile Puzzle"

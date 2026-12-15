@@ -26,6 +26,8 @@ moderators.
 Access: `PUZZLE_MODERATION_ACCESS` (admins + moderators), the same capability as change and merge requests -
 approving new puzzles is the same job of looking after the catalogue. The `access_control` rule
 `^/admin/puzzle(s/|-((change|merge)-requests|approvals))` must stay above `^/admin`. Key menu → "Puzzle Approvals".
+The puzzle page's "waiting for review" banner also has a "Review and approve" button straight to the puzzle's review, for
+them only - not while a competition keeps the puzzle secret, its review is a 404 then.
 
 ## A moderator has two choices - there is no reject
 

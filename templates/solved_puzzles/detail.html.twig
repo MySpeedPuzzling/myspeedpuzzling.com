@@ -36,7 +36,7 @@
 
         <div class="d-flex flex-wrap align-items-center justify-content-sm-end gap-2">
             {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and collection.visibility.value == 'public' %}
-                {{ include('_share_button.html.twig', {share_url: url('solved_puzzles_detail', {playerId: player.playerId})}) }}
+                {{ include('_share_button.html.twig', {share_url: url('solved_puzzles_detail', {playerId: player.playerId}), share_title: collection.name ~ ' – ' ~ profile_name(player)}) }}
             {% endif %}
             {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
                 {{ include('multiscan/_entry_button.html.twig', {}) }}

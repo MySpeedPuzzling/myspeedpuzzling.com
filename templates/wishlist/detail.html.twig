@@ -47,7 +47,7 @@
             {# Which line-up the ≈ times are for (docs/features/pair-team-predictions/README.md D4) #}
             {{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: path('wish_list_detail', {playerId: player.playerId})}) }}
             {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and collection.visibility.value == 'public' %}
-                {{ include('_share_button.html.twig', {share_url: url('wish_list_detail', {playerId: player.playerId})}) }}
+                {{ include('_share_button.html.twig', {share_url: url('wish_list_detail', {playerId: player.playerId}), share_title: collection.name ~ ' – ' ~ profile_name(player)}) }}
             {% endif %}
             {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
                 {{ include('multiscan/_entry_button.html.twig', {params: {hint: 'wishlist'}}) }}

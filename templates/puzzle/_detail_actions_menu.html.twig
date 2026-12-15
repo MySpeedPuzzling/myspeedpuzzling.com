@@ -3,7 +3,10 @@
     header's place once it scrolls away (puzzle_detail.html.twig). The collection/wishlist/sell/lend part is replaced
     by turbo streams in every copy at once (puzzle/_dropdown_actions_stream.html.twig).
 
-    Required variables: puzzle, puzzle_statuses, offers_count
+    Share sends the page's clean address (no ?return=) - the system share sheet in the apps and on phones, else the link
+    is copied (share_link_controller.js); never for a puzzle a competition still keeps secret (is_shareable).
+
+    Required variables: puzzle, puzzle_statuses, offers_count, is_shareable
 #}
 {# data-nosnippet: Google used the hidden menu labels as the search snippet ("Suggest a change …");
    it is honoured on div/span/section only, not on the ul #}
@@ -23,6 +26,11 @@
                 <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
             </a>
         </li>
+        {% if is_shareable %}
+            <li data-testid="puzzle-share-menu-item">
+                {{ include('puzzle/_share_button.html.twig', {class: 'dropdown-item'}) }}
+            </li>
+        {% endif %}
 
         {% if logged_user.profile is not null %}
             <li><hr class="dropdown-divider"></li>

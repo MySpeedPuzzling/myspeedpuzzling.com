@@ -1125,7 +1125,6 @@ competition_referees:
   "name": "Name/Spitzname"
   "stopwatches": "Meine Stoppuhren"
   "missing_name_info": "Es tut uns leid, aber wenn Sie keinen Namen oder Spitznamen ausfüllen, wissen wir nicht, wie wir Sie präsentieren sollen. Daher sind alle Ihre Ergebnisse nicht öffentlich."
-  "share_mention_myspeedpuzzling": "Markieren Sie uns: <code>@MySpeedPuzzling</code>"
   "wjpc_connection": "Wettbewerbs-Konto-Verbindung"
 "edit_profile":
   "meta":

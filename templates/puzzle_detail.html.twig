@@ -515,6 +515,11 @@
                         <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
                     </button>
                 {% endif %}
+                {#- Share in sight, not only in ⋯ (Ciara, 2026-12-14): the end of this quiet line - a fourth square
+                    beside Add / Start / ⋯ pushed ⋯ off a 360-390 px phone in de, es and fr (docs/features/sharing.md) -#}
+                {% if is_shareable %}
+                    {{ include('puzzle/_share_button.html.twig', {class: 'puzzle-toggle puzzle-toggle-share'}) }}
+                {% endif %}
             </div>
 
             {% if has_codes or tags or has_other_names or has_used_at %}

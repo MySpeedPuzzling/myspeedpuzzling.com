@@ -1,0 +1,13 @@
+{#
+    Shares the puzzle's page (docs/features/sharing.md): its clean address and its page title - the apps' share sheet
+    (bridge `share`), a phone browser's own sheet, else the link is copied and the button says so for a moment.
+    Used by the puzzle page's ⋯ menu (header and compact bar) and the end of its quiet toggles line.
+
+    Required variables: puzzle, class
+#}
+{{ include('_share_link_button.html.twig', {
+    url: url('puzzle_detail', {puzzleId: puzzle.puzzleId}),
+    title: 'puzzle_detail.meta.title'|trans({'%brand%': puzzle.manufacturerName, '%name%': puzzle.puzzleName, '%pieces%': puzzle.piecesCount}),
+    label: 'share'|trans,
+    class: class,
+}, with_context = false) }}

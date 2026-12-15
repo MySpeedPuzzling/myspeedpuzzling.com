@@ -12,6 +12,6 @@
     }) }}
     {{ stimulus_action('share-link', 'share') }}
 >
-    <i class="bi bi-box-arrow-up me-1" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
+    <i class="bi bi-{{ is_android() ? 'share' : 'box-arrow-up' }} me-1" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
     <span aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
 </button>

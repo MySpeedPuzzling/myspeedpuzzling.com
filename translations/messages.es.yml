@@ -972,6 +972,7 @@
     "heading": "Moderación"
     "edit": "Editar puzzle"
     "history": "Historial"
+    "review_approval": "Revisar y aprobar"
   "meta":
     "title": "%brand% %name% – Puzzle de %pieces% piezas"
     "title_with_local_name": "%brand% %name% (%local_name%) – Puzzle de %pieces% piezas"

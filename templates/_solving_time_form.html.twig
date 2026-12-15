@@ -230,6 +230,23 @@
                                 {{ form_help(solving_time_form.puzzle) }}
                                 {{ form_errors(solving_time_form.puzzle) }}
 
+                                {# A box without an English title: its language behind a quiet link, as in the names editor (puzzle/_names_editor.html.twig) #}
+                                {% set name_language = solving_time_form.nameLanguage %}
+                                {% set name_language_open = name_language.vars.value is not empty or name_language.vars.errors|length > 0 %}
+                                <div class="new-name-language {{ hide_extra_names }}" data-controller="toggle" data-time-form-autocomplete-target="newPuzzleExtra">
+                                    <button type="button"
+                                            class="btn btn-link names-editor__quiet-link {{ name_language_open ? 'hidden' }}"
+                                            data-action="toggle#toggle"
+                                            data-toggle-target-param="nameLanguage">
+                                        {{- 'puzzle_names.no_english_title'|trans -}}
+                                    </button>
+                                    <div class="names-editor__main-language {{ name_language_open ? '' : 'hidden' }}" data-toggle-target="nameLanguage">
+                                        <label class="form-label small mb-0" for="{{ name_language.vars.id }}">{{ 'puzzle_names.main_title_language'|trans }}</label>
+                                        {{ form_widget(name_language) }}
+                                        {{ form_errors(name_language) }}
+                                    </div>
+                                </div>
+
                                 <div class="extra-names {{ hide_extra_names }}" data-time-form-autocomplete-target="newPuzzleExtra">
                                     {{ form_errors(extra_names) }}
                                     <div class="extra-names__rows" data-optional-rows-target="rows">

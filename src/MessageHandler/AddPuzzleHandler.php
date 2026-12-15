@@ -121,6 +121,7 @@ readonly final class AddPuzzleHandler
             brandCodes: $message->brandCodes,
             eans: $message->eans,
             imageUploadMetadata: $uploadMetadata,
+            nameLanguage: $message->nameLanguage,
         );
 
         // Secret from its first moment (docs/features/hidden-results.md §18): an orphan - the hidden save refused after
@@ -157,6 +158,7 @@ readonly final class AddPuzzleHandler
             brandCodes: $message->brandCodes,
             now: $now,
             imageUploadMetadata: $uploadMetadata,
+            nameLanguage: $message->nameLanguage,
         );
     }
 

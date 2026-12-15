@@ -37,6 +37,8 @@ readonly final class AddPuzzle implements SerializedByLock
         // Saved with "Don't show this result yet" (docs/features/hidden-results.md §18): created secret - a secret file
         // name and both hide dates set in the same insert, only its adder sees it - until its result is shown
         public bool $keepSecret = false,
+        // The main title's language when the box has no English title - null = English, or not known
+        public null|string $nameLanguage = null,
     ) {
     }
 

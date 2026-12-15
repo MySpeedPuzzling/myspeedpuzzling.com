@@ -734,6 +734,52 @@ final class PuzzleAddControllerTest extends WebTestCase
         ], json_decode($alternativeNames, true));
     }
 
+    public function testANewPuzzleWithoutAnEnglishTitleTakesTheLanguageOfItsNameKeptThroughARefusedSubmit(): void
+    {
+        $browser = self::createClient();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $database = self::getContainer()->get(Connection::class);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        // Quiet: a link under the puzzle, the language behind it, all of it hidden until a new puzzle is typed
+        $block = $crawler->filter('.new-name-language');
+        self::assertStringContainsString('d-none', (string) $block->attr('class'));
+        self::assertStringNotContainsString('hidden', (string) $block->filter('button')->attr('class'));
+        self::assertStringContainsString('hidden', (string) $block->filter('[data-toggle-target="nameLanguage"]')->attr('class'));
+        // Empty stands for English
+        self::assertCount(0, $block->filter('option[value="en"]'));
+
+        $newPuzzleId = $crawler->filter('input[name="new_puzzle_id"]')->attr('value');
+        $ids = ['time_id' => $crawler->filter('input[name="time_id"]')->attr('value'), 'new_puzzle_id' => $newPuzzleId];
+
+        $submission = $this->submissionOf($crawler);
+        $submission['puzzle'] = 'Urlaub in den Bergen';
+        $submission['puzzlePiecesCount'] = '500';
+        $submission['nameLanguage'] = 'de';
+        // Refused first - the language must come back, shown
+        $submission['puzzleEans'] = ['45555011897'];
+
+        $crawler = $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $submission, ...$ids], ['puzzle_add_form' => ['puzzlePhoto' => $this->boxPhoto()]]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $block = $crawler->filter('.new-name-language');
+        self::assertStringNotContainsString('d-none', (string) $block->attr('class'));
+        self::assertStringContainsString('hidden', (string) $block->filter('button')->attr('class'));
+        self::assertStringNotContainsString('hidden', (string) $block->filter('[data-toggle-target="nameLanguage"]')->attr('class'));
+        self::assertSame('de', $block->filter('option[selected]')->attr('value'));
+
+        $submission['puzzleEans'] = ['4005555011897'];
+        $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $submission, ...$ids], ['puzzle_add_form' => ['puzzlePhoto' => $this->boxPhoto()]]);
+
+        $this->assertResponseRedirects();
+        self::assertSame(
+            ['name' => 'Urlaub in den Bergen', 'name_language' => 'de'],
+            $database->fetchAssociative('SELECT name, name_language FROM puzzle WHERE id = :id', ['id' => $newPuzzleId]),
+        );
+    }
+
     public function testANameAddedOnACzechPageStartsInCzech(): void
     {
         $browser = self::createClient();
@@ -777,12 +823,15 @@ final class PuzzleAddControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzle-add');
         $ids = ['time_id' => $crawler->filter('input[name="time_id"]')->attr('value'), 'new_puzzle_id' => $crawler->filter('input[name="new_puzzle_id"]')->attr('value')];
-        $names = ['alternativeNames' => [['name' => 'Typed, then an existing puzzle picked', 'language' => 'cs']]];
+        $names = ['nameLanguage' => 'cs', 'alternativeNames' => [['name' => 'Typed, then an existing puzzle picked', 'language' => 'cs']]];
 
         $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $this->submissionOf($crawler) + $names, ...$ids]);
 
         $this->assertResponseRedirects();
-        self::assertSame('[]', $database->fetchOne('SELECT alternative_names FROM puzzle WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_500_01]));
+        self::assertSame(
+            ['alternative_names' => '[]', 'name_language' => null],
+            $database->fetchAssociative('SELECT alternative_names, name_language FROM puzzle WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_500_01]),
+        );
     }
 
     public function testInvalidEanLeftInTheHiddenFieldDoesNotBlockAResultOfAnExistingPuzzle(): void

@@ -12382,7 +12382,7 @@ insights:
         tier_estimated: "%tier% (estimated)"
         your_pace: "Your pace: %range%"
         zones: "Under %great% is a great time, under %wow% a wow"
-        zones_wow_only: "Under %wow% is a wow"
+        zones_great_only: "Under %great% is a great time"
         state:
             picture: "No solves yet · from the picture"
             first_solves: "{1}1 solve so far · first solves|[0,Inf[%count% solves so far · first solves"

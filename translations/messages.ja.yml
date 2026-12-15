@@ -12126,7 +12126,7 @@ insights:
         tier_estimated: "%tier%（推定）"
         your_pace: "いつものペース：%range%"
         zones: "%great%を切れば好調、%wow%を切れば最高です"
-        zones_wow_only: "%wow%を切れば最高です"
+        zones_great_only: "%great%を切れば好調です"
         state:
             picture: "まだ完成者なし · 画像から推定"
             first_solves: "{1}これまで1回の完成 · 最初の完成から|[0,Inf[これまで%count%回の完成 · 最初の完成から"

@@ -12135,7 +12135,7 @@ insights:
         tier_estimated: "%tier% (estimado)"
         your_pace: "Tu ritmo: %range%"
         zones: "Menos de %great% es un gran tiempo, menos de %wow%, ¡guau!"
-        zones_wow_only: "Menos de %wow%, ¡guau!"
+        zones_great_only: "Menos de %great% es un gran tiempo"
         state:
             picture: "Sin resoluciones aún · según la imagen"
             first_solves: "{1}1 resolución hasta ahora · primeras resoluciones|[0,Inf[%count% resoluciones hasta ahora · primeras resoluciones"

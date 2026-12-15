@@ -12133,7 +12133,7 @@ insights:
         tier_estimated: "%tier% (odhad)"
         your_pace: "Tvoje tempo: %range%"
         zones: "Pod %great% je to skvělý čas, pod %wow% fofr"
-        zones_wow_only: "Pod %wow% je to fofr"
+        zones_great_only: "Pod %great% je to skvělý čas"
         state:
             picture: "Zatím nikdo nesložil · podle obrázku"
             first_solves: "{1}Zatím 1 složení · první složení|[0,Inf[Zatím %count% složení · první složení"

@@ -12,21 +12,26 @@ namespace SpeedPuzzling\Web\Value;
  * "Under X": a time exactly on a line belongs to the calmer side of it on the fast side, and is still inside on the slow
  * side - the rule of PredictionWindow::marginOf().
  *
- * Both ranges are rounded on their own grid, so two ends can meet: that zone is left out. Where the fast lines meet,
- * everything under them is Wow; where the slow ones meet, everything over them took its time. A prediction without an
- * 80 % range (models before v3) has three zones: Great, Pace, Long.
+ * Both ranges are rounded on their own grid, so two ends can meet: then the far zone is left out, never the calm one.
+ * Where the fast lines meet, everything under them is Great (no Wow for one second); where the slow ones meet,
+ * everything over them is still Within (prediction-feel.md, decision 12). A prediction without an 80 % range (models
+ * before v3) has three zones: Great, Pace, Long.
  */
 final readonly class PredictionZones
 {
     private function __construct(
         public PredictionWindow $window,
-        // Under this: Wow; null = no range to tell
+        // Under this: Wow; null = no Wow (no wider range, or its line met the Great one)
         public null|int $wowUnder,
         // Under this: Great; null = the zone is left out
         public null|int $greatUnder,
         public int $paceUntil,
         // Up to this: Within; null = the zone is left out
         public null|int $withinUntil,
+        // The wider (80 %) range is known - without it there is no Wow and no Within
+        public bool $wider = false,
+        // The slow lines met after rounding: past the likely window is still Within (open), never Long
+        public bool $withinIsOpen = false,
     ) {
     }
 
@@ -36,14 +41,20 @@ final readonly class PredictionZones
             return new self($window, null, $window->lowSeconds, $window->highSeconds, null);
         }
 
-        $hasGreat = $range80->lowSeconds < $window->lowSeconds;
+        // Lines that meet after rounding (small puzzles, a tight range) leave out the far zone, never the calm one: one
+        // second under the window is Great, not Wow; one second over it is still inside the wider range, not "longer"
+        // (prediction-feel.md, decision 12)
+        $hasWow = $range80->lowSeconds < $window->lowSeconds;
+        $hasLong = $range80->highSeconds > $window->highSeconds;
 
         return new self(
             window: $window,
-            wowUnder: $hasGreat ? $range80->lowSeconds : $window->lowSeconds,
-            greatUnder: $hasGreat ? $window->lowSeconds : null,
+            wowUnder: $hasWow ? $range80->lowSeconds : null,
+            greatUnder: $window->lowSeconds,
             paceUntil: $window->highSeconds,
-            withinUntil: $range80->highSeconds > $window->highSeconds ? $range80->highSeconds : null,
+            withinUntil: $hasLong ? $range80->highSeconds : null,
+            wider: true,
+            withinIsOpen: !$hasLong,
         );
     }
 
@@ -54,6 +65,7 @@ final readonly class PredictionZones
             $this->greatUnder !== null && $seconds < $this->greatUnder => PredictionZone::Great,
             $seconds <= $this->paceUntil => PredictionZone::Pace,
             $this->withinUntil !== null && $seconds <= $this->withinUntil => PredictionZone::Within,
+            $this->withinIsOpen => PredictionZone::Within,
             default => PredictionZone::Long,
         };
     }
@@ -81,7 +93,11 @@ final readonly class PredictionZones
             $zones[] = ['zone' => PredictionZone::Within, 'end' => $this->withinUntil];
         }
 
-        $zones[] = ['zone' => PredictionZone::Long, 'end' => null];
+        if (!$this->withinIsOpen) {
+            $zones[] = ['zone' => PredictionZone::Long, 'end' => null];
+        } else {
+            $zones[] = ['zone' => PredictionZone::Within, 'end' => null];
+        }
 
         return $zones;
     }
@@ -108,10 +124,10 @@ final readonly class PredictionZones
      */
     public function outerRange(): null|PredictionWindow
     {
-        if ($this->wowUnder === null) {
+        if (!$this->wider) {
             return null;
         }
 
-        return $this->window->stretchedTo($this->wowUnder, $this->withinUntil ?? $this->paceUntil);
+        return $this->window->stretchedTo($this->wowUnder ?? $this->greatUnder ?? $this->window->lowSeconds, $this->withinUntil ?? $this->paceUntil);
     }
 }

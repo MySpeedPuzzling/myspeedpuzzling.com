@@ -2020,6 +2020,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       #661, follow-up F316).
 - [ ] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
       decisions; today KarmaDerivation counts none. Promised to Vroni (MSP #664, follow-up F317).
+- [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
+      choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
+      #664, follow-up F318).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

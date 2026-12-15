@@ -321,11 +321,13 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   value is `v3`**, so set `v10` only once every service runs an image that knows it. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
   its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
-  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`). Production: `v9` since 2026-12-12 evening (Jan; lily e538b8a, after #812 +
+  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`). Production: `v10` since
+  2026-12-15 (lily 295f522, after #873, the candidate's fit with `repeat_correction_v10` and the backfill of 176,767 v10
+  rows - README "Candidate v10"); `v9` from 2026-12-12 evening (Jan; lily e538b8a, after #812 +
   the long-gap fade #824 and the refit with it - README "Candidate v9"); `v8` earlier on
   2026-12-12 (Jan; lily 533fec4, after the deploy of #786, the candidate's fit with `repeat_skill` and the backfill of
   175,867 v8 rows - README "Candidate v8"); `v7` from 2026-10-31 to 2026-12-12
-- **Rollback:** `v8` (or `v7`) undoes v9 / v8 at once the same way; set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
+- **Rollback:** `v9` undoes v10, `v8` (or `v7`) undoes v9 / v8 at once the same way; set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so
   (`prediction_model_version = 7`), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown

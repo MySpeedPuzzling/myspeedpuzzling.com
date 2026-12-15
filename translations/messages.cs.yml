@@ -12144,17 +12144,17 @@ insights:
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
         own_best:
             best: "Tvůj rekord na tomto puzzle: %time%"
-            here: "Tvůj nejlepší čas tady"
+            here: "Tvůj rekord"
             bar_high:
                 1: "Laťka je pořádně vysoko!"
                 2: "Překonat ho bude výzva. Troufneš si?"
                 3: "I naše věštecká koule uznale kývá."
             within_reach:
                 1: "Nový rekord je na dosah!"
-                2: "K novému je to už jen kousek!"
+                2: "K novému rekordu je to už jen kousek!"
                 3: "Zkusíš nový rekord?"
             likely:
-                1: "Věštecká koule už vidí nový!"
+                1: "Věštecká koule už vidí nový rekord!"
                 2: "Je čas na nový rekord!"
                 3: "Už si říká o překonání."
         state:
@@ -12171,10 +12171,10 @@ insights:
             community: "{1}Obvyklé tempo 1 puzzlera u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[2,4]Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[0,Inf[Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy."
         # The same on the puzzle page's card, under the bar
         basis_short:
-            picture: "Tvoje tempo a obrázek"
-            first_solves: "{1}Tvoje tempo a první složení|[0,Inf[Tvoje tempo a prvních %count% složení"
-            measured: "{1}Tvoje tempo a 1 složení|[0,Inf[Tvoje tempo a %count% složení"
-            your_solves: "{1}Tvoje vlastní složení|[0,Inf[Tvoje vlastní složení (%count%×)"
+            picture: "Z tvého tempa a obrázku"
+            first_solves: "{1}Z tvého tempa a prvního složení|[0,Inf[Z tvého tempa a prvních %count% složení"
+            measured: "{1}Z tvého tempa a 1 složení|[0,Inf[Z tvého tempa a %count% složení"
+            your_solves: "{1}Z tvého vlastního složení|[0,Inf[Z tvých vlastních složení (%count%×)"
             community: "{1}Obvyklé tempo 1 puzzlera u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[2,4]Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[0,Inf[Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy."
         # The puzzle page's card; the sheet has its own short words (certainty)
         a11y:
@@ -12218,10 +12218,13 @@ insights:
             together: "{1}Z vašeho 1 společného výsledku.|[2,4]Z vašich %count% společných výsledků.|[0,Inf[Z vašich %count% společných výsledků."
             members: "Z vlastního tempa každého z vás."
             own_time: "Z vašeho vlastního tempa."
-        for_you_two: "%time% pro vás dva"
+        for_you_two: "%time% pro vaši dvojici"
         for_your_team: "%time% pro váš tým"
-        most_likely_two: "Nejspíš pro vás dva"
+        most_likely_two: "Nejspíš pro vaši dvojici"
         most_likely_team: "Nejspíš pro váš tým"
+        # A rough estimate promises less
+        rough_two: "Pro vaši dvojici"
+        rough_team: "Pro váš tým"
         rough_label: "Náš hrubý odhad"
         rough: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
@@ -12229,7 +12232,7 @@ insights:
             one: "Hrubý odhad · %name% je host, takže sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
             many: "[0,4]Hrubý odhad · ve tvém týmu jsou %count% hosté, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější.|[5,Inf[Hrubý odhad · ve tvém týmu je %count% hostů, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
         none: "Pro tuto sestavu zatím odhad nemáme."
-        alone: "Samostatně %time%"
+        alone: "Ty sólo: %time%"
         empty:
             pair: "Zatím nemáš žádný pár. Přidej čas s někým a objeví se tady."
             team: "Zatím nemáš žádný tým. Přidej čas jako tým a objeví se tady."
@@ -20177,15 +20180,13 @@ recap_prediction:
     # The white box and the flag on the bar, and the limits under it ("under 50", "up to 62 min")
     bar:
         prediction: "Naše předpověď"
-        back_then: "Tehdy"
         your_time: "Tvůj čas"
         time: "Čas"
         under: "pod %time%"
-        up_to: "až %time%"
+        up_to: "klidně až %time%"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Hotovo za %time%"
-        rough: "Náš hrubý tip: asi %estimate%."
     good_news:
         personal_best: "Nový osobní rekord na tomto puzzle! Dosud: %time%"
         previous_best: "Tvůj dosavadní rekord na tomto puzzle: %time%"
@@ -20242,14 +20243,14 @@ recap_prediction:
         from_players: "podle času %count% puzzlera|podle časů %count% puzzlerů|podle časů %count% puzzlerů"
         from_few: "podle pár časů a podobných puzzle"
         from_picture: "podle obrázku"
-        pace_range: "Tvoje tempo - kde jsme tě čekali nejspíš"
+        pace_range: "Naše předpověď - nejpravděpodobnější rozmezí"
         whole_range: "Širší rozmezí, se kterým jsme počítali"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
         # The flag on the bar
         your_time: "Váš společný čas"
         eyebrow:
-            pair: "Naše předpověď · vy dva"
+            pair: "Naše předpověď · vaše dvojice"
             team: "Naše předpověď · váš tým"
             pair_other: "Naše předpověď · tato dvojice"
             team_other: "Naše předpověď · tento tým"
@@ -20269,7 +20270,6 @@ recap_prediction:
             rough: "jen hrubý tip"
         detail:
             time: "Váš společný čas: %time%."
-            rough: "Tipovali jsme asi %estimate%."
     detail:
         prediction: "Naše předpověď: %range%."
         time: "Tvůj čas: %time%."

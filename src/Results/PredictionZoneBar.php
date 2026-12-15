@@ -20,7 +20,7 @@ final readonly class PredictionZoneBar
         public array $segments,
         // What the box says: "53–58 min", "1:50–2:02 h"
         public string $range,
-        // Where Wow starts ("under 50") and the wider range ends ("up to 62 min"); null = that zone is left out
+        // Where Wow starts ("under 50 min") and the wider range ends ("up to 62 min"); null = that zone is left out
         public null|string $fastLimit,
         public null|string $slowLimit,
         // The time, on the recap; null on the puzzle page

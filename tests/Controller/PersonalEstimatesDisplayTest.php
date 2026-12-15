@@ -69,7 +69,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertGreaterThanOrEqual(3, $bar->filter('.range-bar__zone')->count());
         self::assertCount($bar->filter('.range-bar__zone--wow')->count(), $bar->filter('.range-bar__limit--fast'));
         self::assertCount(0, $bar->filter('.range-bar__flag'));
-        self::assertMatchesRegularExpression('/^(Your pace and|Your own) .*solve/', $card->filter('[data-testid="estimate-card-basis"]')->text());
+        self::assertMatchesRegularExpression('/^From your (pace and|own) .*solve/', $card->filter('[data-testid="estimate-card-basis"]')->text());
         self::assertDoesNotMatchRegularExpression('/\d+ in \d+|half of/', $card->text());
         // The panel has no prediction of its own - one time per puzzle on the page
         self::assertCount(0, $page->filter('#puzzleInsights .prediction-window'));
@@ -196,7 +196,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         $card = $page->filter('[data-testid="estimate-card"]');
         self::assertCount(1, $card->filter('[data-testid="estimate-card-title"]'));
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'));
-        self::assertSame('Your pace and the picture', $card->filter('[data-testid="estimate-card-basis"]')->text());
+        self::assertSame('From your pace and the picture', $card->filter('[data-testid="estimate-card-basis"]')->text());
         self::assertCount(1, $card->filter('[data-testid="estimate-chip"][data-estimated]'));
         $gateReads = array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'image_estimate_evaluation'));
         self::assertCount(1, $gateReads, 'the gate record, once per request');

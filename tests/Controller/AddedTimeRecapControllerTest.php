@@ -125,7 +125,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(8000, 7800, 8400, 1.0, range80LowSeconds: 7200, range80HighSeconds: 9000),
             3,
             'wow',
-            ['2:10–2:20 h', 'under 2:00', 'up to 2:30 h'],
+            ['2:10–2:20 h', 'under 2:00 h', 'up to 2:30 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             true,
         ];
@@ -133,7 +133,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(7500, 7200, 7800, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 7600, range80LowSeconds: 6600, range80HighSeconds: 8400),
             3,
             'great',
-            ['2:00–2:10 h', 'under 1:50', 'up to 2:20 h'],
+            ['2:00–2:10 h', 'under 1:50 h', 'up to 2:20 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             true,
         ];
@@ -141,7 +141,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(7100, 6800, 7400, 1.0, range80LowSeconds: 6400, range80HighSeconds: 7900),
             3,
             'pace',
-            ['1:53–2:03 h', 'under 1:50', 'up to 2:10 h'],
+            ['1:53–2:03 h', 'under 1:50 h', 'up to 2:10 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             true,
         ];
@@ -149,7 +149,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(6600, 6400, 6900, 1.0, range80LowSeconds: 6000, range80HighSeconds: 7200),
             3,
             'within',
-            ['1:47–1:55 h', 'under 1:40', 'up to 2:00 h'],
+            ['1:47–1:55 h', 'under 1:40 h', 'up to 2:00 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             false,
         ];
@@ -157,7 +157,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(6250, 6000, 6500, 1.0, range80LowSeconds: 5700, range80HighSeconds: 6800),
             3,
             'long',
-            ['1:40–1:48 h', 'under 1:35', 'up to 1:53 h'],
+            ['1:40–1:48 h', 'under 1:35 h', 'up to 1:53 h'],
             ['wow', 'great', 'pace', 'within', 'long'],
             false,
         ];
@@ -370,7 +370,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf('back_dated', 'headline'));
         self::assertSame('Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
         self::assertStringContainsString('range-bar--quiet', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('class'), 'No verdict');
-        self::assertSame('Back then', $crawler->filter('[data-testid="recap-prediction-bar"] .range-bar__label')->text());
+        self::assertSame('Our prediction', $crawler->filter('[data-testid="recap-prediction-bar"] .range-bar__label')->text());
         self::assertSame('Our prediction', $crawler->filter('.recap-prediction__eyebrow')->text());
         self::assertStringStartsWith('Back then', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('aria-label'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));

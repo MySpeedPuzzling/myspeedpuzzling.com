@@ -46,9 +46,9 @@
         label: card.backDated ? 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) ~ (card.full ? ' ' ~ 'recap_prediction.detail.time'|trans({'%time%': card.timeText})) : 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}),
         time_text: card.timeText,
         time_label: card.full ? null : 'recap_prediction.bar.time'|trans,
-        box_label: card.backDated ? 'recap_prediction.bar.back_then'|trans : null,
         named: card.full,
         quiet: card.backDated or not card.full,
+        good: set == 'personal_best',
         testid: 'recap-prediction-bar',
     }, with_context = false) }}
 

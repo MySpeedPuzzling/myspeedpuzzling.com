@@ -115,7 +115,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame('Most likely for you two', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
         self::assertMatchesRegularExpression(self::RANGE, $card->filter('[data-testid="estimate-card-zones"] .range-bar__range')->text(), 'a measured estimate: the range on its zones');
         self::assertStringNotContainsString('≈', $card->text(), 'no single time');
-        self::assertMatchesRegularExpression('/^Alone [\d:]+–[\d:]+ (min|h)$/', trim($card->filter('[data-testid="estimate-card-alone"]')->text()));
+        self::assertMatchesRegularExpression('/^You solo: [\d:]+–[\d:]+ (min|h)$/', trim($card->filter('[data-testid="estimate-card-alone"]')->text()));
         self::assertStringNotContainsString('est-card--estimated', (string) $card->attr('class'));
         self::assertCount(1, $page->filter('[data-testid="line-up-sheet"]'), 'the web sheet, once per page');
         self::assertSame(1, $this->statementsWith($browser, self::FAKE), 'one estimate statement for the shown line-up');
@@ -325,7 +325,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $card = $frame->filter('[data-testid="estimate-card"]');
         self::assertSame('team', $card->attr('data-tab'));
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'), 'D5: dashed outline');
-        self::assertSame('Most likely for your team (estimated)', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
+        self::assertSame('For your team (estimated)', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
         // The team has a guest (Grandma): the rough sentence says why, by name, without a gendered pronoun
         $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]');
         self::assertSame('guest', $rough->attr('data-rough-reason'));
@@ -569,7 +569,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
 
         $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=team&with=' . $annaCode . ',' . $tomCode, server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
         self::assertStringContainsString('with Anna Lineup, Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
-        self::assertStringStartsWith('Most likely for your team', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
+        self::assertStringStartsWith('For your team', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
 
         // Apps: the form leaves the sheet's frame and visits the page below
         $sheet = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=team&people=1', server: ['HTTP_USER_AGENT' => self::IOS_UA]);

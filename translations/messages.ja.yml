@@ -12137,7 +12137,7 @@ insights:
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
         own_best:
             best: "ここでの自己ベスト：%time%"
-            here: "ここでの自己ベスト"
+            here: "自己ベスト"
             bar_high:
                 1: "かなり高いハードルです！"
                 2: "更新は難関。挑戦してみますか？"
@@ -12215,7 +12215,10 @@ insights:
         for_your_team: "チームなら %time%"
         most_likely_two: "ふたりの予測タイム"
         most_likely_team: "チームの予測タイム"
-        rough_label: "おおよその予測"
+        # A rough estimate promises less
+        rough_two: "ふたりの予想"
+        rough_team: "チームの予想"
+        rough_label: "おおまかな予想"
         rough: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
@@ -20142,7 +20145,6 @@ recap_prediction:
     # The white box and the flag on the bar, and the limits under it ("under 50", "up to 62 min")
     bar:
         prediction: "予測"
-        back_then: "当時の予測"
         your_time: "あなたのタイム"
         time: "タイム"
         under: "%time%未満"
@@ -20150,7 +20152,6 @@ recap_prediction:
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "%time%で完成"
-        rough: "おおまかな予想：約%estimate%。"
     good_news:
         personal_best: "このパズルの自己ベスト更新！これまで：%time%"
         previous_best: "このパズルのこれまでの自己ベスト：%time%"
@@ -20207,7 +20208,7 @@ recap_prediction:
         from_players: "%count%人のタイムから"
         from_few: "少数のタイムと似たパズルから"
         from_picture: "絵柄から"
-        pace_range: "いつものペース（最も見込んでいた範囲）"
+        pace_range: "予測（最もありそうな範囲）"
         whole_range: "広めに見込んでいた範囲"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
@@ -20234,7 +20235,6 @@ recap_prediction:
             rough: "おおまかな予想です"
         detail:
             time: "一緒のタイム：%time%。"
-            rough: "予想は約%estimate%。"
     detail:
         prediction: "予測：%range%。"
         time: "あなたのタイム：%time%。"

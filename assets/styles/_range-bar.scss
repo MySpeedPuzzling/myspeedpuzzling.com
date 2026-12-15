@@ -116,9 +116,13 @@ $rb-mint-text: #116b48;
         letter-spacing: -.02em;
         line-height: 22px;
 
-        // More than 11 characters
+        // "1:50–2:10 h", "0:50–1:10 min": clear of the box's round ends
         &--long {
             font-size: 1.125rem;
+        }
+
+        &--xl {
+            font-size: 1rem;
         }
     }
 
@@ -205,7 +209,7 @@ $rb-mint-text: #116b48;
     }
 
     .range-bar__label {
-        font-size: .65625rem;
+        font-size: .625rem;
         letter-spacing: -.01em;
     }
 
@@ -214,6 +218,10 @@ $rb-mint-text: #116b48;
 
         &--long {
             font-size: .9375rem;
+        }
+
+        &--xl {
+            font-size: .8125rem;
         }
     }
 }

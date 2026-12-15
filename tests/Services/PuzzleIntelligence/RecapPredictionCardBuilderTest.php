@@ -51,7 +51,7 @@ final class RecapPredictionCardBuilderTest extends TestCase
             self::assertSame(RecapTextSet::ofZone($zone), $card->textSet);
             self::assertStringStartsWith(RecapTextPicker::PREFIX . $zone->value . '.headline', (string) $card->headlineKey);
             self::assertStringStartsWith(RecapTextPicker::PREFIX . $zone->value . '.message', (string) $card->messageKey);
-            self::assertSame('31–36 min', $card->rangeText);
+            self::assertSame("31–\u{2060}36\u{00A0}min", $card->rangeText);
             self::assertSame($zone->isOnPaceOrFaster(), $card->bar->dotIsOnPaceOrFaster);
         }
     }

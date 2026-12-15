@@ -173,7 +173,8 @@ $est-mint-text: #116b48;
         padding: .5rem .75rem;
         border-radius: 12px;
         background: rgba($est-mint, .12);
-        color: $est-muted;
+        // Grey enough on mint
+        color: #5b667b;
         font-size: .8125rem;
         line-height: 1.4;
 

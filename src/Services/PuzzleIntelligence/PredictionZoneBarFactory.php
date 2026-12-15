@@ -44,6 +44,8 @@ readonly final class PredictionZoneBarFactory
 
         $lines = $zones->lines();
         $labels = $this->formatter->labels($zones);
+        // Under the bar every number has its unit
+        $unit = (string) strrchr($labels[array_key_last($labels)], ' ');
         $open = max(1, (int) round((max($lines) - min($lines)) * self::OPEN_ZONE_SHARE));
         $timeZone = $timeSeconds !== null ? $zones->zoneOf($timeSeconds) : null;
 
@@ -81,7 +83,7 @@ readonly final class PredictionZoneBarFactory
         return new PredictionZoneBar(
             segments: $segments,
             range: $this->formatter->compact($zones->window, $zones),
-            fastLimit: $zones->wowUnder !== null ? $labels[0] : null,
+            fastLimit: $zones->wowUnder !== null ? $labels[0] . $unit : null,
             slowLimit: $zones->withinUntil !== null ? $labels[array_key_last($labels)] : null,
             dot: $dot,
             dotIsOnPaceOrFaster: $timeZone?->isOnPaceOrFaster() ?? false,

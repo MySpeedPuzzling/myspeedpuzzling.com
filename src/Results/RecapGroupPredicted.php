@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Value\RecapTextSet;
 
 /**
  * The "what was predicted" half of RecapGroupPredictionCard: the zone of the time and the bar for a firm prediction; a
- * rough one has neither, only our guess and the time.
+ * rough one has neither, only the wider range and the time.
  */
 final readonly class RecapGroupPredicted
 {
@@ -22,9 +22,8 @@ final readonly class RecapGroupPredicted
         public null|string $messageKey,
         public bool $rough,
         public string $timeText,
-        // "42 min" - the estimate as shown (EstimateTime, inside its window)
-        public string $estimateText,
-        public null|string $rangeText,
+        // The likely range, for a rough one the wider range
+        public string $rangeText,
         public null|PredictionZoneBar $bar,
         // "Puzzle number 6 together!" - null for the first one and for anybody outside the line-up
         public null|int $nthTogether,

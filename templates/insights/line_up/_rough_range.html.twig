@@ -1,0 +1,11 @@
+{#
+    A rough pair/team guess (D5, the gate verdict): no zones, only the wider range in a dashed box - on the puzzle page and
+    the recap. Marked by words and outline, never by colour alone.
+    Inputs: range (string), testid (string)
+#}
+<div class="range-bar range-bar--plain range-bar--rough" data-testid="{{ testid }}">
+    <span class="range-bar__box">
+        <span class="range-bar__label">{{ 'insights.line_up.rough_label'|trans }}</span>
+        <span class="range-bar__range">{{ range }}</span>
+    </span>
+</div>

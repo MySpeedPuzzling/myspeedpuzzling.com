@@ -12420,10 +12420,10 @@ insights:
             community: "{1}The usual pace of 1 puzzler at %pieces% pieces - not your own yet. Yours comes as you time your first tries.|[0,Inf[The usual pace of %count% puzzlers at %pieces% pieces - not your own yet. Yours comes as you time your first tries."
         # The same on the puzzle page's card, under the bar
         basis_short:
-            picture: "Your pace and the picture"
-            first_solves: "{1}Your pace and the first solve|[0,Inf[Your pace and the first %count% solves"
-            measured: "{1}Your pace and 1 solve|[0,Inf[Your pace and %count% solves"
-            your_solves: "{1}Your own solve|[0,Inf[Your own %count% solves"
+            picture: "From your pace and the picture"
+            first_solves: "{1}From your pace and the first solve|[0,Inf[From your pace and the first %count% solves"
+            measured: "{1}From your pace and 1 solve|[0,Inf[From your pace and %count% solves"
+            your_solves: "{1}From your own solve|[0,Inf[From your own %count% solves"
             community: "{1}The usual pace of 1 puzzler at %pieces% pieces - not your own yet. Yours comes as you time your first tries.|[0,Inf[The usual pace of %count% puzzlers at %pieces% pieces - not your own yet. Yours comes as you time your first tries."
         # The puzzle page's card; the sheet has its own short words (certainty)
         a11y:
@@ -12471,6 +12471,9 @@ insights:
         for_your_team: "%time% for your team"
         most_likely_two: "Most likely for you two"
         most_likely_team: "Most likely for your team"
+        # A rough estimate promises less
+        rough_two: "For you two"
+        rough_team: "For your team"
         rough_label: "Our rough guess"
         rough: "A rough estimate · not enough data on this line-up or puzzle yet"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
@@ -12478,7 +12481,7 @@ insights:
             one: "A rough estimate · %name% is a guest, so we have no solo times for them yet. It gets sharper with every result you add together."
             many: "A rough estimate · your team has %count% guests, so we have no solo times for them yet. It gets sharper with every result you add together."
         none: "No estimate for this line-up yet."
-        alone: "Alone %time%"
+        alone: "You solo: %time%"
         empty:
             pair: "No pair yet. Add a time with someone and they show up here."
             team: "No team yet. Add a time as a team and it shows up here."
@@ -20436,7 +20439,6 @@ recap_prediction:
     # The white box and the flag on the bar, and the limits under it ("under 50", "up to 62 min")
     bar:
         prediction: "Our prediction"
-        back_then: "Back then"
         your_time: "Your time"
         time: "Time"
         under: "under %time%"
@@ -20444,7 +20446,6 @@ recap_prediction:
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Finished in %time%"
-        rough: "Our rough guess: about %estimate%."
     good_news:
         personal_best: "New personal best on this puzzle! Before: %time%"
         previous_best: "Your best time on this puzzle before: %time%"
@@ -20501,7 +20502,7 @@ recap_prediction:
         from_players: "from the time of 1 puzzler|from the times of %count% puzzlers"
         from_few: "from a few times and similar puzzles"
         from_picture: "judging by the picture"
-        pace_range: "Your pace - where we most expected you"
+        pace_range: "Our prediction - the most likely range"
         whole_range: "The wider range we expected"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
@@ -20528,7 +20529,6 @@ recap_prediction:
             rough: "only a rough guess"
         detail:
             time: "Your time together: %time%."
-            rough: "We guessed about %estimate%."
     detail:
         prediction: "Our prediction: %range%."
         time: "Your time: %time%."

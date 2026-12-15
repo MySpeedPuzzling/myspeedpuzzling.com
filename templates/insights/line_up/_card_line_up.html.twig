@@ -64,18 +64,13 @@
         </p>
     {%- else -%}
         <div class="est-card__title" data-testid="estimate-card-line-up-title">
-            {{- (kind == 'pair' ? 'insights.line_up.most_likely_two' : 'insights.line_up.most_likely_team')|trans -}}
+            {{- ('insights.line_up.' ~ (estimate.rough ? 'rough_' : 'most_likely_') ~ (kind == 'pair' ? 'two' : 'team'))|trans -}}
             {%- if estimate.rough %}<span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif -%}
         </div>
         {#- A rough estimate has no zones, only the wider range in a dashed box: model v2's 50 % window misses badly on exactly
             the rough slices (STATUS.md "Gate verdict" - 35-39 % inside on first tries of an unrated puzzle) -#}
         {%- if estimate.rough -%}
-            <div class="range-bar range-bar--plain range-bar--rough" data-testid="estimate-card-line-up-rough-range">
-                <span class="range-bar__box">
-                    <span class="range-bar__label">{{ 'insights.line_up.rough_label'|trans }}</span>
-                    <span class="range-bar__range">{{ estimate|estimate_range }}</span>
-                </span>
-            </div>
+            {{- include('insights/line_up/_rough_range.html.twig', {range: estimate|estimate_range, testid: 'estimate-card-line-up-rough-range'}, with_context = false) -}}
         {%- else -%}
             {{- include('insights/estimate/_zones.html.twig', {window: estimate.window, range80: estimate.range80}, with_context = false) -}}
         {%- endif -%}

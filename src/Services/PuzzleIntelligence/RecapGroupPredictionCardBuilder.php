@@ -19,14 +19,12 @@ use SpeedPuzzling\Web\Value\RoughEstimateNote;
  * README.md) - like RecapPredictionCardBuilder, whose zones, bar and tone it shares (docs/features/insights/
  * prediction-feel.md), with the texts that fit two and more people.
  *
- * Rough (D5 + the gate verdict after step 1 - LineUpEstimate::$rough already carries the gate): no zones and no bar; our
- * guess and the time, and a guess that was too short is our mistake, never theirs (within a minute = we got it right).
+ * Rough (D5 + the gate verdict after step 1 - LineUpEstimate::$rough already carries the gate): no zones and no bar, only
+ * the wider range, the one the puzzle page and the next try show. The time is read against that range: inside it nothing
+ * is graded, and a guess that was too short is our mistake, never theirs.
  */
 readonly final class RecapGroupPredictionCardBuilder
 {
-    /** A rough estimate has no window: a time within this of it reads "spot on" */
-    public const int ROUGH_INSIDE_SECONDS = 60;
-
     public function __construct(
         private PredictionWindowFormatter $windowFormatter,
         private PuzzlingTimeFormatter $timeFormatter,
@@ -71,21 +69,22 @@ readonly final class RecapGroupPredictionCardBuilder
 
     private function predicted(LineUpEstimate $predicted, int $timeSeconds, bool $pair, bool $full): RecapGroupPredicted
     {
-        $estimate = $predicted->roundedSeconds();
         $zones = null;
         $zone = null;
 
         if ($predicted->rough) {
-            $margin = $timeSeconds - $estimate;
+            $range = $predicted->range80();
+            $rangeText = $this->windowFormatter->compact($range);
             $textSet = match (true) {
-                abs($margin) < self::ROUGH_INSIDE_SECONDS => RecapTextSet::Pace,
-                $margin < 0 => RecapTextSet::Great,
+                $timeSeconds < $range->lowSeconds => RecapTextSet::Great,
+                $timeSeconds <= $range->highSeconds => RecapTextSet::Within,
                 default => RecapTextSet::RoughGuess,
             };
         } else {
             $zones = PredictionZones::of($predicted->window(), $predicted->range80());
             $zone = $zones->zoneOf($timeSeconds);
             $textSet = RecapTextSet::ofZone($zone);
+            $rangeText = PredictionWindowFormatter::unbroken($this->windowFormatter->range($zones->window, PredictionWindowFormatter::inMinutes($zones)));
         }
 
         $texts = $full ? $this->textPicker->forGroup($textSet, $pair) : null;
@@ -97,8 +96,7 @@ readonly final class RecapGroupPredictionCardBuilder
             messageKey: $texts['message'] ?? null,
             rough: $predicted->rough,
             timeText: $this->timeFormatter->shortTime($timeSeconds),
-            estimateText: $this->windowFormatter->margin($estimate),
-            rangeText: $zones !== null ? PredictionWindowFormatter::unbroken($this->windowFormatter->range($zones->window, PredictionWindowFormatter::inMinutes($zones))) : null,
+            rangeText: $rangeText,
             bar: $zones !== null ? $this->zoneBarFactory->create($zones, $timeSeconds) : null,
             // This one included - the line-up's printed "N together" as it was stored at the add
             nthTogether: $full && $predicted->resultsTogether > 0 ? $predicted->resultsTogether + 1 : null,

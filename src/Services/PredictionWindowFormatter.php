@@ -116,11 +116,12 @@ readonly final class PredictionWindowFormatter
     }
 
     /**
-     * The same text with every duration kept in one piece ("2h 10min" never breaks between two lines of a sentence)
+     * The same text with every duration and a range in minutes kept in one piece ("2h 10min" and "53–58 min" never break
+     * between two lines of a sentence)
      */
     public static function unbroken(string $text): string
     {
-        return str_replace('h ', "h\u{00A0}", $text);
+        return (string) preg_replace('/(?<=\d)–(?=\d)/u', "–\u{2060}", str_replace(['h ', ' min'], ["h\u{00A0}", "\u{00A0}min"], $text));
     }
 
     private static function minutesOnly(PredictionWindow $window): bool

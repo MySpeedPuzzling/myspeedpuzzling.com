@@ -6,14 +6,14 @@
     at 320 px. For screen readers the whole bar is one picture (label).
     Inputs: bar (PredictionZoneBar), label (string), time_text (null|string), time_label (null|string: "Your time"),
             box_label (null|string: "Our prediction"), named (bool: the zones' names and limits), quiet (bool: a neutral
-            flag - no verdict), testid (null|string)
+            flag - no verdict), good (bool: a green flag wherever it stands - a personal best), testid (null|string)
 #}
 {%- set time_text = time_text|default(null) -%}
 {%- set named = named|default(false) -%}
 {%- set box = bar.box -%}
 {%- set has_limits = named and (bar.fastLimit is not null or bar.slowLimit is not null) -%}
 {%- set has_flag = bar.dot is not null and time_text is not null -%}
-<div class="range-bar{{ has_limits ? '' : ' range-bar--plain' }}{{ has_flag ? ' range-bar--timed' }}{{ has_flag and (quiet|default(false) or not bar.dotIsOnPaceOrFaster) ? ' range-bar--quiet' }}"{% if has_flag %} style="--x: {{ bar.dot }}"{% endif %} role="img" aria-label="{{ label }}"{% if testid|default(null) is not null %} data-testid="{{ testid }}"{% endif %}>
+<div class="range-bar{{ has_limits ? '' : ' range-bar--plain' }}{{ has_flag ? ' range-bar--timed' }}{{ has_flag and (quiet|default(false) or not (bar.dotIsOnPaceOrFaster or good|default(false))) ? ' range-bar--quiet' }}"{% if has_flag %} style="--x: {{ bar.dot }}"{% endif %} role="img" aria-label="{{ label }}"{% if testid|default(null) is not null %} data-testid="{{ testid }}"{% endif %}>
     {%- for segment in bar.segments -%}
         {%- if segment.zone.value != 'pace' -%}
             <span class="range-bar__zone range-bar__zone--{{ segment.zone.value }}{{ (bar.segments[loop.index0 + 1].zone.value|default('')) == 'pace' ? ' range-bar__zone--before' }}{{ loop.index0 > 0 and bar.segments[loop.index0 - 1].zone.value == 'pace' ? ' range-bar__zone--after' }}{{ loop.last ? ' range-bar__zone--last' }}" style="--from: {{ segment.left }}; --share: {{ segment.width }}">{% if named and segment.zone.hasName %}{{ ('recap_prediction.zone.' ~ segment.zone.value)|trans }}{% endif %}</span>
@@ -21,7 +21,7 @@
     {%- endfor -%}
     <span class="range-bar__box" style="--from: {{ box.left }}; --share: {{ box.width }}">
         <span class="range-bar__label">{{ box_label|default('recap_prediction.bar.prediction'|trans) }}</span>
-        <span class="range-bar__range{{ bar.range|length > 11 ? ' range-bar__range--long' }}">{{ bar.range }}</span>
+        <span class="range-bar__range{{ bar.range|length > 12 ? ' range-bar__range--xl' : (bar.range|length > 10 ? ' range-bar__range--long') }}">{{ bar.range }}</span>
     </span>
     {%- if named and bar.fastLimit is not null -%}
         <span class="range-bar__limit range-bar__limit--fast">{{ 'recap_prediction.bar.under'|trans({'%time%': bar.fastLimit}) }}</span>

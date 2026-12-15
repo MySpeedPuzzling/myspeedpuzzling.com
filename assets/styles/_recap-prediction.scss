@@ -292,6 +292,8 @@ $rp-track: #e9ecf2;
         flex: 1 1 auto;
         flex-direction: column;
         min-width: 0;
+        // Next to the icon, also where the label is long
+        max-width: calc(100% - 28px - .625rem);
     }
 
     &__next-label {

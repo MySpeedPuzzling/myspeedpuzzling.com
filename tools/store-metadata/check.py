@@ -77,7 +77,7 @@ SUBLINE_MAX = 60
 # Terms that must not appear in any listing text. Regexes, matched case-insensitively on the NFC text; \b works for
 # Latin scripts, Japanese terms are plain substrings. The English list applies to every locale (people mix English in).
 # Why: purchase words (D5, Apple 3.1.1/3.1.3, Play payments), price/promotion and ranking claims (Apple 2.3.7, Play
-# metadata policy), features the apps do not have, the other platform (Apple 2.3.10), fixed wording ("rival").
+# metadata policy), features the apps do not have (widgets are allowed since 1.1.0, the quick-add widget), the other platform (Apple 2.3.10), fixed wording ("rival").
 W = r"\b"
 BANNED_COMMON = {
     "en": [
@@ -87,7 +87,7 @@ BANNED_COMMON = {
         r"#\s?1", W + r"no\.?\s?1" + W, W + r"number one", W + r"the best", W + r"best (app|puzzle app|tracker)",
         W + r"largest", W + r"biggest", W + r"world'?s (biggest|best|first|leading)", W + r"top[- ]rated",
         W + r"leading", W + r"new" + W, W + r"popular" + W,
-        W + r"rival", W + r"push notification", W + r"offline", W + r"widget", W + r"apple watch", W + r"ipad",
+        W + r"rival", W + r"push notification", W + r"offline", W + r"apple watch", W + r"ipad",
     ],
     "cs": [W + r"prémi", W + r"předplat", W + r"kup(t|ov|uj|te)", W + r"zkušebn", W + r"člen(stv|ov|ské)",
            W + r"zdarma", W + r"zadarmo", W + r"slev", W + r"nejlepší", W + r"největší", r"č\.\s?1" + W,
@@ -104,7 +104,7 @@ BANNED_COMMON = {
            W + r"membre", W + r"gratuit", W + r"réduction", W + r"(le |la )?meilleur", W + r"plus grand",
            r"n°\s?1", W + r"numéro 1", W + r"hors ligne", W + r"nouveau" + W, W + r"populaire"],
     "ja": ["プレミアム", "サブスク", "定期購入", "購入", "課金", "無料", "お試し", "メンバーシップ", "会員", "割引",
-           "最高", "最大", "一番", "ナンバーワン", "no.1", "ライバル", "オフライン", "ウィジェット", "人気", "新着"],
+           "最高", "最大", "一番", "ナンバーワン", "no.1", "ライバル", "オフライン", "人気", "新着"],
 }
 BANNED_IOS = [W + r"android", W + r"google play", W + r"play store"]
 

@@ -19,7 +19,7 @@ windows come around 2027-01-10. An app never seen before is a no - its row is wr
 (App Store 5.6.1 / 3.2.2, Google Play's review policy). Never offer anything for a rating.
 
 Contract: bridge component `review-prompt`, event `ask`, no data, no reply ([native-chrome.md](native-chrome.md)). iOS from
-1.0.1; Android from the first build after 2026-12-14. Older shells get no markup. Tests: `ReviewPromptTest`,
+1.1.0 (TestFlight builds named 1.0.1 too); Android from the first build after 2026-12-14. Older shells get no markup. Tests: `ReviewPromptTest`,
 `ReviewPromptScriptTest`, `NativeContractTest`.
 
 Trying it: an Xcode debug build always shows the iOS window. To skip the waiting, on the local database set the player's

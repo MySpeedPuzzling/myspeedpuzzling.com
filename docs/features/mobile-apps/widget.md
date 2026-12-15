@@ -271,7 +271,7 @@ actions' own whitelist - then `openIncoming`, like `windowScene(_:performActionF
 `LinksAndSignInTests.testTheQuickAddWidgetOpensOnlyItsThreeQuickActions` (the three names; search, an unknown name,
 extra parts, the `://` host form, another scheme and an https link refused; the community widget's tab link unchanged).
 
-Rollout: a new binary on both platforms (1.0.1); the server needs nothing new - `/native/shortcut/*` is live since 1.0.
+Rollout: a new binary on both platforms (1.1.0); the server needs nothing new - `/native/shortcut/*` is live since 1.0.
 
 Walked 2026-12-15 against a local server, signed out:
 - **Android** (Pixel AVD, API 36, debug build): placed from the picker (its preview and description shown), 1×1, 2×1 and

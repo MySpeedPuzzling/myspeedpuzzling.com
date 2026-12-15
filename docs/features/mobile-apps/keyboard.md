@@ -301,10 +301,19 @@ XCUITest's `typeText` hides and shows the keyboard and so made the pan up.
 **WebKit paints nothing `position: fixed` below the layout viewport**, which is where the keyboard is after a full pan
 (a field at the end of a long sheet, 313 px): the white strip is therefore placed on the page (`position: absolute`).
 
-**Known limit:** the ↑ ↓ of the keyboard's bar skip a field that is scrolled out of its box completely (WebKit). In a
-sheet with a pinned header and footer (New gallery) that is the case on 26.1: the title is reached by scrolling.
+**What it costs (open, TODO):** in New gallery on iOS 26.1 the ↑ of the keyboard's bar no longer goes from the
+description to the title. It did before the fix (same walk, checked): the taller sheet kept the title in its box, now it
+is scrolled out of it and ↑ does nothing. Reached by scrolling the sheet with a finger. On 27.2 ↑ works. Accepted: a
+field one drag away against a sheet that could not be used at all.
 
 **Walked** (Debug build of main against a local server, XCUITest with key taps, iOS 26.1 and 27.2): Move with an existing
 collection through to "2 puzzles moved", Move with a new collection and its description, Lend, Edit collection, the
-result detail's composer (✕ stays in reach), New gallery. Android: not walked - nothing changes there (no class, no new
+result detail's composer (✕ stays in reach), New gallery. Outside sheets, where the same script works: the add form's
+brand and puzzle pickers and the composer on a result's comments page. Android: not walked - nothing changes there (no class, no new
 variable; its WebView shrinks with the keyboard). Tests: `NativeKeyboardKeepScriptTest` (`sheet`).
+
+**Seen on the add form, the same without this change (open, TODO):** once iOS has panned the page for the puzzle picker,
+its list is measured too tall and ends under the keyboard (list 59-541, 345-362 px visible) - `fit()` adds
+`viewport.offsetTop` to client coordinates that already start at the visible part. And right after picking a brand, a tap
+on the puzzle field often brought no keyboard in the simulator (3 of 4 walks on main, 1 of 4 with this change) - not
+known whether a finger sees it too.

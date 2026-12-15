@@ -1,1 +1,1 @@
-Die erste Version der MySpeedPuzzling-App: deine Zeiten, Puzzles, Bestenlisten und Events mit einer Tab-Leiste fürs Handy. Schon ein Konto? Melde dich an, und alles ist da.
+Zwei Widgets für deinen Startbildschirm: „Schnell eintragen“ startet mit einem Tipp Zeiteintrag, Stoppuhr oder Scanner, und „Mein Puzzeln“ zeigt deine Puzzles, Teile und Zeit in diesem Monat oder Jahr. Das App-Symbol zeigt unser Logo, der Startbildschirm der App ist scharf. Danke, dass du mit uns testest!

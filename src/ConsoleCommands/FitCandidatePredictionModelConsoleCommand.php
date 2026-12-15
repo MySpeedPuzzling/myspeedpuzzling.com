@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\ConsoleCommands;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\FitCandidatePredictionModel;
 use SpeedPuzzling\Web\Message\FitOwnRecordModel;
+use SpeedPuzzling\Web\Message\FitUsualChangeModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PeakMemory;
 use SpeedPuzzling\Web\Value\CandidateModelParameters;
 use SpeedPuzzling\Web\Value\OwnRecordModel;
+use SpeedPuzzling\Web\Value\UsualChangeModel;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -41,6 +43,7 @@ final class FitCandidatePredictionModelConsoleCommand extends Command
         $result = $this->messageBus->dispatch(new FitCandidatePredictionModel())->last(HandledStamp::class)?->getResult();
 
         $ownRecord = $this->fitOwnRecord();
+        $usualChange = $this->fitUsualChange();
 
         $io->table(['Setting', 'Value'], [
             ['brand priors', $result['priors_written']],
@@ -50,6 +53,7 @@ final class FitCandidatePredictionModelConsoleCommand extends Command
             ['picture projections written', $result['picture_projections_written']],
             ...array_map(static fn (string $key, int|float|string $value): array => [$key, $value], array_keys($result['candidate']->summary), $result['candidate']->summary),
             ['v12 (own record)', $ownRecord],
+            ['v13 (usual change)', $usualChange],
             ['peak memory PHP (MB)', round(memory_get_peak_usage(true) / 1048576)],
             ['peak memory resident (MB)', PeakMemory::residentMegabytes() ?? '-'],
         ]);
@@ -72,6 +76,24 @@ final class FitCandidatePredictionModelConsoleCommand extends Command
                 : 'not fitted: the v11 rows are not filled in yet, or too few stored predictions';
         } catch (Throwable $e) {
             $this->logger->warning('Could not fit the v12 prediction model - the last fit stays', ['exception' => $e]);
+
+            return 'FAILED (logged) - the last fit stays';
+        }
+    }
+
+    /**
+     * v13's own fit (README "Candidate v13") on the stored v12 and v7 repeats, after v12's and in the same way.
+     */
+    private function fitUsualChange(): string
+    {
+        try {
+            $fitted = $this->messageBus->dispatch(new FitUsualChangeModel())->last(HandledStamp::class)?->getResult();
+
+            return $fitted instanceof UsualChangeModel
+                ? json_encode($fitted->toArray(), JSON_THROW_ON_ERROR)
+                : 'not fitted: the v12 rows are not filled in yet, or too few stored predictions';
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not fit the v13 prediction model - the last fit stays', ['exception' => $e]);
 
             return 'FAILED (logged) - the last fit stays';
         }

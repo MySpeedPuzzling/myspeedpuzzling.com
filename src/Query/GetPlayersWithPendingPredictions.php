@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\UsualChangeSql;
 
 /**
  * Players with at least one solo time with seconds whose prediction was not evaluated yet, or that has no
@@ -50,6 +51,10 @@ readonly final class GetPlayersWithPendingPredictions
         // time also the reconstructed ones from before it
         bool $withOwnRecordRows = false,
         null|DateTimeImmutable $recomputeOwnRecordBefore = null,
+        // v13's rows (it has a fit): a boxed repeat with v12's and v7's prediction (UsualChangeSql) and no row of its own - with
+        // a time also the reconstructed ones from before it
+        bool $withUsualChangeRows = false,
+        null|DateTimeImmutable $recomputeUsualChangeBefore = null,
     ): array {
         $params = ['modelVersion' => TimePredictionCalculator::MODEL_VERSION];
         $candidate = '';
@@ -163,6 +168,29 @@ readonly final class GetPlayersWithPendingPredictions
                             AND c.source = 'reconstructed' AND c.computed_at <= :ownRecordFittedAt
                     )";
                     $params['ownRecordFittedAt'] = $recomputeOwnRecordBefore->format('Y-m-d H:i:s');
+                }
+            }
+
+            if ($withUsualChangeRows) {
+                $candidate .= ' OR (pst.unboxed = false AND EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND ' . UsualChangeSql::isRepeatOf('c', CandidatePredictionCalculator::OWN_RECORD_VERSION) . '
+                ) AND EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND ' . UsualChangeSql::isRepeatOf('c', CandidatePredictionCalculator::MODEL_VERSION) . "
+                ) AND NOT EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :usualChangeVersion
+                ))";
+                $params['usualChangeVersion'] = CandidatePredictionCalculator::USUAL_CHANGE_VERSION;
+
+                if ($recomputeUsualChangeBefore !== null) {
+                    $candidate .= " OR EXISTS (
+                        SELECT 1 FROM solving_time_prediction c
+                        WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :usualChangeVersion
+                            AND c.source = 'reconstructed' AND c.computed_at <= :usualChangeFittedAt
+                    )";
+                    $params['usualChangeFittedAt'] = $recomputeUsualChangeBefore->format('Y-m-d H:i:s');
                 }
             }
         }

@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Value\CandidateModelParameters;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PictureLookalikes;
 use SpeedPuzzling\Web\Value\PlayerOwnRecord;
+use SpeedPuzzling\Web\Value\PlayerUsualChange;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -84,6 +85,13 @@ final class GetPlayerPredictions implements ResetInterface
      */
     private array $ownRecordByPlayer = [];
 
+    /**
+     * What v13 knows about the player now (GetPlayerUsualChange), the same way.
+     *
+     * @var array<string, null|PlayerUsualChange>
+     */
+    private array $usualChangeByPlayer = [];
+
     private readonly ShownPredictionModel $shownModel;
 
     public function __construct(
@@ -92,6 +100,7 @@ final class GetPlayerPredictions implements ResetInterface
         private readonly TimePredictionCalculator $calculator,
         private readonly GetCandidatePrediction $getCandidatePrediction,
         private readonly GetPlayerOwnRecord $getPlayerOwnRecord,
+        private readonly GetPlayerUsualChange $getPlayerUsualChange,
         // PREDICTION_SHOWN_MODEL: which model the predictions are (docs/features/feature_flags.md)
         #[Autowire(param: 'predictionShownModel')]
         string $shownModel = 'v3',
@@ -106,6 +115,24 @@ final class GetPlayerPredictions implements ResetInterface
         $this->candidateByPlayer = [];
         $this->skillPendingByPlayer = [];
         $this->ownRecordByPlayer = [];
+        $this->usualChangeByPlayer = [];
+    }
+
+    /**
+     * v13 (PREDICTION_SHOWN_MODEL = v13, fitted): v12's repeat moved by the player's usual change; itself otherwise. Only on a
+     * prediction of v12 ($ownRecordByPlayer has its fit).
+     */
+    private function withUsualChange(string $playerId, string $puzzleId, TimePredictionResult $prediction, null|int $v7Seconds): TimePredictionResult
+    {
+        if ($this->shownModel->hasUsualChange() === false || $v7Seconds === null || ($this->ownRecordByPlayer[$playerId] ?? null) === null) {
+            return $prediction;
+        }
+
+        if (array_key_exists($playerId, $this->usualChangeByPlayer) === false) {
+            $this->usualChangeByPlayer[$playerId] = $this->getPlayerUsualChange->ofPlayer($playerId);
+        }
+
+        return $this->usualChangeByPlayer[$playerId]?->apply($puzzleId, $prediction, $v7Seconds) ?? $prediction;
     }
 
     /**
@@ -260,8 +287,10 @@ final class GetPlayerPredictions implements ResetInterface
                 $refinedRepeat = $this->shownModel->repeatsAreRefined()
                     ? $this->getCandidatePrediction->refinedRepeatOf($playerCorrectedRepeat, $statistical, $lastTimes, $lastSolvedAt, $previousSolvedAt, $repeatSpread, $piecesCount, $gapDays, $candidate[0])
                     : null;
-                // v12: v11's with the player's own record
-                $skill = $refinedRepeat !== null ? $this->withOwnRecord($playerId, $refinedRepeat, $piecesCount, $gapDays) : $playerCorrectedRepeat;
+                // v12: v11's with the player's own record; v13: v12's with their usual change (v7's repeat is still the one there)
+                $skill = $refinedRepeat !== null
+                    ? $this->withUsualChange($playerId, (string) $puzzleId, $this->withOwnRecord($playerId, $refinedRepeat, $piecesCount, $gapDays), ($this->personalByPlayer[$playerId][$puzzleId] ?? null)?->predictedSeconds)
+                    : $playerCorrectedRepeat;
             } elseif ($skill !== null && $corrected) {
                 $skill = $this->getCandidatePrediction->correctedRepeatOf($skill, $views[$puzzleId] ?? $candidate[1], $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]) ?? $skill;
             }

@@ -39,6 +39,8 @@ readonly final class ReconstructionScope
         // v12's own fit on top of all that (OwnRecordModel): v12 rows are written next to v7's first tries and v11's repeats;
         // null = none
         public null|DateTimeImmutable $ownRecordFittedAt = null,
+        // v13's own fit on top of v12's (UsualChangeModel): v13 rows are written next to v12's repeats; null = none
+        public null|DateTimeImmutable $usualChangeFittedAt = null,
     ) {
     }
 
@@ -55,6 +57,11 @@ readonly final class ReconstructionScope
     public function withOwnRecord(): bool
     {
         return $this->ownRecordFittedAt !== null;
+    }
+
+    public function withUsualChange(): bool
+    {
+        return $this->usualChangeFittedAt !== null;
     }
 
     /**
@@ -107,6 +114,11 @@ readonly final class ReconstructionScope
         // ... and the v12 row of either kind
         if ($this->withCandidate() && $sideBySide->ownRecord !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::OWN_RECORD_VERSION, $sideBySide->ownRecord, $now);
+        }
+
+        // ... and a repeat's v13 row
+        if ($this->withCandidate() && $sideBySide->usualChange !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::USUAL_CHANGE_VERSION, $sideBySide->usualChange, $now);
         }
 
         return $records;

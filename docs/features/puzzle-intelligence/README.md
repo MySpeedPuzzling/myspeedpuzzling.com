@@ -1957,6 +1957,63 @@ fitted everything before the cut. On the dev copy with 2026-09-01 it prints −1
 steps: prediction-history.md "Production run for v12"; the open steps: `docs/TODO.md` "v12 - the player's own record". The
 lab: E12 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
 
+#### Candidate v13 (2026-12-15): how a player's times usually change - side by side, not shown
+
+v13 takes **v12's finished repeat** and moves it (centre and ranges together) by three small things it knows about the player. A first try is
+v12's: no row 13, shown as 12. No new table, no migration.
+
+ln v13 = ln v12 + a + β · terms, one set of coefficients per gap group (under 30 days, 30-59, 60+ on a later try, 60+ on a second try), the
+shift within ±25 %. A *change* = ln(time ÷ the last time on the puzzle); the *usual* one is everybody's mean for the kind of repeat (gap × second / later try).
+
+| Term | What it says |
+|---|---|
+| `unknown`, `faster`, `slower` | the player's usual change (their last 60 repeats of the same length of gap, half-life 15, shrunk by 5 toward everybody's) minus the change v12 expects. Split: the part that does not rest on their own repeats yet, and the part that does, toward a faster and toward a slower time |
+| `own_slope` | when v12 expected a smaller (or larger) change than usual, how did its misses go with that **for this player**? A shrunk slope per player. v11's first-try view pulls a repeat up on a hard puzzle; for a player who is never slowed by it the slope takes the pull back |
+| `v12_to_v7` | how far v8 - v12 together moved the prediction away from v7's, which starts from the last time alone: they go a little too far |
+
+**There is no cap:** v13 can still say "slower than last time", it does so less for players who hardly ever are.
+
+- **Known then** = v12's rule: strictly before in (solved, tracked) **and** recorded no later. One walk over the player's solves (`UsualChangeHistory`) and one
+  definition (`UsualChange`) for the fit (`UsualChangeRecalculator`), live (`GetPlayerUsualChange`) and the backfill (`UsualChangeReconstructor`);
+  `ShownModelV13Test::testTheLivePredictionTheReconstructionAndTheFitAgree()`, and one pass from nothing = v12 first, then v13.
+- **Inputs:** the stored `candidate` rows 12 and 7 of the player's repeats (`UsualChangeSql`), never the shown columns. A repeat without one of them is no past
+  repeat, but it is the puzzle's last solve.
+- **Fit:** `FitUsualChangeModel`, in its own message and transaction after v12's (same daily command), solves of the last 540 days (half-life 180), Huber; its own
+  `prediction_model_fit` row, version 13. Nothing is written while under 95 % of the repeats have their row 12 or a gap group has under 500 rows; a fit that cannot be
+  right is refused (`UsualChangeModel::problem()`: a coefficient beyond ±2 or an intercept beyond ±0.03; measured: −0.1 to 1.1 and within 0.005). Both are a
+  warning at most, the last fit stays. v13 counts as fitted only while v12 does.
+- **Failures:** live in a savepoint of its own after v12's, which keeps every row up to 12; "failed" (v12 failing under it, or an unreadable fit too) is not "none": no
+  closing row, the next backfill tries again, pending while v13 is the shown one.
+- **Switch:** `PREDICTION_SHOWN_MODEL=v13`, set nowhere: `effective()` V13 → V12 → …, `shownRowsSql()` = a time's row 13, else v12's whole rule.
+- **Cost:** @@COST@@
+
+**Measured.** The form was chosen on the months 2025-09 - 2026-02 and frozen with its pass rule; then each month 2026-03 - 2026-11 was predicted by a fit on what was
+solved and recorded before it (v12 = the stored rows, 80,261 repeats). December was opened once, at the end. Typical miss against v12, 95 % intervals over players:
+
+| | all repeats | under 30 days | 30-59 | later tries 60+ | second tries 60+ |
+|---|---|---|---|---|---|
+| nine months | **−1.43 % [−1.60, −1.25]** | −1.61 % | −1.45 % | −2.31 % | −0.27 % [−0.52, −0.02] |
+| December (n 3,562) | −1.43 % [−2.27, −0.57] | | | | |
+
+Better in 9 of 9 months (−0.9 to −1.7 %). The 50 / 80 % ranges hold 50.3 / 80.2 → 50.8 / 80.6; on the tenth it moves most, where v12 was least sure of itself, 45.9 / 76.4 →
+51.6 / 79.7 and the miss −8 %. Each part is needed: without `v12_to_v7` the gain is 0.9 points smaller, without the deviation 0.8, without the slope 0.24.
+
+Those v7 and v12 rows come from later fits, so it was repeated in PHP with **everything, v7 to v13, fitted before the cut** (`tools/e14`):
+
+| against v12, the 3 months after the cut | 2026-09-01 | 2026-06-01 | 2026-03-01 |
+|---|---|---|---|
+| all repeats | −1.47 % [−1.71, −1.23] (n 28,114) | −1.56 % [−1.86, −1.27] (n 25,419) | −1.51 % [−1.80, −1.23] (n 26,619) |
+| … under 30 / 30-59 days | −1.70 / −1.32 % | −1.70 / −1.02 % | −1.63 / −1.78 % |
+| … later tries 60+ / second tries 60+ | −1.94 / −0.60 % | −2.70 / −0.63 % | −2.30 / −0.42 % [−0.96, +0.08] |
+| quality of the ranges (pinball) | −1.35 % | −1.32 % | −1.19 % |
+| ranges hold 50 / 80 | 49.6/80.0 → 50.3/80.5 | 50.8/80.8 → 51.6/81.4 | 49.9/80.0 → 50.8/80.5 |
+| … the tenth it moves most | 45.5/75.7 → 50.5/78.0 | 44.8/76.4 → 50.7/80.1 | 44.9/76.3 → 50.6/79.9 |
+
+On a 50-minute puzzle this is a few seconds for a typical player and minutes for the few v12 always expects too little of.
+
+How to evaluate: `evaluate-predictions --usual-change --fit-before=…` (stored rows under it). Production steps: prediction-history.md "Production run for v13";
+what was tried and left out: E14 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
+
 ### Pair and team predictions - side by side, never shown (2026-10-27)
 
 Pair/team results get no shown prediction (`predictable = false`; the shown model has only GroupCoordinationFitter's

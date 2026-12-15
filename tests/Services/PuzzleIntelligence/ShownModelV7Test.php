@@ -189,13 +189,13 @@ class ShownModelV7Test extends KernelTestCase
             default => $live[0],
         };
 
-        return $shown->result !== null ? $this->withOwnRecord($shown->result, $puzzleId) : null;
+        return $shown->result !== null ? $this->withOwnRecord($shown->result, $puzzleId, $live[0]->result->predictedSeconds ?? 0) : null;
     }
 
     /**
-     * What v12 makes of it (ShownModelV12Test).
+     * What v12 (ShownModelV12Test) and v13 (ShownModelV13Test) make of it; $v7Seconds = v7's prediction of the same.
      */
-    protected function withOwnRecord(TimePredictionResult $shown, string $puzzleId): TimePredictionResult
+    protected function withOwnRecord(TimePredictionResult $shown, string $puzzleId, int $v7Seconds): TimePredictionResult
     {
         return $shown;
     }

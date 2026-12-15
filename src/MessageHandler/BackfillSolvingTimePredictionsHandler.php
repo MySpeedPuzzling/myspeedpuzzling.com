@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvi
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\UsualChangeReconstructor;
 use SpeedPuzzling\Web\Services\Savepoint;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
 use SpeedPuzzling\Web\Value\PredictorKind;
@@ -44,6 +45,7 @@ readonly final class BackfillSolvingTimePredictionsHandler
         private ReconstructionScopeProvider $scopeProvider,
         private GetTimesAwaitingImagePredictions $getTimesAwaitingImagePredictions,
         private OwnRecordReconstructor $ownRecordReconstructor,
+        private UsualChangeReconstructor $usualChangeReconstructor,
         private PredictionModelParametersProvider $parametersProvider,
         private Connection $connection,
         private LoggerInterface $logger,
@@ -85,12 +87,14 @@ readonly final class BackfillSolvingTimePredictionsHandler
         $recomputeCandidateBefore = $message->recomputeReconstructed ? $candidateFittedAt : null;
         // v12's rows from before its own fit or the one it is built on
         $recomputeOwnRecordBefore = $recomputeCandidateBefore !== null && $scope->ownRecordFittedAt !== null ? max($recomputeCandidateBefore, $scope->ownRecordFittedAt) : null;
+        // v13's rows from before its own fit or v12's
+        $recomputeUsualChangeBefore = $recomputeOwnRecordBefore !== null && $scope->usualChangeFittedAt !== null ? max($recomputeOwnRecordBefore, $scope->usualChangeFittedAt) : null;
         // Only side-by-side reconstructions from before the current fit: a run that stopped continues where it was
         $recomputeBefore = $message->recomputeReconstructed ? $fittedAt : null;
         $imageTimeIds = $fitted ? $this->getTimesAwaitingImagePredictions->ofPlayer($message->playerId, $message->recomputeImage) : [];
 
         // Locked before anything is read, so the reconstruction sees every edit committed before it
-        $find = fn (bool $withOwnRecordRows): array => $this->puzzleSolvingTimeRepository->findForPredictionOfPlayer(
+        $find = fn (bool $withOwnRows): array => $this->puzzleSolvingTimeRepository->findForPredictionOfPlayer(
             $message->playerId,
             $message->reevaluateTimeIds,
             $recomputeBefore,
@@ -102,8 +106,10 @@ readonly final class BackfillSolvingTimePredictionsHandler
             withCorrectedRepeatRows: $scope->correctedRepeats,
             withPlayerCorrectedRepeatRows: $scope->playerCorrectedRepeats,
             withRefinedRepeatRows: $scope->refinedRepeats,
-            withOwnRecordRows: $withOwnRecordRows,
+            withOwnRecordRows: $withOwnRows && $scope->withOwnRecord(),
             recomputeOwnRecordBefore: $recomputeOwnRecordBefore,
+            withUsualChangeRows: $withOwnRows && $scope->withUsualChange(),
+            recomputeUsualChangeBefore: $recomputeUsualChangeBefore,
         );
         $times = $find($scope->withOwnRecord());
 
@@ -112,8 +118,8 @@ readonly final class BackfillSolvingTimePredictionsHandler
         }
 
         $timeIds = array_map(static fn (PuzzleSolvingTime $time): string => $time->id->toString(), $times);
-        // A time listed for its v12 row only rests on the rows it has: nothing else is reconstructed for it - v12's first fill
-        // is every boxed time there is
+        // A time listed for its v12 or v13 row only rests on the rows it has: nothing else is reconstructed for it - their first
+        // fill is every boxed time / repeat there is
         $reconstructedIds = $scope->withOwnRecord() ? array_map(static fn (PuzzleSolvingTime $time): string => $time->id->toString(), $find(false)) : $timeIds;
         $predictions = $reconstructedIds !== [] ? $this->predictionReconstructor->reconstructSideBySide($message->playerId, $reconstructedIds, withCandidate: $candidateFittedAt !== null) : [];
         $records = $fitted
@@ -137,10 +143,15 @@ readonly final class BackfillSolvingTimePredictionsHandler
         $ownRecords = $scope->withOwnRecord()
             ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::OWN_RECORD_VERSION)[PredictorKind::Candidate->value] ?? []
             : [];
+        $usualChangeRecords = $scope->withUsualChange()
+            ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::USUAL_CHANGE_VERSION)[PredictorKind::Candidate->value] ?? []
+            : [];
         $reevaluate = array_flip($message->reevaluateTimeIds);
         $awaitingImage = array_flip($imageTimeIds);
         $ownRecordBases = [];
         $ownRecordResults = [];
+        $usualChangeBases = [];
+        $usualChangeResults = [];
         $reconstructed = array_flip($reconstructedIds);
 
         // v12 last: on the base rows as they are once this run has written them - the same numbers as a run that finds them stored
@@ -161,6 +172,30 @@ readonly final class BackfillSolvingTimePredictionsHandler
             }
         }
 
+        // v13 after it, the same way: on v12's and v7's repeats as they are once this run has written them
+        if ($scope->withUsualChange()) {
+            foreach ($times as $time) {
+                $timeId = $time->id->toString();
+
+                if (array_key_exists($timeId, $ownRecordBases)) {
+                    $usualChangeBases[$timeId] = self::usualChangeBaseAfter($predictions[$timeId] ?? null, $candidateRecords[$timeId] ?? null, $ownRecordResults[$timeId] ?? null, $ownRecords[$timeId] ?? null, self::isReevaluated($time, $reevaluate, $message->invalidatedAt), $recomputeCandidateBefore, $recomputeOwnRecordBefore);
+                }
+            }
+
+            $usualChangeResults = $this->usualChanges($message->playerId, array_filter($usualChangeBases, is_array(...)));
+
+            foreach ($usualChangeBases as $timeId => $base) {
+                // Nothing to move because v12 failed is v13's failure too
+                if ($base === false) {
+                    $usualChangeResults[$timeId] = false;
+                }
+
+                if (isset($predictions[$timeId])) {
+                    $predictions[$timeId] = $predictions[$timeId]->withUsualChange($usualChangeResults[$timeId] ?? null, TimePredictionSource::Reconstructed);
+                }
+            }
+        }
+
         $now = $this->clock->now();
         $recorded = 0;
 
@@ -169,8 +204,11 @@ readonly final class BackfillSolvingTimePredictionsHandler
             $sideBySide = $predictions[$timeId] ?? null;
 
             if ($sideBySide === null) {
-                // Listed for its v12 row only
-                if (array_key_exists($timeId, $ownRecordBases) && $this->recordOwnRecord($time, $ownRecordResults[$timeId] ?? null, $ownRecords[$timeId] ?? null, $ownRecordBases[$timeId], false, $recomputeOwnRecordBefore, $now)) {
+                // Listed for its v12 or v13 row only
+                $ownRecordWritten = array_key_exists($timeId, $ownRecordBases) && $this->recordOwnRecord($time, $ownRecordResults[$timeId] ?? null, $ownRecords[$timeId] ?? null, $ownRecordBases[$timeId], false, $recomputeOwnRecordBefore, $now);
+                $usualChangeWritten = array_key_exists($timeId, $usualChangeBases) && $this->recordUsualChange($time, $usualChangeResults[$timeId] ?? null, $usualChangeRecords[$timeId] ?? null, $usualChangeBases[$timeId], false, $recomputeUsualChangeBefore, $now);
+
+                if ($ownRecordWritten || $usualChangeWritten) {
                     $recorded++;
                 }
 
@@ -344,6 +382,11 @@ readonly final class BackfillSolvingTimePredictionsHandler
                 $written = $this->recordOwnRecord($time, $ownRecordResults[$timeId] ?? null, $ownRecords[$timeId] ?? null, $ownRecordBases[$timeId] ?? null, $reevaluated, $recomputeOwnRecordBefore, $now) || $written;
             }
 
+            // ... and a repeat's v13 row on that
+            if ($scope->withUsualChange()) {
+                $written = $this->recordUsualChange($time, $usualChangeResults[$timeId] ?? null, $usualChangeRecords[$timeId] ?? null, $usualChangeBases[$timeId] ?? null, $reevaluated, $recomputeUsualChangeBefore, $now) || $written;
+            }
+
             if ($written) {
                 $recorded++;
             }
@@ -381,6 +424,52 @@ readonly final class BackfillSolvingTimePredictionsHandler
 
             return array_fill_keys(array_keys($bases), false);
         }
+    }
+
+    /**
+     * v13's predictions of the player's repeats (UsualChangeReconstructor) on v12's and v7's rows as they are once this run is
+     * over; false = it failed (logged) - v13 alone is then tried again by the next run.
+     *
+     * @param array<string, array{0: null|TimePredictionResult, 1: null|int}> $bases
+     * @return array<string, null|false|TimePredictionResult>
+     */
+    private function usualChanges(string $playerId, array $bases): array
+    {
+        try {
+            return Savepoint::run($this->connection, 'usual_change_backfill', function () use ($playerId, $bases): array {
+                // Fitted (the scope says so) but unreadable is a failure, never "v13 has nothing for these times"
+                $model = $this->parametersProvider->usualChange() ?? throw new RuntimeException('The v13 fit is stored but cannot be read');
+
+                return $this->usualChangeReconstructor->reconstruct($playerId, $bases, $model);
+            });
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not reconstruct the v13 predictions of a player - left for the next backfill', [
+                'playerId' => $playerId,
+                'exception' => $e,
+            ]);
+
+            return array_fill_keys(array_keys($bases), false);
+        }
+    }
+
+    /**
+     * What v13 is built on once this run has written its rows: v12's repeat and v7's in seconds (the conditions of the writes
+     * above); null each = no repeat. False = v12 failed and has no row that stays.
+     *
+     * @return false|array{0: null|TimePredictionResult, 1: null|int}
+     */
+    private static function usualChangeBaseAfter(null|PredictionsSideBySide $sideBySide, null|SolvingTimePredictionRecord $candidate, null|false|TimePredictionResult $ownRecord, null|SolvingTimePredictionRecord $ownRecordRow, bool $reevaluated, null|DateTimeImmutable $recomputeCandidateBefore, null|DateTimeImmutable $recomputeOwnRecordBefore): false|array
+    {
+        $isReplaced = static fn (null|SolvingTimePredictionRecord $record, null|DateTimeImmutable $before): bool => $record === null || $reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $before);
+
+        if ($ownRecord === false && ($ownRecordRow === null || $reevaluated)) {
+            return false;
+        }
+
+        $v12 = $ownRecord !== false && $isReplaced($ownRecordRow, $recomputeOwnRecordBefore) ? $ownRecord : $ownRecordRow?->result();
+        $v7 = $sideBySide?->candidate !== null && $isReplaced($candidate, $recomputeCandidateBefore) ? $sideBySide->candidate->result : $candidate?->result();
+
+        return [$v12?->isPersonalized === true ? $v12 : null, $v7?->isPersonalized === true ? $v7->predictedSeconds : null];
     }
 
     /**
@@ -447,6 +536,49 @@ readonly final class BackfillSolvingTimePredictionsHandler
 
         if ($record === null) {
             $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::OWN_RECORD_VERSION, $prediction, $now));
+        } else {
+            $record->record($prediction, $now);
+        }
+
+        return true;
+    }
+
+    /**
+     * The v13 row, like v12's (recordOwnRecord()): written where missing, replaced with the rows it is built on, closed by a "not
+     * predictable" one where the work list would name the time again although v13 has nothing for it.
+     *
+     * @param null|false|array{0: null|TimePredictionResult, 1: null|int} $base
+     */
+    private function recordUsualChange(PuzzleSolvingTime $time, null|false|TimePredictionResult $usualChange, null|SolvingTimePredictionRecord $record, null|false|array $base, bool $reevaluated, null|DateTimeImmutable $recomputeBefore, DateTimeImmutable $now): bool
+    {
+        // Failed, not "none": never closed
+        if ($usualChange === false) {
+            if ($reevaluated && $record !== null) {
+                $this->recordRepository->delete($record);
+
+                return true;
+            }
+
+            return false;
+        }
+
+        if ($record !== null && $reevaluated === false && self::isReconstructionBefore($record->source, $record->computedAt, $recomputeBefore) === false) {
+            return false;
+        }
+
+        // No repeat of v12 and v7, or an unboxed solve, and no row: the list does not name it
+        $isListed = is_array($base) && $base[0] !== null && $base[1] !== null && $time->unboxed === false;
+
+        if ($record === null && $usualChange === null && $isListed === false) {
+            return false;
+        }
+
+        $prediction = $usualChange !== null
+            ? SolvingTimePrediction::predicted($usualChange, TimePredictionSource::Reconstructed, CandidatePredictionCalculator::USUAL_CHANGE_VERSION)
+            : SolvingTimePrediction::notPredictable(TimePredictionSource::Reconstructed, CandidatePredictionCalculator::USUAL_CHANGE_VERSION);
+
+        if ($record === null) {
+            $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::USUAL_CHANGE_VERSION, $prediction, $now));
         } else {
             $record->record($prediction, $now);
         }

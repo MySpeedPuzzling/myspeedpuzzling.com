@@ -102,8 +102,16 @@ Shown on production since 2026-12-15 18:23 (lily 45760bb, after #886). Roll back
 - [x] `PREDICTION_SHOWN_MODEL=v12` with the card's line about a break from puzzling (`recap_prediction.away.*`) - shown under Jan's
   standing go-ahead to deliver improvements
 - [ ] Around 2027-04: players who are almost never slower on a second try, on live v12 rows (10-gap-experiments.md E13)
-- [ ] The direction-split "usual change" term on the other repeats (E13, about −0.5 %), tested on its own once v12 has live rows
+- [x] The direction-split "usual change" term on the other repeats (E13) - tested in E14, part of candidate v13
 - [ ] Jan decides: show players the model's record with them ("within 10 % in 23 of your last 30 predictions"), from 30 predictions on?
+
+## v13 - how a player's times usually change (`docs/features/puzzle-intelligence/README.md` "Candidate v13", 2026-12-15)
+
+Side by side, not shown.
+
+- [ ] The fit by hand, then the backfill of the v13 rows (prediction-history.md "Production run for v13")
+- [ ] Two weeks later: v13 against v12 on live rows; hard puzzles (difficulty 1.4+) again, E14's term E
+- [ ] Jan decides: `PREDICTION_SHOWN_MODEL=v13`
 
 ## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
 

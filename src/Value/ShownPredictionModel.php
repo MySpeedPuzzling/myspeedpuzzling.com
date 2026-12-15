@@ -15,13 +15,14 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
  * corrected by explicit terms (README "Candidate v9": earlier attempts, days since, the player's solo and pair / team
  * volume, the window bucket, the brand; repeats version 9, first tries v7's), `v10` and `v11` = v9's and v10's repeats one
  * step further (README "Candidate v10", "Candidate v11"), `v12` = v11's repeats and v7's first tries with the player's own
- * record, both version 12 (README "Candidate v12") - on the puzzle page, the
+ * record, both version 12 (README "Candidate v12"), `v13` = v12 whose repeats are moved by how the player's times usually
+ * change, version 13 - its first tries are v12's (README "Candidate v13") - on the puzzle page, the
  * bulk readers (collections, the Picker and its SQL twin, API v1), the add-time recap, the live and reconstructed shown
  * columns of puzzle_solving_time, the calibration report and the personal estimates. Both models keep being computed
  * side by side (solving_time_prediction), so switching back is instant: nothing is migrated.
  *
  * What a shown prediction rests on is on its row: prediction_model_version = the version of the model that made it
- * (3, 7, 8 for a v8 repeat … 12 - versionOf()) - the statistical model's version stays 3 whatever is shown (its side rows,
+ * (3, 7, 8 for a v8 repeat … 13 - versionOf()) - the statistical model's version stays 3 whatever is shown (its side rows,
  * its fit, the image gates). The
  * time verification never follows the switch: it reads the statistical model's predictions (the form check asks for
  * V3, the scan the statistical side row of a time whose shown prediction is a candidate one).
@@ -37,6 +38,7 @@ enum ShownPredictionModel: string
     case V10 = 'v10';
     case V11 = 'v11';
     case V12 = 'v12';
+    case V13 = 'v13';
 
     /**
      * The candidate model version V7 shows (CandidatePredictionCalculator::MODEL_VERSION - pinned equal by
@@ -81,22 +83,29 @@ enum ShownPredictionModel: string
     public const int OWN_RECORD_VERSION = 12;
 
     /**
+     * The version of a repeat V13 shows (CandidatePredictionCalculator::USUAL_CHANGE_VERSION, pinned equal by
+     * ShownModelV13Test): v12's repeat moved by the player's usual change (README "Candidate v13") - its first tries stay
+     * OWN_RECORD_VERSION.
+     */
+    public const int USUAL_CHANGE_VERSION = 13;
+
+    /**
      * Every version a shown candidate prediction can carry: a reader that must tell a candidate's shown prediction from
      * the statistical model's (the repeats' residuals, the time verification's scan) asks for all of them.
      */
-    public const array CANDIDATE_VERSIONS = [self::CANDIDATE_VERSION, self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION, self::PLAYER_CORRECTED_REPEAT_VERSION, self::REFINED_REPEAT_VERSION, self::OWN_RECORD_VERSION];
+    public const array CANDIDATE_VERSIONS = [self::CANDIDATE_VERSION, self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION, self::PLAYER_CORRECTED_REPEAT_VERSION, self::REFINED_REPEAT_VERSION, self::OWN_RECORD_VERSION, self::USUAL_CHANGE_VERSION];
 
     /**
      * The versions that count the time since the player's last solve of the puzzle explicitly (RepeatSkillModel's gap
      * term, which v9 keeps): only their cards say that the break was taken into account. A new repeat model joins it.
      */
-    public const array BREAK_COUNTING_VERSIONS = [self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION, self::PLAYER_CORRECTED_REPEAT_VERSION, self::REFINED_REPEAT_VERSION, self::OWN_RECORD_VERSION];
+    public const array BREAK_COUNTING_VERSIONS = [self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION, self::PLAYER_CORRECTED_REPEAT_VERSION, self::REFINED_REPEAT_VERSION, self::OWN_RECORD_VERSION, self::USUAL_CHANGE_VERSION];
 
     /**
      * The versions that count the time since the player's last result of any kind (OwnRecord::breaks()): only their cards
      * say that time away from puzzling makes us less sure (PuzzlingBreak).
      */
-    public const array AWAY_COUNTING_VERSIONS = [self::OWN_RECORD_VERSION];
+    public const array AWAY_COUNTING_VERSIONS = [self::OWN_RECORD_VERSION, self::USUAL_CHANGE_VERSION];
 
     /**
      * The versions whose first tries are moved by the player's taste (CandidatePredictionCalculator::taste()) - v7's, and
@@ -116,14 +125,14 @@ enum ShownPredictionModel: string
      * V9 only once it also carries v9's correction (RepeatCorrectionModel) - V8 (or V7) before; V10 once it carries v10's
      * correction (the readers compute it without v9's) - V9 (or V8, V7) before; V11 only once it carries v10's correction and
      * v11's refinement of it (RepeatRefinementModel) - V10 (or V9, V8, V7) before; V12 only once v12 has a fit of its own on
-     * top of that (PredictionModelParametersProvider::OWN_RECORD_SQL) - V11 before.
+     * top of that (PredictionModelParametersProvider::OWN_RECORD_SQL) - V11 before; V13 only once it has its own fit on top of v12's (USUAL_CHANGE_SQL) - V12 before.
      */
-    public function effective(bool $candidateFitted, bool $skillRepeatsFitted = true, bool $correctedRepeatsFitted = true, bool $playerCorrectedRepeatsFitted = true, bool $refinedRepeatsFitted = true, bool $ownRecordFitted = true): self
+    public function effective(bool $candidateFitted, bool $skillRepeatsFitted = true, bool $correctedRepeatsFitted = true, bool $playerCorrectedRepeatsFitted = true, bool $refinedRepeatsFitted = true, bool $ownRecordFitted = true, bool $usualChangeFitted = true): self
     {
         return match (true) {
             $this->isCandidate() === false || $candidateFitted === false => self::V3,
             $this->repeatsAccountForSkill() && $skillRepeatsFitted === false => self::V7,
-            $this->hasOwnRecord() && $playerCorrectedRepeatsFitted && $refinedRepeatsFitted && $ownRecordFitted => self::V12,
+            $this->hasOwnRecord() && $playerCorrectedRepeatsFitted && $refinedRepeatsFitted && $ownRecordFitted => $this->hasUsualChange() && $usualChangeFitted ? self::V13 : self::V12,
             $this->repeatsAreRefined() && $playerCorrectedRepeatsFitted && $refinedRepeatsFitted => self::V11,
             $this->repeatsHavePlayerTerms() && $playerCorrectedRepeatsFitted => self::V10,
             $this->repeatsAreCorrected() && $correctedRepeatsFitted === false => self::V8,
@@ -169,7 +178,7 @@ enum ShownPredictionModel: string
      */
     public function repeatsAreRefined(): bool
     {
-        return $this === self::V11 || $this === self::V12;
+        return $this === self::V11 || $this->hasOwnRecord();
     }
 
     /**
@@ -178,7 +187,15 @@ enum ShownPredictionModel: string
      */
     public function hasOwnRecord(): bool
     {
-        return $this === self::V12;
+        return $this === self::V12 || $this->hasUsualChange();
+    }
+
+    /**
+     * Whether its repeats are v12's moved by how the player's times usually change (UsualChangeModel, README "Candidate v13").
+     */
+    public function hasUsualChange(): bool
+    {
+        return $this === self::V13;
     }
 
     /**
@@ -194,6 +211,7 @@ enum ShownPredictionModel: string
             self::V10 => $repeat ? self::PLAYER_CORRECTED_REPEAT_VERSION : self::CANDIDATE_VERSION,
             self::V11 => $repeat ? self::REFINED_REPEAT_VERSION : self::CANDIDATE_VERSION,
             self::V12 => self::OWN_RECORD_VERSION,
+            self::V13 => $repeat ? self::USUAL_CHANGE_VERSION : self::OWN_RECORD_VERSION,
         };
     }
 
@@ -203,7 +221,7 @@ enum ShownPredictionModel: string
      * then - PredictionsSideBySide::shown(), a fit without the v8 repeat model); v9: its own repeat rows (version 9), v8's
      * where the time has no predictable v9 one, v7's (first tries, and repeats with neither); v10: its own repeat rows
      * (version 10), then v9's, v8's, v7's the same way; v11: its own (version 11), then v10's and so on; v12: its own (version
-     * 12, first tries too), v11's whole rule where the time has no predictable one; the others: their one version.
+     * 12, first tries too), v11's whole rule where the time has no predictable one; v13: its own repeat rows (version 13), v12's whole rule elsewhere; the others: their one version.
      */
     public function shownRowsSql(string $rowAlias): string
     {
@@ -215,6 +233,7 @@ enum ShownPredictionModel: string
         );
 
         return match ($this) {
+            self::V13 => sprintf('(%s.model_version = %d OR (NOT %s AND %s))', $rowAlias, self::USUAL_CHANGE_VERSION, $predictable('usual_row', self::USUAL_CHANGE_VERSION), self::V12->shownRowsSql($rowAlias)),
             self::V12 => sprintf('(%s.model_version = %d OR (NOT %s AND %s))', $rowAlias, self::OWN_RECORD_VERSION, $predictable('own_row', self::OWN_RECORD_VERSION), self::V11->shownRowsSql($rowAlias)),
             self::V11 => sprintf(
                 "(%1\$s.model_version = %2\$d OR (%1\$s.model_version = %3\$d AND NOT %7\$s) OR (%1\$s.model_version = %4\$d AND NOT %7\$s AND NOT %8\$s) OR (%1\$s.model_version = %5\$d AND NOT %7\$s AND NOT %8\$s AND NOT %9\$s) OR (%1\$s.model_version = %6\$d AND (%1\$s.method IS DISTINCT FROM 'personal' OR (NOT %7\$s AND NOT %8\$s AND NOT %9\$s AND NOT %10\$s))))",

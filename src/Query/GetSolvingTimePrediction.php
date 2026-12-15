@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
+use SpeedPuzzling\Web\Value\PredictionsSideBySide;
 use SpeedPuzzling\Web\Value\SolveMoment;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionMethod;
@@ -27,6 +28,7 @@ readonly final class GetSolvingTimePrediction
         private PredictionReconstructor $predictionReconstructor,
         private ReconstructionScopeProvider $scopeProvider,
         private GetPlayerOwnRecord $getPlayerOwnRecord,
+        private GetPlayerUsualChange $getPlayerUsualChange,
         private LoggerInterface $logger,
     ) {
     }
@@ -67,6 +69,10 @@ readonly final class GetSolvingTimePrediction
             $sideBySide = $sideBySide->withOwnRecord($this->ownRecordOf($playerId, $timeId, $sideBySide->ownRecordBase()?->result), TimePredictionSource::Reconstructed);
         }
 
+        if ($sideBySide !== null && $scope->shown->hasUsualChange()) {
+            $sideBySide = $sideBySide->withUsualChange($this->usualChangeOf($playerId, $timeId, $sideBySide), TimePredictionSource::Reconstructed);
+        }
+
         return $sideBySide?->shown($scope->shown)?->result;
     }
 
@@ -96,6 +102,35 @@ readonly final class GetSolvingTimePrediction
             );
         } catch (Throwable $e) {
             $this->logger->warning('Could not compute the v12 prediction of a pending solving time - nothing shown until the backfill', [
+                'timeId' => $timeId,
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * v13's prediction of the time on v12's repeat - what the backfill will store (UsualChangeReconstructor). False = failed
+     * (logged), like v12's.
+     */
+    private function usualChangeOf(string $playerId, string $timeId, PredictionsSideBySide $sideBySide): null|false|TimePredictionResult
+    {
+        [$v12, $v7] = [$sideBySide->ownRecord?->result, $sideBySide->candidate?->result];
+
+        if ($v12 === null || $v7 === null || $v12->isPersonalized === false || $v7->isPersonalized === false) {
+            return null;
+        }
+
+        try {
+            /** @var false|array{puzzle_id: string, solved_at: string, tracked_at: string} $solve */
+            $solve = $this->database->fetchAssociative('SELECT puzzle_id, COALESCE(finished_at, tracked_at) AS solved_at, tracked_at FROM puzzle_solving_time WHERE id = :timeId', ['timeId' => $timeId]);
+
+            return $solve !== false
+                ? $this->getPlayerUsualChange->ofSolve($playerId, $solve['puzzle_id'], $v12, $v7->predictedSeconds, new SolveMoment(new DateTimeImmutable($solve['solved_at']), new DateTimeImmutable($solve['tracked_at'])), $timeId)
+                : null;
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not compute the v13 prediction of a pending solving time - nothing shown until the backfill', [
                 'timeId' => $timeId,
                 'exception' => $e,
             ]);

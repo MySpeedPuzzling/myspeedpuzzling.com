@@ -382,9 +382,31 @@ slower against 36 % of everybody's, and v12 was 3.4 % too slow (n 129, 57 player
   80 % range of the rows it speeds up fell from 85 to 74 % there. The direction holds, the size does not (coefficient 0.014-0.030 by fit window). Test it again on live v12 rows; 10-20 such calls a month.
 - **Open, a candidate of its own:** the deviation from the player's usual change, split by direction, on the other repeats: −0.75 / −0.47 % on 06-01 / 09-01 (under 30 days −0.8 / −0.5 %), uneven by month.
 
+### E14 - what else a repeat can learn from the player - **built as candidate v13, not shown** (2026-12-15)
+Small terms on top of v12, each with its form chosen on 2025-09 - 2026-02 and its pass rule written down first, then scored once on 2026-03 - 2026-11 (each month by a fit on what was
+solved and recorded before it; 80,261 repeats, typical miss against v12). Scripts: `tools/e14`; the model: README "Candidate v13".
+
+| | all repeats | in v13 |
+|---|---|---|
+| A. deviation from the player's usual change, split by direction | −0.26 % [−0.36, −0.16] | yes |
+| B. own slope: how v12's misses go with the change it expects, per player | −0.28 % [−0.39, −0.19] | yes |
+| D. how far v12 is from v7 | −0.28 % [−0.37, −0.19] | yes |
+| **A + B + D** | **−1.43 % [−1.60, −1.25]** | 9 of 9 months |
+| C. the player's own spread as reliability | −0.29 %, nothing on top of A; in the width the wrong sign | no |
+| E. hard puzzles (ln difficulty over 1.15) | +0.01 %; on top of v13 −0.03 % | no |
+| F. own misses on *similar* repeats (closeness in attempt, gap, expected change) | −0.24 %; on top of v13 −0.11 %; in place of B +0.02 % | no |
+
+- **B is the player's, not chance:** slopes swapped between players lose (+0.1 %). About 0.4 points of the 1.43 come from the player's own history, the rest is the same bend for everybody.
+- **F is B in a more general form and ties with it**, so the simpler one stays. On top of v13 its gain is real but under the 0.15 points asked for. Closeness in difficulty added nothing.
+- **E:** v12 is 1.4 % too slow on repeats of puzzles with difficulty 1.4+ (n 906 in nine months), v13 1.1 %. A term takes it to 0.1 % there and the miss from −1.4 to −2.3 %, but it did not
+  hold in December (32 rows) nor on the months before March, and today's difficulty knows a little of the future. Worth another look on live rows.
+- **Width by attempt number** (later attempts hold a little too often, puzzles over 2 hours too rarely): 0.1 % of the ranges' quality, left out.
+- E13's share of slower second tries stays out: it gained nothing there.
+
 ## Next, in order
 1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
 3. E9: built as candidate v10 (README "Candidate v10"); shown since 2026-12-15; what is left is in E10; candidate v11 is built side by side (E11), Jan decides about showing it.
 4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).
 5. E12: v12 (own record + the break from puzzling, README "Candidate v12") is shown on production since 2026-12-15.
+6. E14: candidate v13 (the player's usual change) is built side by side; Jan decides about showing it.

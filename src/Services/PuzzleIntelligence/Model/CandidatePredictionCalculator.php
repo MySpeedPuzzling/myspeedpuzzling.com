@@ -87,6 +87,12 @@ readonly class CandidatePredictionCalculator
      */
     public const int OWN_RECORD_VERSION = 12;
 
+    /**
+     * A repeat's v13 prediction: v12's moved by how the player's times usually change (UsualChangeModel, its own
+     * prediction_model_fit row; README "Candidate v13"). Its first try is v12's - no row of its own. Side by side, not shown.
+     */
+    public const int USUAL_CHANGE_VERSION = 13;
+
     public function __construct(
         private TimePredictionCalculator $shown = new TimePredictionCalculator(),
     ) {

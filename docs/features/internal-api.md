@@ -1279,7 +1279,7 @@ What each export decides:
     prior-only prediction (`kIndices: 0` or an image difficulty, stored on the side row but shown as "not
     predictable") is `shown: false`, and so is a reconstructed side row recomputed after the shown columns froze.
   - **Several rows per time are normal, and more come with every model built side by side**: a solo time has a `candidate` row per
-    version (4-7, a repeat also 8-11, and 12 for both kinds once v12 is fitted: ~470k more rows, about a tenth). Always pick
+    version (4-7, a repeat also 8-11, 12 for both kinds once v12 is fitted: ~470k more rows, about a tenth, and a repeat 13 once v13 is). Always pick
     by `predictor` **and** `modelVersion` (or `shown`), never "the latest candidate row". The ai repository does: `residual-lab`
     keeps its listed versions only, `scoreboard` scores every version apart (v12 turns up as a line of its own). Nothing is
     filtered here: the side-by-side rows are what the scoreboard compares.

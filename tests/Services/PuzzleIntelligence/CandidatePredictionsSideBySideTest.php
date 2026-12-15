@@ -46,6 +46,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvi
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\UsualChangeReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -315,6 +316,7 @@ final class CandidatePredictionsSideBySideTest extends KernelTestCase
             new ReconstructionScopeProvider($this->provider(), candidateRows: false),
             $container->get(GetTimesAwaitingImagePredictions::class),
             $container->get(OwnRecordReconstructor::class),
+            $container->get(UsualChangeReconstructor::class),
             $this->provider(),
             $this->database,
             new NullLogger(),

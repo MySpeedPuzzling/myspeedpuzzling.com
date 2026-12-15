@@ -20139,8 +20139,8 @@ recap_prediction:
         together: "一緒に完成させた%count%個目のパズルです！"
     # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
     break:
-        months: "お休みの期間も計算に入れました：前回から%count%か月。"
-        years: "お休みの期間も計算に入れました：前回から%count%年以上。"
+        months: "このパズルは%count%か月ぶり。その分も計算に入れました。"
+        years: "このパズルは%count%年以上ぶり。その分も計算に入れました。"
     basis:
         personal: "このパズルの過去%count%回のタイムから"
         solves: "%pieces%ピースのいつものペースと、このパズルの他の%count%人のタイムから"

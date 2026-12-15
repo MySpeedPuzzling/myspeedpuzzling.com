@@ -280,7 +280,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame('after_break', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-texts'));
         self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf('after_break', 'headline'));
-        self::assertSame('We took your break into account: 4 months since last time.', $crawler->filter('[data-testid="recap-prediction-break"]')->text());
+        self::assertSame('4 months since you last solved this puzzle. We took that into account.', $crawler->filter('[data-testid="recap-prediction-break"]')->text());
 
         // An earlier solve known only to its month: no count of months that could be one off
         $database->executeStatement("UPDATE puzzle_solving_time SET finished_at_precision = 'month' WHERE id = '018d0006-0000-0000-0000-0000000009aa'");

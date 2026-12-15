@@ -19,6 +19,9 @@ use SpeedPuzzling\Web\Value\PiecesGroup;
  * Known then (one rule for the misses and the breaks): a result counts when it lies strictly before this one in
  * (solved, tracked) AND was recorded no later than this one - a result added afterwards for an earlier day was not known
  * when this one was predicted, so a prediction reconstructed later reads the same rows as the live one did.
+ *
+ * A break is a time without any sign of the player: neither solved nor RECORDED anything. Old solves logged later (a new
+ * member's first days, a spreadsheet, a forgotten one) lie far apart on the calendar without a break between them.
  */
 final class OwnRecord
 {
@@ -48,8 +51,9 @@ final class OwnRecord
 
     /**
      * @param list<OwnResult> $results the known results of the kind, newest first - the last RESULTS are enough (known())
-     * @param list<int> $days the calendar days (days since the epoch) of the known results of any kind, newest first - the last
-     *                        ACTIVITY are enough, the ones of $day included (knownDays())
+     * @param list<array{0: int, 1: int}> $days the calendar days (days since the epoch) the known results of any kind were solved
+     *                                          and recorded on, newest solved first - the last ACTIVITY are enough, the ones
+     *                                          of $day included (knownDays())
      */
     public static function inputs(array $results, PiecesGroup $group, array $days, int $day): OwnRecordInputs
     {
@@ -126,10 +130,10 @@ final class OwnRecord
     }
 
     /**
-     * The days of the last ACTIVITY results of any kind known before a solve, newest first.
+     * The days (solved, recorded) of the last ACTIVITY results of any kind known before a solve, newest first.
      *
      * @param list<float> $activity solved, tracked, solved, tracked … in that order, oldest first
-     * @return list<int>
+     * @return list<array{0: int, 1: int}>
      */
     public static function knownDays(array $activity, float $solved, float $tracked): array
     {
@@ -149,7 +153,7 @@ final class OwnRecord
 
         for ($i = $low - 1; $i >= 0 && count($days) < self::ACTIVITY; $i--) {
             if ($activity[2 * $i + 1] <= $tracked) {
-                $days[] = self::dayOf($activity[2 * $i]);
+                $days[] = [self::dayOf($activity[2 * $i]), self::dayOf($activity[2 * $i + 1])];
             }
         }
 
@@ -190,39 +194,40 @@ final class OwnRecord
     }
 
     /**
-     * Days since the last earlier day with a result, and the last finished break of BREAK_DAYS or more: far() of its length,
-     * halved by every RETURN_HALF_LIFE results since it ended. The solve that ends a break has it in the first number
-     * alone.
+     * Days since the last sign of the player before this day, and the last finished break of BREAK_DAYS or more: far() of its
+     * length, halved by every RETURN_HALF_LIFE results since it ended. The solve that ends a break has it in the first
+     * number alone.
      *
-     * @param list<int> $days newest first
+     * @param list<array{0: int, 1: int}> $days solved, recorded - newest solved first
      * @return array{0: null|int, 1: float}
      */
     private static function breaks(array $days, int $day): array
     {
-        $away = null;
-        $later = $day;
-        $returning = 0.0;
-        $number = 0;
+        $days = array_slice($days, 0, self::ACTIVITY);
+        // The last day anything of this result or an older one was solved or recorded on
+        $signs = [];
+        $latest = PHP_INT_MIN;
 
-        foreach ($days as $earlier) {
-            if ($number++ >= self::ACTIVITY) {
-                break;
-            }
-
-            if ($away === null && $earlier < $day) {
-                $away = $day - $earlier;
-            }
-
-            if ($later - $earlier >= self::BREAK_DAYS) {
-                // $number = this solve's place among the results since the break (1 = the one that ended it)
-                $returning = $number > 1 ? self::far($later - $earlier) * 0.5 ** (($number - 1) / self::RETURN_HALF_LIFE) : 0.0;
-
-                break;
-            }
-
-            $later = $earlier;
+        for ($i = count($days) - 1; $i >= 0; $i--) {
+            $signs[$i] = $latest = max($latest, ...$days[$i]);
         }
 
-        return [$away, $returning];
+        $away = null;
+        $later = $day;
+
+        foreach ($days as $index => [$solved]) {
+            if ($away === null && $solved < $day) {
+                $away = max(0, $day - $signs[$index]);
+            }
+
+            if ($later - $signs[$index] >= self::BREAK_DAYS) {
+                // $index = the results since the break before this one (0 = this one ended it)
+                return [$away, $index > 0 ? self::far($later - $signs[$index]) * 0.5 ** ($index / self::RETURN_HALF_LIFE) : 0.0];
+            }
+
+            $later = $solved;
+        }
+
+        return [$away, 0.0];
     }
 }

@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use RuntimeException;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SolvingTimePredictionRecord;
 use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
@@ -364,7 +365,13 @@ readonly final class BackfillSolvingTimePredictionsHandler
             return Savepoint::run($this->connection, 'own_record_backfill', function () use ($playerId, $bases): array {
                 $model = $this->parametersProvider->ownRecord();
 
-                return $model !== null ? $this->ownRecordReconstructor->reconstruct($playerId, $bases, $model) : [];
+                // The scope says v12 is fitted: no readable model now is a failure, never "v12 has nothing for these times"
+                // (that would close their rows as "not predictable" for good)
+                if ($model === null) {
+                    throw new RuntimeException('The v12 fit is stored but cannot be read');
+                }
+
+                return $this->ownRecordReconstructor->reconstruct($playerId, $bases, $model);
             });
         } catch (Throwable $e) {
             $this->logger->warning('Could not reconstruct the v12 predictions of a player - left for the next backfill', [

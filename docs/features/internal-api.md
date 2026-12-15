@@ -1190,7 +1190,7 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends |
   5,000 cold, tags/artists read for the chunk only), `market` ~1.7k listings + ~2.3k sales, `decisions` ~8.8k change
   requests + ~1.8k merge requests + the time-verification log; `notifications` ~1.75M rows in production (the dev copy
   has none, so it was not measured - a plain primary-key range scan, no joins). `predictions` (added 2026-12-12): ~3.3M
-  rows on the dev copy, a primary-key range scan of `solving_time_prediction` with nested loops into the
+  rows on the dev copy then, ~4.7M with the rows of v9-v12, a primary-key range scan of `solving_time_prediction` with nested loops into the
   `puzzle_solving_time` and `puzzle` primary keys (≈ 25-150 ms a chunk of 5,000) - the biggest export.
 - **Visibility:** one info line per call on the `ai_export` monolog channel (`AI export {export}: {rows} rows in {ms}
   ms`) - its own stderr handler in production (→ Loki), excluded from `fingers_crossed` and every Sentry handler
@@ -1275,9 +1275,14 @@ What each export decides:
   - `shown: true` = the numbers the result page showed (or its matching "not predictable"): every `group_shown` row
     (read as stored until the daily sweep removes a stale one); a solo row only when it is the
     predictor and version of the result's **frozen** shown prediction (`puzzle_solving_time.prediction_model_version`:
-    a candidate version 7/8 = `candidate`, else `statistical`) **and** says the same (`predictable`, centre). So a
+    a candidate version 7-12 = `candidate`, else `statistical`) **and** says the same (`predictable`, centre). So a
     prior-only prediction (`kIndices: 0` or an image difficulty, stored on the side row but shown as "not
     predictable") is `shown: false`, and so is a reconstructed side row recomputed after the shown columns froze.
+  - **Several rows per time are normal, and more come with every model built side by side**: a solo time has a `candidate` row per
+    version (4-7, a repeat also 8-11, and 12 for both kinds once v12 is fitted: ~470k more rows, about a tenth). Always pick
+    by `predictor` **and** `modelVersion` (or `shown`), never "the latest candidate row". The ai repository does: `residual-lab`
+    keeps its listed versions only, `scoreboard` scores every version apart (v12 turns up as a line of its own). Nothing is
+    filtered here: the side-by-side rows are what the scoreboard compares.
   - Not stored per side row, so not exported: an attempt number or gap (the time's shown personal prediction keeps
     `predicted_attempt_number` / `prediction_last_time_seconds` on `puzzle_solving_time` - left out for now, derive
     them from `solves`), a prior-only flag (read

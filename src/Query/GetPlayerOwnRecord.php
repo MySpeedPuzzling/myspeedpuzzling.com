@@ -86,7 +86,7 @@ readonly final class GetPlayerOwnRecord
             $model,
             self::results($row['first_tries']),
             self::results($row['repeats']),
-            array_map(static fn (mixed $day): int => is_numeric($day) ? (int) $day : 0, self::decoded($row['days'])),
+            self::days($row['days']),
             OwnRecord::dayOf((float) (new DateTimeImmutable($moment, new DateTimeZone('UTC')))->getTimestamp()),
         ), isset($row['last_solved']) ? new DateTimeImmutable($row['last_solved']) : null];
     }
@@ -131,9 +131,10 @@ readonly final class GetPlayerOwnRecord
 
         // Nothing but the fit's row is read while there is no fit
         return 'SELECT fit.parameters AS model, (' . $results(false) . ') AS first_tries, (' . $results(true) . ") AS repeats, (
-                SELECT json_agg(active.day ORDER BY active.place)
+                SELECT json_agg(json_build_array(active.day, active.recorded) ORDER BY active.place)
                 FROM (
                     SELECT COALESCE(pst.finished_at, pst.tracked_at)::date - DATE '1970-01-01' AS day,
+                        pst.tracked_at::date - DATE '1970-01-01' AS recorded,
                         row_number() OVER (ORDER BY {$newestFirst}) AS place
                     FROM puzzle_solving_time pst
                     WHERE " . OwnRecordSql::tookPart('pst', ':playerId') . "
@@ -167,6 +168,22 @@ readonly final class GetPlayerOwnRecord
         }
 
         return $results;
+    }
+
+    /**
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function days(null|string $json): array
+    {
+        $days = [];
+
+        foreach (self::decoded($json) as $day) {
+            if (is_array($day) && is_numeric($day[0] ?? null) && is_numeric($day[1] ?? null)) {
+                $days[] = [(int) $day[0], (int) $day[1]];
+            }
+        }
+
+        return $days;
     }
 
     /**

@@ -16,7 +16,7 @@ readonly final class PlayerOwnRecord
     /**
      * @param list<OwnResult> $firstTries newest first
      * @param list<OwnResult> $repeats newest first
-     * @param list<int> $days newest first
+     * @param list<array{0: int, 1: int}> $days solved, recorded - newest solved first
      */
     public function __construct(
         private OwnRecordModel $model,
@@ -25,6 +25,18 @@ readonly final class PlayerOwnRecord
         private array $days,
         private int $day,
     ) {
+    }
+
+    /**
+     * How much wider the break from puzzling that this solve ends makes its range - the factor with it against the one
+     * without it, within the factor's bounds (1.1 = 10 % wider)
+     */
+    public function widenedByBreak(bool $repeat, int $piecesCount): float
+    {
+        $inputs = $this->inputs($repeat, $piecesCount);
+        $part = $this->model->part($repeat);
+
+        return $part->factor($inputs) / $part->factor(new OwnRecordInputs($inputs->own, $inputs->record, $inputs->sizeRecord, 0.0, $inputs->returning));
     }
 
     /**
@@ -37,13 +49,16 @@ readonly final class PlayerOwnRecord
             return null;
         }
 
-        $inputs = OwnRecord::inputs(
-            $base->isPersonalized ? $this->repeats : $this->firstTries,
+        return $this->model->part($base->isPersonalized)->apply($base, $this->inputs($base->isPersonalized, $piecesCount), $gapDays);
+    }
+
+    private function inputs(bool $repeat, int $piecesCount): OwnRecordInputs
+    {
+        return OwnRecord::inputs(
+            $repeat ? $this->repeats : $this->firstTries,
             PiecesGroup::fromPiecesCount($piecesCount),
             $this->days,
             $this->day,
         );
-
-        return $this->model->part($base->isPersonalized)->apply($base, $inputs, $gapDays);
     }
 }

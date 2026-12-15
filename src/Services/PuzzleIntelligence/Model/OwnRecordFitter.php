@@ -26,6 +26,7 @@ readonly final class OwnRecordFitter
     private const float CENTRE_DELTA = 0.08;
     private const float RIDGE = 0.000001;
     private const int NEWTON_STEPS = 25;
+    private const float NEWTON_AT_REST = 0.0000001;
     private const array ENDS = [0.10, 0.25, 0.75, 0.90];
 
     /**
@@ -78,7 +79,8 @@ readonly final class OwnRecordFitter
         $newest = 0.0;
 
         foreach ($samples as [$row, $inputs]) {
-            if ($row->solved < $from || $row->solved >= $to || $row->high80 <= $row->low80 || ($repeat && $row->gapDays === null)) {
+            // Recorded after the end = not known at it, however early it was solved
+            if ($row->solved < $from || $row->solved >= $to || $row->tracked >= $to || $row->high80 <= $row->low80 || ($repeat && $row->gapDays === null)) {
                 continue;
             }
 
@@ -129,7 +131,8 @@ readonly final class OwnRecordFitter
             $sizes[$n] = min(abs($errors[$n]) / $width, OwnRecord::SIZE_CLIP) / OwnRecord::ORDINARY_SIZE;
         }
 
-        $width = self::named(self::scale($widthDesign, $sizes, $weights), $widthTerms);
+        [$scale, $converged] = self::scale($widthDesign, $sizes, $weights);
+        $width = self::named($scale, $widthTerms);
         $calibration = [];
 
         foreach (self::ENDS as $index => $level) {
@@ -154,7 +157,7 @@ readonly final class OwnRecordFitter
             $calibration[$index] = $ratios !== [] ? round(PredictionModelFitter::quantile($ratios, $level < 0.5 ? 1.0 - $level : $level), 5) : 1.0;
         }
 
-        return new OwnRecordPart($centre, $width, [$calibration[0], $calibration[1], $calibration[2], $calibration[3]]);
+        return new OwnRecordPart($centre, $width, [$calibration[0], $calibration[1], $calibration[2], $calibration[3]], $converged);
     }
 
     /**
@@ -163,7 +166,7 @@ readonly final class OwnRecordFitter
      * @param list<list<float>> $design
      * @param list<float> $sizes
      * @param list<float> $weights
-     * @return list<float>
+     * @return array{0: list<float>, 1: bool} θ, and whether the steps came to rest
      */
     private static function scale(array $design, array $sizes, array $weights): array
     {
@@ -211,12 +214,12 @@ readonly final class OwnRecordFitter
                 $largest = max($largest, abs($delta));
             }
 
-            if ($largest < 1e-7) {
-                break;
+            if ($largest < self::NEWTON_AT_REST) {
+                return [array_values($theta), true];
             }
         }
 
-        return array_values($theta);
+        return [array_values($theta), false];
     }
 
     /**

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapTextPicker;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleIntelligenceFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\StoresAnOwnRecordPrediction;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RecapTextSet;
@@ -26,6 +27,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AddedTimeRecapControllerTest extends WebTestCase
 {
+    use StoresAnOwnRecordPrediction;
+
     private const string IOS_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1200; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button top-bar]';
     private const string ANDROID_USER_AGENT = 'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: [button overlay]; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
 
@@ -293,7 +296,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             "DELETE FROM puzzle_solving_time other USING puzzle_solving_time this_time WHERE this_time.id = :id AND other.player_id = this_time.player_id AND other.id NOT IN (:id, '018d0006-0000-0000-0000-0000000009aa')",
             ['id' => PuzzleSolvingTimeFixture::TIME_42],
         );
-        self::storePrediction($browser, new TimePredictionResult(6300, 6000, 6600, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 6100, range80LowSeconds: 5700, range80HighSeconds: 7200), ShownPredictionModel::OWN_RECORD_VERSION);
+        self::storePrediction($browser, new TimePredictionResult(6300, 6000, 6600, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 6100, range80LowSeconds: 5700, range80HighSeconds: 7300), ShownPredictionModel::OWN_RECORD_VERSION);
+        self::storeOwnRecordPrediction($database, PuzzleSolvingTimeFixture::TIME_42);
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
         self::assertSame('Good to see you back after about 4 months! Our prediction is a little less sure this time.', $crawler->filter('[data-testid="recap-prediction-away"]')->text());
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-break"]'), 'One line, not two');

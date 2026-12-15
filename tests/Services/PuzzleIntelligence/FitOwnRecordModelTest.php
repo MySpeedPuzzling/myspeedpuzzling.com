@@ -95,7 +95,35 @@ final class FitOwnRecordModelTest extends KernelTestCase
     }
 
     /**
-     * Boxed solo solves of the last 100 days by three players on every puzzle, each with its base prediction
+     * A fit that cannot be right (here the stored ranges are far too narrow for what happened): nothing is written, the last
+     * fit stays, and one warning says why.
+     */
+    public function testAnUnsoundFitNeverReplacesTheLastOne(): void
+    {
+        self::getContainer()->get(PuzzleIntelligenceRecalculator::class)->recalculate();
+        $this->fitPredictionModel();
+        $this->storePredictions(7, 'statistical', 700);
+        $this->storePredictions(11, 'personal', 1400);
+        // One end a hair from the centre: its constant leaves any sane bound
+        $this->db()->executeStatement("UPDATE solving_time_prediction SET range50_high = 3001 WHERE predictor = 'candidate' AND model_version = 11");
+        $this->db()->executeStatement("INSERT INTO prediction_model_fit (model_version, fitted_at, parameters) VALUES (12, '2020-01-01', '{\"yesterday\": 1}')");
+        $logs = new TestHandler();
+        self::getContainer()->get('logger')->pushHandler($logs);
+
+        $command = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('myspeedpuzzling:fit-candidate-prediction-model'));
+        self::assertSame(0, $command->execute([]));
+        self::assertStringContainsString('FAILED (logged)', $command->getDisplay());
+        self::assertSame('{"yesterday": 1}', $this->db()->fetchOne('SELECT parameters FROM prediction_model_fit WHERE model_version = 12'));
+        $warnings = array_values(array_filter($logs->getRecords(), static fn (LogRecord $record): bool => str_contains($record->message, 'Could not fit the v12')));
+        self::assertCount(1, $warnings);
+        $exception = $warnings[0]->context['exception'] ?? null;
+        self::assertInstanceOf(\Throwable::class, $exception);
+        self::assertStringContainsString('repeats: calibration', $exception->getMessage());
+    }
+
+    /**
+     * Boxed solo solves of the last 100 days by three players on every puzzle, each with its base prediction - the misses
+     * spread as the stored ranges say (a Laplace distribution over evenly spread numbers), as real ones do
      */
     private function storePredictions(int $version, string $method, int $count): void
     {
@@ -103,8 +131,8 @@ final class FitOwnRecordModelTest extends KernelTestCase
             WITH solves AS (
                 INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type)
                 SELECT gen_uuid_v7(), (ARRAY(SELECT id FROM player ORDER BY id LIMIT 3))[1 + n % 3], (ARRAY(SELECT id FROM puzzle ORDER BY id LIMIT 12))[1 + n % 12],
-                    CAST(3000 * exp(0.2 * sin(n * 1.7) + 0.15 * (n % 3 - 1)) AS int), moment, moment, true, false, false, false, 1, 'solo'
-                FROM (SELECT n, CAST(:now AS timestamp) - n * INTERVAL '100 minutes' AS moment FROM generate_series(1, :count) n) series
+                    CAST(3000 * exp(0.02 * (n % 3 - 1) - 0.17 * sign(u - 0.5) * ln(1 - 2 * abs(u - 0.5))) AS int), moment, moment, true, false, false, false, 1, 'solo'
+                FROM (SELECT n, n * 0.6180339887 - floor(n * 0.6180339887) AS u, CAST(:now AS timestamp) - n * INTERVAL '100 minutes' AS moment FROM generate_series(1, :count) n) series
                 RETURNING id
             )
             INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, predictable, predicted_seconds, range50_low, range50_high, range80_low, range80_high, method, k_indices, difficulty_used, source, computed_at)

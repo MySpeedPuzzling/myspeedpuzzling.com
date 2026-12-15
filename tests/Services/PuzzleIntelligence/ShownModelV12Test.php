@@ -329,6 +329,28 @@ final class ShownModelV12Test extends ShownModelV11Test
     }
 
     /**
+     * The fit is there and cannot be read: that is a failure too, never "v12 has nothing for this time" - a closed row would
+     * never be made again.
+     */
+    public function testAnUnreadableFitClosesNoRow(): void
+    {
+        $timeId = $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2400, new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days'));
+        $this->db()->executeStatement("UPDATE prediction_model_fit SET parameters = jsonb_set(parameters, '{repeat,calibration}', '[1]') WHERE model_version = 12");
+        $this->boot('v12');
+        $this->backfill(recompute: false);
+
+        self::assertNotFalse($this->sideRow($timeId, 'candidate', 11));
+        self::assertFalse($this->sideRow($timeId, 'candidate', 12));
+        self::assertNull($this->shownColumns($timeId)[0]);
+        self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
+
+        $this->storeOwnRecordFit(self::model());
+        $this->boot('v12');
+        $this->backfill(recompute: false);
+        self::assertSame(12, $this->shownColumns($timeId)[0]);
+    }
+
+    /**
      * The recap of a time that still waits for the background computes what the background will store (the player's other
      * rows are there already).
      */
@@ -429,6 +451,9 @@ final class ShownModelV12Test extends ShownModelV11Test
         $unboxed = $this->persistSoloTime(PuzzleFixture::PUZZLE_300, 400, $now->modify('-19 days'));
         $this->storeMiss($unboxed, 7, 2500);
         $this->db()->executeStatement('UPDATE puzzle_solving_time SET unboxed = true WHERE id = :id', ['id' => $unboxed]);
+        // An old solve recorded months later: the player was here that day
+        $forgotten = $this->persistSoloTime(PuzzleFixture::PUZZLE_300, 1600, $now->modify('-400 days'));
+        $this->db()->executeStatement('UPDATE puzzle_solving_time SET tracked_at = :recorded WHERE id = :id', ['id' => $forgotten, 'recorded' => $now->modify('-160 days')->format('Y-m-d H:i:s')]);
         // A pair result another player added, in the middle of what would be a break from puzzling: both ways of asking who
         // took part (the fit's and the live one's) must see it
         $this->db()->executeStatement("

@@ -37,7 +37,7 @@ final class OwnRecordTest extends TestCase
         self::assertSame([], $seen(1, 1));
 
         $activity = array_merge(...array_map(static fn (OwnResult $one): array => [$one->solved, $one->tracked], $results));
-        self::assertSame([5, 5, 1], OwnRecord::knownDays($activity, 6 * self::DAY, 6 * self::DAY), 'The same rule for the days');
+        self::assertSame([[5, 6], [5, 5], [1, 1]], OwnRecord::knownDays($activity, 6 * self::DAY, 6 * self::DAY), 'The same rule for the days');
     }
 
     /**
@@ -54,7 +54,7 @@ final class OwnRecordTest extends TestCase
 
     public function testTheBreakGrowsWithTheDaysAndFadesWithTheResultsAfterIt(): void
     {
-        $inputs = static fn (array $days, int $day): OwnRecordInputs => OwnRecord::inputs([], PiecesGroup::FiveHundred, array_values(array_filter($days, is_int(...))), $day);
+        $inputs = static fn (array $days, int $day): OwnRecordInputs => OwnRecord::inputs([], PiecesGroup::FiveHundred, array_map(static fn (int $solved): array => [$solved, $solved], array_values(array_filter($days, is_int(...)))), $day);
 
         self::assertNull($inputs([], 100)->awayDays, 'Nothing before: no break');
         self::assertSame(0.0, $inputs([], 100)->away);
@@ -72,6 +72,48 @@ final class OwnRecordTest extends TestCase
         self::assertSame($sorted, $fading);
         self::assertLessThan(0.45 * $fading[0], $fading[3]);
         self::assertLessThan(0.25 * $fading[0], $fading[4]);
+    }
+
+    /**
+     * Old solves recorded lately are far apart on the calendar, not breaks: the player was here to record them.
+     */
+    public function testRecordingAnOldSolveIsNoBreak(): void
+    {
+        $inputs = static fn (array $days): OwnRecordInputs => OwnRecord::inputs([], PiecesGroup::FiveHundred, array_values(array_filter($days, static fn (mixed $one): bool => is_array($one) && array_is_list($one) && count($one) === 2)), 1000);
+
+        // A new member logs their solves of the last years, then today's
+        $new = $inputs([[900, 1000], [500, 1000], [100, 1000]]);
+        self::assertSame([0, 0.0, 0.0], [$new->awayDays, $new->away, $new->returning]);
+        // The same member 40 days later: 40 days, not since their last old solve
+        self::assertSame(40, $inputs([[860, 960], [500, 960], [100, 960]])->awayDays);
+        // An old solve behind newer ones still shows when the player was here
+        self::assertSame(35, $inputs([[900, 900], [300, 965]])->awayDays);
+        // A real break between results recorded as they happened stays one, before this solve and before the last results
+        self::assertSame(90, $inputs([[910, 910], [905, 906]])->awayDays);
+        self::assertGreaterThan(0.5, $inputs([[999, 999], [998, 998], [900, 901]])->returning);
+        self::assertSame(0.0, $inputs([[999, 999], [998, 998], [900, 990]])->returning);
+    }
+
+    /**
+     * A fit that cannot be right says why - and what is stored never takes an end past the bounds of the width.
+     */
+    public function testAnUnsoundFitSaysSo(): void
+    {
+        $part = static fn (float $constant, bool $converged = true): OwnRecordPart => new OwnRecordPart([], ['intercept' => 9.0], [1.0, $constant, 1.0, 1.0], $converged);
+
+        self::assertNull($part(1.0)->problem());
+        self::assertNull($part(0.8)->problem());
+        self::assertNull($part(1.25)->problem());
+        self::assertSame('the width did not converge', $part(1.0, false)->problem());
+
+        foreach ([0.79, 1.26, -1.0, NAN, INF] as $constant) {
+            self::assertStringStartsWith('calibration', (string) $part($constant)->problem());
+        }
+
+        $base = new TimePredictionResult(3000, 2700, 3300, 1.0, true, range80LowSeconds: 2500, range80HighSeconds: 3600);
+        $moved = $part(1.25)->apply($base, new OwnRecordInputs(), 10);
+        self::assertSame((int) round(3000 * (2700 / 3000) ** OwnRecordPart::WIDTH_MAX), $moved->rangeLowSeconds, 'The factor is at its bound already: the calibration adds nothing');
+        self::assertSame((int) round(3000 * (3600 / 3000) ** OwnRecordPart::WIDTH_MAX), $moved->range80HighSeconds);
     }
 
     public function testAnUnusualFirstTryNeverGetsANarrowerRange(): void
@@ -131,6 +173,17 @@ final class OwnRecordTest extends TestCase
         self::assertGreaterThan(0.6, $part->centre['own_long']);
         self::assertGreaterThan(0.0, $part->width['record'], 'An unsteady player gets a wider range');
         self::assertNull($fit(20 * self::DAY), 'Too few solves');
+        self::assertTrue($part->converged);
+
+        // What was recorded after the end of the window was not known at it, however early it was solved
+        $late = [];
+
+        foreach ($rows as $row) {
+            $late[] = $row;
+            $late[] = new OwnRecordRow($row->player, $row->solved, 400 * self::DAY, 9000, 3000, 2300, 2650, 3400, 3900, PiecesGroup::FiveHundred, $row->gapDays, 12, 1.0);
+        }
+
+        self::assertEquals($part, new OwnRecordFitter()->fit(OwnRecordFitter::withInputs($late, []), 0.0, 301 * self::DAY, CandidateFeatures::kept(), true));
         self::assertEquals($part, OwnRecordPart::fromArray((array) json_decode((string) json_encode($part->toArray(), JSON_PRESERVE_ZERO_FRACTION), true)));
         self::assertNull(OwnRecordModel::fromArray(['first_try' => $part->toArray()]), 'All or nothing');
     }

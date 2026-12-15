@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\PuzzleIntelligence;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Exceptions\OwnRecordFitRejected;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\OwnRecordEvaluation;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\OwnRecordFitter;
@@ -39,6 +40,9 @@ readonly final class OwnRecordRecalculator
     ) {
     }
 
+    /**
+     * @throws OwnRecordFitRejected a fit that cannot be right - nothing is written, the last one stays
+     */
     public function fit(DateTimeImmutable $now): null|OwnRecordModel
     {
         if ($this->areRepeatsFilled() === false) {
@@ -57,6 +61,12 @@ readonly final class OwnRecordRecalculator
         }
 
         $model = new OwnRecordModel($firstTry, $repeat);
+
+        foreach (['first tries' => $firstTry, 'repeats' => $repeat] as $kind => $part) {
+            if ($part->problem() !== null) {
+                throw new OwnRecordFitRejected(sprintf('%s: %s', $kind, $part->problem()));
+            }
+        }
 
         $this->connection->executeStatement('
             INSERT INTO prediction_model_fit (model_version, fitted_at, parameters) VALUES (:version, :now, CAST(:parameters AS jsonb))

@@ -12,7 +12,8 @@ use SpeedPuzzling\Web\Results\TimePredictionResult;
  * log centre = log base + a + own × (β_own under 60 days since the last solve of the puzzle, β_own_long from then on)
  *              + β_away × away                                                             (repeats only)
  * each end of the two ranges = the base's distance from its centre × f × its calibration constant
- * f = e^(θ0 + θ_record × record + θ_size × size record + θ_away × away + θ_return × returning), within WIDTH_MIN - WIDTH_MAX
+ * f = e^(θ0 + θ_record × record + θ_size × size record + θ_away × away + θ_return × returning), within WIDTH_MIN - WIDTH_MAX -
+ * and so is f × its constant: the calibration never takes an end past the bounds
  *
  * The guard comes last, after the calibration: a first try on an unusual puzzle (solved by fewer than GUARD_SOLVERS, or a
  * difficulty from GUARD_DIFFICULTY up) never gets a range narrower than the base's, however close the player's record is.
@@ -24,6 +25,9 @@ readonly final class OwnRecordPart
     public const int GUARD_SOLVERS = 5;
     public const float GUARD_DIFFICULTY = 1.25;
     public const int LONG_GAP_DAYS = 60;
+    /** A fit whose calibration constants leave these is not stored (problem()): every one measured was 0.95 - 1.05 */
+    public const float CALIBRATION_MIN = 0.8;
+    public const float CALIBRATION_MAX = 1.25;
 
     /** The centre's and the width's terms in their fitted order, each with the switch that keeps it */
     public const array CENTRE_TERMS = ['own' => 'v12_own', 'own_long' => 'v12_own', 'away' => 'v12_away'];
@@ -33,12 +37,33 @@ readonly final class OwnRecordPart
      * @param array<string, float> $centre intercept and CENTRE_TERMS - empty = the base's centre
      * @param array<string, float> $width intercept and WIDTH_TERMS
      * @param array{0: float, 1: float, 2: float, 3: float} $calibration of the 10 / 25 / 75 / 90 % ends
+     * @param bool $converged whether the fit that has just made it came to rest - not stored: only a sound fit is
      */
     public function __construct(
         public array $centre,
         public array $width,
         public array $calibration,
+        public bool $converged = true,
     ) {
+    }
+
+    /**
+     * Why this fit must not replace the last one; null = it is sound
+     */
+    public function problem(): null|string
+    {
+        if ($this->converged === false) {
+            return 'the width did not converge';
+        }
+
+        foreach ($this->calibration as $constant) {
+            // Written so that NAN is a problem too
+            if (($constant >= self::CALIBRATION_MIN && $constant <= self::CALIBRATION_MAX) === false) {
+                return sprintf('calibration %.3f outside %.2f - %.2f', $constant, self::CALIBRATION_MIN, self::CALIBRATION_MAX);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -90,7 +115,7 @@ readonly final class OwnRecordPart
         $ends = [];
 
         foreach ([$base->range80LowSeconds, $base->rangeLowSeconds, $base->rangeHighSeconds, $base->range80HighSeconds] as $index => $end) {
-            $multiplier = $factor * $this->calibration[$index];
+            $multiplier = max(self::WIDTH_MIN, min(self::WIDTH_MAX, $factor * $this->calibration[$index]));
             $ends[] = $end !== null && $end > 0 ? $centre * ($end / $base->predictedSeconds) ** ($guarded ? max(1.0, $multiplier) : $multiplier) : null;
         }
 

@@ -36,14 +36,13 @@ products and the server's list, no new binary:
 | Store | Monthly, 20 % off | Yearly, 20 % off |
 |---|---|---|
 | App Store | `com.myspeedpuzzling.membership.monthly.d20` | `com.myspeedpuzzling.membership.yearly.d20` |
-| Google Play | product `membership`, base plan `monthly-d20` | product `membership`, base plan `yearly-d20` |
+| Google Play | product `membership.d20`, base plan `monthly` | product `membership.d20`, base plan `yearly` |
 
 - They carry no free trial. The page names the standard and the discounted product of one plan in the same `connect`;
-  the reply has two entries with the same `plan`, told apart by `productId` (iOS) / `basePlanId` (Android).
+  the reply has two entries with the same `plan`, told apart by `productId`.
 - A product the store does not return is left out of the reply. Apps older than 1.2.0 skip the discounted ids the same
   way, and a `purchase` naming one is `invalid_request` there (Android: through the offer token).
-- `purchase` names the discounted `productId` (iOS) or `basePlanId` + its `offerToken` (Android; `basePlanId` left out =
-  the standard base plan).
+- `purchase` names the discounted `productId`, on Android with the `offerToken` that came with it.
 - **The pattern is an allowlist, not a permission.** The ids are public, and a modified app can ask a store for any
   product. Only the server decides whether the player may have the discount, before it gives any membership.
 
@@ -125,10 +124,10 @@ Data (web → native):
 
 ```json
 {"plan": "monthly", "productId": "com.myspeedpuzzling.membership.monthly", "accountToken": "0b5c…-uuid",
- "basePlanId": "monthly (Android)", "offerToken": "… (Android)", "introEligibilityJws": "eyJ… (iOS)"}
+ "offerToken": "… (Android)", "introEligibilityJws": "eyJ… (iOS)"}
 ```
 
-- `productId` (Android: `basePlanId`) must be an allowlisted id whose plan equals `plan`; `accountToken` must be a UUID (`data-store-subscription-account-token`). Otherwise → `failed` / `invalid_request`.
+- `productId` must be an allowlisted id whose plan equals `plan`; `accountToken` must be a UUID (`data-store-subscription-account-token`). Otherwise → `failed` / `invalid_request`.
 - **Android** `offerToken`: the product's `offerToken` (no trial) or its `introOffer.offerToken` (trial), as returned by
   the last `connect`. Any other value → `invalid_request`. Left out → the base plan's token. The page passes the trial
   token **only** when it showed the trial line.

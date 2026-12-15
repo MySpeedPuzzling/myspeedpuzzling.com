@@ -8,6 +8,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StoreBillingContractTest {
@@ -24,41 +25,42 @@ class StoreBillingContractTest {
             {"plan": "yearly", "googleProductId": "membership", "googleBasePlanId": "monthly"}
         ]}"""
 
-        assertEquals(listOf(RequestedPlan("yearly", "yearly"), RequestedPlan("monthly", "monthly")), StoreBillingContract.parseConnect(json))
+        assertEquals(listOf(RequestedPlan("yearly"), RequestedPlan("monthly")), StoreBillingContract.parseConnect(json))
     }
 
     @Test
     fun connectWithoutProductsAsksForBothPlans() {
-        val both = listOf(RequestedPlan("monthly", "monthly"), RequestedPlan("yearly", "yearly"))
+        val both = listOf(RequestedPlan("monthly"), RequestedPlan("yearly"))
         assertEquals(both, StoreBillingContract.parseConnect("{}"))
         assertEquals(both, StoreBillingContract.parseConnect("not json"))
     }
 
     @Test
-    fun discountedBasePlansAreAcceptedByPattern() {
-        assertEquals("monthly", StoreBillingContract.planOf("monthly-d5"))
-        assertEquals("yearly", StoreBillingContract.planOf("yearly-d20"))
-        // A percentage nobody sells today: adding it later needs no new app version
-        assertEquals("monthly", StoreBillingContract.planOf("monthly-d99"))
+    fun discountedSubscriptionsAreAcceptedByPattern() {
+        // 99: a percentage nobody sells today, adding it later needs no new app version
+        listOf("membership", "membership.d5", "membership.d20", "membership.d99").forEach { assertTrue(it, StoreBillingContract.isMembership(it)) }
 
         listOf(
-            "monthly-d", "monthly-d0", "monthly-d05", "monthly-d100", "monthly-d2x", "monthly-d20-x", "monthlyd20",
-            "monthly-trial", "x-monthly-d20", "lifetime-d20", "monthly-d20\n", "",
-        ).forEach { assertNull(it, StoreBillingContract.planOf(it)) }
+            "membership.d", "membership.d0", "membership.d05", "membership.d100", "membership.d2x", "membership.d20.x",
+            "membershipd20", "membership-d20", "x.membership.d20", "lifetime.d20", "membership.d20\n", "",
+        ).forEach { assertFalse(it, StoreBillingContract.isMembership(it)) }
 
         val json = """{"products": [
             {"plan": "monthly", "googleProductId": "membership", "googleBasePlanId": "monthly"},
-            {"plan": "monthly", "googleProductId": "membership", "googleBasePlanId": "monthly-d20"},
-            {"plan": "monthly", "googleProductId": "membership", "googleBasePlanId": "monthly-d20"},
-            {"plan": "monthly", "googleProductId": "membership", "googleBasePlanId": "yearly-d20"}
+            {"plan": "monthly", "googleProductId": "membership.d20", "googleBasePlanId": "monthly"},
+            {"plan": "monthly", "googleProductId": "membership.d20", "googleBasePlanId": "monthly"},
+            {"plan": "monthly", "googleProductId": "membership.d20", "googleBasePlanId": "yearly"}
         ]}"""
-        assertEquals(listOf(RequestedPlan("monthly", "monthly"), RequestedPlan("monthly", "monthly-d20")), StoreBillingContract.parseConnect(json))
+        assertEquals(listOf(RequestedPlan("monthly"), RequestedPlan("monthly", "membership.d20")), StoreBillingContract.parseConnect(json))
 
         assertEquals(
-            PurchaseRequest("monthly", "monthly-d20", token, "tok-1"),
-            StoreBillingContract.parsePurchase("""{"plan": "monthly", "basePlanId": "monthly-d20", "productId": "membership", "accountToken": "$token", "offerToken": "tok-1"}""")
+            PurchaseRequest("monthly", "monthly", token, "tok-1", "membership.d20"),
+            StoreBillingContract.parsePurchase("""{"plan": "monthly", "productId": "membership.d20", "accountToken": "$token", "offerToken": "tok-1"}""")
         )
-        assertNull(StoreBillingContract.parsePurchase("""{"plan": "monthly", "basePlanId": "yearly-d20", "productId": "membership", "accountToken": "$token"}"""))
+        assertEquals(
+            "https://play.google.com/store/account/subscriptions?sku=membership.d20&package=app",
+            StoreBillingContract.manageUrl("app", "membership.d20")
+        )
     }
 
     @Test

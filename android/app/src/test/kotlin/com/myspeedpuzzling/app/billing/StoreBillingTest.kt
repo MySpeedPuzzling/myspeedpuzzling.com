@@ -32,7 +32,11 @@ class StoreBillingTest {
 
         override suspend fun connect() = connectCode
         override fun subscriptionsSupported() = true
-        override suspend fun queryProduct(productId: String) = productCode to product
+        override suspend fun queryProduct(productId: String) = when (productId) {
+            "membership" -> productCode to product
+            "membership.d20" -> BillingResponseCode.OK to membershipAt20PercentOff()
+            else -> BillingResponseCode.OK to null
+        }
         override suspend fun queryPurchases() = BillingResponseCode.OK to purchases
         override fun launchBillingFlow(activity: Activity, productId: String, offerToken: String, obfuscatedAccountId: String): Int {
             launches.add(Launch(productId, offerToken, obfuscatedAccountId))
@@ -43,7 +47,7 @@ class StoreBillingTest {
         }
     }
 
-    private fun plans(vararg basePlanIds: String) = basePlanIds.map { RequestedPlan(checkNotNull(StoreBillingContract.planOf(it)), it) }
+    private fun plans(vararg plans: String) = plans.map { RequestedPlan(it) }
 
     private fun request(plan: String = "monthly", offerToken: String? = null) = PurchaseRequest(plan, plan, token, offerToken)
 
@@ -120,29 +124,47 @@ class StoreBillingTest {
     }
 
     @Test
-    fun aDiscountedBasePlanIsSoldNextToTheStandardOne() = runTest {
+    fun aDiscountedSubscriptionIsSoldNextToTheStandardOne() = runTest {
         val gateway = FakeGateway()
         val billing = StoreBilling(gateway)
 
-        // yearly-d20 is not sold (yet): left out of the reply, the rest still comes
-        val reply = billing.connect(plans("monthly", "monthly-d20", "yearly-d20"))
+        // Its yearly plan and the whole 5 % subscription are not sold (yet): left out of the reply, the rest still comes
+        val reply = billing.connect(
+            listOf(
+                RequestedPlan("monthly"), RequestedPlan("monthly", "membership.d20"),
+                RequestedPlan("yearly", "membership.d20"), RequestedPlan("monthly", "membership.d5"),
+            )
+        )
         assertNull(reply.error)
-        assertEquals(listOf("monthly", "monthly-d20"), reply.products.map { it.basePlanId })
-        assertEquals(listOf("monthly", "monthly"), reply.products.map { it.plan })
+        assertEquals(listOf("membership", "membership.d20"), reply.products.map { it.productId })
+        assertEquals(listOf("monthly", "monthly"), reply.products.map { it.basePlanId })
         assertEquals(listOf("150", "120"), reply.products.map { it.price })
-        assertNull("a discounted base plan carries no trial", reply.products[1].introOffer)
+        assertNull("a discounted subscription carries no trial", reply.products[1].introOffer)
+        assertEquals("membership.d20", JSONObject(reply.toJson()).getJSONArray("products").getJSONObject(1).getString("productId"))
 
         val replies = mutableListOf<PurchaseReply>()
         // The discounted plan's token does not buy as the standard plan, nor the other way round
-        billing.purchase(activity, request("monthly", "monthly-d20-base")) { replies.add(it) }
-        billing.purchase(activity, PurchaseRequest("monthly", "monthly-d20", token, "monthly-base")) { replies.add(it) }
+        billing.purchase(activity, request("monthly", "d20-monthly-base")) { replies.add(it) }
+        billing.purchase(activity, PurchaseRequest("monthly", "monthly", token, "monthly-base", "membership.d20")) { replies.add(it) }
         assertEquals(List(2) { PurchaseReply.Failed("invalid_request") }, replies)
         assertTrue(gateway.launches.isEmpty())
 
-        billing.purchase(activity, PurchaseRequest("monthly", "monthly-d20", token, "monthly-d20-base")) { replies.add(it) }
-        assertEquals("monthly-d20-base", gateway.launches.single().offerToken)
-        gateway.purchasesListener!!(BillingResponseCode.OK, listOf(StorePurchase(listOf("membership"), "pt-3", purchased = true)))
-        assertEquals(PurchaseReply.Purchased("monthly-d20", "pt-3"), replies.last())
+        billing.purchase(activity, PurchaseRequest("monthly", "monthly", token, "d20-monthly-base", "membership.d20")) { replies.add(it) }
+        assertEquals("membership.d20", gateway.launches.single().productId)
+        assertEquals("d20-monthly-base", gateway.launches.single().offerToken)
+        gateway.purchasesListener!!(BillingResponseCode.OK, listOf(StorePurchase(listOf("membership.d20"), "pt-3", purchased = true)))
+        assertEquals(PurchaseReply.Purchased("monthly", "pt-3", "membership.d20"), replies.last())
+        assertEquals("membership.d20", billing.ownedProductId)
+    }
+
+    @Test
+    fun aDiscountedSubscriptionIsRestoredUnderItsOwnId() = runTest {
+        val gateway = FakeGateway()
+        gateway.purchases = listOf(StorePurchase(listOf("membership.d20"), "pt-d", purchased = true))
+
+        val reply = StoreBilling(gateway).restore()
+
+        assertEquals(RestoreReply.Ok(listOf(StoreBillingContract.Owned("membership.d20", "pt-d", true))), reply)
     }
 
     @Test
@@ -300,9 +322,14 @@ class StoreBillingTest {
                 StoreOffer("monthly", "trial-1w", listOf("trial"), "monthly-trial", listOf(phase("Free", 0, "P7D"), phase("150,00 Kč", 150_000_000, "P1M"))),
                 // A promo offer without the trial tag is never offered
                 StoreOffer("monthly", "promo", listOf("promo"), "monthly-promo", listOf(phase("Free", 0, "P1M"), phase("150,00 Kč", 150_000_000, "P1M"))),
-                StoreOffer("monthly-d20", null, emptyList(), "monthly-d20-base", listOf(phase("120,00 Kč", 120_000_000, "P1M"))),
                 StoreOffer("yearly", null, emptyList(), "yearly-base", listOf(phase("1 500,00 Kč", 1_500_000_000, "P1Y"))),
             ),
+        )
+
+        fun membershipAt20PercentOff() = StoreProduct(
+            productId = "membership.d20",
+            name = "Membership",
+            offers = listOf(StoreOffer("monthly", null, emptyList(), "d20-monthly-base", listOf(phase("120,00 Kč", 120_000_000, "P1M")))),
         )
     }
 }

@@ -353,6 +353,7 @@ $rp-track: #e9ecf2;
 
 // The player's last times on our ranges (added_time_recap/_prediction_record.html.twig): first thing inside "Why?"
 .prediction-record {
+    container-type: inline-size;
     padding: .625rem 0 .875rem;
     border-bottom: 1px solid $rp-track;
 
@@ -426,6 +427,10 @@ $rp-track: #e9ecf2;
         &__label {
             font-size: .8125rem;
             font-weight: 600;
+
+            @container (max-width: 285px) {
+                font-size: .6875rem;
+            }
         }
     }
 
@@ -437,9 +442,11 @@ $rp-track: #e9ecf2;
         color: $rp-muted;
         font-size: .75rem;
         line-height: 1.3;
+        white-space: nowrap;
 
-        > span:last-child {
-            text-align: right;
+        @container (max-width: 285px) {
+            gap: .5rem;
+            font-size: .6875rem;
         }
     }
 

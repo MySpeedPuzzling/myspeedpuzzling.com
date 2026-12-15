@@ -894,6 +894,10 @@ Nothing shown is rewritten: live rows are never computed again, a frozen 7 or 11
 
 ### Production run for v12
 
+**Done 2026-12-15** (shown since 18:23): fit 3 min, calibrations 0.98-1.00, `own` 0.51, `own_long` 0.99; backfill 6.5 min, 110 MB, 475,807
+times, none failed. Run a backfill in a container of its own (`docker compose run -d --no-deps --name … messenger-consumer …`): a
+deploy kills one started with `exec`.
+
 v12 learns from v11's rows, which production has since 2026-12-15 (all repeats):
 
 1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays what it is. Nothing about v12 happens until its first fit.

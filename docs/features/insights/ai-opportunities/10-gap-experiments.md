@@ -378,4 +378,4 @@ Effect on the time with everything else equal, 200+ pieces, the two choosing cut
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
 3. E9: built as candidate v10 (README "Candidate v10"); shown since 2026-12-15; what is left is in E10; candidate v11 is built side by side (E11), Jan decides about showing it.
 4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).
-5. E12: candidate v12 is built side by side (own record + the break from puzzling, README "Candidate v12"); Jan decides about showing it.
+5. E12: v12 (own record + the break from puzzling, README "Candidate v12") is shown on production since 2026-12-15.

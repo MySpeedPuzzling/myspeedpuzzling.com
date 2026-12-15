@@ -21,9 +21,9 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The line-up chooser of the puzzle page's card (docs/features/pair-team-predictions/README.md, "The chooser, one per
- * platform"): the viewer's line-ups of the tab's kind in the picker's order (D2), each with its own ≈ time for this
+ * platform"): the viewer's line-ups of the tab's kind in the picker's order (D2), each with its own range for this
  * puzzle, the shown one ticked, the fastest labelled, "Choose people…" first - always in sight, also at the apps' medium
- * detent (D7: visible co-puzzlers with a pace; on the Pair tab each person is a pair row with its own ≈ time, on the Team
+ * detent (D7: visible co-puzzlers with a pace; on the Pair tab each person is a pair row with its own range, on the Team
  * tab the people ticked make one team).
  *
  * One page, two containers: the apps open it as a native sheet (NativePathConfiguration::PREDICTION_SHEET_ROUTES - iOS
@@ -76,7 +76,7 @@ final class PuzzleLineUpChooserController extends AbstractController
         if ($peopleView) {
             $people = $this->viewerLineUps->peopleToChoose($viewer);
 
-            // Pair tab: each person is a pair of their own, with its own ≈ time - pick one (Jan 2026-12-12: ticking
+            // Pair tab: each person is a pair of their own, with its own range - pick one (Jan 2026-12-12: ticking
             // several people under "Pair" means comparing pairs, never one team). Team tab: the people ticked are one team
             $lineUps = $kind === LineUpKind::Pair ? $this->viewerLineUps->pairsWith($viewer, $people) : [];
         } elseif ($shown !== null && self::indexOf($lineUps, $shown) === null) {
@@ -133,7 +133,7 @@ final class PuzzleLineUpChooserController extends AbstractController
     }
 
     /**
-     * The row labelled "fastest": the lowest ≈ time, only when at least two rows have one
+     * The row labelled "fastest": the lowest predicted time, only when at least two rows have one
      *
      * @param array<int, null|LineUpEstimate> $estimates
      */

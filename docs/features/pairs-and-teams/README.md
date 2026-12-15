@@ -248,10 +248,11 @@ guest in that one result. The player can also leave by editing the result (any r
   older than a day. Manual; nothing depends on it.
 - **API**: result rows carry `team_id` + `team_name` (nullable, read-only, appended). Nothing renamed.
 
-## Predictions for pair and team results (side by side, never shown - 2026-10-27)
+## Predictions for pair and team results (2026-10-27; shown since 2026-12-12)
 
-Pair/team results get no shown prediction (`puzzle_solving_time.predictable = false`). A model of their own is stored
-next to them, never shown: predictors `group` and `group_baseline` of `solving_time_prediction`
+The solo columns of a pair/team result stay empty (`puzzle_solving_time.predictable` NULL); its shown prediction is the
+`group_shown` row ([`docs/features/pair-team-predictions/README.md`](../pair-team-predictions/README.md)). Next to it the
+model's daily rows, never shown themselves: predictors `group` and `group_baseline` of `solving_time_prediction`
 ([`docs/features/puzzle-intelligence/README.md`](../puzzle-intelligence/README.md) "Pair and team predictions",
 storage: [`prediction-history.md`](../puzzle-intelligence/prediction-history.md) "Pair and team predictions"). What it
 takes from this feature:
@@ -270,7 +271,7 @@ takes from this feature:
   (the stored rows carry what they were made for - `group_prediction_input`), and the replay learns the merged
   team's synergy from all its results.
 - **Repeats** after the same pair/team's own earlier time on the puzzle start from that time.
-- Nothing of it is shown, no page reads it, and adding or editing a pair/team time costs no statement: the rows are
+- These daily rows are read by no page; the add stores the shown one itself. They are
   written by a daily command of their own (`myspeedpuzzling:fit-group-prediction-model`, switch
   `PREDICTION_GROUP_ROWS`).
 

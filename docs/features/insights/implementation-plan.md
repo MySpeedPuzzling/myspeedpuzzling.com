@@ -465,6 +465,8 @@ Goal: every number the page shows, computed and tested, within the performance b
 - Neutral wording; first-try margins framed positively.
 
 ### 6.2 Estimates - option C, mobile first
+(Display superseded 2026-12-15: the range instead of one time, no certainty bar - `prediction-feel.md`, decision 15.)
+
 - **Puzzle page:** the full card - "≈ 3 h 05 for you", certainty bar, range, tier chip (dashed "Hard?" when estimated), context ("2nd-hardest 1000 in your collection").
 - **Lists** (collections, wishlist, unsolved, Puzzle Picker cards, marketplace cards, difficulty corners): one line under the name - **time + tiny certainty bar + chip**; tapping the estimate opens a small sheet (range 50 % / 80 %, what it rests on: picture / first solves / measured, how sure).
   - One line, never wrapping at 320 px in all 6 locales. The chip shrinks to its icon before the time ever does.

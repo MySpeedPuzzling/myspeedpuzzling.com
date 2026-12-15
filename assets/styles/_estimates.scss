@@ -106,7 +106,7 @@ $est-mint-text: #116b48;
 }
 
 // The chip shrinks to its icon before the time ever does: no label once the line is narrower than the longest time +
-// bar + tier label needs - measured in all 6 locales (2026-10-19: 206-216 px, German 240 px; docs/features/insights/
+// tier label needs - measured in all 6 locales (2026-10-19: 206-216 px, German 240 px; docs/features/insights/
 // estimates.md "One line"). The chip clips its label as the last guard, never the time.
 @mixin est-icon-only {
     .est-line .est-chip {

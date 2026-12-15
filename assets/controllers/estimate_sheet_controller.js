@@ -57,7 +57,7 @@ export default class extends Controller {
 
     /**
      * "Estimates for" under the numbers (docs/features/pair-team-predictions/README.md D4): Solo + each line-up with its
-     * own ≈ time for this puzzle - only when the sheet has the section (a member with line-ups). Choosing posts the
+     * own range for this puzzle - only when the sheet has the section (a member with line-ups). Choosing posts the
      * setting; the sheet closes first and the page refreshes in place.
      */
     loadChoices(sheet) {

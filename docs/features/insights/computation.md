@@ -135,7 +135,7 @@ by that; `Services\Insights\GroupExpectation` is the one rule both use).
 - Read: `GetGroupCoordinationConstants::all()` (seed for any bucket not stored) - by the fit's own tests only since step 6
   of the pair/team predictions: Insights' best results together measure against the pair/team model's c
   (`GroupPredictionModel::coordination()`, §4c.1), the one "How you do together" names.
-- The pair/team prediction model (never shown - puzzle-intelligence/README.md "Pair and team predictions") fits its own
+- The pair/team prediction model (v2 shown since 2026-12-12 - puzzle-intelligence/README.md "Pair and team predictions") fits its own
   constants with this rule as of the solve (paces strictly before it, no first pace from later rows) and stores the
   rule's predictions as its reference `group_baseline`; nothing here reads them.
 
@@ -610,7 +610,7 @@ never a strength, weak spot or finding) while the picture backfill ran; since 20
 - **Prediction accuracy** (`PredictionAccuracyBuilder`): the hit rate of the likely windows, **only predictions of model
   version ≥ 3** (their stored range is the calibrated 50 % window; older ranges promised nothing) - "not enough yet" under
   10. Also faster / slower than the window, the median margin, first tries vs repeats, and how many older predictions
-  were not counted. When 3b adds `predicted_range80_*`, the 80 % hit rate is one more counter here.
+  were not counted. The 80 % range is counted the same way, over the predictions that have one.
 
 ### 8. The other sections
 

@@ -333,25 +333,25 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   value is `v3`**, so set `v12` only once every service runs an image that knows it. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
   its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
-  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` and `ShownModelV12Test` - the same one and two steps further). Production: `v12` since 2026-12-15 18:23 (lily 45760bb, after #886, its own fit and the v12 rows of 475,807 times - README "Candidate v12"); `v11` from 2026-12-15 15:44 (lily a36891e, after #881, the fit with `repeat_refinement` and the v11 rows of all 176,835 repeats); `v10` since
+  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` and `ShownModelV12Test` - the same one and two steps further). Production: `v12` since 2026-12-15 18:23 (lily 45760bb, after #886, its own fit and the v12 rows of 475,807 times - README "Candidate v12"); `v11` from 2026-12-15 15:44 (lily a36891e, after #881, the fit with `repeat_refinement` and the v11 rows of all 176,835 repeats); `v10` earlier on
   2026-12-15 (lily 295f522, after #873, the candidate's fit with `repeat_correction_v10` and the backfill of 176,767 v10
   rows - README "Candidate v10"); `v9` from 2026-12-12 evening (Jan; lily e538b8a, after #812 +
   the long-gap fade #824 and the refit with it - README "Candidate v9"); `v8` earlier on
   2026-12-12 (Jan; lily 533fec4, after the deploy of #786, the candidate's fit with `repeat_skill` and the backfill of
   175,867 v8 rows - README "Candidate v8"); `v7` from 2026-10-31 to 2026-12-12
-- **Rollback:** `v9` undoes v10, `v8` (or `v7`) undoes v9 / v8 at once the same way; set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
+- **Rollback:** `v11` undoes v12 at once, by this setting only; every older value works the same way. Set to `v3`, every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so
-  (`prediction_model_version = 7`), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
+  (`prediction_model_version` 7-12), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
   prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
-  the time verification) reads the statistical side row of a v7- or v8-labelled time, so it is v3's exactly either way.
-  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's; from `v9` back to `v8` likewise, from `v10` back to `v9` too
+  the time verification) reads the statistical side row of a time labelled 7-12, so it is v3's exactly either way.
+  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's; from `v9` back to `v8` likewise, and so on up to `v12` back to `v11`
 - **Gated files:**
   - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (API v1 `me/predicted-time` - the puzzle page shows the
     Insights estimate since the launch, 2026-12-10; the recap's
     fallback while a time is pending reads `PredictionReconstructor` + `ReconstructionScopeProvider` since 2026-12-09); `model: ShownPredictionModel::V3` for the time verification's form check
-  - `src/Query/GetPlayerPredictions.php` — collections (`ResolveCollectionDisplay`), API v1 puzzles, Insights
-    readers, the Picker's filters (`forAllSolvedPuzzles()`, `candidatePaces()` for its SQL - its cards show the
+  - `src/Query/GetPlayerPredictions.php` — API v1 puzzles, the Insights rating and
+    radar, the analytics studio, the Picker's filters (`forAllSolvedPuzzles()`, `candidatePaces()` for its SQL - its cards show the
     Insights estimate since the launch, 2026-12-10)
   - `src/Query/GetPuzzlePickerSuggestions.php` — the pre-LIMIT centre: `CandidateCentreSql` instead of
     `StatisticalInputsSql::centreSql()`
@@ -370,7 +370,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   - `src/Query/GetPredictionCalibration.php` — the calibration report reads the shown model's live rows
   - `src/Services/PuzzleIntelligence/ImageEstimates/ImageEstimateGate.php` — which rules open a picture-only first try:
     gate v2's while v3 is shown, gate v3 (the picture model's ranking + v7's own k = 0 picture-only numbers, a gate v3
-    record) while v7 is shown (`docs/features/insights/image-estimate-gates.md` "Gate v3")
+    record) while v7 or later is shown (`docs/features/insights/image-estimate-gates.md` "Gate v3")
 - **Not gated (on purpose):** the time verification (`GetSuspiciousTimeCandidates`, `SingleTimeSuspicionCheck`) - it keeps
   the statistical model's expectations; the fits, the batch and the side-by-side rows (both models always)
 - **Remove when:** v7 has been shown for the rollback window without a flip back (docs/TODO.md "Shown prediction model
@@ -378,7 +378,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 
 ## Candidate prediction model rows (`PREDICTION_CANDIDATE_ROWS`)
 
-- **Feature:** the candidate prediction model's (v4, never shown) rows of `solving_time_prediction` -
+- **Feature:** the candidate prediction model's (v4-v12) rows of `solving_time_prediction` -
   `docs/features/puzzle-intelligence/prediction-history.md` "The candidate model (v4)"
 - **Flag:** env var `PREDICTION_CANDIDATE_ROWS` → parameter `predictionCandidateRows` (`config/services.php`), read by
   `#[Autowire(param:)]`. Not a Twig global
@@ -394,11 +394,12 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
     `--candidate` forces it
 - **Not gated:** the candidate's own commands (`fit-candidate-prediction-model`, `refresh-candidate-prediction-evidence`) -
   their tables are read only by the candidate
-- **Remove when:** the candidate becomes the shown model (a `MODEL_VERSION` bump) or is dropped
+- **Remove when:** the v3 path is removed (the candidate has been the shown model since 2026-10-31)
 
 ## Pair/team prediction rows (`PREDICTION_GROUP_ROWS`)
 
-- **Feature:** the pair/team prediction model's (never shown) rows of `solving_time_prediction` - predictors `group` and
+- **Feature:** the pair/team prediction model's daily rows (never shown themselves; the shown one is
+  `group_shown`, not behind this flag) of `solving_time_prediction` - predictors `group` and
   `group_baseline` - `docs/features/puzzle-intelligence/README.md` "Pair and team predictions",
   `prediction-history.md` "Pair and team predictions"
 - **Flag:** env var `PREDICTION_GROUP_ROWS` → parameter `predictionGroupRows` (`config/services.php`), read by

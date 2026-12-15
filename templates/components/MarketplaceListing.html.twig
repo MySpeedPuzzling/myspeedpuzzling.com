@@ -357,7 +357,7 @@
             {% endif %}
         </div>
     {% else %}
-        {# Which line-up the ≈ times on the cards are for (docs/features/pair-team-predictions/README.md D4) #}
+        {# Which line-up the predictions on the cards are for (docs/features/pair-team-predictions/README.md D4) #}
         {% if this.estimates is not null %}
             <div class="d-flex justify-content-end mb-2">{{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: this.returnUrl}) }}</div>
         {% endif %}

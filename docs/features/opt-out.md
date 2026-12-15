@@ -51,14 +51,14 @@ Hides personal time predictions on puzzle detail pages and added-time recaps. In
 - Ranking, skill tier, and MSP Rating remain visible (unless the player has also opted out of ranking)
 
 **Affected controllers:**
-- `AddedTimeRecapController` — skips `GetPlayerPrediction` call
-- `PuzzleDetailController` — skips `GetPlayerPrediction` call
+- `AddedTimeRecapController` — skips the stored prediction and its card
+- `PuzzleDetailController` — `ResolvePersonalEstimates` answers `optedOut`
 - `PuzzlePickerController` — no prediction row / insights-with-predictions filters (`predictionsAllowed`)
 - Collection pages: the personal estimate lines (`ResolvePersonalEstimates`) are `optedOut` - nothing shown; the "Display" menu (Off / My times) no longer has a predictions option (retired 2026-12-10)
 
 **Affected templates:**
 - `templates/added_time_recap/_performance_summary.html.twig` — replaces the prediction card with an info banner + "Change in settings" link
-- `templates/puzzle/_difficulty_section.html.twig` — replaces the Time Prediction block in Puzzle Insights with an info banner + "Change in settings" link
+- `templates/insights/estimate/_card.html.twig` — replaces the puzzle page's estimate with a note + "Change in settings" link
 - `templates/puzzle_picker/_card.html.twig` — opt-out notice instead of the prediction row
 
 ## Data Flow

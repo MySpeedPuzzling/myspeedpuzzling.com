@@ -2015,9 +2015,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       /native/shortcut/*, separate from the 2x2 stats widget. Promised to Simmie (MSP #654, follow-up F312). **Built
       2026-12-15** for 1.1.0 ([widget.md](features/mobile-apps/widget.md) "Quick-add widget") - reply to Simmie once the
       Android build is out.
-- [ ] iPhone app: make the tab bar easier to see for people with impaired sight - a clearly visible marker on the active
-      tab (today 1.2:1 against the bar) and a less transparent bar; Jan picks the variant first. Promised to Carine (MSP
-      #661, follow-up F316).
+- [x] iPhone app: the tab bar is easier to see for people with impaired sight - a coral border around the active tab and a
+      whiter bar (Jan's pick 2026-12-15, for 1.1.0: [native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar
+      contrast"). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
+- [ ] Android app: the same question for its tab bar - the pink tile behind the active tab has 1.2:1 against the white bar
+      (Jan 2026-12-15: separately, it does not block iOS).
 - [ ] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
       decisions; today KarmaDerivation counts none. Promised to Vroni (MSP #664, follow-up F317).
 - [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to

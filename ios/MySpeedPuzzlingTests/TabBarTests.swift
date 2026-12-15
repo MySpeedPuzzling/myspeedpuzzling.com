@@ -88,13 +88,17 @@ final class TabBarTests: XCTestCase {
 
     func testTheRingedPictureKeepsThePictureInPlace() {
         let picture = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { _ in }
-        let states = ProfileTabAvatar.states(of: picture)
+        let states = ProfileTabAvatar.states(of: picture, ringed: true)
         XCTAssertEqual(states.idle.size, states.selected.size)
         XCTAssertEqual(states.idle.size.width, ProfileTabAvatar.size + 2 * (ProfileTabAvatar.ringGap + ProfileTabAvatar.ringWidth))
         // Room under the picture, so the ring keeps off the label (Jan 2026-12-03)
         // (the renderer rounds the height to whole pixels)
         XCTAssertEqual(states.idle.size.height, states.idle.size.width + ProfileTabAvatar.liftBelow, accuracy: 0.5)
         XCTAssertEqual(states.selected.renderingMode, .alwaysOriginal)
+        // iOS 26+: the border around the tab replaces the ring
+        XCTAssertNotIdentical(states.idle, states.selected)
+        let bordered = ProfileTabAvatar.states(of: picture, ringed: false)
+        XCTAssertIdentical(bordered.idle, bordered.selected)
     }
 
     /// A picture that failed to download is tried again later, waiting longer each time
@@ -114,6 +118,58 @@ final class TabBarTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.selectedIcon.resolvedColor(with: normal), lozenge), 3.0)
         XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.selectedIcon.resolvedColor(with: high), lozenge), 4.5)
         XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.idle, .white), 4.5)
+    }
+
+    /// Jan 2026-12-15 ("2A"): a border around the selected tab, 3:1 against the bar (graphics) even where a black
+    /// picture lies under the plate
+    func testTheBorderStandsOutFromTheBar() {
+        let plateOverBlack = UIColor(white: TabBarContrast.plateOpacity, alpha: 1)
+        XCTAssertGreaterThanOrEqual(contrast(TabBarContrast.borderColor, .white), 4.5)
+        XCTAssertGreaterThanOrEqual(contrast(TabBarContrast.borderColor, plateOverBlack), 3.0)
+        XCTAssertGreaterThanOrEqual(contrast(.black, plateOverBlack), 4.5)
+    }
+
+    /// On the system's own bar: fails when a new iOS builds it differently (players then see the system's look)
+    func testThePlateAndTheBorderFindTheirPlaceInTheSystemBar() throws {
+        try XCTSkipUnless(TabBarContrast.isAvailable, "The classic bar is unchanged")
+        let controller = UITabBarController()
+        controller.viewControllers = ["Home", "Puzzles", "Add", "Community", "Me"].map { title in
+            let page = UIViewController()
+            page.tabBarItem = UITabBarItem(title: title, image: UIImage(systemName: "circle"), selectedImage: nil)
+            return page
+        }
+        controller.selectedIndex = 1
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        let contrast = TabBarContrast()
+        let placed = expectation(for: NSPredicate { _, _ in
+            MainActor.assumeIsolated { contrast.update(controller.tabBar, selectedIndex: controller.selectedIndex) }
+        }, evaluatedWith: nil)
+        wait(for: [placed], timeout: 10)
+
+        let buttons = TabBarContrast.buttons(in: controller.tabBar)
+        let tabs = TabBarContrast.tabFrames(buttons, in: controller.tabBar)
+        XCTAssertEqual(tabs.count, 5)
+        XCTAssertTrue(buttons.allSatisfy { $0.traitCollection.userInterfaceStyle == .light })
+        XCTAssertIdentical(contrast.plate, controller.tabBar.subviews.first, "behind the glass")
+        XCTAssertTrue(tabs.allSatisfy { contrast.plate.frame.contains($0) })
+        let border = contrast.border.convert(contrast.border.bounds, to: controller.tabBar)
+        XCTAssertEqual(border.midX, tabs[1].midX, accuracy: 1)
+        XCTAssertEqual(border.width, tabs[1].width, accuracy: 1)
+        XCTAssertFalse(contrast.border.isUserInteractionEnabled)
+    }
+
+    /// Buttons in two rows, or none yet: no plate
+    func testABarBuiltDifferentlyGetsNoPlate() {
+        let bounds = CGRect(x: 0, y: 0, width: 400, height: 80)
+        XCTAssertNil(TabBarContrast.platterFrame(buttons: [], in: bounds))
+        XCTAssertNil(TabBarContrast.platterFrame(buttons: [CGRect(x: 10, y: 5, width: 50, height: 20), CGRect(x: 70, y: 40, width: 50, height: 20)], in: bounds))
+        XCTAssertEqual(TabBarContrast.platterFrame(buttons: [CGRect(x: 25, y: 4, width: 80, height: 54), CGRect(x: 90, y: 4, width: 80, height: 54)], in: bounds),
+                       CGRect(x: 21, y: 0, width: 153, height: 62))
     }
 
     private func contrast(_ a: UIColor, _ b: UIColor) -> Double {

@@ -191,17 +191,14 @@ class Apple
   def request(verb, path, **body)
     request = verb.new(path.gsub("[", "%5B").gsub("]", "%5D"), "Content-Type" => "application/json")
     request.body = JSON.generate(body) unless body.empty?
-    tries = 0
-    begin
-      Spaceship::ConnectAPI.token.refresh! if Spaceship::ConnectAPI.token.expired?
+    response = nil
+    5.times do |attempt|
+      sleep(5 * attempt)
+      Spaceship::ConnectAPI.token.refresh! if attempt.positive? || Spaceship::ConnectAPI.token.expired?
       request["Authorization"] = "Bearer #{Spaceship::ConnectAPI.token.text}"
       response = Net::HTTP.start(HOST, 443, use_ssl: true, read_timeout: 120) { |http| http.request(request) }
-      raise "#{response.code}" if %w[429 500 502 503 504].include?(response.code) && verb == Net::HTTP::Get
-    rescue StandardError => e
-      tries += 1
-      abort("App Store Connect: #{verb::METHOD} #{path}: #{e.message}") if tries > 4 || verb != Net::HTTP::Get
-      sleep(5 * tries)
-      retry
+      # A 401 (seen once in the middle of a run) was refused before anything ran: safe to repeat for a write too
+      break unless response.code == "401" || (verb == Net::HTTP::Get && %w[429 500 502 503 504].include?(response.code))
     end
     abort("App Store Connect answered #{response.code} to #{verb::METHOD} #{path}: #{response.body.to_s[0, 800]}") unless response.is_a?(Net::HTTPSuccess)
     response.body.to_s.empty? ? {} : JSON.parse(response.body)

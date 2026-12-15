@@ -62,7 +62,14 @@ struct ErrorScreen: ErrorPresentableView {
             case .plain:
                 plain
             case .reason(let reason):
-                reasonView(reason)
+                // Large text sizes need more than a screen: it scrolls, and stays in the middle while it fits
+                GeometryReader { screen in
+                    ScrollView {
+                        reasonView(reason)
+                            .frame(maxWidth: .infinity, minHeight: screen.size.height)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
             case .blocked(let report):
                 blocked(report)
             }
@@ -160,25 +167,47 @@ struct ErrorScreen: ErrorPresentableView {
         var attempt = 0
         var wasDown = false
         while !Task.isCancelled {
-            if UIApplication.shared.applicationState == .active {
-                let reason = await LoadReasonCheck.shared.run(online: ConnectionWatch.isPhoneOnline)
-                guard !Task.isCancelled else { return }
-                if reason == .page, wasDown || LoadAutoRetry.allows(pageURL), LoadAutoRetry.retryInFront?(pageURL) == true { return }
-                if phase != .reason(reason) {
-                    phase = .reason(reason)
-                    CrashReporting.breadcrumb("error-screen", "reason \(reason.rawValue)")
-                    UIAccessibility.post(notification: .screenChanged, argument: nil)
-                }
-                // The server answers and the page still fails: the player decides from here
-                if reason == .page { return }
-                wasDown = true
-                if reason == .offline {
-                    try? await Task.sleep(for: .seconds(LoadRecheck.offlinePause))
-                    continue
-                }
+            // A system prompt over the app, the app in the background: later
+            guard UIApplication.shared.applicationState == .active else {
+                try? await Task.sleep(for: .seconds(1))
+                continue
             }
-            try? await Task.sleep(for: .seconds(LoadRecheck.pause(attempt: attempt)))
-            attempt += 1
+            let reason = await LoadReasonCheck.shared.run(online: ConnectionWatch.isPhoneOnline)
+            guard !Task.isCancelled else { return }
+            if reason == .page {
+                if await loadsByItself(afterOutage: wasDown) || Task.isCancelled { return }
+                // The server answers and the page still fails: the player decides from here
+                return show(reason)
+            }
+            show(reason)
+            wasDown = true
+            try? await Task.sleep(for: .seconds(reason == .offline ? LoadRecheck.offlinePause : LoadRecheck.pause(attempt: attempt)))
+            if reason != .offline { attempt += 1 }
+        }
+    }
+
+    /// Tries the page again by itself when it may - under a sheet once the sheet is gone. False = it may not or cannot
+    private func loadsByItself(afterOutage: Bool) async -> Bool {
+        guard let pageURL else { return false }
+        while !Task.isCancelled {
+            guard let wait = LoadAutoRetry.wait(pageURL, afterOutage: afterOutage) else { return false }
+            if wait == 0, LoadAutoRetry.isInFront(pageURL) {
+                guard LoadAutoRetry.retryInFront(pageURL) else { return false }
+                LoadAutoRetry.tried(pageURL)
+                return true
+            }
+            try? await Task.sleep(for: .seconds(1))
+        }
+        return false
+    }
+
+    private func show(_ reason: LoadReason) {
+        guard phase != .reason(reason) else { return }
+        phase = .reason(reason)
+        CrashReporting.breadcrumb("error-screen", "reason \(reason.rawValue)")
+        // Said without moving VoiceOver away from Try again
+        if let pageURL, LoadAutoRetry.isInFront(pageURL) {
+            UIAccessibility.post(notification: .announcement, argument: AppLanguage.text(reason.titleKey))
         }
     }
 

@@ -638,22 +638,28 @@ Jan: "transparency and honesty" - the player learns what is wrong and what helps
 never claims more than it knows. Only for failures without an answer (`ErrorKind` offline / timeout); a 404, a refusal, a
 5xx and "Blocked by the site's protection" keep their screens. `LoadReason.swift`, texts `error.reason.*` in 6 languages.
 
-The screen asks three things at once, at most 6 s each, no cookies, nothing about the player: our health address
-(`/-/health-check/liveness`: no database, `no-store`), Apple's test page (`captive.apple.com`, counted only when it says
-"Success") and our pictures' address, which Cloudflare answers, not our server.
+The screen asks three things at once, at most 10 s each, no cookies, nothing about the player: our health address
+(`/-/health-check/liveness`: no database, `no-store`), Cloudflare's own answer for our pictures' address
+(`/cdn-cgi/trace`; any other path there is passed on to our server) and Apple's test page (`captive.apple.com`, counted
+only when it says "Success").
 
-| Our server | Elsewhere | Reason | What happens |
+| Our server | Cloudflare | Apple | Reason |
 |---|---|---|---|
-| nothing | nothing, iOS sees no network | offline | asks again every 5 s, loads the page by itself |
-| nothing | nothing | connection: switch networks, sign in to this Wi-Fi | asks again, loads the page by itself |
-| nothing, or an error (5xx) | answers | server: "most likely on our side" | asks again, loads the page by itself |
-| answers | - | page | loads once more by itself (once in 2 minutes), then Try again + Contact support |
+| nothing | nothing | nothing | offline (iOS sees no network) or connection (it sees one) |
+| nothing | answers | - | server: "most likely on our side" |
+| nothing | nothing | answers | unclear: our server, or a network that keeps us out |
+| an error (5xx) | - | - | trouble: on our side |
+| answers | - | - | page: Try again + Contact support |
+
+Once our server answers, the page loads by itself: at once the first time, again only after a minute and only when the
+server was away meanwhile, at most 3 times in 10 minutes per address (`LoadAutoRetry`) - never a visible loop. A page
+under a sheet waits until the sheet is gone.
 
 - **"page" names no culprit on purpose**: a network that lets only small answers through (the HTTP/3 fault of 2026-12-15)
   looks exactly like a fault of the page or the app.
-- A Wi-Fi's sign-in page is never "our side": it cannot answer for Apple or Cloudflare over https.
+- A Wi-Fi's sign-in page cannot answer for Cloudflare or Apple over https, so it is never "our side".
 - Checks while the screen is shown and the app active: after 15, 30, then every 60 s, each ±20 % so that phones do not ask
-  all at once. Try again is always there, offline too: iOS can be wrong about the network.
+  all at once; offline every 5 s. Try again is always there, offline too: iOS can be wrong about the network.
 - Under the loading logo after 8 s: "This is taking longer than usual" (`LoadingState.slowHintDelay`).
 - Tests: `LoadReasonTests`; walks `NoEndlessLoadingTests.testTheReasonIs…` (the proxy's `hang` / `stuck`; `MSPProbeNoInternet`
   and `MSPProbeOffline` cut the simulator off, debug builds only).

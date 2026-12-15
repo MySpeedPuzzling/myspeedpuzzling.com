@@ -32,12 +32,9 @@ final class NoEndlessLoadingTests: XCTestCase {
     func testAPageOpenedFromALink() {
         openTheEventsWhileNothingAnswers()
         assertTheErrorScreen(within: 60)
-        // The answer comes after all: nobody waits for it any more, the error screen stays until Try again
+        // The server answers again: the page loads by itself, at the next quiet check at the latest
         tell("up")
-        sleep(5)
-        XCTAssertTrue(retry.exists, "a late answer changes nothing")
-        retry.tap()
-        XCTAssertTrue(retry.waitForNonExistence(timeout: 15))
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")
         assertAPage()
         back()
         XCTAssertTrue(events.waitForExistence(timeout: 20), "Back shows Community")
@@ -133,6 +130,20 @@ final class NoEndlessLoadingTests: XCTestCase {
         XCTAssertTrue(app.buttons["Contact support"].firstMatch.exists)
         sleep(20)
         XCTAssertTrue(reason("page").exists, "no endless loop")
+        tell("up")
+        retry.tap()
+        assertAPage()
+    }
+
+    /// The largest text: everything can still be read and reached
+    func testTheReasonAtTheLargestText() {
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        tell("hang")
+        app.launch()
+        assertTheReason("server")
+        for _ in 0..<6 where !retry.isHittable { app.swipeUp() }
+        XCTAssertTrue(retry.isHittable, "Try again is reached by scrolling")
+        keepScreenshot("reason-large")
         tell("up")
         retry.tap()
         assertAPage()

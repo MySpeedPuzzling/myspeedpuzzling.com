@@ -67,7 +67,8 @@ extension SceneController: UIWindowSceneDelegate {
         }
         connectionWatch.start()
         // The error screen found the server answering again (LoadReason.swift)
-        LoadAutoRetry.retryInFront = { [weak self] url in self?.retryPageInFront(online: true, only: url) ?? false }
+        LoadAutoRetry.isInFront = { [weak self] url in (self?.pageInFront as? Visitable)?.currentVisitableURL == url }
+        LoadAutoRetry.retryInFront = { [weak self] _ in self?.retryPageInFront(online: true) ?? false }
         tabBarController.onTabShown = { [weak self] in self?.retryPageInFront() }
 
         // Localized alert buttons, no second camera prompt on our own site (UIController)
@@ -125,14 +126,18 @@ extension SceneController: UIWindowSceneDelegate {
         PersonalWidget.reload()
     }
 
+    /// The top page of the sheet, or of the tab when nothing is presented
+    private var pageInFront: UIViewController? {
+        let navigator = tabBarController.activeNavigator
+        let stack = tabBarController.presentedViewController != nil ? navigator.modalRootViewController : navigator.rootViewController
+        return stack.topViewController
+    }
+
     /// The page in front (a sheet's included) tries again when it shows "No connection" (or "too slow") and the phone
     /// is online - never a hidden tab's page: that one waits until it is shown (ConnectionReturn)
     @discardableResult
-    private func retryPageInFront(online: Bool? = nil, only url: URL? = nil) -> Bool {
-        let navigator = tabBarController.activeNavigator
-        let stack = tabBarController.presentedViewController != nil ? navigator.modalRootViewController : navigator.rootViewController
-        if let url, (stack.topViewController as? Visitable)?.currentVisitableURL != url { return false }
-        let retried = failedPages.retry(stack.topViewController, online: online ?? connectionWatch.isOnline)
+    private func retryPageInFront(online: Bool? = nil) -> Bool {
+        let retried = failedPages.retry(pageInFront, online: online ?? connectionWatch.isOnline)
 #if DEBUG
         if retried {
             debugPrint("[MspConnection] the page in front tries again (online)")

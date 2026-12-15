@@ -5,13 +5,26 @@ import XCTest
 @MainActor
 final class LoadReasonTests: XCTestCase {
     func testTheReasonFollowsFromTheAnswers() {
-        XCTAssertEqual(LoadReason.decide(online: false, server: .none, internet: false), .offline)
-        XCTAssertEqual(LoadReason.decide(online: true, server: .none, internet: false), .connection)
-        XCTAssertEqual(LoadReason.decide(online: true, server: .none, internet: true), .server)
-        XCTAssertEqual(LoadReason.decide(online: true, server: .broken, internet: true), .server)
-        XCTAssertEqual(LoadReason.decide(online: true, server: .works, internet: false), .page)
+        func reason(_ online: Bool, _ server: LoadReason.Answer, edge: Bool, apple: Bool) -> LoadReason {
+            LoadReason.decide(online: online, server: server, edge: edge, apple: apple)
+        }
+        XCTAssertEqual(reason(false, .none, edge: false, apple: false), .offline)
+        XCTAssertEqual(reason(true, .none, edge: false, apple: false), .connection)
+        XCTAssertEqual(reason(true, .none, edge: true, apple: true), .server)
+        XCTAssertEqual(reason(true, .none, edge: true, apple: false), .server)
+        XCTAssertEqual(reason(true, .broken, edge: false, apple: false), .trouble)
+        XCTAssertEqual(reason(true, .works, edge: false, apple: false), .page)
+        // A filter that blocks only us, a Wi-Fi that lets Apple's test through before its sign-in: not "our side"
+        XCTAssertEqual(reason(true, .none, edge: false, apple: true), .unclear)
         // iOS says offline (a VPN, a late update) and something answers all the same: never "offline"
-        XCTAssertEqual(LoadReason.decide(online: false, server: .works, internet: false), .page)
+        XCTAssertEqual(reason(false, .works, edge: false, apple: false), .page)
+        XCTAssertEqual(reason(false, .none, edge: true, apple: true), .server)
+    }
+
+    func testOnlyCloudflaresOwnAnswerCounts() {
+        XCTAssertTrue(LoadReason.isCloudflares(status: 200, body: "fl=1\nh=img.myspeedpuzzling.com\n"))
+        XCTAssertFalse(LoadReason.isCloudflares(status: 404, body: "nginx"))
+        XCTAssertFalse(LoadReason.isCloudflares(status: 200, body: "<html>Sign in</html>"))
     }
 
     func testAnAnswerOfOurs() {
@@ -33,14 +46,26 @@ final class LoadReasonTests: XCTestCase {
         XCTAssertGreaterThan(Set((0..<20).map { _ in LoadRecheck.pause(attempt: 0) }).count, 1)
     }
 
-    func testAPageLoadsAgainByItselfOnlyOnce() throws {
+    func testAPageLoadsAgainByItselfNeverInALoop() throws {
         LoadAutoRetry.forget()
+        defer { LoadAutoRetry.forget() }
         let url = try XCTUnwrap(URL(string: "https://myspeedpuzzling.com/en/hub"))
         let now = Date()
-        XCTAssertTrue(LoadAutoRetry.allows(url, now: now))
-        XCTAssertFalse(LoadAutoRetry.allows(url, now: now.addingTimeInterval(60)))
-        XCTAssertTrue(LoadAutoRetry.allows(url, now: now.addingTimeInterval(LoadAutoRetry.window + 1)))
-        XCTAssertFalse(LoadAutoRetry.allows(nil, now: now))
+        func wait(_ seconds: TimeInterval, afterOutage: Bool) -> TimeInterval? {
+            LoadAutoRetry.wait(url, afterOutage: afterOutage, now: now.addingTimeInterval(seconds))
+        }
+        XCTAssertEqual(wait(0, afterOutage: false), 0)
+        LoadAutoRetry.tried(url, now: now)
+        // Failed again although the server answered all the time: the player decides
+        XCTAssertNil(wait(20, afterOutage: false))
+        XCTAssertEqual(wait(121, afterOutage: false), 0)
+        // The server was away meanwhile: once more, not at once
+        XCTAssertEqual(wait(20, afterOutage: true), 40)
+        XCTAssertEqual(wait(61, afterOutage: true), 0)
+        LoadAutoRetry.tried(url, now: now.addingTimeInterval(61))
+        LoadAutoRetry.tried(url, now: now.addingTimeInterval(125))
+        XCTAssertNil(wait(400, afterOutage: true), "three in ten minutes")
+        XCTAssertEqual(wait(800, afterOutage: true), 0)
     }
 
     func testEveryTextExistsInEveryLanguage() {

@@ -58,17 +58,19 @@
 
 /* Why a page did not load (LoadReason.swift), and the line under the loading logo (LoadingState.swift) */
 "error.reason.finding.title" = "Die Seite wurde nicht geladen";
-"error.reason.finding.message" = "Wir suchen den Grund…";
+"error.reason.finding.message" = "Wir suchen den Grund …";
 "error.reason.offline.title" = "Du bist anscheinend offline";
-"error.reason.offline.message" = "Schalte WLAN oder mobile Daten ein. Sobald du wieder online bist, lädt die Seite von selbst.";
+"error.reason.offline.message" = "Prüfe, ob WLAN oder mobile Daten eingeschaltet sind, auch für diese App. Sobald du wieder online bist, lädt die Seite von selbst.";
 "error.reason.connection.title" = "Gerade kommt nichts durch";
 "error.reason.connection.message" = "Du bist mit einem Netzwerk verbunden, aber weder MySpeedPuzzling noch andere Adressen im Internet antworten. Ein Wechsel zwischen WLAN und mobilen Daten kann helfen. Falls dieses WLAN eine Anmeldung verlangt, melde dich zuerst dort an.";
 "error.reason.server.title" = "MySpeedPuzzling antwortet nicht";
-"error.reason.server.message" = "Das übrige Internet funktioniert, es liegt also sehr wahrscheinlich an uns. Das tut uns leid! Wir prüfen weiter, und die Seite lädt von selbst, sobald unser Server antwortet.";
+"error.reason.server.message" = "Andere Adressen im Internet antworten, es liegt also wahrscheinlich an uns. Das tut uns leid! Wir prüfen weiter, und die Seite lädt von selbst, sobald unser Server antwortet.";
 "error.reason.page.title" = "Diese Seite wurde nicht geladen";
-"error.reason.page.message" = "Du bist online und MySpeedPuzzling antwortet, aber diese Seite ist hängen geblieben. Bitte versuche es erneut. Wenn es öfter passiert, sag uns Bescheid, dann sehen wir es uns an.";
-"error.reason.unknown.title" = "Die Seite wurde nicht geladen";
-"error.reason.unknown.message" = "Wir konnten den Grund nicht herausfinden. Bitte versuche es gleich noch einmal.";
+"error.reason.page.message" = "Du bist online und MySpeedPuzzling antwortet, aber diese Seite ist hängen geblieben. Bitte versuche es erneut. Falls es weiterhin passiert, sag uns Bescheid, dann sehen wir es uns an.";
+"error.reason.trouble.title" = "MySpeedPuzzling hat gerade Probleme";
+"error.reason.trouble.message" = "Unser Server antwortet mit einem Fehler, das Problem liegt also bei uns. Das tut uns leid! Wir prüfen weiter, und die Seite lädt von selbst, sobald es wieder funktioniert.";
+"error.reason.unclear.title" = "MySpeedPuzzling ist nicht erreichbar";
+"error.reason.unclear.message" = "Wir wissen noch nicht, warum. Es kann an unserem Server liegen, oder dieses Netzwerk lässt die App nicht durch. Wir prüfen weiter, und die Seite lädt von selbst, sobald es geht. Ein anderes Netzwerk kann inzwischen helfen.";
 "loading.slow" = "Das dauert länger als sonst";
 "error.mail.subject" = "Eine Seite in der MySpeedPuzzling-App lädt nicht";
 "error.mail.intro" = "Hallo, eine Seite in der MySpeedPuzzling-App lädt nicht. Die Details stehen unten.";

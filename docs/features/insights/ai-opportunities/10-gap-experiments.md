@@ -272,13 +272,13 @@ v10, cuts 09-01 / 10-01: **−4.2 % / −4.6 %** (the lab said −4.8 % / −5.1
 - **A bug the PHP version showed:** a repeat whose earlier solves were deleted read "no recent time" as 0, a full −0.4 clip.
   Such repeats now keep v10's prediction.
 
-### E12 - never slower than last time, the model's own record per player, and the two breaks - **measured, proposed as v12, not built** (2026-12-15)
+### E12 - never slower than last time, the model's own record per player, and the two breaks - **built as candidate v12, side by side** (2026-12-15)
 Three questions on top of v11 (repeats) and v7 (first tries). Scripts: `tools/e12/`. Fitted before each cut, tested after it. Chosen on
 the cut **09-01** (tested to 12-12), looked at again on **06-01** (to 09-01); **03-01** (to 06-01) was opened once, after the
 choices were committed. Two limits of that holdout: its rows lie inside the fit windows of the other two cuts, and v11's own terms had
 been chosen on 09-01 and checked on the other two. Brackets = 95 % range over players.
 
-**The proposal, against v11 / v7:**
+**The proposal, against v11 / v7** (the built version gains the same or more: README "Candidate v12"):
 
 | | 09-01 | 06-01 | 03-01 (holdout) |
 |---|---|---|---|
@@ -376,4 +376,4 @@ Effect on the time with everything else equal, 200+ pieces, the two choosing cut
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
 3. E9: built as candidate v10 (README "Candidate v10"); shown since 2026-12-15; what is left is in E10; candidate v11 is built side by side (E11), Jan decides about showing it.
 4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).
-5. E12: candidate v12 is measured, not built (own record + the break from puzzling); Jan decides.
+5. E12: candidate v12 is built side by side (own record + the break from puzzling, README "Candidate v12"); Jan decides about showing it.

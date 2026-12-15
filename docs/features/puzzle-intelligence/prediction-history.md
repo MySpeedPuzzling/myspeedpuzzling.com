@@ -883,6 +883,34 @@ reconstructed, backfill listed only while the fit has `repeat_refinement`, close
 shown, roll back by this setting only, never by an image without v11:** such an image does not know version 11, so it reads
 the stored v11 predictions as the statistical model's (the repeats' residuals, the time verification).
 
+## Candidate v12: the player's own record (2026-12-15)
+
+v12 = v7's first try or v11's repeat moved by the player's earlier misses and their breaks from puzzling (README "Candidate
+v12"). **Both kinds get a row of version 12** (`OWN_RECORD_VERSION`) next to the 7 / 11 it is built on, so no stored version
+changes its meaning: a 7 is v7's own prediction, for ever. Unboxed solves get none. Its fit is the `prediction_model_fit` row
+of version 12.
+
+Nothing shown is rewritten: live rows are never computed again, a frozen 7 or 11 stays, the switch only decides new results.
+
+### Production run for v12
+
+Needs v11's rows first: v12 learns from them. With v11's steps 1-3 above done:
+
+1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays what it is. Nothing about v12 happens until its first fit.
+2. `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
+   Check the line "v12 (own record)": `repeat.centre.own` around 0.5, `own_long` around 0.9, every calibration 0.95-1.05.
+   "not fitted" = v11's rows are missing; "FAILED" = see the warning, nothing else was touched.
+3. From that fit on every backfill lists **every boxed time** for its v12 row. Once, detached, away from the crons and never
+   next to another backfill (resumable per player):
+   `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions > /tmp/backfill-candidate-v12.log 2>&1 &`
+   Such a time rests on the rows it has, nothing else is computed for it: @@BACKFILL@@.
+4. Only after Jan's decision and only once **every** service runs the new image: `PREDICTION_SHOWN_MODEL=v12`, recreate them.
+   Check one new first try and one new repeat: `prediction_model_version` 12, and the recap card.
+
+**Rollback:** `PREDICTION_SHOWN_MODEL=v11` - instant; v11's and v7's rows keep being written. **Once v12 has been shown, never
+roll back to an image without v12:** it reads the stored 12s as the statistical model's (the repeats' residuals, the time
+verification).
+
 ## Pair and team predictions (2026-10-27)
 
 The pair/team model (README "Pair and team predictions") - **never shown**; pair/team times keep `predictable = false`

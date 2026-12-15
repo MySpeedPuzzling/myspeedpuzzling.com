@@ -12,3 +12,7 @@ own miss = half-life 10 results, kappa 5, clip 0.4, earlier days and recorded be
 far = ln(1 + max(days since any result - 7, 0) / 30); width record = half-life 50 (kappa 20) and of the size 20 (kappa 10);
 return = far of the last 30+ day break × 0.5^((results since - 1) / 3); factor clipped 0.6-1.8; first tries never narrower than today
 when under 5 players solved the puzzle or its difficulty is 1.25+; no cap at an earlier time; no centre term on first tries.
+
+The PHP version against the lab, from the worktree's root (`LAB` = the folder with the CSVs of `evaluate-predictions`, which hold player ids and
+are never committed): `LAB=… php -d memory_limit=3600M php_run.php <cut> - [tag]` fits and applies `OwnRecordFitter` on them,
+`php_score.py <cut> [tag]` scores it, `php_pair.py` compares two tags on the same rows.

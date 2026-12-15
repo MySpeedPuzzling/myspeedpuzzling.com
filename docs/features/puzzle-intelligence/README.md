@@ -1864,6 +1864,80 @@ without. The stored fit 25.7 kB (23.7 kB without). **`memory_peak_mb` is not the
 How to evaluate: `--candidate` prints v11 next to v10; `--ablation=v11_recent,v11_pace,v11_close` refits v11 without each.
 Production steps: prediction-history.md "Production run for v11"; the open steps: `docs/TODO.md` "Solo repeats v11".
 
+#### Candidate v12 (2026-12-15): the player's own record - side by side, not shown
+
+A player told us that we keep predicting them too slow: the model should learn from its own misses. v12 takes the finished
+prediction - **v7's first try or v11's repeat** - and moves it by what the player's earlier predictions and their breaks from
+puzzling say. It is a pure function of stored rows (`OwnRecordModel`, one `OwnRecordPart` per kind):
+
+- **Centre, repeats only:** ln centre = ln v11 + a + β × own + β_away × away. **own** = the mean of the player's signed misses
+  of v11, newest first with a half-life of 10 results, shrunk by κ 5; its weight is fitted apart for gaps under and from 60
+  days. A first try's centre never moves.
+- **Ranges, both kinds:** each end's distance from the centre × e^(θ · record, size record, away, returning), within
+  0.6-1.8, then one calibration constant per end. **record** = how large the player's misses were against the stated ranges
+  (all sizes / the same size group). **The guard comes last:** a first try on an unusual puzzle (under 5 solvers, or
+  difficulty from 1.25) never gets a narrower range than v7's.
+- **The break from everything** is an input of its own, never merged with the days since *this puzzle*: **away** = ln(1 +
+  (days since the last day with any result - 7) ÷ 30), any kind of result, solo or not; **returning** = the same of the last
+  30+ day break that is over, halved by every 3 results since (after 5 results about a third is left, after 8 a fifth).
+- **No cap at the earlier time:** v11 already predicts a second try slower than the first in only 0.5 % of cases.
+
+**What is known when ("known then").** A result counts when it lies strictly before this one in (solved, tracked) **and** was
+recorded no later than this one. Anything without a predictable base row or without a range is left out, never a miss of 0.
+
+| | |
+|---|---|
+| Own misses | read from the stored `candidate` rows: 7 (not personal) for first tries, 11 for repeats - never from the shown columns, so which model was on the page changes nothing (`OwnRecordSql`) |
+| A missing, pending or "not predictable" row | left out. When it is filled in later, later solves see it; a stored live row is not computed again |
+| A row made in hindsight by a later fit | counts like a live one. It was made with today's coefficients, but only from what was known at its solve. Checked: players' histories that lie wholly after the cut (no fit had seen them) gain **more** than the ones inside it (−2.0 % against −0.5 % on the holdout), so hindsight does not make the gain |
+| `--recompute-reconstructed` | replaces v7's / v11's reconstructed rows after a new fit, and v12's with them in the same run: their bases are the rows as they are once the run is over |
+| Live, backfill, fit | one definition: `OwnRecord` (`known()`, `knownDays()`, `inputs()`); `ShownModelV12Test::testTheLivePredictionTheReconstructionAndTheFitAgree()`, and one pass from nothing = v11 first, then v12 |
+
+- **Fit:** `OwnRecordRecalculator`, every base row of the last 12 months (half-life 180 days), in **its own message and
+  transaction after the candidate's fit** (`FitOwnRecordModel`, same daily command), stored in **its own
+  `prediction_model_fit` row, version 12**. A failure is a warning: the candidate's fit is committed already and the last
+  v12 stays. Under 500 rows of a kind (v11's are not filled in yet) nothing is written. v12 counts as fitted only while v7's
+  fit has `repeat_skill`, `repeat_correction_v10` and `repeat_refinement` (`PredictionModelParametersProvider::OWN_RECORD_SQL`).
+- **Rows and labels:** version 12 for **both** kinds, a row of its own next to the 7 or 11 it is built on (`method` tells the
+  kinds apart). **A 7 stays what it always was, v7's own numbers:** frozen shown 7s keep their meaning, and v12 can read v7's
+  rows as inputs for ever. Relabelling the changed range as 7 would have made v12 learn from its own widened ranges and two
+  different numbers share a label. 12 is in `CANDIDATE_VERSIONS`, so the time verification and the repeats' residuals still
+  read the statistical model's side row for such a time. An unboxed solve gets no 12 and shows v7's / v11's.
+- **Failures:** live in a savepoint of its own (`Savepoint::run()`), v7-v11 untouched; "failed" is not "none": no closing
+  row, the next backfill tries again, and while v12 is the shown one the time stays pending.
+- **Shown** (`PREDICTION_SHOWN_MODEL=v12`, not set anywhere): `effective()` V12 → V11 → … → V7, `shownRowsSql()` = a time's
+  row 12, else v11's whole rule.
+- **Serving:** one statement (`GetPlayerOwnRecord`) for the player whatever the number of puzzles: the fit, the last 200
+  results per kind, the last 40 days. An add runs it once. The puzzle page, the lists, the estimates and the Picker's cards run
+  it only at v12, once per player. The Picker's SQL twin does not change (first tries keep their centre).
+- **The card:** `PuzzlingBreak` - 30+ days since any result - is a value of its own next to `SolveBreak` (2+ months since this
+  puzzle), said only for `AWAY_COUNTING_VERSIONS` (12) and never to another member. Both apply: the break from puzzling is said.
+
+**Measured** (dev copy of production to 2026-12-12; the PHP fit before each cut, the solves after it; against v11 / v7; 95 %
+intervals over players). 03-01 is the **holdout**: the finished PHP version ran on it once, after every choice. Not a perfect
+one: the lab (E12) had opened it once before, also after its choices, and v11's own terms were checked on it:
+
+| | 2026-09-01 | 2026-06-01 | **2026-03-01 (holdout)** |
+|---|---|---|---|
+| repeats: typical miss | −1.6 % [−1.9, −1.4] | −1.3 % [−1.7, −1.0] | **−1.2 %** [−1.6, −0.9] |
+| repeats: quality of the ranges (pinball) | −1.8 % | −1.7 % | **−1.4 %** [−1.8, −1.1] |
+| … 60+ days since the puzzle, puzzling meanwhile | −3.0 % | −2.5 % | **−2.1 %** [−2.9, −1.5] |
+| … away from everything 31+ days | −3.4 % | −2.5 % | −1.2 % [−3.6, +1.6] (n 363) |
+| … their ranges hold 50 / 80 | 40 / 68 → 51 / 78 | 47 / 77 → 59 / 85 | **49 / 71 → 55 / 80** |
+| … results 1-5 after a break hold | 42 / 73 → 50 / 80 | 46 / 77 → 51 / 81 | **46 / 76 → 52 / 79** |
+| first tries: quality of the ranges | −0.19 % | −0.23 % | **−0.18 %** [−0.23, −0.12] |
+| … away 31+ days hold | 48 / 74 → 50 / 76 | 47 / 78 → 49 / 79 | **47 / 77 → 49 / 79** |
+| players (20+ solves) whose 80 % range holds under 65 %: first tries | 4.1 → 2.4 % | 6.4 → 3.2 % | **4.9 → 3.0 %** |
+| … repeats | 2.9 → 0.8 % | 4.4 → 2.4 % | **3.0 → 2.1 %** |
+
+On a 50-minute puzzle the repeats' gain is a few seconds for a typical player, and minutes for the few we always miss the same
+way. The centre's break term is small but holds in both choosing cuts (away 31+ days −1.3 % [−2.7, +0.05] pooled, the same
+sign and size in each), so it stays; without the break's width the ranges after a break hold 7 points less.
+
+How to evaluate: `evaluate-predictions --own-record --fit-before=…` (stored rows; each part left out in turn). Production
+steps: prediction-history.md "Production run for v12"; the open steps: `docs/TODO.md` "v12 - the player's own record". The
+lab: E12 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
+
 ### Pair and team predictions - side by side, never shown (2026-10-27)
 
 Pair/team results get no shown prediction (`predictable = false`; the shown model has only GroupCoordinationFitter's

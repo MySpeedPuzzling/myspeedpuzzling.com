@@ -13,13 +13,15 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
  * repeats account for the skill change and the forgetting since the last attempt (README "Candidate v8") - its first
  * tries are v7's, so they are stored and labelled as v7's; only its repeats are version 8 -, `v9` = v8 whose repeats are
  * corrected by explicit terms (README "Candidate v9": earlier attempts, days since, the player's solo and pair / team
- * volume, the window bucket, the brand; repeats version 9, first tries v7's) - on the puzzle page, the
+ * volume, the window bucket, the brand; repeats version 9, first tries v7's), `v10` and `v11` = v9's and v10's repeats one
+ * step further (README "Candidate v10", "Candidate v11"), `v12` = v11's repeats and v7's first tries with the player's own
+ * record, both version 12 (README "Candidate v12") - on the puzzle page, the
  * bulk readers (collections, the Picker and its SQL twin, API v1), the add-time recap, the live and reconstructed shown
  * columns of puzzle_solving_time, the calibration report and the personal estimates. Both models keep being computed
  * side by side (solving_time_prediction), so switching back is instant: nothing is migrated.
  *
  * What a shown prediction rests on is on its row: prediction_model_version = the version of the model that made it
- * (3, 7, or 8 for a v8 repeat - versionOf()) - the statistical model's version stays 3 whatever is shown (its side rows,
+ * (3, 7, 8 for a v8 repeat … 12 - versionOf()) - the statistical model's version stays 3 whatever is shown (its side rows,
  * its fit, the image gates). The
  * time verification never follows the switch: it reads the statistical model's predictions (the form check asks for
  * V3, the scan the statistical side row of a time whose shown prediction is a candidate one).

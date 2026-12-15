@@ -2018,6 +2018,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] iPhone app: make the tab bar easier to see for people with impaired sight - a clearly visible marker on the active
       tab (today 1.2:1 against the bar) and a less transparent bar; Jan picks the variant first. Promised to Carine (MSP
       #661, follow-up F316).
+- [ ] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
+      decisions; today KarmaDerivation counts none. Promised to Vroni (MSP #664, follow-up F317).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

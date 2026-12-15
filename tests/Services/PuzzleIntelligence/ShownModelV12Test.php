@@ -254,18 +254,18 @@ final class ShownModelV12Test extends ShownModelV11Test
      * and one warning says so; with v12 shown the time waits for the background - never v11's number for good. The same for
      * a time added today and a back-dated one, and the next backfill writes the row.
      */
-    #[TestWith(['v11', 'now', 11])]
-    #[TestWith(['v12', 'now', null])]
-    #[TestWith(['v11', '-3 days', 11])]
-    #[TestWith(['v12', '-3 days', null])]
-    public function testAFailingV12CostsOnlyItsRow(string $shownModel, string $finished, null|int $shown): void
+    #[TestWith(['v11', false, 11])]
+    #[TestWith(['v12', false, null])]
+    #[TestWith(['v11', true, 11])]
+    #[TestWith(['v12', true, null])]
+    public function testAFailingV12CostsOnlyItsRow(string $shownModel, bool $backDated, null|int $shown): void
     {
         $this->boot($shownModel);
         self::getContainer()->set(GetPlayerOwnRecord::class, new GetPlayerOwnRecord(new FailingRecentTimesConnection($this->db(), failOn: 'fetchAssociative'), self::getContainer()->get(ClockInterface::class)));
         $logs = new TestHandler();
         self::getContainer()->get('logger')->pushHandler($logs);
         $timeId = Uuid::uuid7();
-        $this->bus()->dispatch(new AddPuzzleSolvingTime($timeId, PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_500_02, null, '00:39:00', null, null, [], $finished === 'now' ? null : new DateTimeImmutable(TestClock::FROZEN_NOW)->modify($finished)->setTime(0, 0), false, false));
+        $this->bus()->dispatch(new AddPuzzleSolvingTime($timeId, PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_500_02, null, '00:39:00', null, null, [], $backDated ? TestClock::now()->modify('-3 days')->setTime(0, 0) : null, false, false));
         $timeId = $timeId->toString();
 
         self::assertSame(2340, $this->db()->fetchOne('SELECT seconds_to_solve FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));

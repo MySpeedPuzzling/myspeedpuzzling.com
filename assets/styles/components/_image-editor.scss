@@ -13,7 +13,8 @@
     overflow: hidden;
 
     // Below sm the dialog spans the screen (0.5rem margins): 0.5rem + 2.25rem puts the crop box's edge ~45px in, the
-    // handles' outer edge ~38px (measured at 360px) - outside the ~32px edge zones. From sm up the dialog is centered with a wider margin
+    // handles' outer edge ~38px (measured at 360px) - outside the ~32px edge zones. From sm up the dialog is centered
+    // with a wider margin
     @include media-breakpoint-down(sm) {
         padding: 0.75rem 2.25rem;
     }

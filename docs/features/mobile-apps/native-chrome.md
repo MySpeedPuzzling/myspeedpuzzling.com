@@ -740,9 +740,9 @@ router (`NativePathConfiguration`, `NativeAppLinks`). On production they took 20
 locally in production mode (FrankenPHP workers, no debug, 2026-12-15):
 
 - the first `getRouteCollection()` of every PHP worker: ~340-380 ms (it parses the attributes of every controller, 3,387
-  routes; the compiled routes a request normally uses do not hold it) and 14 MB kept in that worker. Production runs 32
-  workers per container and starts each again after 500 requests, so a few hundred calls a day nearly always met a worker
-  that had not loaded it yet;
+  routes; the compiled routes a request normally uses do not hold it) and 14 MB kept in that worker. Workers start
+  again after 500 requests, so a few hundred calls a day probably mostly met one that had not loaded it yet (inferred: the
+  production medians are close to this cold cost);
 - matching every route against every rule: ~65-75 ms per path configuration on each request, also in a warm worker.
 
 `NativeConfigurationCache` keeps all three answers in one PHP file, `native_configuration.php`, in the build directory next

@@ -149,8 +149,13 @@ extension PuzzlingState {
 // MARK: - Words
 
 enum StatsFormat {
-    /// The language of the widget's own words, so "December" never mixes with another language's labels
-    private static let language = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+    /// The language of the widget's own words, so "December" never mixes with another language's labels, with the phone's
+    /// region, so a number is grouped the same way everywhere in the widget
+    private static let language: Locale = {
+        var parts = Locale.Components(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        parts.region = Locale.current.region
+        return Locale(components: parts)
+    }()
 
     private static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -233,21 +238,45 @@ private struct StatsMessage: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            StatsMark(size: family == .systemLarge ? 56 : 30)
-            Spacer(minLength: 6)
+        Group {
+            switch family {
+            case .systemLarge:
+                VStack(spacing: 18) {
+                    StatsMark(size: 150)
+                    words(size: 26, centered: true)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .systemMedium:
+                HStack(spacing: 14) {
+                    words(size: 20, centered: false).frame(maxWidth: .infinity, alignment: .leading)
+                    StatsMark(size: 92)
+                }
+                .frame(maxHeight: .infinity)
+            default:
+                VStack(alignment: .leading, spacing: 0) {
+                    StatsMark(size: 30)
+                    Spacer(minLength: 6)
+                    words(size: 17, centered: false)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func words(size: CGFloat, centered: Bool) -> some View {
+        VStack(alignment: centered ? .center : .leading, spacing: 2) {
             Text("stats.name")
-                .font(.system(size: family == .systemLarge ? 26 : 17, weight: .heavy, design: .rounded))
+                .font(.system(size: size, weight: .heavy, design: .rounded))
                 .foregroundStyle(WidgetBrand.ink(scheme))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(signedOut ? "stats.signed_out" : "stats.waiting")
-                .font(.system(size: family == .systemLarge ? 17 : 13, weight: .medium, design: .rounded))
+                .font(.system(size: max(13, size * 0.65), weight: .medium, design: .rounded))
                 .foregroundStyle(WidgetBrand.secondary(scheme))
+                .multilineTextAlignment(centered ? .center : .leading)
                 .minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -299,7 +328,7 @@ private struct StatsHero: View {
                 Text(verbatim: WidgetFormat.number(totals.solved))
                     .font(.system(size: size, weight: .heavy, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(WidgetBrand.numberGradient)
+                    .foregroundStyle(WidgetBrand.statsGradient(scheme))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
@@ -312,7 +341,7 @@ private struct StatsHero: View {
             } else {
                 Text(moment.period == .month ? "stats.fresh_month" : "stats.fresh_year")
                     .font(.system(size: size * 0.53, weight: .heavy, design: .rounded))
-                    .foregroundStyle(WidgetBrand.numberGradient)
+                    .foregroundStyle(WidgetBrand.statsGradient(scheme))
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
                     .widgetAccentable()
@@ -459,6 +488,10 @@ private struct StatsMedium: View {
                 }
             } else if !moment.totalLines.isEmpty {
                 StatsCard { StatsFigures(totals: moment.totals, stacked: true) }
+            } else if let other = moment.otherTotals, other.solved > 0 {
+                StatsCard { StatsOther(moment: moment, totals: other, stacked: true) }
+            } else {
+                StatsMark(size: 92)
             }
         }
     }
@@ -471,41 +504,58 @@ private struct StatsLarge: View {
     private var hasChart: Bool { moment.period == .month ? moment.activeDays != nil : moment.perMonth != nil }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    StatsHeader(moment: moment)
-                    StatsHero(moment: moment, size: 44)
-                }
-                if moment.streak != nil || moment.longestStreak != nil {
-                    streak
-                }
-            }
-            if !moment.totalLines.isEmpty {
-                StatsCard { StatsFigures(totals: moment.totals, stacked: false) }
-                    .frame(height: hasChart ? 54 : nil)
-            }
+        GeometryReader { space in
             if hasChart {
-                StatsCard { StatsChart(moment: moment, detailed: true) }
-            }
-            if let other = moment.otherTotals, other.solved > 0 {
-                if hasChart {
-                    StatsLine(kind: .other(moment.otherPeriod, moment.today, other.solved))
-                        .frame(maxWidth: .infinity)
-                } else {
-                    StatsCard {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(verbatim: StatsFormat.title(moment.otherPeriod, moment.today))
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .textCase(.uppercase)
-                                .foregroundStyle(WidgetBrand.secondary(scheme))
-                            StatsFigures(totals: other, stacked: false, withSolved: true)
-                        }
-                    }
-                }
+                // The smallest iPhones: the calendar needs the room, the other period is one tap away
+                chart(compact: space.size.height < 310)
+            } else {
+                figures
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func chart(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            top(size: compact ? 36 : 44)
+            if !moment.totalLines.isEmpty {
+                StatsCard { StatsFigures(totals: moment.totals, stacked: false) }
+                    .frame(height: 54)
+            }
+            StatsCard { StatsChart(moment: moment, detailed: true) }
+            if !compact, let other = moment.otherLine.first {
+                StatsLine(kind: other).frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// Without the members' calendar: both periods in large figures, one card each
+    private var figures: some View {
+        let other = moment.otherTotals.flatMap { $0.solved > 0 ? $0 : nil }
+        let both = !moment.totalLines.isEmpty && other != nil
+        return VStack(alignment: .leading, spacing: 10) {
+            top(size: 44)
+            if !moment.totalLines.isEmpty {
+                StatsCard { StatsFigures(totals: moment.totals, stacked: !both, size: both ? 32 : 46) }
+            }
+            if let other {
+                StatsCard { StatsOther(moment: moment, totals: other, stacked: !both, size: both ? 22 : 36) }
+            }
+            if moment.totalLines.isEmpty, other == nil {
+                StatsMark(size: 150).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+
+    private func top(size: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                StatsHeader(moment: moment)
+                StatsHero(moment: moment, size: size)
+            }
+            if moment.streak != nil || moment.longestStreak != nil {
+                streak
+            }
+        }
     }
 
     private var streak: some View {
@@ -524,24 +574,44 @@ private struct StatsLarge: View {
     }
 }
 
+/// The period not chosen, under its own name
+private struct StatsOther: View {
+    let moment: PuzzlingMoment
+    let totals: PuzzlingMoment.Totals
+    let stacked: Bool
+    var size: CGFloat = 22
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: StatsFormat.title(moment.otherPeriod, moment.today))
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .textCase(.uppercase)
+                .foregroundStyle(WidgetBrand.secondary(scheme))
+            StatsFigures(totals: totals, stacked: stacked, withSolved: size > 22 || !stacked, size: size)
+        }
+    }
+}
+
 /// The totals as figures with their words under them
 private struct StatsFigures: View {
     let totals: PuzzlingMoment.Totals?
     let stacked: Bool
     var withSolved = false
+    var size: CGFloat = 22
 
     var body: some View {
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
         if let totals {
             layout {
                 if withSolved {
-                    StatsFigure(value: WidgetFormat.number(totals.solved), label: Text("stats.solved \(totals.solved)"))
+                    StatsFigure(value: WidgetFormat.number(totals.solved), label: Text("stats.solved \(totals.solved)"), size: size)
                 }
                 if totals.pieces > 0 {
-                    StatsFigure(value: StatsFormat.pieces(totals.pieces), label: Text("stats.pieces \(totals.pieces)"))
+                    StatsFigure(value: StatsFormat.pieces(totals.pieces), label: Text("stats.pieces \(totals.pieces)"), size: size)
                 }
                 if totals.seconds > 0 {
-                    StatsFigure(value: StatsFormat.time(totals.seconds), label: Text("stats.time"))
+                    StatsFigure(value: StatsFormat.time(totals.seconds), label: Text("stats.time"), size: size)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -552,19 +622,20 @@ private struct StatsFigures: View {
 private struct StatsFigure: View {
     let value: String
     let label: Text
+    let size: CGFloat
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: value)
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                .font(.system(size: size, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(WidgetBrand.ink(scheme))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .widgetAccentable()
             label
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.system(size: max(12, size * 0.45), weight: .medium, design: .rounded))
                 .foregroundStyle(WidgetBrand.secondary(scheme))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -705,6 +776,12 @@ private struct StatsBars: View {
 extension WidgetBrand {
     /// The number on a coral day: navy reads on coral (5:1), white does not (2.8:1)
     fileprivate static let navyInk = Color(red: 24 / 255, green: 28 / 255, blue: 72 / 255)
+
+    /// The brand's number gradient; on navy it ends in a lighter indigo, or the last digits sink into the ground
+    fileprivate static func statsGradient(_ scheme: ColorScheme) -> LinearGradient {
+        guard scheme == .dark else { return numberGradient }
+        return LinearGradient(colors: [coral, Color(red: 0.64, green: 0.66, blue: 1.0)], startPoint: .leading, endPoint: .trailing)
+    }
 }
 
 // MARK: - Lock screen
@@ -716,7 +793,7 @@ private struct StatsCircular: View {
     var body: some View {
         ZStack {
             AccessoryWidgetBackground()
-            if case .moment(let moment) = content {
+            if case .moment(let moment) = content, moment.streak != nil || !moment.isFresh {
                 let streak = moment.streak
                 VStack(spacing: 0) {
                     Image(systemName: streak == nil ? "puzzlepiece.fill" : "flame.fill")
@@ -737,9 +814,14 @@ private struct StatsCircular: View {
                 Image(systemName: "puzzlepiece.fill")
                     .font(.system(size: 22, weight: .bold))
                     .widgetAccentable()
-                    .accessibilityLabel(Text("stats.name"))
+                    .accessibilityLabel(Text(empty))
             }
         }
+    }
+
+    private var empty: LocalizedStringKey {
+        guard case .moment(let moment) = content else { return "stats.name" }
+        return moment.period == .month ? "stats.fresh_month" : "stats.fresh_year"
     }
 
     private func solved(_ moment: PuzzlingMoment) -> Text {

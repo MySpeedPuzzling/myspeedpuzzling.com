@@ -97,6 +97,9 @@ final class NativeContractTest extends WebTestCase
         // {imageUrl (a path), title} answered by {result: copied|saved|denied|unsupported|failed, confirmed?} -
         // result_share_controller.js; only a shell advertising it gets the two buttons
         'image-actions',
+        // The personal home-screen widget's read-only token (widget.md "Personal widget"): `connect` {token, account},
+        // both null signed out, no reply - native_widget_controller.js
+        'widget',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */

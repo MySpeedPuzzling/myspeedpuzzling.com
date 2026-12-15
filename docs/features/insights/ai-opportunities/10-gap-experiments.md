@@ -193,7 +193,7 @@ without long +0.23 % / +0.21 %. So **bias + long ≈ −0.55 %** on all repeats,
 bias and long built as candidate v10 (README "Candidate v10", draft PR #873). Headroom left: the flexible model's −5 %
 after breaks.
 
-### E10 - what is left after v10: the 5 % holds, and most of it is in fresh repeats - **proposed: v11 with four terms** (2026-12-15)
+### E10 - what is left after v10: the 5 % holds, and most of it is in fresh repeats - **built as v11, see E11** (2026-12-15)
 Measured on the dev copy (times to 2026-12-12), fitted before the cut, tested after it on exactly the rows of the v10
 table (`evaluate-predictions --fit-before=… --repeats-csv=…` writes them with v8 / v9 / v10 and their inputs; lab scripts in
 `tools/e10/`). Every input is strictly before the solve in (solved, tracked). Change of the typical miss against **v10**:
@@ -248,8 +248,29 @@ Not yet measured: the terms were fitted on top of v10's finished correction in t
 `RepeatCorrectionModel`; the PHP ablation has to confirm them. The rest of the after-break headroom (about 3 points) needs
 many small curves - not worth chasing by hand.
 
+### E11 - the four terms inside the real fit - **built as candidate v11 with three of them, side by side** (2026-12-15)
+A stage on v10's finished repeat (`RepeatRefinementModel`), refitted in PHP at both cuts (`--ablation`). All repeats against
+v10, cuts 09-01 / 10-01: **−4.2 % / −4.6 %** (the lab said −4.8 % / −5.1 % with the puzzle term). Table per gap: README "Candidate v11".
+
+| left out of v11 | all repeats | 3+ solves within 60 days, then 3-12 months (n 434 / 254) |
+|---|---|---|
+| nothing | −4.23 % / −4.58 % | +0.39 % / −0.08 % |
+| recent | −1.53 % / −1.75 % | −3.04 % / −3.08 % |
+| pace | −3.00 % / −3.41 % | |
+| close | −4.06 % / −4.37 % | +2.31 % / +1.75 % |
+
+- **What hurt that slice was `recent`, not `close`.** In the first version it was 2.5 % / 2.1 % worse than v10. Weighting the
+  recent times down after 60+ days when the last two solves were close together makes it neutral. That weighting was picked
+  among about 11 variants on this small slice, whose noise is about ±1.5 points, so "neutral" is all it shows.
+- **`puzzle` was left out.** It is worth about 0.5 points. Its live statement reads every repeat of the puzzle: on the three
+  most repeated ones (2,799-3,565 repeats) 69-193 ms the first time and 18-72 ms the second on the dev copy. Lists would
+  need it for every puzzle; a stored value per puzzle needs a migration, is a day old and still has to leave out the
+  player's own repeats.
+- **A bug the PHP version showed:** a repeat whose earlier solves were deleted read "no recent time" as 0, a full −0.4 clip.
+  Such repeats now keep v10's prediction.
+
 ## Next, in order
 1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
-3. E9: built as candidate v10 (README "Candidate v10"); shown since 2026-12-15; what is left is in E10 (proposed v11: four terms by gap group).
+3. E9: built as candidate v10 (README "Candidate v10"); shown since 2026-12-15; what is left is in E10; candidate v11 is built side by side (E11), Jan decides about showing it.
 4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).

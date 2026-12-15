@@ -1782,6 +1782,64 @@ How to evaluate: `--candidate` prints v10 next to v9; `--ablation=v10_bias,v10_l
 without each (rows `v10 (daily parts)`, `v10 without …`). The flip rule is v9's. Production steps: prediction-history.md
 "Production run for v10"; the open steps: `docs/TODO.md` "Solo repeats v10".
 
+#### Candidate v11 (2026-12-15): v10's repeat moved by terms per gap group - side by side, not shown
+
+v10 uses one set of coefficients for every gap, while over half of the repeats come within 30 days. v11 = v10's finished
+repeat × e^(shift) (`RepeatRefinementModel`), with its own coefficients for gaps under 30 / 30-59 / 60+ days: an
+intercept, ln(1 + days) and four terms (switches `v11_recent` - both recent terms -, `v11_pace`, `v11_close`):
+
+- **recent**: the mean ln of the player's last (up to) three times on the puzzle − ln(v10's centre), clipped at ±0.4;
+- **recent_fast**: min(0, recent − 0.08) - steeper unless the recent times are clearly slower than the centre;
+- **pace**: ln(statistical centre ÷ pieces) − 1.9;
+- **close**: ln(15 ÷ (1 + days between the last two solves)), 0 from two weeks on or with one earlier solve. After 60+ days
+  both recent terms are multiplied by 1 − close ÷ ln 15: several solves in a few days say little about the player months later.
+
+Strictly before the solve in (solved, tracked); unboxed, suspicious and untimed solves do not count. **One definition**:
+`RecentPuzzleTimes` (the mean, the gap, the moment) for the fit (`RepeatHistory`, window `own_puzzle`), the live readers
+and the reconstruction. One known difference: two solves of the same puzzle at the very same moment do not see each other
+live and in the reconstruction, the fit's window orders them by id (2 such groups on the dev copy). A repeat with no
+earlier solve left has no v11 and stays v10's.
+
+- **Fit:** right after v10's (`fitRepeatRefinement()`: Huber on v10's residuals, half-life 120 days, its own window),
+  stored as `repeat_refinement` in v7's fit JSON; summary `repeat_refinement_*`, `seconds_repeat_refinement`.
+- **Rows:** repeats labelled 11 (`REFINED_REPEAT_VERSION`, in `CANDIDATE_VERSIONS` and `BREAK_COUNTING_VERSIONS`), next to
+  v10's: live in a savepoint of its own after v10's, reconstructed with its own try / catch, backfill listed only with the
+  fit's `repeat_refinement`, closed by a "not predictable" row. A failing v11 costs only its row.
+- **Shown** (`PREDICTION_SHOWN_MODEL=v11`, not set anywhere): `effective()` V11 → V10 → V9 → V8 → V7, `shownRowsSql()` the
+  same; v11 needs v10's correction in the fit too.
+- **Serving:** the add of a repeat runs one statement more (the last three times on the puzzle): 0.1-1.6 ms on the dev
+  copy, the most being a player with 229 solves of one puzzle. The puzzle page and the lists use the times they already
+  read; `GetPersonalEstimates` adds one column, only at v11.
+- Tests: `ShownModelV11Test` (every v7-v10 test again), `RepeatRefinementModelTest`.
+
+**Measured** (dev copy of production to 2026-12-12, `evaluate-predictions --candidate`, the typical miss = MAE of ln; cuts
+2026-09-01 / 2026-10-01, which share their test rows from October on):
+
+| repeats | n | v10 | v11 | v11 against v10 | hits 50 / 80, v10 → v11 (09-01) | (10-01) |
+|---|---|---|---|---|---|---|
+| all | 30,217 / 20,777 | 0.0660 / 0.0665 | 0.0632 / 0.0635 | **−4.2 % / −4.6 %** | 49.3 / 79.7 → 49.2 / 79.7 | 49.2 / 79.8 → 49.4 / 80.0 |
+| under 30 days | 16,625 / 11,774 | 0.0651 / 0.0658 | 0.0611 / 0.0616 | **−6.1 % / −6.4 %** | 50.0 / 80.1 → 49.9 / 80.1 | 49.8 / 80.3 → 49.8 / 80.3 |
+| 1-3 months | 4,259 / 2,895 | 0.0667 / 0.0678 | 0.0649 / 0.0657 | −2.7 % / −3.1 % | 49.3 / 79.7 → 49.3 / 79.8 | 48.6 / 78.9 → 49.2 / 79.8 |
+| 3-12 months | 6,791 / 4,393 | 0.0672 / 0.0675 | 0.0663 / 0.0667 | −1.3 % / −1.2 % | 47.8 / 79.3 → 47.5 / 78.9 | 47.8 / 79.0 → 47.9 / 78.8 |
+| 1-2 years | 2,206 / 1,459 | 0.0675 / 0.0664 | 0.0659 / 0.0646 | −2.4 % / −2.7 % | 48.6 / 78.2 → 49.2 / 78.2 | 49.7 / 79.1 → 50.7 / 80.0 |
+| 2 years+ | 336 / 256 | 0.0723 / 0.0673 | 0.0699 / 0.0629 | −3.3 % / −6.5 % | 47.0 / 79.8 → 49.7 / 81.8 | 50.8 / 86.3 → 53.5 / 87.1 |
+
+Second solves gain −2.0 % / −2.4 % (hits 48.3 / 78.5 and 48.9 / 79.1, slightly low), later ones −6.9 % / −7.2 %. On a
+50-minute puzzle that is about 8 seconds closer on a typical repeat and 3 after a break of 3-12 months.
+
+**3+ solves within 60 days, then 3-12 months off** (434 / 254 repeats): v11 +0.4 % / −0.1 % against v10 - no better, no
+worse; the wide range holds 74.7 / 74.4 % there (v10 76.7 / 76.8 %). Without `close` it is +2.3 % / +1.7 % worse, so `close`
+stays. Why the `puzzle` term (other players' repeats) was left out and how the weighting was chosen: E11 in
+`docs/features/insights/ai-opportunities/10-gap-experiments.md`.
+
+**The daily fit's cost** (the real command on the dev copy, `memory_limit=1G`, rolled back): 115 s, v11's step 2.4 s; the
+highest PHP peak of any step 581 MB (the window step, before the repeats), v11's own step 383 MB; resident peak 759 MB. The
+stored fit 25.7 kB, v11's part 5.6 kB uncompressed. **`memory_peak_mb` is not the run's peak**: every `lap()` resets the
+counter, so it covers only what follows the last step - read the highest `memory_real_peak_*_mb`.
+
+How to evaluate: `--candidate` prints v11 next to v10; `--ablation=v11_recent,v11_pace,v11_close` refits v11 without each.
+Production steps: prediction-history.md "Production run for v11"; the open steps: `docs/TODO.md` "Solo repeats v11".
+
 ### Pair and team predictions - side by side, never shown (2026-10-27)
 
 Pair/team results get no shown prediction (`predictable = false`; the shown model has only GroupCoordinationFitter's

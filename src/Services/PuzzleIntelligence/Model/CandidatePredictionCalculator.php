@@ -45,8 +45,10 @@ use SpeedPuzzling\Web\Value\WindowBucket;
  * v7: the pace rows carry the difficulty-adjusted offset on their drift (AdjustedPace - the player's level on the
  * average puzzle, CandidateEngine / candidate_pace_offset), and the taste term the player's own difficulty slope
  * (TasteState::slopeTerm()).
+ *
+ * Not final only for the tests: a subclass is the one way to make a single repeat model fail.
  */
-final readonly class CandidatePredictionCalculator
+readonly class CandidatePredictionCalculator
 {
     /** The model version of the candidate's rows (solving_time_prediction, prediction_model_fit) - 5 = v4 + the taste factor, 6 = v5 + the image interval, the k = 0 picture term and the unboxed window, 7 = v6 + the difficulty-adjusted pace and the player's difficulty slope */
     public const int MODEL_VERSION = 7;

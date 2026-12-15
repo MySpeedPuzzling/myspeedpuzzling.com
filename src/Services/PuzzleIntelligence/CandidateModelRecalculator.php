@@ -55,7 +55,7 @@ readonly final class CandidateModelRecalculator
 
     /**
      * In one transaction (a savepoint inside the handler's), the fitter's steps one by one, each structure released
-     * once no later step reads it (the container has 512 MB): the brand prior's pseudo-count (then the candidate's brand
+     * once no later step reads it (the command runs with memory_limit=1G): the brand prior's pseudo-count (then the candidate's brand
      * priors are written), the samples as the shown model sees them (then the shown as-of difficulty, the priors and the
      * image estimates are released), the index noise (then every puzzle's evidence is written), the size curve, the
      * samples' evidence (then the attempt set and the engines are released), the rest on the samples alone. The priors

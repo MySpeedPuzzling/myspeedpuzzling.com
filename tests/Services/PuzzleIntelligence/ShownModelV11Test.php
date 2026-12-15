@@ -10,6 +10,7 @@ use Monolog\Handler\TestHandler;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Query\GetCandidatePrediction;
 use SpeedPuzzling\Web\Query\GetPersonalEstimates;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
@@ -192,6 +193,86 @@ final class ShownModelV11Test extends ShownModelV10Test
         $this->boot('v10');
         $this->backfill(recompute: false);
         self::assertNotFalse($this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REFINED_REPEAT_VERSION));
+    }
+
+    /**
+     * A repeat whose v10 or v11 fails in the reconstruction: no row says "not predictable", the next run lists it again and
+     * writes it. While the failing model is the shown one the time stays pending - the live add's rule - and never gets the
+     * number of the model before it for good.
+     */
+    #[TestWith(['v11', 11, null, 11])]
+    #[TestWith(['v10', 11, 10, 10])]
+    #[TestWith(['v11', 10, null, 11])]
+    #[TestWith(['v10', 10, null, 10])]
+    public function testAFailedReconstructionIsTriedAgain(string $shownModel, int $failingVersion, null|int $shownMeanwhile, int $shownInTheEnd): void
+    {
+        $this->bootFailing($shownModel, $failingVersion);
+        $logs = new TestHandler();
+        self::getContainer()->get('logger')->pushHandler($logs);
+        $now = new DateTimeImmutable(TestClock::FROZEN_NOW);
+        // Two of them: one warning for the pass, not one per time
+        $timeId = $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2400, $now->modify('-3 days'));
+        $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2300, $now->modify('-2 days'));
+        $this->backfill(recompute: false);
+
+        self::assertSame($shownMeanwhile, $this->shownColumns($timeId)[0]);
+        self::assertNotFalse($this->sideRow($timeId, 'candidate', 9));
+        self::assertSame($failingVersion === 11, $this->sideRow($timeId, 'candidate', 10) !== false);
+        self::assertFalse($this->sideRow($timeId, 'candidate', 11), 'Failed, not "not predictable"');
+        self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
+        $warnings = array_filter($logs->getRecords(), static fn (LogRecord $record): bool => str_contains($record->message, 'Could not reconstruct the v' . $failingVersion));
+        self::assertCount(1, $warnings);
+
+        $this->boot($shownModel);
+        $this->backfill(recompute: false);
+
+        self::assertSame($shownInTheEnd, $this->shownColumns($timeId)[0]);
+
+        foreach ([10, 11] as $version) {
+            $row = $this->sideRow($timeId, 'candidate', $version);
+            self::assertNotFalse($row);
+            self::assertSame('personal', $row['method'], 'Predicted, not closed');
+        }
+
+        self::assertNotContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
+    }
+
+    /**
+     * The live add and the reconstruction agree on a failing shown v11: the time is saved and stays pending.
+     */
+    public function testAFailingShownV11LeavesTheAddedTimePending(): void
+    {
+        $this->bootFailing('v11', 11);
+        $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:39:00');
+
+        self::assertNull($this->shownColumns($timeId)[0]);
+        self::assertFalse($this->sideRow($timeId, 'candidate', 11));
+
+        $this->boot('v11');
+        $this->backfill(recompute: false);
+        self::assertSame(11, $this->shownColumns($timeId)[0]);
+    }
+
+    /**
+     * An edit made the stored v11 row obsolete and its new one fails: the old row goes, so the next run writes a new one.
+     */
+    public function testAFailedReevaluationDropsTheObsoleteRow(): void
+    {
+        $this->boot('v10');
+        $timeId = $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2400, new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days'));
+        $this->backfill(recompute: false);
+        self::assertNotFalse($this->sideRow($timeId, 'candidate', 11));
+
+        $this->bootFailing('v10', 11);
+        $this->bus()->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, reevaluateTimeIds: [$timeId], invalidatedAt: new DateTimeImmutable(TestClock::FROZEN_NOW)));
+        self::assertFalse($this->sideRow($timeId, 'candidate', 11));
+        self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
+    }
+
+    private function bootFailing(string $shownModel, int $failingVersion): void
+    {
+        $this->boot($shownModel);
+        self::getContainer()->set(CandidatePredictionCalculator::class, new FailingRepeatCalculator($failingVersion));
     }
 
     /**

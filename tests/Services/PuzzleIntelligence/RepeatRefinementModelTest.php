@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence;
 
+use JsonException;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
+use Monolog\LogRecord;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
+use ReflectionProperty;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidateFitProgress;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidateModelFitter;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\RepeatHistory;
@@ -17,6 +23,8 @@ use SpeedPuzzling\Web\Value\CandidateModelParameters;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\RepeatRefinementInputs;
 use SpeedPuzzling\Web\Value\RepeatRefinementModel;
+use SpeedPuzzling\Web\Value\ShownPredictionModel;
+use TypeError;
 
 /**
  * v11's refinement of v10's repeat (README "Candidate v11"): the term math, the fit recovering planted coefficients per
@@ -132,6 +140,63 @@ final class RepeatRefinementModelTest extends TestCase
 
         self::assertNull($fitter->fitRepeatRefinement($history, array_slice($shifts, 0, 100, true), $v10, CandidateFeatures::kept(), self::WINDOW_END)[0]->repeatRefinement, 'Not enough repeats');
         self::assertNull($fitter->fitRepeatRefinement($history, $shifts, CandidateModelParameters::defaults(), CandidateFeatures::kept(), self::WINDOW_END)[0]->repeatRefinement, 'No v10 to refine');
+    }
+
+    /**
+     * The daily fit is one transaction: a repeat model that throws is left out of it with a warning, the others stay.
+     */
+    public function testAFailingRefinementCostsOnlyItself(): void
+    {
+        [$history, $shifts] = self::syntheticWindow();
+        $logs = new TestHandler();
+        $fitter = new CandidateModelFitter(logger: new Logger('test', [$logs]));
+        $whole = $fitter->fitRepeatModels(self::progress(), $history, $shifts, CandidateModelParameters::defaults()->with(repeatSkill: ShownModelV8Test::repeatSkill()));
+        self::assertNotNull($whole->repeatRefinement);
+        self::assertSame([], self::failures($logs));
+
+        // Only v11 reads it, and its inputs take a number
+        (new ReflectionProperty($history, 'recentLog'))->setValue($history, ['not a number', ...array_slice($history->recentLog, 1)]);
+        $progress = self::progress();
+        $fitted = $fitter->fitRepeatModels($progress, $history, $shifts, CandidateModelParameters::defaults()->with(repeatSkill: ShownModelV8Test::repeatSkill()));
+
+        self::assertNull($fitted->repeatRefinement);
+        self::assertEquals($whole->repeatCorrection, $fitted->repeatCorrection);
+        self::assertEquals($whole->repeatCorrectionV10, $fitted->repeatCorrectionV10);
+        self::assertSame(ShownPredictionModel::V10, ShownPredictionModel::V11->effective(true, true, $fitted->repeatCorrection !== null, $fitted->repeatCorrectionV10 !== null, false));
+        self::assertArrayHasKey('repeat_refinement_failed', $progress->summary);
+        self::assertSame([['repeat_refinement', TypeError::class]], self::failures($logs));
+    }
+
+    /**
+     * A coefficient that is no number cannot be stored (json_encode): that model is left out, the fit is still storable.
+     */
+    public function testANumberThatCannotBeStoredIsNeverInTheFit(): void
+    {
+        [$history, $shifts] = self::syntheticWindow();
+        $history->bias[0] = NAN;
+        $logs = new TestHandler();
+        $progress = self::progress();
+
+        $fitted = new CandidateModelFitter(logger: new Logger('test', [$logs]))->fitRepeatModels($progress, $history, $shifts, CandidateModelParameters::defaults()->with(repeatSkill: ShownModelV8Test::repeatSkill()));
+
+        self::assertNotNull($fitted->repeatCorrection, 'v9 has no bias');
+        self::assertNull($fitted->repeatCorrectionV10);
+        self::assertNull($fitted->repeatRefinement, 'Nothing to refine without v10');
+        self::assertSame([['repeat_correction_v10', JsonException::class]], self::failures($logs));
+        self::assertJson(json_encode($fitted->with(summary: $progress->summary)->toArray(), JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return list<array{0: mixed, 1: string}> [the model left out, what it failed with]
+     */
+    private static function failures(TestHandler $logs): array
+    {
+        return array_values(array_map(static fn (LogRecord $record): array => [$record->context['model'], get_debug_type($record->context['exception'])], $logs->getRecords()));
+    }
+
+    private static function progress(): CandidateFitProgress
+    {
+        return new CandidateFitProgress(CandidateModelParameters::defaults(), CandidateFeatures::kept(), self::WINDOW_END - 365 * 86400.0, self::WINDOW_END);
     }
 
     public function testARepeatWithoutAnEarlierSolveLeftIsNoInput(): void

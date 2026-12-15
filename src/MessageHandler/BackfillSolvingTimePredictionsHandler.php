@@ -238,6 +238,13 @@ readonly final class BackfillSolvingTimePredictionsHandler
                         $record->record($sideBySide->playerCorrectedRepeat, $now);
                         $written = true;
                     }
+                } elseif ($sideBySide->playerCorrectedRepeatFailed) {
+                    // Failed, not "none": never closed, the next run lists it again (a run takes each player once). A row an
+                    // edit made obsolete goes, or it would stay as if it were current
+                    if ($reevaluated && $record !== null) {
+                        $this->recordRepository->delete($record);
+                        $written = true;
+                    }
                 } elseif ($record === null ? ($candidateRecords[$timeId] ?? null)?->method === TimePredictionMethod::Personal : ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore))) {
                     $closed = SolvingTimePrediction::notPredictable(TimePredictionSource::Reconstructed, CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION);
 
@@ -261,6 +268,13 @@ readonly final class BackfillSolvingTimePredictionsHandler
                         $written = true;
                     } elseif ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore)) {
                         $record->record($sideBySide->refinedRepeat, $now);
+                        $written = true;
+                    }
+                } elseif ($sideBySide->refinedRepeatFailed) {
+                    // Failed, not "none": never closed, the next run lists it again (a run takes each player once). A row an
+                    // edit made obsolete goes, or it would stay as if it were current
+                    if ($reevaluated && $record !== null) {
+                        $this->recordRepository->delete($record);
                         $written = true;
                     }
                 } elseif ($record === null ? ($candidateRecords[$timeId] ?? null)?->method === TimePredictionMethod::Personal : ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore))) {

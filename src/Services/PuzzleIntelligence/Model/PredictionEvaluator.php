@@ -305,13 +305,13 @@ final readonly class PredictionEvaluator
     }
 
     /**
-     * Every repeat of the fit's window and after the cut-off, with what v8, v9 and v10 - fitted before the cut-off -
+     * Every repeat of the fit's window and after the cut-off, with what v8, v9, v10 and v11 - fitted before the cut-off -
      * predict for it and the inputs they read (the residual lab's rows, ai-opportunities/10-gap-experiments.md E10). The
      * rows before the cut-off are the fit's own (in sample), the ones from it on are honest.
      *
      * @return iterable<array<string, null|int|float|string>>
      */
-    public function repeatRows(DateTimeImmutable $fitBefore): iterable
+    public function repeatRows(DateTimeImmutable $fitBefore, null|DateTimeImmutable $until = null): iterable
     {
         $context = $this->prepare($fitBefore, withImageEstimates: true);
         $cut = (float) $fitBefore->getTimestamp();
@@ -319,7 +319,7 @@ final readonly class PredictionEvaluator
         $repeats = $context->repeats;
         $engine = $context->candidateEngine();
 
-        foreach ($this->repeatsAfterTheCut($context, $parameters, $context->from, INF) as $i => [$statistical, , $v8]) {
+        foreach ($this->repeatsAfterTheCut($context, $parameters, $context->from, $until !== null ? (float) $until->getTimestamp() : INF) as $i => [$statistical, , $v8]) {
             $inputs = $repeats->correctionInputs($i);
             $view = $this->candidateCalculator->firstTryView(CandidateModelFitter::inputsAt($engine, $repeats->player[$i], $repeats->puzzle[$i], $repeats->pieces[$i], $repeats->solved[$i], $repeats->tracked[$i], $context->priors, $context->imageEstimates, $parameters), $parameters);
             $row = [
@@ -579,7 +579,7 @@ final readonly class PredictionEvaluator
         $priors = PriorLookup::fit($set, $manufacturers, $cut);
         $from = (float) $fitBefore->modify('-' . PredictionModelRecalculator::FIT_WINDOW_MONTHS . ' months')->getTimestamp();
         // v9's inputs only for the candidate's measurements (the statistical one reads none of them)
-        $repeats = RepeatHistory::load($this->connection, $from, withVolumes: $withImageEstimates, now: $this->clock->now());
+        $repeats = RepeatHistory::load($this->connection, $from, withVolumes: $withImageEstimates, now: $this->clock->now(), withSpan: $withImageEstimates);
         $imageEstimates = $withImageEstimates ? $this->outOfFoldImageEstimates() : [];
 
         $parameters = $this->fitter->fit($engine, $priors, $repeats, $from, $cut, $fitBefore, $imageEstimates);

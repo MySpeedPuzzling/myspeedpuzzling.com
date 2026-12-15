@@ -39,6 +39,10 @@ readonly final class PredictionsSideBySide
         // CandidatePredictionCalculator::REFINED_REPEAT_VERSION) - null for a first try and while the candidate's fit has no
         // v11 refinement (or no v10 repeat)
         public null|SolvingTimePrediction $refinedRepeat = null,
+        // The reconstruction of its v10 / v11 prediction failed (logged) - not "there is none": no row closes it, the next
+        // backfill tries again, and while that model is shown the time stays pending (shown()). v11 needs v10's
+        public bool $playerCorrectedRepeatFailed = false,
+        public bool $refinedRepeatFailed = false,
     ) {
     }
 
@@ -70,6 +74,12 @@ readonly final class PredictionsSideBySide
         // first try is v7's
         // v9 the same way one step further: its v9 prediction, else v8's, else v7's; v10: its own, else v9's, v8's, v7's; v11: its own,
         // else v10's and so on
+        // The shown repeat model failed: pending like the live add (SolvingTimePredictor), never the model before it - a stored
+        // shown prediction is frozen
+        if ($this->firstTry === false && (($shown->repeatsAreRefined() && $this->refinedRepeatFailed) || ($shown->repeatsHavePlayerTerms() && $this->playerCorrectedRepeatFailed))) {
+            return null;
+        }
+
         if ($shown->repeatsAreRefined() && $this->firstTry === false && $this->refinedRepeat !== null) {
             return $this->refinedRepeat->forDisplay();
         }
@@ -98,9 +108,10 @@ readonly final class PredictionsSideBySide
      * gets a "not predictable" row of its model version); $skillRepeat = a repeat's v8 prediction (null = none: a first
      * try, or a fit without the v8 repeat model); $correctedRepeat = its v9 prediction (null = none: no v8, or a fit
      * without the v9 correction); $playerCorrectedRepeat = its v10 prediction (null = none: no v8, or a fit without the
-     * v10 correction); $refinedRepeat = its v11 prediction (null = none: no v10, or a fit without the v11 refinement).
+     * v10 correction); $refinedRepeat = its v11 prediction (null = none: no v10, or a fit without the v11 refinement); false = v10's / v11's
+     * computation failed ($playerCorrectedRepeatFailed / $refinedRepeatFailed).
      */
-    public function withCandidate(bool $fitted, null|TimePredictionResult $candidate, TimePredictionSource $source, null|TimePredictionResult $skillRepeat = null, null|TimePredictionResult $correctedRepeat = null, null|TimePredictionResult $playerCorrectedRepeat = null, null|TimePredictionResult $refinedRepeat = null): self
+    public function withCandidate(bool $fitted, null|TimePredictionResult $candidate, TimePredictionSource $source, null|TimePredictionResult $skillRepeat = null, null|TimePredictionResult $correctedRepeat = null, null|false|TimePredictionResult $playerCorrectedRepeat = null, null|false|TimePredictionResult $refinedRepeat = null): self
     {
         if ($fitted === false) {
             return $this;
@@ -121,12 +132,14 @@ readonly final class PredictionsSideBySide
             $correctedRepeat !== null && $skillRepeat !== null && $this->firstTry === false
                 ? SolvingTimePrediction::predicted($correctedRepeat, $source, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION)
                 : null,
-            $playerCorrectedRepeat !== null && $skillRepeat !== null && $this->firstTry === false
+            $playerCorrectedRepeat instanceof TimePredictionResult && $skillRepeat !== null && $this->firstTry === false
                 ? SolvingTimePrediction::predicted($playerCorrectedRepeat, $source, CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION)
                 : null,
-            $refinedRepeat !== null && $playerCorrectedRepeat !== null && $skillRepeat !== null && $this->firstTry === false
+            $refinedRepeat instanceof TimePredictionResult && $playerCorrectedRepeat instanceof TimePredictionResult && $skillRepeat !== null && $this->firstTry === false
                 ? SolvingTimePrediction::predicted($refinedRepeat, $source, CandidatePredictionCalculator::REFINED_REPEAT_VERSION)
                 : null,
+            $playerCorrectedRepeat === false,
+            $refinedRepeat === false,
         );
     }
 

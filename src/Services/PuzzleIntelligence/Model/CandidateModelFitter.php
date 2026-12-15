@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\PuzzleIntelligence\Model;
 
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Prior\ImageEstimatePrior;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
@@ -26,6 +28,7 @@ use SpeedPuzzling\Web\Value\StatisticalPredictionInputs;
 use SpeedPuzzling\Web\Value\TasteState;
 use SpeedPuzzling\Web\Value\WindowBucket;
 use SplFixedArray;
+use Throwable;
 
 /**
  * Fits the candidate model (v4, CandidateModelParameters) on the attempts solved in a window, each as of its own moment
@@ -80,6 +83,7 @@ final readonly class CandidateModelFitter
         private CandidatePredictionCalculator $calculator = new CandidatePredictionCalculator(),
         private SizeCurveFitter $sizeCurveFitter = new SizeCurveFitter(),
         private TasteFitter $tasteFitter = new TasteFitter(),
+        private LoggerInterface $logger = new NullLogger(),
     ) {
     }
 
@@ -675,19 +679,7 @@ final readonly class CandidateModelFitter
                     ($progress->repeatShiftsSink)($shifts);
                 }
 
-                [$parameters, $correctionSummary] = $this->fitRepeatCorrection($history, $shifts, $parameters, $features, $progress->to);
-                $progress->add($correctionSummary);
-                $progress->lap('repeat_correction');
-
-                // v10 (README "Candidate v10"): the same correction with the player's own terms, stored next to v9's
-                [$parameters, $correctionSummary] = $this->fitRepeatCorrection($history, $shifts, $parameters, $features, $progress->to, playerTerms: true);
-                $progress->add($correctionSummary);
-                $progress->lap('repeat_correction_v10');
-
-                // v11 (README "Candidate v11"): v10's repeat moved once more, its own coefficients per gap group
-                [$parameters, $refinementSummary] = $this->fitRepeatRefinement($history, $shifts, $parameters, $features, $progress->to);
-                $progress->add($refinementSummary);
-                $progress->lap('repeat_refinement');
+                $parameters = $this->fitRepeatModels($progress, $history, $shifts, $parameters);
             }
 
             unset($shifts);
@@ -697,6 +689,44 @@ final readonly class CandidateModelFitter
         $progress->add(['memory_peak_mb' => round(memory_get_peak_usage(true) / 1048576)]);
 
         return $parameters->with(fittedAt: $now, summary: $progress->summary);
+    }
+
+    /**
+     * The repeats' models on v8's: v9's correction, v10's (README "Candidate v10": the same with the player's own terms,
+     * stored next to v9's) and v11's refinement of v10's (README "Candidate v11"). Each is optional: one that fails, or
+     * gives a number that cannot be stored (NAN / INF), is left out of this fit with a warning - the whole fit is one
+     * transaction, so it would otherwise cost every model its daily refit. ShownPredictionModel::effective() then shows
+     * the model before it until the next fit.
+     *
+     * @param array<int, float> $shifts v8's log shift of each window repeat
+     */
+    public function fitRepeatModels(CandidateFitProgress $progress, RepeatHistory $history, array $shifts, CandidateModelParameters $parameters): CandidateModelParameters
+    {
+        $steps = [
+            'repeat_correction' => fn (CandidateModelParameters $parameters): array => $this->fitRepeatCorrection($history, $shifts, $parameters, $progress->features, $progress->to),
+            'repeat_correction_v10' => fn (CandidateModelParameters $parameters): array => $this->fitRepeatCorrection($history, $shifts, $parameters, $progress->features, $progress->to, playerTerms: true),
+            'repeat_refinement' => fn (CandidateModelParameters $parameters): array => $this->fitRepeatRefinement($history, $shifts, $parameters, $progress->features, $progress->to),
+        ];
+
+        foreach ($steps as $step => $fit) {
+            try {
+                [$fitted, $summary] = $fit($parameters);
+                // What storing the fit does with it - throws on NAN and INF
+                json_encode([$fitted->repeatCorrection?->toArray(), $fitted->repeatCorrectionV10?->toArray(), $fitted->repeatRefinement?->toArray(), $summary], JSON_THROW_ON_ERROR);
+                $parameters = $fitted;
+                $progress->add($summary);
+            } catch (Throwable $e) {
+                $this->logger->warning('A repeat model of the candidate prediction fit failed - this fit is stored without it', [
+                    'model' => $step,
+                    'exception' => $e,
+                ]);
+                $progress->add([$step . '_failed' => $e->getMessage()]);
+            }
+
+            $progress->lap($step);
+        }
+
+        return $parameters;
     }
 
     /**

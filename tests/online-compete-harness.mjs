@@ -32,6 +32,7 @@ import {
     memoryStorage,
     nextDisplayChangeAt,
     nextPeriodicPhotoAt,
+    pageNames,
     periodicGapMs,
     practiceAllowed,
     practiceStartAt,
@@ -703,6 +704,24 @@ const scenarios = {
         for (const screen of SCREENS.filter((name) => !WAKE_SCREENS.includes(name))) {
             assert.equal(wakeTapNeeded({ ...reloaded, screen }), false, screen);
         }
+    },
+
+    async 'the bar and the welcome name the round and the team the page is about now, not the ones it was loaded with'() {
+        const solo = state();
+        assert.deepEqual(pageNames(solo), { round: 'Online Round', person: 'Arthur Anonymous', team: null });
+
+        const pairs = {
+            ...state({ round: { id: 'pairs', name: 'Pairs round' } }),
+            team: { id: 't', name: 'The Edge Pieces', members: [{ name: 'Arthur Anonymous' }, { name: 'Mia Novak' }], everyoneHasLink: false },
+        };
+        assert.deepEqual(pageNames(pairs), {
+            round: 'Pairs round',
+            person: 'Arthur Anonymous',
+            team: { name: 'The Edge Pieces', members: ['Arthur Anonymous', 'Mia Novak'], everyoneHasLink: false },
+        });
+        assert.deepEqual(pageNames({ ...solo, round: null }), { round: '', person: 'Arthur Anonymous', team: null });
+        assert.equal(fill('Your team: %name%', { name: 'A$$AP $& Co' }), 'Your team: A$$AP $& Co');
+        assert.deepEqual(pageNames(null), { round: '', person: '', team: null });
     },
 
     async '"tap here once" says what it is for by the round: the start before GO, time\'s up while it runs - never after the end (stream RP)'() {

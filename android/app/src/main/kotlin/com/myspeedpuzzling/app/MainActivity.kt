@@ -1,18 +1,21 @@
 package com.myspeedpuzzling.app
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.myspeedpuzzling.app.widget.redrawWidgets
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.config.Hotwire
 import com.myspeedpuzzling.app.widget.CommunityWidgetIntents
@@ -50,6 +53,7 @@ class MainActivity : HotwireActivity() {
         )
         super.onCreate(savedInstanceState)
 
+        shownLanguage = resources.configuration.locales[0].language
         setContentView(R.layout.activity_main)
         // A new activity has a new bottom bar: the Profile tab's picture is set again by the next auth-state report
         ProfileTabAvatar.forget()
@@ -172,6 +176,29 @@ class MainActivity : HotwireActivity() {
     override fun onPause() {
         FrontPage.clear()
         super.onPause()
+    }
+
+    private var shownLanguage: String? = null
+
+    /**
+     * The language changed: chosen in the app's menu (AppLanguage), or the phone's while none was ever chosen. The first
+     * must not recreate the activity (the tabs' WebViews live in it), so what is already on screen or handed to the system
+     * takes the new texts here; every other native text is read when it is shown. The second recreates it, as ever.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val language = resources.configuration.locales[0].language
+        if (language == shownLanguage) return
+        shownLanguage = language
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            recreate()
+            return
+        }
+        val menu = findViewById<BottomNavigationView>(R.id.bottom_nav).menu
+        mainTabs().forEachIndexed { index, tab -> if (index < menu.size()) menu.getItem(index).title = tab.title }
+        AppShortcuts.publish(this)
+        if (PushNotifications.isAvailable(this)) PushNotifications.createChannels(this)
+        lifecycleScope.launch { redrawWidgets(applicationContext, language) }
     }
 
     /** The page in front counts for push suppression only while the app is resumed (FrontPage) */

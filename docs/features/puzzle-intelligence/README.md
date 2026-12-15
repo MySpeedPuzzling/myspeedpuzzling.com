@@ -1888,7 +1888,7 @@ recorded no later than this one. Anything without a predictable base row or with
 | | |
 |---|---|
 | Own misses | read from the stored `candidate` rows: 7 (not personal) for first tries, 11 for repeats - never from the shown columns, so which model was on the page changes nothing (`OwnRecordSql`) |
-| A missing, pending or "not predictable" row | left out. When it is filled in later, later solves see it; a stored live row is not computed again |
+| A missing, pending or "not predictable" row | left out. When it is filled in later, later solves see it; a stored live row is not computed again. A time edited to a pair/team or left without seconds gets no 12, whatever old rows it still has |
 | A row made in hindsight by a later fit | counts like a live one. It was made with today's coefficients, but only from what was known at its solve. Checked: players' histories that lie wholly after the cut (no fit had seen them) gain **more** than the ones inside it (−2.0 % against −0.5 % on the holdout), so hindsight does not make the gain |
 | `--recompute-reconstructed` | replaces v7's / v11's reconstructed rows after a new fit, and v12's with them in the same run: their bases are the rows as they are once the run is over |
 | Live, backfill, fit | one definition: `OwnRecord` (`known()`, `knownDays()`, `inputs()`); `ShownModelV12Test::testTheLivePredictionTheReconstructionAndTheFitAgree()`, and one pass from nothing = v11 first, then v12 |
@@ -1913,7 +1913,8 @@ recorded no later than this one. Anything without a predictable base row or with
   results per kind, the last 40 days. An add runs it once. The puzzle page, the lists, the estimates and the Picker's cards run
   it only at v12, once per player. An add costs a SAVEPOINT, the statement and a RELEASE:
   9.5 ms (median; worst 17) for the player with the most solo times (2,808), 4.3 ms for the one with the most pair and team
-  results, on the dev copy. The whole daily fit with v12 takes 2 minutes and 366 MB of PHP memory there. The Picker's SQL twin does not change (first tries keep their centre).
+  results, on the dev copy. The whole daily fit with v12 takes 2 minutes there; PHP memory peaks at
+  621 MB (in the candidate's own steps, not in v12's: 366 MB), resident memory at 754 MB (606 MB without v12's fit). The Picker's SQL twin does not change (first tries keep their centre).
 - **The card:** `PuzzlingBreak` - 30+ days since any result - is a value of its own next to `SolveBreak` (2+ months since this
   puzzle), said only for `AWAY_COUNTING_VERSIONS` (12) and never to another member. Both apply: the break from puzzling is said.
 
@@ -1938,7 +1939,10 @@ On a 50-minute puzzle the repeats' gain is a few seconds for a typical player, a
 way. The centre's break term is small but holds in both choosing cuts (away 31+ days −1.3 % [−2.7, +0.05] pooled, the same
 sign and size in each), so it stays; without the break's width the ranges after a break hold 7 points less.
 
-How to evaluate: `evaluate-predictions --own-record --fit-before=…` (stored rows; each part left out in turn). Production
+How to evaluate: `evaluate-predictions --own-record --fit-before=…` (stored rows; each part left out in turn). It does not
+repeat the table: only v12 is fitted before the cut there, the stored v7 / v11 rows under it are today's fit's, while the table
+fitted everything before the cut. On the dev copy with 2026-09-01 it prints −1.34 % (miss) and −1.61 % (ranges) for repeats and
+−0.23 % (ranges) for first tries - expect about that on production. Production
 steps: prediction-history.md "Production run for v12"; the open steps: `docs/TODO.md` "v12 - the player's own record". The
 lab: E12 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
 

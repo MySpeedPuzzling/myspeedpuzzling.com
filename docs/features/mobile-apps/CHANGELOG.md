@@ -7,10 +7,10 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
-## 1.1.0 - in preparation
+## 1.1.0 - App Store: in review since 2026-12-15 (build 1366)
 
-Not sent to Apple yet: Jan decides when (2026-12-14: "we can wait"). It was 1.0.1 until the quick-add widget came: 1.0.1
-never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
+Sent to Apple 2026-12-15 20:23 Prague; it goes live by itself after the approval. It was 1.0.1 until the quick-add widget
+came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15). In-app discounts: 1.2.0.
 
 iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
 

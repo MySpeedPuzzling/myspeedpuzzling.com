@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Value\Puzzler;
 use Throwable;
 
 /**
- * The payload of the Android app's personal home-screen widget (docs/features/mobile-apps/widget.md "Personal widget"):
+ * The payload of the apps' personal home-screen widgets (docs/features/mobile-apps/widget.md "Personal widget"):
  * the player's own month, level and MSP Rating, and the newest results of the puzzlers they follow - numbers and names,
  * never words (the app translates). Built per request for the token's player (`private, no-store`), only from queries
  * the site's own pages use, read as that player: NativeWidgetUser is an ApiUser, so the blocklist and the private
@@ -37,6 +37,8 @@ use Throwable;
  *   the viewer may not see, a tracker-less import, a relay leg and a secret puzzle (PuzzleSecrecy, GetSecretPuzzles - the
  *   feed hides only its picture) are left out here rather than masked.
  *
+ * - stats: the running month and year and the streak of the "My puzzling" widget, both apps (NativeWidgetStats);
+ *
  * Version 1 is native contract like `community_v1.json`: fields are only added.
  */
 final readonly class NativeWidgetPersonal
@@ -44,7 +46,6 @@ final readonly class NativeWidgetPersonal
     public const int VERSION = 1;
     public const int REFRESH_AFTER_SECONDS = 1800;
     public const int FOLLOWING_LIMIT = 5;
-    // Asked for more than shown: some rows are left out (above)
     /** Candidates asked from the feed: a second, larger batch only when the filters left too few of the first */
     private const array FOLLOWING_CANDIDATES = [15, 60];
 
@@ -55,6 +56,7 @@ final readonly class NativeWidgetPersonal
         private GetRecentActivity $getRecentActivity,
         private GetSecretPuzzles $getSecretPuzzles,
         private XpFeatureGate $xpFeatureGate,
+        private NativeWidgetStats $widgetStats,
         private ClockInterface $clock,
     ) {
     }
@@ -67,8 +69,7 @@ final readonly class NativeWidgetPersonal
         $profile = $this->getPlayerProfile->byUserId($user->account->getUserIdentifier());
         $playerId = $profile->playerId;
         $now = $this->clock->now();
-        $zone = self::zone($profile->timezone);
-        $thisMonth = $now->setTimezone($zone);
+        $thisMonth = $now->setTimezone(self::zone($profile->timezone));
         $perMonth = $this->getPlayerSolvedPuzzles->countSolvesPerMonth($playerId);
 
         $progress = null;
@@ -113,6 +114,7 @@ final readonly class NativeWidgetPersonal
             'progress' => $progress,
             'rating' => $rating,
             'following' => $this->following($playerId),
+            'stats' => $this->widgetStats->of($profile, $thisMonth, $perMonth),
         ];
     }
 
@@ -211,7 +213,10 @@ final readonly class NativeWidgetPersonal
         ];
     }
 
-    private static function zone(null|string $timezone): DateTimeZone
+    /**
+     * The player's own time zone, UTC while not known - whose "this month" the widget and its tap mean
+     */
+    public static function zone(null|string $timezone): DateTimeZone
     {
         if ($timezone !== null) {
             try {

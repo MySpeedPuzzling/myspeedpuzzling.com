@@ -48,9 +48,10 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The home-screen widget (docs/features/mobile-apps/widget.md): the community's last 24 hours, or - chosen per widget in
- * CommunityWidgetConfigActivity (WidgetMode) - the player's own month, level and MSP Rating, or the newest results of the
- * puzzlers they follow (PersonalWidgetContent.kt). Draws what CommunityWidgetWorker stored - provideGlance never fetches
+ * The home-screen widget (docs/features/mobile-apps/widget.md): the community's last 24 hours. One placed before 1.1.0,
+ * when this widget still asked what to show, may hold another mode in its state (WidgetMode) and keeps it: the player's own
+ * month, level and MSP Rating, or the newest results of the puzzlers they follow (PersonalWidgetContent.kt). New ones are
+ * StatsWidget and FollowingWidget. Draws what CommunityWidgetWorker stored - provideGlance never fetches
  * and never schedules.
  */
 class CommunityWidget : GlanceAppWidget() {

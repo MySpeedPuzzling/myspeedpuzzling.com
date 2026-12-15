@@ -2714,6 +2714,9 @@ competition_referees:
       "streaks":
         "title": "Statistiques de séries"
         "text": "Votre série actuelle et la plus longue, à côté de votre calendrier d'activité."
+      "streak_widget":
+        "title": "Votre série sur l'écran d'accueil"
+        "text": "Le widget de l'application avec vos statistiques affiche votre série en cours et vos jours actifs, sans ouvrir l'application."
       "achievements":
         "title": "Succès"
         "text": "Collectionnez-les du Bronze au Diamant, montrez-les sur votre profil et grimpez au classement des points de succès."

@@ -167,10 +167,10 @@
         <!-- Passwords saved for the website are offered in the app and back (res/values/asset_statements.xml) -->
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
-        <!-- What a home-screen widget shows (widget.md "Personal widget"): asked when it is placed, again from the
-             widget's long-press "Reconfigure" (widgetFeatures="reconfigurable") -->
+        <!-- "This month" or "This year" for the My puzzling widget (widget.md "My puzzling"): asked when it is placed,
+             again from the widget's long-press "Reconfigure" (widgetFeatures="reconfigurable") -->
         <activity
-            android:name=".widget.CommunityWidgetConfigActivity"
+            android:name=".widget.StatsWidgetConfigActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:taskAffinity=""
@@ -180,7 +180,9 @@
             </intent-filter>
         </activity>
 
-        <!-- The home-screen widget (docs/features/mobile-apps/widget.md) -->
+        <!-- The home-screen widgets, one picker entry each (docs/features/mobile-apps/widget.md "The picker"). A receiver's
+             name is how a placed widget is found: never rename one. This one also draws the My stats and Puzzlers I follow
+             widgets placed before 1.1.0 -->
         <receiver
             android:name=".widget.CommunityWidgetReceiver"
             android:exported="true"
@@ -204,6 +206,32 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/quick_add_widget_info" />
+        </receiver>
+
+        <!-- My puzzling: the player's month or year -->
+        <receiver
+            android:name=".widget.StatsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/stats_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stats_widget_info" />
+        </receiver>
+
+        <!-- Puzzlers I follow -->
+        <receiver
+            android:name=".widget.FollowingWidgetReceiver"
+            android:exported="true"
+            android:label="@string/following_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/following_widget_info" />
         </receiver>
     </application>
 </manifest>

@@ -2649,6 +2649,9 @@ badges:
       "streaks":
         "title": "Estadísticas de rachas"
         "text": "Tu racha actual y la más larga junto a tu calendario de actividad."
+      "streak_widget":
+        "title": "Tu racha en la pantalla de inicio"
+        "text": "El widget de la app con tus estadísticas muestra tu racha actual y tus días activos sin abrir la app."
       "achievements":
         "title": "Logros"
         "text": "Colecciónalos de Bronce a Diamante, muéstralos en tu perfil y sube en la clasificación de puntos de logros."

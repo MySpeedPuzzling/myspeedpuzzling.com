@@ -195,6 +195,33 @@ readonly final class PlayerStatisticsReportBuilder
     }
 
     /**
+     * The page's tiles alone (scope All, no filter) for a period and for periods inside it, from one load of the
+     * player's results - the apps' "My puzzling" widget (NativeWidgetStats). The same rows and the same counting as
+     * build(), so a widget never shows another number than the page.
+     *
+     * @return non-empty-list<StatisticsTotals> of $period first, then of each $inside in its order
+     */
+    public function totalsWithin(string $playerId, StatisticsPeriod $period, StatisticsPeriod ...$inside): array
+    {
+        $groups = $this->getPlayerSolvedPuzzles->groupByPlayerId($playerId, $period->from, $period->to);
+        $byType = [
+            array_values($this->getPlayerSolvedPuzzles->soloByPlayerId($playerId, $period->from, $period->to)),
+            array_values($groups['duo']),
+            array_values($groups['team']),
+        ];
+
+        $totals = [];
+
+        foreach ([$period, ...array_values($inside)] as $part) {
+            $results = array_map(fn (array $ofType): array => $this->within($ofType, $part), $byType);
+            $categories = array_map(static fn (array $ofType): PerCategoryStatistics => new PerCategoryStatistics($ofType), $results);
+            $totals[] = $this->totals(new OverallStatistics(...$categories), $categories, array_merge(...$results));
+        }
+
+        return $totals;
+    }
+
+    /**
      * The date the period is read by - the same column the statistics query filters on
      */
     private static function dateOf(SolvedPuzzle $result): DateTimeImmutable

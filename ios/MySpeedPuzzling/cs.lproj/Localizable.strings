@@ -69,8 +69,8 @@
 "error.reason.page.message" = "Jste online a MySpeedPuzzling odpovídá, ale tato stránka se zasekla. Zkuste to prosím znovu. Pokud se to bude opakovat, dejte nám vědět a podíváme se na to.";
 "error.reason.trouble.title" = "MySpeedPuzzling má potíže";
 "error.reason.trouble.message" = "Náš server odpovídá chybou, takže je problém na naší straně. Omlouváme se! Zkoušíme to dál a stránka se načte sama, jakmile to bude zase fungovat.";
-"error.reason.unclear.title" = "MySpeedPuzzling teď není dostupný";
-"error.reason.unclear.message" = "Zatím nevíme proč. Může to být naším serverem, nebo aplikaci nepouští tato síť. Zkoušíme to dál a stránka se načte sama, jakmile to půjde. Mezitím může pomoct jiná síť.";
+"error.reason.unclear.title" = "Nedaří se spojit s MySpeedPuzzling";
+"error.reason.unclear.message" = "Zatím nevíme proč. Může to být naším serverem, nebo tím, že tato síť aplikaci nepouští dál. Zkoušíme to dál a stránka se načte sama, jakmile to půjde. Mezitím může pomoct jiná síť.";
 "loading.slow" = "Trvá to déle než obvykle";
 "error.mail.subject" = "Stránka v aplikaci MySpeedPuzzling se nenačítá";
 "error.mail.intro" = "Dobrý den, v aplikaci MySpeedPuzzling se mi nenačítá stránka. Podrobnosti jsou níže.";

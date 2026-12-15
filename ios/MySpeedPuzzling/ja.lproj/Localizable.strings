@@ -70,7 +70,7 @@
 "error.reason.trouble.title" = "MySpeedPuzzlingに問題が発生しています";
 "error.reason.trouble.message" = "サーバーがエラーを返しているため、こちら側の問題です。ご不便をおかけして申し訳ありません。確認を続けており、復旧するとページは自動で読み込まれます。";
 "error.reason.unclear.title" = "MySpeedPuzzlingに接続できません";
-"error.reason.unclear.message" = "原因はまだわかりません。こちらのサーバーの問題か、このネットワークがアプリの通信を通していない可能性があります。確認を続けており、接続できるとページは自動で読み込まれます。その間、別のネットワークで改善することもあります。";
+"error.reason.unclear.message" = "原因はまだわかりません。こちらのサーバーの問題か、このネットワークがアプリの通信を通していない可能性があります。確認を続けており、接続できるようになるとページは自動で読み込まれます。その間、別のネットワークに切り替えると改善することもあります。";
 "loading.slow" = "通常より時間がかかっています";
 "error.mail.subject" = "MySpeedPuzzlingアプリのページが読み込まれません";
 "error.mail.intro" = "こんにちは。MySpeedPuzzlingアプリのページが読み込まれません。詳細は以下のとおりです。";

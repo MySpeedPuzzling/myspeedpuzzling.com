@@ -70,7 +70,7 @@
 "error.reason.trouble.title" = "MySpeedPuzzling tiene problemas";
 "error.reason.trouble.message" = "Nuestro servidor responde con un error, así que el problema es nuestro. ¡Lo sentimos! Seguimos comprobándolo y la página se cargará sola cuando vuelva a funcionar.";
 "error.reason.unclear.title" = "No se puede acceder a MySpeedPuzzling";
-"error.reason.unclear.message" = "Todavía no sabemos por qué. Puede ser nuestro servidor, o que esta red no deje pasar a la app. Seguimos comprobándolo y la página se cargará sola cuando sea posible. Mientras tanto, otra red puede ayudar.";
+"error.reason.unclear.message" = "Todavía no sabemos por qué. Puede que sea nuestro servidor o que esta red no deje pasar la app. Seguimos comprobándolo y la página se cargará sola cuando sea posible. Mientras tanto, otra red puede ayudar.";
 "loading.slow" = "Está tardando más de lo habitual";
 "error.mail.subject" = "Una página de la app MySpeedPuzzling no se carga";
 "error.mail.intro" = "Hola, una página de la app MySpeedPuzzling no se carga. Los detalles están abajo.";

@@ -651,8 +651,9 @@ only when it says "Success").
 | an error (5xx) | - | - | trouble: on our side |
 | answers | - | - | page: Try again + Contact support |
 
-Once our server answers, the page loads by itself: at once the first time, again only after a minute and only when the
-server was away meanwhile, at most 3 times in 10 minutes per address (`LoadAutoRetry`) - never a visible loop. A page
+Once our server answers, the page loads by itself: at once the first time, again after a minute when the
+server was away meanwhile (else after two), at most 3 times in 10 minutes per address (`LoadAutoRetry`) - never a visible
+loop. Not counted: the tries when the phone is online again or the tab or app is opened again ("Back online"). A page
 under a sheet waits until the sheet is gone.
 
 - **"page" names no culprit on purpose**: a network that lets only small answers through (the HTTP/3 fault of 2026-12-15)

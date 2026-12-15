@@ -119,9 +119,9 @@ final class LoadReasonCheck: NSObject, URLSessionTaskDelegate {
     static let edgeURL = URL(string: "https://img.myspeedpuzzling.com/cdn-cgi/trace")!
 
     /// The walks cut the rest of the internet off (NoEndlessLoadingTests)
-    private static func internet(_ url: URL) -> URL {
+    private static func internet(_ url: URL, _ key: String = "MSPProbeNoInternet") -> URL {
 #if DEBUG
-        if UserDefaults.standard.bool(forKey: "MSPProbeNoInternet") { return URL(string: "http://localhost:9/")! }
+        if UserDefaults.standard.bool(forKey: "MSPProbeNoInternet") || UserDefaults.standard.bool(forKey: key) { return URL(string: "http://localhost:9/")! }
 #endif
         return url
     }
@@ -143,7 +143,7 @@ final class LoadReasonCheck: NSObject, URLSessionTaskDelegate {
     func run(online: Bool) async -> LoadReason {
         async let server = get(Self.serverURL)
         async let apple = get(Self.internet(Self.appleURL))
-        async let edge = get(Self.internet(Self.edgeURL))
+        async let edge = get(Self.internet(Self.edgeURL, "MSPProbeNoCloudflare"))
 
         let answer = LoadReason.answer(status: await server?.status)
         // Our server answered: the rest of the internet does not matter

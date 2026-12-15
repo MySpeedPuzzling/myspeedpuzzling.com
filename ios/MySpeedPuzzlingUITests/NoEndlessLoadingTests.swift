@@ -25,7 +25,7 @@ final class NoEndlessLoadingTests: XCTestCase {
         app.launch()
         assertTheErrorScreen(within: 30)
         tell("up")
-        retry.tap()
+        if retry.exists { retry.tap() }
         assertAPage()
     }
 
@@ -132,6 +132,47 @@ final class NoEndlessLoadingTests: XCTestCase {
         XCTAssertTrue(reason("page").exists, "no endless loop")
         tell("up")
         retry.tap()
+        assertAPage()
+    }
+
+    func testTheReasonIsTroubleOnOurServer() {
+        tell("trouble")
+        app.launch()
+        assertTheReason("trouble")
+        tell("up")
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")
+        assertAPage()
+    }
+
+    /// Only Apple's address answers: a network may keep us out, the app does not guess
+    func testTheReasonIsUnclear() {
+        app.launchArguments = ["-MSPProbeNoCloudflare", "YES"]
+        tell("hang")
+        app.launch()
+        assertTheReason("unclear")
+        tell("up")
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")
+        assertAPage()
+    }
+
+    /// The page fails under the menu: it waits there, and loads by itself once the menu is closed
+    func testAPageUnderTheMenu() {
+        openTheEventsWhileNothingAnswers()
+        let menu = app.navigationBars.buttons["More"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        // Both fail: the menu's own page and the events under it
+        sleep(60)
+        keepScreenshot("reason-sheet")
+        tell("up")
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 60), "the menu loads by itself")
+        sleep(25)
+        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 600)), withVelocity: .fast, thenHoldForDuration: 0)
+        sleep(1)
+        keepScreenshot("reason-under-sheet")
+        XCTAssertTrue(backButton.waitForExistence(timeout: 10), "the events page is in front again")
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 60), "the page under it loads by itself")
         assertAPage()
     }
 

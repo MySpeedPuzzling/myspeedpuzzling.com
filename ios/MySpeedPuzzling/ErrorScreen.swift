@@ -47,7 +47,7 @@ struct ErrorScreen: ErrorPresentableView {
         } else if BlockClassifier.shouldProbe(statusCode: error.statusCode, turboMissing: error.isTurboMissing) {
             _phase = State(initialValue: .checking)
         } else if ConnectionReturn.retries(ErrorKind(error)) {
-            _phase = State(initialValue: .reason(ConnectionWatch.isPhoneOnline ? nil : .offline))
+            _phase = State(initialValue: .reason(nil))
         } else {
             _phase = State(initialValue: .plain)
         }
@@ -175,9 +175,12 @@ struct ErrorScreen: ErrorPresentableView {
             let reason = await LoadReasonCheck.shared.run(online: ConnectionWatch.isPhoneOnline)
             guard !Task.isCancelled else { return }
             if reason == .page {
-                if await loadsByItself(afterOutage: wasDown) || Task.isCancelled { return }
+                switch await loadByItself(afterOutage: wasDown) {
+                case .loads: return
+                case .waited: continue
                 // The server answers and the page still fails: the player decides from here
-                return show(reason)
+                case .refused: return show(reason)
+                }
             }
             show(reason)
             wasDown = true
@@ -186,19 +189,30 @@ struct ErrorScreen: ErrorPresentableView {
         }
     }
 
-    /// Tries the page again by itself when it may - under a sheet once the sheet is gone. False = it may not or cannot
-    private func loadsByItself(afterOutage: Bool) async -> Bool {
-        guard let pageURL else { return false }
+    private enum ByItself {
+        case loads, refused
+        /// It had to wait: the answer is old, ask again before trying
+        case waited
+    }
+
+    /// Tries the page again by itself when it may: in front (not under a sheet), in the open app, not too soon
+    private func loadByItself(afterOutage: Bool) async -> ByItself {
+        guard let pageURL else { return .refused }
+        var waited = 0
         while !Task.isCancelled {
-            guard let wait = LoadAutoRetry.wait(pageURL, afterOutage: afterOutage) else { return false }
-            if wait == 0, LoadAutoRetry.isInFront(pageURL) {
-                guard LoadAutoRetry.retryInFront(pageURL) else { return false }
+            guard let wait = LoadAutoRetry.wait(pageURL, afterOutage: afterOutage) else { return .refused }
+            if wait == 0, UIApplication.shared.applicationState == .active, LoadAutoRetry.isInFront(pageURL) {
+                if waited > 5 { return .waited }
+                guard LoadAutoRetry.retryInFront(pageURL) else { return .refused }
                 LoadAutoRetry.tried(pageURL)
-                return true
+                return .loads
             }
             try? await Task.sleep(for: .seconds(1))
+            waited += 1
+            // Never left on "Finding out why…"
+            if waited > 5, phase == .reason(nil) { show(.page) }
         }
-        return false
+        return .refused
     }
 
     private func show(_ reason: LoadReason) {

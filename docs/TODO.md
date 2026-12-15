@@ -6,10 +6,10 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
 
-- [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Your pace ≈ 50 %)? The methodology page says so.
+- [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Our prediction ≈ 50 %)? The methodology page says so.
 - [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
 - [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
-- [ ] "Your best here" (decision 13) for a pair's or team's repeat on the same puzzle: the card still leads with "≈ …" there.
+- [ ] "Your best here" (decision 13) for a pair's or team's repeat on the same puzzle: the card still leads with our range there.
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
 
 ## WJPF connections only with consent (`docs/features/wjpf-pairing/README.md`, 2026-12-14)
@@ -108,7 +108,7 @@ Shown on production since 2026-12-15 18:23 (lily 45760bb, after #886). Roll back
 
 ## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
 
-Shown on production since 2026-12-15 15:44 (lily a36891e; roll back to `v10` by the setting only, never by an older image). Production steps: prediction-history.md "Production run for v11".
+Shown 2026-12-15 15:44 to 18:23 (lily a36891e), now v12's base and its rollback. Production steps: prediction-history.md "Production run for v11".
 
 - [x] The candidate's fit by hand (`repeat_refinement`), right after the deploy
 - [x] The backfill of the v11 rows (~177,000), before a cron picks it up
@@ -118,18 +118,18 @@ Shown on production since 2026-12-15 15:44 (lily a36891e; roll back to `v10` by 
 
 ## Solo repeats v10 - each player's own bias and after-break miss (`docs/features/puzzle-intelligence/README.md` "Candidate v10", 2026-12-15)
 
-Shown on production since 2026-12-15 (lily 295f522; rollback `v9`). Production steps: prediction-history.md "Production run for v10".
+Shown 2026-12-15 until 15:44 (lily 295f522), now v11's base. Production steps: prediction-history.md "Production run for v10".
 
 - [x] The candidate's fit by hand: bias +0.186, long +0.183; `memory_peak_mb` 334 (only the end of the run, not its peak), the v10 correction 11 s, the stored fit 23.6 kB
 - [x] The backfill of the v10 rows - the 07:34 cron run wrote them all (176,767 rows, 86 minutes)
 - [x] `PREDICTION_SHOWN_MODEL=v10` on every service (Jan asked for model improvements to go live, 2026-12-15)
-- [ ] Check one new repeat's stored version (10) and its recap card
+- [ ] Check one new repeat's stored version (12 now) and its recap card
 - [ ] Around 2026-12-29: v10 against v9 on the repeats added since, long breaks apart
 - [ ] The remaining headroom after breaks (the flexible model's −5 %, 10-gap-experiments.md E9)
 
 ## Solo repeats v9 - v8 corrected by explicit terms (`docs/features/puzzle-intelligence/README.md` "Candidate v9", 2026-12-12)
 
-Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on production (prediction-history.md "Production run for v9"):
+Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md "Production run for v9"):
 
 - [x] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` by hand (2026-12-12: 143 s, peak 334 MB, terms as on the copy)
 - [x] Evaluate on a scratch copy, two cuts (2026-12-12: −1.5 / −1.2 %, 2 years+ worse → the long-gap fade, then −1.5 / −1.4 % with 2 years+ = v8; every part helps on both cuts, recency neutral) (`--fit-before=2026-09-01` and `2026-10-01`): `evaluate-predictions --candidate`
@@ -1397,7 +1397,7 @@ Candidates for work of their own - none is part of the import. What each is and 
   there - a robust index weight measured with v6 and left out (README "Candidate v6": −2.4 % there, ±0 overall, odd
   sizes worse, O(k²) per as-of moment)
 - [x] k = 0 dispersion from the picture's look-alike numbers (F8) - built in v6 (the picture term)
-- [ ] Launch (Jan): one `MODEL_VERSION` bump making v4 the shown model - shown difficulty / tiers stay the median until
+- [x] Launch - done another way: v7 shown through `PREDICTION_SHOWN_MODEL` since 2026-10-31, no bump. The plan was: one `MODEL_VERSION` bump making v4 the shown model - shown difficulty / tiers stay the median until
   decided; the Picker's `centreSql()` twin then needs the candidate's evidence columns
 
 ## Background batch queries (`docs/database-indexes.md` `custom_pst_qualifying_first_attempt`, 2026-10-27)
@@ -2014,8 +2014,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Artists can have several names (aliases/other spellings, no language): one main name shown everywhere, the others
       found by the artist picker, artist search, site search and admin tools. Shipped #758 (2026-12-11); Vroni's
       reply is MSP #623 (F296 cancelled - the mail delivers it).
-- [ ] Solo repeat predictions account for the player's skill change since the last attempt and for forgetting (shown v7
-      ignores both; branch repeat-skill - built as candidate v8, shown after the flip, section "Solo repeats v8" above).
+- [x] Solo repeat predictions account for the player's skill change since the last attempt and for forgetting (v7
+      ignored both) - built as v8, shown since 2026-12-12 (section "Solo repeats v8" above).
       Promised to Allison (MSP #632, follow-up F300).
 - [x] A puzzle typed as new while saving a "Don't show this result yet" result stays secret (unapproved + hide_until,
       secret file name, only its adder sees it) until the result is shown; deleting the waiting result keeps it secret
@@ -2624,7 +2624,8 @@ Shipped: [`features/first-try-integrity.md`](features/first-try-integrity.md).
 - [x] The collections "+ predictions" display mode is retired (Jan 2026-12-10): the menu is Off / My times; a stored
       `times_predictions` reads as `times` (`CollectionDisplayMode::effective()`, no migration). Optional later: a
       data migration of the stored value, then drop the enum case
-- [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then)
+- [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then) (premise superseded: the candidate
+      has been the shown model since 2026-10-31)
 - [x] `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` flipped to `false` on 2026-12-11 (Jan; `describe` at 98.1 %, the
       rest lands within hours): image traits can now be strengths / weak spots
 - [ ] `_insights.scss` into its own Encore entry now that the page is public (see above)
@@ -2743,8 +2744,9 @@ First delivery = store + backfill; the UI comes after it.
 - [ ] Windows still too narrow out of period for picture-only difficulty (44-45 / 74-76 %, bias +2 %) and at events
       (45 / 74-75 %); puzzles with no difficulty at all are now scaled like picture-only ones - re-measure on a split
 - [ ] The difficulty is the shown rule as of the solve; try the candidate v4 posterior when v4 is shown (expected small:
-      a few thousandths against a pair's/team's 0.11-0.18 error)
-- [ ] Whether pair/team predictions are ever shown (add-time recap, pair/team page) - Jan's decision; nothing reads them now
+      a few thousandths against a pair's/team's 0.11-0.18 error) (premise superseded: the candidate
+      has been the shown model since 2026-10-31)
+- [x] Pair/team predictions are shown since 2026-12-12 (`features/pair-team-predictions/`)
 - [ ] Model v2 (`features/pair-team-predictions/evaluation.md`): Jan - keep H3 (the puzzle offset, −2.7 … −4.2 % on
       first tries, killed by one slice of 70 results +1.9 %; at 10-27 repeats +1.0 %, experienced pairs' repeats
       +2.3 %)? one constant, `GroupPredictionModel::KILLED_PARTS`
@@ -2774,14 +2776,17 @@ First delivery = store + backfill; the UI comes after it.
 - [ ] Jan (plan B1): show the tier as a range? The 80 % interval's tier range holds the measured tier 93 % but spans
       2.55 tiers on average - a coverage rule joins the gate only if the range is what members see
 - [ ] Gate a candidate time model with `myspeedpuzzling:evaluate-prediction-candidate --candidate=statistical:4
-      --reference=statistical:3` once its side rows exist (the launch `MODEL_VERSION` bump's proof)
+      --reference=statistical:3` once its side rows exist (the launch `MODEL_VERSION` bump's proof) (premise superseded: the candidate
+      has been the shown model since 2026-10-31)
 - [ ] No estimate history: a reconstruction uses the out-of-fold estimate current when it runs (the derive re-pushes
       nightly). Store estimate history only if a gate decision ever needs "the estimate as of the solve"
 - [ ] `puzzle_difficulty.blend_prior_log` / `difficulty_prior_puzzle.blend_prior_log` have no reader yet - the Picker and
-      bulk readers of Phase 6c; and `ShelfPicks::estimates()` (computation.md §4c.7) is 6c's seam for picture-only shelf picks
+      bulk readers of Phase 6c; and `ShelfPicks::estimates()` (computation.md §4c.7) is 6c's seam for picture-only shelf picks (premise superseded: the candidate
+      has been the shown model since 2026-10-31)
 - [ ] Whether the shown statistical prediction should shrink toward the image prior at k = 1-4 once the gates pass
       (research: 0.133 → 0.124 at k = 1-2) - a model change: bump `TimePredictionCalculator::MODEL_VERSION`, never
-      switch it by the gate record
+      switch it by the gate record (premise superseded: the candidate
+      has been the shown model since 2026-10-31)
 - [ ] Root cause of stale side rows: a duplicate merge (`migrateToPuzzle()` keeps the prediction), `moveToPuzzle()` and a
       solve back-dated in front of others never re-evaluate the later times of the same puzzle - their stored statistical
       row still says "first try" (or a stale personal prediction). The image work list now closes such times with

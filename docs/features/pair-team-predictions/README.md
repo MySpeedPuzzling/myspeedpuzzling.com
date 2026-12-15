@@ -197,9 +197,9 @@ verdict, D6). The daily `group` / `group_baseline` rows stay the evaluation's si
   - Recap (`AddedTimeRecapController` → `RecapGroupPredictionCards` → `RecapGroupPredictionCardBuilder` →
     `templates/added_time_recap/_group_prediction_card.html.twig`, texts `recap_prediction.group.*`): members of MSP only
     (others: the locked teaser); a member of the line-up (`isOwnedBy()`) or an admin: the full card - the outcome against
-    the shown window (rough: against the estimate, within a minute = on it, a dashed "?" + "A rough estimate · not enough
-    data together yet", no bar), the basis line from what the line-up shares, and "Your next try together" (the forward
-    path now, 1 statement; rough = no "likely" range); anybody else: the prediction with a neutral headline
+    the shown window (rough: against the estimate, within a minute = on it, the wider range in a
+    dashed box + the rough note, no bar), the basis line from what the line-up shares, and "Your next try together" (the forward
+    path now, 1 statement; rough = the wider range in a dashed chip); anybody else: the prediction with a neutral headline
     (`recap_prediction.other.*` / `group.rough_other.*`), nothing at all when a member is private to the viewer
     (`PrivateProfileAccess` in `GetPlayerSolvedPuzzles::byTimeId()`) or out of the rankings. The viewer's own
     "predictions off" switch decides (D8), never a partner's. No "Why?" sheet. Plain HTML/CSS - the same in the web and
@@ -263,10 +263,10 @@ Built against these names so both can be developed in parallel (`src/Results`, `
 - **Puzzle page card** (`EstimateCardBuilder`, `templates/insights/estimate/_card.html.twig` in
   `<turbo-frame id="estimate-card">`): Solo · Pair · Team tabs (links into the frame, `puzzle_estimate_card`,
   `no-store`), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
-  chooser) or the D5 rough state ("A rough estimate ·
-  not enough data together yet", never "measured"), "Alone ≈ X" under a line-up's number, an empty tab says how to
-  get one. **A rough estimate shows "≈ time ?", the 80 % range ("Probably …") and the rough note - no friendly
-  zones and no certainty** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
+  chooser) or the D5 rough state (the
+  rough note, never "measured"), "Alone 53–58 min" under a line-up's range, an empty tab says how to
+  get one. **A rough estimate shows only the wider (80 %) range in a dashed box ("Our rough guess") and the rough
+  note - no friendly zones** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
   sheet follows the same rule; a measured one has the friendly zones (`../insights/prediction-feel.md`). **Which tab opens** (Jan 2026-12-11): a stored
   "Estimates for" line-up wins (an explicit choice beats the habit); D3 applies while the setting is unset - the
   column cannot tell "Solo chosen" from "never chosen", so null = unset = D3, and a stored team that is no longer a
@@ -276,7 +276,7 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   PREDICTION_SHEET_ROUTES`: iOS medium detent, Android modal bottom sheet; bundled JSONs regenerated); the web shows
   `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet
   below (the sheet is in the layout for a member with line-ups, and on the puzzle page for every member - its empty
-  Pair / Team tab offers "Choose people…"; everybody else's pages stay byte-identical). Rows: avatars, names, "N together · when", ≈ time, "fastest" (only when 2+ rows have a time), a tick on the
+  Pair / Team tab offers "Choose people…"; everybody else's pages stay byte-identical). Rows: avatars, names, "N together · when", its range, "fastest" (only when 2+ rows have a time), a tick on the
   current one; up to 8 rows, all in one estimate statement. A built line-up is shown, never stored (the setting holds
   a team id - accepted by Jan 2026-12-11).
 - **"Choose people…" (reworked after Jan's iOS walk, 2026-12-12)**: people you puzzled with or follow who have a pace
@@ -287,7 +287,7 @@ Built against these names so both can be developed in parallel (`src/Results`, `
     never a screen pushed inside the sheet. A frame request from the apps gets the full page (Turbo takes the frame
     out of it) and app links (`_top` + `replace` visits of the puzzle page); only the web gets `_chooser_frame`.
   - **Pair tab = each person is a pair** (Jan: ticking several people under "Pair" meant comparing pairs, never one
-    team): every person as a row with its own ≈ time (`ViewerLineUps::pairsWith()` - an existing pair keeps its
+    team): every person as a row with its own range (`ViewerLineUps::pairsWith()` - an existing pair keeps its
     history, a new one travels as `with=CODE`), one tap shows it; all of them in one estimate statement (59 pairs of
     the busiest co-puzzler: 35 ms on production, read-only `EXPLAIN ANALYZE` 2026-12-12).
   - **Team tab = the ticked people are one team**: chips "You + Anna + Tom", the button pinned to the bottom of the
@@ -377,7 +377,7 @@ sentence says that instead of the generic one:
   line-up's member card / full recap says "… you add together" (`insights.line_up.rough_guest.*`,
   `recap_prediction.group.rough_guest.*`), another member's neutral recap "… added together"
   (`recap_prediction.group.rough_guest_other.*`). The chooser / "Estimates for" rows and the list line print only
-  "≈ time ?" - no sentence, unchanged (a one-line row). `data-rough-reason="guest|generic"` marks the sentence for tests.
+  the wider range with "?" - no sentence, unchanged (a one-line row). `data-rough-reason="guest|generic"` marks the sentence for tests.
 - **Known edge**: a guest line-up with 10+ results together that is rough for another reason (a puzzle without a
   difficulty) also gets the guest sentence; `resultsTogether` is at hand for a cutoff if wanted.
 - **Tests**: `RecapGroupPredictionCardBuilderTest::testARoughPredictionSaysWhyWhenTheLineUpHasAGuest` (one / many /

@@ -33,7 +33,7 @@ readonly final class GroupRowPrediction
     }
 
     /**
-     * Whether a SHOWN estimate is rough (no "likely" 50 % range, no certainty word): the model's own flag (expected
+     * Whether a SHOWN estimate is rough (no "likely" 50 % range, only the wider one): the model's own flag (expected
      * error above GroupPredictionModel::ROUGH_ERROR), and always a prediction on a puzzle without any difficulty (no
      * solves, no picture estimate) unless it starts from the line-up's own earlier time - those first tries landed only
      * 35-39 % inside the 50 % window on every split (docs/features/pair-team-predictions/STATUS.md "Gate verdict after

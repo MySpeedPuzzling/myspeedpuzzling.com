@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * "Estimates for" (docs/features/pair-team-predictions/README.md D4): Solo and each of the viewer's line-ups - with a
- * puzzle (`?puzzle=`, a list line's sheet) each with its own ≈ time for it - the current one ticked; choosing one
+ * puzzle (`?puzzle=`, a list line's sheet) each with its own range for it - the current one ticked; choosing one
  * stores it (ChangeEstimatesLineUpController) and the list shows that line-up's times.
  *
  * The apps open it as a native sheet (NativePathConfiguration::PREDICTION_SHEET_ROUTES; choosing answers

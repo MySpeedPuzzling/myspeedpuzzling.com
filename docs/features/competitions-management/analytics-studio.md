@@ -353,7 +353,7 @@ A team with an unlinked/private member has no line-up history ("—"), only its 
 ### 2.8 Predictions - `src/Services/AnalyticsStudio/AnalyticsStudioPredictions.php` (new) + message `WarmAnalyticsStudioPredictions`
 
 Reuse, never re-implement: **`GetPlayerPredictions::forPuzzles($playerId, $puzzleIds)`** - it already honours
-`PREDICTION_SHOWN_MODEL` (`ShownPredictionModel`: v7 candidate when fitted, else v3) and is the same math as the puzzle
+`PREDICTION_SHOWN_MODEL` (`ShownPredictionModel`: production v12; v3 before a fit) and is the same math as the puzzle
 page (`GetPlayerPrediction`). It is per player: ~4 statements each (personal pass, ratios, global ratios, statistical /
 candidate rows). Measured parts: the personal pass for all 300 realistic players together returns 32.8k rows (213 ms
 as one statement); the heaviest single player 2.3k rows / 38 ms. Estimate for a 300-entrant round: **~1,200 statements,

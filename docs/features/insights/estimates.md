@@ -54,6 +54,9 @@ A puzzle shows **the same time on every surface**: the card, the lines, the shee
 | The player has no baseline at any piece count (and no repeat) | the community's median direct pace at the piece count (≥ 20 puzzlers), clearly labelled "Typically ≈ …", no window, no bar | `community` | no |
 | Secret puzzle (`hide_until` / `hide_image_until` ahead) | nothing, whatever it has | - | - |
 
+Production shows v12 since 2026-12-15: a repeat is v11's moved by the player's own record, a first try keeps v7's centre
+with the record's ranges (puzzle-intelligence README "Candidate v12"); the table's rule stays.
+
 **With the candidate shown (`PREDICTION_SHOWN_MODEL=v7`, README "Step 8", "The shown model switch")** the same rule
 with the candidate model v7's numbers, so the estimates still equal every other surface (one statement, as before: the
 candidate's puzzle columns on each row, its fit and the player's candidate columns once on the player row,
@@ -70,12 +73,13 @@ The tier stays the puzzle's own (unchanged, the statistical model's indices). Th
 numbers. Pinned by `ShownModelV7Test::testEveryReaderShowsThePuzzlePagesNumbers` (every fixture puzzle: the estimate =
 `GetPlayerPrediction::forPuzzle()` = `GetPlayerPredictions`; at k = 0 the picture's prediction = the prior-only one).
 
-**Why not the blend for k = 1-4?** The shown prediction for a puzzle with solves stays the statistical one (shrunk
+**Why not the blend for k = 1-4?** With v3 shown: the shown prediction for a puzzle with solves stays the statistical one (shrunk
 toward brand × pieces) until the launch `MODEL_VERSION` bump lets the image prior into it (STATUS 5d, plan §8).
 Showing the blend here would put a second number next to the one the recap, the Insights page and the API v1
 already show for the same puzzle. At k = 0 there is no shown number to disagree with, and the picture-only number
 equals the `image` side row the gates measured. After the launch bump the statistical predictor *is* the blend - this
-rule then needs no change.
+rule then needs no change. Since v7 is shown (2026-10-31) the candidate's own prior is the picture estimate, so k = 1-4
+already leans on it; no bump was needed.
 
 **The tier** is the puzzle's, never personal (README: a hard puzzle is 1.49-1.54× an easy one in every speed band):
 measured from 5 indices on (solid chip); at 1-4 `DifficultyTier::fromScore(exp(shrunk log difficulty))`; at 0 the
@@ -99,20 +103,20 @@ picture's tier where its gate passed (both dashed + "?").
   in hours - "1h – 1h 9min" with "57min – 1h 14min", never next to "57–74 min".
 - **How sure** is the width of the range itself (decision 15; the words "Quite sure" and the certainty bar went with it).
 - **Estimated vs measured is never colour alone**: dashed outline + "?" after the tier + "(estimated)" in the accessible
-  name (chip, corner); the card's outline is dashed too and its time carries a hidden "(estimated)" (it already says
+  name (chip, corner); the card's outline is dashed too and its title carries a hidden "(estimated)" (it already says
   "for you"); the line's hidden text says "for you, estimated". The sheet gives the focus back to the line it was opened
   from.
 - **Context line** on the card: "The 2nd-hardest 1000-piece puzzle in your collection" on a measured tier, "Likely the
   2nd-hardest …" on an estimated one.
 - **One line** (`.est-line`): `white-space: nowrap`, the time never shrinks, the chip's label is dropped by a container
-  query once the line is narrower than the longest time + bar + label needs (14.5 rem, German 16.5 rem - measured in all
+  query once the line is narrower than the longest time + label needs (14.5 rem, German 16.5 rem - measured in all
   6 locales: 206-216 px, German 240 px), the chip clips as the last guard. In a library row the column holding the
   line takes the row's width (`.est-host`). **Checked 2026-10-19** in a real Chromium on the production copy: 6 locales ×
   wishlist / collection / marketplace / two puzzle pages × 320, 360, 375, 390, 414 px - 150 page × width checks, 41,550
   lines: no sideways scroll, no clipped time or icon, no wrapped line, no clipped label, card and sheet inside the
   viewport.
-- **Wording** `insights.estimate.*`, all 6 locales, the register of `puzzle_intelligence.*` (Czech "vy", French
-  "vous", German "du", Spanish "tú"); neutral ("A rough estimate", never "you will be slow").
+- **Wording** `insights.estimate.*`, all 6 locales, the recap's register (Czech "ty", French
+  "tu", German "du", Spanish "tú"); neutral ("A rough estimate", never "you will be slow").
 
 ## Cost (statements)
 
@@ -169,18 +173,17 @@ on the production copy with synthetic picture estimates; they are not in the rep
   `GetPlayerPredictions` call, the `GetPlayerPrediction` call of `PuzzleDetailController`. The collections
   "+ predictions" display mode is retired (Jan, 2026-12-10): the menu is Off / My times, a stored
   `times_predictions` reads as `times`.
-- The `MODEL_VERSION` bump that lets the image prior into the statistical predictor closes every gate until the new
-  evaluation (`image-estimate-gates.md`); `first_solves` estimates then rest on the blend automatically.
-- The Picker's time-budget / gap filters still use the statistical centre in SQL (k ≥ 1): a picture-only estimate shows
-  on a card but never makes a puzzle match a budget filter. Decide at the launch whether the filter should read
-  `blend_prior_log` for k = 0 (measure the Picker then).
+- The switch to the candidate (v7 on) brought the picture prior in without a `MODEL_VERSION` bump (gate v3,
+  `image-estimate-gates.md`).
+- The Picker's time-budget / gap filters use the candidate's centre in SQL (`CandidateCentreSql`, k ≥ 1): a picture-only
+  estimate shows on a card but never makes a puzzle match a budget filter.
 
 ## Picture estimate 1.2.0 (`difficulty_prior`, 2026-10-27)
 
 The image pipeline's picture estimate behind the `picture` basis and the side-by-side `image` / `blend` predictors
 (runbook: [`image-pipeline.md`](./image-pipeline.md) §7, code `tools/puzzle-vision/puzzle_vision/derive/difficulty_prior.py`).
 Built from the prediction-model review of 2026-10-26 (image-model P1/P3/P4/P6, data-mining F1/F3, artwork proposal 3).
-**Nothing shown changes**: the estimates are side by side only; a new estimate generation closes every image gate
+**Nothing shown changed** (until v7 was shown, 2026-10-31): the estimates are side by side only; a new estimate generation closes every image gate
 (`image-estimate-gates.md`) until `myspeedpuzzling:evaluate-image-estimates` measured it.
 
 What changed and why (every number below: the module's own `validate` on the 2026-10-24 data, the same 10,406
@@ -254,7 +257,7 @@ the orchestrator's step after merge).
 Players' photos of the finished puzzle join the same model (`difficulty_prior` 1.3.0, once ≥ 2,000 training puzzles
 have one): newer from older MAE 0.0823 → 0.0797, Spearman 0.745 → 0.758, tier exact 0.575 → 0.601; newer 500 box MAE
 0.0816 → 0.0743, exact 0.490 → 0.592; newest 30 % 0.0802 → 0.0785, exact 0.590 → 0.614 (vs 1.2.1, the same training
-puzzles). Side by side only, like every estimate generation. Design, privacy rules and every number:
+puzzles). Side by side only (until v7 was shown, 2026-10-31), like every estimate generation. Design, privacy rules and every number:
 [`finished-photos.md`](./finished-photos.md).
 
 ## Not built / follow-ups

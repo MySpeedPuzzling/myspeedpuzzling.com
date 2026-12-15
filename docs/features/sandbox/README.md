@@ -290,7 +290,7 @@ What lily's `apps/msp-sandbox/compose.yaml` sets, against production:
 | `MAILER_DSN` | production's SES (Infisical), guarded by `SandboxMailSubscriber` | SES (Infisical) |
 | `S3_BUCKET`, keys | `myspeedpuzzling-sandbox`, own key pair | `myspeedpuzzling` |
 | `UPLOADS_BASE_URL`, `NGINX_PROXY_BASE_URL` | `https://sandbox-img.myspeedpuzzling.com` | `https://img.myspeedpuzzling.com` |
-| `PREDICTION_SHOWN_MODEL` | `v7` (answers like production) | `v7` |
+| `PREDICTION_SHOWN_MODEL` | `v7` | `v12` |
 | `PREDICTION_CANDIDATE_ROWS`, `PREDICTION_GROUP_ROWS` | `0` | `1` |
 | `LISTMONK_*`, `WJPF_*`, social login, `GA_TRACKING`, `TURNSTILE_*`, `SES_EVENTS_TOPIC_ARNS`, `LIVEKIT_*`, `ONLINE_CV_URL`, `PUZZLE_PUZZLE_*` | `""` | set |
 | `KARMA_INFINITE_PLAYER_IDS`, `INTERNAL_API_REVIEWER_PLAYER_ID`, `STRIPE_PLAN_SWITCH_PORTAL_CONFIGURATION` | `""` (production ids mean nothing there) | set |

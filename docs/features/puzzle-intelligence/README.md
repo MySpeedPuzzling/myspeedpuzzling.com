@@ -582,7 +582,8 @@ effective_ratio = player_ratio × gap_correction
 
 Personalized estimate for how long a puzzle will take a specific player, with **calibrated windows**: the range is the
 50 % "likely" window (half of solves land inside it), next to it the 80 % range. Model version 3 (Insights stream 3b,
-`TimePredictionCalculator::MODEL_VERSION`); the research behind every number: `docs/features/insights/prediction-research.md`
+`TimePredictionCalculator::MODEL_VERSION`) is the statistical base; production shows v12, built on it ("The shown model
+switch", "Candidate v12" below). The research behind every number: `docs/features/insights/prediction-research.md`
 (§2 Q1/Q2, piece-count groups, §12 windows).
 
 Storing the prediction on every solving time (history, backfill, the side-by-side table): [`prediction-history.md`](prediction-history.md).
@@ -595,18 +596,18 @@ live before they happened (first tries and repeats, paired) its error is 0.0923 
 tries −11 %, k = 1-4 −20 %, 1000 pieces −17 %, the windows as honest or more (49.2 / 79.2 % vs 48.9 / 78.7 %); no group
 significantly worse (k = 0 +1 % within noise - and k = 0 is not shown). Insights itself stays hidden (`INSIGHTS_PUBLIC`).
 
-**One switch, an instant rollback.** Env `PREDICTION_SHOWN_MODEL` = `v3` (default) | `v7` | `v8` (v7 whose repeats
-account for the skill change and forgetting - "Candidate v8" below) (`Value\ShownPredictionModel`,
+**One switch, an instant rollback.** Env `PREDICTION_SHOWN_MODEL` = `v3` (default) | `v7` … `v12` (each a step on
+the one before - "Candidate v8" to "Candidate v12" below; production: `v12` since 2026-12-15) (`Value\ShownPredictionModel`,
 docs/features/feature_flags.md). Both models are computed side by side whatever it says (the side-by-side rows of
 `solving_time_prediction`, the fits, the evidence), so flipping it back makes every number read live v3's again at once,
 with no data migration. With `v7`:
 
 | Surface | What shows the candidate's numbers |
 |---|---|
-| Puzzle page, API v1 `me/predicted-time`, the recap while a time is pending | `GetPlayerPrediction::forPuzzle()`: a first try = `GetCandidatePrediction`'s one-puzzle statement + `firstTryOf()` (in place of the statistical statement - 2 statements as before), a repeat = the statistical centre with `repeatOf()` (the candidate's fit rides on the ratio statement - 4 as before) |
-| Collections (display mode), the Picker's cards, API v1 puzzles, Insights readers | `GetPlayerPredictions`: the same two calculations, the player's candidate columns once on the ratio statement, the puzzles' candidate columns on the puzzles' statement |
+| API v1 `me/predicted-time`, the recap's "Your next try" | `GetPlayerPrediction::forPuzzle()`: a first try = `GetCandidatePrediction`'s one-puzzle statement + `firstTryOf()` (in place of the statistical statement - 2 statements as before), a repeat = the statistical centre with `repeatOf()` (the candidate's fit rides on the ratio statement - 4 as before) |
+| API v1 puzzles, the Insights rating and radar, the analytics studio | `GetPlayerPredictions`: the same two calculations, the player's candidate columns once on the ratio statement, the puzzles' candidate columns on the puzzles' statement |
 | The Picker's filters and gap order (pre-LIMIT) | `CandidateCentreSql` - the candidate's centre in SQL with the calculator's operations (README of the Picker §6.4); the pace table by piece count from PHP (`GetPlayerPredictions::candidatePaces()`, one statement more on such a draw); the pictures' taste projections stored by the candidate's jobs (`candidate_picture_projection`, read only while current) |
-| Personal estimates (Insights, hidden) | `GetPersonalEstimates` - the same rule, the candidate's numbers (estimates.md "Which number") |
+| Personal estimates (puzzle page, list lines, the Picker's cards; public since 2026-12-10) | `GetPersonalEstimates` - the same rule, the candidate's numbers (estimates.md "Which number") |
 | Stored shown prediction of an added time | `SolvingTimePredictor`: the candidate's live prediction (`forDisplay()`), `prediction_model_version` 7; its candidate row is written whatever `PREDICTION_CANDIDATE_ROWS` says |
 | Reconstructed shown predictions | `BackfillSolvingTimePredictionsHandler` (and a back-dated add in its request): the candidate's reconstruction for a pending / re-evaluated time; once stored it is frozen - since 2026-12-09 `--recompute-reconstructed` replaces side rows only (prediction-history.md "A shown prediction is frozen") |
 | Calibration report | `GetPredictionCalibration`: the candidate's live rows (model 7; repeats are its `w|` buckets) |
@@ -744,9 +745,9 @@ centre = pace × exp(log_difficulty + drift)
   - `ImageEstimatePrior` (Insights 5d): the estimate of the puzzle's **current picture** (`puzzle_difficulty_estimate`,
     the image pipeline's ridge model - its fingerprint must match) as the log difficulty, else it falls through to
     brand × pieces. It answers only when the `PriorContext` carries an estimate, and **only the side-by-side `image` /
-    `blend` predictors' contexts do** (`PriorContext::withImageEstimate()`): the statistical predictor - the shown one,
-    on every surface - keeps shrinking toward brand × pieces until the estimates have passed their gates
-    (`docs/features/insights/image-estimate-gates.md`). It fades like any prior: weight τ ÷ (k + τ), with τ ≈ 0.5 about
+    `blend` predictors' contexts do** (`PriorContext::withImageEstimate()`): the statistical predictor (v3) keeps
+    shrinking toward brand × pieces; the shown candidate has the picture estimate as its own prior ("The candidate
+    model" below; the gates: `docs/features/insights/image-estimate-gates.md`). It fades like any prior: weight τ ÷ (k + τ), with τ ≈ 0.5 about
     14 % at k = 3, nothing from 5 indices on (the median). A prediction resting on it alone (k = 0) has the difficulty
     source `image` and its own window (`TimePredictionCalculator::imageWindow()`, since 2026-10-27): each end at
     centre × exp(± √((z × σ_player)² + s × e²)) - the player's part at the normal quantile z (spread and size terms of
@@ -976,11 +977,11 @@ samples more than 3 points from its target is a **warning** (Sentry): the nightl
 ### Image and blend predictions (side by side, Insights 5d)
 
 Every first try also gets two predictions from the puzzle's picture estimate, stored next to the statistical one and
-**never shown** (`solving_time_prediction`, `PredictorKind`; `TimePredictionCalculator::sideBySide()`):
+never shown themselves (`solving_time_prediction`, `PredictorKind`; `TimePredictionCalculator::sideBySide()`):
 
 | Predictor | Centre | Window |
 |---|---|---|
-| `statistical` (shown) | pace × drift × difficulty shrunk toward brand × pieces | as above |
+| `statistical` (v3, shown until 2026-10-31) | pace × drift × difficulty shrunk toward brand × pieces | as above |
 | `image` | pace × drift × exp(estimate) - the picture and the pieces alone, whatever the solves say | k = 0 bucket, puzzle term = the estimate's interval |
 | `blend` | pace × drift × difficulty shrunk toward the estimate (`ImageEstimatePrior` first): the estimate alone at k = 0, fading with k, the solves' median from 5 indices on | like `statistical`; at k = 0 like `image` |
 
@@ -996,7 +997,9 @@ pictured puzzle (41,266): the daily fit 5.6 → 6.0 s (the estimates' read and t
 batch unchanged (18.6 s - only the copy's sync compares one more column). The add-time path costs no statement: the
 estimate rides on the statistical read (two LEFT JOINs) and the three side rows go in one INSERT.
 
-### The candidate model (v4, v5 with the taste factor, v6, v7) - side by side, never shown
+### The candidate model (v4, v5 with the taste factor, v6, v7) - v7 shown since 2026-10-31
+
+**As built in October, before the switch; since 2026-10-31 everything shown is built on v7** ("The shown model switch").
 
 A second model computed next to the shown one (v3), to be launched as one `MODEL_VERSION` bump once Jan decides
 (prediction model review 2026-10-26, proposals P1-P8 and data-mining F6/F8). **Nothing a player sees changes**: the
@@ -1635,7 +1638,7 @@ pair / team moments per pass (only with the fit's v9 correction and a repeat to 
 statement it already runs for v8's repeats. Pinned by `ShownModelV9Test` ("as of now == live", "the fit counts what the
 live statement counts").
 
-**Versions and the shown switch.** `PREDICTION_SHOWN_MODEL=v9` shows it; the default stays `v8`. First tries are v7's
+**Versions and the shown switch.** `PREDICTION_SHOWN_MODEL=v9` shows it; shown on production 2026-12-12 to 2026-12-15 (the `.env` default is `v3`). First tries are v7's
 (labelled 7), v9 repeats are labelled 9 (`ShownPredictionModel::CORRECTED_REPEAT_VERSION` =
 `CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION`, in `CANDIDATE_VERSIONS`). Every repeat gets a v9 `candidate`
 row next to v8's and v7's - live on the add (computed on v8's result in a savepoint of its own: a failing v9 costs only
@@ -1648,7 +1651,7 @@ shown prediction is never rewritten (`testSwitchingToV9RewritesNoStoredV8Repeat`
 and the live add; `CandidatePredictionCalculator::correctedRepeat()` there, in `PredictionReconstructor` and the
 evaluation. The Picker's SQL centre is first tries only - no mirror.
 
-**Serving cost.** With `v8` shown (the default) the pages run exactly the statements of before: v9's columns are only
+**Serving cost.** With `v8` shown the pages run exactly the statements of before: v9's columns are only
 added when the shown model is `v9`. Then the puzzle page's repeat reads them on the candidate's one-puzzle statement v8
 already runs (5 statements, as at v8), a list page on the ratio statement of the bulk reader / the estimates statement's
 player row (once per page, not per puzzle). The add of a repeat: **one small statement more** (the two counts and the
@@ -1718,7 +1721,7 @@ with v8's gap term).
 
 Production steps: prediction-history.md "Candidate v9"; the open steps: `docs/TODO.md` "Solo repeats v9".
 
-#### Candidate v10 (2026-12-15): each player's own bias and after-break miss - shown since 2026-12-15
+#### Candidate v10 (2026-12-15): each player's own bias and after-break miss - shown 2026-12-15 until v11 the same afternoon
 
 A player wrote that a puzzle takes longer again after months away (MSP #648): v8/v9 count the break, but not how much
 *this* player's times drift after one. v10 = v8's repeat moved by a **second** `RepeatCorrectionModel`, fitted exactly
@@ -1810,7 +1813,7 @@ earlier solve left has no v11 and stays v10's.
   time stays pending, like a failed live add (`PredictionsSideBySide::$refinedRepeatFailed`). In the daily fit v9's, v10's and
   v11's steps are each caught (`fitRepeatModels()`): one that throws or gives NAN / INF is left out of that day's fit with a
   warning, and `effective()` shows the model before it.
-- **Shown** (`PREDICTION_SHOWN_MODEL=v11`, not set anywhere): `effective()` V11 → V10 → V9 → V8 → V7, `shownRowsSql()` the
+- **Shown** (`PREDICTION_SHOWN_MODEL=v11`, production 2026-12-15 15:44 to 18:23, now the rollback): `effective()` V11 → V10 → V9 → V8 → V7, `shownRowsSql()` the
   same; v11 needs v10's correction in the fit too.
 - **Serving:** the add of a repeat runs one query more (the last three times on the puzzle) between a SAVEPOINT and its
   RELEASE - three round trips. The query: 0.1-1.6 ms on the dev copy, the most being a player with 229 solves of one puzzle. The puzzle page and the lists use the times they already
@@ -1915,7 +1918,7 @@ recorded no later than this one. Anything without a predictable base row or with
   read the statistical model's side row for such a time. An unboxed solve gets no 12 and shows v7's / v11's.
 - **Failures:** live in a savepoint of its own (`Savepoint::run()`), v7-v11 untouched; "failed" is not "none" (nor is a stored
   fit that cannot be read): no closing row, the next backfill tries again, and while v12 is the shown one the time stays pending.
-- **Shown** (`PREDICTION_SHOWN_MODEL=v12`, not set anywhere): `effective()` V12 → V11 → … → V7, `shownRowsSql()` = a time's
+- **Shown** (`PREDICTION_SHOWN_MODEL=v12`, production since 2026-12-15; `.env` stays `v3`): `effective()` V12 → V11 → … → V7, `shownRowsSql()` = a time's
   row 12, else v11's whole rule.
 - **Serving:** one statement (`GetPlayerOwnRecord`) for the player whatever the number of puzzles: the fit, the last 200
   results per kind, the last 40 days. An add runs it once. The puzzle page, the lists, the estimates and the Picker's cards run
@@ -1957,11 +1960,10 @@ fitted everything before the cut. On the dev copy with 2026-09-01 it prints −1
 steps: prediction-history.md "Production run for v12"; the open steps: `docs/TODO.md` "v12 - the player's own record". The
 lab: E12 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
 
-### Pair and team predictions - side by side, never shown (2026-10-27)
+### Pair and team predictions - v1 side by side (2026-10-27), v2 shown since 2026-12-12
 
-Pair/team results get no shown prediction (`predictable = false`; the shown model has only GroupCoordinationFitter's
-global constants, used by the Insights synergy page). A model of their own is computed next to everything and **never
-shown**: predictors `group` and `group_baseline` of `solving_time_prediction` (storage, the daily command, the switch:
+The solo columns of a pair/team result stay empty (`predictable` NULL); its shown prediction is the `group_shown` row of
+model v2 (../pair-team-predictions/README.md "As built (step 3)"). Version 1 below was never shown itself: predictors `group` and `group_baseline` of `solving_time_prediction` (storage, the daily command, the switch:
 [prediction-history.md](prediction-history.md) "Pair and team predictions"; the pair/team = the exact set of people,
 [pairs-and-teams/README.md](../pairs-and-teams/README.md)). `Group\GroupPredictionModel` (pure), version 1:
 
@@ -2080,7 +2082,7 @@ history before and after). Peak resident (prod settings, production copy): the e
 251-296 MB, 37 s loading + 10 s fitting; the daily job's first fill 293 MB, 68 s (74,354 times, both predictors) -
 under the ~350 MB the 512 MB container leaves.
 
-#### Model v2 (2026-12-11) - side by side with v1, not shown yet
+#### Model v2 (2026-12-11) - the shown pair/team model since 2026-12-12
 
 Design, hypotheses and the pass criteria fixed before running: [pair-team-predictions/README.md](../pair-team-predictions/README.md);
 every number: [pair-team-predictions/evaluation.md](../pair-team-predictions/evaluation.md).
@@ -2129,7 +2131,7 @@ alone) → 19 s / 394 MB (both; the first run 28-46 s / 397 MB with 84,083 v2 ro
 with `-part` suffixes), `--ablation` (v1, v2 and v2 without each v2 part), `--live` (the same times' stored v1 live
 rows next to the replay), `--json`.
 
-#### The forward path (step 2, 2026-12-11) - "this line-up, these puzzles, now", no caller yet
+#### The forward path (step 2, 2026-12-11) - "this line-up, these puzzles, now", read by the puzzle page, lists and the Picker
 
 Contract and decisions: [pair-team-predictions/README.md](../pair-team-predictions/README.md) "Contract between the
 forward path (step 2) and the UI (steps 4-5)". `Services\Insights\GroupLineUpEstimateSource` implements
@@ -2160,7 +2162,8 @@ forward path (step 2) and the UI (steps 4-5)". `Services\Insights\GroupLineUpEst
   missing; no v2 fit → nothing (never v1); a window the fit cannot give → missing.
 - **`rough`** = expected error (mean |scaled residual| of the kind and scale band × the scale) > `ROUGH_ERROR` 0.15, or
   no expected error. **`basis`** = `own_time` for an own repeat, `together` when the line-up has results in the stored
-  state, else `members`. **`resultsTogether`** = the stored results count (the model's experience).
+  state, else `members`. **`resultsTogether`** = the line-up's printed count, handed in by the caller
+  (pair-team-predictions README, "One "together" count").
 - **Privacy.** The caller passes only line-ups the viewer may see (`ViewerLineUps`); the statement answers nothing for
   a line-up without the viewer or with a block either way between the viewer and a member (the second lock). Only one
   number per line-up × puzzle leaves the source - never a member's pace or offset.
@@ -2223,16 +2226,16 @@ nothing; in one process on the same set the refactored fit costs +3-12 % and the
 ```
 Predicted time: 65 × 0.87 = 56.55 → ~57 minutes
 Likely window (50 %): 57 × exp(q25 σ) … 57 × exp(q75 σ), σ from the player's repeat spread
-Display: "Attempt #2 (based on 1 prior solve): ~57 minutes · Likely 54–61 min · half of solves land inside"
+Display: the white box "Our prediction 54–61 min" on the zones (docs/features/insights/prediction-feel.md)
 ```
 
 ### How windows are shown
 
 Never raw: `Value\PredictionWindow` rounds the ends (nearest minute when the window is under 20 min wide, else the
 nearest 5 min under 1 h / 10 min from 1 h on; ties inward, at least one step, never outward), `PredictionWindowFormatter`
-writes "57–64 min", and the wording is "Likely … · half of solves land inside"; after a solve the recap says "Inside
-your likely window – only half of solves do" or the side + margin ("3 min faster than likely"). The full rule,
-examples and every surface: [prediction-history.md](prediction-history.md) "How windows are shown".
+writes "57–64 min", its `compact()` the short form for the box and the lists ("53–58 min", "1:50–2:02 h"). The range is
+the prediction, on friendly zones before and after the solve, without odds
+([prediction-feel.md](../insights/prediction-feel.md), decision 15). The full rule, examples and every surface: [prediction-history.md](prediction-history.md) "How windows are shown".
 
 ---
 
@@ -2331,7 +2334,7 @@ Mar 2026: 52 min (Expert)
 | Prior pseudo-count | 20 indices (BrandPiecesPrior), τ fitted daily (default 1.0) |
 | Minimum sigma | 0.045 |
 | Fit | daily (`fit-prediction-model`), on the last 12 months |
-| Model version | 3 (`TimePredictionCalculator::MODEL_VERSION`) |
+| Model version | 3 = the statistical model; shown on production: 12 (`ShownPredictionModel`) |
 
 ---
 

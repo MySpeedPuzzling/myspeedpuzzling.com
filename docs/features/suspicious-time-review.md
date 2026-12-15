@@ -86,7 +86,7 @@ For each solo time, the first available of:
    centre of an own-pace prediction moves with the player's recent first tries.
    **The verification never follows the shown model switch** (`PREDICTION_SHOWN_MODEL`, puzzle-intelligence README
    "The shown model switch"): it keeps the statistical model's (v3) expectations whatever players see. The scan reads,
-   for a time whose shown prediction is the candidate model's (`prediction_model_version = 7`), the statistical side
+   for a time whose shown prediction is the candidate model's (`prediction_model_version` 7-12), the statistical side
    row written next to it (`solving_time_prediction`, predictor `statistical`, model 3 -
    `ShownPredictionModel::statisticalVersionSql()` in `GetSuspiciousTimeCandidates`); on every other row the shown
    columns as before, so its SQL results do not change. The form check asks `GetPlayerPrediction::forPuzzle(model:

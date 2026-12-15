@@ -31,6 +31,9 @@ iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test 
   *(both)* - [review-prompt.md](review-prompt.md)
 - No more blank white tabs: a tab not opened yet whose page iOS had ended to free memory stayed white until the app was
   left; it loads again when it is opened. Not in build 1366 *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
+- No more endless loading: when the server does not answer, the start of the app and a page opened in it end in the error
+  screen with Try again, after about 20 and 40 seconds instead of one and more than three minutes. Not in build 1366
+  *(iOS)* - [native-chrome.md](native-chrome.md) "No endless loading"
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)
 - The bundled path configuration knows the "Add existing events" form of a series *(both)*

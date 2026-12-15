@@ -49,6 +49,7 @@ import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativeLanguage } from './native_language.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
+import { installNativeVisitLimit } from './native_visit_limit.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
@@ -144,6 +145,8 @@ if (window.isNativeApp) {
     installNativeLanguage(Turbo);
     // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)
     installNativePageRefresh(Turbo, window, getComponent);
+    // A page the server never answers ends in the shell's "Try again", not in endless loading (native_visit_limit.js)
+    installNativeVisitLimit(Turbo, window);
 }
 
 // The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps

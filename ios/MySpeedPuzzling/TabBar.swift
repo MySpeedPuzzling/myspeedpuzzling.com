@@ -265,7 +265,7 @@ final class MspWebView: WKWebView {
     @discardableResult
     override func load(_ request: URLRequest) -> WKNavigation? {
         hasEnded = false
-        return super.load(request)
+        return super.load(LoadLimit.limited(request))
     }
 
     @discardableResult

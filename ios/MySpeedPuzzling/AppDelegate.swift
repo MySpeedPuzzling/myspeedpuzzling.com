@@ -58,6 +58,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // The site recognises the app by this prefix (AppUserAgent.swift, src/Services/PlatformDetector.php)
         Hotwire.config.applicationUserAgentPrefix = AppUserAgent.current
         Hotwire.config.backButtonDisplayMode = .minimal
+        Hotwire.config.redirectResolutionTimeout = LoadLimit.check
         // On iOS 26+ a tab's page runs under the Liquid Glass top bar (GlassTopBar) and the floating glass tab bar
         // (GlassTabBar), told about both by insets, so it starts below the one and ends above the other at rest. Sheets
         // and iOS 17-18 keep the page below the solid top bar; before 26 it also ends above the classic tab bar

@@ -602,11 +602,11 @@ found on the next return from outside the app. 1.0.0 and the first 1.1.0 build (
 - **Checked** (simulator, iOS 26.1): tabs never opened, ended in the background or in front, came back white without the
   fix and show their page with it; tabs opened before load again by Hotwire itself. The ☰ sheet opened again after its
   process ended shows its page too (walked with the fix only). `EndedTabsWalkTests` with `ios/ci/end_web_processes.sh`; `EndedPageTests` pins
-  Hotwire's gap and fails once Hotwire closes it.
+  the gap in `Session.reload()`. CI has no site and skips the walk: run it after a change here or a Hotwire update.
 - **Android** has no such hole (emulator, the same three cases): Hotwire replaces every tab's session when the renderer is
   gone, opened or not.
-- **Not covered**: a process that ends while a hidden tab's very first load still runs (a second or two after the launch) -
-  Hotwire's `ColdBootVisit` does not hear it. The watchdog reports such a tab 15 s after it was opened.
+- **Not covered**: a process that ends while a hidden tab's cold load still runs (after the launch, a tab starting over) -
+  Hotwire's `ColdBootVisit` does not hear it and WebKit is left to load the page again. The watchdog reports such a tab 15 s after it was opened.
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 

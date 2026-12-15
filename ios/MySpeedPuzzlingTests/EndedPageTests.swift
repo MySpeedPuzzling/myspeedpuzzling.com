@@ -31,8 +31,8 @@ final class EndedPageTests: XCTestCase {
     }
 
     /// Pins the gap in Hotwire 1.3.1 that EndedPage closes: a page loaded in a screen that never appeared is not its
-    /// session's topmost one, so `reload()` - Hotwire's answer to an ended process - does nothing. Fails once Hotwire
-    /// closes it: then EndedPage may go.
+    /// session's topmost one, so `reload()` - Hotwire's answer to an ended process - does nothing. Fails once
+    /// `reload()` closes it; a fix elsewhere in Hotwire (Navigator) goes unnoticed here, and does no harm.
     func testHotwireDoesNotReloadAPageThatNeverAppeared() throws {
         let webView = try XCTUnwrap(Hotwire.config.makeWebView() as? MspWebView)
         let session = Session(webView: webView)

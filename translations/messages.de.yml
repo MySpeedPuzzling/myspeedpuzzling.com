@@ -20238,6 +20238,15 @@ recap_prediction:
         likely: "unsere Vorhersage"
         # The next try is expected no faster than the player's best time here
         bar_high: "deine Bestzeit %time% hat die Latte hoch gelegt!"
+    # The dots inside "Why?": our last predictions next to the player's times
+    record:
+        title: "%good% deiner letzten %count% Zeiten lagen in unserem Bereich oder waren schneller"
+        title_plain: "Deine letzten %count% Zeiten und unsere Bereiche"
+        plot_label: "Deine letzten %count% Zeiten und unsere Bereiche: %faster% schneller, %inside% im Bereich, %longer% dauerten länger."
+        box: "Unser Bereich"
+        faster_side: "du warst schneller"
+        longer_side: "es dauerte länger"
+        this_solve: "Dieses Mal"
     fact:
         first_time: "Deine erste Zeit bei diesem Puzzle"
         first_time_on: "Deine erste Zeit bei diesem Puzzle (%date%)"

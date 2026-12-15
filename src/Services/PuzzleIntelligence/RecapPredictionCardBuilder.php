@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\PuzzleIntelligence;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Results\PredictionTrackRecord;
 use SpeedPuzzling\Web\Results\RecapGoodNewsFacts;
 use SpeedPuzzling\Web\Results\RecapPredictionCard;
 use SpeedPuzzling\Web\Results\RecapPredictionFact;
@@ -61,6 +62,7 @@ readonly final class RecapPredictionCardBuilder
         null|DateTimeImmutable $solvedAt = null,
         null|int $awayDays = null,
         null|int $nextTryBest = null,
+        null|PredictionTrackRecord $record = null,
     ): RecapPredictionCard {
         $window = PredictionWindowTwigExtension::windowOf($prediction);
         $zones = PredictionZones::of($window, PredictionWindowTwigExtension::range80Of($prediction));
@@ -110,6 +112,7 @@ readonly final class RecapPredictionCardBuilder
             nextTryRangeText: $full && $nextTry !== null ? $this->windowFormatter->compact(PredictionWindowTwigExtension::windowOf($nextTry)) : null,
             nextTryBestText: $full && $nextTry !== null ? $this->bestHardToBeat($nextTry, $timeSeconds, $nextTryBest) : null,
             full: $full,
+            record: $full && !$backDated ? $record : null,
         );
     }
 

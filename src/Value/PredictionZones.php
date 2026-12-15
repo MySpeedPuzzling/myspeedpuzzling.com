@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use LogicException;
+
 /**
  * The friendly zones of a prediction (docs/features/insights/prediction-feel.md), read from the two shown ranges only -
  * the 50 % window and the 80 % range, both rounded by PredictionWindow. Nothing is computed anew, so a frozen prediction
@@ -19,6 +21,9 @@ namespace SpeedPuzzling\Web\Value;
  */
 final readonly class PredictionZones
 {
+    /** An open zone (Wow, Long) spans this share of the closed ones' length; a time further out sits at its end */
+    public const float OPEN_ZONE_SHARE = 0.5;
+
     private function __construct(
         public PredictionWindow $window,
         // Under this: Wow; null = no Wow (no wider range, or its line met the Great one)
@@ -68,6 +73,30 @@ final readonly class PredictionZones
             $this->withinIsOpen => PredictionZone::Within,
             default => PredictionZone::Long,
         };
+    }
+
+    /**
+     * Where in its own zone a time is: 0 = its fast end, 1 = its slow end
+     */
+    public function placeInZone(int $seconds): float
+    {
+        $zone = $this->zoneOf($seconds);
+        $lines = $this->lines();
+        $open = max(1, (int) round((max($lines) - min($lines)) * self::OPEN_ZONE_SHARE));
+        $start = null;
+
+        foreach ($this->zones() as $entry) {
+            if ($entry['zone'] === $zone) {
+                $from = $start ?? max(0, (int) $entry['end'] - $open);
+                $to = $entry['end'] ?? $from + $open;
+
+                return max(0.0, min(1.0, ($seconds - $from) / max(1, $to - $from)));
+            }
+
+            $start = $entry['end'];
+        }
+
+        throw new LogicException('Every time is in a zone of its prediction.');
     }
 
     /**

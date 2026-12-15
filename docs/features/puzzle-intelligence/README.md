@@ -1911,7 +1911,9 @@ recorded no later than this one. Anything without a predictable base row or with
   row 12, else v11's whole rule.
 - **Serving:** one statement (`GetPlayerOwnRecord`) for the player whatever the number of puzzles: the fit, the last 200
   results per kind, the last 40 days. An add runs it once. The puzzle page, the lists, the estimates and the Picker's cards run
-  it only at v12, once per player. An add costs a SAVEPOINT, the statement and a RELEASE. The Picker's SQL twin does not change (first tries keep their centre).
+  it only at v12, once per player. An add costs a SAVEPOINT, the statement and a RELEASE:
+  9.5 ms (median; worst 17) for the player with the most solo times (2,808), 4.3 ms for the one with the most pair and team
+  results, on the dev copy. The whole daily fit with v12 takes 2 minutes and 366 MB of PHP memory there. The Picker's SQL twin does not change (first tries keep their centre).
 - **The card:** `PuzzlingBreak` - 30+ days since any result - is a value of its own next to `SolveBreak` (2+ months since this
   puzzle), said only for `AWAY_COUNTING_VERSIONS` (12) and never to another member. Both apply: the break from puzzling is said.
 

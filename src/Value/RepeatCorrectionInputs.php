@@ -27,6 +27,11 @@ readonly final class RepeatCorrectionInputs
         public null|string $brandId,
         public float $spread,
         public PiecesGroup $group,
+        // v10 (E9, measured only - not read live yet): the player's shrunk miss after 60+ day breaks minus after shorter
+        // ones (the statistical centre's log residuals of their earlier repeats), and their solves of the puzzle in the
+        // 60 days before the last one
+        public float $forgetting = 0.0,
+        public int $practice = 0,
     ) {
     }
 

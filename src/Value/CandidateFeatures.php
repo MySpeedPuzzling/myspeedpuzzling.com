@@ -44,13 +44,15 @@ readonly final class CandidateFeatures
         'v9_volume' => 'v9: ln(1 + the player\'s earlier solo solves) and ln(1 + their earlier pair / team results)',
         'v9_brand' => 'v9: an offset per brand, shrunk toward 0 (κ chosen by the fit)',
         'v9_recency' => 'v9: recent repeats weigh more in the correction\'s fit (half-life RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS; else flat)',
+        'v10_forgetting' => 'v10 (E9): the player\'s own forgetting - their shrunk miss after 60+ day breaks minus their shrunk miss after shorter ones, × ln(1 + gap ÷ 30)',
+        'v10_practice' => 'v10 (E9): ln(1 + their solves of the puzzle in the 60 days before the last one) × ln(1 + gap ÷ 30)',
     ];
 
     /**
      * The parts of v9's repeat correction (RepeatCorrectionModel): they change no first try, so the first tries' ablation
      * skips them and the repeats' ablation refits only the correction without each (PredictionEvaluator::ablation()).
      */
-    public const array REPEAT_CORRECTION = ['v9_bucket', 'v9_attempts', 'v9_days', 'v9_volume', 'v9_brand', 'v9_recency'];
+    public const array REPEAT_CORRECTION = ['v9_bucket', 'v9_attempts', 'v9_days', 'v9_volume', 'v9_brand', 'v9_recency', 'v10_forgetting', 'v10_practice'];
 
     /** Index-noise terms of the flags (CandidateModelParameters::indexVariance()) and the feature that switches each */
     public const array FLAG_TERMS = [
@@ -77,7 +79,7 @@ readonly final class CandidateFeatures
      * The parts the time-split measurement did not confirm (README "Step 8", "The candidate model (v4)") - off in the
      * fitted candidate, still measurable with evaluate-predictions --candidate-off / --ablation.
      */
-    public const array NOT_KEPT = ['hygiene', 'comment', 'source_quantiles'];
+    public const array NOT_KEPT = ['hygiene', 'comment', 'source_quantiles', 'v10_forgetting', 'v10_practice'];
 
     public static function all(): self
     {

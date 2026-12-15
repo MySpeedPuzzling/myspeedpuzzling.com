@@ -420,7 +420,10 @@ final readonly class PredictionEvaluator
         $variants = ['v9 all parts' => CandidateFeatures::all(), 'v9 (daily parts)' => CandidateFeatures::kept()];
 
         foreach ($parts as $name) {
-            $variants['v9 without ' . $name] = CandidateFeatures::without([...CandidateFeatures::NOT_KEPT, $name]);
+            // A part the daily fit leaves out is measured the other way round: the daily parts plus only it
+            $variants[in_array($name, CandidateFeatures::NOT_KEPT, true) ? 'v9 with ' . $name : 'v9 without ' . $name] = in_array($name, CandidateFeatures::NOT_KEPT, true)
+                ? CandidateFeatures::without(array_values(array_diff(CandidateFeatures::NOT_KEPT, [$name])))
+                : CandidateFeatures::without([...CandidateFeatures::NOT_KEPT, $name]);
         }
 
         $fitted = [];

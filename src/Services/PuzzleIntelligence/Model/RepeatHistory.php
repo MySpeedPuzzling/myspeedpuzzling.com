@@ -55,6 +55,14 @@ final class RepeatHistory
     public array $brand = [];
     /** @var list<string> */
     public array $brands = [];
+    /** @var list<float> v10 (E9): the player's shrunk miss after 60+ day breaks minus after shorter ones, before this repeat */
+    public array $forgetting = [];
+    /** @var list<int> v10 (E9): the player's solves of the puzzle in the 60 days before the last one */
+    public array $practice = [];
+
+    /** v10 (E9): a break from this many days on counts as long; the shrinkage of the two means */
+    public const int LONG_BREAK_DAYS = 60;
+    public const float FORGETTING_KAPPA = 5.0;
 
     /**
      * @param float $from only repeats solved from then on are kept (the spread before them still comes from the whole history)
@@ -82,7 +90,7 @@ final class RepeatHistory
             ? 'RANK() OVER (PARTITION BY pst.player_id ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at) - 1'
             : '0';
         $rows = CursorRows::iterate($connection, "
-            SELECT player_id, puzzle_id, pieces_count, seconds_to_solve, predicted_seconds, solved_ts, tracked_ts, previous_solved_ts, previous_solves, solo_solves, brand_id
+            SELECT player_id, puzzle_id, pieces_count, seconds_to_solve, predicted_seconds, solved_ts, tracked_ts, previous_solved_ts, previous_solves, solo_solves, brand_id, practice
             FROM (
                 SELECT pst.player_id, pst.puzzle_id, p.pieces_count, EXTRACT(EPOCH FROM pst.tracked_at) AS tracked_ts, pst.seconds_to_solve, {$stored} AS predicted_seconds, pst.predictable, pst.prediction_method,
                     {$brand} AS brand_id,
@@ -97,14 +105,26 @@ final class RepeatHistory
                         PARTITION BY pst.player_id, pst.puzzle_id
                         ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
                     ) - 1 AS previous_solves,
-                    {$soloSolves} AS solo_solves
-                FROM puzzle_solving_time pst
+                    {$soloSolves} AS solo_solves,
+                    COALESCE(LAG(pst.within_60_days) OVER (
+                        PARTITION BY pst.player_id, pst.puzzle_id
+                        ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
+                    ) - 1, 0) AS practice
+                FROM (
+                    -- v10 (E9): the solves of the puzzle in the 60 days up to each one, itself included
+                    SELECT pst.*, COUNT(*) OVER (
+                        PARTITION BY pst.player_id, pst.puzzle_id
+                        ORDER BY COALESCE(pst.finished_at, pst.tracked_at)
+                        RANGE BETWEEN INTERVAL '60 days' PRECEDING AND CURRENT ROW
+                    ) AS within_60_days
+                    FROM puzzle_solving_time pst
+                    WHERE pst.puzzling_type = 'solo'
+                        AND pst.player_id IS NOT NULL
+                        AND pst.suspicious = false
+                        AND pst.unboxed = false
+                        AND pst.seconds_to_solve IS NOT NULL
+                ) pst
                 JOIN puzzle p ON p.id = pst.puzzle_id
-                WHERE pst.puzzling_type = 'solo'
-                    AND pst.player_id IS NOT NULL
-                    AND pst.suspicious = false
-                    AND pst.unboxed = false
-                    AND pst.seconds_to_solve IS NOT NULL
             ) solo
             WHERE seconds_to_solve > 0
                 AND predictable = true
@@ -115,17 +135,21 @@ final class RepeatHistory
 
         $player = null;
         $residuals = [];
+        // v10 (E9): the sums and counts of the player's earlier repeat residuals after long / shorter breaks
+        [$longSum, $longCount, $shortSum, $shortCount] = [0.0, 0, 0.0, 0];
 
         foreach ($rows as $row) {
-            /** @var array{player_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, predicted_seconds: int|string, solved_ts: float|int|string, tracked_ts: float|int|string, previous_solved_ts: null|float|int|string, previous_solves: int|string, solo_solves: int|string, brand_id: null|string} $row */
+            /** @var array{player_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, predicted_seconds: int|string, solved_ts: float|int|string, tracked_ts: float|int|string, previous_solved_ts: null|float|int|string, previous_solves: int|string, solo_solves: int|string, brand_id: null|string, practice: int|string} $row */
             if ($row['player_id'] !== $player) {
                 $player = $row['player_id'];
                 $residuals = [];
+                [$longSum, $longCount, $shortSum, $shortCount] = [0.0, 0, 0.0, 0];
             }
 
             $seconds = (int) $row['seconds_to_solve'];
             $predicted = (int) $row['predicted_seconds'];
             $solved = (float) $row['solved_ts'];
+            $gapDays = $row['previous_solved_ts'] !== null ? max(0, (int) floor(($solved - (float) $row['previous_solved_ts']) / 86400)) : 0;
 
             if ($solved >= $from) {
                 $history->solved[] = $solved;
@@ -133,7 +157,7 @@ final class RepeatHistory
                 $history->predicted[] = $predicted;
                 $history->spread[] = TimePredictionCalculator::playerSpread($residuals);
                 $history->group[] = PiecesGroup::fromPiecesCount((int) $row['pieces_count']);
-                $history->gapDays[] = $row['previous_solved_ts'] !== null ? max(0, (int) floor(($solved - (float) $row['previous_solved_ts']) / 86400)) : 0;
+                $history->gapDays[] = $gapDays;
                 $history->player[] = $row['player_id'];
                 $history->puzzle[] = $row['puzzle_id'];
                 $history->pieces[] = (int) $row['pieces_count'];
@@ -142,6 +166,8 @@ final class RepeatHistory
                 $history->previousSolved[] = $row['previous_solved_ts'] !== null ? (float) $row['previous_solved_ts'] : null;
 
                 if ($withVolumes) {
+                    $history->forgetting[] = $longSum / ($longCount + self::FORGETTING_KAPPA) - $shortSum / ($shortCount + self::FORGETTING_KAPPA);
+                    $history->practice[] = max(0, (int) $row['practice']);
                     $history->soloSolves[] = (int) $row['solo_solves'];
                     $history->groupSolves[] = self::countBefore($groupMoments[$row['player_id']] ?? [], $solved);
                     $brandId = $row['brand_id'];
@@ -159,7 +185,17 @@ final class RepeatHistory
                 }
             }
 
-            $residuals[] = RepeatResiduals::residual($seconds, $predicted);
+            $residual = RepeatResiduals::residual($seconds, $predicted);
+            $residuals[] = $residual;
+
+            // Clipped like the fits' residuals: one mistyped time must not set a player's forgetting
+            $clipped = max(-1.0, min(1.0, $residual));
+
+            if ($gapDays >= self::LONG_BREAK_DAYS) {
+                [$longSum, $longCount] = [$longSum + $clipped, $longCount + 1];
+            } else {
+                [$shortSum, $shortCount] = [$shortSum + $clipped, $shortCount + 1];
+            }
 
             if (count($residuals) > RepeatResiduals::WINDOW) {
                 array_shift($residuals);
@@ -197,6 +233,8 @@ final class RepeatHistory
             $brand >= 0 ? $this->brands[$brand] : null,
             $this->spread[$r],
             $this->group[$r],
+            $this->forgetting[$r] ?? 0.0,
+            $this->practice[$r] ?? 0,
         );
     }
 

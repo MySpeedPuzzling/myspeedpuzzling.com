@@ -1976,6 +1976,7 @@ shift within ±25 %. A *change* = ln(time ÷ the last time on the puzzle); the *
 - **Known then** = v12's rule: strictly before in (solved, tracked) **and** recorded no later. One walk over the player's solves (`UsualChangeHistory`) and one
   definition (`UsualChange`) for the fit (`UsualChangeRecalculator`), live (`GetPlayerUsualChange`) and the backfill (`UsualChangeReconstructor`);
   `ShownModelV13Test::testTheLivePredictionTheReconstructionAndTheFitAgree()`, and one pass from nothing = v12 first, then v13.
+  On real rows too: 795 stored repeats of the dev copy, 95 of them solved in the same second as another result, computed again as an add = the same second, every one.
 - **Inputs:** the stored `candidate` rows 12 and 7 of the player's repeats (`UsualChangeSql`), never the shown columns. A repeat without one of them is no past
   repeat, but it is the puzzle's last solve.
 - **Fit:** `FitUsualChangeModel`, in its own message and transaction after v12's (same daily command), solves of the last 540 days (half-life 180), Huber; its own
@@ -1987,7 +1988,7 @@ shift within ±25 %. A *change* = ln(time ÷ the last time on the puzzle); the *
 - **Switch:** `PREDICTION_SHOWN_MODEL=v13`, set nowhere: `effective()` V13 → V12 → …, `shownRowsSql()` = a time's row 13, else v12's whole rule.
 - **Cost:** one statement per player. An add reads only the puzzles solved more than once: with its SAVEPOINT and RELEASE 3.6 ms (median; the first, cold one
   29) for the player with the most solo times (2,807) on the dev copy, 1-3 ms for the others tried. The puzzle page, the lists and the estimates run it only at v13, whole history:
-  12 ms for that player. The daily fit with v13 took 3 minutes there (v13's own part 7 s on the same rows), 328 MB PHP, 608 MB resident.
+  12 ms for that player. The daily fit with v13 took 3 minutes there (v13's own step 15 s), 328 MB PHP, 608 MB resident.
 
 **Measured.** The form was chosen on the months 2025-09 - 2026-02 and frozen with its pass rule; then each month 2026-03 - 2026-11 was predicted by a fit on what was
 solved and recorded before it (v12 = the stored rows, 80,261 repeats). December was opened once, at the end - not a perfect holdout: the first of the

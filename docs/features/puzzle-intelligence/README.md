@@ -1832,10 +1832,11 @@ worse; the wide range holds 74.7 / 74.4 % there (v10 76.7 / 76.8 %). Without `cl
 stays. Why the `puzzle` term (other players' repeats) was left out and how the weighting was chosen: E11 in
 `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
 
-**The daily fit's cost** (the real command on the dev copy, `memory_limit=1G`, rolled back): 115 s, v11's step 2.4 s; the
-highest PHP peak of any step 581 MB (the window step, before the repeats), v11's own step 383 MB; resident peak 759 MB. The
-stored fit 25.7 kB, v11's part 5.6 kB uncompressed. **`memory_peak_mb` is not the run's peak**: every `lap()` resets the
-counter, so it covers only what follows the last step - read the highest `memory_real_peak_*_mb`.
+**The daily fit's cost** (the real command on the dev copy, `memory_limit=1G`, rolled back): v11's step 2.4 s of 102-115 s.
+The highest PHP peak of any step was 571 MB with v11 and 615 MB without it (`samples_with_curve`, before the repeats);
+two runs of the same code differ by about 40 MB, so v11 makes no measurable difference. Resident peak 612-759 MB, 739 MB
+without. The stored fit 25.7 kB (23.7 kB without). **`memory_peak_mb` is not the run's peak** (334-372 in these runs): every
+`lap()` resets the counter, so it covers only what follows the last step - read the highest `memory_real_peak_*_mb`.
 
 How to evaluate: `--candidate` prints v11 next to v10; `--ablation=v11_recent,v11_pace,v11_close` refits v11 without each.
 Production steps: prediction-history.md "Production run for v11"; the open steps: `docs/TODO.md` "Solo repeats v11".

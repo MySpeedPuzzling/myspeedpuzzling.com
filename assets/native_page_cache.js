@@ -58,10 +58,10 @@ const UNTOUCHABLE_TYPES = ['hidden', 'submit', 'button', 'reset', 'image', 'file
 // would run it again on Back - the page would jump to that row
 const SAID_ONCE = '[data-controller~="leaderboard-window"], #leaderboard-window-live';
 // Pickers built by a script: taken out of the copy (takeWidgetsBack), so their own fields never count
-const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar';
+export const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar';
 // A class B copy re-renders every Live Component from its props at once (native_page_refresh.js): their fields - the
 // filters a component keeps in its model - come back as the props say, so they never keep such a copy from being kept
-const LIVE_ROOT = '[data-controller~="live"]';
+export const LIVE_ROOT = '[data-controller~="live"]';
 
 /**
  * A GET form answered with a Turbo Stream into the page (`data-turbo-stream` on the form or its button): it changes

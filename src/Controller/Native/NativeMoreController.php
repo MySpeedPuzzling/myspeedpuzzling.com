@@ -54,23 +54,18 @@ final class NativeMoreController extends AbstractController
 
     /**
      * The page the menu was opened from, in the menu's language - Android's drawer marks its tile (native-chrome.md
-     * "Navigation drawer"). Turbo's visit sends it as the Referer; a language switch inside the drawer (a replace visit
-     * whose Referer is the menu itself) carries it on as `?under=`. Only a path of this site; null without one.
+     * "Navigation drawer"). Turbo's visit sends it as the Referer. Only a path of this site; null without one.
      */
     public function pageUnderTheMenu(Request $request): null|string
     {
-        $path = self::sitePath($request->query->get('under'));
+        $referer = $request->headers->get('Referer');
+        $parts = $referer === null || $referer === '' ? false : parse_url($referer);
 
-        if ($path === null) {
-            $referer = $request->headers->get('Referer');
-            $parts = $referer === null || $referer === '' ? false : parse_url($referer);
-
-            if ($parts === false || ($parts['host'] ?? null) !== $request->getHost()) {
-                return null;
-            }
-
-            $path = self::sitePath($parts['path'] ?? null);
+        if ($parts === false || ($parts['host'] ?? null) !== $request->getHost()) {
+            return null;
         }
+
+        $path = self::sitePath($parts['path'] ?? null);
 
         return $path === null ? null : $this->inLocale($path, $request->getLocale());
     }

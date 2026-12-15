@@ -41,6 +41,13 @@ readonly final class UserLocaleListener
             $request = $event->getRequest();
             $locale = $request->getLocale();
 
+            // In the apps the language is chosen in the menu (NativeLanguageController), never by opening a page: the
+            // tabs keep pages of the language before, and the next request of one of them undid the choice. Only a
+            // player without a language yet takes the page's
+            if ($profile->locale !== null && PlatformDetector::fromRequest($request)->isNativeApp()) {
+                return;
+            }
+
             if ($locale !== $profile->locale) {
                 $this->messageBus->dispatch(
                     new UpdatePlayerLocale(

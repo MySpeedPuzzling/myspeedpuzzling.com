@@ -47,6 +47,7 @@ import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
+import { installNativeLanguage } from './native_language.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installViewerLockRelease } from './viewer_lock.js';
@@ -139,6 +140,8 @@ if (window.nativePlatform === 'android') {
 // #276, every WebView's copies dropped on forms / actions / a new viewer, the age cap, clean copies (native_page_cache.js)
 if (window.isNativeApp) {
     installNativePageCache(Turbo);
+    // A tab left in another language loads again when it is shown (native_language.js)
+    installNativeLanguage(Turbo);
     // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)
     installNativePageRefresh(Turbo, window, getComponent);
 }

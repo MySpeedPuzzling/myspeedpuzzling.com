@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Services\Native\NativeLanguage;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
  * The language for a link without one (`/compete/{token}`, the printed competition tags `/live/{cid}/t/12`): the
- * signed-in player's profile language, else the browser's first one the site speaks, else English.
+ * signed-in player's profile language, else the one chosen before (NativeLanguage), else the browser's first one the site speaks, else English.
  */
 final readonly class PreferredLocale
 {
@@ -22,12 +23,8 @@ final readonly class PreferredLocale
 
     public function of(Request $request): string
     {
-        $locale = $this->retrieveLoggedUserProfile->getProfile()?->locale;
-
-        if (in_array($locale, self::LOCALES, true)) {
-            return $locale;
-        }
-
-        return $request->getPreferredLanguage(self::LOCALES) ?? 'en';
+        return NativeLanguage::chosen($this->retrieveLoggedUserProfile->getProfile(), $request)
+            ?? $request->getPreferredLanguage(self::LOCALES)
+            ?? 'en';
     }
 }

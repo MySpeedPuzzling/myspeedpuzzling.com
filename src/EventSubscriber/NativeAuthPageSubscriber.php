@@ -107,18 +107,24 @@ final readonly class NativeAuthPageSubscriber implements EventSubscriberInterfac
         $rememberLocale = $request->attributes->get(self::REMEMBER_LOCALE_ATTRIBUTE);
 
         if (is_string($rememberLocale)) {
-            $response->headers->setCookie(Cookie::create(
-                self::LOCALE_COOKIE,
-                $rememberLocale,
-                // Real time: the browser expires the cookie on its own clock
-                // @phpstan-ignore clock.systemTime (cookie expiry: the browser judges it on its own real clock)
-                expire: time() + 365 * 24 * 60 * 60,
-                path: '/',
-                secure: $request->isSecure(),
-                httpOnly: true,
-                sameSite: Cookie::SAMESITE_LAX,
-            ));
+            $response->headers->setCookie(self::localeCookie($rememberLocale, $request));
         }
+    }
+
+    /** Remembers a chosen language for a year (also the apps' language row, NativeLanguageController) */
+    public static function localeCookie(string $locale, Request $request): Cookie
+    {
+        return Cookie::create(
+            self::LOCALE_COOKIE,
+            $locale,
+            // Real time: the browser expires the cookie on its own clock
+            // @phpstan-ignore clock.systemTime (cookie expiry: the browser judges it on its own real clock)
+            expire: time() + 365 * 24 * 60 * 60,
+            path: '/',
+            secure: $request->isSecure(),
+            httpOnly: true,
+            sameSite: Cookie::SAMESITE_LAX,
+        );
     }
 
     private function supportedLocale(mixed $value): null|string

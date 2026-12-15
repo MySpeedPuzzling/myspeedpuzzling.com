@@ -129,7 +129,7 @@ final class RepeatCorrectionModelTest extends TestCase
         $parameters = CandidateModelParameters::defaults()->with(repeatSkill: ShownModelV8Test::repeatSkill());
         $fitter = new CandidateModelFitter();
 
-        $model = $fitter->fitRepeatCorrection($history, $shifts, $parameters, CandidateFeatures::without(['v9_brand', 'v9_volume', 'v9_bucket']), self::WINDOW_END)[0]->repeatCorrection;
+        $model = $fitter->fitRepeatCorrection($history, $shifts, $parameters, CandidateFeatures::without(['v9_brand', 'v9_volume', 'v9_bucket', 'v10_forgetting', 'v10_practice']), self::WINDOW_END)[0]->repeatCorrection;
 
         self::assertNotNull($model);
         self::assertSame([RepeatCorrectionModel::INTERCEPT, RepeatCorrectionModel::ATTEMPTS, RepeatCorrectionModel::DAYS], array_keys($model->coefficients));

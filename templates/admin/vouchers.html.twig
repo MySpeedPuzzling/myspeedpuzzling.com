@@ -21,7 +21,18 @@
 {% block title %}Vouchers{% endblock %}
 
 {% block content %}
-    <h1 class="h3 mb-4">Vouchers</h1>
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0">Vouchers</h1>
+        <a class="btn btn-primary btn-sm" href="{{ path('admin_vouchers_new') }}">New vouchers</a>
+    </div>
+
+    {% set created_codes = app.request.hasPreviousSession ? app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Admin\\CreateVouchersController::CREATED_CODES_FLASH')) : [] %}
+    {% if created_codes is not empty %}
+        <div class="alert alert-success" data-testid="created-voucher-codes">
+            <p class="mb-2">{{ created_codes|length }} created. Copy now - the full codes are not shown again.</p>
+            <textarea class="form-control font-monospace" rows="{{ min(created_codes|length, 10) }}" readonly>{{ created_codes|join("\n") }}</textarea>
+        </div>
+    {% endif %}
 
     <ul class="nav nav-tabs mb-4">
         <li class="nav-item">

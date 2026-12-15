@@ -118,6 +118,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'SpeedPuzzling\\Web\\Controller\\StripeWebhookController' => 'called by Stripe, server to server - never by an app',
         'SpeedPuzzling\\Web\\Controller\\VoucherImageController' => 'the picture of a voucher for e-mails and sharing - redeems nothing',
         'SpeedPuzzling\\Web\\Controller\\GiftVoucherImageController' => 'the signed picture of a bought gift voucher, linked from the buyer\'s e-mail - redeems nothing',
+        'SpeedPuzzling\\Web\\Controller\\InternalApi\\CreateVouchersController' => 'our own tools with the internal API token, server to server - never an app',
     ];
 
     /**

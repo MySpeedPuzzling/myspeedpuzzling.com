@@ -69,6 +69,10 @@ Official round results (an organiser's results sent by e-mail / spreadsheet), cr
 | `PUT /internal-api/rounds/{id}/results` | `{"results": [{participantId \| entry, puzzleId?, finished, seconds?, missingPieces? \| piecesPlaced?, absent?, clear?}]}` - idempotent, all or nothing (422 `results_refused` + `problems`, 409 `changed_meanwhile`); `puzzleId` required on a pick-one round |
 | `POST /internal-api/rounds/{id}/publish-results` / `…/unpublish-results` | The results desk's Publish / Unpublish |
 
+Vouchers: `POST /internal-api/vouchers` `{"type": "percentage_discount", "percentage": 10, "validUntil": "2027-12-31", "maxUses": 1, "count": 1, "note": "…"}`
+(or `"type": "free_months", "months": 3`) - `201` with the codes, shown only this once. Give them to the user, never
+write them into a file, issue or commit.
+
 Puzzle merge-request and brand endpoints: see `docs/features/internal-api.md`. A merge approve sends every candidate's
 `recordVersion` from `GET /internal-api/puzzle-merge-requests` (read right before) as `recordVersions` - a puzzle saved
 in between answers `409` and nothing is merged.

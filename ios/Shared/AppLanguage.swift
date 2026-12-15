@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Security
 
 /// The language of the app's own texts - the one chosen in the app's menu, not the phone's (Jan 2026-12-15,
@@ -16,19 +17,12 @@ enum AppLanguage {
         defaults.string(forKey: key).flatMap { supported.contains($0) ? $0 : nil }
     }
 
-    /// Takes over what a page reported (nil = never chosen); true when it changed. iOS's own texts (Back, Cancel, the
-    /// edit menu, permission prompts) follow from the next start on: `AppleLanguages`, where the app's language of the
-    /// iOS Settings lives too - removed only when the choice before was ours.
+    /// Takes over what a page reported; true when it changed. "Never chosen" (nil - a page right after signing out, where
+    /// only the account knew the language) changes nothing: the app stays in the language it is in. iOS's own texts (Back,
+    /// Cancel, the edit menu, permission prompts) follow from the next start on: `AppleLanguages`, where the app's language
+    /// of the iOS Settings lives too.
     static func accept(_ language: String?, defaults: UserDefaults = .standard, region: String? = Locale.current.region?.identifier) -> Bool {
-        if let language, !supported.contains(language) { return false }
-        let before = chosen(defaults: defaults)
-        guard let language else {
-            guard before != nil else { return false }
-            defaults.removeObject(forKey: key)
-            defaults.removeObject(forKey: systemKey)
-            return true
-        }
-        guard before != language else { return false }
+        guard let language, supported.contains(language), language != chosen(defaults: defaults) else { return false }
         defaults.set(language, forKey: key)
         defaults.set([region.map { "\(language)-\($0)" } ?? language], forKey: systemKey)
         return true
@@ -62,18 +56,17 @@ enum WidgetLanguage {
         return query
     }
 
-    static func save(_ language: String?) {
-        guard let language else {
-            SecItemDelete(item as CFDictionary)
-            return
-        }
+    /// True when the widgets have to be drawn again. Called with every report, so a save that failed is tried again
+    static func save(_ language: String) -> Bool {
+        guard read() != language else { return false }
         let data = Data(language.utf8)
-        guard SecItemUpdate(item as CFDictionary, [kSecValueData: data] as CFDictionary) == errSecItemNotFound else { return }
+        let updated = SecItemUpdate(item as CFDictionary, [kSecValueData: data] as CFDictionary)
+        guard updated == errSecItemNotFound else { return updated == errSecSuccess }
         var new = item
         new[kSecValueData] = data
         // Readable on a locked phone, like the token; never in a backup
         new[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(new as CFDictionary, nil)
+        return SecItemAdd(new as CFDictionary, nil) == errSecSuccess
     }
 
     static func read() -> String? {
@@ -87,12 +80,16 @@ enum WidgetLanguage {
     }
 
     /// The locale the widgets draw in: the chosen language, else the one iOS picked for them, with the phone's region
-    nonisolated(unsafe) private(set) static var current = locale()
+    static var current: Locale { shared.withLock { $0 } }
+
+    /// Widgets may be drawn on several threads at once
+    private static let shared = OSAllocatedUnfairLock(initialState: locale())
 
     /// Read again for every drawing: a widget's process outlives a choice in the app's menu
     static func refresh() -> Locale {
-        current = locale()
-        return current
+        let locale = locale()
+        shared.withLock { $0 = locale }
+        return locale
     }
 
     private static func locale() -> Locale {

@@ -8,8 +8,8 @@ import androidx.core.graphics.drawable.IconCompat
 
 /**
  * Home-screen quick actions (long press on the icon - docs/features/mobile-apps/links-and-quick-actions.md): Add time,
- * Stopwatch, Scan, Search. Dynamic shortcuts, set at every start and when the language changes, so the labels follow the app's
- * language (AppLanguage); each opens MainActivity, which routes `/native/shortcut/<name>` into the tab the path configuration names.
+ * Stopwatch, Scan, Search. Dynamic shortcuts, set at every start so the labels follow the phone's language; each opens
+ * MainActivity, which routes `/native/shortcut/<name>` into the tab the path configuration names.
  */
 object AppShortcuts {
     const val ACTION = "com.myspeedpuzzling.app.SHORTCUT"

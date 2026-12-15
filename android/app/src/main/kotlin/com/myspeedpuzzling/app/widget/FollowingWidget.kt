@@ -22,10 +22,8 @@ class FollowingWidget : GlanceAppWidget() {
         val storedPersonal = auth.personalJson()
         val storedSignedIn = auth.token() != null
         provideContent {
-            InAppLanguage {
-                val json = (currentState(CommunityWidget.PERSONAL_KEY) ?: storedPersonal)?.ifEmpty { null }
-                PersonalContent(WidgetMode.FOLLOWING, json?.let(PersonalSnapshot::parse), currentState(CommunityWidget.SIGNED_IN_KEY) ?: storedSignedIn)
-            }
+            val json = (currentState(CommunityWidget.PERSONAL_KEY) ?: storedPersonal)?.ifEmpty { null }
+            PersonalContent(WidgetMode.FOLLOWING, json?.let(PersonalSnapshot::parse), currentState(CommunityWidget.SIGNED_IN_KEY) ?: storedSignedIn)
         }
     }
 }

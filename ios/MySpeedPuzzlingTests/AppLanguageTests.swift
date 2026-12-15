@@ -22,12 +22,12 @@ final class AppLanguageTests: XCTestCase {
         XCTAssertFalse(AppLanguage.accept("cs", defaults: defaults, region: "US"), "the same language again changes nothing")
     }
 
-    func testNeverChosenGoesBackToThePhone() {
+    func testNeverChosenChangesNothing() {
         XCTAssertFalse(AppLanguage.accept(nil, defaults: defaults))
-        _ = AppLanguage.accept("de", defaults: defaults, region: nil)
-        XCTAssertTrue(AppLanguage.accept(nil, defaults: defaults))
         XCTAssertNil(AppLanguage.chosen(defaults: defaults))
-        XCTAssertNil(defaults.persistentDomain(forName: suite)?["AppleLanguages"])
+        _ = AppLanguage.accept("de", defaults: defaults, region: nil)
+        XCTAssertFalse(AppLanguage.accept(nil, defaults: defaults), "a page after signing out")
+        XCTAssertEqual(AppLanguage.chosen(defaults: defaults), "de")
     }
 
     func testAnUnknownLanguageIsIgnored() {

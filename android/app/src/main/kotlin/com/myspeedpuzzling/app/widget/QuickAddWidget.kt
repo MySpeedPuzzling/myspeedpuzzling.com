@@ -54,7 +54,7 @@ class QuickAddWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { InAppLanguage { QuickAddContent() } }
+        provideContent { QuickAddContent() }
     }
 }
 

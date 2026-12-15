@@ -64,15 +64,13 @@ class StatsWidget : GlanceAppWidget() {
         val storedPersonal = auth.personalJson()
         val storedSignedIn = auth.token() != null
         provideContent {
-            InAppLanguage {
-                // Written by the worker at midnight: a running session draws again with the new day
-                currentState(DAY_KEY)
-                val period = StatsPeriod.fromKey(currentState(PERIOD_KEY))
-                val json = (currentState(CommunityWidget.PERSONAL_KEY) ?: storedPersonal)?.ifEmpty { null }
-                val today = LocalDate.now()
-                val stats = json?.let(PersonalSnapshot::parse)?.stats
-                StatsContent(period, stats?.let { StatsView.of(it, period, today) }, currentState(CommunityWidget.SIGNED_IN_KEY) ?: storedSignedIn, today)
-            }
+            // Written by the worker at midnight: a running session draws again with the new day
+            currentState(DAY_KEY)
+            val period = StatsPeriod.fromKey(currentState(PERIOD_KEY))
+            val json = (currentState(CommunityWidget.PERSONAL_KEY) ?: storedPersonal)?.ifEmpty { null }
+            val today = LocalDate.now()
+            val stats = json?.let(PersonalSnapshot::parse)?.stats
+            StatsContent(period, stats?.let { StatsView.of(it, period, today) }, currentState(CommunityWidget.SIGNED_IN_KEY) ?: storedSignedIn, today)
         }
     }
 

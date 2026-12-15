@@ -100,6 +100,10 @@ final class NativeContractTest extends WebTestCase
         // The personal home-screen widget's read-only token (widget.md "Personal widget"): `connect` {token, account},
         // both null signed out, no reply - native_widget_controller.js
         'widget',
+    ];
+
+    /** Bridge components only the iOS shell registers so far */
+    public const array IOS_BRIDGE_COMPONENTS = [
         // The language chosen in the menu (native-chrome.md "Choosing the language"): `connect` {language}, null = never
         // chosen, no reply - native_app_language_controller.js
         'app-language',
@@ -212,6 +216,11 @@ final class NativeContractTest extends WebTestCase
             self::assertContains($name, $webNames, "Nothing on the web asks for the bridge component {$name}");
             self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost the bridge component {$name}");
             self::assertStringContainsString('BridgeComponentFactory("' . $name . '"', $android, "Android lost the bridge component {$name}");
+        }
+
+        foreach (self::IOS_BRIDGE_COMPONENTS as $name) {
+            self::assertContains($name, $webNames, "Nothing on the web asks for the bridge component {$name}");
+            self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost the bridge component {$name}");
         }
 
         foreach (self::ANDROID_BRIDGE_COMPONENTS as $name) {

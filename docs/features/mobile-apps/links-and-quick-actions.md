@@ -57,7 +57,7 @@ only) - without a `tab`, nothing is opened.
   (quick action). The link's path + query go onto `Environment.baseURL` (a Debug build opens production links on the
   local site); `/native/*` is never opened from outside; no `tab` property → handed back to Safari.
 - `openIncoming`: dismisses a modal, selects the tab, `start()`s a lazy tab that never loaded, then `route(url)`.
-- Quick actions: static `UIApplicationShortcutItems` (types `com.myspeedpuzzling.app.shortcut.<name>`, SF Symbols),
+- Quick actions: set by the app at every start in its chosen language (`QuickActions`, types `com.myspeedpuzzling.app.shortcut.<name>`, SF Symbols),
   titles in `<lang>.lproj/InfoPlist.strings` (6 locales).
 - The quick-add widget: `com.myspeedpuzzling.app:/widget/shortcut/{add,stopwatch,scan}` → `WidgetLink.shortcutURL`
   (exact shape, its own three-name whitelist, then `IncomingLinks.shortcutURL`) → `openIncoming`, from

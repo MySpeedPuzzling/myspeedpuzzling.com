@@ -12,11 +12,11 @@ final class AppLanguageComponent: BridgeComponent {
         guard message.event == "connect", let data: LanguageData = message.data() else { return }
 
         Task { @MainActor in
-            guard TabStartOver.reportCounts(self.delegate?.destination as? UIViewController),
-                  AppLanguage.accept(data.language) else { return }
-            Self.changed?()
-            WidgetLanguage.save(AppLanguage.chosen())
-            WidgetCenter.shared.reloadAllTimelines()
+            guard TabStartOver.reportCounts(self.delegate?.destination as? UIViewController) else { return }
+            if AppLanguage.accept(data.language) { Self.changed?() }
+            if let chosen = AppLanguage.chosen(), WidgetLanguage.save(chosen) {
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
     }
 

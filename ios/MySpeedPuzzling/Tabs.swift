@@ -10,11 +10,16 @@ extension HotwireTab {
     // Icons: TabBar.swift (outline when idle, fill when selected, Add as a coral disc)
     private static func tab(_ name: String) -> HotwireTab {
         HotwireTab(
-            title: NSLocalizedString("tab.\(name)", comment: "Tab bar title"),
+            // Its language at the start; chosen later in the menu: MspTabBarController.refreshTitles
+            title: title(name),
             image: TabIcons.images(tab: name).idle,
             // iOS 17 only (UITabBarItem); iOS 18+ gets it from MspTabBarController.prepare (TabBar.swift)
             selectedImage: TabIcons.images(tab: name).selected,
             url: Environment.baseURL.appendingPathComponent("native/tab/\(name)")
         )
+    }
+
+    static func title(_ name: String) -> String {
+        AppLanguage.text("tab.\(name)")
     }
 }

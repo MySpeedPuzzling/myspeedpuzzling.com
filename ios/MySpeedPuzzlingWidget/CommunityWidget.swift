@@ -17,7 +17,7 @@ struct CommunityWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: CommunityProvider()) { entry in
-            CommunityWidgetView(entry: entry)
+            CommunityWidgetView(entry: entry).environment(\.locale, WidgetLanguage.refresh())
         }
         .configurationDisplayName(Text("widget.name"))
         .description(Text("widget.description"))
@@ -105,11 +105,11 @@ enum WidgetFormat {
     }
 
     static func number(_ value: Int) -> String {
-        value.formatted(.number)
+        value.formatted(.number.locale(WidgetLanguage.current))
     }
 
     static func compact(_ value: Int) -> String {
-        value.formatted(.number.notation(.compactName).precision(.fractionLength(0 ... 1)))
+        value.formatted(.number.notation(.compactName).precision(.fractionLength(0 ... 1)).locale(WidgetLanguage.current))
     }
 }
 

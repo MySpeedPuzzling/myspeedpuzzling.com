@@ -11,7 +11,7 @@ struct QuickAddWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: QuickAddProvider()) { entry in
-            QuickAddWidgetView()
+            QuickAddWidgetView().environment(\.locale, WidgetLanguage.refresh())
         }
         .configurationDisplayName(Text("quickadd.name"))
         .description(Text("quickadd.description"))

@@ -131,6 +131,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             LinkMenuCapability.self,
             // The My puzzling widget's read-only token (WidgetComponent.swift, widget.md "My puzzling on iOS")
             WidgetComponent.self,
+            // The language chosen in the menu (AppLanguageComponent.swift, native-chrome.md "Choosing the language")
+            AppLanguageComponent.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them

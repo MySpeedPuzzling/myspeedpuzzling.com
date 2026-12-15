@@ -92,13 +92,13 @@ enum LinkMenu {
         let shareable = shareableURL(url, baseURL: Environment.baseURL)
 
         return UIContextMenuConfiguration(identifier: url as NSURL, previewProvider: nil) { _ in
-            let openAction = UIAction(title: NSLocalizedString("link_menu.open", comment: "Link menu"), image: UIImage(systemName: "arrow.up.right.square")) { _ in
+            let openAction = UIAction(title: AppLanguage.text("link_menu.open"), image: UIImage(systemName: "arrow.up.right.square")) { _ in
                 open(url)
             }
-            let copyAction = UIAction(title: NSLocalizedString("link_menu.copy", comment: "Link menu"), image: UIImage(systemName: "doc.on.doc")) { _ in
+            let copyAction = UIAction(title: AppLanguage.text("link_menu.copy"), image: UIImage(systemName: "doc.on.doc")) { _ in
                 UIPasteboard.general.url = shareable
             }
-            let shareAction = UIAction(title: NSLocalizedString("link_menu.share", comment: "Link menu"), image: UIImage(systemName: "square.and.arrow.up")) { _ in
+            let shareAction = UIAction(title: AppLanguage.text("link_menu.share"), image: UIImage(systemName: "square.and.arrow.up")) { _ in
                 share(shareable)
             }
 

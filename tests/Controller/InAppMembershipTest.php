@@ -322,6 +322,29 @@ final class InAppMembershipTest extends WebTestCase
         self::assertStringContainsString('reportaproblem.apple.com', $crawler->filter('[data-testid="store-notice-second"]')->text(), 'the web page shows it too');
     }
 
+    /**
+     * Charged by the store, no membership: the player must read why - the other store's app names no store, so it says nothing
+     */
+    public function testAPurchaseRefusedForItsDiscountIsExplained(): void
+    {
+        $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR, discountPercent: 20);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $notices = [];
+
+        foreach (['web' => self::WEB, ...NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS] as $where => $userAgent) {
+            $crawler = $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter('[data-testid="store-notice-second"]'), $where);
+            $notices[$where] = $this->text($crawler->filter('[data-testid="store-notice-discount"]'));
+            $this->assertNoRawKeys($notices[$where], $where);
+        }
+
+        self::assertNotSame('', $notices['web']);
+        self::assertSame($notices['web'], $notices['iOS']);
+        self::assertSame('', $notices['Android']);
+    }
+
     public function testTheWebPageOfAStoreSubscriberOffersNoStripeBilling(): void
     {
         $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR);
@@ -571,7 +594,7 @@ final class InAppMembershipTest extends WebTestCase
     /**
      * A store purchase of the player as the real sync records it, with the store's answer faked
      */
-    private function storeSubscription(StoreKind $store, string $playerId, StoreSubscriptionState $state = StoreSubscriptionState::Active): void
+    private function storeSubscription(StoreKind $store, string $playerId, StoreSubscriptionState $state = StoreSubscriptionState::Active, null|int $discountPercent = null): void
     {
         $container = $this->browser->getContainer();
         $player = $container->get(PlayerRepository::class)->get($playerId);
@@ -586,6 +609,7 @@ final class InAppMembershipTest extends WebTestCase
             storeKey: $storeKey,
             accountToken: $token,
             expiresAt: TestClock::now()->modify('+20 days'),
+            discountPercent: $discountPercent,
         ));
 
         $container->get(MessageBusInterface::class)->dispatch(new SyncStoreSubscription($store, $storeKey));

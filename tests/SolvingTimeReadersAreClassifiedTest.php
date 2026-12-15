@@ -54,6 +54,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetBeatYourTime.php' => self::PERFORMANCE,
         'Query/GetPlayerUsualChange.php' => 'result: v13\'s changes between two times of a puzzle need seconds (OwnRecordSql::countsAsResult()).',
         'Query/GetPlayerOwnRecord.php' => 'activity: the misses need seconds (OwnRecordSql::countsAsResult()); the days of a break from puzzling count an unfinished result too - the player did puzzle that day.',
+        'Query/GetPredictionTrackRecord.php' => self::PERFORMANCE,
         'Query/GetQuestionsForYou.php' => self::PERFORMANCE,
         'Query/GetFeedViewerSets.php' => self::PERFORMANCE . ' The viewer\'s own best solo time per puzzle ("You: 41:12", docs/features/home-feed/ranking.md).',
         'Query/GetHomeFeedRows.php' => self::HISTORY . ' The feed lists finish rows, which are never written for an unfinished result.',

@@ -21,7 +21,7 @@
     {%- endfor -%}
     <span class="range-bar__box" style="--from: {{ box.left }}; --share: {{ box.width }}">
         <span class="range-bar__label">{{ box_label|default('recap_prediction.bar.prediction'|trans) }}</span>
-        <span class="range-bar__range{{ bar.range|length > 12 ? ' range-bar__range--xl' : (bar.range|length > 10 ? ' range-bar__range--long') }}">{{ bar.range }}</span>
+        {%- if bar.range != '' %}<span class="range-bar__range{{ bar.range|length > 12 ? ' range-bar__range--xl' : (bar.range|length > 10 ? ' range-bar__range--long') }}">{{ bar.range }}</span>{% endif -%}
     </span>
     {%- if named and bar.fastLimit is not null -%}
         <span class="range-bar__limit range-bar__limit--fast">{{ 'recap_prediction.bar.under'|trans({'%time%': bar.fastLimit}) }}</span>

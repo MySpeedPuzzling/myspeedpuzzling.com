@@ -20496,6 +20496,15 @@ recap_prediction:
         likely: "our prediction"
         # The next try is expected no faster than the player's best time here
         bar_high: "your best, %time%, set the bar high!"
+    # The dots inside "Why?": our last predictions next to the player's times
+    record:
+        title: "%good% of your last %count% times were in our range or faster"
+        title_plain: "Your last %count% times and our ranges"
+        plot_label: "Your last %count% times next to our ranges: %faster% faster, %inside% in the range, %longer% took longer."
+        box: "Our range"
+        faster_side: "you were faster"
+        longer_side: "it took longer"
+        this_solve: "This solve"
     fact:
         first_time: "Your first time on this puzzle"
         first_time_on: "Your first time on this puzzle (%date%)"

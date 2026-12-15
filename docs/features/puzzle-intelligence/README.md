@@ -1979,7 +1979,7 @@ tries (0.95 → 1.08 %).
   definition (`UsualChange`) for the fit (`UsualChangeRecalculator`), live (`GetPlayerUsualChange`) and the backfill (`UsualChangeReconstructor`);
   `ShownModelV13Test::testTheLivePredictionTheReconstructionAndTheFitAgree()`, and one pass from nothing = v12 first, then v13.
   A page has no such moment: everything stored counts, also a solve dated after now (midnight of a day that has not begun in UTC), 0 days ago.
-  On real rows too: 795 stored repeats of the dev copy, 95 of them solved in the same second as another result, computed again as an add = the same second, every one.
+  On real rows too: 1,195 stored repeats of the dev copy, 95 of them solved in the same second as another result and 400 after 10+ solves, computed again as an add = the same second, every one.
 - **Inputs:** the stored `candidate` rows 12 and 7 of the player's repeats (`UsualChangeSql`), never the shown columns. A repeat without one of them is no past
   repeat, but it is the puzzle's last solve.
 - **Fit:** `FitUsualChangeModel`, in its own message and transaction after v12's (same daily command), solves of the last 540 days (half-life 180), Huber; its own
@@ -2025,7 +2025,7 @@ Those v7 and v12 rows come from later fits, so it was repeated in PHP with **eve
 On a 50-minute puzzle this is a few seconds for a typical player and minutes for the few v12 always expects too little of.
 
 How to evaluate: `evaluate-predictions --usual-change --fit-before=…`. Only v13 is fitted before the cut there, the stored v7 / v12 rows under it are today's fit's: 2026-09-01 on the dev copy
-prints −1.28 % (miss) and −1.23 % (ranges) - expect about that on production. Production steps: prediction-history.md "Production run for v13";
+prints −1.33 % (miss) and −1.29 % (ranges) - expect about that on production. Production steps: prediction-history.md "Production run for v13";
 what was tried and left out: E14 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
 
 ### Pair and team predictions - side by side, never shown (2026-10-27)

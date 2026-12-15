@@ -51,6 +51,8 @@ final readonly class RecapPredictionCard
         // The whole card (message, good news, basis line, "Why?" facts, next try) - for the player themselves and for an
         // admin. Anybody else sees the time, our prediction and the bar only: the rest is the player's own history
         public bool $full = true,
+        // The player's last times on the zones we predicted for them: the dots inside "Why?"
+        public null|PredictionTrackRecord $record = null,
     ) {
     }
 }

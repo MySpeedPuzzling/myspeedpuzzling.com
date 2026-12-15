@@ -20234,6 +20234,15 @@ recap_prediction:
         likely: "notre prédiction"
         # The next try is expected no faster than the player's best time here
         bar_high: "ton record de %time% a mis la barre très haut !"
+    # The dots inside "Why?": our last predictions next to the player's times
+    record:
+        title: "%good% de tes %count% derniers temps étaient dans notre fourchette ou plus rapides"
+        title_plain: "Tes %count% derniers temps et nos fourchettes"
+        plot_label: "Tes %count% derniers temps et nos fourchettes : %faster% plus rapides, %inside% dans la fourchette, %longer% plus longs."
+        box: "Notre fourchette"
+        faster_side: "en moins de temps"
+        longer_side: "en plus de temps"
+        this_solve: "Cette fois"
     fact:
         first_time: "Ton premier temps sur ce puzzle"
         first_time_on: "Ton premier temps sur ce puzzle (%date%)"

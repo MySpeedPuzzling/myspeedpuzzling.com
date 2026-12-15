@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapTextPicker;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleIntelligenceFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\Query\SeedsPredictedSolves;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\StoresAnOwnRecordPrediction;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -27,6 +28,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AddedTimeRecapControllerTest extends WebTestCase
 {
+    use SeedsPredictedSolves;
     use StoresAnOwnRecordPrediction;
 
     private const string IOS_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1200; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button top-bar]';
@@ -414,6 +416,48 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertStringContainsString('Your next try', $next->text());
         self::assertStringContainsString('our prediction', $next->text());
         self::assertMatchesRegularExpression('/^[\d:]+–[\d:]+ (min|h)$/', $next->filter('.recap-prediction__next-time')->text());
+    }
+
+    /**
+     * The player's last times on our ranges, inside "Why?" - the player and an admin only
+     */
+    public function testWhyStartsWithTheLastTimesOnOurRanges(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::storePrediction($browser, new TimePredictionResult(7100, 6800, 7400, 1.0, range80LowSeconds: 6400, range80HighSeconds: 7900), 3);
+        $url = '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42;
+        $record = '[data-testid="recap-prediction-record"]';
+
+        self::assertCount(0, $browser->request('GET', $url)->filter($record), 'one solve is no record');
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach (range(1, 11) as $days) {
+            self::copyTime42($database, $days, $days <= 2 ? ['seconds_to_solve' => 9000] : []);
+        }
+
+        $crawler = $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        $shown = $crawler->filter('[data-testid="recap-prediction-why"] [data-testid="recap-prediction-facts"] ' . $record);
+        self::assertCount(1, $shown);
+        self::assertSame('10 of your last 12 times were in our range or faster', $shown->filter('h3')->text());
+        self::assertCount(12, $shown->filter('.prediction-record__plot .prediction-record__dot'));
+        self::assertCount(2, $shown->filter('.prediction-record__plot .prediction-record__dot--longer'));
+        self::assertCount(1, $shown->filter('.prediction-record__plot .prediction-record__dot--current'));
+        self::assertStringContainsString('2 took longer', (string) $shown->filter('[role="img"]')->attr('aria-label'));
+        self::assertSame('Our range', $shown->filter('.range-bar__box')->text());
+
+        // The apps: in their sheet, with the same facts
+        $sheet = $browser->request('GET', $url . '/prediction', server: ['HTTP_USER_AGENT' => self::IOS_USER_AGENT]);
+        self::assertCount(1, $sheet->filter($record));
+
+        // Somebody else's result: nothing of their history
+        $database->executeStatement('UPDATE puzzle_solving_time SET player_id = :other WHERE player_id = :player', ['other' => PlayerFixture::PLAYER_ADMIN, 'player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $crawler = $browser->request('GET', $url);
+        self::assertCount(1, $crawler->filter('[data-testid="recap-prediction"]'));
+        self::assertCount(0, $crawler->filter($record));
     }
 
     public function testTheAppsOpenWhyAsTheirSheet(): void

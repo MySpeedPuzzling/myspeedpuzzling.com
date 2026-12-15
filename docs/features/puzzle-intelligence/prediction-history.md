@@ -933,7 +933,7 @@ first try stays v12's and is labelled 12. Its fit is the `prediction_model_fit` 
    12; "FAILED" = see the warning. The last fit stays, nothing else was touched.
 3. From that fit on every backfill lists **every repeat** for its v13 row. Once, in a container of its own (a deploy kills an `exec`), away from the crons and never next to
    another backfill (resumable per player): `docker compose run -d --no-deps --name backfill-v13 -e SENTRY_DSN= messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions`
-   On the dev copy: 172,574 repeats of 4,645 players in 5 minutes, 86 MB, none failed, no row of another version touched; a second run lists nobody. 1.4 % of them get a "not
+   On the dev copy: 172,574 repeats of 4,645 players in 3-5 minutes, 86 MB, none failed, no row of another version touched; a second run lists nobody. 1.4 % of them get a "not
    predictable" 13: the earlier solve was logged later than this one, so nothing was known then - they show their 12.
 4. After two weeks of live rows: `evaluate-predictions --usual-change --fit-before=…`, and the live 13s against the live 12s.
 5. Only after Jan's decision and only once **every** service runs the new image: `PREDICTION_SHOWN_MODEL=v13`, recreate them. Check one new repeat: `prediction_model_version`

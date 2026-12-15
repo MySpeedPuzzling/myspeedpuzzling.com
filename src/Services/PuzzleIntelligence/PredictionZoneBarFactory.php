@@ -21,9 +21,6 @@ readonly final class PredictionZoneBarFactory
     public const float DOT_MIN = 3.0;
     public const float DOT_MAX = 97.0;
 
-    /** An open zone (Wow, Long) spans this share of the closed ones' length; a time further out sits at its end */
-    public const float OPEN_ZONE_SHARE = 0.5;
-
     /** The part of a zone the time uses: the box is round at both ends, and the zone after it starts under its curve */
     private const array BOX_INSET = [0.10, 0.90];
     private const array AFTER_BOX_INSET = [0.15, 0.90];
@@ -42,17 +39,14 @@ readonly final class PredictionZoneBarFactory
             $total += self::share($entry['zone']);
         }
 
-        $lines = $zones->lines();
         $labels = $this->formatter->labels($zones);
         // Under the bar every number has its unit
         $unit = (string) strrchr($labels[array_key_last($labels)], ' ');
-        $open = max(1, (int) round((max($lines) - min($lines)) * self::OPEN_ZONE_SHARE));
         $timeZone = $timeSeconds !== null ? $zones->zoneOf($timeSeconds) : null;
 
         $segments = [];
         $dot = null;
         $left = 0.0;
-        $start = null;
 
         foreach ($list as $index => $entry) {
             $width = self::share($entry['zone']) / $total * 100;
@@ -64,20 +58,16 @@ readonly final class PredictionZoneBarFactory
             );
 
             if ($timeSeconds !== null && $entry['zone'] === $timeZone) {
-                $from = $start ?? max(0, (int) $entry['end'] - $open);
-                $to = $entry['end'] ?? $from + $open;
-                $inside = max(0.0, min(1.0, ($timeSeconds - $from) / max(1, $to - $from)));
                 [$first, $last] = match ($entry['zone']) {
                     PredictionZone::Pace => self::BOX_INSET,
                     PredictionZone::Within => self::AFTER_BOX_INSET,
                     default => [0.0, 1.0],
                 };
-                $inside = $first + $inside * ($last - $first);
+                $inside = $first + $zones->placeInZone($timeSeconds) * ($last - $first);
                 $dot = round(max(self::DOT_MIN, min(self::DOT_MAX, $left + $inside * $width)), 2);
             }
 
             $left += $width;
-            $start = $entry['end'];
         }
 
         return new PredictionZoneBar(
@@ -88,6 +78,57 @@ readonly final class PredictionZoneBarFactory
             dot: $dot,
             dotIsOnPaceOrFaster: $timeZone?->isOnPaceOrFaster() ?? false,
         );
+    }
+
+    /**
+     * The bar for many predictions at once, under the dots of "Why?" (PredictionTrackRecord): all five zones, no numbers
+     */
+    public static function withoutNumbers(): PredictionZoneBar
+    {
+        return new PredictionZoneBar(
+            segments: array_map(static fn (PredictionZone $zone): PredictionZoneBarSegment => new PredictionZoneBarSegment(
+                zone: $zone,
+                left: self::leftOf($zone),
+                width: (float) self::share($zone),
+                endLabel: null,
+            ), PredictionZone::cases()),
+            range: '',
+            fastLimit: null,
+            slowLimit: null,
+            dot: null,
+        );
+    }
+
+    /**
+     * The middle of the column a time stands in on that bar, in percent: every zone has columns of its own, so no dot is
+     * ever over a line
+     */
+    public static function columnOf(PredictionZone $zone, float $placeInZone): float
+    {
+        $columns = match ($zone) {
+            PredictionZone::Wow, PredictionZone::Great => 3,
+            PredictionZone::Pace => 8,
+            PredictionZone::Within => 2,
+            PredictionZone::Long => 1,
+        };
+        $column = max(0, min($columns - 1, (int) floor($placeInZone * $columns)));
+
+        return round(self::leftOf($zone) + ($column + 0.5) * self::share($zone) / $columns, 2);
+    }
+
+    private static function leftOf(PredictionZone $zone): float
+    {
+        $left = 0.0;
+
+        foreach (PredictionZone::cases() as $before) {
+            if ($before === $zone) {
+                break;
+            }
+
+            $left += self::share($before);
+        }
+
+        return $left;
     }
 
     private static function share(PredictionZone $zone): int

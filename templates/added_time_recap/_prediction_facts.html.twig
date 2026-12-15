@@ -1,9 +1,12 @@
 {#
-    The prediction card's "Why?": a few facts as label and value (RecapPredictionCard::$facts), how to read the bar and the
+    The prediction card's "Why?": the player's last times on our ranges (the dots), then a few facts as label and value (RecapPredictionCard::$facts), how to read the bar and the
     methodology link - in place under the basis line on the web, the apps' native sheet
     (added_time_recap/prediction_why.html.twig) otherwise. No odds here - the methodology page has them.
 #}
 <div class="recap-prediction__facts" data-testid="recap-prediction-facts">
+    {% if card.record is not null %}
+        {{ include('added_time_recap/_prediction_record.html.twig', {record: card.record}, with_context = false) }}
+    {% endif %}
     <dl class="recap-prediction__fact-list">
         {% for fact in card.facts %}
             <div class="recap-prediction__fact">

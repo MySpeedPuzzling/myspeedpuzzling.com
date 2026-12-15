@@ -107,17 +107,19 @@ private struct QuickAddDisc: View {
 
     var body: some View {
         ZStack {
+            // Only the fill is accented: on a tinted home screen the disc takes the tint and the symbol stays readable
             if primary {
                 Circle().fill(LinearGradient(colors: [WidgetBrand.coral, WidgetBrand.indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .widgetAccentable()
             } else {
                 Circle().fill(WidgetBrand.coral.opacity(scheme == .dark ? 0.24 : 0.14))
+                    .widgetAccentable()
             }
             Image(systemName: action.symbol)
                 .font(.system(size: size * 0.44, weight: .bold))
                 .foregroundStyle(primary ? Color.white : WidgetBrand.coral)
         }
         .frame(width: size, height: size)
-        .widgetAccentable()
         .accessibilityHidden(true)
     }
 }

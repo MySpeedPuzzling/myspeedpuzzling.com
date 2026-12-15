@@ -3,6 +3,7 @@ package com.myspeedpuzzling.app.widget
 import androidx.compose.ui.unit.dp
 import com.myspeedpuzzling.app.IncomingLinks
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,5 +43,11 @@ class QuickAddWidgetTest {
         assertEquals(12, QuickAddLayout.labelSize("ストップウォッチ", 99.dp, max = 13))
         assertEquals(QuickAddLayout.MIN_LABEL_SIZE, QuickAddLayout.labelSize("ストップウォッチ", 40.dp, max = 13))
         assertEquals(15, QuickAddLayout.labelSize("", 10.dp, max = 15))
+        // A 3×1 row in Japanese: even the smallest size would cut the stopwatch, so the row shows its discs
+        assertFalse(QuickAddLayout.labelFits("ストップウォッチ", 68.dp))
+        assertTrue(QuickAddLayout.labelFits("Stopwatch", 68.dp))
+        // The phone's larger font size takes room too
+        assertEquals(13, QuickAddLayout.labelSize("Stopwatch", 99.dp, max = 13, fontScale = 1f))
+        assertEquals(12, QuickAddLayout.labelSize("Stopwatch", 99.dp, max = 13, fontScale = 1.5f))
     }
 }

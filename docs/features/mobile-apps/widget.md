@@ -249,7 +249,8 @@ Platform choices:
   (`SizeMode.Exact`, `QuickAddLayout.of(width, height)`), so a row of the home screen gets all three actions. A widget
   picker preview of its own (`android:previewLayout`, Android 12+: the 1×1 look in RemoteViews; Android 9-11 show the
   logo mark) and a description. No configuration step: nothing to choose. A label that would not fit gets smaller, never
-  an ellipsis (`QuickAddLayout.labelSize`; "ストップウォッチ" in a 4×1 row) - one size for all three tiles.
+  an ellipsis (`QuickAddLayout.labelSize`, the phone's font size counted; "ストップウォッチ" in a 4×1 row) - one size
+  for all three tiles; when even 10 sp would cut one, the row shows the three discs (named for TalkBack).
 
 **Android** (`widget/QuickAddWidget.kt`, `QuickAddWidgetReceiver.kt`, `res/xml/quick_add_widget_info.xml`,
 `res/layout/quick_add_widget_preview.xml`, drawables `widget_quick_*`, `widget_ic_add`): a `GlanceAppWidget` of its own
@@ -280,8 +281,11 @@ Walked 2026-12-15 against a local server, signed out:
 - **iOS** (iPhone 18 Pro simulator, iOS 27.2, Debug build): small and medium placed from the widget gallery, light and
   dark. Taps: small from a cold start → "Add your puzzle times"; medium Stopwatch → "Time your puzzles", Scan → "Scan
   your puzzle boxes", Add time → the Add time gate, with the app running.
-- Not walked: the lock-screen `accessoryCircular` (built and in the gallery's families, not placed on a simulator lock
-  screen), the tinted / accented home screen, StandBy, a signed-in tap (the pages behind are the quick actions'), Android
+- iOS lock screen: the circular "Add" placed from the lock screen's gallery (Customize); not tapped from there.
+- Android 3×1 in English (three labelled tiles) and Japanese (no room for "ストップウォッチ" even at 10 sp: the row
+  falls back to the three discs instead of an ellipsis - `QuickAddLayout.labelFits`).
+- Not walked: a tap on the lock-screen widget, the tinted / accented home screen (only the discs' fill is
+  `widgetAccentable`, the symbol keeps its own style), StandBy, a signed-in tap (the pages behind are the quick actions'), Android
   9-11 (no previewLayout: the logo mark in the picker), a launcher with very small cells (the disc-only and the three
   discs layouts are unit-tested sizes only), a real phone.
 

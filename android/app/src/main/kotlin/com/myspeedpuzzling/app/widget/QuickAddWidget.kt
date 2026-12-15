@@ -104,10 +104,17 @@ enum class QuickAddLayout(val actions: Int, val labels: Boolean, val stacked: Bo
          * The label's size: [max] sp, smaller when the label would not fit [room] (Glance has no auto-size, and an
          * ellipsis hid "ストップウォッチ" on a 4×1 widget). A rough width: CJK ~1 em, other letters ~0.6 em.
          */
-        fun labelSize(label: String, room: Dp, max: Int): Int {
+        fun labelSize(label: String, room: Dp, max: Int, fontScale: Float = 1f): Int =
+            fittingSize(label, room, fontScale).coerceIn(MIN_LABEL_SIZE, max)
+
+        /** False when even [MIN_LABEL_SIZE] would cut the label: the row then shows its three discs (named for TalkBack) */
+        fun labelFits(label: String, room: Dp, fontScale: Float = 1f): Boolean = fittingSize(label, room, fontScale) >= MIN_LABEL_SIZE
+
+        /** sp is scaled by the phone's font size on top: the room is divided by it */
+        private fun fittingSize(label: String, room: Dp, fontScale: Float): Int {
             val ems = label.sumOf { if (it.code >= 0x2E80) 1.0 else 0.6 }
-            if (ems <= 0.0) return max
-            return (room.value / ems).toInt().coerceIn(MIN_LABEL_SIZE, max)
+            if (ems <= 0.0) return Int.MAX_VALUE
+            return (room.value / ems / fontScale.coerceAtLeast(1f)).toInt()
         }
 
         const val MIN_LABEL_SIZE = 10
@@ -144,14 +151,17 @@ private fun QuickAddContent() {
         if (layout.actions == 1) {
             Single(actions.first(), layout)
         } else {
-            // One label size for the three tiles: the one the longest label fits
+            // One label size for the three tiles: the one the longest label fits; no labels when one would be cut
             val context = LocalContext.current
             val room = (size.width - 16.dp - 16.dp) / 3 - 10.dp
-            val fontSize = actions.minOf { QuickAddLayout.labelSize(context.getString(it.label), room, max = 13) }
+            val fontScale = context.resources.configuration.fontScale
+            val labels = actions.map { context.getString(it.label) }
+            val showLabels = layout.labels && labels.all { QuickAddLayout.labelFits(it, room, fontScale) }
+            val fontSize = labels.minOf { QuickAddLayout.labelSize(it, room, max = 13, fontScale = fontScale) }
             Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 actions.forEachIndexed { index, action ->
                     if (index > 0) Spacer(GlanceModifier.width(8.dp))
-                    Tile(action, primary = index == 0, labels = layout.labels, fontSize = fontSize, modifier = GlanceModifier.defaultWeight().fillMaxHeight())
+                    Tile(action, primary = index == 0, labels = showLabels, fontSize = fontSize, modifier = GlanceModifier.defaultWeight().fillMaxHeight())
                 }
             }
         }
@@ -168,12 +178,12 @@ private fun Single(action: QuickAddActions.Action, layout: QuickAddLayout) {
         QuickAddLayout.PILL -> Row(modifier = tap.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
             Disc(action, primary = true, size = 44.dp)
             Spacer(GlanceModifier.width(10.dp))
-            Label(label, fontSize = QuickAddLayout.labelSize(label, LocalSize.current.width - 16.dp - 16.dp - 44.dp - 10.dp, max = 15))
+            Label(label, fontSize = QuickAddLayout.labelSize(label, LocalSize.current.width - 16.dp - 16.dp - 44.dp - 10.dp, max = 15, fontScale = context.resources.configuration.fontScale))
         }
         QuickAddLayout.DISC_LABEL -> Column(modifier = tap, verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
             Disc(action, primary = true, size = 44.dp)
             Spacer(GlanceModifier.height(6.dp))
-            Label(label, fontSize = QuickAddLayout.labelSize(label, LocalSize.current.width - 16.dp - 4.dp, max = 13))
+            Label(label, fontSize = QuickAddLayout.labelSize(label, LocalSize.current.width - 16.dp - 4.dp, max = 13, fontScale = context.resources.configuration.fontScale))
         }
         else -> Box(modifier = tap.semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
             Disc(action, primary = true, size = 40.dp)

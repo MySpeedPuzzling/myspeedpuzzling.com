@@ -46,6 +46,7 @@ import {
     finishCaption,
     GO_SHOWN_MS,
     goneSince,
+    isTeamRound,
     loadConsent,
     loadIntroSeen,
     loadProgress,
@@ -53,6 +54,7 @@ import {
     memoryStorage,
     nextDisplayChangeAt,
     nextPeriodicPhotoAt,
+    photosAgreed,
     PRACTICE_MINUTES,
     practiceAllowed,
     practiceStartAt,
@@ -382,6 +384,15 @@ export default class extends Controller {
         if (!this.preview) {
             saveConsent(this.storage, this.participantId, Date.now());
         }
+
+        if (isTeamRound(this.state)) {
+            this.progress.teamConsent = true;
+            this.saveProgress();
+        }
+
+        // A later pair/team round asks again - with a box nobody ticked for it yet
+        this.consentBoxTarget.checked = false;
+        this.consentButtonTarget.disabled = true;
 
         this.ensureConsentRecorded();
         this.render();
@@ -1281,7 +1292,7 @@ export default class extends Controller {
     }
 
     ensureConsentRecorded() {
-        if (this.consent && this.withCamera() && !this.progress.consentSent && this.mayRecord()) {
+        if (this.photosAgreed() && this.withCamera() && !this.progress.consentSent && this.mayRecord()) {
             this.record('consent.given', {});
             this.progress.consentSent = true;
             this.saveProgress();
@@ -1442,7 +1453,11 @@ export default class extends Controller {
      * The welcome is done: the photo consent with the camera, the intro's "Continue" with the simple timer
      */
     welcomeDone() {
-        return this.withCamera() ? this.consent : this.introSeen;
+        return this.withCamera() ? this.photosAgreed() : this.introSeen;
+    }
+
+    photosAgreed() {
+        return photosAgreed(this.state, this.consent, this.progress);
     }
 
     measure() {
@@ -2560,7 +2575,7 @@ export default class extends Controller {
             if (detectionLoadWanted({
                 hasParts: true,
                 state: this.state,
-                consent: this.consent,
+                consent: this.photosAgreed(),
                 preview: this.preview,
                 secondScreen: this.secondScreen,
                 linkDead: this.linkDead,

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineCompetitions;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
@@ -146,17 +148,46 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
         self::assertSame($roundTwo->id->toString(), $this->access()->round?->id->toString());
     }
 
-    public function testTheNextRoundsCountdownAlwaysWins(): void
+    public function testTheCountdownOfTheirNextRoundAlwaysWins(): void
     {
         $this->startOnlineRound(1200);
         $roundTwo = $this->roundTwo();
+        $this->enter($roundTwo);
         $this->endOnlineRound(5);
-        $roundTwo->scheduleStopwatchStart(TestClock::now()->modify("+10 seconds"), TestClock::now(), true);
+        $roundTwo->scheduleStopwatchStart(TestClock::now()->modify('+10 seconds'), TestClock::now(), true);
         $this->entityManager()->flush();
 
         $context = $this->access();
 
         self::assertSame($roundTwo->id->toString(), $context->round?->id->toString());
+        self::assertNotNull($context->entry);
+        self::assertFalse($context->heldForEnd);
+    }
+
+    public function testALiveRoundOfOthersDoesNotEndTheHold(): void
+    {
+        // Not entered in round 2: its start is no start of theirs, their own end is still to be answered
+        $this->startOnlineRound(1200);
+        $roundTwo = $this->roundTwo();
+        $this->endOnlineRound(5);
+        $roundTwo->scheduleStopwatchStart(TestClock::now()->modify('+10 seconds'), TestClock::now(), true);
+        $this->entityManager()->flush();
+
+        $context = $this->access();
+
+        self::assertSame(self::ROUND_1, $context->round?->id->toString());
+        self::assertTrue($context->heldForEnd);
+
+        // Answered: the live round, as before
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $onlineEntry->reportedPieces = 12;
+        $onlineEntry->reportedMeasure = OnlineUnfinishedMeasure::PiecesLeft;
+        $this->entityManager()->flush();
+
+        $context = $this->access();
+
+        self::assertSame($roundTwo->id->toString(), $context->round?->id->toString());
+        self::assertNull($context->entry);
         self::assertFalse($context->heldForEnd);
     }
 
@@ -239,6 +270,14 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
         $this->entityManager()->flush();
 
         return $round;
+    }
+
+    private function enter(CompetitionRound $round): void
+    {
+        $olivia = $this->entityManager()->find(CompetitionParticipant::class, OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        self::assertNotNull($olivia);
+        $this->entityManager()->persist(new CompetitionParticipantRound(Uuid::uuid7(), $olivia, $round));
+        $this->entityManager()->flush();
     }
 
     private function access(): OnlineAccessContext

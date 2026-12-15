@@ -11,7 +11,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -22,6 +24,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -154,6 +157,61 @@ final class OnlineAccessTest extends KernelTestCase
         self::assertSame($running->id->toString(), $this->access($now)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED)->round?->id->toString());
     }
 
+    public function testALiveRoundTheParticipantIsEnteredInComesBeforeALiveOneTheyAreNot(): void
+    {
+        $now = $this->fixtureRoundStartsAt();
+        // Another division runs for ten minutes already, theirs is in its countdown
+        $others = $this->onlineRound('Other division', $now->modify('-10 minutes'), status: 'running', startedAt: $now->modify('-10 minutes'));
+        $this->fixtureRound()->scheduleStopwatchStart($now->modify('+10 seconds'), $now, true);
+        $this->entityManager->flush();
+
+        $countdown = $this->access($now)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $countdown->round?->id->toString());
+        self::assertSame(OnlineRoundsFixture::ENTRY_CONNECTED, $countdown->entry?->id->toString());
+        self::assertSame(RoundClock::SCHEDULED, $countdown->clock?->status);
+
+        $running = $this->access($now->modify('+5 minutes'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $running->round?->id->toString());
+        self::assertSame(RoundClock::RUNNING, $running->clock?->status);
+
+        // Entered in neither: the one that started first, as ever
+        $theirs = $this->onlineRound('Third division', $now->modify('-5 minutes'), status: 'running', startedAt: $now->modify('-5 minutes'));
+        $row = $this->entityManager->find(CompetitionParticipantRound::class, OnlineRoundsFixture::ENTRY_CONNECTED);
+        self::assertNotNull($row);
+        $this->entityManager->remove($row);
+        $this->entityManager->flush();
+        $neither = $this->access($now->modify('+1 minute'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame($others->id->toString(), $neither->round?->id->toString());
+        self::assertNull($neither->entry);
+
+        // Entered in two: the earlier start of the two, whatever started before them
+        $this->enter($theirs);
+        $this->enter($this->fixtureRound());
+        self::assertSame($theirs->id->toString(), $this->access($now->modify('+1 minute'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED)->round?->id->toString());
+    }
+
+    public function testALivePairRoundCountsAsTheirsOnlyWithAPair(): void
+    {
+        $now = $this->fixtureRoundStartsAt();
+        $pairs = $this->onlineRound('Pairs', $now->modify('-10 minutes'), status: 'running', startedAt: $now->modify('-10 minutes'));
+        $pairs->category = RoundCategory::Duo;
+        $row = $this->enter($pairs);
+        $this->fixtureRound()->startStopwatch($now);
+        $this->entityManager->flush();
+
+        // A row taken out of its pair is not entered there
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $this->access($now)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED)->round?->id->toString());
+
+        $pair = new CompetitionTeam(Uuid::uuid7(), $pairs, 'The Edge Pieces');
+        $this->entityManager->persist($pair);
+        $row->assignToTeam($pair);
+        $this->entityManager->flush();
+
+        $context = $this->access($now)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame($pairs->id->toString(), $context->round?->id->toString());
+        self::assertSame($pair, $context->team);
+    }
+
     public function testTheNextRoundNotRunYetComesBeforeTheOnesThatEnded(): void
     {
         $now = $this->fixtureRoundStartsAt()->modify('-2 days');
@@ -226,12 +284,28 @@ final class OnlineAccessTest extends KernelTestCase
         );
     }
 
-    private function fixtureRoundStartsAt(): DateTimeImmutable
+    private function enter(CompetitionRound $round): CompetitionParticipantRound
+    {
+        $participant = $this->entityManager->find(CompetitionParticipant::class, OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        self::assertNotNull($participant);
+        $row = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round);
+        $this->entityManager->persist($row);
+        $this->entityManager->flush();
+
+        return $row;
+    }
+
+    private function fixtureRound(): CompetitionRound
     {
         $round = $this->entityManager->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::assertNotNull($round);
 
-        return $round->startsAt;
+        return $round;
+    }
+
+    private function fixtureRoundStartsAt(): DateTimeImmutable
+    {
+        return $this->fixtureRound()->startsAt;
     }
 
     private function onlineRound(

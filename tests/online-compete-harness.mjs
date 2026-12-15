@@ -26,6 +26,7 @@ import {
     GO_SHOWN_MS,
     goneSince,
     loadConsent,
+    photosAgreed,
     loadIntroSeen,
     loadProgress,
     markAlive,
@@ -535,6 +536,43 @@ const scenarios = {
         assert.deepEqual(loadProgress(broken, PARTICIPANT, ROUND, START), emptyProgress());
         assert.equal(saveProgress(broken, PARTICIPANT, ROUND, mine, START), false);
         assert.equal(loadConsent(broken, PARTICIPANT), false);
+    },
+
+    async 'the photos: a solo consent does not count for a pair/team round, which asks once - also after a reload'() {
+        const storage = memoryStorage();
+        const solo = state();
+        const pairs = state({ round: { id: 'round-pairs' } });
+        pairs.team = { id: 'team-1', name: 'The Edge Pieces', members: [{ name: 'Pablo' }, { name: 'Mia' }], everyoneHasLink: true };
+        const open = (roundState) => {
+            const progress = loadProgress(storage, PARTICIPANT, roundState.round.id, null);
+
+            return { progress, agreed: photosAgreed(roundState, loadConsent(storage, PARTICIPANT), progress) };
+        };
+        const screen = (roundState) => {
+            const { progress, agreed } = open(roundState);
+
+            return screenFor({ state: roundState, view: deriveView(roundState, START - MINUTE), consent: agreed, progress });
+        };
+
+        assert.equal(screen(solo), 'welcome');
+        saveConsent(storage, PARTICIPANT, START);
+        assert.equal(screen(solo), 'checklist');
+        assert.equal(screen(pairs), 'welcome', 'agreed for themselves only - asked for the table');
+
+        const { progress } = open(pairs);
+        progress.teamConsent = true;
+        saveProgress(storage, PARTICIPANT, 'round-pairs', progress);
+        assert.equal(screen(pairs), 'checklist', 'the same pair/team round after a reload: not asked twice');
+
+        pairs.round.id = 'round-teams';
+        assert.equal(screen(pairs), 'welcome', 'another pair/team round: another table');
+        assert.equal(screen(solo), 'checklist', 'the solo rounds stay agreed to');
+
+        // Ready in this very round before the team's agreement had its own mark: never interrupted
+        storage.setItem(`msp-compete:${PARTICIPANT}:round-teams`, JSON.stringify({ consentSent: true, ready: true }));
+        assert.equal(screen(pairs), 'waiting');
+        storage.setItem(`msp-compete:${PARTICIPANT}:round-teams`, JSON.stringify({ consentSent: true, ready: false }));
+        assert.equal(screen(pairs), 'welcome');
     },
 
     async 'a run is one start of the round clock: after a Reset and a new start no tap and no pieces carry over - the set-up does'() {

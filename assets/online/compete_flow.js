@@ -44,7 +44,7 @@ export const PRACTICE_CLEARANCE_MS = 15000;
 export const CONNECTION_FRESH_MS = 45000;
 
 // What the page remembers on the device: per participant the consent; per participant + round the set-up (consent sent,
-// ready, the empty mat, the once-per-start marks); per participant + round + run what happened in the run - the
+// agreed for the team, ready, the empty mat, the once-per-start marks); per participant + round + run what happened in the run - the
 // Finished taps, the finish candidates (raised hands) and the pieces reported at time-up. A run is one start of the round clock (its startedAtMs): a Reset and
 // a new start begin a fresh one, so nothing of the run that was carries over (the server counts the same way)
 // v2 since the photos rest on legitimate interest (December 2026): a returning participant sees the new information
@@ -67,6 +67,7 @@ export const DEVICE_KEY = 'msp-online-device';
  * @typedef {object} Progress   one participant's progress in one round on this device - its run part (finishes,
  *                              pieces) is the current run's
  * @property {boolean} consentSent    consent.given was recorded for this round
+ * @property {boolean} teamConsent    the photos were agreed to for everyone at the table of this pair/team round
  * @property {boolean} ready          "I'm ready" was tapped (device.ready)
  * @property {Finish[]} finishes      this run's Finished taps
  * @property {{eventId: string, momentMs: number}[]} detections   this run's finish candidates recorded on this device
@@ -77,7 +78,7 @@ export const DEVICE_KEY = 'msp-online-device';
  */
 
 export function emptyProgress() {
-    return { consentSent: false, ready: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {} };
+    return { consentSent: false, teamConsent: false, ready: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {} };
 }
 
 /**
@@ -812,6 +813,19 @@ export function saveConsent(storage, participantId, atMs) {
 }
 
 /**
+ * The photos were agreed to for this round (join-link.md §3.3, D8). In a pair/team round the person holding the phone
+ * agrees for everyone at the table, so what they agreed to for themselves in a solo round does not count there - they
+ * are asked once per pair/team round. Agreeing for a team covers the person's own solo rounds too.
+ */
+export function photosAgreed(state, consent, progress) {
+    return isTeamRound(state) ? progress?.teamConsent === true : consent === true;
+}
+
+export function isTeamRound(state) {
+    return state?.team !== null && state?.team !== undefined;
+}
+
+/**
  * The simple timer's welcome (join-link.md §3.1): its short intro was read ("Continue") - kept apart from the photo
  * consent, so a round that turns its camera on asks for that consent all the same.
  */
@@ -834,6 +848,10 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
 
     if (stored !== null && typeof stored === 'object') {
         progress.consentSent = stored.consentSent === true;
+        // A device that got ready before the team's agreement had a mark of its own (December 2026) is not asked again in
+        // the middle of that round
+        progress.teamConsent = stored.teamConsent === true
+            || (stored.teamConsent === undefined && stored.consentSent === true && stored.ready === true);
         progress.ready = stored.ready === true;
         progress.emptyMat = stored.emptyMat === true;
         progress.seen = stored.seen && typeof stored.seen === 'object' ? { ...stored.seen } : {};

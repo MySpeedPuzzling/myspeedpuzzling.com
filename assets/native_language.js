@@ -39,7 +39,15 @@ export function installNativeLanguage(Turbo, win = window) {
         }
     };
 
+    // The menu whose choice was just saved is on its way out. On Android it shares the WebView with the page under it and
+    // stays loaded for a moment: reloading itself would open the menu again
+    let closing = false;
+
     const followChoice = () => {
+        if (closing) {
+            return;
+        }
+
         const chosen = read(LANGUAGE_KEY);
         const rendered = meta()?.getAttribute('content');
 
@@ -51,6 +59,7 @@ export function installNativeLanguage(Turbo, win = window) {
     };
 
     doc.addEventListener('turbo:load', () => {
+        closing = false;
         // A copy shown on Back may be older than the choice
         if (restoredFromSnapshot(doc)) {
             followChoice();
@@ -82,6 +91,7 @@ export function installNativeLanguage(Turbo, win = window) {
         const chosen = event.detail?.formSubmission?.submitter?.getAttribute('lang');
         if (event.target.matches?.(LANGUAGE_FORM) && event.detail.success && chosen) {
             write(LANGUAGE_KEY, chosen);
+            closing = true;
         }
     });
 }

@@ -272,8 +272,98 @@ v10, cuts 09-01 / 10-01: **−4.2 % / −4.6 %** (the lab said −4.8 % / −5.1
 - **A bug the PHP version showed:** a repeat whose earlier solves were deleted read "no recent time" as 0, a full −0.4 clip.
   Such repeats now keep v10's prediction.
 
+### E12 - never slower than last time, the model's own record per player, and the two breaks - **measured, proposed as v12, not built** (2026-12-15)
+Three questions on top of v11 (repeats) and v7 (first tries). Scripts: `tools/e12/`. Fitted before each cut, tested after it. Chosen on
+the cut **09-01** (tested to 12-12), looked at again on **06-01** (to 09-01); **03-01** (to 06-01) was opened once, after the
+choices were committed. Two limits of that holdout: its rows lie inside the fit windows of the other two cuts, and v11's own terms had
+been chosen on 09-01 and checked on the other two. Brackets = 95 % range over players.
+
+**The proposal, against v11 / v7:**
+
+| | 09-01 | 06-01 | 03-01 (holdout) |
+|---|---|---|---|
+| repeats: typical miss (mean) | −1.48 % [−1.76, −1.21] | −1.24 % [−1.64, −0.91] | **−1.07 % [−1.38, −0.77]** |
+| repeats after 60+ days, active meanwhile | −2.74 % | −2.16 % | −1.88 % [−2.61, −1.16] |
+| repeats: ranges (pinball at 10 / 25 / 75 / 90 %) | −1.63 % | −1.63 % | −1.31 % [−1.62, −1.01] |
+| ... of it from the width alone | −0.21 % | −0.15 % | −0.09 % [−0.15, −0.04] |
+| first tries: ranges (width only) | −0.18 % | −0.23 % | −0.20 % [−0.25, −0.14] |
+
+#### A. Never slower than last time - **v11 already did it; no cap**
+Second tries of 300+ pieces predicted slower than the first time: v10 2.8 / 2.1 / 2.1 % → v11 **0.54 / 0.39 / 0.45 %** (cuts in the
+order above). Really slower after a marked first try: 5-14 % by gap up to a year, 4-6 % at 1-2 years, 2-4 % after 2+ years (n 84-164 per cut), so
+"slower" is not the typical outcome at any gap.
+
+- **Cap at the first time** on v11's few rows: −4.2 % [−11.5, +4.2] (n 86) and −5.9 % [−13.1, +0.6] (n 58): the right direction, not proven.
+- **With v12's own record more are said slower (0.7-1.1 %), and those calls are honest:** 57 % of them really were (two choosing cuts, n 281;
+  50 % on the holdout), the centre off by −0.2 %. A cap there gives −0.9 % [−5.4, +3.9], on the holdout 0.0 %. The fastest tenth showed −10 %
+  [−19, −1] on 44 rows, one of about ten slices looked at.
+- **Third and later tries: a cap hurts.** At the last time +8.5 % [+4.9, +12.0] where it applies, at the best +18.7 %. Half the pull gains nothing.
+
+#### B. The model's own record per player
+- **On the centre of repeats it is real, and the larger part.** v10's `bias` counts misses against the *statistical* centre; nothing used
+  the shown one's. A shrunk mean of the player's last misses of v11 (half-life 10 results, κ 5) gets weight 0.5 for gaps under 60 days and 0.9
+  from 60 days. It holds with only earlier days, only results recorded before this one and only other puzzles (−1.2 %), and with the global drift of the
+  last 28 days taken out (−1.3 / −1.2 / −1.0 %). v10's bias refitted on top gives only −0.1 %. Under 5 earlier repeats it does nothing.
+- **On the centre of first tries: no.** Pace, taste and slope have it all (half-life 10 results: 0.0 % from earlier days; half-life 3: −0.1 %, −0.2 % with the same day's).
+- **On the width it is real and small on average, but it moves who is served.** The record predicts the next miss (rank correlation 0.06-0.09; the
+  consistency spread, already in the width, 0.00; finer consistency buckets gain nothing). 50 / 80 % ranges that held, by the player's own record, 09-01:
+
+| | closest fifth | 2 | 3 | 4 | furthest fifth | players (20+ results) whose 80 % range held under 65 % |
+|---|---|---|---|---|---|---|
+| first tries today | 53/82 | 51/81 | 50/80 | 48/77 | 45/75 | 4.1 % (06-01 6.4, 03-01 4.9) |
+| first tries v12 | 49/79 | 49/80 | 49/79 | 49/78 | 48/79 | 2.7 % (3.5, 3.4) |
+| repeats today | 53/84 | 50/81 | 50/81 | 48/79 | 45/76 | 2.9 % (4.4, 3.0) |
+| repeats v12 | 51/81 | 49/80 | 50/81 | 49/80 | 49/80 | 1.3 % (2.7, 2.3) |
+
+- The factor is 0.9-1.13 for nine in ten. Right after five results in the likely range it stays truthful (first tries 51/80, repeats 50/82).
+  **It needs one guard:** on a very hard puzzle a close record made the range too narrow (39/73, today 43/76), so first tries are never narrower than today
+  when under 5 players solved the puzzle or its difficulty is 1.25+ (43/76 again). Very hard puzzles stay under-covered for everybody (44/74): a gap of its own.
+- **The words barely move and are truthful about the range, not about a close time** (09-01): first tries "quite sure" 77 → 76 %, "fairly" 22 %, "rough" 1.4 → 1.7 %;
+  repeats 98 → 97 % "quite sure". The 80 % range holds 78-80 / 81-84 / 84-85 %; within 10 % of the real time: 74 / 51 / 33 % (first tries), 80 / 60 % (repeats).
+- **A number to show a player:** 2,927 of 4,546 players have 10+ predictions in the last 15 months, 2,038 have 30+. The typical miss over the last 10
+  (median player 6.1 %) says little about the 10 before (rank correlation 0.26, usually 2 points apart); over 30: 0.35, 1.2 points; over 50: 0.46, 1.0.
+  "Within 10 % of your time in 23 of your last 30" is steadier (0.45). Nothing under 30; never a ranking of players.
+
+#### C. Two breaks: from this puzzle, and from puzzling
+`idle` = days since the last day with any result the player took part in (pairs and teams too), known when this one was recorded.
+Effect on the time with everything else equal, 200+ pieces, the two choosing cuts (n 120,356); compared with 7-13 days since this puzzle and puzzling within the week:
+
+| length | pause on this puzzle only | on top: away from all puzzling |
+|---|---|---|
+| 0-2 days / 3-6 days | −3.2 % / −1.3 % | - |
+| 2-4 weeks | +1.4 % ±0.3 (+0.7 min on 50) | +0.4 % ±0.4 (+0.2 min) |
+| 1-2 months | +2.2 % ±0.3 (+1.1) | +1.2 % ±0.7 (+0.6) |
+| 2-4 months | +2.5 % ±0.3 (+1.3) | +0.5 % ±1.0 (+0.3) |
+| 4-8 months | +2.4 % ±0.3 (+1.2) | +1.2 % ±1.5 (+0.6) |
+| 8-12 months / 1-2 years / 2+ years | +1.8 / +1.3 / −0.3 % | 8+ months: +1.6 % ±2.3 (+0.8) |
+
+- **The weights do not agree with "the puzzle's pause matters much less".** On the time the puzzle's pause is the larger of the two; it is complete after 1-2
+  months and fades after a year. The break from puzzling adds about 1 %, hardly above its noise.
+- **The break from puzzling shows in the certainty.** Away 31+ days (1.3 % of repeats): today's 50/80 % ranges hold 45/72, v12 54/81 with ranges 25 % wider.
+  First tries 48/76 → 49/78 (+3 %) and nothing on the time. Away 4+ months v12 is a little too wide on repeats (56/84).
+- **As a centre term** (0.014 × ln(1 + (idle − 7) ÷ 30): +0.8 % at 30 days, +1.4 % at 60, +2.1 % at 120) it gains −1.3 % [−2.5, −0.2] on repeats away 31+ days, on top of the
+  own record, and 0.0 % overall. Weak but the same size on every cut.
+- **No double counting:** both are fitted together, away from everything = the two added up. An interaction and "regular player × pause" add nothing;
+  the activity in between gains nothing overall (about half a point on players who solved on fewer than 1.5 days a week). v12's signed miss when both apply: +1.6 / +0.7 / +0.8 % (v11 +2.7 / +2.4 / +2.3), so it still adds too little rather than too much.
+- **Back to normal after 3-5 results:** the miss ÷ the stated width on repeats is 1.33, 1.33, 1.14, 1.05 for the 1st, 2nd, 3rd, 4th-5th result after 30+ days away.
+- **Solving it repeatedly in a short time:** yes for "faster than last time": at the same attempt number 89-94 % with one other solve in the last 28 days, 70-91 %
+  without (4th try 90 % against 78 %). That is how recent the *last* solve is. 2, 3 or 4+ solves within 14 or 28 days add nothing to it
+  (+0.1 to +0.3 %, ±0.2-0.5); the share falls with each one (4th try: 90, 88, 85 %), and v11 already expects it.
+- **For the card:** a word about the break from puzzling from **30 days** on, about the range ("a bit less sure"), not minutes: they reach 1 minute on 50 only
+  around 4 months. On first tries it changes next to nothing. The puzzle's line could start at 1 month; 2 is fine, as it does not grow after that.
+
+#### What v12 would be
+1. Repeats: v11 + own record (two weights) + `idle`. 2. Both: width × the own record (repeats: of the same size; first tries: all sizes - measured with both in, the other one's weight is near 0) × `idle` × the return, with the guard. 3. No cap.
+- **Where the own misses come from:** the player's stored predictions (`solving_time_prediction`, predictor `candidate`: 7 for first tries, 11 for repeats, centre and 80 % range), always
+  **v11's and v7's, not v12's own**. Learning from v12's own misses works too (−1.4 / −1.2 / −1.0 %) but needs other weights (0.6 / 1.2).
+- **Live cost:** the player's last ~100 stored rows ≈ 2 ms for the most active player on the dev copy, once per player, plus one read for their last result days. The dev copy
+  has no version 11 rows, so check on production that every repeat has one. **Fit:** one small regression and one scale fit on rows the
+  daily fit already holds (seconds in the lab); it needs the same own misses per row as live reads, in (solved, tracked) order.
+- **If only one thing is built, the own record on the repeats' centre:** it carries nearly the whole gain. The width part is for truthfulness per player.
+
 ## Next, in order
 1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
 3. E9: built as candidate v10 (README "Candidate v10"); shown since 2026-12-15; what is left is in E10; candidate v11 is built side by side (E11), Jan decides about showing it.
 4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).
+5. E12: candidate v12 is measured, not built (own record + the break from puzzling); Jan decides.

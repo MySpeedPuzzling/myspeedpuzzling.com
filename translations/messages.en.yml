@@ -1758,6 +1758,7 @@ puzzle_detail:
         heading: "Moderation"
         edit: "Edit puzzle"
         history: "History"
+        review_approval: "Review"
     meta:
         title: "%brand% %name% – %pieces% Piece Puzzle"
         title_with_local_name: "%brand% %name% (%local_name%) – %pieces% Piece Puzzle"
@@ -3201,6 +3202,9 @@ membership:
             streaks:
                 title: "Streak stats"
                 text: "Your current and longest streak next to your activity calendar."
+            streak_widget:
+                title: "Your streak on your home screen"
+                text: "The app's widget with your statistics shows your running streak and your active days without opening the app."
             achievements:
                 title: "Achievements"
                 text: "Collect them from Bronze to Diamond, show them on your profile and climb the Achievement Points leaderboard."
@@ -11074,12 +11078,14 @@ karma:
         all: "All time"
         12m: "Last 12 months"
     breakdown:
+        time_decision: "%count% time verification|%count% time verifications"
         puzzle_added: "%count% new puzzle|%count% new puzzles"
         change_request: "%count% accepted change|%count% accepted changes"
         merge_request: "%count% merged duplicate|%count% merged duplicates"
         decision: "%count% decision|%count% decisions"
         direct_edit: "%count% edit|%count% edits"
     item:
+        time_decision: "You decided a time verification"
         puzzle_added: "New puzzle with its EAN"
         change_request: "Your suggested change was accepted"
         merge_request: "Your duplicate report was merged"
@@ -11114,6 +11120,10 @@ karma:
         history_link: "What did I get it for?"
         what_counts: "What counts"
         rules:
+            time:
+                what: "A moderator's time verification"
+                when: "Deciding whether an unusual time is fine. A spreadsheet import decided at once counts as one."
+                value: "+1"
             puzzle:
                 what: "A new puzzle with its EAN"
                 when: "Once it is approved. The barcode makes it findable by scanning."
@@ -12382,6 +12392,21 @@ insights:
         your_pace: "Your pace: %range%"
         zones: "Under %great% is a great time, under %wow% a wow"
         zones_great_only: "Under %great% is a great time"
+        # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
+        own_best:
+            best: "Your best here: %time%"
+            bar_high:
+                1: "You set the bar high!"
+                2: "A tough one to beat. Dare to try?"
+                3: "Even our crystal ball is impressed."
+            within_reach:
+                1: "A new best is within reach!"
+                2: "You’re close to a new one!"
+                3: "Ready for a new best?"
+            likely:
+                1: "Our crystal ball sees a new one coming!"
+                2: "Time for a new best!"
+                3: "It’s ready to be beaten."
         state:
             picture: "No solves yet · from the picture"
             first_solves: "{1}1 solve so far · first solves|[0,Inf[%count% solves so far · first solves"
@@ -20456,6 +20481,8 @@ recap_prediction:
     next_try:
         label: "Your next try"
         likely: "our prediction: %range%"
+        # The next try is expected no faster than the player's best time here
+        bar_high: "your best, %time%, set the bar high!"
     fact:
         first_time: "Your first time on this puzzle"
         first_time_on: "Your first time on this puzzle (%date%)"

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\EstimateBasis;
 use SpeedPuzzling\Web\Value\EstimateCertainty;
+use SpeedPuzzling\Web\Value\OwnBestOutlook;
 
 /**
  * How a personal estimate is shown (docs/features/insights/estimates.md): the certainty bar (the 80 % range on the
@@ -75,7 +76,22 @@ final class PersonalEstimateTest extends TestCase
         self::assertNull((new CollectionDifficultyRank(false, harder: 0, easier: 10, others: 10))->context());
     }
 
-    private static function estimate(EstimateBasis $basis, int $seconds, int $low, int $high, int $low80, int $high80): PersonalEstimate
+    public function testATimeNoBetterThanTheOwnBestLeadsWithTheBest(): void
+    {
+        $repeat = self::estimate(EstimateBasis::YourSolves, 2995, 2860, 3118, 2734, 3242, best: 2955);
+        self::assertSame(OwnBestOutlook::BarHigh, $repeat->ownBest());
+        self::assertTrue($repeat->leadsWithOwnBest());
+
+        $faster = self::estimate(EstimateBasis::YourSolves, 2995, 2860, 3118, 2734, 3242, best: 3600);
+        self::assertSame(OwnBestOutlook::Likely, $faster->ownBest());
+        self::assertFalse($faster->leadsWithOwnBest());
+
+        // Never solved by the player, or nothing known about the best time: the estimate as it always was
+        self::assertNull(self::estimate(EstimateBasis::Measured, 2995, 2860, 3118, 2734, 3242)->ownBest());
+        self::assertFalse(self::estimate(EstimateBasis::YourSolves, 2995, 2860, 3118, 2734, 3242)->leadsWithOwnBest());
+    }
+
+    private static function estimate(EstimateBasis $basis, int $seconds, int $low, int $high, int $low80, int $high80, null|int $best = null): PersonalEstimate
     {
         return new PersonalEstimate(
             'p',
@@ -85,6 +101,7 @@ final class PersonalEstimateTest extends TestCase
             $basis === EstimateBasis::Measured ? 12 : 0,
             DifficultyTier::Average,
             $basis->isEstimated(),
+            bestSeconds: $best,
         );
     }
 }

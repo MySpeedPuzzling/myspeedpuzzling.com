@@ -1308,6 +1308,7 @@ competition_referees:
     "heading": "Moderování"
     "edit": "Upravit puzzle"
     "history": "Historie"
+    "review_approval": "Zkontrolovat"
   "meta":
     "title": "%brand% %name% – puzzle %pieces% dílků"
     "title_with_local_name": "%brand% %name% (%local_name%) – puzzle %pieces% dílků"
@@ -2722,6 +2723,9 @@ recap_progress:
       "streaks":
         "title": "Statistiky sérií"
         "text": "Tvoje aktuální a nejdelší série vedle kalendáře aktivity."
+      "streak_widget":
+        "title": "Tvoje série na ploše telefonu"
+        "text": "Widget aplikace s tvými statistikami ukazuje tvoji běžící sérii a aktivní dny i bez otevření aplikace."
       "achievements":
         "title": "Úspěchy"
         "text": "Sbírej je od bronzu po diamant, ukaž je na profilu a stoupej v žebříčku bodů za úspěchy."
@@ -10826,12 +10830,14 @@ karma:
         all: "Za celou dobu"
         12m: "Posledních 12 měsíců"
     breakdown:
+        time_decision: "%count% ověření času|%count% ověření času|%count% ověření času"
         puzzle_added: "%count% nové puzzle|%count% nová puzzle|%count% nových puzzlí"
         change_request: "%count% přijatá změna|%count% přijaté změny|%count% přijatých změn"
         merge_request: "%count% sloučený duplikát|%count% sloučené duplikáty|%count% sloučených duplikátů"
         decision: "%count% rozhodnutí|%count% rozhodnutí|%count% rozhodnutí"
         direct_edit: "%count% úprava|%count% úpravy|%count% úprav"
     item:
+        time_decision: "Ověření času"
         puzzle_added: "Nové puzzle s EAN kódem"
         change_request: "Tvoje navržená změna byla přijata"
         merge_request: "Tvůj nahlášený duplikát byl sloučen"
@@ -10866,6 +10872,10 @@ karma:
         history_link: "Za co mám karmu?"
         what_counts: "Co se počítá"
         rules:
+            time:
+                what: "Ověření času moderátorem"
+                when: "Rozhodnutí, jestli je neobvyklý čas v pořádku. Import z tabulky rozhodnutý najednou se počítá jako jedno."
+                value: "+1"
             puzzle:
                 what: "Nové puzzle s EAN kódem"
                 when: "Jakmile je schválené. Díky čárovému kódu ho půjde najít naskenováním."
@@ -12133,6 +12143,21 @@ insights:
         your_pace: "Tvoje tempo: %range%"
         zones: "Pod %great% je to skvělý čas, pod %wow% fofr"
         zones_great_only: "Pod %great% je to skvělý čas"
+        # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
+        own_best:
+            best: "Tvůj rekord na tomto puzzle: %time%"
+            bar_high:
+                1: "Laťka je pořádně vysoko!"
+                2: "Překonat ho bude výzva. Troufneš si?"
+                3: "I naše věštecká koule uznale kývá."
+            within_reach:
+                1: "Nový rekord je na dosah!"
+                2: "K novému je to už jen kousek!"
+                3: "Zkusíš nový rekord?"
+            likely:
+                1: "Věštecká koule už vidí nový!"
+                2: "Je čas na nový rekord!"
+                3: "Už si říká o překonání."
         state:
             picture: "Zatím nikdo nesložil · podle obrázku"
             first_solves: "{1}Zatím 1 složení · první složení|[0,Inf[Zatím %count% složení · první složení"
@@ -20197,6 +20222,8 @@ recap_prediction:
     next_try:
         label: "Tvůj další pokus"
         likely: "naše předpověď: %range%"
+        # The next try is expected no faster than the player's best time here
+        bar_high: "tvůj rekord %time% nasadil laťku vysoko!"
     fact:
         first_time: "Tvůj první čas na tomto puzzle"
         first_time_on: "Tvůj první čas na tomto puzzle (%date%)"

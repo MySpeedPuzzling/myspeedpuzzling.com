@@ -21,3 +21,16 @@
 "quickadd.stopwatch" = "Stopky";
 "quickadd.scan" = "Skenovat";
 "quickadd.add_short" = "Přidat";
+
+/* The My puzzling widget (widget.md "My puzzling"); the counted words are in Localizable.stringsdict */
+"stats.name" = "Moje skládání";
+"stats.description" = "Tvoje puzzle, dílky a čas skládání – tento měsíc nebo letos.";
+"stats.period" = "Zobrazit";
+"stats.period.month" = "Tento měsíc";
+"stats.period.year" = "Letos";
+"stats.time" = "čas skládání";
+"stats.fresh_month" = "Nový měsíc";
+"stats.fresh_year" = "Nový rok";
+"stats.fresh_text" = "Které puzzle bude první?";
+"stats.signed_out" = "Otevři aplikaci a přihlas se – uvidíš tu své skládání.";
+"stats.waiting" = "Tvoje čísla už jsou na cestě.";

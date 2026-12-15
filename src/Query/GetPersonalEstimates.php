@@ -198,7 +198,17 @@ readonly final class GetPersonalEstimates
             }
 
             if ($prediction !== null && $basis !== null) {
-                $estimates[$puzzleId] = new PersonalEstimate($puzzleId, $inputs->piecesCount, $basis, $prediction, $k, $tier, $tierEstimated, difficulty: $difficulty);
+                $estimates[$puzzleId] = new PersonalEstimate(
+                    $puzzleId,
+                    $inputs->piecesCount,
+                    $basis,
+                    $prediction,
+                    $k,
+                    $tier,
+                    $tierEstimated,
+                    difficulty: $difficulty,
+                    bestSeconds: $basis === EstimateBasis::YourSolves && is_numeric($row['best_seconds'] ?? null) ? (int) $row['best_seconds'] : null,
+                );
 
                 continue;
             }
@@ -274,7 +284,7 @@ readonly final class GetPersonalEstimates
     {
         // v11 (RecentPuzzleTimes): the times themselves are in `times`
         $previousSolvedAt = $previousSolve ? ',
-        (array_agg(COALESCE(pst.finished_at, pst.tracked_at) ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.tracked_at DESC))[2] AS previous_solved_at' : '';
+        (array_agg(COALESCE(pst.finished_at, pst.tracked_at) ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.tracked_at DESC) FILTER (WHERE pst.unboxed = false))[2] AS previous_solved_at' : '';
         $previousSolvedAtSelect = $previousSolve ? ',
     att.previous_solved_at' : '';
         $cte = StatisticalInputsSql::ownPaceCte();
@@ -313,15 +323,16 @@ listed AS (
 attempts AS (
     SELECT
         pst.puzzle_id,
-        array_to_json(array_agg(pst.seconds_to_solve ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at)) AS times,
-        max(COALESCE(pst.finished_at, pst.tracked_at)) AS last_solved_at{$previousSolvedAt}
+        -- The predictions know no unboxed time, the own best on the puzzle does (OwnBestOutlook, as on the recap)
+        array_to_json(array_agg(pst.seconds_to_solve ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at) FILTER (WHERE pst.unboxed = false)) AS times,
+        max(COALESCE(pst.finished_at, pst.tracked_at)) FILTER (WHERE pst.unboxed = false) AS last_solved_at,
+        min(pst.seconds_to_solve) AS best_seconds{$previousSolvedAt}
     FROM puzzle_solving_time pst
     WHERE pst.player_id = :playerId
         AND pst.puzzle_id IN (SELECT id FROM listed)
         AND pst.puzzling_type = 'solo'
         AND pst.suspicious = false
         AND pst.seconds_to_solve IS NOT NULL
-        AND pst.unboxed = false
     GROUP BY pst.puzzle_id
 ),
 listed_pieces AS (
@@ -359,6 +370,7 @@ SELECT
     pd.difficulty_tier,
     att.times,
     att.last_solved_at,
+    att.best_seconds,
     player.carries_player,
     player.has_baseline,
     player.ratios,

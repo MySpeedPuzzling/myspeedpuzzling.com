@@ -16,6 +16,7 @@ readonly final class MarkSolvingTimeSuspicious implements SerializedByLock
      * @param list<string> $reasonCodes the reasons the player reads (SuspiciousTimeReasonCode values) - only the
      *                                  case's own reasons a player may read count
      * @param string $seenFingerprint the entry the moderator looked at (SuspicionFingerprint) - refused when it changed
+     * @param null|string $importCard the import ("Add" batch id) whose card is decided as a whole (DecideImportTimeCases)
      */
     public function __construct(
         public string $caseId,
@@ -23,6 +24,7 @@ readonly final class MarkSolvingTimeSuspicious implements SerializedByLock
         public array $reasonCodes,
         public null|string $note,
         public string $seenFingerprint,
+        public null|string $importCard = null,
     ) {
     }
 

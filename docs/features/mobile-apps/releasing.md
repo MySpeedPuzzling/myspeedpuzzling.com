@@ -193,7 +193,8 @@ It prints the player id and code (never the hash). **Credentials live only in `~
 Jan's Mac (the password files) and in the store consoles - never in git, this repository is public. Then enter them:
 App Store Connect → the version → App Review Information → Sign-in required (the expired account; the store-listings
 workflow fills it from `APP_REVIEW_DEMO_USER` / `_PASSWORD`, and the lifetime account's password goes by hand onto the
-last line of the Notes - `notes.txt` names that line, the file never holds a password); Play Console → App content → App access
+last line of the Notes - `notes.txt` names that line, the file never holds a password; while `notes.txt` has not changed since
+the last upload, run the workflow with `apple_review_info` off and that line stays); Play Console → App content → App access
 (instructions + credentials), and the pre-launch report's sign-in credentials for `play-review@`.
 
 **On the sandbox** every player becomes a member at the first sign-in (`GrantSandboxMembership`) unless a membership

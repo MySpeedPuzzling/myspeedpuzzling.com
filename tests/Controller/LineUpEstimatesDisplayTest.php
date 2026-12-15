@@ -384,7 +384,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
 
         $card = $page->filter('[data-testid="estimate-card"]');
         self::assertSame('solo', $card->attr('data-tab'));
-        self::assertStringContainsString('for you', $card->filter('[data-testid="estimate-card-time"]')->text());
+        // The viewer's own best leads: no faster time is expected of them here (OwnBestOutlook)
+        self::assertSame('Your best here: 33:20', $card->filter('[data-testid="estimate-card-time"]')->text());
         self::assertSame(0, $this->statementsWith($browser, self::FAKE));
     }
 

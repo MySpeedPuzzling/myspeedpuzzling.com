@@ -19,6 +19,8 @@ enum KarmaKind: string
     case Decision = 'decision';
     /** A moderator's direct edit of a puzzle */
     case DirectEdit = 'direct_edit';
+    /** A moderator's decision in the time verification queue */
+    case TimeDecision = 'time_decision';
     /** Not counted: a puzzle the player added that turned out to be a copy of one added earlier */
     case DuplicatePuzzle = 'duplicate_puzzle';
 
@@ -32,7 +34,7 @@ enum KarmaKind: string
         return match ($this) {
             self::PuzzleAdded => KarmaGroup::Puzzles,
             self::ChangeRequest, self::MergeRequest => KarmaGroup::Fixes,
-            self::Decision, self::DirectEdit => KarmaGroup::Moderation,
+            self::Decision, self::DirectEdit, self::TimeDecision => KarmaGroup::Moderation,
             self::DuplicatePuzzle => null,
         };
     }

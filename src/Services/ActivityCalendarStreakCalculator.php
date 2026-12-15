@@ -17,8 +17,10 @@ readonly final class ActivityCalendarStreakCalculator
 
     /**
      * @param list<string> $activeDays Unique 'Y-m-d' strings of days the player was active. Order-insensitive.
+     * @param null|DateTimeImmutable $today The day a streak has to reach (or the day before it) to be running - null =
+     *                                      the clock's, as on every page; the apps' widget passes the player's own day
      */
-    public function calculate(array $activeDays): ActivityCalendarStreak
+    public function calculate(array $activeDays, null|DateTimeImmutable $today = null): ActivityCalendarStreak
     {
         if ($activeDays === []) {
             return new ActivityCalendarStreak(current: 0, longest: 0, currentStreakDates: [], longestStreakDates: []);
@@ -58,10 +60,9 @@ readonly final class ActivityCalendarStreakCalculator
         $lastRun = $runs[array_key_last($runs)];
         $lastDay = $lastRun[array_key_last($lastRun)];
 
-        $today = $this->clock->now()->format('Y-m-d');
-        $yesterday = $this->clock->now()->modify('-1 day')->format('Y-m-d');
+        $now = $today ?? $this->clock->now();
 
-        if ($lastDay === $today || $lastDay === $yesterday) {
+        if ($lastDay === $now->format('Y-m-d') || $lastDay === $now->modify('-1 day')->format('Y-m-d')) {
             return new ActivityCalendarStreak(
                 current: count($lastRun),
                 longest: $longest,

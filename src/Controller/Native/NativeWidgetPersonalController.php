@@ -14,8 +14,8 @@ use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The Android app's personal home-screen widget (docs/features/mobile-apps/widget.md "Personal widget"): the player's
- * month, level, MSP Rating and the newest results of the puzzlers they follow. Only with the widget token the app's
+ * The apps' personal home-screen widgets (docs/features/mobile-apps/widget.md "Personal widget", "My puzzling"): the
+ * player's month, year and streak, level, MSP Rating and the newest results of the puzzlers they follow. Only with the widget token the app's
  * signed-in page handed over (`native_widget` firewall, NativeWidgetTokenAuthenticator) - no session, no cookie, never
  * cached by anybody. Not localized, not for search engines (robots.txt disallows /native/).
  */

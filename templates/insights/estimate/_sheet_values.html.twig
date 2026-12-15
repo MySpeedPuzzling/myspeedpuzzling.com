@@ -5,11 +5,15 @@
 #}
 {%- set window = estimate.window -%}
 {%- set range80 = estimate.range80 -%}
-{%- set certainty = estimate.certainty -%}
+{#- As on the puzzle page's card (_card.html.twig): the player's own best leads where the time is no better than it -#}
+{%- set own_best_leads = estimate.leadsWithOwnBest -%}
+{%- set certainty = own_best_leads ? null : estimate.certainty -%}
 {#- Shown together: one style for both (PredictionWindowFormatter::ranges()) -#}
 {%- set range_texts = window is not null and range80 is not null ? prediction_window_ranges(window, range80) : [window is not null ? window|prediction_window_range : '', ''] -%}
 {%- if estimate.isCommunity -%}
     {%- set time_text = 'insights.estimate.community_time'|trans({'%time%': estimate|estimate_time}) -%}
+{%- elseif own_best_leads -%}
+    {%- set time_text = 'insights.estimate.own_best.best'|trans({'%time%': estimate.bestSeconds|shortTime}) -%}
 {%- else -%}
     {%- set time_text = 'insights.estimate.for_you'|trans({'%time%': estimate|estimate_time}) -%}
 {%- endif -%}

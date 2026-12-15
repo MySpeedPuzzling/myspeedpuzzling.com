@@ -1264,6 +1264,7 @@ competition_referees:
     "heading": "Moderation"
     "edit": "Puzzle bearbeiten"
     "history": "Verlauf"
+    "review_approval": "Prüfen"
   "meta":
     "title": "%brand% %name% – %pieces% Teile Puzzle"
     "title_with_local_name": "%brand% %name% (%local_name%) – %pieces% Teile Puzzle"
@@ -2639,6 +2640,9 @@ badges:
       "streaks":
         "title": "Serien-Statistiken"
         "text": "Deine aktuelle und längste Serie neben deinem Aktivitätskalender."
+      "streak_widget":
+        "title": "Deine Serie auf dem Startbildschirm"
+        "text": "Das App-Widget mit deinen Statistiken zeigt deine laufende Serie und deine aktiven Tage, ohne dass du die App öffnest."
       "achievements":
         "title": "Erfolge"
         "text": "Sammle sie von Bronze bis Diamant, zeige sie auf deinem Profil und steige in der Bestenliste der Erfolgspunkte auf."
@@ -10714,6 +10718,7 @@ activity_digest:
 
 karma:
     breakdown:
+        time_decision: "%count% Zeitüberprüfung|%count% Zeitüberprüfungen"
         change_request: "%count% angenommene Änderung|%count% angenommene Änderungen"
         decision: "%count% Entscheidung|%count% Entscheidungen"
         direct_edit: "%count% Bearbeitung|%count% Bearbeitungen"
@@ -10735,6 +10740,10 @@ karma:
         not_counted: "Marken, Veranstaltungen und Vorschläge, die sich schon anderweitig erledigt haben, zählen nicht."
         not_heading: "Was Karma nicht ist"
         rules:
+            time:
+                what: "Die Zeitüberprüfung eines Moderators"
+                when: "Entscheiden, ob eine ungewöhnliche Zeit in Ordnung ist. Ein auf einmal entschiedener Tabellen-Import zählt als eine."
+                value: "+1"
             change:
                 value: "+1"
                 what: "Eine vorgeschlagene Änderung"
@@ -10779,6 +10788,7 @@ karma:
         undated: "Früher"
         what_counts: "Was zählt"
     item:
+        time_decision: "Du hast eine Zeit überprüft"
         change_request: "Deine vorgeschlagene Änderung wurde angenommen"
         decision:
             change_request_approved: "Du hast eine vorgeschlagene Änderung angenommen"
@@ -12135,6 +12145,21 @@ insights:
         your_pace: "Dein Tempo: %range%"
         zones: "Unter %great% ist eine tolle Zeit, unter %wow% ein Wow"
         zones_great_only: "Unter %great% ist eine tolle Zeit"
+        # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
+        own_best:
+            best: "Deine Bestzeit hier: %time%"
+            bar_high:
+                1: "Du hast die Latte hoch gelegt!"
+                2: "Schwer zu schlagen. Traust du dich?"
+                3: "Sogar unsere Kristallkugel ist beeindruckt."
+            within_reach:
+                1: "Eine neue Bestzeit ist in Reichweite!"
+                2: "Eine neue ist ganz nah!"
+                3: "Bereit für eine neue Bestzeit?"
+            likely:
+                1: "Unsere Kristallkugel sieht schon eine neue!"
+                2: "Zeit für eine neue Bestzeit!"
+                3: "Sie wartet nur darauf, geschlagen zu werden."
         state:
             picture: "Noch nicht gelöst · nach dem Bild"
             first_solves: "{1}Bisher 1 Lösung · erste Lösungen|[0,Inf[Bisher %count% Lösungen · erste Lösungen"
@@ -20198,6 +20223,8 @@ recap_prediction:
     next_try:
         label: "Dein nächster Versuch"
         likely: "unsere Vorhersage: %range%"
+        # The next try is expected no faster than the player's best time here
+        bar_high: "deine Bestzeit %time% hat die Latte hoch gelegt!"
     fact:
         first_time: "Deine erste Zeit bei diesem Puzzle"
         first_time_on: "Deine erste Zeit bei diesem Puzzle (%date%)"

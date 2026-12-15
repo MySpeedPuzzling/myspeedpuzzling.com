@@ -972,6 +972,7 @@
     "heading": "Moderación"
     "edit": "Editar puzzle"
     "history": "Historial"
+    "review_approval": "Revisar"
   "meta":
     "title": "%brand% %name% – Puzzle de %pieces% piezas"
     "title_with_local_name": "%brand% %name% (%local_name%) – Puzzle de %pieces% piezas"
@@ -2649,6 +2650,9 @@ badges:
       "streaks":
         "title": "Estadísticas de rachas"
         "text": "Tu racha actual y la más larga junto a tu calendario de actividad."
+      "streak_widget":
+        "title": "Tu racha en la pantalla de inicio"
+        "text": "El widget de la app con tus estadísticas muestra tu racha actual y tus días activos sin abrir la app."
       "achievements":
         "title": "Logros"
         "text": "Colecciónalos de Bronce a Diamante, muéstralos en tu perfil y sube en la clasificación de puntos de logros."
@@ -10828,12 +10832,14 @@ karma:
         all: "Desde siempre"
         12m: "Últimos 12 meses"
     breakdown:
+        time_decision: "%count% verificación de tiempo|%count% verificaciones de tiempo"
         puzzle_added: "%count% puzzle nuevo|%count% puzzles nuevos"
         change_request: "%count% cambio aceptado|%count% cambios aceptados"
         merge_request: "%count% duplicado fusionado|%count% duplicados fusionados"
         decision: "%count% decisión|%count% decisiones"
         direct_edit: "%count% edición|%count% ediciones"
     item:
+        time_decision: "Verificaste un tiempo"
         puzzle_added: "Puzzle nuevo con su EAN"
         change_request: "Se aceptó tu cambio sugerido"
         merge_request: "Se fusionó tu reporte de duplicado"
@@ -10868,6 +10874,10 @@ karma:
         history_link: "¿Por qué lo he recibido?"
         what_counts: "Qué cuenta"
         rules:
+            time:
+                what: "La verificación de un tiempo por un moderador"
+                when: "Decidir si un tiempo inusual es correcto. Una importación de hoja de cálculo decidida de una vez cuenta como una."
+                value: "+1"
             puzzle:
                 what: "Un puzzle nuevo con su EAN"
                 when: "Cuando se aprueba. El código de barras permite encontrarlo escaneando."
@@ -12135,6 +12145,21 @@ insights:
         your_pace: "Tu ritmo: %range%"
         zones: "Menos de %great% es un gran tiempo, menos de %wow%, ¡guau!"
         zones_great_only: "Menos de %great% es un gran tiempo"
+        # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
+        own_best:
+            best: "Tu mejor tiempo aquí: %time%"
+            bar_high:
+                1: "¡Has puesto el listón muy alto!"
+                2: "Difícil de superar. ¿Te atreves?"
+                3: "Impresiona hasta a nuestra bola de cristal."
+            within_reach:
+                1: "¡Tienes un nuevo récord al alcance!"
+                2: "¡Estás cerca de un nuevo récord!"
+                3: "¿Vas a por un nuevo récord?"
+            likely:
+                1: "¡La bola de cristal ya ve un nuevo récord!"
+                2: "¡Es hora de un nuevo récord!"
+                3: "Está pidiendo que lo superes."
         state:
             picture: "Sin resoluciones aún · según la imagen"
             first_solves: "{1}1 resolución hasta ahora · primeras resoluciones|[0,Inf[%count% resoluciones hasta ahora · primeras resoluciones"
@@ -20201,6 +20226,8 @@ recap_prediction:
     next_try:
         label: "Tu próximo intento"
         likely: "nuestra predicción: %range%"
+        # The next try is expected no faster than the player's best time here
+        bar_high: "¡tu récord de %time% puso el listón muy alto!"
     fact:
         first_time: "Tu primer tiempo en este puzzle"
         first_time_on: "Tu primer tiempo en este puzzle (%date%)"

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "My puzzling" (docs/features/mobile-apps/widget.md "My puzzling"): 2×2 when placed, down to 2×1, up to the whole screen
+     (StatsLayout). android:configure asks This month or This year when it is placed; reconfigurable lets the player change it
+     later (Android 12+); configuration_optional is left out on purpose - the choice is asked once, when placing -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/stats_widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/stats_widget_preview"
+    android:previewImage="@drawable/widget_mark"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:maxResizeWidth="530dp"
+    android:maxResizeHeight="530dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:configure="com.myspeedpuzzling.app.widget.StatsWidgetConfigActivity"
+    android:widgetFeatures="reconfigurable" />

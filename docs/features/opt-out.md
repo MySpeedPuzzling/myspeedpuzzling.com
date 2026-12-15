@@ -14,6 +14,7 @@ Hides the "longest streak" card from the player's statistics page.
 
 **Affected templates:**
 - `templates/components/PlayerStatistics.html.twig` — hides the longest streak card
+- `src/Services/Native/NativeWidgetStats.php` — no streak in the player's own home-screen widget either (`mobile-apps/widget.md` "My puzzling")
 
 ### Ranking Opt-Out (`ranking_opted_out`)
 

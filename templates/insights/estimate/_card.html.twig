@@ -51,16 +51,29 @@
         {%- else -%}
             {%- set window = estimate.window -%}
             {%- set range80 = estimate.range80 -%}
-            {%- set certainty = estimate.certainty -%}
+            {#- A prediction no better than the player's own best: that best time leads instead of a time that reads as "you will be
+                slower", our prediction is the pace under it, and nothing says how sure we are of it
+                (docs/features/insights/prediction-feel.md, decision 13) -#}
+            {%- set own_best = estimate.ownBest -%}
+            {%- set own_best_leads = estimate.leadsWithOwnBest -%}
+            {%- set certainty = own_best_leads ? null : estimate.certainty -%}
             <div class="est-card__state">{{ ('insights.estimate.state.' ~ estimate.basis.value)|trans({'%count%': estimate.basisCount, '%pieces%': pieces_count}) }}</div>
             <div class="est-card__time" data-testid="estimate-card-time">
                 {%- if estimate.isCommunity -%}
                     {{ 'insights.estimate.community_time'|trans({'%time%': estimate|estimate_time}) }}
+                {%- elseif own_best_leads -%}
+                    {{ 'insights.estimate.own_best.best'|trans({'%time%': estimate.bestSeconds|shortTime}) }}
                 {%- else -%}
                     {{ 'insights.estimate.for_you'|trans({'%time%': estimate|estimate_time}) }}
                 {%- endif -%}
                 {%- if estimate.isEstimated %} <span class="visually-hidden">{{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif -%}
             </div>
+            {%- if own_best is not null -%}
+                <div class="est-card__own-best" data-testid="estimate-card-own-best" data-outlook="{{ own_best.value }}">
+                    <i class="bi bi-trophy-fill" aria-hidden="true"></i>
+                    <span>{% if not own_best_leads %}<strong>{{ 'insights.estimate.own_best.best'|trans({'%time%': estimate.bestSeconds|shortTime}) }}</strong>{{ ' ' }}{% endif %}{{ own_best.translationKey((now()|date('z') + estimate.bestSeconds) % constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS') + 1)|trans }}</span>
+                </div>
+            {%- endif -%}
             {{- window is not null ? include('insights/estimate/_zones.html.twig', {window: window, range80: range80}, with_context = false) -}}
             <div class="est-card__lines">
                 {%- if certainty is not null -%}

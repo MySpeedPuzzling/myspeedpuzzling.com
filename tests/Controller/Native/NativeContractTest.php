@@ -97,6 +97,9 @@ final class NativeContractTest extends WebTestCase
         // {imageUrl (a path), title} answered by {result: copied|saved|denied|unsupported|failed, confirmed?} -
         // result_share_controller.js; only a shell advertising it gets the two buttons
         'image-actions',
+        // The personal home-screen widget's read-only token (widget.md "Personal widget"): `connect` {token, account},
+        // both null signed out, no reply - native_widget_controller.js
+        'widget',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */
@@ -254,7 +257,7 @@ final class NativeContractTest extends WebTestCase
         // asks to sign in to the app), and its taps carry ?show=
         $browser->request('GET', '/native/widget/me_v1.json');
         self::assertResponseStatusCodeSame(401);
-        foreach (['me', 'following'] as $show) {
+        foreach (['me', 'following', 'me&period=month', 'me&period=year'] as $show) {
             $browser->request('GET', '/native/widget/open?show=' . $show);
             self::assertResponseRedirects();
         }

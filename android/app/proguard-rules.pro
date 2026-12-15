@@ -14,6 +14,6 @@
     public <init>();
 }
 
-# Glance remembers the widget class per receiver: an update that renamed it would orphan the placed widgets. (The
+# Glance remembers each widget's class per receiver: an update that renamed one would orphan the placed widgets. (The
 # refresh worker's name, which WorkManager persists, is kept by WorkManager's own rule for every ListenableWorker.)
--keepnames class com.myspeedpuzzling.app.widget.CommunityWidget
+-keepnames class * extends androidx.glance.appwidget.GlanceAppWidget

@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
-use SpeedPuzzling\Web\Value\EscalationSubject;
-use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseNotFound;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspicious;
+use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReason;
 use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * A moderator marked a pending case "Needs verification" (docs/features/suspicious-time-review.md, "Moderator
@@ -36,6 +38,7 @@ readonly final class MarkSolvingTimeSuspiciousHandler
         private PlayerRepository $playerRepository,
         private SuspiciousTimeDecisionRecorder $suspiciousTimeDecisionRecorder,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -82,6 +85,12 @@ readonly final class MarkSolvingTimeSuspiciousHandler
             $moderator,
             $reasonsShown,
             $message->note,
+            $message->importCard !== null ? [SuspiciousTimeDecisionRecorder::IMPORT_CARD => $message->importCard] : [],
         );
+
+        // An import card recalculates once, after its last case (DecideImportTimeCasesHandler)
+        if ($message->importCard === null) {
+            $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));
+        }
     }
 }

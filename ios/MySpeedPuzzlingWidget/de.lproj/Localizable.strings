@@ -21,3 +21,16 @@
 "quickadd.stopwatch" = "Stoppuhr";
 "quickadd.scan" = "Scannen";
 "quickadd.add_short" = "Eintragen";
+
+/* The My puzzling widget (widget.md "My puzzling"); the counted words are in Localizable.stringsdict */
+"stats.name" = "Mein Puzzeln";
+"stats.description" = "Deine Puzzles, Teile und Puzzlezeit – diesen Monat oder dieses Jahr.";
+"stats.period" = "Anzeigen";
+"stats.period.month" = "Dieser Monat";
+"stats.period.year" = "Dieses Jahr";
+"stats.time" = "Puzzlezeit";
+"stats.fresh_month" = "Ein neuer Monat";
+"stats.fresh_year" = "Ein neues Jahr";
+"stats.fresh_text" = "Welches Puzzle macht den Anfang?";
+"stats.signed_out" = "Öffne die App und melde dich an, dann siehst du hier dein Puzzeln.";
+"stats.waiting" = "Deine Zahlen sind unterwegs.";

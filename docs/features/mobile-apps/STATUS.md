@@ -8,7 +8,7 @@ The record of progress. Decisions and phases: [README.md](README.md).
 grants production access (asked for about 2026-12-17) - Jan, the same evening: waiting for a joint launch would cost
 players. Done with it: website links for iPhones (`APP_PUBLIC_SINCE_IOS`), Apple's Production test notification,
 Streamlined Purchasing off, `store:reconcile` for both stores, the Google Play store page uploaded and in Google's review.
-Next: **1.1.0** (1.0.1 never goes out, Jan 2026-12-15) - the quick-add widget, the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese and the store's rating window
+**1.1.0 is in Apple's review since 2026-12-15** (build 1366, live by itself after the approval; 1.0.1 never goes out) - the widgets Quick add and My puzzling, the clearer tab bar, the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese and the store's rating window
 ([review-prompt.md](review-prompt.md)).
 
 Target: **both stores live Tue 2027-01-12**. Jan's rule (2026-12-02): testers are invited only **after Jan's own

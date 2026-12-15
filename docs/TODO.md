@@ -9,6 +9,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Your pace ≈ 50 %)? The methodology page says so.
 - [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
 - [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
+- [ ] "Your best here" (decision 13) for a pair's or team's repeat on the same puzzle: the card still leads with "≈ …" there.
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
 
 ## WJPF connections only with consent (`docs/features/wjpf-pairing/README.md`, 2026-12-14)
@@ -175,10 +176,17 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
   placement, Back, modes, sizes, Reconfigure and the tap are done): the token arrives from a page, sign out in the app
   (personal widgets ask to sign in within seconds), sign in as another account (no numbers of the first one), airplane
   mode (last numbers stay), dark mode
-- [ ] iOS: personal modes need an App Group (+ Keychain sharing) so the WidgetKit extension can read the token, and an
-  `AppIntentConfiguration` with the same three choices - one iOS release; the server side (`me_v1.json`, the `widget`
-  bridge component, `?show=`) is ready
+- [x] iOS: the player's own numbers - the "My puzzling" widget (1.1.0, widget.md "My puzzling on iOS"; a shared Keychain
+  group, no App Group needed)
+- [ ] iOS: "Puzzlers I follow" as a widget (Android has it); the token, the Keychain group and the server (`following[]`,
+  `?show=following`) are ready
+- [ ] iOS, first TestFlight build with "My puzzling": both entitlements list the shared Keychain group (widget.md "My
+  puzzling on iOS") and the widget shows the numbers on a real iPhone, also after an update over 1.0.0
 - [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
+- [ ] My puzzling (2026-12-15, widget.md "My puzzling"), Android built for 1.1.0: the same walk on a real phone with a
+  release build - place it, Reconfigure, the upgrade from 1.0.0 with a widget placed, one night offline
+- [ ] Once 1.1.0 is out in both stores: `STREAK_WIDGET_PUBLIC=1` on lily, so the list of members' benefits (website and
+  apps from 1.1.0 on) names the streak on the home screen (`docs/features/feature_flags.md`)
 
 
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
@@ -834,8 +842,9 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       2026-12-09 (MSP).
 - [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
       let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
-      today's community view. Needs a per-player endpoint (signed-in, so not the shared 10-minute snapshot of
-      `widget.md`) and the widget configuration UI (iOS App Intents, Android Glance configuration activity).
+      today's community view. Android: done - Puzzlers I follow (2026-12-12) and My puzzling (2026-12-15) are widgets of
+      their own in its picker from 1.1.0 on (`widget.md`). Left: iOS - My puzzling comes in its own pull request for
+      1.1.0, Puzzlers I follow there is not planned yet (the endpoint is ready).
 - [ ] Launch checklist from the production purchase test (2026-12-03, `billing-runbook.md`; all store paths passed:
       Android test + real charge with refund, iOS TestFlight): right before the Play production release untick the
       "MSP closed testers" list in Play Console → License testing (else those testers get free test purchases in
@@ -2041,8 +2050,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       contrast"). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
 - [ ] Android app: the same question for its tab bar - the pink tile behind the active tab has 1.2:1 against the white bar
       (Jan 2026-12-15: separately, it does not block iOS).
-- [ ] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
-      decisions; today KarmaDerivation counts none. Promised to Vroni (MSP #664, follow-up F317).
+- [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
+      decisions; done 2026-12-15 (`docs/features/karma.md`). Promised to Vroni (MSP #664, follow-up F317).
 - [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318).

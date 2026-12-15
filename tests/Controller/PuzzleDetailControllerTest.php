@@ -287,6 +287,48 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('div.alert-warning[data-nosnippet]'));
     }
 
+    /**
+     * The notice "waiting for approval" leads admins and moderators straight to the puzzle's review - nobody else, and
+     * not while a competition keeps the puzzle secret (the review answers 404 then)
+     */
+    public function testApprovalNoticeLinksTheReviewForAdminsAndModeratorsOnly(): void
+    {
+        $browser = self::createClient();
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_UNAPPROVED;
+        $link = 'div.alert-warning a[href^="/admin/puzzle-approvals/' . PuzzleFixture::PUZZLE_UNAPPROVED . '"]';
+
+        self::assertCount(0, $browser->request('GET', $url)->filter($link), 'guest');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(0, $browser->request('GET', $url)->filter($link), 'player');
+
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE player SET moderator_since = :now WHERE id = :id', [
+            'now' => TestClock::now()->format('Y-m-d H:i:s'),
+            'id' => PlayerFixture::PLAYER_REGULAR,
+        ]);
+        self::assertCount(1, $browser->request('GET', $url)->filter($link), 'moderator');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', $url);
+        self::assertCount(1, $crawler->filter($link), 'admin');
+        self::assertSame('Review', trim($crawler->filter($link)->text()));
+
+        $browser->click($crawler->filter($link)->link());
+        $this->assertResponseIsSuccessful();
+
+        foreach (['hide_until' => 'hide_image_until', 'hide_image_until' => 'hide_until'] as $column => $other) {
+            $connection = self::getContainer()->get(Connection::class);
+            $connection->executeStatement("UPDATE puzzle SET {$column} = :later, {$other} = NULL WHERE id = :id", [
+                'later' => TestClock::now()->modify('+1 day')->format('Y-m-d H:i:s'),
+                'id' => PuzzleFixture::PUZZLE_UNAPPROVED,
+            ]);
+            $crawler = $browser->request('GET', $url);
+            $this->assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter($link), $column);
+        }
+    }
+
     public function testSummaryStatesThePublicFactsOfASolvedPuzzle(): void
     {
         $browser = self::createClient();

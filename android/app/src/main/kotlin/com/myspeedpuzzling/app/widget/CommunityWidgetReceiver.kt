@@ -24,6 +24,6 @@ class CommunityWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        CommunityWidgetWorker.cancel(context)
+        CommunityWidgetWorker.cancelWithoutWidgets(context)
     }
 }

@@ -247,6 +247,9 @@ jobs:
             # Before the upload: an iPad in a released version could never be taken back
             -   name: iPhone only
                 run: ./check-iphone-only.sh "$RUNNER_TEMP/MySpeedPuzzling.xcarchive/Products/Applications"
+            # Without the shared Keychain group the My puzzling widget never finds the player's token
+            -   name: Keychain group shared with the widget
+                run: ./check-keychain-group.sh "$RUNNER_TEMP/MySpeedPuzzling.xcarchive/Products/Applications"
             -   name: Upload to App Store Connect
                 env:
                     APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}

@@ -104,7 +104,8 @@ apps in all 6 locales (iOS `MySpeedPuzzlingWidget/<lang>.lproj/Localizable.strin
 - Target `MySpeedPuzzlingWidget` in `project.yml`, bundle id `com.myspeedpuzzling.app.widget`, embedded in the app. It
   has its own hand-kept Info.plist, preprocessed like the app's: the versions and `MSP_BASE_URL` come from the same
   build settings, so the TestFlight job's overrides reach it, and `NSAllowsLocalNetworking` is in Debug only.
-- It has **no App Group and no entitlements**: the widget fetches the public JSON itself (`CommunitySnapshotLoader`,
+- It has **no App Group**; its one entitlement is the Keychain group it shares with the app, used only by "My puzzling"
+  (below, "My puzzling on iOS"). The community widget fetches the public JSON itself (`CommunitySnapshotLoader`,
   `URLSession` with protocol caching, so the ETag and max-age work) and keeps the last good payload in its own
   `UserDefaults`. Without a connection it shows the last numbers, or a "no connection" line before it ever had any.
 - Timeline: one entry, next refresh after `refreshAfterSeconds` (clamped). After a failure it retries in 15 minutes.
@@ -133,9 +134,11 @@ apps in all 6 locales (iOS `MySpeedPuzzlingWidget/<lang>.lproj/Localizable.strin
 
 ## Personal widget (Android, 2026-12-12)
 
-A tester asked to choose what the widget shows. Android places one widget and asks **"What should the widget show?"**
-(`CommunityWidgetConfigActivity`, `android:configure` + `widgetFeatures="reconfigurable"`: asked when it is placed, again
-from the widget's long-press "Reconfigure" on Android 12+). Each widget keeps its own choice (`WidgetMode` in its Glance
+**Since 1.1.0 nothing is asked any more**: each choice is a widget of its own in the picker ("The picker" below). This
+section holds what stays true: the token, the payload, and the old choices of widgets that are already placed.
+
+A tester asked to choose what the widget shows. Until 1.1.0 Android placed one widget and asked
+**"What should the widget show?"**. Each widget keeps its own choice (`WidgetMode` in its Glance
 state, key `mode`), so two widgets can show two things. A widget placed before this, or holding an unknown value, shows
 the community.
 
@@ -174,12 +177,14 @@ solved}` (Statistics page counts: `GetPlayerSolvedPuzzles::countSolvesPerMonth()
 or unfinished; a result counts in the month of its own finish date, "this month" = now in the player's time zone; no
 previous month - the Statistics page's month-over-month delta is members-only), `progress {level, xp, xpToNextLevel, levelProgress}`
 (null unless XP is shown to the player - `XpFeatureGate` - and they did not opt out), `rating {pieces, rating, rank,
-total}` (`GetPlayerRatingRanking::allForPlayer()`, null when opted out of rankings or unrated), `following[]` (≤ 5 from
+total}` (`GetPlayerRatingRanking::allForPlayer()`, null when opted out of rankings or unrated), `stats` (2026-12-15, "My
+puzzling" below), `following[]` (≤ 5 from
 `GetRecentActivity::ofPlayerFavorites()`: never suspicious, blocked players left out; a private player the viewer may
 not see, an imported result, a relay leg and a secret puzzle (`GetSecretPuzzles` - the feed itself hides only a
 secret puzzle's picture; Home's feed leaves it out, so does the widget) are **left out**, not masked; a pair/team names only its visible members,
 `groupSize` counts all; the feed's LIMIT runs before these filters - and before its own private-player filter - so
-15 candidates first and, when fewer than 5 rows are left, one more read of 60). Nothing members-only. Hidden-until results are no results yet, so they cannot appear.
+15 candidates first and, when fewer than 5 rows are left, one more read of 60). Members-only: the days, months and
+streak of `stats`, `null` for everybody else. Hidden-until results are no results yet, so they cannot appear.
 
 **Android**: `WidgetComponent` → `WidgetAuthStore` (app-private SharedPreferences: token, account, last payload;
 `WidgetTokenChange` decides keep / refresh / drop). `CommunityWidgetWorker` counts the personal widgets on each run,
@@ -188,7 +193,8 @@ payload + "signed in" into every widget's state; `refreshPersonal()` runs at onc
 takes seconds, so its answer is stored - and its 401 forgets - only while its token is still the stored one
 (`savePersonalIfToken` / `forgetIfToken`, compare-and-set under one lock with the bridge's `accept`): a late answer for
 account A never lands after a switch to B, a 401 on an old token never wipes a fresh one (`WidgetAuthStoreTest`).
-Compositions in `PersonalWidgetContent.kt` (Responsive sizes small 120×120, medium 250×120, large 250×280 and tall
+The same worker serves "My puzzling" and "Puzzlers I follow" ("My puzzling" → "Android, as built"). Compositions in
+`PersonalWidgetContent.kt` (Responsive sizes small 120×120, medium 250×120, large 250×280 and tall
 250×340 dp - Glance draws the layout of the largest size that fits, so a layout must fit its size's minimum: the large My
 stats = month + level/rating cards + 1 followed result, tall + 2; the community widget treats tall as large); strings in
 the 6 `widget_strings.xml`. JVM tests: `PersonalSnapshotTest`, `WidgetModeTest`, `WidgetTokenChangeTest`,
@@ -199,16 +205,68 @@ claimed imported result stays out) / `HiddenResultCanaryTest` (a follower's widg
 
 Walked on the emulator (Pixel AVD, debug build with an injected token + payload, 2026-12-12): placement asks the
 question, Back cancels the placement (no widget), Done saves the mode; Reconfigure preselects the current mode, Back
-keeps it; My stats small / medium / large (1 followed row) / tall (2) and Puzzlers I follow drawn; a tap on a Puzzlers I
+keeps it (the question is gone since 1.1.0); My stats small / medium / large (1 followed row) / tall (2) and Puzzlers I follow drawn; a tap on a Puzzlers I
 follow widget, app not running, opened `/native/widget/open?show=following` in the Home tab. Not walked: a real token
 from a signed-in page (the dev server ran main), the My stats tap into the Me tab and the server's `?show=` redirect on a
 device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at once, a sign-out clearing the widget
-(unit-tested: `WidgetTokenChangeTest`), dark mode. Android 9-11 have no Reconfigure: the mode is chosen
-when the widget is placed (remove + place again to change it).
+(unit-tested: `WidgetTokenChangeTest`), dark mode.
 
-**iOS: not yet.** The WidgetKit extension has no App Group, so it cannot read a token the app stores. Personal modes
-there need an App Group (+ Keychain sharing) and an `AppIntentConfiguration` with the same three choices - one release
-of the iOS app; the server side is ready (`docs/TODO.md`).
+**iOS**: the player's own numbers are a widget of their own, "My puzzling" (next section). "Puzzlers I follow" is not on
+iOS yet (`docs/TODO.md`); the token and the Keychain group it needs are there.
+
+### My puzzling on iOS (1.1.0, 2026-12-15)
+
+The numbers, the contract (`stats` in `me_v1.json`) and Jan's decisions are the same on both platforms; this is how the
+iPhone does it. Kind `MyPuzzlingWidget` (permanent), `MySpeedPuzzlingWidget/MyPuzzlingWidget.swift`; what both targets
+compile is in `ios/Shared/`.
+
+| Size | Member | Everybody else |
+|---|---|---|
+| small | solved, streak and pieces (without a running streak pieces and time) | solved, pieces, time |
+| medium | + time, and a card: the streak over the month's active days or the year's bars | solved, the other period's solved, a card with pieces and time |
+| large | + the longest streak, dates / numbers in the calendar / bars, the other period's solved | a card per period: pieces and time; solved, pieces and time of the other one |
+| lock screen, circular | the streak, else solved | solved |
+| lock screen, rectangular | period, solved, streak (else pieces) | period, solved, pieces |
+
+- **No streak, no lock, no upsell**: what is `null` is simply not drawn. An ended streak is not mentioned either; the large
+  widget keeps "Longest: 12 days". Nothing puzzled yet = "A fresh month / Which puzzle comes first?" with the year's numbers;
+  only unfinished puzzles (pieces and time, no solve) = the pieces lead instead of "0 solved".
+- **One choice**, Edit Widget → Show: This month / This year (`AppIntentConfiguration`, `MyPuzzlingIntent.period`; its raw
+  values `month` / `year` are saved in placed widgets - never rename).
+- **The token is in a shared Keychain group, not in an App Group.** `$(AppIdentifierPrefix)com.myspeedpuzzling.app.shared`
+  in both entitlements files; the code reads the name from Info.plist `MSPKeychainGroup`. An App Group must be registered
+  in Apple's developer portal and added to both App IDs; a Keychain group needs only the entitlement, every profile of the
+  team already allows `XBVR8YE2W6.*`. The app's **own group stays first** in its list: the first one is where an item saved
+  without a group goes, so `InstallationId` stays where it was (checked: an id stored by the build before this one is
+  read by this one, same group).
+- The item is readable after the first unlock, on this device only, and never logged. **Only the app writes it**
+  (`WidgetComponent` → `WidgetAuth.accept`: keep, refresh, other account, signed out - as on Android; the page in front
+  reports, not a hidden tab), **the widget only reads it**. Its `UserDefaults` hold the last numbers stamped with the account's
+  id - another account's are never drawn - and the hash of a refused token, so a 401 is not asked again.
+- **Late answers**: the widget reads the Keychain again after each fetch. If the player signed out or switched meanwhile,
+  the answer - or the 401 - of the old token is dropped (`PuzzlingStatsLoader`).
+- **Refresh**: at once when a token arrives, changes or goes and when the app goes to the background (a time just saved shows
+  on the home screen), else by `refreshAfterSeconds` (15 min to 6 h), 15 minutes after a failure.
+- **Days** (`PuzzlingMoment`): the timeline has an entry for now and the next two midnights, so a phone without a connection
+  ends a streak and starts a new month by itself. The server's `today` is the anchor, the phone's midnights carry it on. An
+  earlier month is shown as a fresh one, never under the new name.
+- **Tap**: `com.myspeedpuzzling.app:/widget/stats/{month|year}` → `WidgetLink.statsURL` → `/native/widget/open?show=me&period=…`
+  in the Me tab, cold and warm; `…/stats/sign-in` (signed out) only opens the Me tab. Any other name does nothing.
+- **Privacy**: every number is `privacySensitive`: where the system hides private content, the calendar shows no days and the
+  bars are flat. The gallery's example has made-up numbers.
+- A server without `stats`: "Your numbers are on their way".
+
+XCTest: `MyPuzzlingWidgetTests` (token, account switch, late answers, payload, days, links). The two tests with the real
+Keychain are skipped in a build without signing (CI). **The first TestFlight build is the real check of the signing**; on
+its archive: `codesign -d --entitlements - MySpeedPuzzling.app`, the same for `PlugIns/MySpeedPuzzlingWidget.appex` - both
+must list the shared group. The TestFlight job checks exactly that before the upload (`ios/check-keychain-group.sh`).
+
+Walked 2026-12-15 (iPhone 18 Pro simulator, iOS 27.2, Debug build, local server): the token from a really signed-in page;
+small, medium and large placed, both lock-screen sizes placed and the rectangular one tapped; light, dark, tinted; month to
+year in Edit Widget; member, non-member, sign-out, another account, an answer 25 s late that arrived after the sign-out
+(not shown), an error and no answer (numbers stay), a server without `stats`, the server's real `stats`; taps cold and warm,
+signed out too. All 6 languages, the smallest sizes, very large numbers and the hidden numbers were checked as drawn views,
+not placed. Not walked: a real iPhone, StandBy, VoiceOver read aloud, a real midnight (unit-tested).
 
 ## Quick-add widget (both apps, 2026-12-15)
 
@@ -254,7 +312,7 @@ Platform choices:
 
 **Android** (`widget/QuickAddWidget.kt`, `QuickAddWidgetReceiver.kt`, `res/xml/quick_add_widget_info.xml`,
 `res/layout/quick_add_widget_preview.xml`, drawables `widget_quick_*`, `widget_ic_add`): a `GlanceAppWidget` of its own
-with its own receiver; no worker, no Glance state (`CommunityWidgetWorker` asks `getGlanceIds(CommunityWidget)` only).
+with its own receiver; no worker, no Glance state (`CommunityWidgetWorker` never asks for its ids).
 A tap = `QuickAddActions.intent()`: the explicit `MainActivity` intent with `AppShortcuts.ACTION` + `EXTRA_NAME` that
 `AppShortcuts.publish` gives the launcher, so `MainActivity.openIncoming` → `IncomingLinks.shortcutUrl` (whitelist)
 routes it unchanged, cold (`onCreate`) and warm (`onNewIntent`). Glance gives each tap its own `glance-action:` data, so
@@ -289,6 +347,112 @@ Walked 2026-12-15 against a local server, signed out:
   9-11 (no previewLayout: the logo mark in the picker), a launcher with very small cells (the disc-only and the three
   discs layouts are unit-tested sizes only), a real phone.
 
+## My puzzling: the personal statistics widget (both apps, 1.1.0)
+
+The player's running **month or year** (chosen per widget, "This month" / "This year", changeable later): puzzles
+solved, pieces, time - and for members their streak and active days / months. The size decides how much is shown.
+Jan's decisions (2026-12-15): the **streak is for members only** (a free trial counts); everybody else sees solved,
+pieces and time with no streak, no lock and no upsell on the widget; one option (month / year); Android's picker lists
+the widgets one by one (Quick add, My puzzling, Puzzlers I follow, Community).
+
+### The contract: `stats` in `GET /native/widget/me_v1.json`
+
+```json
+"stats": {
+  "today": "2026-12-15",
+  "month": {"key": "2026-12", "solved": 14, "pieces": 7500, "seconds": 61234, "activeDays": [1, 2, 5]},
+  "year": {"key": "2026", "solved": 188, "pieces": 94000, "seconds": 812345, "perMonth": [12, 9, 20, 11, 15, 18, 14, 16, 22, 19, 18, 14]},
+  "streak": {"current": 5, "longest": 12, "lastDay": "2026-12-14"}
+}
+```
+
+Added to version 1 like any field (only ever additions); an app reads a payload without it (an old cached one) as "not
+here yet". Built by `NativeWidgetStats`, no counting rule of its own:
+
+- **`today`**: the player's own day (`player.timezone`, UTC while unknown); `month.key` and `year.key` are the month and
+  year of that day. A widget names the period from `key`, never from the phone's clock: a payload from last month is
+  last month's.
+- **`solved`, `pieces`, `seconds`** = the tiles of the player's own Statistics page for the period, scope All
+  (`PlayerStatisticsReportBuilder::totalsWithin()`: the year is loaded once, the month counted inside it): solo + pair +
+  team, never suspicious; an unfinished result gives its pieces placed and time, no solve; a result known only to its
+  month or year counts on its first day without its time, one without a date nowhere; a hidden-until result is no result
+  yet.
+- **`month.activeDays`** (day numbers, ascending) = the activity calendar's days, the same rule (solo + pair + team, day
+  precision only, an unfinished solve is an active day). **`year.perMonth`** (12 numbers, January first; months to come
+  are 0) = the Statistics page's activity chart; a result known only to its year is in no month, so they may add up to
+  less than `year.solved`. Both `null` for a player without a membership (or trial), as behind the lock on the site.
+- **`streak`**: the running streak over **all** active days - not cut at the start of the month as the calendar's is.
+  `current` > 0 when the last active day is today or yesterday (not solved yet today = still running), `longest` = the
+  longest ever, `lastDay` = the last active day (`null` without any). `null` for a player without a membership and for one who hid
+  their streak (`streak_opted_out`, [opt-out.md](../opt-out.md)); a member who hid it keeps `activeDays` and `perMonth`.
+  **A phone that was offline over midnight ends the streak itself**: no streak once `lastDay` is before yesterday.
+- A result's day is stored as entered, never converted, and the form offers UTC's day: west of Greenwich tonight's result
+  may be on "tomorrow", so `lastDay` may be one day after `today` (the streak runs). Far east of it a morning's result is
+  on yesterday - the streak runs on, but a second one in the evening is the first on today. Known, not worth a rule.
+
+Cost per fetch: the year's solo and group rows (two statements), for a member one more for all active days (3 ms warm
+for 666 days on a production-sized copy).
+
+### The tap
+
+`/native/widget/open?show=me&period=month` or `…&period=year`, in the Me tab, the same on both platforms: one redirect to
+the player's Statistics page in that period (`?year=&month=` / `?year=`, "now" in the player's time zone; for the hours
+in which the player is already in a month UTC has not reached, the page opens the one that is ending). `period` is read only with
+`show=me`; anything else or none = the page without a period, as "My stats" opens it. The widget never sends a URL.
+
+### Android, as built
+
+`StatsWidget` + `StatsWidgetReceiver` (`res/xml/stats_widget_info.xml`), the shared worker, token and store of the
+personal widget above; the widget draws what is stored and never fetches.
+
+**The picker** lists four widgets: Quick add, My puzzling, Puzzlers I follow (`FollowingWidget`,
+`FollowingWidgetReceiver`), Community today. Only My puzzling asks something. `CommunityWidgetReceiver` keeps its class
+name and lost `android:configure`: a widget placed before 1.1.0 keeps its `WidgetMode` and shows what it showed (My stats
+and Puzzlers I follow too), it just cannot be switched to another mode - the new widget is placed instead. **Never rename
+a receiver class**: a launcher finds placed widgets by it. Glance keys a widget's id by the `GlanceAppWidget` class name,
+so the release build keeps those names (`proguard-rules.pro`).
+
+**The choice**: `StatsWidgetConfigActivity`, "This month" / "This year", when placed (Back = not placed) and from the
+widget's pencil on Android 12+ (Back = keeps its period). Android 9-11 have no Reconfigure: remove it and place it again.
+
+| Size (the widget's real dp, `StatsLayout`) | Shows |
+|---|---|
+| one row, 2×1 to 4×1 (under 110 dp high) | the period, solved, the streak in the corner; from 250 dp wide pieces and time too |
+| 2×2 | the period, solved, a card with the streak and the longest one (without a membership: pieces and time) |
+| 2×3, 2×4 | the same, the pieces and time under it, the calendar or bars once there is the height (without a membership three cards) |
+| 4×2 | solved + streak line, a card with pieces and time, members: a strip of the month's days or the year's bars |
+| 4×3, 4×4 | the same with the whole calendar (weeks from the phone's first day) or labelled bars, the streak line; without a membership larger cards |
+
+- **No membership** = `activeDays` / `perMonth` / `streak` are `null`: nothing of them is drawn, no lock, no word about it.
+- **An ended streak is never mentioned**: between two streaks the card shows the longest one ("🏅 Longest: 12 days").
+- **Nothing in the period**: "A fresh month. Which puzzle goes first?". Signed out: the sign-in line of the other widgets.
+- **Text**: every number is measured and gets smaller until it fits its room, never an ellipsis (Glance has no auto-size;
+  `StatsTextSize`). The phone's large font enlarges up to 1.15×, then the widget's height is the limit - walked at 200 %.
+- **Calendar and bars are bitmaps** (`StatsActivityImage`: two alpha masks tinted with the day / night colours, so dark
+  mode needs no new drawing); TalkBack reads the widget as one sentence with all its numbers.
+- **Midnight** (`WidgetMidnightWorker`): early in the phone's new day the widget is drawn again without a network, so a
+  streak ends and "today" moves. Asked for at 00:01, but Android decides when: it collects such jobs (on the idle emulator it had
+  not run 17 minutes later; run by hand it ended the streak and asked for the next night). No exact alarm on purpose:
+  that needs a permission, and nobody looks at midnight. Scheduled only while a My puzzling widget is placed.
+- `CommunityWidgetWorker` fetches the community snapshot only while a community-mode widget is placed, `me_v1.json` only
+  while a personal one is, at once when the stored payload has no `stats` yet; the last widget removed ends the work.
+
+Walked on the emulator 2026-12-15 (API 36, debug build, a mock of the two JSON endpoints, an injected token): the picker
+with its previews; every size above (2×1 and 2×3 only as a month), as a member, without a membership, with the streak hidden,
+nothing solved, an ended streak, very large numbers, signed out, a 401, an answer without `stats`; light and dark; English,
+Czech, French, Japanese, German at 200 % font; Reconfigure, Back, a cancelled placement; the taps (My puzzling and the old
+modes also with the app not running); the upgrade from the build before with a widget in each old mode; all widgets removed
+= no work of ours left. Not walked: a real phone, a token from a real page, other launchers and
+grids, Android 9-11, the release build.
+
+Tests: `StatsViewTest` (JVM: payload, streak over midnight, layouts, calendar, text size, the tap), `WidgetModeTest`.
+
+### Tests of the server
+
+`NativeWidgetPersonalTest` (the numbers against the page's report with every kind of result, the streak across a
+month border, a gap, opted out, an ended membership, a trial, nothing solved, the zone around midnight, the tap),
+`ActivityCalendarStreakCalculatorTest`, `HiddenResultCanaryTest` (the owner's own widget), `NativeContractTest`.
+
 ## Lines in shared files (merged with #521, #522, #525, #526 on 2026-12-02)
 
 The branch was rebased onto main after the push, native-chrome, links and free-trial PRs. Later merges must keep these:
@@ -299,7 +463,7 @@ The branch was rebased onto main after the push, native-chrome, links and free-t
   firewall: it needs the player's language.
 - `ios/project.yml`: the app target's dependency `- target: MySpeedPuzzlingWidget` and the `MySpeedPuzzlingWidget`
   target after `MySpeedPuzzlingTests`. The app target keeps `CODE_SIGN_ENTITLEMENTS` and `MSP_APS_ENVIRONMENT`
-  (Debug/Release); the widget needs no entitlements.
+  (Debug/Release); the widget has its own (the shared Keychain group) and both targets compile `Shared`.
 - `ios/MySpeedPuzzling/SceneController.swift`: `WidgetLink.open(connectionOptions.urlContexts, …)` at the end of
   `willConnectTo`, and `scene(_:openURLContexts:)` calling `WidgetLink.open(URLContexts, …)`.
 - `android/.../MainActivity.kt`: `openWidget(intent)` next to `openPush` / `openIncoming` in `onCreate` and in
@@ -308,11 +472,13 @@ The branch was rebased onto main after the push, native-chrome, links and free-t
 - `android/build.gradle.kts` + `app/build.gradle.kts`: the Compose plugin, `buildFeatures.compose`, the Glance and
   WorkManager dependencies, and the `kotlin-stdlib-common` exclusion.
 - `tests/Controller/Native/NativeContractTest.php`: `testTheWidgetEndpointsStillAnswer`.
+- My puzzling (2026-12-15): `StatsWidgetReceiver`, `FollowingWidgetReceiver`, `StatsWidgetConfigActivity` in the
+  manifest; `takePeriod` in `MainActivity.openWidget`.
 - Quick-add widget (2026-12-15): the `QuickAddWidgetReceiver` receiver after the community one in the manifest;
   `QuickAddWidget()` in `MySpeedPuzzlingWidgets`; the `shortcut` branch of `WidgetLink.open` before the tab branch.
 
 ## Not in 1.0
 
-- A personal variant on iOS: built on Android (above, "Personal widget"); iOS needs an App Group + Keychain sharing.
+- A personal variant: Android "Personal widget", iOS "My puzzling on iOS" (1.1.0), both above.
 - Lock-screen accessories were built (iOS rectangular + inline) but checked only in the build. They were not placed on
   a simulator lock screen.

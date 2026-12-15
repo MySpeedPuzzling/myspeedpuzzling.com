@@ -34,7 +34,8 @@ const html = '<!doctype html><html><body><main>'
     + '<button type="submit" class="rc-post" data-result-comments-target="submit">Post</button></div></form></section>'
     + '<form class="qa-composer" id="qa"><textarea id="qa-field"></textarea><div class="qa-composer-foot"><button type="submit" id="qa-submit">Answer</button></div></form>'
     + '<form class="other-form"><textarea id="other-field"></textarea><button type="submit">Save</button></form>'
-    + '<div class="modal show"><form class="rc-composer"><textarea id="modal-field"></textarea><button type="submit">Post</button></form></div>'
+    + '<div class="modal show" id="sheet"><form class="rc-composer"><textarea id="modal-field"></textarea><button type="submit">Post</button></form>'
+    + '<div class="ts-wrapper dropdown-active" id="picker"><input type="text" id="picker-input"><div class="ts-dropdown" id="picker-list"><div class="ts-dropdown-content" id="picker-content"></div></div></div></div>'
     + '</main>'
     + `<div hidden data-controller="native-keyboard-fields"${input.keep ? ' data-native-keyboard-fields-keep-value="true"' : ''}></div>`
     + '</body></html>';
@@ -163,6 +164,63 @@ if (input.scenario === 'composer') {
     }
     facts.scrolls = [...scrolls];
     facts.room = room();
+} else if (input.scenario === 'sheet') {
+    // A bottom sheet, 675 px high with its field at 535 (measured, "Move 2 puzzles"); the style rule of
+    // `native-keyboard-up` is played here: the sheet is as high as what is left, its field 120 px under its end
+    const root = window.document.documentElement;
+    const up = () => root.classList.contains('native-keyboard-up');
+    const sheet = window.document.getElementById('sheet');
+    const sheetScrolls = [];
+    let sheetScroll = 0;
+    sheet.style.overflowY = 'auto';
+    Object.defineProperty(sheet, 'scrollHeight', { value: 900 });
+    Object.defineProperty(sheet, 'clientHeight', { value: 362 });
+    sheet.scrollBy = ({ top }) => { sheetScrolls.push(top); sheetScroll += top; };
+    const box = (top, bottom) => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top });
+    sheet.getBoundingClientRect = () => (up() ? box(0, 362) : box(0, LAYOUT));
+    const field = window.document.getElementById('modal-field');
+    field.getBoundingClientRect = () => box(440 - sheetScroll, 482 - sheetScroll);
+
+    facts.before = up();
+    await focus('modal-field');
+    facts.focusedWithoutKeyboard = up();
+    viewport.pageTop = 300;
+    await keyboard(true);
+    facts.up = up();
+    facts.height = root.style.getPropertyValue('--native-viewport-height');
+    facts.pageBottom = root.style.getPropertyValue('--native-viewport-page-bottom');
+    facts.sheetScrolls = [...sheetScrolls];
+    facts.pageScrolls = [...scrolls];
+    // ↑ on the keyboard's bar: another field, no resize - the one above the sheet's visible part comes down
+    field.blur();
+    sheetScroll = 500;
+    sheetScrolls.length = 0;
+    await focus('modal-field');
+    await wait(500);
+    facts.scrollsToAFieldAbove = [...sheetScrolls];
+
+    // A picker in the sheet: its list ends with the sheet, not where iOS' panned page would put it
+    const picker = window.document.getElementById('picker');
+    viewport.offsetTop = 130;
+    Object.defineProperty(window.document.getElementById('picker-content'), 'scrollHeight', { value: 600 });
+    picker.getBoundingClientRect = () => box(100, 150);
+    window.document.getElementById('picker-list').getBoundingClientRect = () => box(154, 354);
+    picker.scrollIntoView = () => {};
+    await focus('picker-input');
+    await wait(500);
+    facts.listHeight = window.document.getElementById('picker-content').style.maxHeight;
+    viewport.offsetTop = 0;
+
+    // A pinch zoom is not a keyboard
+    await keyboard(false);
+    facts.down = up();
+    viewport.scale = 2;
+    await keyboard(true);
+    facts.zoomed = up();
+    viewport.scale = 1;
+    await keyboard(true);
+    window.document.dispatchEvent(new window.Event('turbo:before-cache'));
+    facts.cached = up();
 } else if (input.scenario === 'cache') {
     await focus('rc-field-t');
     await keyboard(true);

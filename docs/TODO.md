@@ -122,7 +122,10 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
 - [x] Device re-check 2026-12-12 (iOS 27.2 simulator + Android 36 emulator, local dev at e7b46cd06): iOS composers, edit, answer, ask and tip clear the accessory bar (18-39 pt, no spacer left); the done line after answering + Back (both); the bell's Q&A row opens from its text (both); Android keeps the keyboard up after Post with the composer in view
 - [ ] iOS: keep the keyboard up after posting a comment - after Post the streamed comment pushed the composer 31-61 pt under the accessory bar and neither the stream re-check (59872dcd2) nor typing brought it back; the iOS app lets the keyboard close on Post for now (keyboard.md "After Post"). Needs a Web Inspector session on the simulator to see why `keep()` does not scroll
 - [ ] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset) - check on a device
-- [ ] iOS: the result detail's web modal scrolls its ✕ off the top while typing (visual viewport panning under a fixed modal) - size web modals to the visual viewport + pan back (the chat's R4-1 approach) if it bothers players
+- [x] iOS: the result detail's web modal scrolled its ✕ off the top while typing - every web modal is sized to what is left above the keyboard (keyboard.md "Sheets above the keyboard", 2026-12-15)
+- [ ] iOS 26: in the New gallery sheet the keyboard bar's ↑ no longer goes from the description to the title (it did before the sheets were sized to the keyboard; keyboard.md "What it costs")
+- [ ] iOS, add form: the puzzle picker's list ends under the keyboard once iOS has panned the page, its last rows cannot be reached (`fit()`, keyboard.md "Seen on the add form") - the add form: browser and simulator walk before and after
+- [ ] iOS, add form: check on a real iPhone that tapping the puzzle field right after picking a brand brings the keyboard (often not in the simulator, also before 2026-12-15)
 - [ ] Autofocus cannot raise the keyboard in either app (platform limit, keyboard.md) - only revisit with a bridge component if players ask
 
 ## Pair/team predictions - frozen prediction on add + recap card (`docs/features/pair-team-predictions/README.md` "As built (step 3)", 2026-12-12)

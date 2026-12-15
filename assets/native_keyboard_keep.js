@@ -14,6 +14,9 @@ export const KEEP_FORMS = '.rc-composer, .qa-composer, .qa-form';
 // behind it (keyboard.md "Fix")
 const OWN_SCROLLER = '.modal';
 
+// Tom Select: its field and list are fitted together (native_keyboard_fields_controller.js `fit()`)
+const PICKER = '.ts-wrapper';
+
 const TEXT_INPUTS = ['text', 'search', 'email', 'url', 'tel', 'number', 'password'];
 
 // Space kept between the button and the top of the accessory bar (what the visual viewport leaves, measured: it ends
@@ -22,6 +25,39 @@ export const MARGIN = 8;
 
 // The visual viewport is this much shorter than the layout viewport: the keyboard is up
 export const KEYBOARD_UP = 80;
+
+function isTextField(element) {
+    return element.tagName === 'TEXTAREA'
+        || (element.tagName === 'INPUT' && TEXT_INPUTS.includes((element.getAttribute('type') || 'text').toLowerCase()));
+}
+
+/** The open web modal a focused text field is typed in (a picker's field has its own care), else null */
+export function sheetOfField(element) {
+    if (!element || typeof element.closest !== 'function' || !isTextField(element) || element.closest(PICKER) !== null) {
+        return null;
+    }
+
+    return element.closest(OWN_SCROLLER);
+}
+
+/**
+ * How far to scroll a sheet's box so the field in it is in view: 0 when it is. Down (positive) when it ends under the
+ * box, never past the field's top - with a field taller than the box its top wins; up (negative) when it starts above.
+ *
+ * @param {{top: number, bottom: number}} field
+ * @param {{top: number, bottom: number}} box  the visible part of the scrolling box
+ */
+export function sheetDelta(field, box, margin = MARGIN) {
+    const above = field.top - (box.top + margin);
+
+    if (above < -0.5) {
+        return Math.floor(above);
+    }
+
+    const below = field.bottom - (box.bottom - margin);
+
+    return below > 0.5 ? Math.ceil(Math.min(below, above)) : 0;
+}
 
 /**
  * The focused field of a kept form: {field, submit} (submit = the form's first visible submit button, or null), else
@@ -32,10 +68,7 @@ export function keptFieldOf(element) {
         return null;
     }
 
-    const isField = element.tagName === 'TEXTAREA'
-        || (element.tagName === 'INPUT' && TEXT_INPUTS.includes((element.getAttribute('type') || 'text').toLowerCase()));
-
-    if (!isField || element.closest(OWN_SCROLLER) !== null) {
+    if (!isTextField(element) || element.closest(OWN_SCROLLER) !== null) {
         return null;
     }
 

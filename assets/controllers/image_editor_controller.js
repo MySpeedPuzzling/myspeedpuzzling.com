@@ -118,8 +118,10 @@ export default class extends Controller {
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body p-0">
-                            <div class="image-editor-container">
-                                <img class="image-editor-image" alt="">
+                            <div class="image-editor-frame">
+                                <div class="image-editor-container">
+                                    <img class="image-editor-image" alt="">
+                                </div>
                             </div>
                         </div>
                         <div class="modal-footer border-0 justify-content-between">
@@ -223,8 +225,14 @@ export default class extends Controller {
 
     centerImageAndFitCropBox() {
         const containerData = this.cropper.getContainerData();
-        const canvasData = this.cropper.getCanvasData();
+        const turnedData = this.cropper.getCanvasData();
 
+        // A turned photo keeps its size: a portrait photo fitted to the height comes out wider than the container once
+        // turned, and the crop box (kept inside the container) would cut its sides off on Apply. Fit it in again first
+        const scale = Math.min(containerData.width / turnedData.width, containerData.height / turnedData.height);
+        this.cropper.setCanvasData({ width: turnedData.width * scale });
+
+        const canvasData = this.cropper.getCanvasData();
         const left = (containerData.width - canvasData.width) / 2;
         const top = (containerData.height - canvasData.height) / 2;
 

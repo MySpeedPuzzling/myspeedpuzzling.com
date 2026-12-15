@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SolvingTimePredictionRecord;
@@ -13,16 +15,21 @@ use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Query\GetTimesAwaitingImagePredictions;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\SolvingTimePredictionRecordRepository;
+use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordReconstructor;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
+use SpeedPuzzling\Web\Services\Savepoint;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionMethod;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Throwable;
 
 #[AsMessageHandler]
 readonly final class BackfillSolvingTimePredictionsHandler
@@ -35,6 +42,10 @@ readonly final class BackfillSolvingTimePredictionsHandler
         // PREDICTION_CANDIDATE_ROWS / PREDICTION_SHOWN_MODEL and the fits - shared with the back-dated add and the recap
         private ReconstructionScopeProvider $scopeProvider,
         private GetTimesAwaitingImagePredictions $getTimesAwaitingImagePredictions,
+        private OwnRecordReconstructor $ownRecordReconstructor,
+        private PredictionModelParametersProvider $parametersProvider,
+        private Connection $connection,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -71,6 +82,8 @@ readonly final class BackfillSolvingTimePredictionsHandler
         // The candidate model: its rows once it is fitted, with the statistical model's - always while it is the shown one
         $candidateFittedAt = $scope->candidateFittedAt;
         $recomputeCandidateBefore = $message->recomputeReconstructed ? $candidateFittedAt : null;
+        // v12's rows from before its own fit or the one it is built on
+        $recomputeOwnRecordBefore = $recomputeCandidateBefore !== null && $scope->ownRecordFittedAt !== null ? max($recomputeCandidateBefore, $scope->ownRecordFittedAt) : null;
         // Only side-by-side reconstructions from before the current fit: a run that stopped continues where it was
         $recomputeBefore = $message->recomputeReconstructed ? $fittedAt : null;
         $imageTimeIds = $fitted ? $this->getTimesAwaitingImagePredictions->ofPlayer($message->playerId, $message->recomputeImage) : [];
@@ -88,6 +101,8 @@ readonly final class BackfillSolvingTimePredictionsHandler
             withCorrectedRepeatRows: $scope->correctedRepeats,
             withPlayerCorrectedRepeatRows: $scope->playerCorrectedRepeats,
             withRefinedRepeatRows: $scope->refinedRepeats,
+            withOwnRecordRows: $scope->withOwnRecord(),
+            recomputeOwnRecordBefore: $recomputeOwnRecordBefore,
         );
 
         if ($times === []) {
@@ -114,8 +129,25 @@ readonly final class BackfillSolvingTimePredictionsHandler
         $refinedRecords = $scope->refinedRepeats
             ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::REFINED_REPEAT_VERSION)[PredictorKind::Candidate->value] ?? []
             : [];
+        $ownRecords = $scope->withOwnRecord()
+            ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::OWN_RECORD_VERSION)[PredictorKind::Candidate->value] ?? []
+            : [];
         $reevaluate = array_flip($message->reevaluateTimeIds);
         $awaitingImage = array_flip($imageTimeIds);
+        $ownRecordBases = [];
+
+        // v12 last: on the base rows as they are once this run has written them - the same numbers as a run that finds them stored
+        if ($scope->withOwnRecord()) {
+            foreach ($times as $time) {
+                $timeId = $time->id->toString();
+
+                if (isset($predictions[$timeId])) {
+                    $ownRecordBases[$timeId] = self::ownRecordBaseAfter($predictions[$timeId], $candidateRecords[$timeId] ?? null, $refinedRecords[$timeId] ?? null, self::isReevaluated($time, $reevaluate, $message->invalidatedAt), $recomputeCandidateBefore);
+                }
+            }
+
+            $predictions = $this->withOwnRecord($message->playerId, $predictions, $ownRecordBases);
+        }
 
         $now = $this->clock->now();
         $recorded = 0;
@@ -129,7 +161,7 @@ readonly final class BackfillSolvingTimePredictionsHandler
             }
 
             $prediction = $sideBySide->statistical;
-            $reevaluated = $time->isPredictionPending() || (isset($reevaluate[$timeId]) && self::predictedBefore($time, $message->invalidatedAt));
+            $reevaluated = self::isReevaluated($time, $reevaluate, $message->invalidatedAt);
             $written = false;
 
             // The shown one, only where there is none (pending) or an edit invalidated it and a reconstruction of the old
@@ -290,12 +322,110 @@ readonly final class BackfillSolvingTimePredictionsHandler
                 }
             }
 
+            // ... and the v12 row of either kind, on what the rows above say now
+            if ($scope->withOwnRecord()) {
+                $written = $this->recordOwnRecord($time, $sideBySide, $ownRecords[$timeId] ?? null, $ownRecordBases[$timeId] ?? null, $reevaluated, $recomputeOwnRecordBefore, $now) || $written;
+            }
+
             if ($written) {
                 $recorded++;
             }
         }
 
         return $recorded;
+    }
+
+    /**
+     * v12's predictions of the player's times (OwnRecordReconstructor) on their base rows as they are once this run is over,
+     * put next to the others; false = it failed (logged) - v12 alone is then tried again by the next run.
+     *
+     * @param array<string, PredictionsSideBySide> $predictions
+     * @param array<string, null|TimePredictionResult> $bases
+     * @return array<string, PredictionsSideBySide>
+     */
+    private function withOwnRecord(string $playerId, array $predictions, array $bases): array
+    {
+        try {
+            $ownRecords = Savepoint::run($this->connection, 'own_record_backfill', function () use ($playerId, $predictions, $bases): array {
+                $model = $this->parametersProvider->ownRecord();
+
+                return $model !== null ? $this->ownRecordReconstructor->reconstruct($playerId, array_map(strval(...), array_keys($predictions)), $bases, $model) : [];
+            });
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not reconstruct the v12 predictions of a player - left for the next backfill', [
+                'playerId' => $playerId,
+                'exception' => $e,
+            ]);
+            $ownRecords = null;
+        }
+
+        foreach ($predictions as $timeId => $sideBySide) {
+            $predictions[$timeId] = $sideBySide->withOwnRecord($ownRecords !== null ? $ownRecords[$timeId] ?? null : false, TimePredictionSource::Reconstructed);
+        }
+
+        return $predictions;
+    }
+
+    /**
+     * What v12 is built on once this run has written its rows: the time's v11 repeat, else v7's first try - the row that
+     * stays, or the one that replaces it (the conditions of the writes below).
+     */
+    private static function ownRecordBaseAfter(PredictionsSideBySide $sideBySide, null|SolvingTimePredictionRecord $candidate, null|SolvingTimePredictionRecord $refined, bool $reevaluated, null|DateTimeImmutable $recomputeBefore): null|TimePredictionResult
+    {
+        $isReplaced = static fn (null|SolvingTimePredictionRecord $record): bool => $record === null || $reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeBefore);
+
+        $repeat = match (true) {
+            // Failed: nothing is written over the row, an obsolete one goes
+            $sideBySide->refinedRepeatFailed => $reevaluated ? null : $refined?->result(),
+            $isReplaced($refined) => $sideBySide->refinedRepeat?->result,
+            default => $refined?->result(),
+        };
+
+        if ($repeat !== null) {
+            return $repeat;
+        }
+
+        $firstTry = $sideBySide->candidate !== null && $isReplaced($candidate) ? $sideBySide->candidate->result : $candidate?->result();
+
+        return $firstTry?->isPersonalized === false ? $firstTry : null;
+    }
+
+    /**
+     * The v12 row: written where missing, replaced like the rows it is built on, closed by a "not predictable" one where
+     * the work list would name the time again although v12 has nothing for it.
+     */
+    private function recordOwnRecord(PuzzleSolvingTime $time, PredictionsSideBySide $sideBySide, null|SolvingTimePredictionRecord $record, null|TimePredictionResult $base, bool $reevaluated, null|DateTimeImmutable $recomputeBefore, DateTimeImmutable $now): bool
+    {
+        if ($sideBySide->ownRecordFailed) {
+            if ($reevaluated && $record !== null) {
+                $this->recordRepository->delete($record);
+
+                return true;
+            }
+
+            return false;
+        }
+
+        $isReplaced = $record !== null && ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeBefore));
+
+        if ($record !== null && $isReplaced === false) {
+            return false;
+        }
+
+        // Nothing to build it on (an unboxed solve, "not predictable") and no row: the list does not name it
+        if ($record === null && $sideBySide->ownRecord === null && ($base === null || $time->unboxed)) {
+            return false;
+        }
+
+        $prediction = $sideBySide->ownRecord ?? SolvingTimePrediction::notPredictable(TimePredictionSource::Reconstructed, CandidatePredictionCalculator::OWN_RECORD_VERSION);
+
+        if ($record === null) {
+            $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::OWN_RECORD_VERSION, $prediction, $now));
+        } else {
+            $record->record($prediction, $now);
+        }
+
+        return true;
     }
 
     /**
@@ -365,6 +495,14 @@ readonly final class BackfillSolvingTimePredictionsHandler
             && $source === TimePredictionSource::Reconstructed
             && $computedAt !== null
             && $computedAt <= $fittedAt;
+    }
+
+    /**
+     * @param array<string, int> $named
+     */
+    private static function isReevaluated(PuzzleSolvingTime $time, array $named, null|DateTimeImmutable $invalidatedAt): bool
+    {
+        return $time->isPredictionPending() || (isset($named[$time->id->toString()]) && self::predictedBefore($time, $invalidatedAt));
     }
 
     /**

@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Value;
 /**
  * The candidate's v12 (README "Candidate v12"): v7's first tries and v11's repeats with the player's own record - how far off
  * their earlier predictions were, and how long they have been away from puzzling altogether. One part per kind
- * (OwnRecordPart), fitted daily on the stored predictions (OwnRecordFitter) and stored as `own_record` in the candidate's fit.
+ * (OwnRecordPart), fitted daily on the stored predictions (OwnRecordFitter) and stored as the prediction_model_fit row of version 12.
  */
 readonly final class OwnRecordModel
 {

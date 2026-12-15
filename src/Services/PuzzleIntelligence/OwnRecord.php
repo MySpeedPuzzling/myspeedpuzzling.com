@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\PuzzleIntelligence;
 
 use SpeedPuzzling\Web\Value\OwnRecordInputs;
+use SpeedPuzzling\Web\Value\OwnResult;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 
 /**
@@ -13,7 +14,7 @@ use SpeedPuzzling\Web\Value\PiecesGroup;
  *
  * A result row = one earlier solve with its STORED base prediction: v7's row of a first try, v11's of a repeat (the kinds
  * never mix). Its miss = ln(seconds ÷ predicted); its size = |miss| ÷ the stated width ln(high80 ÷ low80) ÷ RANGE_SIGMAS,
- * clipped at SIZE_CLIP. A time without such a row (missing, pending, "not predictable") is left out - it is no miss of 0.
+ * clipped at SIZE_CLIP. A time without such a row (missing, pending, "not predictable") is left out (OwnResult::of()) - it is no miss of 0.
  *
  * Known then (one rule for the misses and the breaks): a result counts when it lies strictly before this one in
  * (solved, tracked) AND was recorded no later than this one - a result added afterwards for an earlier day was not known
@@ -46,35 +47,35 @@ final class OwnRecord
     public const float RETURN_HALF_LIFE = 3.0;
 
     /**
-     * @param list<array{0: float, 1: float, 2: PiecesGroup}> $results the known results, oldest first: miss, size, size group
-     *                                                                (miss() / size()) - the last RESULTS are enough
-     * @param list<int> $days the calendar days (days since the epoch) of the known results of any kind, ascending - the last
-     *                        ACTIVITY are enough, the ones of $day included
+     * @param list<OwnResult> $results the known results of the kind, newest first - the last RESULTS are enough (known())
+     * @param list<int> $days the calendar days (days since the epoch) of the known results of any kind, newest first - the last
+     *                        ACTIVITY are enough, the ones of $day included (knownDays())
      */
     public static function inputs(array $results, PiecesGroup $group, array $days, int $day): OwnRecordInputs
     {
-        $results = array_slice($results, -self::RESULTS);
         [$ownSum, $recordSum, $recordWeight, $sizeSum, $sizeWeight] = [0.0, 0.0, 0.0, 0.0, 0.0];
         $ownWeight = 0.0;
         [$w, $wRecord, $wSize] = [1.0, 1.0, 1.0];
         [$fOwn, $fRecord, $fSize] = [0.5 ** (1 / self::OWN_HALF_LIFE), 0.5 ** (1 / self::RECORD_HALF_LIFE), 0.5 ** (1 / self::SIZE_HALF_LIFE)];
         [$used, $usedSize] = [0, 0];
 
-        for ($i = count($results) - 1; $i >= 0; $i--) {
-            [$miss, $size, $resultGroup] = $results[$i];
+        foreach ($results as $result) {
+            if ($used >= self::RESULTS) {
+                break;
+            }
 
             if ($used++ < self::OWN_RESULTS) {
-                $ownSum += $w * max(-self::OWN_CLIP, min(self::OWN_CLIP, $miss));
+                $ownSum += $w * max(-self::OWN_CLIP, min(self::OWN_CLIP, $result->miss));
                 $ownWeight += $w;
                 $w *= $fOwn;
             }
 
-            $recordSum += $wRecord * $size / self::ORDINARY_SIZE;
+            $recordSum += $wRecord * $result->size / self::ORDINARY_SIZE;
             $recordWeight += $wRecord;
             $wRecord *= $fRecord;
 
-            if ($resultGroup === $group && $usedSize++ < self::SIZE_RESULTS) {
-                $sizeSum += $wSize * $size / self::ORDINARY_SIZE;
+            if ($result->group === $group && $usedSize++ < self::SIZE_RESULTS) {
+                $sizeSum += $wSize * $result->size / self::ORDINARY_SIZE;
                 $sizeWeight += $wSize;
                 $wSize *= $fSize;
             }
@@ -98,13 +99,81 @@ final class OwnRecord
     }
 
     /**
-     * |miss| against the stated 80 % range (a standard deviation of it) - null when the range has no width
+     * |miss| against the stated 80 % range (a standard deviation of it) - the range has a width (OwnResult::of())
      */
-    public static function size(float $miss, int $low80, int $high80): null|float
+    public static function size(float $miss, int $low80, int $high80): float
     {
-        $width = $low80 > 0 && $high80 > $low80 ? log($high80 / $low80) / self::RANGE_SIGMAS : 0.0;
+        return min(abs($miss) / (log($high80 / $low80) / self::RANGE_SIGMAS), self::SIZE_CLIP);
+    }
 
-        return $width > 0.0 ? min(abs($miss) / $width, self::SIZE_CLIP) : null;
+    /**
+     * The last RESULTS results known before a solve, newest first.
+     *
+     * @param list<OwnResult> $results in the (solved, tracked) order, oldest first
+     * @return list<OwnResult>
+     */
+    public static function known(array $results, float $solved, float $tracked): array
+    {
+        $known = [];
+
+        for ($i = self::countBefore($results, $solved, $tracked) - 1; $i >= 0 && count($known) < self::RESULTS; $i--) {
+            if ($results[$i]->tracked <= $tracked) {
+                $known[] = $results[$i];
+            }
+        }
+
+        return $known;
+    }
+
+    /**
+     * The days of the last ACTIVITY results of any kind known before a solve, newest first.
+     *
+     * @param list<float> $activity solved, tracked, solved, tracked … in that order, oldest first
+     * @return list<int>
+     */
+    public static function knownDays(array $activity, float $solved, float $tracked): array
+    {
+        [$low, $high] = [0, intdiv(count($activity), 2)];
+
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+
+            if ([$activity[2 * $middle], $activity[2 * $middle + 1]] < [$solved, $tracked]) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+
+        $days = [];
+
+        for ($i = $low - 1; $i >= 0 && count($days) < self::ACTIVITY; $i--) {
+            if ($activity[2 * $i + 1] <= $tracked) {
+                $days[] = self::dayOf($activity[2 * $i]);
+            }
+        }
+
+        return $days;
+    }
+
+    /**
+     * @param list<OwnResult> $results
+     */
+    private static function countBefore(array $results, float $solved, float $tracked): int
+    {
+        [$low, $high] = [0, count($results)];
+
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+
+            if ([$results[$middle]->solved, $results[$middle]->tracked] < [$solved, $tracked]) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+
+        return $low;
     }
 
     public static function far(null|int $days): float
@@ -125,7 +194,7 @@ final class OwnRecord
      * halved by every RETURN_HALF_LIFE results since it ended. The solve that ends a break has it in the first number
      * alone.
      *
-     * @param list<int> $days
+     * @param list<int> $days newest first
      * @return array{0: null|int, 1: float}
      */
     private static function breaks(array $days, int $day): array
@@ -135,21 +204,23 @@ final class OwnRecord
         $returning = 0.0;
         $number = 0;
 
-        for ($i = count($days) - 1, $end = max(0, count($days) - self::ACTIVITY); $i >= $end; $i--) {
-            $number++;
-
-            if ($away === null && $days[$i] < $day) {
-                $away = $day - $days[$i];
+        foreach ($days as $earlier) {
+            if ($number++ >= self::ACTIVITY) {
+                break;
             }
 
-            if ($later - $days[$i] >= self::BREAK_DAYS) {
+            if ($away === null && $earlier < $day) {
+                $away = $day - $earlier;
+            }
+
+            if ($later - $earlier >= self::BREAK_DAYS) {
                 // $number = this solve's place among the results since the break (1 = the one that ended it)
-                $returning = $number > 1 ? self::far($later - $days[$i]) * 0.5 ** (($number - 1) / self::RETURN_HALF_LIFE) : 0.0;
+                $returning = $number > 1 ? self::far($later - $earlier) * 0.5 ** (($number - 1) / self::RETURN_HALF_LIFE) : 0.0;
 
                 break;
             }
 
-            $later = $days[$i];
+            $later = $earlier;
         }
 
         return [$away, $returning];

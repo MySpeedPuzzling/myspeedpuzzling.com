@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordSql;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\PaceSource;
@@ -104,5 +105,34 @@ readonly final class GetPredictionBasis
             'date' => new DateTimeImmutable($row['solved_at']),
             'day_known' => $row['finished_at_precision'] === null || $row['finished_at_precision'] === DatePrecision::Day->value,
         ];
+    }
+
+    /**
+     * How many days the player had been away from puzzling before the day of this time, as v12 counts it (OwnRecord): since
+     * the last earlier day with any result of theirs - solo, in a pair or a team, timed or not - recorded no later than this
+     * one. Null = no such day, or it is known only to its month or year.
+     */
+    public function awayDays(string $playerId, string $timeId): null|int
+    {
+        $exactDay = DatePrecision::sqlExactDay('earlier');
+        $tookPart = OwnRecordSql::tookPart('earlier', ':playerId');
+
+        /** @var false|array{days: int|string, exact_day: bool} $row */
+        $row = $this->database->fetchAssociative(
+            <<<SQL
+            SELECT COALESCE(this_time.finished_at, this_time.tracked_at)::date - COALESCE(earlier.finished_at, earlier.tracked_at)::date AS days,
+                {$exactDay} AS exact_day
+            FROM puzzle_solving_time this_time
+            JOIN puzzle_solving_time earlier ON {$tookPart}
+            WHERE this_time.id = :timeId
+                AND COALESCE(earlier.finished_at, earlier.tracked_at) < COALESCE(this_time.finished_at, this_time.tracked_at)::date
+                AND earlier.tracked_at <= this_time.tracked_at
+            ORDER BY COALESCE(earlier.finished_at, earlier.tracked_at) DESC, earlier.tracked_at DESC
+            LIMIT 1
+            SQL,
+            ['timeId' => $timeId, 'playerId' => $playerId],
+        );
+
+        return $row !== false && $row['exact_day'] ? (int) $row['days'] : null;
     }
 }

@@ -15,7 +15,11 @@ use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SolvingTimePredictionRecord;
 use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Query\GetCandidatePrediction;
+use SpeedPuzzling\Web\Query\GetPlayerOwnRecord;
 use SpeedPuzzling\Web\Query\GetPlayerPrediction;
+use SpeedPuzzling\Web\Results\TimePredictionResult;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
+use SpeedPuzzling\Web\Services\Savepoint;
 use SpeedPuzzling\Web\Value\PredictionInputSolve;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
@@ -64,6 +68,7 @@ readonly final class SolvingTimePredictor
         private GetCandidatePrediction $getCandidatePrediction,
         private PredictionReconstructor $predictionReconstructor,
         private ReconstructionScopeProvider $scopeProvider,
+        private GetPlayerOwnRecord $getPlayerOwnRecord,
         // PREDICTION_CANDIDATE_ROWS: the candidate's live row only while on
         #[Autowire(param: 'predictionCandidateRows')]
         private bool $candidateRows = false,
@@ -196,9 +201,22 @@ readonly final class SolvingTimePredictor
         }
 
         $refinedRepeat = $refinedRepeat === false ? null : $refinedRepeat;
+        // v12 of either kind (null = no v12 fit, an unboxed solve, or nothing to build it on): v7's first try or v11's repeat
+        // with the player's own record, in a savepoint of its own - a failing v12 costs only its row
+        $ownRecord = $this->ownRecordPrediction($time, $predictions->firstTry ? $candidate : $refinedRepeat);
+
+        // v12 is shown and failed: pending, reconstructed in the background
+        if ($shownModel->hasOwnRecord() && $ownRecord === false) {
+            $this->scheduleReconstruction($time);
+
+            return;
+        }
+
+        $ownRecord = $ownRecord === false ? null : $ownRecord;
         // v8 (PREDICTION_SHOWN_MODEL = v8): a repeat shows its v8 prediction - none = the fit has no v8 repeat model yet,
         // v7's then (ShownPredictionModel::effective()); v9 its v9 prediction, else v8's, else v7's; a first try is v7's
         $shownCandidate = match (true) {
+            $ownRecord !== null && $shownModel->hasOwnRecord() => $ownRecord,
             $refinedRepeat !== null && $shownModel->repeatsAreRefined() => $refinedRepeat,
             $playerCorrectedRepeat !== null && $shownModel->repeatsHavePlayerTerms() => $playerCorrectedRepeat,
             $correctedRepeat !== null && $shownModel->repeatsAreCorrected() => $correctedRepeat,
@@ -225,6 +243,10 @@ readonly final class SolvingTimePredictor
 
         if ($refinedRepeat !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $refinedRepeat->modelVersion, $refinedRepeat, $now);
+        }
+
+        if ($ownRecord !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $ownRecord->modelVersion, $ownRecord, $now);
         }
 
         $this->liveRows->add(...$records);
@@ -260,6 +282,13 @@ readonly final class SolvingTimePredictor
             // Fails when a statement failed inside, also one the reconstructor swallowed (the candidate's pass)
             if ($savepoint !== null) {
                 $this->connection->releaseSavepoint($savepoint);
+                $savepoint = null;
+            }
+
+            // v12 on it, in a savepoint of its own: a failure costs only its row (pending while it is shown - shown())
+            if ($sideBySide !== null && $scope->withOwnRecord()) {
+                $ownRecord = $this->ownRecordPrediction($time, $sideBySide->ownRecordBase());
+                $sideBySide = $sideBySide->withOwnRecord($ownRecord instanceof SolvingTimePrediction ? $ownRecord->result : $ownRecord, TimePredictionSource::Reconstructed);
             }
         } catch (Throwable $e) {
             if ($savepoint !== null) {
@@ -400,6 +429,39 @@ readonly final class SolvingTimePredictor
                 'v10' => 'Could not compute the v10 repeat prediction of an added solving time - left for the backfill',
                 default => 'Could not compute the v9 repeat prediction of an added solving time - left for the backfill',
             }, [
+                'timeId' => $time->id->toString(),
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * v12's prediction of an added time on its base (README "Candidate v12"), in a savepoint of its own; false = failed
+     * (logged).
+     */
+    private function ownRecordPrediction(PuzzleSolvingTime $time, null|SolvingTimePrediction $base): null|false|SolvingTimePrediction
+    {
+        $result = $base?->result;
+
+        if ($result === null || $time->unboxed) {
+            return null;
+        }
+
+        try {
+            $ownRecord = Savepoint::run($this->connection, 'own_record_prediction', fn (): null|TimePredictionResult => $this->getPlayerOwnRecord->ofSolve(
+                $time->tracker()->id->toString(),
+                $time->puzzle->id->toString(),
+                $time->puzzle->piecesCount,
+                $result,
+                SolveMoment::of($time->finishedAt, $time->trackedAt),
+                $time->id->toString(),
+            ));
+
+            return $ownRecord !== null ? SolvingTimePrediction::predicted($ownRecord, $base->source, CandidatePredictionCalculator::OWN_RECORD_VERSION) : null;
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not compute the v12 prediction of an added solving time - left for the backfill', [
                 'timeId' => $time->id->toString(),
                 'exception' => $e,
             ]);

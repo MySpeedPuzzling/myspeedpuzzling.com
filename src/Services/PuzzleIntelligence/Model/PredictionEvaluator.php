@@ -493,7 +493,8 @@ final readonly class PredictionEvaluator
         [$cut, $end] = [(float) $fitBefore->getTimestamp(), $until !== null ? (float) $until->getTimestamp() : INF];
         // v9's, v10's and v11's parts change no first try: they are measured on the repeats below, refitting only their model
         $allRepeatParts = [...CandidateFeatures::REPEAT_CORRECTION, ...CandidateFeatures::REPEAT_REFINEMENT];
-        $firstTryParts = array_values(array_diff($only !== [] ? $only : array_keys(CandidateFeatures::NAMES), $allRepeatParts));
+        // v12's are measured on their own (--own-record)
+        $firstTryParts = array_values(array_diff($only !== [] ? $only : array_keys(CandidateFeatures::NAMES), $allRepeatParts, CandidateFeatures::OWN_RECORD));
         $repeatParts = array_values(array_intersect($only !== [] ? $only : $allRepeatParts, $allRepeatParts));
         $variants = $only === [] || $firstTryParts !== [] ? ['all parts' => CandidateFeatures::all()] : [];
 

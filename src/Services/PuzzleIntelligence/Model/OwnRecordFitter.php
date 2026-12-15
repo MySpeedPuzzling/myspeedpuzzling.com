@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Value\CandidateFeatures;
 use SpeedPuzzling\Web\Value\OwnRecordInputs;
 use SpeedPuzzling\Web\Value\OwnRecordPart;
 use SpeedPuzzling\Web\Value\OwnRecordRow;
-use SpeedPuzzling\Web\Value\PiecesGroup;
+use SpeedPuzzling\Web\Value\OwnResult;
 
 /**
  * Fits one kind of v12 (OwnRecordPart, README "Candidate v12") on solves with their base predictions: the repeats' centre by
@@ -39,29 +39,28 @@ readonly final class OwnRecordFitter
     public static function withInputs(iterable $rows, array $activity): iterable
     {
         $player = null;
-        /** @var list<array{0: float, 1: float, 2: PiecesGroup}> $results */
+        /** @var list<OwnResult> $results */
         $results = [];
-        /** @var list<array{0: float, 1: float}> $moments when the results were solved and recorded */
-        $moments = [];
         $all = [];
 
         foreach ($rows as $row) {
             if ($row->player !== $player) {
                 $player = $row->player;
-                [$results, $moments] = [[], []];
+                $results = [];
                 $all = $activity[$player] ?? [];
             }
 
-            $day = OwnRecord::dayOf($row->solved);
+            yield [$row, OwnRecord::inputs(
+                OwnRecord::known($results, $row->solved, $row->tracked),
+                $row->group,
+                OwnRecord::knownDays($all, $row->solved, $row->tracked),
+                OwnRecord::dayOf($row->solved),
+            )];
 
-            yield [$row, OwnRecord::inputs(self::known($results, $moments, $row->solved, $row->tracked), $row->group, self::knownDays($all, $row->solved, $row->tracked), $day)];
+            $result = OwnResult::of($row->seconds, $row->predicted, $row->low80, $row->high80, $row->group, $row->solved, $row->tracked);
 
-            $miss = OwnRecord::miss($row->seconds, $row->predicted);
-            $size = OwnRecord::size($miss, $row->low80, $row->high80);
-
-            if ($size !== null) {
-                $results[] = [$miss, $size, $row->group];
-                $moments[] = [$row->solved, $row->tracked];
+            if ($result !== null) {
+                $results[] = $result;
             }
         }
     }
@@ -140,7 +139,7 @@ readonly final class OwnRecordFitter
                 $logFactor = $width['intercept'];
 
                 foreach ($widthTerms as $i => $term) {
-                    $logFactor += $width[$term] * $widthDesign[$n][$i + 1];
+                    $logFactor += $width[$term] * ($widthDesign[$n][$i + 1] ?? 0.0);
                 }
 
                 $factor = max(OwnRecordPart::WIDTH_MIN, min(OwnRecordPart::WIDTH_MAX, exp($logFactor)));
@@ -234,55 +233,5 @@ readonly final class OwnRecordFitter
         }
 
         return $named;
-    }
-
-    /**
-     * @param list<array{0: float, 1: float, 2: PiecesGroup}> $results
-     * @param list<array{0: float, 1: float}> $moments
-     * @return list<array{0: float, 1: float, 2: PiecesGroup}> the last known ones, oldest first
-     */
-    private static function known(array $results, array $moments, float $solved, float $tracked): array
-    {
-        $known = [];
-
-        for ($i = count($results) - 1, $left = OwnRecord::RESULTS; $i >= 0 && $left > 0; $i--) {
-            if ($moments[$i][1] <= $tracked && $moments[$i] < [$solved, $tracked]) {
-                $known[] = $results[$i];
-                $left--;
-            }
-        }
-
-        return array_reverse($known);
-    }
-
-    /**
-     * The days of the player's last results of any kind known before the solve, ascending.
-     *
-     * @param list<float> $activity
-     * @return list<int>
-     */
-    private static function knownDays(array $activity, float $solved, float $tracked): array
-    {
-        [$low, $high] = [0, intdiv(count($activity), 2)];
-
-        while ($low < $high) {
-            $middle = intdiv($low + $high, 2);
-
-            if ([$activity[2 * $middle], $activity[2 * $middle + 1]] < [$solved, $tracked]) {
-                $low = $middle + 1;
-            } else {
-                $high = $middle;
-            }
-        }
-
-        $days = [];
-
-        for ($i = $low - 1; $i >= 0 && count($days) < OwnRecord::ACTIVITY; $i--) {
-            if ($activity[2 * $i + 1] <= $tracked) {
-                $days[] = OwnRecord::dayOf($activity[2 * $i]);
-            }
-        }
-
-        return array_reverse($days);
     }
 }

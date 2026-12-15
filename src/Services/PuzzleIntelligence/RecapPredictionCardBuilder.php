@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PredictionBasis;
 use SpeedPuzzling\Web\Value\PredictionZone;
 use SpeedPuzzling\Web\Value\PredictionZones;
+use SpeedPuzzling\Web\Value\PuzzlingBreak;
 use SpeedPuzzling\Web\Value\RecapTextSet;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\SolveBreak;
@@ -57,6 +58,7 @@ readonly final class RecapPredictionCardBuilder
         null|TimePredictionResult $nextTry = null,
         bool $full = true,
         null|DateTimeImmutable $solvedAt = null,
+        null|int $awayDays = null,
     ): RecapPredictionCard {
         $window = PredictionWindowTwigExtension::windowOf($prediction);
         $zones = PredictionZones::of($window, PredictionWindowTwigExtension::range80Of($prediction));
@@ -98,9 +100,10 @@ readonly final class RecapPredictionCardBuilder
             // Said only for the versions that count the break explicitly (v8 on); v3 and v7 move repeats by coarse gap
             // buckets at most. The texts above welcome the player back whatever the version: that is true either way.
             break: in_array($basis->modelVersion, ShownPredictionModel::BREAK_COUNTING_VERSIONS, true) ? $break : null,
+            away: $full && in_array($basis->modelVersion, ShownPredictionModel::AWAY_COUNTING_VERSIONS, true) ? PuzzlingBreak::ofDays($awayDays) : null,
             // The candidate model (v7) moves a first try by the player's taste for puzzles like this one
             // (CandidatePredictionCalculator::taste()); a repeat has no taste
-            tuned: $full && $firstTry && $basis->modelVersion === ShownPredictionModel::CANDIDATE_VERSION,
+            tuned: $full && $firstTry && in_array($basis->modelVersion, ShownPredictionModel::TASTE_VERSIONS, true),
             facts: $full ? $this->facts($prediction, $basis, $piecesCount, $zones, $lastSolveDate) : [],
             nextTry: $full ? $nextTry : null,
             nextTryRangeText: $full && $nextTry !== null ? PredictionWindowFormatter::unbroken($this->windowFormatter->range(PredictionWindowTwigExtension::windowOf($nextTry))) : null,

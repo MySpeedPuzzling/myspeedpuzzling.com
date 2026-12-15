@@ -20173,6 +20173,9 @@ recap_prediction:
     break:
         months: "%count% mois depuis ta dernière fois sur ce puzzle. C’est pris en compte.|%count% mois depuis ta dernière fois sur ce puzzle. C’est pris en compte."
         years: "Plus d’un an depuis ta dernière fois sur ce puzzle. C’est pris en compte.|Plus de %count% ans depuis ta dernière fois sur ce puzzle. C’est pris en compte."
+    away:
+        months: "De retour après environ un mois ! Après une pause, notre estimation est un peu moins sûre.|De retour après environ %count% mois ! Après une pause, notre estimation est un peu moins sûre."
+        years: "De retour après plus d’un an ! Après une pause, notre estimation est un peu moins sûre.|De retour après plus de %count% ans ! Après une pause, notre estimation est un peu moins sûre."
     basis:
         personal: "D’après ton temps précédent sur ce puzzle|D’après tes %count% temps précédents sur ce puzzle"
         solves: "D’après ton rythme habituel en %pieces% pièces et le temps de %count% autre personne sur ce puzzle|D’après ton rythme habituel en %pieces% pièces et les temps de %count% autres personnes sur ce puzzle"

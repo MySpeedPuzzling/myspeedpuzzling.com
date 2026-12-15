@@ -20177,6 +20177,9 @@ recap_prediction:
     break:
         months: "%count% Monat seit deinem letzten Mal mit diesem Puzzle. Das ist eingerechnet.|%count% Monate seit deinem letzten Mal mit diesem Puzzle. Das ist eingerechnet."
         years: "Mehr als ein Jahr seit deinem letzten Mal mit diesem Puzzle. Das ist eingerechnet.|Mehr als %count% Jahre seit deinem letzten Mal mit diesem Puzzle. Das ist eingerechnet."
+    away:
+        months: "Nach etwa einem Monat wieder beim Puzzeln! Nach einer Pause ist unsere Schätzung etwas weniger sicher.|Nach etwa %count% Monaten wieder beim Puzzeln! Nach einer Pause ist unsere Schätzung etwas weniger sicher."
+        years: "Nach mehr als einem Jahr wieder beim Puzzeln! Nach einer Pause ist unsere Schätzung etwas weniger sicher.|Nach mehr als %count% Jahren wieder beim Puzzeln! Nach einer Pause ist unsere Schätzung etwas weniger sicher."
     basis:
         personal: "Nach deiner früheren Zeit bei diesem Puzzle|Nach deinen %count% früheren Zeiten bei diesem Puzzle"
         solves: "Nach deinem üblichen Tempo bei %pieces% Teilen und der Zeit von %count% anderen Person bei diesem Puzzle|Nach deinem üblichen Tempo bei %pieces% Teilen und den Zeiten von %count% anderen bei diesem Puzzle"

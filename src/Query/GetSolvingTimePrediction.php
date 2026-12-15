@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
+use SpeedPuzzling\Web\Value\SolveMoment;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionMethod;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
@@ -22,6 +24,7 @@ readonly final class GetSolvingTimePrediction
         private Connection $database,
         private PredictionReconstructor $predictionReconstructor,
         private ReconstructionScopeProvider $scopeProvider,
+        private GetPlayerOwnRecord $getPlayerOwnRecord,
     ) {
     }
 
@@ -57,7 +60,35 @@ readonly final class GetSolvingTimePrediction
         $scope = $this->scopeProvider->current();
         $sideBySide = $this->predictionReconstructor->reconstructSideBySide($playerId, [$timeId], withCandidate: $scope->withCandidate())[$timeId] ?? null;
 
+        if ($sideBySide !== null && $scope->shown->hasOwnRecord()) {
+            $sideBySide = $sideBySide->withOwnRecord($this->ownRecordOf($playerId, $timeId, $sideBySide->ownRecordBase()?->result), TimePredictionSource::Reconstructed);
+        }
+
         return $sideBySide?->shown($scope->shown)?->result;
+    }
+
+    /**
+     * v12's prediction of the time on its base - what the backfill will store (OwnRecordReconstructor reads the same rows).
+     */
+    private function ownRecordOf(string $playerId, string $timeId, null|TimePredictionResult $base): null|TimePredictionResult
+    {
+        /** @var false|array{puzzle_id: string, pieces_count: int|string, unboxed: bool, solved_at: string, tracked_at: string} $solve */
+        $solve = $base !== null
+            ? $this->database->fetchAssociative('SELECT pst.puzzle_id, p.pieces_count, pst.unboxed, COALESCE(pst.finished_at, pst.tracked_at) AS solved_at, pst.tracked_at FROM puzzle_solving_time pst JOIN puzzle p ON p.id = pst.puzzle_id WHERE pst.id = :timeId', ['timeId' => $timeId])
+            : false;
+
+        if ($base === null || $solve === false || $solve['unboxed']) {
+            return null;
+        }
+
+        return $this->getPlayerOwnRecord->ofSolve(
+            $playerId,
+            $solve['puzzle_id'],
+            (int) $solve['pieces_count'],
+            $base,
+            new SolveMoment(new DateTimeImmutable($solve['solved_at']), new DateTimeImmutable($solve['tracked_at'])),
+            $timeId,
+        );
     }
 
     /**

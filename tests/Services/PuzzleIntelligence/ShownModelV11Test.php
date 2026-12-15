@@ -37,7 +37,7 @@ use SpeedPuzzling\Web\Value\SolvingTimePrediction;
  * stored with version 11 next to the other rows; a fit without the refinement (or without v10's correction) shows v10's
  * (v9's) repeats.
  */
-final class ShownModelV11Test extends ShownModelV10Test
+class ShownModelV11Test extends ShownModelV10Test
 {
     protected const string MODEL = 'v11';
 
@@ -124,7 +124,7 @@ final class ShownModelV11Test extends ShownModelV10Test
         $gapGroup = RepeatRefinementModel::gapGroup(intdiv($now->getTimestamp() - new DateTimeImmutable('2026-10-08 12:00:00')->getTimestamp(), 86400));
         self::assertSame(['2026-10-14' => 'lt30d', '2026-11-20' => '30_59d', '2026-12-30' => '60d'][$now->format('Y-m-d')], $gapGroup);
         // Before the time is saved: its PuzzleSolved recalculates the player's ratios
-        self::assertEquals($v11, $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, $puzzle, before: $before), "The puzzle page's number");
+        self::assertEquals($v11, $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, $puzzle, before: $before, model: ShownPredictionModel::V11), "The puzzle page's number");
 
         $timeId = $this->persistSoloTime($puzzle, 6100, $now);
         /** @var PredictionReconstructor $reconstructor */
@@ -269,7 +269,7 @@ final class ShownModelV11Test extends ShownModelV10Test
         self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
     }
 
-    private function bootFailing(string $shownModel, int $failingVersion): void
+    protected function bootFailing(string $shownModel, int $failingVersion): void
     {
         $this->boot($shownModel);
         self::getContainer()->set(CandidatePredictionCalculator::class, new FailingRepeatCalculator($failingVersion));

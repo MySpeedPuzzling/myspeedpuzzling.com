@@ -12,11 +12,13 @@ use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PredictionBasis;
+use SpeedPuzzling\Web\Value\ShownPredictionModel;
 
 /**
  * Reads what the recap's prediction card needs besides the stored prediction (the basis row, the last solve's date,
  * the next try) and builds it - for the recap (AddedTimeRecapController) and its "Why?" sheet in the apps
- * (AddedTimeRecapPredictionController). Statements: 1 (basis) + 1 for a repeat (the last solve's date), and only on the
+ * (AddedTimeRecapPredictionController). Statements: 1 (basis) + 1 for a repeat (the last solve's date) + 1
+ * for a version that counts the time away from puzzling (v12), and only on the
  * recap itself 2 for the good-news line + the puzzle page's own prediction for the next try
  * (GetPlayerPrediction::forPuzzle()).
  */
@@ -69,6 +71,9 @@ readonly final class RecapPredictionCards
             lastSolveDate: $lastSolve['date'],
             nextTry: $nextTry !== null && $nextTry->predictedSeconds > 0 ? $nextTry : null,
             full: $full,
+            awayDays: $full && $solve->datePrecision === DatePrecision::Day && in_array($basis->modelVersion, ShownPredictionModel::AWAY_COUNTING_VERSIONS, true)
+                ? $this->getPredictionBasis->awayDays($solve->playerId, $solve->timeId)
+                : null,
             solvedAt: $breakCountable ? $solve->finishedAt ?? $solve->trackedAt : null,
         );
     }

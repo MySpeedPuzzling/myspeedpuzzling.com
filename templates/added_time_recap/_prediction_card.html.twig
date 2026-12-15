@@ -65,7 +65,12 @@
         </p>
     {% endif %}
 
-    {% if card.break is not null %}
+    {% if card.away is not null %}
+        <p class="recap-prediction__break" data-testid="recap-prediction-away">
+            <i class="bi bi-calendar-check" aria-hidden="true"></i>
+            <span>{{ card.away.translationKey|trans({'%count%': card.away.count}) }}</span>
+        </p>
+    {% elseif card.break is not null %}
         <p class="recap-prediction__break" data-testid="recap-prediction-break">
             <i class="bi bi-calendar-check" aria-hidden="true"></i>
             <span>{{ card.break.translationKey|trans({'%count%': card.break.count}) }}</span>

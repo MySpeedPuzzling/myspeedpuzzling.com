@@ -286,6 +286,28 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $database->executeStatement("UPDATE puzzle_solving_time SET finished_at_precision = 'month' WHERE id = '018d0006-0000-0000-0000-0000000009aa'");
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-break"]'));
+
+        // v12 counts the time away from everything: with no other result since, its line is the one that is said
+        $database->executeStatement("UPDATE puzzle_solving_time SET finished_at_precision = NULL WHERE id = '018d0006-0000-0000-0000-0000000009aa'");
+        $database->executeStatement(
+            "DELETE FROM puzzle_solving_time other USING puzzle_solving_time this_time WHERE this_time.id = :id AND other.player_id = this_time.player_id AND other.id NOT IN (:id, '018d0006-0000-0000-0000-0000000009aa')",
+            ['id' => PuzzleSolvingTimeFixture::TIME_42],
+        );
+        self::storePrediction($browser, new TimePredictionResult(6300, 6000, 6600, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 6100, range80LowSeconds: 5700, range80HighSeconds: 7200), ShownPredictionModel::OWN_RECORD_VERSION);
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+        self::assertSame('Back after about 4 months! After time away, our guess is a little less sure.', $crawler->filter('[data-testid="recap-prediction-away"]')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-break"]'), 'One line, not two');
+
+        // Another puzzle the week before: no break from puzzling, the time since this puzzle is said again
+        $database->executeStatement(
+            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type)
+            SELECT '018d0006-0000-0000-0000-0000000009ab', player_id, (SELECT id FROM puzzle WHERE id <> puzzle_id ORDER BY id LIMIT 1), NULL, finished_at - INTERVAL '7 days', finished_at - INTERVAL '7 days', true, true, false, false, 1, 'solo'
+            FROM puzzle_solving_time WHERE id = :id",
+            ['id' => PuzzleSolvingTimeFixture::TIME_42],
+        );
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-away"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-break"]'));
     }
 
     public function testAFirstTryFromThePictureSaysSo(): void

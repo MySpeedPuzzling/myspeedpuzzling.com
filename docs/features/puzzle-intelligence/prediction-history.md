@@ -865,7 +865,8 @@ reconstructed, backfill listed only while the fit has `repeat_refinement`, close
 
 1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays `v10`. The next daily fit carries `repeat_refinement` by itself,
    and from then on every backfill lists **every historical repeat** (~177,000; v10's took 86 minutes) - so do steps 2 and 3
-   by hand soon after the deploy, away from the crons.
+   by hand soon after the deploy, away from the crons. A summary key `repeat_refinement_failed` (and a warning) = that fit is
+   stored without v11.
 2. Fit the candidate once by hand:
    `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
    Check the three `repeat_refinement_lt30d` / `_30_59d` / `_60d` lines, `seconds_repeat_refinement`, the highest
@@ -878,7 +879,9 @@ reconstructed, backfill listed only while the fit has `repeat_refinement`, close
    `v3`): `PREDICTION_SHOWN_MODEL=v11` on every service, recreate them. Stored shown predictions stay what they are
    (frozen); new repeats store version 11. Check one new repeat's `prediction_model_version` and its recap card.
 
-**Rollback:** `PREDICTION_SHOWN_MODEL=v10` - instant; v10's rows keep being written next to v11's.
+**Rollback:** `PREDICTION_SHOWN_MODEL=v10` - instant; v10's rows keep being written next to v11's. **Once v11 has been
+shown, roll back by this setting only, never by an image without v11:** such an image does not know version 11, so it reads
+the stored v11 predictions as the statistical model's (the repeats' residuals, the time verification).
 
 ## Pair and team predictions (2026-10-27)
 

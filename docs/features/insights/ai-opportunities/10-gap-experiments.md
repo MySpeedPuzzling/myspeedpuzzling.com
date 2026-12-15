@@ -266,6 +266,9 @@ v10, cuts 09-01 / 10-01: **−4.2 % / −4.6 %** (the lab said −4.8 % / −5.1
   most repeated ones (2,799-3,565 repeats) 69-193 ms the first time and 18-72 ms the second on the dev copy. Lists would
   need it for every puzzle; a stored value per puzzle needs a migration, is a day old and still has to leave out the
   player's own repeats.
+- **Holdout:** frozen and measured on March-May / June-August 2026, which were no test rows of any choice: −3.9 % / −4.1 % on
+  all repeats, the slice −4.3 % / −1.6 % (n 332 / 279). The figures above come from rows also used to choose the terms. Table:
+  README "Candidate v11".
 - **A bug the PHP version showed:** a repeat whose earlier solves were deleted read "no recent time" as 0, a full −0.4 clip.
   Such repeats now keep v10's prediction.
 

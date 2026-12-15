@@ -1804,11 +1804,16 @@ earlier solve left has no v11 and stays v10's.
   stored as `repeat_refinement` in v7's fit JSON; summary `repeat_refinement_*`, `seconds_repeat_refinement`.
 - **Rows:** repeats labelled 11 (`REFINED_REPEAT_VERSION`, in `CANDIDATE_VERSIONS` and `BREAK_COUNTING_VERSIONS`), next to
   v10's: live in a savepoint of its own after v10's, reconstructed with its own try / catch, backfill listed only with the
-  fit's `repeat_refinement`, closed by a "not predictable" row. A failing v11 costs only its row.
+  fit's `repeat_refinement`, closed by a "not predictable" row when the time has no v11. A failing v11 costs only its row.
+- **Failures (v10 and v11):** "failed" is not "none". A failed reconstruction writes no row, so the next backfill run tries
+  it again (a run takes each player once; one warning per model and pass), and while the failing model is the shown one the
+  time stays pending, like a failed live add (`PredictionsSideBySide::$refinedRepeatFailed`). In the daily fit v9's, v10's and
+  v11's steps are each caught (`fitRepeatModels()`): one that throws or gives NAN / INF is left out of that day's fit with a
+  warning, and `effective()` shows the model before it.
 - **Shown** (`PREDICTION_SHOWN_MODEL=v11`, not set anywhere): `effective()` V11 → V10 → V9 → V8 → V7, `shownRowsSql()` the
   same; v11 needs v10's correction in the fit too.
-- **Serving:** the add of a repeat runs one statement more (the last three times on the puzzle): 0.1-1.6 ms on the dev
-  copy, the most being a player with 229 solves of one puzzle. The puzzle page and the lists use the times they already
+- **Serving:** the add of a repeat runs one query more (the last three times on the puzzle) between a SAVEPOINT and its
+  RELEASE - three round trips. The query: 0.1-1.6 ms on the dev copy, the most being a player with 229 solves of one puzzle. The puzzle page and the lists use the times they already
   read; `GetPersonalEstimates` adds one column, only at v11.
 - Tests: `ShownModelV11Test` (every v7-v10 test again), `RepeatRefinementModelTest`.
 
@@ -1827,7 +1832,25 @@ earlier solve left has no v11 and stays v10's.
 Second solves gain −2.0 % / −2.4 % (hits 48.3 / 78.5 and 48.9 / 79.1, slightly low), later ones −6.9 % / −7.2 %. On a
 50-minute puzzle that is about 8 seconds closer on a typical repeat and 3 after a break of 3-12 months.
 
-**3+ solves within 60 days, then 3-12 months off** (434 / 254 repeats): v11 +0.4 % / −0.1 % against v10 - no better, no
+**These rows also chose the model.** The terms, their constants and the weighting after a break were picked on the repeats
+after 2026-09-01, so the table above is somewhat flattering. **Holdout:** the same frozen design (commit 1ac75d0c3, nothing
+changed afterwards) on earlier months, fitted before 2026-03-01 and tested on March-May / fitted before 2026-06-01 and tested on
+June-August (`--fit-before=… --until=… --candidate`):
+
+| repeats | n | v11 against v10 | hits 50 / 80, v10 → v11 (March-May) | (June-August) |
+|---|---|---|---|---|
+| all | 26,952 / 25,675 | **−3.9 % / −4.1 %** | 50.5 / 80.0 → 50.0 / 79.9 | 50.9 / 80.2 → 50.8 / 80.5 |
+| under 30 days | 15,178 / 14,102 | −5.0 % / −5.5 % | 49.9 / 79.5 → 49.6 / 79.4 | 51.3 / 80.2 → 51.1 / 80.9 |
+| 1-3 months | 3,651 / 3,946 | −2.2 % / −3.2 % | 50.6 / 80.6 → 50.0 / 80.4 | 50.2 / 79.0 → 50.1 / 79.3 |
+| 3-12 months | 6,082 / 5,725 | −2.1 % / −2.1 % | 51.9 / 81.0 → 51.3 / 80.7 | 51.8 / 81.2 → 51.7 / 80.8 |
+| 1-2 years | 1,885 / 1,732 | −2.4 % / −1.6 % | 49.0 / 79.8 → 48.4 / 79.6 | 45.8 / 79.2 → 46.7 / 78.6 |
+| 2 years+ | 156 / 170 | −6.8 % / −3.3 % | 64.1 / 86.5 → 57.1 / 86.5 | 51.8 / 85.3 → 49.4 / 85.3 |
+| 3+ solves within 60 days, then 3-12 months off | 332 / 279 | −4.3 % / −1.6 % | 44.3 / 75.6 → 46.7 / 76.2 | 48.0 / 78.5 → 49.8 / 77.1 |
+
+Not a perfect holdout: these months were never the test rows of a choice, but they were inside the fit window of the
+experiments that made it, and the weighting was also compared on that slice inside the window.
+
+**3+ solves within 60 days, then 3-12 months off**, on the rows after 2026-09-01 (434 / 254 repeats): v11 +0.4 % / −0.1 % against v10 - no better, no
 worse; the wide range holds 74.7 / 74.4 % there (v10 76.7 / 76.8 %). Without `close` it is +2.3 % / +1.7 % worse, so `close`
 stays. Why the `puzzle` term (other players' repeats) was left out and how the weighting was chosen: E11 in
 `docs/features/insights/ai-opportunities/10-gap-experiments.md`.

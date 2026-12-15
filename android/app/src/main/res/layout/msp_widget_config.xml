@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What a home-screen widget shows (CommunityWidgetConfigActivity, widget.md "Personal widget"): a Material 3 list of
-     three choices with a line under each, Done at the bottom - the settings-screen pattern, no web page -->
+<!-- The period of a My puzzling widget (StatsWidgetConfigActivity, widget.md "My puzzling"): a Material 3 list of two
+     choices, Done at the bottom - the settings-screen pattern, no web page -->
 <!-- The frame takes the system bars' insets (fitsSystemWindows replaces a view's own padding), the column keeps its 24dp -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_config_root"
@@ -18,65 +18,30 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="@string/widget_mode_title"
+        android:text="@string/stats_config_title"
         android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
     <RadioGroup
-        android:id="@+id/widget_config_modes"
+        android:id="@+id/widget_config_periods"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp">
 
         <com.google.android.material.radiobutton.MaterialRadioButton
-            android:id="@+id/widget_mode_community"
+            android:id="@+id/widget_period_month"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:text="@string/widget_mode_community"
+            android:text="@string/stats_this_month"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="32dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/widget_mode_community_hint"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="@color/msp_text_secondary" />
 
         <com.google.android.material.radiobutton.MaterialRadioButton
-            android:id="@+id/widget_mode_me"
+            android:id="@+id/widget_period_year"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:text="@string/widget_mode_me"
+            android:text="@string/stats_this_year"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="32dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/widget_mode_me_hint"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="@color/msp_text_secondary" />
-
-        <com.google.android.material.radiobutton.MaterialRadioButton
-            android:id="@+id/widget_mode_following"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/widget_mode_following"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="32dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/widget_mode_following_hint"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="@color/msp_text_secondary" />
     </RadioGroup>
 
     <TextView
@@ -84,7 +49,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="@string/widget_mode_sign_in_note"
+        android:text="@string/widget_config_sign_in_note"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:visibility="gone" />
 
@@ -98,6 +63,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
-        android:text="@string/widget_mode_done" />
+        android:text="@string/widget_config_done" />
 </LinearLayout>
 </FrameLayout>

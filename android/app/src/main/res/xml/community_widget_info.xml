@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The home-screen widget (docs/features/mobile-apps/widget.md): refreshed by CommunityWidgetWorker, not by the
-     system's update period. android:configure asks what it shows when it is placed; reconfigurable lets the player change
-     it later (Android 12+); configuration_optional is left out on purpose - the choice is the point of placing one -->
+<!-- The community's last 24 hours (docs/features/mobile-apps/widget.md): refreshed by CommunityWidgetWorker, not by the
+     system's update period. Nothing to choose since 1.1.0 - the player's own widgets are picker entries of their own; a
+     widget placed before with another choice keeps it (WidgetMode). previewLayout = the picker's preview on Android 12+ -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/community_widget_preview"
+    android:previewImage="@drawable/widget_mark"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
@@ -13,9 +15,6 @@
     android:targetCellHeight="2"
     android:maxResizeWidth="530dp"
     android:maxResizeHeight="530dp"
-    android:previewImage="@drawable/widget_mark"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen"
-    android:configure="com.myspeedpuzzling.app.widget.CommunityWidgetConfigActivity"
-    android:widgetFeatures="reconfigurable" />
+    android:widgetCategory="home_screen" />

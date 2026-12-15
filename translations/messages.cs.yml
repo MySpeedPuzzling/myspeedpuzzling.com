@@ -2722,6 +2722,9 @@ recap_progress:
       "streaks":
         "title": "Statistiky sérií"
         "text": "Tvoje aktuální a nejdelší série vedle kalendáře aktivity."
+      "streak_widget":
+        "title": "Tvoje série na ploše telefonu"
+        "text": "Widget aplikace s tvými statistikami ukazuje tvoji běžící sérii a aktivní dny i bez otevření aplikace."
       "achievements":
         "title": "Úspěchy"
         "text": "Sbírej je od bronzu po diamant, ukaž je na profilu a stoupej v žebříčku bodů za úspěchy."

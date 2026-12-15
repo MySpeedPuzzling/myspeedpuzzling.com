@@ -3201,6 +3201,9 @@ membership:
             streaks:
                 title: "Streak stats"
                 text: "Your current and longest streak next to your activity calendar."
+            streak_widget:
+                title: "Your streak on your home screen"
+                text: "The app's widget with your statistics shows your running streak and your active days without opening the app."
             achievements:
                 title: "Achievements"
                 text: "Collect them from Bronze to Diamond, show them on your profile and climb the Achievement Points leaderboard."

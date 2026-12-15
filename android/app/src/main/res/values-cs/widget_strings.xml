@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="widget_name">Komunita dnes</string>
-    <string name="widget_description">Posledních 24 hodin komunity speed puzzlerů, tvůj měsíc, level a MSP Rating, nebo puzzleři, které sleduješ.</string>
+    <string name="widget_description">Co celá komunita složila za posledních 24 hodin, nejrychlejší čas dne a nejnovější výsledky.</string>
     <string name="widget_last24h">Posledních 24 hodin</string>
     <string name="widget_solved">složených puzzlí</string>
     <string name="widget_puzzlers">puzzlerů</string>
@@ -15,16 +15,9 @@
     <string name="widget_all_time">Na MySpeedPuzzling složeno už %1$s puzzlí</string>
     <string name="widget_most_solved">Dnes nejskládanější</string>
     <string name="widget_solved_times">%1$d× složeno</string>
-    <!-- What a widget shows and the personal modes (widget.md "Personal widget") -->
-    <string name="widget_mode_title">Co má widget ukazovat?</string>
-    <string name="widget_mode_community">Komunita dnes</string>
-    <string name="widget_mode_community_hint">Co celá komunita složila za posledních 24 hodin</string>
-    <string name="widget_mode_me">Moje statistiky</string>
-    <string name="widget_mode_me_hint">Tvoje puzzle tento měsíc, tvůj level a MSP Rating</string>
-    <string name="widget_mode_following">Puzzleři, které sleduji</string>
-    <string name="widget_mode_following_hint">Nejnovější výsledky puzzlerů, které sleduješ</string>
-    <string name="widget_mode_sign_in_note">Přihlas se v aplikaci a widget ukáže tvoje čísla.</string>
-    <string name="widget_mode_done">Hotovo</string>
+    <!-- The personal widgets (widget.md "Personal widget", "My puzzling") -->
+    <string name="widget_config_sign_in_note">Přihlas se v aplikaci a widget ukáže tvoje čísla.</string>
+    <string name="widget_config_done">Hotovo</string>
     <string name="widget_this_month">Tento měsíc</string>
     <string name="widget_level">Level %1$d</string>
     <string name="widget_level_label">Level</string>
@@ -39,4 +32,50 @@
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Rychlé přidání</string>
     <string name="quick_add_widget_description">Přidej čas jedním klepnutím. Roztáhni ho a máš i stopky a skener.</string>
+    <!-- "Puzzlers I follow" in the widget picker -->
+    <string name="following_widget_name">Puzzleři, které sleduji</string>
+    <string name="following_widget_description">Nejnovější výsledky puzzlerů, které sleduješ.</string>
+    <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
+    <string name="stats_widget_name">Moje skládání</string>
+    <string name="stats_widget_description">Tvoje puzzle za tento měsíc nebo rok: kolik jich máš, kolik dílků a kolik času. Zvětši widget a uvidíš víc.</string>
+    <string name="stats_config_title">Které puzzle má widget ukazovat?</string>
+    <string name="stats_this_month">Tento měsíc</string>
+    <string name="stats_this_year">Tento rok</string>
+    <plurals name="stats_solved" tools:ignore="ImpliedQuantity">
+        <item quantity="one">složené puzzle</item>
+        <item quantity="few">složené puzzle</item>
+        <item quantity="many">složeného puzzle</item>
+        <item quantity="other">složených puzzlí</item>
+    </plurals>
+    <plurals name="stats_streak">
+        <item quantity="one">%1$s den v řadě</item>
+        <item quantity="few">%1$s dny v řadě</item>
+        <item quantity="many">%1$s dne v řadě</item>
+        <item quantity="other">%1$s dní v řadě</item>
+    </plurals>
+    <plurals name="stats_longest">
+        <item quantity="one">Nejdéle %1$s den</item>
+        <item quantity="few">Nejdéle %1$s dny</item>
+        <item quantity="many">Nejdéle %1$s dne</item>
+        <item quantity="other">Nejdéle %1$s dní</item>
+    </plurals>
+    <plurals name="stats_active_days">
+        <item quantity="one">%1$s aktivní den</item>
+        <item quantity="few">%1$s aktivní dny</item>
+        <item quantity="many">%1$s aktivního dne</item>
+        <item quantity="other">%1$s aktivních dní</item>
+    </plurals>
+    <string name="stats_pieces">Dílky</string>
+    <string name="stats_pieces_count">%1$s dílků</string>
+    <string name="stats_time">Čas skládání</string>
+    <string name="stats_hours">%1$s h</string>
+    <string name="stats_hours_minutes">%1$s h %2$s min</string>
+    <string name="stats_minutes">%1$s min</string>
+    <string name="stats_empty_month">Nový měsíc. Které puzzle bude první?</string>
+    <string name="stats_empty_year">Nový rok. Které puzzle bude první?</string>
+    <!-- The picker previews (layout/*_widget_preview.xml): made-up numbers, fixed texts -->
+    <string name="stats_preview_solved">složených puzzlí</string>
+    <string name="stats_preview_pieces">🧩 7 500 dílků</string>
+    <string name="stats_preview_time">⏱️ 17 h 5 min</string>
+    <string name="following_preview_pieces">500 dílků</string>
 </resources>

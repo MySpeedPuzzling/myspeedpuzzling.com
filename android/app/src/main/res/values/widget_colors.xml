@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The quick-add widget's preview layout (Brand.ink in QuickAddWidget.kt; the night value in values-night) -->
+<!-- The widgets' preview layouts (Brand.ink, secondary and number in CommunityWidget.kt; the night value in values-night) -->
 <resources>
     <color name="widget_quick_ink">#2C3679</color>
+    <color name="widget_secondary">#B82C3679</color>
+    <color name="widget_number">#4E54C8</color>
 </resources>

@@ -2639,6 +2639,9 @@ badges:
       "streaks":
         "title": "Serien-Statistiken"
         "text": "Deine aktuelle und längste Serie neben deinem Aktivitätskalender."
+      "streak_widget":
+        "title": "Deine Serie auf dem Startbildschirm"
+        "text": "Das App-Widget mit deinen Statistiken zeigt deine laufende Serie und deine aktiven Tage, ohne dass du die App öffnest."
       "achievements":
         "title": "Erfolge"
         "text": "Sammle sie von Bronze bis Diamant, zeige sie auf deinem Profil und steige in der Bestenliste der Erfolgspunkte auf."

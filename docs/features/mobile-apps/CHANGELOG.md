@@ -14,6 +14,10 @@ never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026
 
 iOS: TestFlight build 1352 (2026-12-15, still named 1.0.1, everything below but the widget). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
 
+- A home-screen widget with your own statistics, "My puzzling": puzzles solved, pieces and time of this month or this
+  year, for members their streak and active days too, more of it the larger the widget is. Android's widget list now has
+  Puzzlers I follow and Community today as widgets of their own, nothing is asked when they are placed; widgets already
+  on the home screen stay as they are *(Android)* - [widget.md](widget.md) "My puzzling"; in no build yet
 - A second home-screen widget, "Quick add": Add time in one tap (1×1 on Android, small and lock screen on iOS), wider /
   medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"; after build 1352, not in it
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app

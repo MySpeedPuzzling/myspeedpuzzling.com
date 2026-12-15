@@ -133,9 +133,11 @@ apps in all 6 locales (iOS `MySpeedPuzzlingWidget/<lang>.lproj/Localizable.strin
 
 ## Personal widget (Android, 2026-12-12)
 
-A tester asked to choose what the widget shows. Android places one widget and asks **"What should the widget show?"**
-(`CommunityWidgetConfigActivity`, `android:configure` + `widgetFeatures="reconfigurable"`: asked when it is placed, again
-from the widget's long-press "Reconfigure" on Android 12+). Each widget keeps its own choice (`WidgetMode` in its Glance
+**Since 1.1.0 nothing is asked any more**: each choice is a widget of its own in the picker ("The picker" below). This
+section holds what stays true: the token, the payload, and the old choices of widgets that are already placed.
+
+A tester asked to choose what the widget shows. Until 1.1.0 Android placed one widget and asked
+**"What should the widget show?"**. Each widget keeps its own choice (`WidgetMode` in its Glance
 state, key `mode`), so two widgets can show two things. A widget placed before this, or holding an unknown value, shows
 the community.
 
@@ -190,7 +192,8 @@ payload + "signed in" into every widget's state; `refreshPersonal()` runs at onc
 takes seconds, so its answer is stored - and its 401 forgets - only while its token is still the stored one
 (`savePersonalIfToken` / `forgetIfToken`, compare-and-set under one lock with the bridge's `accept`): a late answer for
 account A never lands after a switch to B, a 401 on an old token never wipes a fresh one (`WidgetAuthStoreTest`).
-Compositions in `PersonalWidgetContent.kt` (Responsive sizes small 120×120, medium 250×120, large 250×280 and tall
+The same worker serves "My puzzling" and "Puzzlers I follow" ("My puzzling" → "Android, as built"). Compositions in
+`PersonalWidgetContent.kt` (Responsive sizes small 120×120, medium 250×120, large 250×280 and tall
 250×340 dp - Glance draws the layout of the largest size that fits, so a layout must fit its size's minimum: the large My
 stats = month + level/rating cards + 1 followed result, tall + 2; the community widget treats tall as large); strings in
 the 6 `widget_strings.xml`. JVM tests: `PersonalSnapshotTest`, `WidgetModeTest`, `WidgetTokenChangeTest`,
@@ -201,12 +204,11 @@ claimed imported result stays out) / `HiddenResultCanaryTest` (a follower's widg
 
 Walked on the emulator (Pixel AVD, debug build with an injected token + payload, 2026-12-12): placement asks the
 question, Back cancels the placement (no widget), Done saves the mode; Reconfigure preselects the current mode, Back
-keeps it; My stats small / medium / large (1 followed row) / tall (2) and Puzzlers I follow drawn; a tap on a Puzzlers I
+keeps it (the question is gone since 1.1.0); My stats small / medium / large (1 followed row) / tall (2) and Puzzlers I follow drawn; a tap on a Puzzlers I
 follow widget, app not running, opened `/native/widget/open?show=following` in the Home tab. Not walked: a real token
 from a signed-in page (the dev server ran main), the My stats tap into the Me tab and the server's `?show=` redirect on a
 device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at once, a sign-out clearing the widget
-(unit-tested: `WidgetTokenChangeTest`), dark mode. Android 9-11 have no Reconfigure: the mode is chosen
-when the widget is placed (remove + place again to change it).
+(unit-tested: `WidgetTokenChangeTest`), dark mode.
 
 **iOS: not yet.** The WidgetKit extension has no App Group, so it cannot read a token the app stores. Personal modes
 there need an App Group (+ Keychain sharing) and an `AppIntentConfiguration` with the same three choices - one release
@@ -256,7 +258,7 @@ Platform choices:
 
 **Android** (`widget/QuickAddWidget.kt`, `QuickAddWidgetReceiver.kt`, `res/xml/quick_add_widget_info.xml`,
 `res/layout/quick_add_widget_preview.xml`, drawables `widget_quick_*`, `widget_ic_add`): a `GlanceAppWidget` of its own
-with its own receiver; no worker, no Glance state (`CommunityWidgetWorker` asks `getGlanceIds(CommunityWidget)` only).
+with its own receiver; no worker, no Glance state (`CommunityWidgetWorker` never asks for its ids).
 A tap = `QuickAddActions.intent()`: the explicit `MainActivity` intent with `AppShortcuts.ACTION` + `EXTRA_NAME` that
 `AppShortcuts.publish` gives the launcher, so `MainActivity.openIncoming` → `IncomingLinks.shortcutUrl` (whitelist)
 routes it unchanged, cold (`onCreate`) and warm (`onNewIntent`). Glance gives each tap its own `glance-action:` data, so
@@ -334,8 +336,8 @@ here yet". Built by `NativeWidgetStats`, no counting rule of its own:
   may be on "tomorrow", so `lastDay` may be one day after `today` (the streak runs). Far east of it a morning's result is
   on yesterday - the streak runs on, but a second one in the evening is the first on today. Known, not worth a rule.
 
-Cost: one statement more than before per count (the year's solo and group rows), for a member one for all active days
-(3 ms warm for 666 days on a production-sized copy).
+Cost per fetch: the year's solo and group rows (two statements), for a member one more for all active days (3 ms warm
+for 666 days on a production-sized copy).
 
 ### The tap
 
@@ -344,7 +346,54 @@ the player's Statistics page in that period (`?year=&month=` / `?year=`, "now" i
 in which the player is already in a month UTC has not reached, the page opens the one that is ending). `period` is read only with
 `show=me`; anything else or none = the page without a period, as "My stats" opens it. The widget never sends a URL.
 
-Tests: `NativeWidgetPersonalTest` (the numbers against the page's report with every kind of result, the streak across a
+### Android, as built
+
+`StatsWidget` + `StatsWidgetReceiver` (`res/xml/stats_widget_info.xml`), the shared worker, token and store of the
+personal widget above; the widget draws what is stored and never fetches.
+
+**The picker** lists four widgets: Quick add, My puzzling, Puzzlers I follow (`FollowingWidget`,
+`FollowingWidgetReceiver`), Community today. Only My puzzling asks something. `CommunityWidgetReceiver` keeps its class
+name and lost `android:configure`: a widget placed before 1.1.0 keeps its `WidgetMode` and shows what it showed (My stats
+and Puzzlers I follow too), it just cannot be switched to another mode - the new widget is placed instead. **Never rename
+a receiver class**: a launcher finds placed widgets by it. Glance keys a widget's id by the `GlanceAppWidget` class name,
+so the release build keeps those names (`proguard-rules.pro`).
+
+**The choice**: `StatsWidgetConfigActivity`, "This month" / "This year", when placed (Back = not placed) and from the
+widget's pencil on Android 12+ (Back = keeps its period). Android 9-11 have no Reconfigure: remove it and place it again.
+
+| Size (the widget's real dp, `StatsLayout`) | Shows |
+|---|---|
+| one row, 2×1 to 4×1 (under 110 dp high) | the period, solved, the streak in the corner; from 250 dp wide pieces and time too |
+| 2×2 | the period, solved, a card with the streak and the longest one (without a membership: pieces and time) |
+| 2×3, 2×4 | the same, the pieces and time under it, the calendar or bars once there is the height (without a membership three cards) |
+| 4×2 | solved + streak line, a card with pieces and time, members: a strip of the month's days or the year's bars |
+| 4×3, 4×4 | the same with the whole calendar (weeks from the phone's first day) or labelled bars, the streak line; without a membership larger cards |
+
+- **No membership** = `activeDays` / `perMonth` / `streak` are `null`: nothing of them is drawn, no lock, no word about it.
+- **An ended streak is never mentioned**: between two streaks the card shows the longest one ("🏅 Best: 12 days").
+- **Nothing in the period**: "A fresh month. Which puzzle goes first?". Signed out: the sign-in line of the other widgets.
+- **Text**: every number is measured and gets smaller until it fits its room, never an ellipsis (Glance has no auto-size;
+  `StatsTextSize`). The phone's large font enlarges up to 1.15×, then the widget's height is the limit - walked at 200 %.
+- **Calendar and bars are bitmaps** (`StatsActivityImage`: two alpha masks tinted with the day / night colours, so dark
+  mode needs no new drawing); TalkBack reads the widget as one sentence with all its numbers.
+- **Midnight** (`WidgetMidnightWorker`): early in the phone's new day the widget is drawn again without a network, so a
+  streak ends and "today" moves. Asked for at 00:01; Android collects such jobs and may run it some tens of minutes later
+  (no exact alarm on purpose: that needs a permission). Scheduled only while a My puzzling widget is placed.
+- `CommunityWidgetWorker` fetches the community snapshot only while a community-mode widget is placed, `me_v1.json` only
+  while a personal one is, at once when the stored payload has no `stats` yet; the last widget removed ends the work.
+
+Walked on the emulator 2026-12-15 (API 36, debug build, a mock of the two JSON endpoints, an injected token): the picker
+with its previews; every size above in month and year, as a member, without a membership, nothing solved, an ended streak,
+very large numbers, signed out, a 401, an answer without `stats`; light and dark; English, Czech, German at 200 % font,
+Japanese; Reconfigure, Back, a cancelled placement; the tap of each widget, the app not running; the upgrade from the
+build before with a widget in each old mode. Not walked: a real phone, a token from a real page, other launchers and
+grids, Android 9-11, the release build.
+
+Tests: `StatsViewTest` (JVM: payload, streak over midnight, layouts, calendar, text size, the tap), `WidgetModeTest`.
+
+### Tests of the server
+
+`NativeWidgetPersonalTest` (the numbers against the page's report with every kind of result, the streak across a
 month border, a gap, opted out, an ended membership, a trial, nothing solved, the zone around midnight, the tap),
 `ActivityCalendarStreakCalculatorTest`, `HiddenResultCanaryTest` (the owner's own widget), `NativeContractTest`.
 
@@ -367,11 +416,13 @@ The branch was rebased onto main after the push, native-chrome, links and free-t
 - `android/build.gradle.kts` + `app/build.gradle.kts`: the Compose plugin, `buildFeatures.compose`, the Glance and
   WorkManager dependencies, and the `kotlin-stdlib-common` exclusion.
 - `tests/Controller/Native/NativeContractTest.php`: `testTheWidgetEndpointsStillAnswer`.
+- My puzzling (2026-12-15): `StatsWidgetReceiver`, `FollowingWidgetReceiver`, `StatsWidgetConfigActivity` in the
+  manifest; `takePeriod` in `MainActivity.openWidget`.
 - Quick-add widget (2026-12-15): the `QuickAddWidgetReceiver` receiver after the community one in the manifest;
   `QuickAddWidget()` in `MySpeedPuzzlingWidgets`; the `shortcut` branch of `WidgetLink.open` before the tab branch.
 
 ## Not in 1.0
 
-- A personal variant on iOS: built on Android (above, "Personal widget"); iOS needs an App Group + Keychain sharing.
+- A personal variant: Android since 2026-12-12 ("Personal widget"), both apps with 1.1.0 ("My puzzling").
 - Lock-screen accessories were built (iOS rectangular + inline) but checked only in the build. They were not placed on
   a simulator lock screen.

@@ -195,10 +195,11 @@ class MainActivity : HotwireActivity() {
     private fun openWidget(intent: Intent?) {
         val tab = CommunityWidgetIntents.takeTab(intent) ?: return
         val show = CommunityWidgetIntents.takeShow(intent)
+        val period = CommunityWidgetIntents.takePeriod(intent)
         val index = tabs.indexOfFirst { it.configuration.name == tab }
         if (index < 0) return
 
-        val url = BuildConfig.BASE_URL + CommunityWidgetIntents.openPath(show)
+        val url = BuildConfig.BASE_URL + CommunityWidgetIntents.openPath(show, period)
         openInTab(index, tab, url)
     }
 

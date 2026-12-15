@@ -19,6 +19,7 @@
         {key: 'statistics', url: path('player_statistics', {playerId: player_id}), rel: 'nofollow', shortcut: true, new: statistics_page_is_new()},
         {key: 'leaderboard_chart'},
         {key: 'streaks'},
+        {key: 'streak_widget', new: true, visible: streak_widget_is_out()},
     ]},
     {key: 'compete', icon: 'bi-trophy', items: [
         {key: 'achievements', url: path('player_achievements', {playerId: player_id}), shortcut: true, visible: xp_on},

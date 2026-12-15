@@ -3070,6 +3070,7 @@ claim_voucher:
         expired: "This voucher has expired."
         revoked: "This voucher is no longer valid because its payment was refunded."
         usage_limit_reached: "This voucher has reached its usage limit."
+        too_many_attempts: "Too many attempts. Please try again in an hour."
         lifetime_member: "You already have a lifetime membership, so this voucher would not add anything. Pass it on to a fellow puzzler!"
     claimed:
         free_months: "Voucher claimed! %count% free month has been added to your membership.|Voucher claimed! %count% free months have been added to your membership."
@@ -18354,6 +18355,11 @@ native_app:
         play_subscriptions: "Google Play subscriptions"
         terms: "Terms of Use"
         privacy: "Privacy Policy"
+        standard_price: "Standard price:"
+        discount:
+            offered: "Your %discount%% discount is ready. The prices below already include it, and it stays for as long as you keep the subscription."
+            app_update_needed: "This app version cannot use your %discount%% discount yet. Update the app first, so you do not pay the full price."
+            not_in_this_store: "Your %discount%% discount cannot be used for purchases in this app. The prices below are the full prices."
         restore_nothing: "No purchases to restore were found."
         result:
             active: "Welcome, member! Your membership is active."
@@ -18361,6 +18367,8 @@ native_app:
             other_account: "This subscription belongs to another MySpeedPuzzling account. Sign in with that account to use it."
             already_member_app_store: "You already have a membership, so this purchase adds nothing. Cancel it in your App Store subscriptions and request a refund at reportaproblem.apple.com."
             already_member_google_play: "You already have a membership, so this purchase adds nothing. Google Play refunds it automatically."
+            discount_not_allowed_app_store: "This is a discounted membership and your account has no discount for it, so the purchase does not give you membership. Cancel it in your App Store subscriptions and request a refund at reportaproblem.apple.com."
+            discount_not_allowed_google_play: "This is a discounted membership and your account has no discount for it, so the purchase does not give you membership. Google Play refunds it."
             failed: "Your purchase went through, but we could not confirm it yet. It will show here within a few minutes."
         error:
             network: "No connection to the store. Check your internet connection and try again."

@@ -175,6 +175,7 @@ never here.
 | `GOOGLE_PLAY_PUBSUB_SUBSCRIPTION` | `projects/myspeedpuzzling-a161d/subscriptions/play-rtdn-prod` | optional |
 | `STORE_BILLING_ENABLED_IOS` | `0` → `1` after the App Store products exist and a sandbox purchase passed | off = no paywall in the iOS app, purchase endpoints 404 (feature_flags.md); sells only with `LEGAL_TEXTS_V2=1` |
 | `STORE_BILLING_ENABLED_ANDROID` | `0` → `1` after the Play products exist and a license-tester purchase passed | the same for Android |
+| `STORE_BILLING_DISCOUNTS_IOS` / `_ANDROID` | empty → `5,10,15,20` once those products can be bought | [in-app-discounts.md](in-app-discounts.md) "Adding a level" |
 | `STORE_BILLING_ACCEPT_SANDBOX` | `1` | App Review and TestFlight buy in the sandbox; `0` refuses (refuse-only) |
 | `STORE_BILLING_OFFER_TRIAL` | `0` → `1` after the spike | `docs/features/feature_flags.md` |
 | `LEGAL_TEXTS_V2` | `1` before any selling build reaches review | the paywall links the Terms; the store section is in the draft |

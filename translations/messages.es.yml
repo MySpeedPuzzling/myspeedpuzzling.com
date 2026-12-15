@@ -2518,6 +2518,7 @@ badges:
     "expired": "Este cupón ha caducado."
     "revoked": "Este cupón ya no es válido porque su pago fue reembolsado."
     "usage_limit_reached": "Este cupón ha alcanzado su límite de usos."
+    "too_many_attempts": "Demasiados intentos. Vuelve a intentarlo dentro de una hora."
     "lifetime_member": "Ya tienes una membresía de por vida, así que este cupón no te aportaría nada. ¡Pásaselo a otro puzzler!"
   "claimed":
     "free_months": "¡Cupón canjeado! Hemos añadido %count% mes gratis a tu membresía.|¡Cupón canjeado! Hemos añadido %count% meses gratis a tu membresía."
@@ -18103,6 +18104,11 @@ native_app:
         play_subscriptions: "Suscripciones de Google Play"
         terms: "Condiciones de uso"
         privacy: "Política de privacidad"
+        standard_price: "Precio normal:"
+        discount:
+            offered: "Tu descuento del %discount% % está listo. Los precios de abajo ya lo incluyen y se mantiene mientras dure tu suscripción."
+            app_update_needed: "Esta versión de la app todavía no puede usar tu descuento del %discount% %. Actualiza primero la app para no pagar el precio completo."
+            not_in_this_store: "Tu descuento del %discount% % no se puede usar en las compras de esta app. Los precios de abajo son los precios completos."
         restore_nothing: "No se encontraron compras para restaurar."
         result:
             active: "¡Bienvenido, miembro! Tu membresía está activa."
@@ -18110,6 +18116,8 @@ native_app:
             other_account: "Esta suscripción pertenece a otra cuenta de MySpeedPuzzling. Inicia sesión con esa cuenta para usarla."
             already_member_app_store: "Ya tienes una membresía, así que esta compra no añade nada. Cancélala en tus suscripciones del App Store y solicita el reembolso en reportaproblem.apple.com."
             already_member_google_play: "Ya tienes una membresía, así que esta compra no añade nada. Google Play te la reembolsa automáticamente."
+            discount_not_allowed_app_store: "Esta es una membresía con descuento y tu cuenta no tiene ese descuento, así que la compra no te da la membresía. Cancélala en tus suscripciones del App Store y pide el reembolso en reportaproblem.apple.com."
+            discount_not_allowed_google_play: "Esta es una membresía con descuento y tu cuenta no tiene ese descuento, así que la compra no te da la membresía. Google Play te la reembolsa."
             failed: "Tu compra se ha realizado, pero aún no hemos podido confirmarla. Aparecerá aquí en unos minutos."
         error:
             network: "No hay conexión con la tienda. Comprueba tu conexión a internet y vuelve a intentarlo."

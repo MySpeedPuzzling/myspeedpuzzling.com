@@ -36,6 +36,8 @@ export default class extends BridgeComponent {
         accountToken: String,
         products: Array,
         trialEligible: Boolean,
+        // A discount is waiting that this app version cannot buy - never sell it at the full price instead
+        blocked: Boolean,
         introEligibilityUrl: String,
         attachUrl: String,
         csrfToken: String,
@@ -187,6 +189,7 @@ export default class extends BridgeComponent {
             other_account: 'result_other_account',
             stripe_alive: 'result_already_member',
             other_store_alive: 'result_already_member',
+            discount_not_allowed: 'result_discount_not_allowed',
             pending: 'result_pending',
         };
         const found = Object.keys(notable).find((result) => results.includes(result));
@@ -224,7 +227,27 @@ export default class extends BridgeComponent {
         period.className = 'store-paywall-period';
         period.textContent = template.includes('%price%') ? template.split('%price%').join(' ').trim() : '';
 
-        element.replaceChildren(amount, period);
+        element.replaceChildren(...this.standardPrice(plan.dataset.plan, product), amount, period);
+    }
+
+    // The store's own standard price, crossed out above a discounted one - only when the store returned both
+    standardPrice(plan, product) {
+        const catalogue = this.productsValue.find((item) => item.plan === plan && !item.discountPercent);
+        const standard = catalogue ? this.storeProductOf(catalogue) : null;
+
+        if (!standard || standard === product || standard.currency !== product.currency || !(Number(standard.price) > Number(product.price))) {
+            return [];
+        }
+
+        const label = document.createElement('span');
+        label.className = 'visually-hidden';
+        label.textContent = this.text('standard_price');
+
+        const price = document.createElement('s');
+        price.className = 'store-paywall-period';
+        price.textContent = standard.displayPrice;
+
+        return [label, price];
     }
 
     // The web's "2 months free" - only when the store's own prices make it true (a yearly price of at most ten months)
@@ -285,7 +308,7 @@ export default class extends BridgeComponent {
     async purchase(event) {
         event.preventDefault();
 
-        if (this.busy || !this.storeProducts) {
+        if (this.busy || this.blockedValue || !this.storeProducts) {
             return;
         }
 
@@ -448,7 +471,7 @@ export default class extends BridgeComponent {
         }
 
         // The strongest answer wins: one active purchase makes the player a member
-        const order = ['active', 'pending', 'stripe_alive', 'other_store_alive', 'other_account', 'failed', 'inactive'];
+        const order = ['active', 'pending', 'stripe_alive', 'other_store_alive', 'discount_not_allowed', 'other_account', 'failed', 'inactive'];
         const best = order.find((result) => results.includes(result)) || 'failed';
 
         if (best === 'active') {
@@ -477,6 +500,7 @@ export default class extends BridgeComponent {
             stripe_alive: 'result_already_member',
             other_store_alive: 'result_already_member',
             other_account: 'result_other_account',
+            discount_not_allowed: 'result_discount_not_allowed',
             inactive: 'result_inactive',
         }[best];
 
@@ -562,15 +586,22 @@ export default class extends BridgeComponent {
             return null;
         }
 
-        return this.storeProducts.find((product) => product.plan === plan)
-            || this.storeProducts.find((product) => (this.storeValue === 'app_store'
-                ? product.productId === catalogue.appleProductId
-                : product.basePlanId === catalogue.googleBasePlanId))
-            || null;
+        return this.storeProductOf(catalogue);
     }
 
+    // By id, never by plan: the store returns the standard and the discounted product of one plan. A discounted product
+    // the store does not return stays missing - the full price must not take its place silently.
+    storeProductOf(catalogue) {
+        return this.storeProducts.find((product) => (this.storeValue === 'app_store'
+            ? product.productId === catalogue.appleProductId
+            : product.basePlanId === catalogue.googleBasePlanId)) || null;
+    }
+
+    // What this page sells of a plan: the discounted product when the server named one
     catalogueProduct(plan) {
-        return this.productsValue.find((product) => product.plan === plan) || null;
+        const products = this.productsValue.filter((product) => product.plan === plan);
+
+        return products.find((product) => product.discountPercent) || products[0] || null;
     }
 
     failureText(code) {
@@ -662,8 +693,8 @@ export default class extends BridgeComponent {
     }
 
     setBuyEnabled(enabled) {
-        this.buyEnabled = enabled;
-        this.buyButtonTargets.forEach((button) => { button.disabled = !enabled || this.busy; });
+        this.buyEnabled = enabled && !this.blockedValue;
+        this.buyButtonTargets.forEach((button) => { button.disabled = !this.buyEnabled || this.busy; });
     }
 
     setBusy(busy) {

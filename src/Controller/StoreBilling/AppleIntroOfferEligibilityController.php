@@ -44,7 +44,7 @@ final class AppleIntroOfferEligibilityController extends AbstractController
         $productId = $request->query->getString('productId');
         $appTransactionId = $request->query->getString('appTransactionId');
 
-        if ($profile === null || AppStoreProducts::isMembership($productId) === false || preg_match('/^\d{1,32}$/', $appTransactionId) !== 1) {
+        if ($profile === null || AppStoreProducts::isMembership($productId) === false || AppStoreProducts::discountPercent($productId) !== null || preg_match('/^\d{1,32}$/', $appTransactionId) !== 1) {
             return new JsonResponse(['error' => 'invalid'], Response::HTTP_BAD_REQUEST);
         }
 

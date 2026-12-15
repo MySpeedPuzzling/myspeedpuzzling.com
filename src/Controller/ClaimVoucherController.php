@@ -25,6 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -37,6 +38,7 @@ final class ClaimVoucherController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
+        readonly private RateLimiterFactoryInterface $voucherClaimLimiter,
     ) {
     }
 
@@ -71,6 +73,14 @@ final class ClaimVoucherController extends AbstractController
                 return $this->redirectToRoute('my_profile');
             }
 
+            if ($this->voucherClaimLimiter->create($profile->playerId)->consume()->isAccepted() === false) {
+                $form->get('code')->addError(new FormError($this->translator->trans('claim_voucher.errors.too_many_attempts')));
+
+                return $this->render('claim_voucher.html.twig', [
+                    'form' => $form,
+                ]);
+            }
+
             try {
                 $envelope = $this->messageBus->dispatch(
                     new ClaimVoucher(
@@ -78,8 +88,9 @@ final class ClaimVoucherController extends AbstractController
                         voucherCode: $data->code,
                     ),
                 );
-            } catch (HandlerFailedException $e) {
-                $nested = $e->getPrevious() ?? $e;
+            } catch (HandlerFailedException | VoucherNotFound $e) {
+                // VoucherNotFound is a 404, so it comes out of the bus unwrapped (UnwrapHttpExceptionMiddleware)
+                $nested = $e instanceof HandlerFailedException ? $e->getPrevious() ?? $e : $e;
 
                 // Re-entering a code you already redeemed is not an error - say it is in place and show what it gives
                 if ($nested instanceof PlayerAlreadyClaimedVoucher) {

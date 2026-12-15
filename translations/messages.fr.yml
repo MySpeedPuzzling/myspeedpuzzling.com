@@ -2583,6 +2583,7 @@ competition_referees:
     "expired": "Ce bon a expiré."
     "revoked": "Ce bon n'est plus valable car son paiement a été remboursé."
     "usage_limit_reached": "Ce bon a atteint sa limite d'utilisation."
+    "too_many_attempts": "Trop de tentatives. Veuillez réessayer dans une heure."
     "lifetime_member": "Vous avez déjà une adhésion à vie, ce bon ne vous apporterait donc rien. Offrez-le à un autre puzzleur !"
   "claimed":
     "free_months": "Bon utilisé ! %count% mois gratuit a été ajouté à votre adhésion.|Bon utilisé ! %count% mois gratuits ont été ajoutés à votre adhésion."
@@ -18096,6 +18097,11 @@ native_app:
         play_subscriptions: "Abonnements Google Play"
         terms: "Conditions d’utilisation"
         privacy: "Politique de confidentialité"
+        standard_price: "Prix normal :"
+        discount:
+            offered: "Votre réduction de %discount% % est prête. Les prix ci-dessous en tiennent déjà compte, et elle reste valable tant que dure votre abonnement."
+            app_update_needed: "Cette version de l'application ne peut pas encore utiliser votre réduction de %discount% %. Mettez d'abord l'application à jour pour ne pas payer le plein tarif."
+            not_in_this_store: "Votre réduction de %discount% % ne peut pas être utilisée pour les achats dans cette application. Les prix ci-dessous sont les prix complets."
         restore_nothing: "Aucun achat à restaurer n’a été trouvé."
         result:
             active: "Bienvenue parmi les membres ! Votre adhésion est active."
@@ -18103,6 +18109,8 @@ native_app:
             other_account: "Cet abonnement appartient à un autre compte MySpeedPuzzling. Connectez-vous avec ce compte pour l’utiliser."
             already_member_app_store: "Vous avez déjà une adhésion : cet achat n’ajoute rien. Résiliez-le dans vos abonnements App Store et demandez un remboursement sur reportaproblem.apple.com."
             already_member_google_play: "Vous avez déjà une adhésion : cet achat n’ajoute rien. Google Play le rembourse automatiquement."
+            discount_not_allowed_app_store: "Il s'agit d'une adhésion à prix réduit et votre compte ne dispose pas de cette réduction : l'achat ne vous donne donc pas l'adhésion. Annulez-le dans vos abonnements App Store et demandez un remboursement sur reportaproblem.apple.com."
+            discount_not_allowed_google_play: "Il s'agit d'une adhésion à prix réduit et votre compte ne dispose pas de cette réduction : l'achat ne vous donne donc pas l'adhésion. Google Play le rembourse."
             failed: "Votre achat a bien été effectué, mais nous n’avons pas encore pu le confirmer. Il apparaîtra ici d’ici quelques minutes."
         error:
             network: "Impossible de joindre la boutique. Vérifiez votre connexion internet et réessayez."

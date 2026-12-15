@@ -26,25 +26,33 @@ final class StoreMembershipCatalogue
     }
 
     /**
-     * @return list<array{plan: string, appleProductId: string, googleProductId: string, googleBasePlanId: string, googleTrialOfferTag: string}>
+     * The standard products first; with a discount the discounted ones after them - the page sells those and crosses the
+     * standard price out.
+     *
+     * @return list<array{plan: string, appleProductId: string, googleProductId: string, googleBasePlanId: string, googleTrialOfferTag: string, discountPercent: null|int}>
      */
-    public static function forBridge(): array
+    public static function forBridge(null|int $discountPercent = null): array
     {
-        return [
-            [
-                'plan' => self::MONTHLY,
-                'appleProductId' => AppStoreProducts::MONTHLY,
-                'googleProductId' => GooglePlayProducts::PRODUCT_ID,
-                'googleBasePlanId' => GooglePlayProducts::BASE_PLAN_MONTHLY,
-                'googleTrialOfferTag' => GooglePlayProducts::TRIAL_OFFER_TAG,
-            ],
-            [
-                'plan' => self::YEARLY,
-                'appleProductId' => AppStoreProducts::YEARLY,
-                'googleProductId' => GooglePlayProducts::PRODUCT_ID,
-                'googleBasePlanId' => GooglePlayProducts::BASE_PLAN_YEARLY,
-                'googleTrialOfferTag' => GooglePlayProducts::TRIAL_OFFER_TAG,
-            ],
-        ];
+        $products = [];
+
+        foreach ($discountPercent === null ? [null] : [null, $discountPercent] as $percent) {
+            foreach (
+                [
+                [self::MONTHLY, AppStoreProducts::MONTHLY, GooglePlayProducts::BASE_PLAN_MONTHLY],
+                [self::YEARLY, AppStoreProducts::YEARLY, GooglePlayProducts::BASE_PLAN_YEARLY],
+                ] as [$plan, $appleProductId, $googleBasePlanId]
+            ) {
+                $products[] = [
+                    'plan' => $plan,
+                    'appleProductId' => $percent === null ? $appleProductId : AppStoreProducts::discounted($appleProductId, $percent),
+                    'googleProductId' => GooglePlayProducts::PRODUCT_ID,
+                    'googleBasePlanId' => $percent === null ? $googleBasePlanId : GooglePlayProducts::discounted($googleBasePlanId, $percent),
+                    'googleTrialOfferTag' => GooglePlayProducts::TRIAL_OFFER_TAG,
+                    'discountPercent' => $percent,
+                ];
+            }
+        }
+
+        return $products;
     }
 }

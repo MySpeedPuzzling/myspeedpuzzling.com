@@ -17,4 +17,6 @@ enum StoreSubscriptionConflict: string
     case UnknownAccount = 'unknown_account';
     /** Bought while another store subscription of the player was alive (App Store + Google Play) - not in H */
     case OtherStoreAlive = 'other_store_alive';
+    /** A discounted product bought by a player without a voucher of that discount - never gives membership */
+    case DiscountNotAllowed = 'discount_not_allowed';
 }

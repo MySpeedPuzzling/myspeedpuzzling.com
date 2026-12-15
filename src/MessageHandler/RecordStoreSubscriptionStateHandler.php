@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreDiscountAuthorization;
 use SpeedPuzzling\Web\Value\StoreAccountToken;
 use SpeedPuzzling\Web\Value\StoreKind;
 use SpeedPuzzling\Web\Value\StoreRecordResult;
@@ -50,6 +51,7 @@ readonly final class RecordStoreSubscriptionStateHandler
         private StoreBillingSettings $settings,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private StoreDiscountAuthorization $discountAuthorization,
     ) {
     }
 
@@ -105,6 +107,9 @@ readonly final class RecordStoreSubscriptionStateHandler
             $subscription->belongsTo($player);
         }
 
+        // Before anything is granted: a discounted product needs the player's own voucher of that discount
+        $this->discountAuthorization->authorize($subscription, $player, $now);
+
         if ($subscription->sharedOwnership) {
             $this->logger->warning('Store subscription owned through Family Sharing or a group - never projected', [
                 'store_subscription_id' => $subscription->id->toString(),
@@ -119,6 +124,10 @@ readonly final class RecordStoreSubscriptionStateHandler
             $message->stripeRunning,
             $now,
         );
+
+        if ($subscription->isDiscountAllowed() === false && $subscription->state->isAliveSource()) {
+            $status = StoreRecordStatus::DiscountNotAllowed;
+        }
 
         // Acknowledge / refund follow the writer's decision - a later claimer override must not turn a purchase that
         // doubles a living Stripe subscription into an acknowledged one (review N1)
@@ -246,7 +255,9 @@ readonly final class RecordStoreSubscriptionStateHandler
             && $writerStatus === StoreRecordStatus::Active;
 
         $shouldRevoke = $isGoogle
-            && $writerStatus === StoreRecordStatus::StripeAlive
+            && ($writerStatus === StoreRecordStatus::StripeAlive
+                // An admin who moves a discounted chain to a player without the voucher decides about its money separately
+                || ($writerStatus === StoreRecordStatus::DiscountNotAllowed && $assignedByAdmin === false))
             && $subscription->state->isAliveSource()
             && $subscription->revokedAt === null;
 

@@ -141,6 +141,20 @@ class StoreSubscription
     #[Column(length: 24, nullable: true, enumType: StoreSubscriptionConflict::class)]
     public null|StoreSubscriptionConflict $conflict = null;
 
+    /** The percentage of a discounted product, read from its id in the store's own answer; null = a standard product */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, nullable: true)]
+    public null|int $discountPercent = null;
+
+    /**
+     * The voucher claim that allows the discount (StoreDiscountAuthorization) - without one of its own player and of
+     * exactly its percentage a discounted subscription never gives access
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|VoucherClaim $discountClaim = null;
+
     /**
      * Who had this chain before (review B1): an Apple chain keeps its `originalTransactionId` for life, so a resubscribe
      * from another MySpeedPuzzling account - or an admin's "Assign to player" - moves the row. Admin page only.
@@ -193,6 +207,7 @@ class StoreSubscription
         $this->productId = $snapshot->productId;
         $this->basePlanId = $snapshot->basePlanId;
         $this->plan = $snapshot->plan;
+        $this->discountPercent = $snapshot->discountPercent;
         $this->autoRenew = $snapshot->autoRenew;
         $this->expiresAt = $snapshot->expiresAt;
         $this->graceExpiresAt = $snapshot->graceExpiresAt;
@@ -276,7 +291,7 @@ class StoreSubscription
 
         $this->player = $player;
 
-        if (in_array($this->conflict, [StoreSubscriptionConflict::OtherAccount, StoreSubscriptionConflict::UnknownAccount], true)) {
+        if (in_array($this->conflict, [StoreSubscriptionConflict::OtherAccount, StoreSubscriptionConflict::UnknownAccount, StoreSubscriptionConflict::DiscountNotAllowed], true)) {
             $this->conflict = null;
         }
 
@@ -324,12 +339,33 @@ class StoreSubscription
      */
     public function grantsAccess(bool $acceptSandbox): bool
     {
-        return $this->state->grantsAccess() && $this->isAcceptedEnvironment($acceptSandbox) && $this->isOwnPurchase();
+        return $this->state->grantsAccess() && $this->isAcceptedEnvironment($acceptSandbox) && $this->isOwnPurchase() && $this->isDiscountAllowed();
     }
 
     public function isAliveSource(bool $acceptSandbox): bool
     {
-        return $this->state->isAliveSource() && $this->isAcceptedEnvironment($acceptSandbox) && $this->isOwnPurchase();
+        return $this->state->isAliveSource() && $this->isAcceptedEnvironment($acceptSandbox) && $this->isOwnPurchase() && $this->isDiscountAllowed();
+    }
+
+    /**
+     * A standard product, or a discounted one tied to a claim of this very player for exactly this discount. Asked anew
+     * each time, so a chain that moves to another player or changes its product loses the permission by itself.
+     */
+    public function isDiscountAllowed(): bool
+    {
+        if ($this->discountPercent === null) {
+            return true;
+        }
+
+        return $this->discountClaim !== null
+            && $this->player !== null
+            && $this->discountClaim->player->id->equals($this->player->id)
+            && $this->discountClaim->voucher->percentageDiscount === $this->discountPercent;
+    }
+
+    public function allowDiscount(null|VoucherClaim $claim): void
+    {
+        $this->discountClaim = $claim;
     }
 
     public function isAcceptedEnvironment(bool $acceptSandbox): bool

@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Value\Platform;
 final readonly class InAppDiscounts
 {
     /** The first app version that knows discounted products (docs/features/mobile-apps/store-billing-bridge.md) */
-    public const string MINIMUM_APP_VERSION = '1.2.0';
+    public const string MINIMUM_APP_VERSION = '1.1.0';
 
     public function __construct(
         private StoreBillingSettings $settings,

@@ -19,37 +19,62 @@ object StoreBillingContract {
     const val PRODUCT_ID = "membership"
     const val TRIAL_OFFER_TAG = "trial"
 
-    /** plan -> base plan id */
+    /** plan -> base plan id, the same in the standard and every discounted subscription */
     val BASE_PLANS: Map<String, String> = linkedMapOf("monthly" to "monthly", "yearly" to "yearly")
+
+    /** `membership` or `membership.d<percent>`, 1-99 without a leading zero: `membership.d20` */
+    private val PRODUCT_PATTERN = Regex("membership(\\.d[1-9][0-9]?)?")
+
+    /**
+     * Whether a product id is our membership: the standard subscription or a discounted one for players with a percentage
+     * voucher. A pattern, so a new percentage needs no new app version. It is an allowlist, not a permission: whether the
+     * player may have the discount is checked by the server alone, before it gives any membership for the purchase
+     * (Google refunds what the server refuses).
+     */
+    fun isMembership(productId: String): Boolean = PRODUCT_PATTERN.matches(productId)
+
+    /** One plan of one subscription the page asks for. */
+    data class RequestedPlan(val plan: String, val productId: String = PRODUCT_ID) {
+        val basePlanId: String get() = BASE_PLANS.getValue(plan)
+    }
 
     private val UUID_PATTERN = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     private val DAYS_PATTERN = Regex("^P(\\d+)D$")
 
-    /** The products the page asks for, reduced to the allowlisted ones, in the page's order: plan -> base plan id. */
-    fun parseConnect(json: String?): List<String> {
+    /**
+     * The plans the page asks for, reduced to the allowlisted ones, in the page's order; both standard ones when it names
+     * none. A plan may come twice: standard and discounted (the page shows the standard price crossed out).
+     */
+    fun parseConnect(json: String?): List<RequestedPlan> {
         val products = try {
             JSONObject(json ?: "{}").optJSONArray("products")
         } catch (e: JSONException) {
             null
-        } ?: return BASE_PLANS.keys.toList()
+        } ?: return BASE_PLANS.keys.map { RequestedPlan(it) }
 
-        val plans = mutableListOf<String>()
+        val plans = mutableListOf<RequestedPlan>()
         for (i in 0 until products.length()) {
             val item = products.optJSONObject(i) ?: continue
-            val plan = item.optString("plan")
+            val requested = RequestedPlan(item.optString("plan"), item.optString("googleProductId"))
             if (
-                BASE_PLANS[plan] != null &&
-                item.optString("googleProductId") == PRODUCT_ID &&
-                item.optString("googleBasePlanId") == BASE_PLANS[plan] &&
-                plan !in plans
+                isMembership(requested.productId) &&
+                BASE_PLANS[requested.plan] != null &&
+                item.optString("googleBasePlanId") == BASE_PLANS[requested.plan] &&
+                requested !in plans
             ) {
-                plans.add(plan)
+                plans.add(requested)
             }
         }
         return plans
     }
 
-    data class PurchaseRequest(val plan: String, val basePlanId: String, val accountToken: String, val offerToken: String?)
+    data class PurchaseRequest(
+        val plan: String,
+        val basePlanId: String,
+        val accountToken: String,
+        val offerToken: String?,
+        val productId: String = PRODUCT_ID,
+    )
 
     /** null = the page sent something outside the allowlist (`invalid_request`). */
     fun parsePurchase(json: String?): PurchaseRequest? {
@@ -61,10 +86,11 @@ object StoreBillingContract {
 
         val plan = data.optString("plan")
         val basePlanId = BASE_PLANS[plan] ?: return null
+        val productId = data.optString("productId")
         val accountToken = data.optString("accountToken")
-        if (data.optString("productId") != PRODUCT_ID || !UUID_PATTERN.matches(accountToken)) return null
+        if (!isMembership(productId) || !UUID_PATTERN.matches(accountToken)) return null
 
-        return PurchaseRequest(plan, basePlanId, accountToken, data.optString("offerToken").ifEmpty { null })
+        return PurchaseRequest(plan, basePlanId, accountToken, data.optString("offerToken").ifEmpty { null }, productId)
     }
 
     /** ISO 8601 period as the page gets it: whole weeks given in days become weeks (P7D -> P1W). */
@@ -108,6 +134,7 @@ object StoreBillingContract {
         val period: String,
         val offerToken: String,
         val introOffer: IntroOffer?,
+        val productId: String = PRODUCT_ID,
     )
 
     data class Owned(val productId: String, val purchaseToken: String, val purchased: Boolean)
@@ -129,7 +156,7 @@ object StoreBillingContract {
 
     private fun ProductInfo.toJson() = JSONObject().apply {
         put("plan", plan)
-        put("productId", PRODUCT_ID)
+        put("productId", productId)
         put("basePlanId", basePlanId)
         put("displayName", displayName)
         put("displayPrice", displayPrice)
@@ -154,7 +181,7 @@ object StoreBillingContract {
     }
 
     sealed interface PurchaseReply {
-        data class Purchased(val basePlanId: String, val purchaseToken: String) : PurchaseReply
+        data class Purchased(val basePlanId: String, val purchaseToken: String, val productId: String = PRODUCT_ID) : PurchaseReply
         data object Pending : PurchaseReply
         data object Cancelled : PurchaseReply
         data class Failed(val code: String) : PurchaseReply
@@ -169,7 +196,7 @@ object StoreBillingContract {
     fun toJson(reply: PurchaseReply, message: (String) -> String): String = when (reply) {
         is PurchaseReply.Purchased -> JSONObject().apply {
             put("status", "purchased")
-            put("productId", PRODUCT_ID)
+            put("productId", reply.productId)
             put("basePlanId", reply.basePlanId)
             put("purchaseToken", reply.purchaseToken)
         }
@@ -194,7 +221,7 @@ object StoreBillingContract {
         put("message", message(code))
     }
 
-    /** The store's subscription page for our product (H row G25). */
-    fun manageUrl(packageName: String): String =
-        "https://play.google.com/store/account/subscriptions?sku=$PRODUCT_ID&package=$packageName"
+    /** The store's subscription page for the membership the player has (H row G25). */
+    fun manageUrl(packageName: String, productId: String = PRODUCT_ID): String =
+        "https://play.google.com/store/account/subscriptions?sku=$productId&package=$packageName"
 }

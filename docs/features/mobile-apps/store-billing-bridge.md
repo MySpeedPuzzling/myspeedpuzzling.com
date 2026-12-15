@@ -29,7 +29,24 @@ Started 2026-12-02 by the native agent. Questions from the web side: append them
 | App Store | `AppStoreProducts` | `com.myspeedpuzzling.membership.monthly` | `com.myspeedpuzzling.membership.yearly` | the products' introductory offer (free trial), granted only with our signed JWS |
 | Google Play | `GooglePlayProducts` | product `membership`, base plan `monthly` | product `membership`, base plan `yearly` | offer tagged `trial` on each base plan, developer-determined eligibility |
 
-The apps ignore any product the page names that is not in this table. Changing the table needs a new binary.
+**Discounted versions (apps 1.1.0 and newer)** for players with a percentage voucher: the same ids with the percentage
+at the end, 1-99 without a leading zero. The apps accept them by this pattern, so a new percentage needs only the store
+products and the server's list, no new binary:
+
+| Store | Monthly, 20 % off | Yearly, 20 % off |
+|---|---|---|
+| App Store | `com.myspeedpuzzling.membership.monthly.d20` | `com.myspeedpuzzling.membership.yearly.d20` |
+| Google Play | product `membership.d20`, base plan `monthly` | product `membership.d20`, base plan `yearly` |
+
+- They carry no free trial. The page names the standard and the discounted product of one plan in the same `connect`;
+  the reply has two entries with the same `plan`, told apart by `productId`.
+- A product the store does not return is left out of the reply. Apps older than 1.1.0 skip the discounted ids the same
+  way, and a `purchase` naming one is `invalid_request` there (Android: through the offer token).
+- `purchase` names the discounted `productId`, on Android with the `offerToken` that came with it.
+- **The pattern is an allowlist, not a permission.** The ids are public, and a modified app can ask a store for any
+  product. Only the server decides whether the player may have the discount, before it gives any membership.
+
+The apps ignore any other product the page names. Changing the pattern needs a new binary.
 
 ## Page → component data (Twig, on the paywall element)
 
@@ -84,7 +101,7 @@ Reply (native → web):
 |---|---|
 | `store` | `app_store` (iOS) or `google_play` (Android) |
 | `canMakePayments` | iOS `AppStore.canMakePayments` (false = parental controls / device restrictions → page says purchases are not allowed on this device). Android: `true` once the billing service is connected and supports subscriptions |
-| `products` | Only allowlisted products that the store returned, in the order the page sent. Empty when the store returned nothing (then `error` is set) |
+| `products` | Only allowlisted products that the store returned, in the order the page sent (a plan may come twice: standard and discounted). Empty when the store returned nothing (then `error` is set) |
 | `products[].basePlanId`, `offerToken` | Android only: the base plan and **its** offer token (the token bought when there is no trial) |
 | `displayPrice` | The store's localized price of one period. **The only price the page shows** (H §15.3) |
 | `price` | Locale-independent decimal string, `.` separator, no grouping (`"6"`, `"5.99"`, `"1500"`) - for the yearly plan's small monthly equivalent only |

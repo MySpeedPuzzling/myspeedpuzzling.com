@@ -67,12 +67,12 @@ final class StoreKitBilling {
 
     // MARK: connect
 
-    func connect(plans: [String]) async -> C.ConnectReply {
+    func connect(requested: [C.RequestedProduct]) async -> C.ConnectReply {
         let canMakePayments = AppStore.canMakePayments
         let appTransactionId = await Self.appTransactionId()
         let owned = await ownedEntitlements().map { C.Owned(productId: $0.productId, jws: $0.jws) }
 
-        let ids = plans.compactMap { C.products[$0] }
+        let ids = requested.map(\.productId)
         let loaded: [Product]
         do {
             loaded = try await Product.products(for: ids)
@@ -86,8 +86,9 @@ final class StoreKitBilling {
         }
 
         var infos: [C.ProductInfo] = []
-        for plan in plans {
-            guard let id = C.products[plan], let product = products[id], let info = await Self.info(plan: plan, product: product) else { continue }
+        for item in requested {
+            guard let product = products[item.productId],
+                  let info = await Self.info(plan: item.plan, product: product) else { continue }
             infos.append(info)
         }
 
@@ -133,7 +134,7 @@ final class StoreKitBilling {
     private func ownedEntitlements() async -> [(productId: String, jws: String)] {
         var owned: [(String, String)] = []
         for await result in Transaction.currentEntitlements {
-            guard case let .verified(transaction) = result, C.allProductIds.contains(transaction.productID) else { continue }
+            guard case let .verified(transaction) = result, C.plan(of: transaction.productID) != nil else { continue }
             owned.append((transaction.productID, result.jwsRepresentation))
         }
         return owned

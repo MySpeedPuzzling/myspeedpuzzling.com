@@ -92,11 +92,11 @@ progress: `STATUS.md` there.
 - **Endpoints** (all under `/native/`, robots.txt disallows it, `noindex`): path configuration
   `/native/path-configuration/{ios,android}_v1.json` (`NativePathConfiguration`, from the router; built once per image,
   `NativeConfigurationCache`: routes + constants only, never a setting or clock), tab start URLs `/native/tab/{…}` (one
-  302; locale profile → Accept-Language → en), guest Home `native_welcome` (guest-home.md). A locale-free route sets
-  `UserLocaleListener::KEEPS_PLAYER_LOCALE`, or its fallback `en` overwrites the player's language.
+  302; profile → `msp_locale` cookie → Accept-Language → en), guest Home `native_welcome` (guest-home.md). A locale-free route sets
+  `UserLocaleListener::KEEPS_PLAYER_LOCALE`. Only the menu's `POST /native/{locale}/language` changes the language
+  (native-chrome.md "Choosing the language").
 - **Native features only through bridge components** advertised by the shell (`assets/native_bridge.js`, server side
-  `PlatformDetector::hasBridgeComponent()` / Twig `native_bridge_component()` from the user agent's
-  `bridge-components: [...]`): the barcode scanner uses the web scanner unless the shell advertises `barcode-scanner`.
+  `PlatformDetector::hasBridgeComponent()` / Twig `native_bridge_component()`): the barcode scanner uses the web scanner unless the shell advertises `barcode-scanner`.
 - **Social sign-in in the apps** (`docs/features/mobile-apps/social-sign-in.md`, D8): buttons only when the shell
   advertises `social-sign-in` (else none - old binaries). `POST /native/auth/{provider}/begin` (WebView: HttpOnly
   SameSite=Strict verifier cookie, `__Host-` on https) → shell opens `/native/auth/{provider}/start?challenge=…` in

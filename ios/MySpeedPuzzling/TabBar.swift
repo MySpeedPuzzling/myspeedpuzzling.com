@@ -262,11 +262,13 @@ final class MspWebView: WKWebView {
     /// The web content process ended and nothing was loaded since: a white page (WebProcessWatch.swift EndedPage)
     private(set) var hasEnded = false
 
+    @discardableResult
     override func load(_ request: URLRequest) -> WKNavigation? {
         hasEnded = false
         return super.load(request)
     }
 
+    @discardableResult
     override func loadHTMLString(_ string: String, baseURL: URL?) -> WKNavigation? {
         hasEnded = false
         return super.loadHTMLString(string, baseURL: baseURL)

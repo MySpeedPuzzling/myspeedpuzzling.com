@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Native;
 
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\Native\NativeLanguage;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
@@ -100,12 +101,11 @@ final class NativeTabController extends AbstractController
     }
 
     /**
-     * The player's language, else the WebView's Accept-Language, else English (also NativeShortcutController).
+     * The chosen language (the player's, a guest's cookie - NativeLanguage), else the WebView's Accept-Language, else
+     * English (also NativeShortcutController).
      */
     public static function localeFor(null|PlayerProfile $profile, Request $request): string
     {
-        return $profile !== null && in_array($profile->locale, self::LOCALES, true)
-            ? $profile->locale
-            : ($request->getPreferredLanguage(self::LOCALES) ?? 'en');
+        return NativeLanguage::chosen($profile, $request) ?? $request->getPreferredLanguage(self::LOCALES) ?? 'en';
     }
 }

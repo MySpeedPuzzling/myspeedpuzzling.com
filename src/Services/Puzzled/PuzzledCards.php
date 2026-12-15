@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Puzzled;
 
 use League\Flysystem\FilesystemException;
-use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Sentry\State\Scope;
 use Sentry\Tracing\SpanContext;
-use SpeedPuzzling\Web\Results\KeptResultImage;
+use SpeedPuzzling\Web\Results\Puzzled\PuzzledCard;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Services\Card\CardVersion;
@@ -26,10 +25,19 @@ use function Sentry\trace;
  * `cards/puzzled/<playerId>/<version>.jpg`. The version is a hash of everything the card draws (versionOf()), its style
  * included - a recompute that changes a number, a new name, privacy switched, another icon, another style or a new
  * drawing gives a new version and a new URL at once, so a URL's bytes never change. Covers are the image proxy's
- * renditions, all fetched at once (covers()); one that cannot be had becomes a colour tile, never a failed card.
+ * renditions, all fetched at once (covers()); one that cannot be had becomes a colour tile, never a failed card - and
+ * that card is kept only for INCOMPLETE_KEEP_SECONDS, in a file of its own.
  */
 readonly final class PuzzledCards
 {
+    /**
+     * How long a card without a cover it should have is served before it is drawn again. Not zero: while the covers
+     * cannot be had, every drawing waits up to COVERS_MAX_SECONDS for them and then draws, and one share step asks for
+     * the same card several times (the preview, the prefetch, the app's download). It also bounds a cover that is
+     * missing for good to a drawing per this time, without having to tell it from an outage.
+     */
+    public const int INCOMPLETE_KEEP_SECONDS = 120;
+
     /**
      * The rendition every card draws from: at most 1200 px, JPEG, rotated upright, sRGB. The largest place a card has
      * for a 3:2 cover (a Story of two covers, 642 × 693 px with the tabs) needs 1130 px of it, the single tier's big
@@ -50,7 +58,6 @@ readonly final class PuzzledCards
         private CardCache $cardCache,
         private PuzzledCoverFetcher $coverFetcher,
         private UploadSpool $uploadSpool,
-        private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
     }
@@ -102,27 +109,52 @@ readonly final class PuzzledCards
         return CardCache::pathOf(CardKind::Puzzled, $playerId, $version, $extension);
     }
 
-    public function kept(string $playerId, string $version, string $extension): null|KeptResultImage
-    {
-        return $this->cardCache->read(self::pathOf($playerId, $version, $extension));
-    }
-
     /**
-     * The card of these facts - kept when it was drawn before, else drawn now and kept
+     * The card of these facts - kept when it was drawn before, else drawn now and kept: 48 h with every cover its facts
+     * name, INCOMPLETE_KEEP_SECONDS without one of them
      */
-    public function get(PuzzledCardFacts $facts, PuzzledCardVariant $variant, PuzzledCardStyle $style, string $locale): KeptResultImage
+    public function get(PuzzledCardFacts $facts, PuzzledCardVariant $variant, PuzzledCardStyle $style, string $locale): PuzzledCard
     {
-        $path = self::pathOf($facts->playerId, $this->versionOf($facts, $variant, $style, $locale), self::extensionOf($facts, $variant));
+        $version = $this->versionOf($facts, $variant, $style, $locale);
+        $extension = self::extensionOf($facts, $variant);
+        $path = self::pathOf($facts->playerId, $version, $extension);
         $kept = $this->cardCache->read($path);
 
         if ($kept !== null) {
-            return $kept;
+            return new PuzzledCard($kept->content, complete: true);
         }
 
-        $image = $this->renderer->draw($facts, $variant, $style, $locale, $this->covers($facts));
-        $this->cardCache->write($path, $image->content);
+        // Never under the complete card's path: whatever lies there is served as complete for 48 h
+        $incompletePath = self::pathOf($facts->playerId, substr(hash('xxh128', 'incomplete|' . $version), 0, CardVersion::LENGTH), $extension);
+        $kept = $this->cardCache->read($incompletePath, self::INCOMPLETE_KEEP_SECONDS);
 
-        return new KeptResultImage($image->content, $this->clock->now());
+        if ($kept !== null) {
+            return new PuzzledCard($kept->content, complete: false);
+        }
+
+        $covers = $this->covers($facts);
+        $image = $this->renderer->draw($facts, $variant, $style, $locale, $covers);
+        $complete = self::hasEveryCover($facts, $covers);
+        $this->cardCache->write($complete ? $path : $incompletePath, $image->content);
+
+        return new PuzzledCard($image->content, $complete);
+    }
+
+    /**
+     * Whether every picture the facts name was read. A puzzle without a picture to show (no path: none, or still
+     * secret) misses nothing - its colour tile is the finished card.
+     *
+     * @param list<null|string> $covers what covers() read, in the facts' order
+     */
+    private static function hasEveryCover(PuzzledCardFacts $facts, array $covers): bool
+    {
+        foreach ($facts->covers as $index => $path) {
+            if ($path !== null && ($covers[$index] ?? null) === null) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

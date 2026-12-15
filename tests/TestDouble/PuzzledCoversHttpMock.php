@@ -25,12 +25,14 @@ final class PuzzledCoversHttpMock
     /** @var list<string> */
     private static array $urls = [];
 
+    private static bool $down = false;
+
     public static function client(): MockHttpClient
     {
         return new MockHttpClient(static function (string $method, string $url): ResponseInterface {
             self::$urls[] = $url;
 
-            if (str_contains($url, self::MISSING)) {
+            if (self::$down || str_contains($url, self::MISSING)) {
                 return new MockResponse('', ['http_code' => 404]);
             }
 
@@ -53,8 +55,15 @@ final class PuzzledCoversHttpMock
         return $bytes;
     }
 
+    /** Every cover is refused, until reset() */
+    public static function setDown(bool $down): void
+    {
+        self::$down = $down;
+    }
+
     public static function reset(): void
     {
+        self::$down = false;
         self::$urls = [];
     }
 

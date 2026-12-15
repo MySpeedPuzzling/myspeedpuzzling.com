@@ -357,8 +357,8 @@ bottom:
 5. **Learn and take part** (`native-more-learn`): pages to read as chips - Getting started and How progress works (for a
    player from the dropdown's list, for a guest written out, plus the import guide), guides, FAQ, difficulty and
    rating, feature requests, for organizers / artists / developers.
-6. **Language**: one row of six (flag + code, the endonym as the accessible name), the link keeps the route (`/menu` or
-   `/more`) and saves the preference (`locale-preference`).
+6. **Language**: one row of six (flag + code, the endonym as the accessible name), a button each that saves the
+   choice ("Choosing the language" below).
 7. **Help and legal** (`native-more-about`): small text links - Help and support, Send feedback, Privacy policy, Terms of
    service, Data deletion, Delete account (`native-more-delete-account`, `edit_profile#danger-zone`), Instagram, GitHub.
    The store-review pages stay one tap from the sheet.
@@ -526,6 +526,30 @@ would keep the scrolling" (F11).
   tab, iOS `NavBarPrefill` and the page cache (You page and profile are class C) are untouched - the push is an
   ordinary link visit.
 
+## Choosing the language
+
+Jan, 2026-12-15 (iOS): a language picked in the ☰ changed only the menu; a refresh or a restart brought the old one back.
+**Cause**: `UserLocaleListener` saved the locale of *every* request as the player's language. The menu saved the new one,
+then the page under it or another tab - each has its own WebView with old-language URLs - asked for anything and saved the
+old one again. A guest's choice was stored only in localStorage, which no start URL can read. Web only, no new binary:
+
+- **Choosing is an action**: `POST /native/{locale}/language` (`NativeLanguageController`) saves it on the player and in the
+  `msp_locale` cookie, then answers `/refresh_historical_location`: the sheet closes and the page under it loads again.
+  The pushed `/more` page and the old shells' header menu send `return` instead.
+- **Opening a page never chooses** in the apps: `UserLocaleListener` only fills in a player without a language. The web is
+  as before - there the URL is the language.
+- **One language per app**: `NativeLanguageRedirectSubscriber` redirects a whole page asked for in another language than
+  the chosen one (`NativeLanguage::chosen()`: profile, then cookie) to the same page in the chosen one - stale tabs, Back,
+  pull-to-refresh, links from elsewhere. Frames, Live Components and scripts' requests are answered as asked. A guest who
+  never chose is never redirected.
+- **The other tabs** load their page again when shown (`assets/native_language.js`, `<meta name="msp-language">` against
+  localStorage). Not through `auth-state`: it skips the tab that reported and knows no guests.
+- **Nothing typed is lost**: a page with a touched field, one of the pages without pull-to-refresh, a clock
+  or a live page (`native_keeps_page()`), is not reloaded; the sheet then only closes (`keep` → `/resume_historical_location`) and that
+  page keeps its old language until the player leaves it.
+
+Tests: `NativeLanguageTest`, `NativeLanguageScriptTest`.
+
 ## Back after a deploy (the frozen Me tab, 2026-12-13)
 
 Jan's iPhone (build 1323): the Me tab stuck - no tap, no scroll, the top bar's buttons and a re-tap dead, the other tabs
@@ -578,11 +602,11 @@ found on the next return from outside the app. 1.0.0 and the first 1.1.0 build (
 - **Checked** (simulator, iOS 26.1): tabs never opened, ended in the background or in front, came back white without the
   fix and show their page with it; tabs opened before load again by Hotwire itself. The ☰ sheet opened again after its
   process ended shows its page too (walked with the fix only). `EndedTabsWalkTests` with `ios/ci/end_web_processes.sh`; `EndedPageTests` pins
-  Hotwire's gap and fails once Hotwire closes it.
+  the gap in `Session.reload()`. CI has no site and skips the walk: run it after a change here or a Hotwire update.
 - **Android** has no such hole (emulator, the same three cases): Hotwire replaces every tab's session when the renderer is
   gone, opened or not.
-- **Not covered**: a process that ends while a hidden tab's very first load still runs (a second or two after the launch) -
-  Hotwire's `ColdBootVisit` does not hear it. The watchdog reports such a tab 15 s after it was opened.
+- **Not covered**: a process that ends while a hidden tab's cold load still runs (after the launch, a tab starting over) -
+  Hotwire's `ColdBootVisit` does not hear it and WebKit is left to load the page again. The watchdog reports such a tab 15 s after it was opened.
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 

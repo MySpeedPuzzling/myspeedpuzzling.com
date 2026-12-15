@@ -44,7 +44,7 @@ final readonly class NativeSignOutSubscriber implements EventSubscriberInterface
         }
 
         $response->setTargetUrl($this->urlGenerator->generate('native_signed_out', [
-            '_locale' => $request->getPreferredLanguage(NativeTabController::LOCALES) ?? 'en',
+            '_locale' => NativeTabController::localeFor(null, $request),
         ]));
     }
 }

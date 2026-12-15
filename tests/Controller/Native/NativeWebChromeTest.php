@@ -112,8 +112,8 @@ final class NativeWebChromeTest extends WebTestCase
         self::assertCount(0, $app->filter('header .navbar-nav a[href="/en/hub"], header .navbar-nav a[href="/en/puzzle"]'), 'the tabs are not repeated');
         self::assertCount(1, $app->filter('header .navbar-nav a[href="/en/events"]'), 'the rest of the menu stays');
         self::assertCount(1, $app->filter('header [data-testid="native-menu-feedback"]'));
-        self::assertCount(6, $app->filter('header [data-testid="native-menu-language"] a'), 'all six languages');
-        self::assertCount(1, $app->filter('header [data-testid="native-menu-language"] a[href="/caste-dotazy"]'));
+        self::assertCount(6, $app->filter('header [data-testid="native-menu-language"] button'), 'all six languages');
+        self::assertCount(1, $app->filter('header [data-testid="native-menu-language"] button[value="/caste-dotazy"]'));
     }
 
     #[DataProvider('apps')]

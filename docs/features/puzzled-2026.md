@@ -457,6 +457,16 @@ storage one after another, and when storage stalled the waits added up.
   instead of navy, and the From my puzzles background can settle on another of the covers' hues when two are close.
 - The span `puzzled_card` / `fetch covers` (data `covers.count`, `covers.missing`) is next to `draw …` in the trace.
 
+**A card without a cover it should have** (its path is in `PuzzledCardFacts::$covers`, but neither the image proxy - a
+timeout, a 404, the placeholder - nor the upload spool gave its bytes) is incomplete
+(`PuzzledCard::$complete`): answered `no-store`, so no browser, service worker or crawler keeps it, and kept on the
+server only for `PuzzledCards::INCOMPLETE_KEEP_SECONDS` (2 minutes) in a file of its own, never under the complete
+card's path. The first request after that draws it again, and a complete card is then kept as above. Why not zero: while
+the covers cannot be had, every drawing first waits up to `COVERS_MAX_SECONDS`, and a share step asks for the same card
+several times. The same limit covers a picture missing for good (the database names it, storage answers 404): at most one
+drawing per 2 minutes while somebody looks, without telling a 404 from an outage
+(`FailoverS3Adapter::fileExists()` answers "no" to both). A cover read from the spool counts as read. A cover without a path (no picture, or still secret) misses nothing: that card is complete.
+
 ### The share slide
 
 `templates/puzzled/slides/_share.html.twig` + `_share_buttons.html.twig` + `puzzled_share_controller.js`; in an

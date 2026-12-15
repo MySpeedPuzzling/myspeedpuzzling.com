@@ -25,17 +25,17 @@
         <i class="me-1 bi bi-translate" aria-hidden="true"></i>
         <span>{{ 'native_app.menu.language'|trans }}</span>
     </div>
-    <div class="d-flex flex-wrap gap-2 px-3 pb-2">
+    <form method="post" action="{{ path('native_language') }}" class="d-flex flex-wrap gap-2 px-3 pb-2" data-msp-language data-turbo-action="replace">
         {% for locale, language in {en: ['us', 'English'], cs: ['cz', 'Čeština'], de: ['de', 'Deutsch'], fr: ['fr', 'Français'], es: ['es', 'Español'], ja: ['jp', '日本語']} %}
             {% set params = routeParams|merge({'_locale': locale}) %}
-            <a class="btn btn-sm {{ app.request.locale == locale ? 'btn-primary' : 'btn-outline-secondary' }}"
-               href="{{ currentRoute ? path(currentRoute, params) : path('homepage', {'_locale': locale}) }}"
+            <button type="submit" class="btn btn-sm {{ app.request.locale == locale ? 'btn-primary' : 'btn-outline-secondary' }}"
+               formaction="{{ path('native_language', {'_locale': locale}) }}" name="return" value="{{ currentRoute ? path(currentRoute, params) : path('homepage', {'_locale': locale}) }}"
                {% if app.request.locale == locale %}aria-current="true"{% endif %}
                data-action="click->locale-preference#save" data-locale-preference-locale-param="{{ locale }}" lang="{{ locale }}">
                 <span class="fi shadow-custom fi-{{ language[0] }} me-1"></span>{{ language[1] }}
-            </a>
+            </button>
         {% endfor %}
-    </div>
+    </form>
 </li>
 
 {# Help and support + the legal pages - the apps have no footer (_legal_links.html.twig) #}

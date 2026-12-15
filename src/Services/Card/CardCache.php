@@ -50,7 +50,10 @@ readonly final class CardCache
         return sprintf('%s/%s/%s/%s.%s', self::DIRECTORY, $kind->value, strtolower($subjectId), $version, $extension);
     }
 
-    public function read(string $path): null|KeptResultImage
+    /**
+     * @param int $keepSeconds how old the card may be - shorter for one that should soon be drawn again
+     */
+    public function read(string $path, int $keepSeconds = self::KEEP_HOURS * 3600): null|KeptResultImage
     {
         try {
             try {
@@ -64,7 +67,7 @@ readonly final class CardCache
                 throw $exception;
             }
 
-            if ($lastModified < $this->oldestKept()) {
+            if ($lastModified < $this->clock->now()->getTimestamp() - $keepSeconds) {
                 return null;
             }
 

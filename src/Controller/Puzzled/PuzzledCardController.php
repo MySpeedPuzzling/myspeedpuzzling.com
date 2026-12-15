@@ -27,7 +27,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * recap (the story did): the card shows what the story showed. The facts are read on every request and an outdated
  * URL is a 404 even when its file is still kept (a player who went private never keeps their name on an old card).
  *
- * Headers: `public, max-age=3600`, never immutable (an old card leaves shared caches within the hour). Never indexed.
+ * Headers: `public, max-age=3600`, never immutable (an old card leaves shared caches within the hour); `no-store`
+ * for a card drawn without a cover it should have (PuzzledCard::$complete). Never indexed.
  */
 final class PuzzledCardController extends AbstractController
 {
@@ -86,17 +87,23 @@ final class PuzzledCardController extends AbstractController
             throw new NotFoundHttpException();
         }
 
-        $kept = $this->puzzledCards->kept($owner->playerId, $signed['cardVersion'], $ext)
-            ?? $this->puzzledCards->get($facts, $cardVariant, $cardStyle, $locale);
+        $card = $this->puzzledCards->get($facts, $cardVariant, $cardStyle, $locale);
 
-        $isPng = str_starts_with($kept->content, "\x89PNG");
+        $isPng = str_starts_with($card->content, "\x89PNG");
 
-        $response = new Response($kept->content, Response::HTTP_OK, [
+        $response = new Response($card->content, Response::HTTP_OK, [
             'Content-Type' => $isPng ? 'image/png' : 'image/jpeg',
             'Content-Disposition' => sprintf('inline; filename="puzzled-2026-%s-%s.%s"', $cardVariant->value, $cardStyle->value, $isPng ? 'png' : 'jpg'),
             'X-Robots-Tag' => 'noindex',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+
+        // A cover storage could not give: fine to show, never to keep (browsers, the service worker, Cloudflare, crawlers)
+        if ($card->complete === false) {
+            $response->headers->set('Cache-Control', 'no-store');
+
+            return $response;
+        }
 
         // One hour, never immutable: a shared cache (Cloudflare) keeps an old card at most that long after its owner
         // went private - a miss costs little, the kept file is served without drawing it again

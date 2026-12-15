@@ -267,10 +267,44 @@ after a successful post with the field still focused the form is scrolled into v
 controller looks again on `turbo:submit-end`). **Device re-check**: that both apps keep the keyboard up after Post with
 the composer visible (WebKit / Chromium honour a cancelled `mousedown` for the focus; if not, it stays as it was).
 
-### Not fixed: the web modal scrolls its ✕ away (iOS)
+### The web modal scrolled its ✕ away (iOS)
 
-In the result detail's web modal inside the iOS app, typing in the composer pans the visual viewport, and the fixed
-modal's header with its ✕ goes off the top (`position: fixed` sits in the layout viewport, which iOS moves under the
-keyboard - the same panning as the chat's R4-1). The modal still closes by swiping back; the header is expected back
-once the keyboard goes down (not walked). A fix would size the modal to the visual viewport and pan back (the chat's approach) for every
-web modal - not cheap and not safe in a bug-fix round; left in `docs/TODO.md`.
+In the result detail's web modal inside the iOS app, typing in the composer panned the visual viewport, and the fixed
+modal's header with its ✕ went off the top. Left open on 2026-12-12; fixed by "Sheets above the keyboard" below.
+
+## 2026-12-15: sheets above the keyboard (iOS)
+
+Reported by a player with a video (iPhone, App Store build, iOS 26): collection → select puzzles → "Move to…". The
+keyboard covered the sheet's Collection field and the list of collections, so the only thing left to do was to type blind.
+
+**Root cause.** iOS does not shrink the layout viewport for the keyboard. Measured in the app (iPhone 17 Pro simulator,
+keyboard up): 675 px layout viewport, **362 px left on iOS 27.2, 345 px on 26.1**. A web modal is `position: fixed` and as
+high as the layout viewport, and our bottom sheets align to its end - right under the keyboard (field at 446-469, its
+list at 485-687). The picker helper (`fit()`) could not help: it scrolls, and the sheet had nothing left to scroll. Every
+web modal with a field low enough was affected, not only this one.
+
+**Fix** (website only - no app build, every installed version gets it):
+
+| Where | What |
+|---|---|
+| `native_keyboard_fields_controller.js`, `keep` mode (iOS only) | While the keyboard is up (`overlap()` ≥ 80 px) `<html>` carries `native-keyboard-up`; off with the keyboard, on disconnect and before Turbo keeps a copy. Publishes `--native-viewport-page-bottom` besides the two variables it had. |
+| `_native-app.scss` | With that class `.modal` is as high as what is left above the keyboard and its bar, the `data-modal-sheet` ones (sized in `dvh`, under an ID) too. White goes on behind the floating bar and the keyboard's round corners. |
+| `reveal()` + `sheetDelta()` (`native_keyboard_keep.js`) | A plain field in the sheet (a description, a note) is scrolled into view inside the sheet's own scroller. iOS pans the page for it instead, and a sheet that follows the visible part never got its field up that way. |
+| `fit()` | A picker in a sized sheet is measured against the sheet's own box: once iOS has panned, client coordinates no longer start at the layout viewport. |
+
+iOS reports the new size as the keyboard starts to move, so sheet and keyboard rise together (video, frame by frame).
+
+**Tried and dropped - do not add again:** scrolling the page back when iOS pans it (the chat does that). Here it fights
+iOS's own animated scroll: the sheet swung by up to 144 px instead of 17. With real key taps nothing pans at all;
+XCUITest's `typeText` hides and shows the keyboard and so made the pan up.
+
+**WebKit paints nothing `position: fixed` below the layout viewport**, which is where the keyboard is after a full pan
+(a field at the end of a long sheet, 313 px): the white strip is therefore placed on the page (`position: absolute`).
+
+**Known limit:** the ↑ ↓ of the keyboard's bar skip a field that is scrolled out of its box completely (WebKit). In a
+sheet with a pinned header and footer (New gallery) that is the case on 26.1: the title is reached by scrolling.
+
+**Walked** (Debug build of main against a local server, XCUITest with key taps, iOS 26.1 and 27.2): Move with an existing
+collection through to "2 puzzles moved", Move with a new collection and its description, Lend, Edit collection, the
+result detail's composer (✕ stays in reach), New gallery. Android: not walked - nothing changes there (no class, no new
+variable; its WebView shrinks with the keyboard). Tests: `NativeKeyboardKeepScriptTest` (`sheet`).

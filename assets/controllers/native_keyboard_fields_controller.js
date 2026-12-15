@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { keepDelta, keptFieldOf, keyboardOverlap } from '../native_keyboard_keep.js';
+import { keepDelta, keptFieldOf, keyboardOverlap, sheetDelta, sheetOfField } from '../native_keyboard_keep.js';
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -21,6 +21,11 @@ import { keepDelta, keptFieldOf, keyboardOverlap } from '../native_keyboard_keep
  * scrolled there (keyboard.md "Composers under the accessory bar"). When the page is too short for that scroll, a
  * spacer of the keyboard's height goes after the page while the keyboard is up. Android's shell already moves a
  * hidden field (KeyboardFocus), and the device walk found its composers fine.
+ *
+ * Also the iOS app only: while the keyboard is up, <html> carries `native-keyboard-up` and the open web modal is as high
+ * as what is left above the keyboard (_native-app.scss). iOS never shrinks the layout viewport, so a bottom sheet stayed
+ * under the keyboard - field, list and button - with nothing to scroll (keyboard.md "Sheets above the keyboard"). Sized
+ * so, the sheet scrolls its focused field into view itself.
  */
 export default class extends Controller {
     static values = { keep: Boolean };
@@ -29,12 +34,15 @@ export default class extends Controller {
         this.viewport = window.visualViewport ?? null;
         this.timers = [];
         this.keepTimers = [];
+        this.revealTimers = [];
         this.room = null;
         this.tallest = Math.max(window.innerHeight || 0, this.viewport ? this.viewport.height : 0);
 
         this.onFocusIn = (event) => {
             if (this.pickerOf(event.target)) this.schedule();
             if (this.keeps(event.target)) this.scheduleKeep();
+            // From one field to the next with the keyboard up: no resize tells about it
+            if (this.keepValue && this.keyboardUp()) this.scheduleReveal();
         };
         this.onInput = (event) => {
             if (this.pickerOf(event.target)) this.schedule();
@@ -42,12 +50,18 @@ export default class extends Controller {
         };
         this.onResize = () => {
             this.publishViewport();
-            if (this.pickerOf(document.activeElement)) this.schedule();
+            // First: a sheet gets its new size here, the picker in it is measured after
             if (this.keepValue) this.onKeyboardChange();
+            if (this.pickerOf(document.activeElement)) this.schedule();
         };
+        // Also moves the sheet along when iOS pans the page behind it. Never scroll the page back here: it fights iOS's own
+        // animated scroll, and the sheet swung by 140 px instead of 17 (measured, iOS 27.2)
         this.onScroll = () => this.publishViewport();
         // Never in a copy kept for Back: the spacer belongs to a keyboard that is gone by then
-        this.onBeforeCache = () => this.releaseRoom();
+        this.onBeforeCache = () => {
+            this.releaseRoom();
+            this.markKeyboard(false);
+        };
         // A posted comment: the field keeps the focus (result_comments_controller.js) and the stream puts the comment
         // above it - no focus, input or resize tells about the composer moving down, so look again
         this.onSubmitEnd = () => {
@@ -85,11 +99,15 @@ export default class extends Controller {
         this.viewport?.removeEventListener('scroll', this.onScroll);
         document.documentElement.style.removeProperty('--native-viewport-height');
         document.documentElement.style.removeProperty('--native-viewport-top');
+        document.documentElement.style.removeProperty('--native-viewport-page-bottom');
         this.timers.forEach((timer) => clearTimeout(timer));
         this.timers = [];
         this.keepTimers.forEach((timer) => clearTimeout(timer));
         this.keepTimers = [];
+        this.revealTimers.forEach((timer) => clearTimeout(timer));
+        this.revealTimers = [];
         this.releaseRoom();
+        this.markKeyboard(false);
     }
 
     keeps(element) {
@@ -99,17 +117,61 @@ export default class extends Controller {
     // The keyboard came, went or changed its height (the predictive bar): the spacer goes with the keyboard, a kept
     // field is looked at again
     onKeyboardChange() {
-        if (!this.viewport) return;
+        // A pinch zoom shrinks the visual viewport too
+        if (!this.viewport || Math.abs(this.viewport.scale - 1) > 0.01) return;
 
         if (this.viewport.height > this.tallest) this.tallest = this.viewport.height;
 
-        if (this.overlap() === 0) {
+        const keyboardUp = this.overlap() > 0;
+        this.markKeyboard(keyboardUp);
+
+        if (!keyboardUp) {
             this.releaseRoom();
 
             return;
         }
 
         if (keptFieldOf(document.activeElement)) this.scheduleKeep();
+        this.scheduleReveal();
+    }
+
+    keyboardUp() {
+        return document.documentElement.classList.contains('native-keyboard-up');
+    }
+
+    // A plain field in a sheet (a description, a note): into the part of the sheet that is left. iOS would pan the whole
+    // page for it, but the sheet follows the visible part, so that never brought the field up
+    scheduleReveal() {
+        this.revealTimers.forEach((timer) => clearTimeout(timer));
+        this.revealTimers = [0, 150, 450].map((delay) => setTimeout(() => this.reveal(), delay));
+    }
+
+    reveal() {
+        try {
+            const field = document.activeElement;
+            const sheet = this.keyboardUp() ? sheetOfField(field) : null;
+            if (!sheet) return;
+
+            let scroller = field.parentElement;
+            while (scroller !== sheet && !(scroller.scrollHeight > scroller.clientHeight
+                && ['auto', 'scroll'].includes(getComputedStyle(scroller).overflowY))) {
+                scroller = scroller.parentElement;
+            }
+
+            const box = scroller.getBoundingClientRect();
+            const sheetBox = sheet.getBoundingClientRect();
+            const delta = sheetDelta(
+                field.getBoundingClientRect(),
+                { top: Math.max(box.top, sheetBox.top), bottom: Math.min(box.bottom, sheetBox.bottom) },
+            );
+            if (delta !== 0) scroller.scrollBy({ top: delta, left: 0, behavior: 'instant' });
+        } catch {
+            // Only comfort: a field that cannot be measured stays where WebKit put it
+        }
+    }
+
+    markKeyboard(up) {
+        document.documentElement.classList.toggle('native-keyboard-up', up);
     }
 
     overlap() {
@@ -177,6 +239,10 @@ export default class extends Controller {
         const style = document.documentElement.style;
         style.setProperty('--native-viewport-height', `${Math.round(this.viewport.height)}px`);
         style.setProperty('--native-viewport-top', `${Math.max(0, Math.round(this.viewport.offsetTop))}px`);
+        // Where the visible part ends on the page: the white behind the keyboard's bar starts there (_native-app.scss)
+        if (this.keepValue) {
+            style.setProperty('--native-viewport-page-bottom', `${Math.round(this.viewport.pageTop + this.viewport.height)}px`);
+        }
     }
 
     pickerOf(element) {
@@ -201,9 +267,12 @@ export default class extends Controller {
             const content = wrapper.querySelector('.ts-dropdown-content');
             if (!dropdown || !content) return;
 
-            // What is left above the keyboard, in the page's coordinates
-            const visibleTop = this.viewport ? this.viewport.offsetTop : 0;
-            const visibleBottom = visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
+            // What is left above the keyboard, in the page's coordinates. A sheet sized to it is measured itself: once
+            // iOS has panned the page, its client coordinates no longer start at the layout viewport
+            const sheet = this.keyboardUp() ? wrapper.closest('.modal') : null;
+            const sheetRect = sheet ? sheet.getBoundingClientRect() : null;
+            const visibleTop = sheetRect ? sheetRect.top : (this.viewport ? this.viewport.offsetTop : 0);
+            const visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
             const margin = 8;
 
             const wrapperRect = wrapper.getBoundingClientRect();

@@ -210,8 +210,8 @@ from a signed-in page (the dev server ran main), the My stats tap into the Me ta
 device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at once, a sign-out clearing the widget
 (unit-tested: `WidgetTokenChangeTest`), dark mode.
 
-**iOS**: the player's own numbers are a widget of their own, "My puzzling", in its own pull request for 1.1.0.
-"Puzzlers I follow" is not on iOS yet (`docs/TODO.md`).
+**iOS**: the player's own numbers are a widget of their own, "My puzzling" (next section). "Puzzlers I follow" is not on
+iOS yet (`docs/TODO.md`); the token and the Keychain group it needs are there.
 
 ## Quick-add widget (both apps, 2026-12-15)
 
@@ -423,6 +423,6 @@ The branch was rebased onto main after the push, native-chrome, links and free-t
 
 ## Not in 1.0
 
-- A personal variant: Android since 2026-12-12 ("Personal widget"), both apps with 1.1.0 ("My puzzling").
+- A personal variant: Android "Personal widget", iOS "My puzzling on iOS" (1.1.0), both above.
 - Lock-screen accessories were built (iOS rectangular + inline) but checked only in the build. They were not placed on
   a simulator lock screen.

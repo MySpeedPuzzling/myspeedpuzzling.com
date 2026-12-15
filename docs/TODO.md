@@ -154,12 +154,17 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
   placement, Back, modes, sizes, Reconfigure and the tap are done): the token arrives from a page, sign out in the app
   (personal widgets ask to sign in within seconds), sign in as another account (no numbers of the first one), airplane
   mode (last numbers stay), dark mode
+- [x] iOS: the player's own numbers - the "My puzzling" widget (1.1.0, widget.md "My puzzling on iOS"; a shared Keychain
+  group, no App Group needed)
+- [ ] iOS: "Puzzlers I follow" as a widget (Android has it); the token, the Keychain group and the server (`following[]`,
+  `?show=following`) are ready
+- [ ] iOS, first TestFlight build with "My puzzling": both entitlements list the shared Keychain group (widget.md "My
+  puzzling on iOS") and the widget shows the numbers on a real iPhone, also after an update over 1.0.0
+- [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
 - [ ] My puzzling (2026-12-15, widget.md "My puzzling"), Android built for 1.1.0: the same walk on a real phone with a
   release build - place it, Reconfigure, the upgrade from 1.0.0 with a widget placed, one night offline
-- [ ] iOS: My puzzling comes in its own pull request for 1.1.0; Puzzlers I follow there is not planned yet
 - [ ] Once 1.1.0 is out in both stores: `STREAK_WIDGET_PUBLIC=1` on lily, so the list of members' benefits (website and
   apps from 1.1.0 on) names the streak on the home screen (`docs/features/feature_flags.md`)
-- [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
 
 
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)

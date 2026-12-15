@@ -2015,6 +2015,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       /native/shortcut/*, separate from the 2x2 stats widget. Promised to Simmie (MSP #654, follow-up F312). **Built
       2026-12-15** for 1.1.0 ([widget.md](features/mobile-apps/widget.md) "Quick-add widget") - reply to Simmie once the
       Android build is out.
+- [ ] iPhone app: make the tab bar easier to see for people with impaired sight - a clearly visible marker on the active
+      tab (today 1.2:1 against the bar) and a less transparent bar; Jan picks the variant first. Promised to Carine (MSP
+      #661, follow-up F316).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

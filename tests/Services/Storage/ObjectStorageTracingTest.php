@@ -137,17 +137,18 @@ final class ObjectStorageTracingTest extends TestCase
      */
     public function testRetriesAreCountedAndAStreamIsReadInsideTheSpan(): void
     {
-        $bodyRead = false;
-        $answer = new MockResponse((static function () use (&$bodyRead): \Generator {
+        /** @var \ArrayObject<int, string> $bodyRead */
+        $bodyRead = new \ArrayObject();
+        $answer = new MockResponse((static function () use ($bodyRead): \Generator {
             yield 'image ';
-            $bodyRead = true;
+            $bodyRead[] = 'to the last chunk';
             yield 'bytes';
         })(), ['http_code' => 200]);
 
         $adapter = $this->adapter($this->realAdapter([new MockResponse('', ['error' => 'Idle timeout reached']), $answer]));
         $stream = $adapter->readStream(self::PATH);
 
-        self::assertTrue($bodyRead, 'The whole body was read before the stream was handed over');
+        self::assertCount(1, $bodyRead, 'The whole body was read before the stream was handed over');
         self::assertSame([['read_stream', 'players', 'ok', 11, null]], $this->recorded());
         self::assertSame(2, $this->sentry->finishedSpans()[0]->getData('storage.attempts'));
         self::assertSame('image bytes', stream_get_contents($stream));
@@ -210,28 +211,29 @@ final class ObjectStorageTracingTest extends TestCase
 
         $hub->method($broken)->willThrowException(new \LogicException('Sentry is broken'));
         $tracing = new ObjectStorageTracing($hub);
-        $runs = 0;
+        /** @var \ArrayObject<int, string> $runs */
+        $runs = new \ArrayObject();
 
-        self::assertSame('done', $tracing->trace(ObjectStorageOperation::Write, self::PATH, static function () use (&$runs): string {
-            $runs++;
+        self::assertSame(1, $tracing->trace(ObjectStorageOperation::Write, self::PATH, static function () use ($runs): int {
+            $runs[] = 'fine';
 
-            return 'done';
+            return count($runs);
         }));
 
         $thrown = new \RuntimeException('the storage');
 
         try {
-            $tracing->trace(ObjectStorageOperation::Write, self::PATH, static function () use (&$runs, $thrown): void {
-                $runs++;
+            $tracing->trace(ObjectStorageOperation::Write, self::PATH, static function () use ($runs, $thrown): int {
+                $runs[] = 'failing';
 
-                throw $thrown;
+                return count($runs) > 0 ? throw $thrown : 0;
             });
             self::fail('The storage\'s exception must reach the caller');
         } catch (\RuntimeException $exception) {
             self::assertSame($thrown, $exception);
         }
 
-        self::assertSame(2, $runs);
+        self::assertSame(['fine', 'failing'], $runs->getArrayCopy());
     }
 
     public function testWithoutASampledTraceNothingIsRecorded(): void
@@ -242,7 +244,8 @@ final class ObjectStorageTracingTest extends TestCase
 
         self::assertSame('image bytes', $adapter->read(self::PATH));
         self::assertSame($this->sentry->transaction, $this->sentry->hub->getSpan());
-        self::assertNull($this->sentry->transaction->getSpanRecorder());
+        $this->sentry->transaction->finish();
+        self::assertSame([], $this->sentry->sent);
     }
 
     private function adapter(FilesystemAdapter $inner): FailoverS3Adapter

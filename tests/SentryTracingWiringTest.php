@@ -28,6 +28,7 @@ final class SentryTracingWiringTest extends WebTestCase
         $sentry = new TracedHub();
         $hub = SentrySdk::getCurrentHub();
         $before = $hub->getClient();
+        self::assertNotNull($before);
         $hub->bindClient(TracedHub::client($sentry));
 
         try {
@@ -45,8 +46,9 @@ final class SentryTracingWiringTest extends WebTestCase
         self::assertGreaterThan(0, $trace['twig.render_ms']);
 
         $operations = array_count_values(array_map(static fn (Span $span): string => (string) $span->getOp(), $sentry->sent[0]->getSpans()));
-        self::assertGreaterThan(0, $operations['view.render'] ?? 0);
-        self::assertLessThanOrEqual(TemplateTracingTwigExtension::MAX_SPANS, $operations['view.render'] ?? 0);
+        $templates = $operations['view.render'] ?? 0;
+        self::assertGreaterThan(0, $templates);
+        self::assertLessThanOrEqual(TemplateTracingTwigExtension::MAX_SPANS, $templates);
         self::assertGreaterThan(0, $operations['db.sql.execute'] ?? 0);
     }
 }

@@ -7,8 +7,6 @@ namespace SpeedPuzzling\Web\Tests\TestDouble;
 use Sentry\ClientBuilder;
 use Sentry\ClientInterface;
 use Sentry\Event;
-use Sentry\Options;
-use Sentry\Serializer\PayloadSerializer;
 use Sentry\State\Hub;
 use Sentry\Tracing\Span;
 use Sentry\Tracing\Transaction;
@@ -19,7 +17,7 @@ use Sentry\Transport\TransportInterface;
 
 /**
  * A Sentry hub with a sampled transaction running, as production has for a traced request. Nothing leaves the process:
- * finishedSpans() and serialized() are what would have been sent.
+ * finishedSpans() and serialized() are the spans that would have been sent.
  */
 final class TracedHub implements TransportInterface
 {
@@ -61,7 +59,10 @@ final class TracedHub implements TransportInterface
     {
         $this->finish();
 
-        return (new PayloadSerializer(new Options()))->serialize($this->sent[0]);
+        return json_encode([
+            $this->transaction->getTraceContext(),
+            ...array_map(static fn (Span $span): array => $span->getTraceContext(), $this->sent[0]->getSpans()),
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
 
     public function send(Event $event): Result

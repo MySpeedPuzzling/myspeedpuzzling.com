@@ -315,14 +315,14 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   until the fit carries `repeat_correction` `v9` shows v8's repeats) or `v10` (v9's correction with the player's own
   recent miss and miss after long breaks - repeats labelled 10; until the fit carries `repeat_correction_v10` `v10`
   shows v9's repeats) or `v11` (v10's repeat moved by terms per gap group, `RepeatRefinementModel` - repeats labelled 11; until
-  the fit carries `repeat_refinement` `v11` shows v10's repeats; **not shown anywhere yet**).
+  the fit carries `repeat_refinement` `v11` shows v10's repeats).
   `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9", "Candidate v10", "Candidate v11"
 - **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9` | `v10` | `v11`) → parameter `predictionShownModel` (`config/services.php`),
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
   value is `v3`**, so set `v11` only once every service runs an image that knows it. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
   its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
-  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` - the same one step further - with `v11`). Production: `v10` since
+  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` - the same one step further - with `v11`). Production: `v11` since 2026-12-15 15:44 (lily a36891e, after #881, the fit with `repeat_refinement` and the v11 rows of all 176,835 repeats); `v10` since
   2026-12-15 (lily 295f522, after #873, the candidate's fit with `repeat_correction_v10` and the backfill of 176,767 v10
   rows - README "Candidate v10"); `v9` from 2026-12-12 evening (Jan; lily e538b8a, after #812 +
   the long-gap fade #824 and the refit with it - README "Candidate v9"); `v8` earlier on

@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Exception\DriverException;
+use Monolog\Handler\TestHandler;
+use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetCandidatePrediction;
+use SpeedPuzzling\Web\Query\GetPersonalEstimates;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\RepeatHistory;
@@ -91,7 +97,7 @@ final class ShownModelV11Test extends ShownModelV10Test
      * the added one (none of them sees it) - after a short and after a long break.
      */
     #[TestWith(['2026-10-14 12:00:00'])]
-    #[TestWith(['2026-10-31 12:00:00'])]
+    #[TestWith(['2026-11-20 12:00:00'])]
     #[TestWith(['2026-12-30 12:00:00'])]
     public function testAReconstructedV11RepeatIsTheLiveOne(string $solvedAt): void
     {
@@ -102,6 +108,8 @@ final class ShownModelV11Test extends ShownModelV10Test
         $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2100, $now->modify('-8 days'));
         $this->db()->executeStatement('UPDATE puzzle_solving_time SET unboxed = true WHERE id = :id', ['id' => $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 900, $now->modify('-7 days'))]);
         $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 1600, $now->modify('-6 days'));
+        // Added last, solved between the others: every reader orders by the moment of the solve
+        $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 1950, $now->modify('-12 days'));
         $this->giveThePlayerRepeatResiduals();
 
         $puzzle = PuzzleFixture::PUZZLE_500_02;
@@ -112,6 +120,8 @@ final class ShownModelV11Test extends ShownModelV10Test
         $live = $this->candidate()->forAddedTime(PlayerFixture::PLAYER_REGULAR, $puzzle, $sideBySide, new SolveConditions(), before: $before);
         [$v10, $v11] = self::lastTwo($live);
         self::assertNotSame($v10->predictedSeconds, $v11->predictedSeconds, 'v11 moves the number');
+        $gapGroup = RepeatRefinementModel::gapGroup(intdiv($now->getTimestamp() - new DateTimeImmutable('2026-10-08 12:00:00')->getTimestamp(), 86400));
+        self::assertSame(['2026-10-14' => 'lt30d', '2026-11-20' => '30_59d', '2026-12-30' => '60d'][$now->format('Y-m-d')], $gapGroup);
         // Before the time is saved: its PuzzleSolved recalculates the player's ratios
         self::assertEquals($v11, $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, $puzzle, before: $before), "The puzzle page's number");
 
@@ -124,6 +134,64 @@ final class ShownModelV11Test extends ShownModelV10Test
         self::assertSame(CandidatePredictionCalculator::REFINED_REPEAT_VERSION, $reconstructed->refinedRepeat->modelVersion);
         self::assertEquals($v10, $reconstructed->playerCorrectedRepeat?->result);
         self::assertEquals($v11, $reconstructed->refinedRepeat->result);
+    }
+
+    /**
+     * The lists and the estimates read the recent times on statements of their own: the same number as the puzzle page
+     * with six earlier solves, an unboxed one between and one added out of order.
+     */
+    public function testTheListsReadTheSameRecentTimes(): void
+    {
+        $now = new DateTimeImmutable(TestClock::FROZEN_NOW);
+        $puzzle = PuzzleFixture::PUZZLE_500_02;
+        $this->persistSoloTime($puzzle, 2100, $now->modify('-8 days'));
+        $this->db()->executeStatement('UPDATE puzzle_solving_time SET unboxed = true WHERE id = :id', ['id' => $this->persistSoloTime($puzzle, 900, $now->modify('-7 days'))]);
+        $this->persistSoloTime($puzzle, 1600, $now->modify('-6 days'));
+        $this->persistSoloTime($puzzle, 1950, $now->modify('-12 days'));
+        $this->giveThePlayerRepeatResiduals();
+        $this->resetReaders();
+
+        $page = $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, $puzzle);
+        self::assertNotNull($page);
+        self::assertNotEquals($this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, $puzzle, model: ShownPredictionModel::V10), $page);
+        self::assertEquals($page, $this->getPlayerPredictions()->forPuzzles(PlayerFixture::PLAYER_REGULAR, [$puzzle])[$puzzle] ?? null);
+        /** @var GetPersonalEstimates $estimates */
+        $estimates = self::getContainer()->get(GetPersonalEstimates::class);
+        self::assertEquals($page, ($estimates->forPuzzles(PlayerFixture::PLAYER_REGULAR, [$puzzle], static fn (): bool => true)[$puzzle] ?? null)?->prediction);
+    }
+
+    /**
+     * v11's statement fails in the database while v10 is shown: the time is saved with v10's shown prediction and every
+     * row up to v10's, only v11's is missing, and its own warning carries the exception.
+     */
+    public function testAFailingV11CostsOnlyItsRow(): void
+    {
+        $this->boot('v10');
+        $expected = $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02);
+        self::assertNotNull($expected);
+        $this->boot('v10');
+        self::getContainer()->set(GetCandidatePrediction::class, new GetCandidatePrediction(new FailingRecentTimesConnection($this->db()), self::getContainer()->get(ClockInterface::class)));
+        $logs = new TestHandler();
+        self::getContainer()->get('logger')->pushHandler($logs);
+
+        $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:39:00');
+
+        self::assertSame([ShownPredictionModel::PLAYER_CORRECTED_REPEAT_VERSION, 'live', $expected->predictedSeconds], $this->shownColumns($timeId));
+
+        foreach ([7, 8, 9, 10] as $version) {
+            self::assertNotFalse($this->sideRow($timeId, 'candidate', $version), 'v' . $version);
+        }
+
+        self::assertFalse($this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REFINED_REPEAT_VERSION));
+        $warnings = array_values(array_filter($logs->getRecords(), static fn (LogRecord $record): bool => str_contains($record->message, 'repeat prediction of an added solving time')));
+        self::assertCount(1, $warnings);
+        self::assertStringContainsString('v11', $warnings[0]->message);
+        self::assertInstanceOf(DriverException::class, $warnings[0]->context['exception'] ?? null);
+
+        // The backfill writes it later
+        $this->boot('v10');
+        $this->backfill(recompute: false);
+        self::assertNotFalse($this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REFINED_REPEAT_VERSION));
     }
 
     /**

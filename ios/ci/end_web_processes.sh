@@ -3,10 +3,17 @@
 # memory. Only that simulator's: the children of its own launchd_sim, each by its PID.
 #
 #     ios/ci/end_web_processes.sh <simulator udid> <dir>     # the same <dir> as TEST_RUNNER_MSP_END_PROCESSES
+#
+# Runs until it is stopped: kill it after the walk.
 set -u
 
-UDID=$1
-DIR=$2
+UDID=${1:-}
+DIR=${2:-}
+# An empty or cut UDID would match another simulator
+if ! [[ $UDID =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ ]] || [ -z "$DIR" ]; then
+    echo "usage: $0 <simulator udid> <dir>" >&2
+    exit 1
+fi
 mkdir -p "$DIR"
 rm -f "$DIR/ask" "$DIR/done"
 

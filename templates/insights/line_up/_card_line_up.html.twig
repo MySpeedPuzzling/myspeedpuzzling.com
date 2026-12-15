@@ -1,8 +1,8 @@
 {#
     The Pair / Team tab of the puzzle page's estimate card (docs/features/pair-team-predictions/README.md): the line-up as
-    a chip "with Anna ▾" that opens the chooser, then its estimate the way the Solo tab shows one - the time, the bar, the
-    friendly zones, what it rests on - and "Alone ≈ X" to compare. A rough estimate (D5: a new line-up, guests,
-    teams until their slice proves itself) gets the dashed outline (the card's class), "?" after the time, "(estimated)"
+    a chip "with Anna ▾" that opens the chooser, then its estimate the way the Solo tab shows one - the range on its zones,
+    what it rests on - and "Alone 53–58 min" to compare. A rough estimate (D5: a new line-up, guests,
+    teams until their slice proves itself) gets the dashed outline (the card's class and the box), "Our rough guess", "(estimated)"
     for screen readers and the sentence saying so - never colour alone.
 
     The chooser opens per platform: the apps follow a plain link to its page (a native sheet - iOS medium detent, Android
@@ -63,25 +63,18 @@
             <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'insights.line_up.none'|trans }}
         </p>
     {%- else -%}
-        {%- set window = estimate.window -%}
-        {%- set range80 = estimate.range80 -%}
-        {%- set certainty = estimate.certainty -%}
-        <div class="est-card__time" data-testid="estimate-card-line-up-time">
-            {{- (kind == 'pair' ? 'insights.line_up.for_you_two' : 'insights.line_up.for_your_team')|trans({'%time%': estimate|estimate_time}) -}}
-            {%- if estimate.rough %} <span class="lu-rough-mark" aria-hidden="true">?</span><span class="visually-hidden">{{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif -%}
+        <div class="est-card__title" data-testid="estimate-card-line-up-title">
+            {{- ('insights.line_up.' ~ (estimate.rough ? 'rough_' : 'most_likely_') ~ (kind == 'pair' ? 'two' : 'team'))|trans -}}
+            {%- if estimate.rough %}<span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif -%}
         </div>
-        {#- A rough estimate has no zones, only the outer range: model v2's 50 % window misses badly on exactly the rough slices
-            (STATUS.md "Gate verdict" - 35-39 % inside on first tries of an unrated puzzle), and no certainty - it says "rough"
-            on its own line below -#}
-        {{- estimate.rough
-            ? include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: false}, with_context = false)
-            : include('insights/estimate/_zones.html.twig', {window: window, range80: range80, group: true}, with_context = false) -}}
+        {#- A rough estimate has no zones, only the wider range in a dashed box: model v2's 50 % window misses badly on exactly
+            the rough slices (STATUS.md "Gate verdict" - 35-39 % inside on first tries of an unrated puzzle) -#}
+        {%- if estimate.rough -%}
+            {{- include('insights/line_up/_rough_range.html.twig', {range: estimate|estimate_range, testid: 'estimate-card-line-up-rough-range'}, with_context = false) -}}
+        {%- else -%}
+            {{- include('insights/estimate/_zones.html.twig', {window: estimate.window, range80: estimate.range80}, with_context = false) -}}
+        {%- endif -%}
         <div class="est-card__lines">
-            {%- if estimate.rough -%}
-                <div data-testid="estimate-card-line-up-range80">{{ 'insights.line_up.probably'|trans({'%range%': range80|prediction_window_range}) }}</div>
-            {%- elseif certainty is not null -%}
-                <div class="est-card__note" data-testid="estimate-card-certainty">{{ ('insights.estimate.certainty_sentence.' ~ certainty.value)|trans }}</div>
-            {%- endif -%}
             {%- if estimate.rough -%}
                 {#- Why it is rough: a guest by name (no solo times - the model learns them from the results together), else the
                     generic sentence (LineUp::roughNote()) -#}
@@ -101,6 +94,6 @@
         </div>
     {%- endif -%}
     {%- if solo_estimate is not null -%}
-        <div class="lu-alone" data-testid="estimate-card-alone">{{ 'insights.line_up.alone'|trans({'%time%': solo_estimate|estimate_time}) }}</div>
+        <div class="lu-alone" data-testid="estimate-card-alone">{{ 'insights.line_up.alone'|trans({'%time%': solo_estimate|estimate_range}) }}</div>
     {%- endif -%}
 {%- endif -%}

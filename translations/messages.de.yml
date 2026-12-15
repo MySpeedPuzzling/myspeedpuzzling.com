@@ -4887,7 +4887,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Puzzle-Schwierigkeit:"
         prediction_statistical_example_predicted: "Vor den Verfeinerungen:"
         prediction_statistical_range: "Der Bereich ist das wahrscheinliche Fenster: Die Hälfte der Lösungen landet darin. Seine Breite hängt davon ab, wie gleichmäßig deine letzten Zeiten sind, wie sicher wir uns bei deinem Tempo und der Schwierigkeit des Puzzles sind, wie unterschiedlich Spieler das Puzzle erleben, wie gut wir deine Vorlieben kennen und, bei einem Puzzle, das noch niemand gelöst hat, wie ähnlich seine Teile aussehen; Wettbewerbe und Lösungen ohne Schachtelbild bekommen eine eigene angepasste Breite. Er wird jede Nacht so angepasst, dass wirklich die Hälfte der echten Lösungen darin landet. Angezeigt gerundet: bei Vorhersagen unter 3 Minuten auf 10 Sekunden, sonst auf die Minute – ein Fenster ab 20 Minuten Breite auf 5 Minuten, bei Vorhersagen ab einer Stunde auf 10 Minuten."
-        prediction_zones: "Auf den Karten heißt das wahrscheinliche Fenster <strong>Dein Tempo</strong>: Die Hälfte der echten Lösungen landet dort. Eine schnellere Zeit ist <strong>Super</strong> (etwa 15 von 100 Lösungen) oder <strong>Wow</strong> (etwa 10 von 100). Längere Zeiten haben keinen Namen: Etwa 15 von 100 liegen noch im breiteren Bereich, in dem 8 von 10 Lösungen landen, und etwa 10 von 100 dauern noch länger."
+        prediction_zones: "Auf den Karten heißt das wahrscheinliche Fenster <strong>Unsere Vorhersage</strong>: Die Hälfte der echten Lösungen landet dort. Eine schnellere Zeit ist <strong>Super</strong> (etwa 15 von 100 Lösungen) oder <strong>Wow</strong> (etwa 10 von 100). Längere Zeiten haben keinen Namen: Etwa 15 von 100 liegen noch im breiteren Bereich, in dem 8 von 10 Lösungen landen, und etwa 10 von 100 dauern noch länger."
         prediction_group_title: "Paare und Teams"
         prediction_group_desc: "Ein Paar oder Team bekommt eine eigene Schätzung aus den Menschen darin – genau dieser Besetzung, Gäste eingeschlossen. Sie hat vier Teile:"
         prediction_group_paces: "<strong>Eure Tempos zusammen.</strong> Die Solo-Tempos aller werden wie Geschwindigkeiten addiert: Zwei Leute, die jeweils eine Stunde brauchen, bräuchten eine halbe Stunde, wenn nichts verloren ginge."
@@ -12137,18 +12137,17 @@ puzzle_tags:
 
 insights:
     estimate:
-        for_you: "≈ %time% für dich"
+        for_you: "%time% für dich"
+        most_likely: "Am wahrscheinlichsten für dich"
         community_time: "Üblich ≈ %time%"
         locked: "≈ ? für dich"
         locked_hint: "Mitglieder sehen bei jedem Puzzle ihre eigene Zeit."
         none: "Für deine eigene Schätzung reichen die Daten noch nicht."
         tier_estimated: "%tier% (geschätzt)"
-        your_pace: "Dein Tempo: %range%"
-        zones: "Unter %great% ist eine tolle Zeit, unter %wow% ein Wow"
-        zones_great_only: "Unter %great% ist eine tolle Zeit"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
         own_best:
             best: "Deine Bestzeit hier: %time%"
+            here: "Deine Bestzeit"
             bar_high:
                 1: "Du hast die Latte hoch gelegt!"
                 2: "Schwer zu schlagen. Traust du dich?"
@@ -12173,15 +12172,14 @@ insights:
             measured: "{1}Dein Tempo und die Schwierigkeit des Puzzles, gemessen an 1 Puzzler.|[0,Inf[Dein Tempo und die Schwierigkeit des Puzzles, gemessen an %count% Puzzlern."
             your_solves: "{1}Deine eigene Lösung dieses Puzzles und wie sehr sich Puzzler meist verbessern.|[0,Inf[Deine eigenen %count% Lösungen dieses Puzzles und wie sehr sich Puzzler meist verbessern."
             community: "{1}Das übliche Tempo von 1 Puzzler bei %pieces% Teilen – noch nicht deins. Deins kommt, sobald du deine ersten Versuche stoppst.|[0,Inf[Das übliche Tempo von %count% Puzzlern bei %pieces% Teilen – noch nicht deins. Deins kommt, sobald du deine ersten Versuche stoppst."
+        # The same on the puzzle page's card, under the bar
+        basis_short:
+            picture: "Aus deinem Tempo und dem Bild"
+            first_solves: "{1}Aus deinem Tempo und der ersten Lösung|[0,Inf[Aus deinem Tempo und den ersten %count% Lösungen"
+            measured: "{1}Aus deinem Tempo und 1 Lösung|[0,Inf[Aus deinem Tempo und %count% Lösungen"
+            your_solves: "{1}Aus deiner eigenen Lösung|[0,Inf[Aus deinen eigenen %count% Lösungen"
+            community: "{1}Das übliche Tempo von 1 Puzzler bei %pieces% Teilen – noch nicht deins. Deins kommt, sobald du deine ersten Versuche stoppst.|[0,Inf[Das übliche Tempo von %count% Puzzlern bei %pieces% Teilen – noch nicht deins. Deins kommt, sobald du deine ersten Versuche stoppst."
         # The puzzle page's card; the sheet has its own short words (certainty)
-        certainty_sentence:
-            high: "Hier sind wir uns ziemlich sicher"
-            medium: "Hier sind wir uns einigermaßen sicher"
-            low: "Das hier ist nur eine grobe Schätzung"
-        certainty:
-            high: "Ziemlich sicher"
-            medium: "Einigermaßen sicher"
-            low: "Eine grobe Schätzung"
         a11y:
             estimated_short: "(geschätzt)"
             for_you: "für dich"
@@ -12193,7 +12191,6 @@ insights:
             likely: "Wahrscheinlichste Zeit"
             range80: "Der breitere Bereich, mit dem wir rechnen"
             basis: "Worauf sie beruht"
-            certainty: "Wie sicher"
             estimated_note: "Geschätzt: Das Puzzle hat noch zu wenige Lösungen, um es zu messen. Schätzungen erkennst du am gestrichelten Rand und am Fragezeichen."
         context:
             hardest_1: "Das schwierigste Puzzle mit %pieces% Teilen in deiner Sammlung"
@@ -12224,17 +12221,21 @@ insights:
             together: "{1}Aus eurem 1 gemeinsamen Ergebnis.|[0,Inf[Aus euren %count% gemeinsamen Ergebnissen."
             members: "Aus dem eigenen Tempo jeder Person."
             own_time: "Aus deinem eigenen Tempo."
-        for_you_two: "≈ %time% für euch zwei"
-        for_your_team: "≈ %time% für dein Team"
-        your_pace: "Euer gemeinsames Tempo: %range%"
-        probably: "Wahrscheinlich %range%"
+        for_you_two: "%time% für euch zwei"
+        for_your_team: "%time% für dein Team"
+        most_likely_two: "Am wahrscheinlichsten für euch zwei"
+        most_likely_team: "Am wahrscheinlichsten für dein Team"
+        # A rough estimate promises less
+        rough_two: "Für euch zwei"
+        rough_team: "Für euer Team"
+        rough_label: "Unsere grobe Schätzung"
         rough: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "Eine grobe Schätzung · %name% ist als Gast dabei, daher haben wir noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
             many: "Eine grobe Schätzung · in eurem Team sind %count% Gäste, daher haben wir von ihnen noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
         none: "Für diese Besetzung gibt es noch keine Schätzung."
-        alone: "Allein ≈ %time%"
+        alone: "Du solo: %time%"
         empty:
             pair: "Noch kein Paar. Trag eine Zeit mit jemandem ein, dann erscheint es hier."
             team: "Noch kein Team. Trag eine Zeit als Team ein, dann erscheint es hier."
@@ -12945,7 +12946,7 @@ insights:
         beaten: "{0}geschlagen|{1}von 1 geschlagen|]1,Inf[von %count% geschlagen"
         few_solvers: "noch zu wenige Puzzler"
         picker: "Alle deine ungelegten Puzzles in „Welches Puzzle als Nächstes?“"
-        note: "≈ = deine Zeit für das Puzzle, dieselbe wie auf seiner Seite – tippe darauf für den wahrscheinlichen Bereich und wie sicher sie ist. Geschlagen = der Anteil der öffentlichen ersten Versuche beim Puzzle, die diese Zeit unterbieten würde."
+        note: "Der Bereich ist unsere Vorhersage für dich, dieselbe wie auf der Seite des Puzzles – tippe darauf für den breiteren Bereich und worauf er beruht. Geschlagen = der Anteil der öffentlichen ersten Versuche beim Puzzle, die eine Zeit in seiner Mitte unterbieten würde."
     top:
         try_next:
             kicker: "Als Nächstes"
@@ -20185,12 +20186,16 @@ recap_prediction:
     zone:
         wow: "Wow"
         great: "Super"
-        pace: "Dein Tempo"
-        pace_group: "Euer Tempo"
+    # The white box and the flag on the bar, and the limits under it ("under 50", "up to 62 min")
+    bar:
+        prediction: "Unsere Vorhersage"
+        your_time: "Deine Zeit"
+        time: "Zeit"
+        under: "unter %time%"
+        up_to: "bis %time%"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Fertig in %time%"
-        rough: "Unsere grobe Schätzung: etwa %estimate%."
     good_news:
         personal_best: "Neue Bestzeit bei diesem Puzzle! Bisher: %time%"
         previous_best: "Deine bisherige Bestzeit bei diesem Puzzle: %time%"
@@ -20225,12 +20230,12 @@ recap_prediction:
     why: "Warum?"
     hide: "Ausblenden"
     why_title: "Warum diese Vorhersage"
-    bar_help: "Je weiter links auf dem Balken, desto schneller. Der Punkt ist deine Zeit."
+    bar_help: "Je weiter links auf dem Balken, desto schneller. Das Fähnchen ist deine Zeit."
     tuned: "Wir haben auch berücksichtigt, welche Puzzles dir liegen."
     methodology: "So funktionieren Vorhersagen"
     next_try:
         label: "Dein nächster Versuch"
-        likely: "unsere Vorhersage: %range%"
+        likely: "unsere Vorhersage"
         # The next try is expected no faster than the player's best time here
         bar_high: "deine Bestzeit %time% hat die Latte hoch gelegt!"
     fact:
@@ -20247,10 +20252,12 @@ recap_prediction:
         from_players: "nach der Zeit von 1 Person|nach den Zeiten von %count% Personen"
         from_few: "nach wenigen Zeiten und ähnlichen Puzzles"
         from_picture: "nach dem Motiv"
-        pace_range: "Dein Tempo - hier haben wir dich am ehesten erwartet"
+        pace_range: "Unsere Vorhersage - der wahrscheinlichste Bereich"
         whole_range: "Der breitere Bereich, mit dem wir gerechnet haben"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
+        # The flag on the bar
+        your_time: "Eure gemeinsame Zeit"
         eyebrow:
             pair: "Unsere Vorhersage · ihr zwei"
             team: "Unsere Vorhersage · euer Team"
@@ -20272,7 +20279,6 @@ recap_prediction:
             rough: "nur eine grobe Schätzung"
         detail:
             time: "Eure gemeinsame Zeit: %time%."
-            rough: "Wir haben etwa %estimate% geschätzt."
     detail:
         prediction: "Unsere Vorhersage: %range%."
         time: "Deine Zeit: %time%."
@@ -20347,7 +20353,7 @@ recap_prediction:
                 "2": "Wieder eins geschafft!"
                 "3": "Alles geschafft!"
             headline_you:
-                "1": "Schön in deinem Bereich"
+                "1": "Jedes Teil an seinem Platz!"
             message:
                 "1": "Box leer, Mission erfüllt."
                 "2": "Die Kristallkugel nickt zufrieden."

@@ -1,6 +1,6 @@
 // The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig, docs/features/insights/README.md
 // §3, prediction-feel.md): white card with the soft shadow, mint for on/ahead of pace, calm slate past it - never red. The
-// zone bar is _zone-bar.scss.
+// bar is _range-bar.scss.
 
 $rp-text: #4b566b;
 $rp-heading: #2b3445;
@@ -288,10 +288,12 @@ $rp-track: #e9ecf2;
 
     &__next-text {
         display: flex;
-        // On the smallest phones the time goes under it instead of squeezing it
-        flex: 1 1 8rem;
+        // As wide as its first line: where the range does not fit next to it, it goes under it
+        flex: 1 1 auto;
         flex-direction: column;
         min-width: 0;
+        // Next to the icon, also where the label is long
+        max-width: calc(100% - 28px - .625rem);
     }
 
     &__next-label {
@@ -301,6 +303,9 @@ $rp-track: #e9ecf2;
     }
 
     &__next-sub {
+        // Wraps, never decides the width
+        width: 0;
+        min-width: 100%;
         color: $rp-muted;
         font-size: .75rem;
     }
@@ -308,11 +313,6 @@ $rp-track: #e9ecf2;
     &__next-time {
         flex: 0 0 auto;
         margin-left: auto;
-        color: $rp-heading;
-        font-size: 1.25rem;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
     }
 
     // --- A rough pair/team estimate (D5): marked by a dashed "?" and words, never by colour alone ----------------------
@@ -341,12 +341,6 @@ $rp-track: #e9ecf2;
         color: $rp-slate;
         font-size: .75rem;
         font-weight: 600;
-    }
-
-    &__next-time--rough {
-        padding: 0 .375rem;
-        border: 1.5px dashed $rp-slate;
-        border-radius: 8px;
     }
 
     // --- Locked teaser (non-members) -----------------------------------------------------------------------------------

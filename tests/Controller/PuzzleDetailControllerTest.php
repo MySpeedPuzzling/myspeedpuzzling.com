@@ -265,7 +265,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#puzzleInsights .prediction-window'));
         $card = $crawler->filter('[data-testid="estimate-card"]');
         self::assertCount(1, $card);
-        self::assertStringContainsString('Your pace: ', $card->text());
+        self::assertMatchesRegularExpression('/^[\d:]+–[\d:]+ (min|h)$/', $card->filter('.range-bar__range')->text());
     }
 
     public function testActionMenuReturnButtonAndApprovalNoticeAreKeptOutOfSnippets(): void

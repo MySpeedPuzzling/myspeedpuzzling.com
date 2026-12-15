@@ -4877,7 +4877,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "パズル難易度："
         prediction_statistical_example_predicted: "微調整の前："
         prediction_statistical_range: "範囲は「ありそうな幅」で、完成の半分がこの中に入ります。幅は、最近のタイムの安定度、あなたのペースとパズルの難易度についての確かさ、プレイヤーによってこのパズルの感じ方がどれだけ違うか、あなたの好みがどれだけわかっているか、そしてまだ誰も解いていないパズルではピースがどれだけ似て見えるかで決まります。大会や箱の絵なしの完成には、それぞれ専用に調整された幅があります。毎晩、実際の完成の半分が本当にこの中に入るよう調整されます。表示は丸めています。3分未満の予測は10秒単位、それ以外は1分単位で、幅が20分以上なら5分単位、1時間以上の予測では10分単位です。"
-        prediction_zones: "カードでは「ありそうな幅」を<strong>いつものペース</strong>と呼び、実際の完成の半分がここに入ります。それより速いタイムは<strong>好調</strong>（100回のうち約15回）か<strong>最高</strong>（約10回）です。長めのタイムに名前はありません。約15回はまだ広めの範囲（10回のうち8回が入ります）の中で、約10回はもっとかかります。"
+        prediction_zones: "カードでは「ありそうな幅」を<strong>予測</strong>と呼び、実際の完成の半分がここに入ります。それより速いタイムは<strong>好調</strong>（100回のうち約15回）か<strong>最高</strong>（約10回）です。長めのタイムに名前はありません。約15回はまだ広めの範囲（10回のうち8回が入ります）の中で、約10回はもっとかかります。"
         prediction_group_title: "ペアとチーム"
         prediction_group_desc: "ペアやチームには、そのメンバー（ゲストも含めた、そのままの組み合わせ）から作る専用の予想があります。4つの要素からできています："
         prediction_group_paces: "<strong>ペースの合計。</strong>全員のソロのペースを速さとして足し合わせます。それぞれ1時間かかる2人なら、何もロスがなければ30分で終わる計算です。"
@@ -12128,18 +12128,17 @@ puzzle_tags:
 
 insights:
     estimate:
-        for_you: "あなたなら ≈ %time%"
+        for_you: "あなたなら %time%"
+        most_likely: "あなたの予測タイム"
         community_time: "一般的に ≈ %time%"
         locked: "あなたなら ≈ ?"
         locked_hint: "メンバーはすべてのパズルで自分の予想タイムを見られます。"
         none: "あなた専用の予想を出すには、まだデータが足りません。"
         tier_estimated: "%tier%（推定）"
-        your_pace: "いつものペース：%range%"
-        zones: "%great%を切れば好調、%wow%を切れば最高です"
-        zones_great_only: "%great%を切れば好調です"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
         own_best:
             best: "ここでの自己ベスト：%time%"
+            here: "自己ベスト"
             bar_high:
                 1: "かなり高いハードルです！"
                 2: "更新は難関。挑戦してみますか？"
@@ -12164,15 +12163,14 @@ insights:
             measured: "{1}あなたのペースと、1人のパズラーで計測したこのパズルの難易度から。|[0,Inf[あなたのペースと、%count%人のパズラーで計測したこのパズルの難易度から。"
             your_solves: "{1}このパズルでのあなた自身の1回の完成と、パズラーの一般的な上達幅から。|[0,Inf[このパズルでのあなた自身の%count%回の完成と、パズラーの一般的な上達幅から。"
             community: "{1}%pieces%ピースでのパズラー1人の一般的なペースです。まだあなた個人の予想ではありません。初回のタイムを記録し始めると、あなた専用の予想が表示されます。|[0,Inf[%pieces%ピースでのパズラー%count%人の一般的なペースです。まだあなた個人の予想ではありません。初回のタイムを記録し始めると、あなた専用の予想が表示されます。"
+        # The same on the puzzle page's card, under the bar
+        basis_short:
+            picture: "あなたのペースと画像から"
+            first_solves: "{1}あなたのペースと最初の1回の完成から|[0,Inf[あなたのペースと最初の%count%回の完成から"
+            measured: "{1}あなたのペースと1回の完成から|[0,Inf[あなたのペースと%count%回の完成から"
+            your_solves: "{1}あなた自身の1回の完成から|[0,Inf[あなた自身の%count%回の完成から"
+            community: "{1}%pieces%ピースでのパズラー1人の一般的なペースです。まだあなた個人の予想ではありません。初回のタイムを記録し始めると、あなた専用の予想が表示されます。|[0,Inf[%pieces%ピースでのパズラー%count%人の一般的なペースです。まだあなた個人の予想ではありません。初回のタイムを記録し始めると、あなた専用の予想が表示されます。"
         # The puzzle page's card; the sheet has its own short words (certainty)
-        certainty_sentence:
-            high: "この予測にはかなり自信があります"
-            medium: "この予測にはまずまず自信があります"
-            low: "この予測はおおまかなものです"
-        certainty:
-            high: "かなり確か"
-            medium: "まずまず確か"
-            low: "おおまかな予想"
         a11y:
             estimated_short: "（推定）"
             for_you: "あなたの予想"
@@ -12184,7 +12182,6 @@ insights:
             likely: "最もありそうなタイム"
             range80: "広めに見込んだ範囲"
             basis: "根拠"
-            certainty: "確かさ"
             estimated_note: "推定：このパズルは計測できるほどの完成数がまだありません。推定は点線の枠と疑問符で示されます。"
         context:
             hardest_1: "コレクション内の%pieces%ピースで最も難しいパズル"
@@ -12215,17 +12212,21 @@ insights:
             together: "{1}一緒に出した1件の記録から。|[0,Inf[一緒に出した%count%件の記録から。"
             members: "一人ひとりのペースから。"
             own_time: "あなた自身のペースから。"
-        for_you_two: "ふたりなら ≈ %time%"
-        for_your_team: "チームなら ≈ %time%"
-        your_pace: "一緒のペース：%range%"
-        probably: "おそらく%range%"
+        for_you_two: "ふたりなら %time%"
+        for_your_team: "チームなら %time%"
+        most_likely_two: "ふたりの予測タイム"
+        most_likely_team: "チームの予測タイム"
+        # A rough estimate promises less
+        rough_two: "ふたりの予想"
+        rough_team: "チームの予想"
+        rough_label: "おおまかな予想"
         rough: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "おおまかな予想 · %name%さんはゲスト（アカウントなし）なので、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
             many: "おおまかな予想 · チームにゲストが%count%人いるため、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
         none: "この組み合わせの予想はまだありません。"
-        alone: "ひとりなら ≈ %time%"
+        alone: "ひとりなら %time%"
         empty:
             pair: "まだペアがありません。誰かと一緒にタイムを追加すると、ここに表示されます。"
             team: "まだチームがありません。チームでタイムを追加すると、ここに表示されます。"
@@ -12936,7 +12937,7 @@ insights:
         beaten: "{0}勝つ割合|[1,Inf[%count%人中"
         few_solvers: "解いた人がまだ少ない"
         picker: "「次はどのパズルを組む？」でまだ解いていないパズルをすべて見る"
-        note: "≈＝そのパズルでのあなたのタイム（パズルのページと同じ）。タップすると見込み範囲と確かさを表示します。勝つ割合＝そのパズルの公開された初回タイムのうち、このタイムが上回る割合。"
+        note: "表示の範囲はあなたの予測タイムです（パズルのページと同じ）。タップすると、より広い範囲と予測のもとになった情報を表示します。勝つ割合＝そのパズルの公開された初回タイムのうち、範囲の中央のタイムが上回る割合。"
     top:
         try_next:
             kicker: "次に試すなら"
@@ -20149,12 +20150,16 @@ recap_prediction:
     zone:
         wow: "最高"
         great: "好調"
-        pace: "いつものペース"
-        pace_group: "いつものペース"
+    # The white box and the flag on the bar, and the limits under it ("under 50", "up to 62 min")
+    bar:
+        prediction: "予測"
+        your_time: "あなたのタイム"
+        time: "タイム"
+        under: "%time%未満"
+        up_to: "〜%time%"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "%time%で完成"
-        rough: "おおまかな予想：約%estimate%。"
     good_news:
         personal_best: "このパズルの自己ベスト更新！これまで：%time%"
         previous_best: "このパズルのこれまでの自己ベスト：%time%"
@@ -20189,12 +20194,12 @@ recap_prediction:
     why: "なぜ？"
     hide: "閉じる"
     why_title: "この予測の理由"
-    bar_help: "バーは左へ行くほど速いタイムです。丸があなたのタイムです。"
+    bar_help: "バーは左へ行くほど速いタイムです。旗があなたのタイムです。"
     tuned: "得意なパズルの傾向も考慮しています。"
     methodology: "予測の仕組み"
     next_try:
         label: "次の挑戦"
-        likely: "予測：%range%"
+        likely: "予測"
         # The next try is expected no faster than the player's best time here
         bar_high: "自己ベスト%time%は高いハードルです！"
     fact:
@@ -20211,10 +20216,12 @@ recap_prediction:
         from_players: "%count%人のタイムから"
         from_few: "少数のタイムと似たパズルから"
         from_picture: "絵柄から"
-        pace_range: "いつものペース（最も見込んでいた範囲）"
+        pace_range: "予測（最もありそうな範囲）"
         whole_range: "広めに見込んでいた範囲"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
+        # The flag on the bar
+        your_time: "一緒のタイム"
         eyebrow:
             pair: "私たちの予測 · おふたり"
             team: "私たちの予測 · あなたのチーム"
@@ -20236,7 +20243,6 @@ recap_prediction:
             rough: "おおまかな予想です"
         detail:
             time: "一緒のタイム：%time%。"
-            rough: "予想は約%estimate%。"
     detail:
         prediction: "予測：%range%。"
         time: "あなたのタイム：%time%。"
@@ -20311,7 +20317,7 @@ recap_prediction:
                 "2": "またひとつ完成！"
                 "3": "できあがり！"
             headline_you:
-                "1": "いつもの範囲内です"
+                "1": "すべてのピースが収まりました！"
             message:
                 "1": "箱は空っぽ、任務完了。"
                 "2": "水晶玉も満足そうです。"

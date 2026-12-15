@@ -123,11 +123,11 @@
                 {# Your time on it, option C (docs/features/insights/estimates.md) #}
                 {% if estimates.of(suggestion.puzzleId) is not null %}
                     <div class="mt-1 puzzle-picker-estimate">
-                        {{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: suggestion.puzzleId, name: suggestion.puzzleName}, with_context = false) }}
+                        {{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: suggestion.puzzleId, name: suggestion.puzzleName, range_first: true}, with_context = false) }}
                     </div>
                     {% set estimate = estimates.of(suggestion.puzzleId) %}
-                    {# Against the raw prediction, never the rounded time; said only when the difference is at least the
-                       shown time's rounding step - "≈ 3h" must not claim to beat a 3:04:00 best by 30 seconds #}
+                    {# Against the raw prediction, said only from a rounding step (5 or 10 minutes) on. The line above shows our
+                       range here, also where the best time is faster (range_first), so both directions read as plain facts #}
                     {% if suggestion.myFastestSeconds is not null and not estimate.isLineUp and estimate.prediction is not null %}
                         {% set delta_seconds = suggestion.myFastestSeconds - estimate.prediction.predictedSeconds %}
                         {% if delta_seconds|abs >= estimate.stepSeconds %}

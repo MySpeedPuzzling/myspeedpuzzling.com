@@ -5598,7 +5598,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Puzzle difficulty:"
         prediction_statistical_example_predicted: "Before the refinements:"
         prediction_statistical_range: "The range is the likely window: half of solves land inside it. Its width comes from how steady your recent times are, how sure we are about your pace and the puzzle's difficulty, how differently players find this puzzle, how well we know your taste and, for a puzzle nobody has solved yet, how alike its pieces look; competitions and unboxed solves get their own fitted width. It is fitted every night so that half of real solves really do land inside. Shown rounded: to 10 seconds for predictions under 3 minutes, else to the minute - a window 20 minutes or wider to 5 minutes, or to 10 minutes for predictions of an hour or more."
-        prediction_zones: "On the cards the likely window is called <strong>Your pace</strong>: half of real solves land there. A faster time is <strong>Great</strong> (about 15 in 100 solves) or <strong>Wow</strong> (about 10 in 100). Longer times have no name: about 15 in 100 still land inside the wider range, which holds 8 in 10 solves, and about 10 in 100 take even longer."
+        prediction_zones: "On the cards the likely window is called <strong>Our prediction</strong>: half of real solves land there. A faster time is <strong>Great</strong> (about 15 in 100 solves) or <strong>Wow</strong> (about 10 in 100). Longer times have no name: about 15 in 100 still land inside the wider range, which holds 8 in 10 solves, and about 10 in 100 take even longer."
         prediction_group_title: "Pairs and teams"
         prediction_group_desc: "A pair or a team gets its own estimate, made from the people in it - the exact line-up, guests included. It has four parts:"
         prediction_group_paces: "<strong>Your paces combined.</strong> Everybody's solo pace is added up like speeds: two people who each take an hour would take half an hour if nothing was lost."
@@ -12384,18 +12384,17 @@ puzzle_tags:
 
 insights:
     estimate:
-        for_you: "≈ %time% for you"
+        for_you: "%time% for you"
+        most_likely: "Most likely for you"
         community_time: "Typically ≈ %time%"
         locked: "≈ ? for you"
         locked_hint: "Members see their own time for every puzzle."
         none: "Not enough data for your own estimate yet."
         tier_estimated: "%tier% (estimated)"
-        your_pace: "Your pace: %range%"
-        zones: "Under %great% is a great time, under %wow% a wow"
-        zones_great_only: "Under %great% is a great time"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance
         own_best:
             best: "Your best here: %time%"
+            here: "Your best here"
             bar_high:
                 1: "You set the bar high!"
                 2: "A tough one to beat. Dare to try?"
@@ -12420,15 +12419,14 @@ insights:
             measured: "{1}Your pace and the puzzle's difficulty, measured on 1 solver.|[0,Inf[Your pace and the puzzle's difficulty, measured on %count% solvers."
             your_solves: "{1}Your own solve of this puzzle and how much puzzlers usually improve.|[0,Inf[Your own %count% solves of this puzzle and how much puzzlers usually improve."
             community: "{1}The usual pace of 1 puzzler at %pieces% pieces - not your own yet. Yours comes as you time your first tries.|[0,Inf[The usual pace of %count% puzzlers at %pieces% pieces - not your own yet. Yours comes as you time your first tries."
+        # The same on the puzzle page's card, under the bar
+        basis_short:
+            picture: "From your pace and the picture"
+            first_solves: "{1}From your pace and the first solve|[0,Inf[From your pace and the first %count% solves"
+            measured: "{1}From your pace and 1 solve|[0,Inf[From your pace and %count% solves"
+            your_solves: "{1}From your own solve|[0,Inf[From your own %count% solves"
+            community: "{1}The usual pace of 1 puzzler at %pieces% pieces - not your own yet. Yours comes as you time your first tries.|[0,Inf[The usual pace of %count% puzzlers at %pieces% pieces - not your own yet. Yours comes as you time your first tries."
         # The puzzle page's card; the sheet has its own short words (certainty)
-        certainty_sentence:
-            high: "We’re quite sure about this one"
-            medium: "We’re fairly sure about this one"
-            low: "This one is only a rough guess"
-        certainty:
-            high: "Quite sure"
-            medium: "Fairly sure"
-            low: "A rough estimate"
         a11y:
             estimated_short: "(estimated)"
             for_you: "for you"
@@ -12440,7 +12438,6 @@ insights:
             likely: "Most likely time"
             range80: "The wider range we expect"
             basis: "What it rests on"
-            certainty: "How sure"
             estimated_note: "Estimated: the puzzle has too few solves to measure it yet. Estimates have a dashed outline and a question mark."
         context:
             hardest_1: "The hardest %pieces%-piece puzzle in your collection"
@@ -12471,17 +12468,21 @@ insights:
             together: "{1}From your 1 result together.|[0,Inf[From your %count% results together."
             members: "From each person's own pace."
             own_time: "From your own pace."
-        for_you_two: "≈ %time% for you two"
-        for_your_team: "≈ %time% for your team"
-        your_pace: "Your pace together: %range%"
-        probably: "Probably %range%"
+        for_you_two: "%time% for you two"
+        for_your_team: "%time% for your team"
+        most_likely_two: "Most likely for you two"
+        most_likely_team: "Most likely for your team"
+        # A rough estimate promises less
+        rough_two: "For you two"
+        rough_team: "For your team"
+        rough_label: "Our rough guess"
         rough: "A rough estimate · not enough data on this line-up or puzzle yet"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "A rough estimate · %name% is a guest, so we have no solo times for them yet. It gets sharper with every result you add together."
             many: "A rough estimate · your team has %count% guests, so we have no solo times for them yet. It gets sharper with every result you add together."
         none: "No estimate for this line-up yet."
-        alone: "Alone ≈ %time%"
+        alone: "You solo: %time%"
         empty:
             pair: "No pair yet. Add a time with someone and they show up here."
             team: "No team yet. Add a time as a team and it shows up here."
@@ -13192,7 +13193,7 @@ insights:
         beaten: "{0}beaten|{1}of 1 beaten|]1,Inf[of %count% beaten"
         few_solvers: "too few solvers yet"
         picker: "All your unsolved puzzles in the Puzzle Picker"
-        note: "≈ = your time on the puzzle, the same as on its page - tap it for the likely window and how sure it is. Beaten = the share of the puzzle's public first tries that time would be faster than."
+        note: "The range is our prediction for you, the same as on the puzzle's page - tap it for the wider one and what it rests on. Beaten = the share of the puzzle's public first tries a time in its middle would be faster than."
     top:
         try_next:
             kicker: "Try next"
@@ -20443,12 +20444,16 @@ recap_prediction:
     zone:
         wow: "Wow"
         great: "Great"
-        pace: "Your pace"
-        pace_group: "Your pace"
+    # The white box and the flag on the bar, and the limits under it ("under 50", "up to 62 min")
+    bar:
+        prediction: "Our prediction"
+        your_time: "Your time"
+        time: "Time"
+        under: "under %time%"
+        up_to: "up to %time%"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline: "Finished in %time%"
-        rough: "Our rough guess: about %estimate%."
     good_news:
         personal_best: "New personal best on this puzzle! Before: %time%"
         previous_best: "Your best time on this puzzle before: %time%"
@@ -20483,12 +20488,12 @@ recap_prediction:
     why: "Why?"
     hide: "Hide"
     why_title: "Why this prediction"
-    bar_help: "On the bar, the further left, the faster. The dot is your time."
+    bar_help: "On the bar, the further left, the faster. The flag is your time."
     tuned: "We also looked at which kinds of puzzles suit you."
     methodology: "How predictions work"
     next_try:
         label: "Your next try"
-        likely: "our prediction: %range%"
+        likely: "our prediction"
         # The next try is expected no faster than the player's best time here
         bar_high: "your best, %time%, set the bar high!"
     fact:
@@ -20505,10 +20510,12 @@ recap_prediction:
         from_players: "from the time of 1 puzzler|from the times of %count% puzzlers"
         from_few: "from a few times and similar puzzles"
         from_picture: "judging by the picture"
-        pace_range: "Your pace - where we most expected you"
+        pace_range: "Our prediction - the most likely range"
         whole_range: "The wider range we expected"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
+        # The flag on the bar
+        your_time: "Your time together"
         eyebrow:
             pair: "Our prediction · you two"
             team: "Our prediction · your team"
@@ -20530,7 +20537,6 @@ recap_prediction:
             rough: "only a rough guess"
         detail:
             time: "Your time together: %time%."
-            rough: "We guessed about %estimate%."
     detail:
         prediction: "Our prediction: %range%."
         time: "Your time: %time%."
@@ -20605,7 +20611,7 @@ recap_prediction:
                 "2": "Another one done!"
                 "3": "All done!"
             headline_you:
-                "1": "Nicely within your range"
+                "1": "Every piece in its place!"
             message:
                 "1": "Box empty, mission complete."
                 "2": "The crystal ball nods happily."

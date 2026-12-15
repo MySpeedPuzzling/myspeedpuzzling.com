@@ -16,8 +16,8 @@ use SpeedPuzzling\Web\Value\PredictionZone;
 use SpeedPuzzling\Web\Value\RecapTextSet;
 
 /**
- * The pair/team recap card (D6): the outcome against the frozen prediction's shown window (a rough one: against the
- * estimate, no window, no bar), what it rested on from what the line-up shares, and the next try for its members only
+ * The pair/team recap card (D6): the outcome against the frozen prediction's shown window (a rough one: against
+ * the wider range, no bar), what it rested on from what the line-up shares, and the next try for its members only
  */
 final class RecapGroupPredictionCardBuilderTest extends TestCase
 {
@@ -40,9 +40,8 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
             self::assertSame($zone, $card->zone);
             self::assertSame(RecapTextSet::ofZone($zone), $card->textSet);
             self::assertFalse($card->rough);
-            self::assertSame('55–65 min', $card->rangeText);
+            self::assertSame('55–65 min', str_replace(["\u{2060}", "\u{00A0}"], ['', ' '], $card->rangeText));
             self::assertNotNull($card->bar?->dot);
-            self::assertSame($zone === PredictionZone::Within ? '70 min' : null, $card->slowerLimitText);
             self::assertSame(7, $card->nthTogether, 'This one included');
             // Never a text that speaks to one player
             self::assertStringNotContainsString('_you', $card->headlineKey . $card->messageKey);
@@ -52,21 +51,21 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
         self::assertFalse($this->builder->build($predicted, 3650, 3, null, true)?->pair, 'Three people: a team');
     }
 
-    public function testARoughPredictionHasNoZonesAndAShortGuessIsOurMistake(): void
+    public function testARoughPredictionIsReadAgainstItsWiderRangeAndAShortGuessIsOurMistake(): void
     {
-        $rough = self::estimate(3600, 3300, 3900, 3000, 4300, rough: true);
+        // Shown as 50-70 min
+        $rough = self::estimate(3600, 3300, 3900, 3000, 4200, rough: true);
 
-        $on = $this->builder->build($rough, 3600 + RecapGroupPredictionCardBuilder::ROUGH_INSIDE_SECONDS - 1, 2, null, true)?->predicted;
-        self::assertNotNull($on);
-        self::assertTrue($on->rough);
-        self::assertSame(RecapTextSet::Pace, $on->textSet);
-        self::assertNull($on->zone);
-        self::assertNull($on->rangeText, 'No "likely" window for a rough estimate');
-        self::assertNull($on->bar);
-        self::assertNull($on->nthTogether);
-
-        self::assertSame(RecapTextSet::Great, $this->builder->build($rough, 3000, 2, null, true)?->predicted?->textSet);
-        self::assertSame(RecapTextSet::RoughGuess, $this->builder->build($rough, 4200, 2, null, true)?->predicted?->textSet);
+        foreach ([[2999, RecapTextSet::Great], [3000, RecapTextSet::Within], [3900, RecapTextSet::Within], [4200, RecapTextSet::Within], [4201, RecapTextSet::RoughGuess]] as [$time, $textSet]) {
+            $card = $this->builder->build($rough, $time, 2, null, true)?->predicted;
+            self::assertNotNull($card);
+            self::assertTrue($card->rough);
+            self::assertSame($textSet, $card->textSet, $time . ' s');
+            self::assertSame('50–70 min', $card->rangeText, 'the range the puzzle page shows');
+            self::assertNull($card->zone);
+            self::assertNull($card->bar);
+            self::assertNull($card->nthTogether);
+        }
     }
 
     public function testAnybodyOutsideTheLineUpIsNotAddressed(): void
@@ -117,7 +116,6 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
         self::assertSame('recap_prediction.group.basis.together', $full->basisKey);
         self::assertSame(['%count%' => 4], $full->basisParams);
         self::assertSame($next, $full->nextTry);
-        self::assertNotNull($full->nextTryText);
         self::assertNotNull($full->nextTryRangeText);
 
         $other = $this->builder->build($predicted, 3650, 2, $next, false);
@@ -129,8 +127,8 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
         $roughNext = $this->builder->build(null, 3650, 2, self::estimate(3400, 3100, 3700, 2900, 4000, rough: true), true);
         self::assertNotNull($roughNext);
         self::assertNull($roughNext->predicted, 'Nothing was stored for the time: only the next try');
-        self::assertNotNull($roughNext->nextTryText);
-        self::assertNull($roughNext->nextTryRangeText, 'A rough next try has no "likely" range');
+        self::assertNotNull($roughNext->nextTryRangeText, 'A rough next try shows the wider range');
+        self::assertNotSame($full->nextTryRangeText, $roughNext->nextTryRangeText);
     }
 
     public function testNothingToShowIsNoCard(): void

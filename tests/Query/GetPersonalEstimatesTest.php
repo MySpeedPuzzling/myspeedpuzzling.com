@@ -233,7 +233,6 @@ final class GetPersonalEstimatesTest extends KernelTestCase
         self::assertTrue($estimate->isCommunity());
         self::assertNull($estimate->prediction, 'not personal: no window, no bar');
         self::assertNull($estimate->window());
-        self::assertNull($estimate->bar());
         self::assertSame((int) round($median), $estimate->communitySeconds);
         self::assertSame(count($paces), $estimate->communityPlayers);
         // Too few puzzlers at 9000 pieces: nothing

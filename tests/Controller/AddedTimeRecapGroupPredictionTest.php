@@ -47,7 +47,7 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertCount(1, $card);
         self::assertContains($card->attr('data-texts'), ['wow', 'great', 'pace', 'within', 'long', 'rough_guess']);
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-message"]'));
-        self::assertStringContainsString('Your time together: ', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
+        self::assertStringContainsString('Your time together', $card->text());
         self::assertStringContainsString('you two', $card->filter('.recap-prediction__eyebrow')->text());
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-basis"]'));
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-next"]'));
@@ -154,10 +154,11 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertSame('generic', $rough->attr('data-rough-reason'));
         self::assertSame('Only a rough guess: there are too few results together or on this puzzle so far.', trim($rough->text()));
 
-        // 42 min against our guess of 40: the guess was short, in the plural, and no zones to draw
-        self::assertSame('rough_guess', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-texts'));
-        self::assertSame('We guessed about 40 min. Your time together: 42:00.', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
-        self::assertCount(0, $crawler->filter('.zone-bar'));
+        // 42 min inside our rough 30-50: nothing to grade and nothing guessed short, and no zones to draw - only the range
+        self::assertSame('within', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-texts'));
+        self::assertMatchesRegularExpression('/^Our rough guess ?\d+–\d+ min$/', $crawler->filter('[data-testid="recap-group-prediction-rough-range"]')->text());
+        self::assertSame('Your time together: 42:00.', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
+        self::assertCount(0, $crawler->filter('.range-bar__zone'));
 
         // Another member of MSP: the guest too, in neutral words
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);

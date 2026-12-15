@@ -8,12 +8,14 @@
                 <span class="recap-prediction__badge recap-prediction__badge--mint"><i class="bi bi-bullseye"></i></span>
                 <span class="recap-prediction__headline">{{ 'recap_prediction.say.pace.headline_you.1'|trans }}</span>
             </div>
-            <p class="recap-prediction__detail"><span>{{ 'recap_prediction.detail.prediction'|trans({'%range%': '31–36 min'}) }}</span> <span>{{ 'recap_prediction.detail.time'|trans({'%time%': '35:22'}) }}</span></p>
-            <div class="zone-bar zone-bar--with-dot">
-                {% for zone in [{name: 'wow', left: 0, width: 18}, {name: 'great', left: 18, width: 20}, {name: 'pace', left: 38, width: 30}, {name: 'within', left: 68, width: 18}, {name: 'long', left: 86, width: 14}] %}
-                    <span class="zone-bar__zone zone-bar__zone--{{ zone.name }}" style="left: {{ zone.left }}%; width: {{ zone.width }}%"></span>
-                {% endfor %}
-                <span class="zone-bar__dot" style="left: 64%"><span class="zone-bar__time">35:22</span></span>
+            <div class="range-bar range-bar--plain range-bar--timed" style="--x: 60">
+                <span class="range-bar__zone range-bar__zone--wow" style="--from: 0; --share: 17"></span>
+                <span class="range-bar__zone range-bar__zone--great range-bar__zone--before" style="--from: 17; --share: 17"></span>
+                <span class="range-bar__zone range-bar__zone--within range-bar__zone--after" style="--from: 80; --share: 12"></span>
+                <span class="range-bar__zone range-bar__zone--long range-bar__zone--last" style="--from: 92; --share: 8"></span>
+                <span class="range-bar__box" style="--from: 34; --share: 46"><span class="range-bar__label">{{ 'recap_prediction.bar.prediction'|trans }}</span><span class="range-bar__range">31–36 min</span></span>
+                <span class="range-bar__stem"></span>
+                <span class="range-bar__flag">{{ 'recap_prediction.bar.your_time'|trans }} <b>35:22</b></span>
             </div>
         </div>
         <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center">

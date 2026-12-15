@@ -11,8 +11,8 @@ use SpeedPuzzling\Web\Value\RoughEstimateNote;
  * (its frozen `group_shown` row) and the line-up's next try together, built by RecapGroupPredictionCardBuilder - the
  * template (templates/added_time_recap/_group_prediction_card.html.twig) only prints and translates.
  *
- * A rough prediction (D5 + the gate verdict) has no "likely" window: no bar, the estimate as "≈ time" and the verdict
- * against it; `predicted` null = nothing was predicted for this result (back-dated, no fit yet), the next try alone.
+ * A rough prediction (D5 + the gate verdict) has no "likely" window: no bar, the wider range in a dashed box and the time
+ * read against it; `predicted` null = nothing was predicted for this result (back-dated, no fit yet), the next try alone.
  */
 final readonly class RecapGroupPredictionCard
 {
@@ -25,8 +25,7 @@ final readonly class RecapGroupPredictionCard
         public string $basisKey,
         public array $basisParams,
         public null|LineUpEstimate $nextTry,
-        public null|string $nextTryText,
-        // Null for a rough next try - no "likely" range (D5, the gate verdict)
+        // The likely range, for a rough next try the wider one (D5, the gate verdict)
         public null|string $nextTryRangeText,
         // The whole card (basis line, next try) - a member of the line-up, or an admin; anybody else: the prediction and a
         // neutral headline only

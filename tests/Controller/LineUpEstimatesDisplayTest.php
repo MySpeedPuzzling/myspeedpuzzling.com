@@ -34,6 +34,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
     use FitsThePredictionModel;
     use QueryCountAssertions;
 
+    private const string RANGE = '/^[\d:]+–[\d:]+ (min|h)$/';
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string FREE = PlayerFixture::PLAYER_REGULAR;
     private const string PUZZLE = PuzzleFixture::PUZZLE_500_02;
@@ -111,11 +112,10 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame('true', $page->filter('[data-testid="estimate-card-tab-pair"]')->attr('aria-current'));
         self::assertStringContainsString('with Anna Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
         self::assertStringContainsString('12 together · measured', $card->filter('[data-testid="estimate-card-line-up-state"]')->text());
-        self::assertStringContainsString('for you two', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
-        self::assertStringContainsString('≈', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
-        self::assertStringStartsWith('Your pace together: ', $card->filter('[data-testid="estimate-card-pace"]')->text(), 'a measured estimate has the zones');
-        self::assertCount(1, $card->filter('[data-testid="estimate-card-zones"]'));
-        self::assertStringStartsWith('Alone ≈', trim($card->filter('[data-testid="estimate-card-alone"]')->text()));
+        self::assertSame('Most likely for you two', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
+        self::assertMatchesRegularExpression(self::RANGE, $card->filter('[data-testid="estimate-card-zones"] .range-bar__range')->text(), 'a measured estimate: the range on its zones');
+        self::assertStringNotContainsString('≈', $card->text(), 'no single time');
+        self::assertMatchesRegularExpression('/^You solo: [\d:]+–[\d:]+ (min|h)$/', trim($card->filter('[data-testid="estimate-card-alone"]')->text()));
         self::assertStringNotContainsString('est-card--estimated', (string) $card->attr('class'));
         self::assertCount(1, $page->filter('[data-testid="line-up-sheet"]'), 'the web sheet, once per page');
         self::assertSame(1, $this->statementsWith($browser, self::FAKE), 'one estimate statement for the shown line-up');
@@ -206,8 +206,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame('pair', $card->attr('data-tab'));
         self::assertCount(1, $card->filter('[data-testid="estimate-card-line-up"]'));
         self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-none"]'), 'a fit and a stored state: an estimate');
-        self::assertMatchesRegularExpression('/\d/', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
-        self::assertCount(1, $card->filter('[data-testid="estimate-card-line-up-range80"], [data-testid="estimate-card-pace"]'));
+        self::assertMatchesRegularExpression(self::RANGE, $card->filter('.range-bar__range')->text());
         $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]')->count() > 0;
         self::assertCount($rough ? 0 : 1, $card->filter('[data-testid="estimate-card-zones"]'), 'the zones only when not rough');
 
@@ -216,7 +215,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertCount(2, $rows);
         $rows->each(static function (Crawler $row): void {
             self::assertCount(0, $row->filter('.lu-row__no-time'), 'every row carries its time');
-            self::assertStringContainsString('≈', $row->filter('.lu-row__time')->text());
+            self::assertMatchesRegularExpression('/[\d:]+–[\d:]+ (min|h)/', $row->filter('.lu-row__time')->text());
         });
     }
 
@@ -326,18 +325,16 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $card = $frame->filter('[data-testid="estimate-card"]');
         self::assertSame('team', $card->attr('data-tab'));
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'), 'D5: dashed outline');
-        $time = $card->filter('[data-testid="estimate-card-line-up-time"]');
-        self::assertStringContainsString('for your team', $time->text());
-        self::assertSame('?', trim($time->filter('.lu-rough-mark')->text()));
-        self::assertStringContainsString('(estimated)', $time->text());
+        self::assertSame('For your team (estimated)', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
         // The team has a guest (Grandma): the rough sentence says why, by name, without a gendered pronoun
         $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]');
         self::assertSame('guest', $rough->attr('data-rough-reason'));
         self::assertSame('A rough estimate · Grandma is a guest, so we have no solo times for them yet. It gets sharper with every result you add together.', trim($rough->text()));
-        // STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices - only the 80 % range, no certainty
-        self::assertCount(0, $card->filter('[data-testid="estimate-card-pace"], [data-testid="estimate-card-zones"], [data-testid="estimate-card-zones-text"]'));
-        self::assertStringStartsWith('Probably ', trim($card->filter('[data-testid="estimate-card-line-up-range80"]')->text()));
-        self::assertCount(0, $card->filter('[data-testid="estimate-card-certainty"]'), 'no certainty for a rough one');
+        // STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices - only the 80 % range, no zones
+        self::assertCount(0, $card->filter('[data-testid="estimate-card-zones"], .range-bar__zone'));
+        $range = $card->filter('[data-testid="estimate-card-line-up-rough-range"]');
+        self::assertSame('Our rough guess', $range->filter('.range-bar__label')->text());
+        self::assertMatchesRegularExpression(self::RANGE, $range->filter('.range-bar__range')->text());
         $state = $card->filter('[data-testid="estimate-card-line-up-state"]')->text();
         self::assertStringContainsString('2 together', $state);
         self::assertStringNotContainsString('measured', $state, 'a rough estimate is never "measured"');
@@ -356,15 +353,15 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame('team', $page->filter('[data-testid="estimate-card"]')->attr('data-tab'));
         self::assertStringContainsString('Tom Lineup', $page->filter('[data-testid="estimate-card-line-up"]')->text());
 
-        // The team is rough (a guest): a list line's sheet gets no 50 % window and no certainty either
+        // The team is rough (a guest): a list line's sheet gets the wider range only, said once
         $wishlist = $browser->request('GET', '/en/wish-list/' . self::MEMBER);
         $sheets = $wishlist->filter('[data-basis="line-up"][data-estimate-sheet-range80-value]');
         self::assertGreaterThan(0, $sheets->count());
         foreach ($sheets as $sheet) {
             self::assertInstanceOf(\DOMElement::class, $sheet);
             self::assertSame('', $sheet->getAttribute('data-estimate-sheet-likely-value'));
-            self::assertSame('', $sheet->getAttribute('data-estimate-sheet-certainty-value'));
-            self::assertNotSame('', $sheet->getAttribute('data-estimate-sheet-range80-value'));
+            self::assertSame('', $sheet->getAttribute('data-estimate-sheet-range80-value'));
+            self::assertStringEndsWith(' for your team', $sheet->getAttribute('data-estimate-sheet-time-value'));
             self::assertStringStartsWith('A rough estimate · Grandma is a guest', $sheet->getAttribute('data-estimate-sheet-basis-value'), 'the sheet says why, like the card');
         }
 
@@ -385,7 +382,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $card = $page->filter('[data-testid="estimate-card"]');
         self::assertSame('solo', $card->attr('data-tab'));
         // The viewer's own best leads: no faster time is expected of them here (OwnBestOutlook)
-        self::assertSame('Your best here: 33:20', $card->filter('[data-testid="estimate-card-time"]')->text());
+        self::assertStringStartsWith('33:20 Your best here', $card->filter('[data-testid="estimate-card-own-best"]')->text());
+        self::assertCount(0, $card->filter('[data-testid="estimate-card-title"]'));
         self::assertSame(0, $this->statementsWith($browser, self::FAKE));
     }
 
@@ -442,7 +440,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertNull($rows->eq(1)->attr('aria-current'));
         self::assertCount(1, $frame->filter('[data-testid="line-up-fastest"]'), 'the fastest of two is labelled');
         $rows->each(static function (Crawler $row): void {
-            self::assertStringStartsWith('≈', trim($row->filter('.lu-row__time')->text()));
+            self::assertMatchesRegularExpression('/[\d:]+–[\d:]+ (min|h)/', trim($row->filter('.lu-row__time')->text()));
             self::assertSame('estimate-card', $row->attr('data-turbo-frame'), 'the web re-renders only the card');
         });
         self::assertStringContainsString('/estimate-card?tab=pair&team=' . $tomPair, (string) $rows->eq(1)->attr('href'));
@@ -502,7 +500,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $rows->each(static function (Crawler $row) use (&$byName): void {
             $byName[trim((string) preg_replace('/\s*fastest$/', '', trim($row->filter('.lu-row__name')->text())))] = $row;
             self::assertSame('estimate-card', $row->attr('data-turbo-frame'));
-            self::assertStringStartsWith('≈', trim($row->filter('.lu-row__time')->text()), 'each pair has its own time');
+            self::assertMatchesRegularExpression('/[\d:]+–[\d:]+ (min|h)/', trim($row->filter('.lu-row__time')->text()), 'each pair has its own time');
         });
         self::assertArrayHasKey('with Anna Lineup', $byName);
         self::assertArrayHasKey('with Tom Lineup', $byName);
@@ -571,7 +569,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
 
         $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=team&with=' . $annaCode . ',' . $tomCode, server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
         self::assertStringContainsString('with Anna Lineup, Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
-        self::assertStringContainsString('for your team', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
+        self::assertStringStartsWith('For your team', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
 
         // Apps: the form leaves the sheet's frame and visits the page below
         $sheet = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=team&people=1', server: ['HTTP_USER_AGENT' => self::IOS_UA]);

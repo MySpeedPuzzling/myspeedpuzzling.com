@@ -19,8 +19,7 @@ use Twig\Environment;
 
 /**
  * The Picker card's "vs your best" line under a personal estimate (docs/features/insights/estimates.md): measured from
- * the raw prediction, never the rounded time, and said only when the difference is at least the shown time's rounding
- * step - "≈ 3h" must never "beat" a 3:04:00 best by 30 seconds.
+ * the raw prediction, said only from a rounding step on, next to the range it compares with.
  */
 final class PuzzlePickerCardEstimateTest extends KernelTestCase
 {
@@ -32,7 +31,7 @@ final class PuzzlePickerCardEstimateTest extends KernelTestCase
     public static function cases(): iterable
     {
         // best, raw prediction => the line's class (null = no line)
-        yield '30 s slower than a 3:04:00 best, shown as ≈ 3h: nothing' => [11040, 11070, null];
+        yield '30 s slower than a 3:04:00 best: nothing' => [11040, 11070, null];
         yield '30 s faster than a 3:04:00 best: nothing either' => [11040, 11010, null];
         yield '9 min under an hour-plus best: under the 10-minute step, nothing' => [11040, 10500, null];
         yield '15 min faster than the best: beats it' => [11040, 10140, 'text-success'];
@@ -54,11 +53,12 @@ final class PuzzlePickerCardEstimateTest extends KernelTestCase
         $estimate = new PersonalEstimate(
             self::PUZZLE,
             500,
-            EstimateBasis::Measured,
+            EstimateBasis::YourSolves,
             new TimePredictionResult($predicted, (int) round($predicted * 0.95), (int) round($predicted * 1.06), 1.0, range80LowSeconds: (int) round($predicted * 0.88), range80HighSeconds: (int) round($predicted * 1.13)),
             12,
             DifficultyTier::Average,
             false,
+            bestSeconds: $best,
         );
 
         $html = $twig->render('puzzle_picker/_card.html.twig', [
@@ -71,6 +71,7 @@ final class PuzzlePickerCardEstimateTest extends KernelTestCase
         $card = new Crawler($html);
 
         self::assertCount(1, $card->filter('[data-testid="estimate-line"]'));
+        self::assertMatchesRegularExpression('/^[\d:]+–[\d:]+ (min|h)$/', $card->filter('.est-line__time')->text());
         $vsBest = $card->filter('.puzzle-picker-prediction-vs-best');
 
         if ($line === null) {

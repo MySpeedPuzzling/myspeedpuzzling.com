@@ -56,6 +56,7 @@ import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
 import { installPushOpenMarkerCleanup } from './push_open_marker.js';
+import { installChartTooltipDismiss } from './chart_tooltip_dismiss.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
 
@@ -101,6 +102,8 @@ document.addEventListener('chartjs:init', function (event) {
     if (prefersReducedMotion()) {
         event.detail.Chart.defaults.animation = false;
     }
+    // A touch outside a chart (a tap or the start of a scroll) closes its tooltip (chart_tooltip_dismiss.js)
+    installChartTooltipDismiss(document, event.detail.Chart);
     import('chartjs-plugin-zoom').then(function (module) {
         const Chart = event.detail.Chart;
         Chart.register(module.default);

@@ -54,6 +54,10 @@ on:
                 description: 'Also upload the screenshots (App Store: scope version only) and the Play icon + feature graphic - needs the full sets committed'
                 type: boolean
                 default: false
+            apple_review_info:
+                description: 'App Store, scope version: also write App Review Information (notes + demo account). Off = it stays as it is in App Store Connect, with the password Jan typed at the end of the notes - enough while notes.txt has not changed'
+                type: boolean
+                default: true
             play_track:
                 description: 'Play: a track with exactly one release (fastlane supply needs one even for listing-only edits)'
                 type: choice
@@ -185,11 +189,15 @@ jobs:
                 env:
                     APP_REVIEW_DEMO_USER: ${{ secrets.APP_REVIEW_DEMO_USER }}
                     APP_REVIEW_DEMO_PASSWORD: ${{ secrets.APP_REVIEW_DEMO_PASSWORD }}
+                    REVIEW_INFO: ${{ inputs.apple_review_info }}
                 run: |
                     umask 077
                     stage="$RUNNER_TEMP/app-store-upload"
                     cp -R ../../ios/fastlane/metadata "$stage"
-                    if [ -n "$APP_REVIEW_DEMO_USER" ] && [ -n "$APP_REVIEW_DEMO_PASSWORD" ]; then
+                    if [ "$REVIEW_INFO" != true ]; then
+                        rm -rf "$stage/review_information"
+                        echo "::notice::App Review information (notes, demo account) left as it is in App Store Connect"
+                    elif [ -n "$APP_REVIEW_DEMO_USER" ] && [ -n "$APP_REVIEW_DEMO_PASSWORD" ]; then
                         printf '%s' "$APP_REVIEW_DEMO_USER" > "$stage/review_information/demo_user.txt"
                         printf '%s' "$APP_REVIEW_DEMO_PASSWORD" > "$stage/review_information/demo_password.txt"
                     else

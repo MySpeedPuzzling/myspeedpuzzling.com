@@ -106,6 +106,9 @@ readonly final class CandidateModelParameters
         // v9: the correction of v8's repeat by explicit terms (RepeatCorrectionModel) - null = a fit from before it (v9
         // then shows v8's repeats)
         public null|RepeatCorrectionModel $repeatCorrection = null,
+        // v10: v9's correction with the player's own terms (RepeatCorrectionModel::BIAS / LONG) - null = a fit from
+        // before it (v10 then shows v9's repeats)
+        public null|RepeatCorrectionModel $repeatCorrectionV10 = null,
     ) {
         $this->switches = CandidateFeatures::fromArray($features);
         $this->paceParameters = PredictionModelParameters::defaults()->with(thinSizes: $thinSizes);
@@ -164,6 +167,7 @@ readonly final class CandidateModelParameters
         null|PictureDispersionModel $pictureDispersion = null,
         null|RepeatSkillModel $repeatSkill = null,
         null|RepeatCorrectionModel $repeatCorrection = null,
+        null|RepeatCorrectionModel $repeatCorrectionV10 = null,
     ): self {
         return new self(
             indexNoise: $indexNoise ?? $this->indexNoise,
@@ -200,6 +204,7 @@ readonly final class CandidateModelParameters
             pictureDispersion: $pictureDispersion ?? $this->pictureDispersion,
             repeatSkill: $repeatSkill ?? $this->repeatSkill,
             repeatCorrection: $repeatCorrection ?? $this->repeatCorrection,
+            repeatCorrectionV10: $repeatCorrectionV10 ?? $this->repeatCorrectionV10,
         );
     }
 
@@ -406,6 +411,7 @@ readonly final class CandidateModelParameters
             'picture_dispersion' => $this->pictureDispersion?->toArray(),
             'repeat_skill' => $this->repeatSkill?->toArray(),
             'repeat_correction' => $this->repeatCorrection?->toArray(),
+            'repeat_correction_v10' => $this->repeatCorrectionV10?->toArray(),
             'fitted_at' => $this->fittedAt?->format(DATE_ATOM),
             'summary' => $this->summary,
         ];
@@ -490,6 +496,7 @@ readonly final class CandidateModelParameters
             pictureDispersion: is_array($data['picture_dispersion'] ?? null) ? PictureDispersionModel::fromArray($data['picture_dispersion']) : null,
             repeatSkill: is_array($data['repeat_skill'] ?? null) ? RepeatSkillModel::fromArray($data['repeat_skill']) : null,
             repeatCorrection: is_array($data['repeat_correction'] ?? null) ? RepeatCorrectionModel::fromArray($data['repeat_correction']) : null,
+            repeatCorrectionV10: is_array($data['repeat_correction_v10'] ?? null) ? RepeatCorrectionModel::fromArray($data['repeat_correction_v10']) : null,
         );
     }
 

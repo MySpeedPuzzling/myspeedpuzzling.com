@@ -99,7 +99,8 @@ readonly final class GetPersonalEstimates
         // The shown v7: the candidate's fit (null while it has none, or v3 is shown - then the statistical model's)
         $candidate = $this->shownModel->isCandidate() ? GetCandidatePrediction::parametersOf($first) : null;
         $playerRatios = self::playerRatios($first['ratios'] ?? null);
-        $repeatSpread = TimePredictionCalculator::playerSpread(RepeatResiduals::fromJson(is_string($first['repeats'] ?? null) ? $first['repeats'] : null));
+        $repeatResiduals = RepeatResiduals::fromJson(is_string($first['repeats'] ?? null) ? $first['repeats'] : null);
+        $repeatSpread = TimePredictionCalculator::playerSpread($repeatResiduals);
         $globalRatios = self::globalRatios($first['global_ratios'] ?? null);
         $community = self::community($first['community'] ?? null);
         // Unknown (no row carried the player's part) = no community time: a player with a pace never gets one
@@ -137,8 +138,12 @@ readonly final class GetPersonalEstimates
                     $skill = $this->getCandidatePrediction->skillRepeatOf($prediction, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate);
 
                     // v9: v8's repeat corrected - the player's volumes from this statement's player part, the puzzle's brand from its row
+                    // (v10 with the player's own terms too, v9's where it has none)
                     if ($skill !== null && $this->shownModel->repeatsAreCorrected()) {
-                        $skill = $this->getCandidatePrediction->correctedRepeatOf($skill, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate) ?? $skill;
+                        $playerCorrected = $this->shownModel->repeatsHavePlayerTerms()
+                            ? $this->getCandidatePrediction->playerCorrectedRepeatOf($skill, $candidateRow, $repeatResiduals, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate)
+                            : null;
+                        $skill = $playerCorrected ?? $this->getCandidatePrediction->correctedRepeatOf($skill, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate) ?? $skill;
                     }
                 }
 
@@ -246,10 +251,10 @@ readonly final class GetPersonalEstimates
 
     /**
      * The statement (expects :playerId, :puzzleIds as a uuid[] literal, :modelVersion and :now; $candidate also
-     * :candidateModelVersion; $repeatVolumes = v9's player inputs on the player row, RepeatCorrectionModel) - public for
-     * EXPLAIN on a production copy (docs/features/insights/estimates.md "Measured").
+     * :candidateModelVersion; $repeatVolumes = v9's player inputs on the player row, RepeatCorrectionModel; $longMiss also
+     * v10's long-break residuals) - public for EXPLAIN on a production copy (docs/features/insights/estimates.md "Measured").
      */
-    public static function statement(bool $candidate = false, bool $repeatVolumes = false): string
+    public static function statement(bool $candidate = false, bool $repeatVolumes = false, bool $longMiss = false): string
     {
         $cte = StatisticalInputsSql::ownPaceCte();
         $columns = StatisticalInputsSql::COLUMNS . ', ' . StatisticalInputsSql::IMAGE_ESTIMATE_COLUMNS;
@@ -270,8 +275,8 @@ readonly final class GetPersonalEstimates
             $columns .= ', ' . StatisticalInputsSql::CANDIDATE_PUZZLE_COLUMNS . ', ' . StatisticalInputsSql::CANDIDATE_PICTURE_COLUMNS . ', few_by_size.few AS candidate_few';
             $joins = StatisticalInputsSql::JOINS . StatisticalInputsSql::ownPaceCteJoins() . StatisticalInputsSql::imageEstimateLateralJoins()
                 . PictureLookalikes::JOINS . StatisticalInputsSql::CANDIDATE_JOINS . ' LEFT JOIN few_by_size ON few_by_size.pieces_count = p.pieces_count';
-            $candidatePlayer = ",\n        (" . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns(withRepeatVolumes: $repeatVolumes);
-            $candidateSelect = ",\n    player.candidate_parameters, " . implode(', ', array_map(static fn (string $key): string => 'player.' . $key, [...StatisticalInputsSql::CANDIDATE_PLAYER_KEYS, ...($repeatVolumes ? StatisticalInputsSql::REPEAT_VOLUME_KEYS : [])]));
+            $candidatePlayer = ",\n        (" . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns(withRepeatVolumes: $repeatVolumes, withLongMiss: $longMiss);
+            $candidateSelect = ",\n    player.candidate_parameters, " . implode(', ', array_map(static fn (string $key): string => 'player.' . $key, [...StatisticalInputsSql::CANDIDATE_PLAYER_KEYS, ...StatisticalInputsSql::repeatPlayerKeys($repeatVolumes, $longMiss)]));
         }
 
         // The player's part (`player`) and the community medians are uncorrelated - evaluated once for the statement;
@@ -368,7 +373,7 @@ SQL;
         }
 
         /** @var list<array<string, mixed>> $rows */
-        $rows = $this->database->executeQuery(self::statement($candidate, $candidate && $this->shownModel->repeatsAreCorrected()), $params)->fetchAllAssociative();
+        $rows = $this->database->executeQuery(self::statement($candidate, $candidate && $this->shownModel->repeatsAreCorrected(), $candidate && $this->shownModel->repeatsHavePlayerTerms()), $params)->fetchAllAssociative();
 
         return $rows;
     }

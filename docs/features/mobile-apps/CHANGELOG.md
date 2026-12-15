@@ -11,7 +11,7 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 Not sent to Apple yet: Jan decides when (2026-12-14: "we can wait").
 
-iOS: TestFlight build 1344 (2026-12-14). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
+iOS: TestFlight build 1352 (2026-12-15, with everything below). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
 
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)

@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from '../reduced_motion.js';
+import { installChartTooltipDismiss } from '../chart_tooltip_dismiss.js';
 
 /*
  * The statistics page's activity chart (docs/features/player-statistics.md "Activity"): one coral series - puzzles,
@@ -42,6 +43,8 @@ export default class extends Controller {
             }
 
             this.Chart = Chart;
+            // Built without ux-chartjs, so no chartjs:init: a touch outside closes its tooltip too
+            installChartTooltipDismiss(document, Chart);
             this.render();
         });
     }

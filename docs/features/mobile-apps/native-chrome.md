@@ -676,6 +676,9 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
 - **Share**: `share` component - a link (share profile, the profile button) or the result image (downloaded from a path
   of this site only) in the native share sheet; Android's WebView has no `navigator.share`, so the result-image button
   was hidden there. `share_link_controller.js` / `share_image_controller.js` use it when the shell has it, else the web.
+  Every link share of the site goes through `_share_link_button.html.twig` (profile, result, puzzle, event / series,
+  the players' list pages, galleries - [sharing.md](../sharing.md)); in the Android app its icon is Android's own share
+  glyph (`bi-share`), elsewhere the box with an arrow.
 - **The add flow** (Jan 2026-12-02: re-tapping the Add tab ALWAYS gives a fresh form, its root - since F11 a re-tap
   on the root form scrolls instead, "Tab re-tap"; the recap never becomes the tab's root nor stacks). Path properties `form_result` (`added_time_recap`, `added_tracking_recap`) and
   `add_form` (`puzzle_add`), handled by `AddFlow.swift` / `AddFlow.kt` (route decision handler after the system
@@ -1704,7 +1707,8 @@ once (on an A page they still keep the copy away). A field the player changed ou
 2. *Controllers per B page* (audited on the rendered pages): Hub - live feed (`live-refresh` 60 s: a restored copy
    starts its own 60 s, the re-render resets it), most active / most solved / statistics (lazy), `tabs`,
    `show-more-recent-activity`, `relative-time`, `row-link`, `share-image`; recent activity - the feed; puzzle detail -
-   PuzzleTimes (country TomSelect, chart), `compact-bar`, `row-link`; profile - PlayerHeader, chart Live Component with a
+   PuzzleTimes (country TomSelect, chart), `compact-bar`, `row-link`, `share-link` (stateless - a click sends
+   the link; the label's "Link copied" timer belongs to the page it ran on); profile - PlayerHeader, chart Live Component with a
    brand TomSelect, PlayerSolvedPuzzles (flatpickr on its date fields), PlayerRatingProfile, RecentActivity, `tabs`,
    `scroll-tabs`, `compact-bar`, `datepicker`, `share-link`, `dismiss-hint`, the lazy MSP rating frame; brand pages and
    the directory - static lists; Puzzlers - Players:Search (Live), the scope TomSelect (`country-typeahead`),

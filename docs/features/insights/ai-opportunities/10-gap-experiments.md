@@ -117,7 +117,7 @@ the members' solo volume were killed by the ablation; repeats after the own earl
 Jan 2026-12-12: a rough estimate with a guest says why ("… is a guest, so we have no solo times for them yet. It gets
 sharper with every result you add together") - being built.
 
-### E9 - breaks: the time since the last solve is in, how much *you* forget is not - **worth a v10 candidate, Jan decides** (2026-12-14)
+### E9 - breaks: the time since the last solve is in, how much *you* forget is not - **built as candidate v10, side by side** (2026-12-14 / 15)
 A player wrote: several solves within 1-2 months bring great times, months later the same puzzle takes longer again - could
 the prediction count the time since the last solve? It does since v8 (`RepeatSkillModel`, v9's days term). Checked on
 174,220 solo repeats with a stored v9 prediction (production, read-only; the rows before 2026-12-12 are reconstructed).
@@ -155,8 +155,46 @@ The flexible model gains as much on all repeats as after breaks, so repeats have
 repeat miss (both shrunk, as of the solve), solves in the 60 days before the last one, how much the times came down since
 the first try; a wider range for the close-together pattern. Side by side first, like v9.
 
+**Measured in the repo (2026-12-15, dev copy of production to 2026-12-12, `evaluate-predictions --ablation=v10_forgetting,v10_practice`).**
+Two terms in v9's correction, both behind switches that the daily fit leaves off (`CandidateFeatures::NOT_KEPT`): the
+player's own forgetting (their shrunk, clipped miss of the statistical centre after 60+ day breaks minus after shorter
+ones, κ 5, × ln(1 + gap ÷ 30)) and practice (ln(1 + their solves of the puzzle in the 60 days before the last one) ×
+the same). Typical miss against v9 on the same repeats, cuts 09-01 / 10-01:
+
+| repeats | n | both terms | forgetting only | practice only |
+|---|---|---|---|---|
+| all | 30,217 / 20,777 | −0.23 % / −0.28 % | −0.19 % / −0.22 % | −0.04 % / −0.07 % |
+| 3-12 months since the last | 6,791 / 4,393 | **−0.92 % / −1.01 %** | −0.75 % / −0.82 % | −0.16 % / −0.09 % |
+| 1-2 years | 2,206 / 1,459 | −0.56 % / −0.86 % | −0.55 % / −0.71 % | +0.01 % / −0.05 % |
+| 1-3 months | 4,259 / 2,895 | −0.07 % / −0.09 % | | |
+| under 30 days | 16,625 / 11,774 | +0.07 % / +0.03 % | | |
+| 2 years+ | 336 / 256 | 0 (v9's fade) | | |
+
+The 50 / 80 % hits stay within a point of v9's in every gap bucket. So it passes the flip rule, but it is a quarter of the
+lab's −3 %: about 2 seconds closer on a 50-minute puzzle after a 3-12 month break. Forgetting carries it; practice adds
+next to nothing alone. Not built live (that is a v10 version with its own live statement, reconstruction and backfill,
+like v9) - Jan decides whether 2 seconds are worth it, or whether the next step is a better forgetting term first
+(the flexible model still found −5 % after breaks).
+
+**Final (2026-12-15): two better terms, built as candidate v10.** Two more player terms, measured the same way: **bias** =
+the player's shrunk mean miss over their last 20 repeats (the spread's rows), **long** = their shrunk mean miss after 60+
+day breaks alone, × ln(1 + gap ÷ 30). Against v9, cuts 09-01 / 10-01:
+
+| variant | all repeats | 3-12 months | 1-2 years | under 30 days |
+|---|---|---|---|---|
+| all four (forgetting, practice, bias, long) | −0.60 % / −0.56 % | −1.80 % / −1.74 % | −1.48 % / −1.35 % | ±0 |
+| forgetting alone | −0.19 % / −0.22 % | | | |
+| bias alone | −0.34 % / −0.31 % | | | |
+| long alone | −0.42 % / −0.42 % | −1.38 % / −1.41 % | −1.28 % / −1.33 % | |
+
+r3 (base = v9 + bias + long): adding forgetting and practice −0.04 % / −0.04 % more; without bias +0.14 % / +0.10 %;
+without long +0.23 % / +0.21 %. So **bias + long ≈ −0.55 %** on all repeats, about −1.6 % after 3-12 months, −1.3 % after
+1-2 years; 50 / 80 % hits within about a point of v9's; 2 years+ = 0 (v9's fade). Forgetting and practice were dropped,
+bias and long built as candidate v10 (README "Candidate v10", draft PR #873). Headroom left: the flexible model's −5 %
+after breaks.
+
 ## Next, in order
 1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
-3. E9: a v10 repeat candidate with the player's own forgetting, side by side (`docs/TODO.md` "Inbox promises").
+3. E9: built as candidate v10 (README "Candidate v10"); next the production run, then the remaining headroom after breaks.
 4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).

@@ -31,6 +31,10 @@ namespace SpeedPuzzling\Web\Value;
  * not help (+0.6 % / +2.9 %).
  *
  * First tries are untouched: v9's first try is v7's (labelled 7).
+ *
+ * v10 (README "Candidate v10") is a second instance of this model, fitted the same way with two more terms - the
+ * player's own recent miss (BIAS) and their miss after long breaks × ln(1 + gap ÷ 30) (LONG), PlayerRepeatTerms; v9's
+ * instance has no coefficient for them. Both fade alike.
  */
 readonly final class RepeatCorrectionModel
 {
@@ -39,6 +43,8 @@ readonly final class RepeatCorrectionModel
     public const string DAYS = 'days';
     public const string SOLO = 'solo';
     public const string GROUP = 'group';
+    public const string BIAS = 'bias';
+    public const string LONG = 'long';
 
     /** The continuous terms in the design's order, each with the switch that keeps it */
     public const array TERMS = [
@@ -46,6 +52,9 @@ readonly final class RepeatCorrectionModel
         self::DAYS => 'v9_days',
         self::SOLO => 'v9_volume',
         self::GROUP => 'v9_volume',
+        // v10 only (CandidateFeatures::PLAYER_TERMS)
+        self::BIAS => 'v10_bias',
+        self::LONG => 'v10_long',
     ];
 
     /** Recent repeats weigh more in the fit (switch v9_recency): weight = 2^(-age ÷ half-life), age before the fit's end */
@@ -89,6 +98,8 @@ readonly final class RepeatCorrectionModel
             self::DAYS => log(1.0 + max(0, $inputs->gapDays)),
             self::SOLO => log(1.0 + max(0, $inputs->soloSolves)),
             self::GROUP => log(1.0 + max(0, $inputs->groupSolves)),
+            self::BIAS => $inputs->bias,
+            self::LONG => $inputs->longMiss * log(1.0 + max(0, $inputs->gapDays) / 30.0),
         ];
     }
 

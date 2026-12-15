@@ -10,7 +10,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
 - [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
-- [ ] Jan: on small puzzles the fast lines often meet, so one second under the range is already "Wow" (about 27 % of cards up to 300 pieces). Recommended: "Great" there, and the calm zone instead of the last one on the slow side.
 
 ## WJPF connections only with consent (`docs/features/wjpf-pairing/README.md`, 2026-12-14)
 
@@ -92,6 +91,15 @@ that would otherwise be forgotten. Newest section on top.
 - [x] v9 candidate repeat terms from the AI residual lab - built as candidate v9, section "Solo repeats v9" below
 - [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
   term on the group model
+
+## Solo repeats v10 - each player's own bias and after-break miss (`docs/features/puzzle-intelligence/README.md` "Candidate v10", 2026-12-15)
+
+Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v9`). Production steps: prediction-history.md "Production run for v10".
+
+- [ ] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` by hand (the summary has `repeat_correction_v10_terms`)
+- [ ] The backfill of the v10 rows (`/tmp/backfill-candidate-v10.log`)
+- [ ] Jan decides the flip; then `PREDICTION_SHOWN_MODEL=v10` on every service (only once all run the new image), check one new repeat's version and card
+- [ ] The remaining headroom after breaks (the flexible model's −5 %, 10-gap-experiments.md E9)
 
 ## Solo repeats v9 - v8 corrected by explicit terms (`docs/features/puzzle-intelligence/README.md` "Candidate v9", 2026-12-12)
 
@@ -1979,11 +1987,12 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Online events with a country show its flag next to "Online" (events page, organization/series pages, event search)
       - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built in #829
       (2026-12-12).
-- [ ] Predictions for repeats learn each player's own forgetting after a long break (and solves close together before
-      it), candidate v10 side by side first - docs/features/insights/ai-opportunities/10-gap-experiments.md E9 (PR
-      #866). Promised to Emma (MSP #648, follow-up F307).
-- [ ] Share a puzzle from its page (apps: the system share sheet; web: share or copy the link), plus Share on event
-      pages and the list pages' old copy-link dropdowns. Promised to Ciara (MSP #653, follow-up F310).
+- [ ] Predictions for repeats learn each player's own miss after a long break - built as candidate v10 (PR #873, side
+      by side): ~0.55 % closer on all repeats, ~1.6 % after 3-12 month breaks (10-gap-experiments.md E9). Jan decides the
+      flip ("Solo repeats v10"); Emma is told the outcome (MSP #648, F307).
+- [x] Share a puzzle from its page (apps: the system share sheet; web: share or copy the link), plus Share on event
+      pages and the list pages' old copy-link dropdowns. Promised to Ciara (MSP #653, follow-up F310) - built 2026-12-15,
+      [sharing.md](features/sharing.md); tell Ciara once deployed.
 - [x] Image editor (add form photo crop): keep the crop box corners away from the screen edges (Android back gesture /
       iOS edge swipe) and make the handles easier to grab on touch; a landscape photo fills the width with autoCropArea
       1. Promised to Simmie (MSP #654, follow-up F311). Shipped #876 (2026-12-15).

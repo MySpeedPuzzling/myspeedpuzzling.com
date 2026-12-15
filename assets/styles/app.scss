@@ -1483,6 +1483,15 @@ canvas {
     }
 }
 
+// Share at the end of the line (right edge; alone on its own line when the toggles fill the first one)
+.puzzle-toggle-share {
+    margin-inline-start: auto;
+
+    > .bi {
+        margin-right: 0 !important;
+    }
+}
+
 .puzzle-details-body {
     padding-bottom: .25rem;
     overflow-wrap: anywhere;

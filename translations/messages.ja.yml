@@ -585,7 +585,6 @@
   "name": "名前/ニックネーム"
   "stopwatches": "マイストップウォッチ"
   "missing_name_info": "申し訳ございませんが、名前またはニックネームを記入していただけない場合、どのように表示すればよいかわかりません。したがって、すべての結果は非公開となります。"
-  "share_mention_myspeedpuzzling": "タグ付け: <code>@MySpeedPuzzling</code>"
   "wjpc_connection": "競技会アカウント接続"
 "notifications":
   "settings": "通知設定"
@@ -12126,7 +12125,7 @@ insights:
         tier_estimated: "%tier%（推定）"
         your_pace: "いつものペース：%range%"
         zones: "%great%を切れば好調、%wow%を切れば最高です"
-        zones_wow_only: "%wow%を切れば最高です"
+        zones_great_only: "%great%を切れば好調です"
         state:
             picture: "まだ完成者なし · 画像から推定"
             first_solves: "{1}これまで1回の完成 · 最初の完成から|[0,Inf[これまで%count%回の完成 · 最初の完成から"

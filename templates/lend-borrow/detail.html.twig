@@ -37,7 +37,7 @@
 
         <div class="d-flex flex-wrap align-items-center justify-content-sm-end gap-2">
             {% if isOwnProfile and visibility.value == 'public' %}
-                {{ include('_share_button.html.twig', {share_url: url('lend_borrow_list_detail', {playerId: player.playerId})}) }}
+                {{ include('_share_button.html.twig', {share_url: url('lend_borrow_list_detail', {playerId: player.playerId}), share_title: 'lend_borrow.title'|trans ~ ' – ' ~ profile_name(player)}) }}
             {% endif %}
             {% if isOwnProfile %}
                 {{ include('multiscan/_entry_button.html.twig', {params: {hint: 'return'}}) }}

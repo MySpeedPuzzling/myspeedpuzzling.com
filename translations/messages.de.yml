@@ -1125,7 +1125,6 @@ competition_referees:
   "name": "Name/Spitzname"
   "stopwatches": "Meine Stoppuhren"
   "missing_name_info": "Es tut uns leid, aber wenn Sie keinen Namen oder Spitznamen ausfüllen, wissen wir nicht, wie wir Sie präsentieren sollen. Daher sind alle Ihre Ergebnisse nicht öffentlich."
-  "share_mention_myspeedpuzzling": "Markieren Sie uns: <code>@MySpeedPuzzling</code>"
   "wjpc_connection": "Wettbewerbs-Konto-Verbindung"
 "edit_profile":
   "meta":
@@ -12135,7 +12134,7 @@ insights:
         tier_estimated: "%tier% (geschätzt)"
         your_pace: "Dein Tempo: %range%"
         zones: "Unter %great% ist eine tolle Zeit, unter %wow% ein Wow"
-        zones_wow_only: "Unter %wow% ist ein Wow"
+        zones_great_only: "Unter %great% ist eine tolle Zeit"
         state:
             picture: "Noch nicht gelöst · nach dem Bild"
             first_solves: "{1}Bisher 1 Lösung · erste Lösungen|[0,Inf[Bisher %count% Lösungen · erste Lösungen"

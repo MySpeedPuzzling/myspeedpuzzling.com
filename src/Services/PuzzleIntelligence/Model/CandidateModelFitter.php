@@ -677,6 +677,11 @@ final readonly class CandidateModelFitter
                 [$parameters, $correctionSummary] = $this->fitRepeatCorrection($history, $shifts, $parameters, $features, $progress->to);
                 $progress->add($correctionSummary);
                 $progress->lap('repeat_correction');
+
+                // v10 (README "Candidate v10"): the same correction with the player's own terms, stored next to v9's
+                [$parameters, $correctionSummary] = $this->fitRepeatCorrection($history, $shifts, $parameters, $features, $progress->to, playerTerms: true);
+                $progress->add($correctionSummary);
+                $progress->lap('repeat_correction_v10');
             }
 
             unset($shifts);
@@ -1773,9 +1778,11 @@ final readonly class CandidateModelFitter
      * @param array<int, float> $shifts v8's log shift by RepeatHistory row
      * @return array{0: CandidateModelParameters, 1: array<string, int|float|string>}
      */
-    public function fitRepeatCorrection(RepeatHistory $repeats, array $shifts, CandidateModelParameters $parameters, CandidateFeatures $features, float $to): array
+    public function fitRepeatCorrection(RepeatHistory $repeats, array $shifts, CandidateModelParameters $parameters, CandidateFeatures $features, float $to, bool $playerTerms = false): array
     {
-        $summary = ['repeat_correction_samples' => count($shifts)];
+        // v9's correction never has the player terms; v10's is v9's with them (each behind its switch)
+        $prefix = $playerTerms ? 'repeat_correction_v10' : 'repeat_correction';
+        $summary = [$prefix . '_samples' => count($shifts)];
         $skill = $parameters->repeatSkill;
 
         if ($skill === null || count($shifts) < self::MINIMUM_SAMPLES || !$repeats->hasVolumes()) {
@@ -1783,7 +1790,10 @@ final readonly class CandidateModelFitter
         }
 
         $edges = $skill->consistencyEdges;
-        $terms = array_keys(array_filter(RepeatCorrectionModel::TERMS, static fn (string $switch): bool => $features->on($switch)));
+        $terms = array_keys(array_filter(
+            RepeatCorrectionModel::TERMS,
+            static fn (string $switch): bool => $features->on($switch) && ($playerTerms || !in_array($switch, CandidateFeatures::PLAYER_TERMS, true)),
+        ));
         [$useBuckets, $useBrands, $recency] = [$features->on('v9_bucket'), $features->on('v9_brand'), $features->on('v9_recency')];
         $halfLife = RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS * 86400.0;
 
@@ -1945,16 +1955,16 @@ final readonly class CandidateModelFitter
         }
 
         $summary += [
-            'repeat_correction_terms' => implode(' ', array_map(static fn (string $term, float $value): string => sprintf('%s=%.4f', $term, $value), array_keys($coefficients), $coefficients)),
-            'repeat_correction_buckets' => count($storedBuckets),
-            'repeat_correction_brands' => count($storedBrands),
-            'repeat_correction_bucket_kappa' => $bucketKappa ?? '-',
-            'repeat_correction_brand_kappa' => $brandKappa ?? '-',
-            'repeat_correction_recency' => $recency ? sprintf('%.0f d', RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS) : 'flat',
+            $prefix . '_terms' => implode(' ', array_map(static fn (string $term, float $value): string => sprintf('%s=%.4f', $term, $value), array_keys($coefficients), $coefficients)),
+            $prefix . '_buckets' => count($storedBuckets),
+            $prefix . '_brands' => count($storedBrands),
+            $prefix . '_bucket_kappa' => $bucketKappa ?? '-',
+            $prefix . '_brand_kappa' => $brandKappa ?? '-',
+            $prefix . '_recency' => $recency ? sprintf('%.0f d', RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS) : 'flat',
         ];
         $model = $model->withWindow($model->spreadWeight, $model->constant, $gapTerms, self::quantileTable($byKey), $summary);
 
-        return [$parameters->with(repeatCorrection: $model), $summary];
+        return [$playerTerms ? $parameters->with(repeatCorrectionV10: $model) : $parameters->with(repeatCorrection: $model), $summary];
     }
 
     /**

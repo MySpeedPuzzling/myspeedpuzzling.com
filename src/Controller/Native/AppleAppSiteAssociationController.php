@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
-use SpeedPuzzling\Web\Services\Native\NativeAppLinks;
+use SpeedPuzzling\Web\Services\Native\NativeConfigurationCache;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
@@ -29,7 +29,7 @@ final class AppleAppSiteAssociationController extends AbstractController
     private const int MAX_AGE = 3600;
 
     public function __construct(
-        private readonly NativeAppLinks $appLinks,
+        private readonly NativeConfigurationCache $configuration,
     ) {
     }
 
@@ -45,7 +45,7 @@ final class AppleAppSiteAssociationController extends AbstractController
                 'details' => [
                     [
                         'appIDs' => [self::APP_ID],
-                        'components' => $this->appLinks->appleComponents(),
+                        'components' => $this->configuration->appleComponents(),
                     ],
                 ],
             ],

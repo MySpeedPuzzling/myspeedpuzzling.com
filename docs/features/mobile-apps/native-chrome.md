@@ -733,6 +733,36 @@ after a saved time (`native_haptic_controller.js`, rendered for such a shell onl
 scanner's read / duplicate / unknown / invalid (instead of `navigator.vibrate`, which iOS lacks), and the stopwatch's
 start, pause and resume.
 
+## Path configuration file (2026-12-15)
+
+`/native/path-configuration/{ios,android}_v1.json` and `/.well-known/apple-app-site-association` are built from the
+router (`NativePathConfiguration`, `NativeAppLinks`). On production they took 207-322 ms at the median. Two costs, measured
+locally in production mode (FrankenPHP workers, no debug, 2026-12-15):
+
+- the first `getRouteCollection()` of every PHP worker: ~340-380 ms (it parses the attributes of every controller, 3,387
+  routes; the compiled routes a request normally uses do not hold it) and 14 MB kept in that worker. Workers start
+  again after 500 requests, so a few hundred calls a day probably mostly met one that had not loaded it yet (inferred: the
+  production medians are close to this cold cost);
+- matching every route against every rule: ~65-75 ms per path configuration on each request, also in a warm worker.
+
+`NativeConfigurationCache` keeps all three answers in one PHP file, `native_configuration.php`, in the build directory next
+to the router's compiled routes. `cache:clear` writes it while the image is built (an optional cache warmer); without it
+the first request does.
+
+| local, time to first byte | before | after |
+|---|---|---|
+| path configuration, worker's first request | 395-435 ms | 14-16 ms the first time in a container (the file is compiled), then ~2 ms |
+| path configuration, warm worker | 58-89 ms | ~2 ms |
+| association file, first / warm | 317 ms / 3.5-5 ms | 4 ms / ~2 ms |
+
+- **Never stale across deploys**: the file is part of the image and `var/` is no volume, so old and new containers running
+  side by side each read their own. No shared cache, no key, no lifetime. A new release = a new image = a new file.
+- **Only the platform changes the answer**: both classes read the routes and constants, nothing of the request, the player,
+  a setting or the clock (Symfony refuses environment variables in routes). Keep it so: anything else in there would freeze
+  at image build time.
+- **Dev and tests** (debug on) keep nothing: every request builds afresh, a changed route shows at once.
+- HTTP headers and the JSON are unchanged, byte for byte. Tests: `NativeConfigurationCacheTest`.
+
 ## Night 2026-12-04 - Android native feel and robustness
 
 From the night reviews R2 (Android native feel) and R3 (architecture). Android shell only, no server change. Tested:

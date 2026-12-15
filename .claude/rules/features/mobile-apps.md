@@ -90,10 +90,10 @@ progress: `STATUS.md` there.
   their imports and new template links by `path('membership'…)` - guard them or give a reason in its lists. Showing the
   apps a new business or members-only behaviour needs a new binary + Notes for Review (D7).
 - **Endpoints** (all under `/native/`, robots.txt disallows it, `noindex`): path configuration
-  `/native/path-configuration/{ios,android}_v1.json` (`NativePathConfiguration`, regexes built from the router, modal =
-  sign-in funnel `MODAL_ROUTES`), tab start URLs `/native/tab/{home,puzzles,add,community,profile}` (one 302 to the final
-  page; locale profile → Accept-Language → en), guest Home `native_welcome` (guest-home.md). A locale-free route sets
-  `UserLocaleListener::KEEPS_PLAYER_LOCALE`, or its fallback `en` overwrites the signed-in player's language.
+  `/native/path-configuration/{ios,android}_v1.json` (`NativePathConfiguration`, from the router; built once per image,
+  `NativeConfigurationCache`: routes + constants only, never a setting or clock), tab start URLs `/native/tab/{…}` (one
+  302; locale profile → Accept-Language → en), guest Home `native_welcome` (guest-home.md). A locale-free route sets
+  `UserLocaleListener::KEEPS_PLAYER_LOCALE`, or its fallback `en` overwrites the player's language.
 - **Native features only through bridge components** advertised by the shell (`assets/native_bridge.js`, server side
   `PlatformDetector::hasBridgeComponent()` / Twig `native_bridge_component()` from the user agent's
   `bridge-components: [...]`): the barcode scanner uses the web scanner unless the shell advertises `barcode-scanner`.

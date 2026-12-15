@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
-use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
+use SpeedPuzzling\Web\Services\Native\NativeConfigurationCache;
 use SpeedPuzzling\Web\Value\Platform;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -13,15 +13,16 @@ use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The apps' path configuration (NativePathConfiguration). Same answer for every app of a platform: cached 5 minutes,
- * shared caches included. Not localized, not for search engines (robots.txt disallows /native/).
+ * The apps' path configuration (NativePathConfiguration, built once per release: NativeConfigurationCache). Same
+ * answer for every app of a platform: cached 5 minutes, shared caches included. Not localized, not for search engines
+ * (robots.txt disallows /native/).
  */
 final class NativePathConfigurationController extends AbstractController
 {
     public const int MAX_AGE = 300;
 
     public function __construct(
-        readonly private NativePathConfiguration $pathConfiguration,
+        readonly private NativeConfigurationCache $configuration,
     ) {
     }
 
@@ -34,7 +35,7 @@ final class NativePathConfigurationController extends AbstractController
     )]
     public function __invoke(string $platform): JsonResponse
     {
-        $response = new JsonResponse($this->pathConfiguration->for(Platform::from($platform)));
+        $response = new JsonResponse($this->configuration->pathConfiguration(Platform::from($platform)));
         $response->setEncodingOptions(JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $response->setPublic();
         $response->setMaxAge(self::MAX_AGE);

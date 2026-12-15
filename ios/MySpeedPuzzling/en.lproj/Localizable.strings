@@ -55,3 +55,20 @@
 "link_menu.open" = "Open";
 "link_menu.copy" = "Copy Link";
 "link_menu.share" = "Share…";
+
+/* Why a page did not load (LoadReason.swift), and the line under the loading logo (LoadingState.swift) */
+"error.reason.finding.title" = "The page didn't load";
+"error.reason.finding.message" = "Finding out why…";
+"error.reason.offline.title" = "You seem to be offline";
+"error.reason.offline.message" = "Turn on Wi-Fi or mobile data. The page loads by itself once you're back online.";
+"error.reason.connection.title" = "Nothing is getting through right now";
+"error.reason.connection.message" = "You're connected to a network, but neither MySpeedPuzzling nor other addresses on the internet answer. Switching between Wi-Fi and mobile data may help. If this Wi-Fi asks you to sign in, do that first.";
+"error.reason.server.title" = "MySpeedPuzzling isn't answering";
+"error.reason.server.message" = "The rest of the internet works, so it's most likely on our side. Sorry about that! We keep checking, and the page loads by itself once our server answers.";
+"error.reason.page.title" = "This page didn't load";
+"error.reason.page.message" = "You're online and MySpeedPuzzling answers, but this page got stuck. Please try again. If it keeps happening, let us know and we'll look into it.";
+"error.reason.unknown.title" = "The page didn't load";
+"error.reason.unknown.message" = "We couldn't find out why. Please try again in a moment.";
+"loading.slow" = "This is taking longer than usual";
+"error.mail.subject" = "A page in the MySpeedPuzzling app doesn't load";
+"error.mail.intro" = "Hi, a page in the MySpeedPuzzling app doesn't load. The details are below.";

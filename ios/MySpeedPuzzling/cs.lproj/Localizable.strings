@@ -55,3 +55,20 @@
 "link_menu.open" = "Otevřít";
 "link_menu.copy" = "Kopírovat odkaz";
 "link_menu.share" = "Sdílet…";
+
+/* Why a page did not load (LoadReason.swift), and the line under the loading logo (LoadingState.swift) */
+"error.reason.finding.title" = "Stránka se nenačetla";
+"error.reason.finding.message" = "Zjišťujeme proč…";
+"error.reason.offline.title" = "Vypadá to, že jste offline";
+"error.reason.offline.message" = "Zapněte Wi-Fi nebo mobilní data. Jakmile budete zase online, stránka se načte sama.";
+"error.reason.connection.title" = "Teď se nedaří nic načíst";
+"error.reason.connection.message" = "Jste připojeni k síti, ale neodpovídá MySpeedPuzzling ani jiné adresy na internetu. Může pomoct přepnout mezi Wi-Fi a mobilními daty. Pokud tato Wi-Fi vyžaduje přihlášení, nejdřív se přihlaste.";
+"error.reason.server.title" = "MySpeedPuzzling neodpovídá";
+"error.reason.server.message" = "Zbytek internetu funguje, takže je chyba nejspíš na naší straně. Omlouváme se! Zkoušíme to dál a stránka se načte sama, jakmile náš server odpoví.";
+"error.reason.page.title" = "Tato stránka se nenačetla";
+"error.reason.page.message" = "Jste online a MySpeedPuzzling odpovídá, ale tato stránka se zasekla. Zkuste to prosím znovu. Pokud se to bude opakovat, dejte nám vědět a podíváme se na to.";
+"error.reason.unknown.title" = "Stránka se nenačetla";
+"error.reason.unknown.message" = "Nepodařilo se nám zjistit proč. Zkuste to prosím za chvíli znovu.";
+"loading.slow" = "Trvá to déle než obvykle";
+"error.mail.subject" = "Stránka v aplikaci MySpeedPuzzling se nenačítá";
+"error.mail.intro" = "Dobrý den, v aplikaci MySpeedPuzzling se mi nenačítá stránka. Podrobnosti jsou níže.";

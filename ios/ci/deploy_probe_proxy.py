@@ -4,7 +4,8 @@ answers (BackAfterDeployTests, NoEndlessLoadingTests).
 
 Every HTML page gets one more `data-turbo-track="reload"` element with a version, as a deploy changes the names of the
 build's files; `/en/import` always has a version of its own, like a page with files of its own. `POST /__probe/deploy` raises the version, `/__probe/down` drops every connection until `/__probe/up`.
-`/__probe/hang` takes every request and answers none until `/__probe/up` (late, if the app still waits); `/__probe/posts` is
+`/__probe/hang` takes every request and answers none until `/__probe/up` (late, if the app still waits), `/__probe/stuck` does
+the same but for the health address; `/__probe/posts` is
 the number of POSTs of forms since the last hang.
 
 With a third argument - this checkout's `assets/native_visit_limit.js` - the pages run that file too, for a site whose
@@ -27,7 +28,7 @@ if len(sys.argv) > 3:
         SCRIPT = ('<script type="module">if (!window.mspProbeLimit) { window.mspProbeLimit = true;\n'
                   + file.read().replace("export ", "") + "\ninstallNativeVisitLimit(window.Turbo, window); }</script>")
 HOP_BY_HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-encoding", "upgrade"}
-state = {"version": 1, "down": False, "hang": False, "posts": 0}
+state = {"version": 1, "down": False, "hang": False, "stuck": False, "posts": 0}
 
 
 class Probe(BaseHTTPRequestHandler):
@@ -40,16 +41,17 @@ class Probe(BaseHTTPRequestHandler):
                 state["version"] += 1
             elif action in ("down", "up"):
                 state["down"] = action == "down"
-                state["hang"] = False
-            elif action == "hang":
+                state["hang"] = state["stuck"] = False
+            elif action in ("hang", "stuck"):
                 state["hang"] = True
+                state["stuck"] = action == "stuck"
                 state["posts"] = 0
             elif action == "posts":
                 return self.answer(200, [("Content-Type", "text/plain")], str(state["posts"]).encode())
             return self.answer(200, [("Content-Type", "text/plain")], f"{state}".encode())
         if self.command == "POST" and not self.path.startswith("/native/"):
             state["posts"] += 1
-        if state["hang"]:
+        if state["hang"] and not (state["stuck"] and self.path.startswith("/-/health-check/")):
             print(f"HANG {time.strftime('%H:%M:%S')} {self.command} {self.path}", flush=True)
             while state["hang"]:
                 time.sleep(0.2)

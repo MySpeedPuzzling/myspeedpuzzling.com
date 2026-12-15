@@ -36,6 +36,10 @@ iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test 
 - No more endless loading: when the server does not answer, the start of the app and a page opened in it end in the error
   screen with Try again, after about 20 and 40 seconds instead of one and more than three minutes. Not in build 1366
   *(iOS)* - [native-chrome.md](native-chrome.md) "No endless loading"
+- When a page does not load, the app says why as far as it can tell - the phone is offline, nothing gets through the
+  connection, our server does not answer, or the page itself got stuck - and what helps. It keeps checking and loads the
+  page by itself once it can; a long wait says "This is taking longer than usual". Not in build 1366 *(iOS)* -
+  [native-chrome.md](native-chrome.md) "The reason on the error screen"
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)
 - The bundled path configuration knows the "Add existing events" form of a series *(both)*

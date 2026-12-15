@@ -625,13 +625,39 @@ and answers none). Now it ends in the error screen with Try again.
 - **Measured** (iOS 26.1 simulator): the start ~21 s, a page from a link 36-38 s.
 - **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
   error screen comes after about 42 s, with the text "No connection".
-- **Not covered**: the first page on Android (still over 3 minutes) and its Try again, which loads the same way; the error screen tries again by itself only when the
-  phone's connection changes or the player comes back to it ("Back online"), not when just the server is back.
+- **Not covered**: the first page on Android (still over 3 minutes) and its Try again, which loads the same way.
 - **Counted**: `POST /native/visit-error` with kind `no_answer` (Loki, channel `native_app`) for each visit given up, also
   when iOS then loads the page by itself.
 - **Tests**: `NativeVisitLimitScriptTest` (real Turbo, virtual clock), `LoadLimitTests`; walks `NoEndlessLoadingTests`
   through `ios/ci/deploy_probe_proxy.py` (CI has no site and skips them): the start, a link, a late answer, Back, a form sent
   once.
+
+## The reason on the error screen (2026-12-16, iOS)
+
+Jan: "transparency and honesty" - the player learns what is wrong and what helps, in kind words, never blamed, and the app
+never claims more than it knows. Only for failures without an answer (`ErrorKind` offline / timeout); a 404, a refusal, a
+5xx and "Blocked by the site's protection" keep their screens. `LoadReason.swift`, texts `error.reason.*` in 6 languages.
+
+The screen asks three things at once, at most 6 s each, no cookies, nothing about the player: our health address
+(`/-/health-check/liveness`: no database, `no-store`), Apple's test page (`captive.apple.com`, counted only when it says
+"Success") and our pictures' address, which Cloudflare answers, not our server.
+
+| Our server | Elsewhere | Reason | What happens |
+|---|---|---|---|
+| nothing | nothing, iOS sees no network | offline | asks again every 5 s, loads the page by itself |
+| nothing | nothing | connection: switch networks, sign in to this Wi-Fi | asks again, loads the page by itself |
+| nothing, or an error (5xx) | answers | server: "most likely on our side" | asks again, loads the page by itself |
+| answers | - | page | loads once more by itself (once in 2 minutes), then Try again + Contact support |
+
+- **"page" names no culprit on purpose**: a network that lets only small answers through (the HTTP/3 fault of 2026-12-15)
+  looks exactly like a fault of the page or the app.
+- A Wi-Fi's sign-in page is never "our side": it cannot answer for Apple or Cloudflare over https.
+- Checks while the screen is shown and the app active: after 15, 30, then every 60 s, each ±20 % so that phones do not ask
+  all at once. Try again is always there, offline too: iOS can be wrong about the network.
+- Under the loading logo after 8 s: "This is taking longer than usual" (`LoadingState.slowHintDelay`).
+- Tests: `LoadReasonTests`; walks `NoEndlessLoadingTests.testTheReasonIs…` (the proxy's `hang` / `stuck`; `MSPProbeNoInternet`
+  and `MSPProbeOffline` cut the simulator off, debug builds only).
+- **Not yet**: Android (its error screen says "No connection" for a server that does not answer).
 
 ## A page iOS ended (the blank white tabs, 2026-12-15)
 

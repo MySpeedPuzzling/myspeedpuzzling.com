@@ -51,6 +51,9 @@ final class ConnectionWatch {
 
     var isOnline: Bool { state.isOnline }
 
+    /// The same for the error screen (LoadReason.swift)
+    private(set) static var isPhoneOnline = true
+
     func start() {
         monitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
@@ -60,6 +63,11 @@ final class ConnectionWatch {
     }
 
     private func report(_ online: Bool) {
+        Self.isPhoneOnline = online
+#if DEBUG
+        // The walks: a simulator is as online as its Mac
+        if UserDefaults.standard.bool(forKey: "MSPProbeOffline") { Self.isPhoneOnline = false }
+#endif
         if state.report(online) {
             pending?.cancel()
             let work = DispatchWorkItem { [weak self] in self?.onBack?() }

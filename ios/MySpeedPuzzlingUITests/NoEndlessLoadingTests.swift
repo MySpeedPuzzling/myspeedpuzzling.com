@@ -90,7 +90,71 @@ final class NoEndlessLoadingTests: XCTestCase {
         XCTAssertTrue(app.webViews.textFields.firstMatch.exists, "the form's answer")
     }
 
+    // MARK: - The reason (LoadReason.swift)
+
+    /// Our server takes requests and never answers, the rest of the internet works. Back up, the page comes by itself
+    func testTheReasonIsOurServer() {
+        tell("hang")
+        app.launch()
+        XCTAssertTrue(app.staticTexts["This is taking longer than usual"].waitForExistence(timeout: 14), "said under the logo")
+        keepScreenshot("slow")
+        assertTheReason("server")
+        tell("up")
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")
+        assertAPage()
+    }
+
+    func testTheReasonIsTheConnection() {
+        app.launchArguments = ["-MSPProbeNoInternet", "YES"]
+        tell("hang")
+        app.launch()
+        assertTheReason("connection")
+        tell("up")
+        retry.tap()
+        assertAPage()
+    }
+
+    func testTheReasonIsThePhoneOffline() {
+        app.launchArguments = ["-MSPProbeNoInternet", "YES", "-MSPProbeOffline", "YES"]
+        tell("down")
+        app.launch()
+        assertTheReason("offline")
+        XCTAssertTrue(retry.exists, "a way out should iOS be wrong")
+        tell("up")
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 20), "the page loads by itself")
+        assertAPage()
+    }
+
+    /// Our server answers the tiny request, the page never comes: loaded again by itself once, then said
+    func testTheReasonIsThePage() {
+        tell("stuck")
+        app.launch()
+        assertTheReason("page", within: 60)
+        XCTAssertTrue(app.buttons["Contact support"].firstMatch.exists)
+        sleep(20)
+        XCTAssertTrue(reason("page").exists, "no endless loop")
+        tell("up")
+        retry.tap()
+        assertAPage()
+    }
+
     // MARK: - Steps
+
+    private func reason(_ name: String) -> XCUIElement {
+        app.staticTexts.matching(identifier: "error-reason-\(name)").firstMatch
+    }
+
+    private func assertTheReason(_ name: String, within seconds: TimeInterval = 40, line: UInt = #line) {
+        XCTAssertTrue(reason(name).waitForExistence(timeout: seconds), "the reason: \(name)", line: line)
+        keepScreenshot("reason-\(name)")
+    }
+
+    private func keepScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 
     private var retry: XCUIElement { app.buttons["Try again"].firstMatch }
 

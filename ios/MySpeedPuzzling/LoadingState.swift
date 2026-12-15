@@ -35,6 +35,8 @@ final class LoadingState {
     nonisolated static let logoMinVisible: TimeInterval = 0.4
     /// The page's fade-in and the logo's fade-out
     nonisolated static let fadeDuration: TimeInterval = 0.15
+    /// A load this long says so under the logo ("This is taking longer than usual"): waiting is never silent
+    nonisolated static let slowHintDelay: TimeInterval = 8
     /// The logo's side (Android: the same in dp)
     static let indicatorSize: CGFloat = 52
     /// CSS `ease-in`, the same curve as Android's PathInterpolator(0.42, 0, 1, 1)
@@ -75,6 +77,18 @@ final class LoadingState {
     }
 
     private let indicator = LoadingSweepView()
+    private let slowHint: UILabel = {
+        let label = UILabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = .secondaryLabel
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.isHidden = true
+        return label
+    }()
+    private var pendingHint: DispatchWorkItem?
 
     private weak var visitableView: VisitableView?
     private var pendingLogo: DispatchWorkItem?
@@ -97,12 +111,16 @@ final class LoadingState {
     func install(in visitableView: VisitableView) {
         self.visitableView = visitableView
         visitableView.addSubview(indicator)
+        visitableView.addSubview(slowHint)
         let content = visitableView.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             indicator.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             indicator.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             indicator.widthAnchor.constraint(equalToConstant: Self.indicatorSize),
-            indicator.heightAnchor.constraint(equalToConstant: Self.indicatorSize)
+            indicator.heightAnchor.constraint(equalToConstant: Self.indicatorSize),
+            slowHint.topAnchor.constraint(equalTo: indicator.bottomAnchor, constant: 16),
+            slowHint.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 32),
+            slowHint.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -32)
         ])
     }
 
@@ -196,6 +214,21 @@ final class LoadingState {
         webView.alpha = 1
     }
 
+    private func scheduleSlowHint(in view: VisitableView) {
+        pendingHint?.cancel()
+        let work = DispatchWorkItem { [weak self, weak view] in
+            guard let self, let view, self.logoStartedAt != nil else { return }
+            self.slowHint.text = AppLanguage.text("loading.slow")
+            view.bringSubviewToFront(self.slowHint)
+            self.slowHint.isHidden = false
+            if view.window != nil {
+                UIAccessibility.post(notification: .announcement, argument: self.slowHint.text)
+            }
+        }
+        pendingHint = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.slowHintDelay - Self.logoDelay, execute: work)
+    }
+
     private func startLogo(in view: VisitableView) {
         logoGeneration += 1
         logoFadeIn?.stopAnimation(true)
@@ -204,6 +237,7 @@ final class LoadingState {
         view.bringSubviewToFront(indicator)
         logoStartedAt = CACurrentMediaTime()
         indicator.show()
+        scheduleSlowHint(in: view)
         guard !UIAccessibility.isReduceMotionEnabled else {
             indicator.alpha = 1
             return
@@ -219,6 +253,9 @@ final class LoadingState {
     private func hideLogo(after delay: TimeInterval, animated: Bool) {
         guard logoStartedAt != nil else { return }
         logoStartedAt = nil
+        pendingHint?.cancel()
+        pendingHint = nil
+        slowHint.isHidden = true
         let generation = logoGeneration
         let hide = { [weak self] in
             // A new load started the logo again meanwhile: that one stays

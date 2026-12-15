@@ -27,11 +27,14 @@ struct ErrorScreen: ErrorPresentableView {
     private enum Phase: Equatable {
         case checking
         case plain
+        /// Nothing answered: the reason, nil while it is looked for (LoadReason.swift)
+        case reason(LoadReason?)
         case blocked(BlockReport)
     }
 
     @State private var phase: Phase
     @State private var mailFailed = false
+    @State private var showsFinding = false
 
     init(error: HotwireNativeError, pageURL: URL? = nil, handler: ErrorPresenter.Handler?) {
         self.error = error
@@ -43,6 +46,8 @@ struct ErrorScreen: ErrorPresentableView {
             _phase = State(initialValue: .blocked(limit))
         } else if BlockClassifier.shouldProbe(statusCode: error.statusCode, turboMissing: error.isTurboMissing) {
             _phase = State(initialValue: .checking)
+        } else if ConnectionReturn.retries(ErrorKind(error)) {
+            _phase = State(initialValue: .reason(ConnectionWatch.isPhoneOnline ? nil : .offline))
         } else {
             _phase = State(initialValue: .plain)
         }
@@ -56,6 +61,8 @@ struct ErrorScreen: ErrorPresentableView {
                     .accessibilityLabel(AppLanguage.text("blocked.checking"))
             case .plain:
                 plain
+            case .reason(let reason):
+                reasonView(reason)
             case .blocked(let report):
                 blocked(report)
             }
@@ -64,6 +71,7 @@ struct ErrorScreen: ErrorPresentableView {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
         .task {
+            if case .reason = phase { return await findReason() }
             guard phase == .checking else { return }
             let report = await withCheckedContinuation { continuation in
                 BlockProbe.shared.check(pageURL: pageURL) { continuation.resume(returning: $0) }
@@ -100,6 +108,77 @@ struct ErrorScreen: ErrorPresentableView {
                 primaryButton(AppLanguage.text("error.retry"), action: retry)
                     .padding(.top, 8)
             }
+        }
+    }
+
+    /// What happened as far as the app can tell, what helps, and always a way to try again
+    private func reasonView(_ reason: LoadReason?) -> some View {
+        VStack(spacing: 16) {
+            Group {
+                if let reason {
+                    Image(systemName: reason.symbol)
+                        .font(.system(size: 44, weight: .regular))
+                        .foregroundColor(Brand.primary)
+                } else {
+                    ProgressView().controlSize(.large)
+                }
+            }
+            .frame(height: 52)
+            .accessibilityHidden(true)
+
+            Text(AppLanguage.text(reason?.titleKey ?? "error.reason.finding.title"))
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("error-reason-\(reason?.rawValue ?? "finding")")
+
+            Text(AppLanguage.text(reason?.messageKey ?? "error.reason.finding.message"))
+                .font(.body)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+
+            VStack(spacing: 12) {
+                if handler != nil {
+                    primaryButton(AppLanguage.text("error.retry"), action: retry)
+                }
+                if reason == .page {
+                    secondaryButton(AppLanguage.text("blocked.support"), action: reportPage)
+                }
+            }
+            .padding(.top, 8)
+        }
+        // A server that answers at once loads the page again by itself: no text flashes by before that
+        .opacity(reason == nil && !showsFinding ? 0 : 1)
+    }
+
+    /// Runs while the screen is shown (SwiftUI ends it when it goes): finds the reason, then keeps checking quietly and
+    /// loads the page once the server answers
+    private func findReason() async {
+        Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            showsFinding = true
+        }
+        var attempt = 0
+        var wasDown = false
+        while !Task.isCancelled {
+            if UIApplication.shared.applicationState == .active {
+                let reason = await LoadReasonCheck.shared.run(online: ConnectionWatch.isPhoneOnline)
+                guard !Task.isCancelled else { return }
+                if reason == .page, wasDown || LoadAutoRetry.allows(pageURL), LoadAutoRetry.retryInFront?(pageURL) == true { return }
+                if phase != .reason(reason) {
+                    phase = .reason(reason)
+                    CrashReporting.breadcrumb("error-screen", "reason \(reason.rawValue)")
+                    UIAccessibility.post(notification: .screenChanged, argument: nil)
+                }
+                // The server answers and the page still fails: the player decides from here
+                if reason == .page { return }
+                wasDown = true
+                if reason == .offline {
+                    try? await Task.sleep(for: .seconds(LoadRecheck.offlinePause))
+                    continue
+                }
+            }
+            try? await Task.sleep(for: .seconds(LoadRecheck.pause(attempt: attempt)))
+            attempt += 1
         }
     }
 
@@ -181,13 +260,21 @@ struct ErrorScreen: ErrorPresentableView {
         }
     }
 
+    private func reportPage() {
+        mail(report: nil, subject: "error.mail.subject", intro: "error.mail.intro")
+    }
+
     private func contactSupport(_ report: BlockReport) {
+        mail(report: report, subject: "blocked.mail.subject", intro: "blocked.mail.intro")
+    }
+
+    private func mail(report: BlockReport?, subject: String, intro: String) {
         let info = Bundle.main.infoDictionary
         let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
         let details = SupportMail.details(report: report, pageURL: pageURL, platform: "iOS", appVersion: version, now: Date())
         guard let url = SupportMail.url(
-            subject: AppLanguage.text("blocked.mail.subject"),
-            intro: AppLanguage.text("blocked.mail.intro"),
+            subject: AppLanguage.text(subject),
+            intro: AppLanguage.text(intro),
             details: details
         ) else { return }
 

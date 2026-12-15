@@ -2732,6 +2732,84 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
+  /internal-api/vouchers:
+    post:
+      summary: Create discount or free months vouchers
+      operationId: createVouchers
+      description: |
+        The rules of the admin page. The answer is the only place that shows the
+        codes. Lifetime vouchers are created only with the console command.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type, validUntil]
+              properties:
+                type:
+                  type: string
+                  enum: [percentage_discount, free_months]
+                percentage:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: Required for percentage_discount. The discount lasts as long as the subscription.
+                months:
+                  type: integer
+                  minimum: 1
+                  maximum: 24
+                  description: Required for free_months.
+                count:
+                  type: integer
+                  minimum: 1
+                  maximum: 200
+                  default: 1
+                maxUses:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                  default: 1
+                  description: Players per code. More than 1 only for percentage_discount.
+                validUntil:
+                  type: string
+                  format: date
+                  description: The last day the code can be used.
+                note:
+                  type: string
+                  maxLength: 255
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  vouchers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        code: { type: string }
+                        type: { type: string }
+                        percentage: { type: [integer, "null"] }
+                        months: { type: [integer, "null"] }
+                        maxUses: { type: integer }
+                        validUntil: { type: string, format: date-time }
+                  usableInApps:
+                    type: [object, "null"]
+                    description: Where a discount of this percentage can be used besides the website
+                    properties:
+                      ios: { type: boolean }
+                      android: { type: boolean }
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /internal-api/players/{playerId}/email-block:
     parameters:
       - $ref: "#/components/parameters/PlayerId"

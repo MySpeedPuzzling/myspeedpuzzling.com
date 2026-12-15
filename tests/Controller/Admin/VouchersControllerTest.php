@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\RecordGiftVoucherPurchase;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
@@ -75,5 +76,65 @@ final class VouchersControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('450 CZK', $crawler->filter('tbody')->text());
         self::assertStringContainsString('Issued', $crawler->filter('tbody')->text());
+    }
+
+    public function testAnAdminCreatesVouchersAndSeesTheCodesOnce(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/admin/vouchers/new');
+        self::assertResponseIsSuccessful();
+        $browser->submitForm('Create vouchers', [
+            'create_vouchers_form[type]' => 'percentage_discount',
+            'create_vouchers_form[percentage]' => '15',
+            'create_vouchers_form[count]' => '2',
+            'create_vouchers_form[validUntil]' => '2099-12-31',
+            'create_vouchers_form[note]' => 'Admin page test',
+        ]);
+        self::assertResponseRedirects('/admin/vouchers');
+
+        $codes = explode("\n", trim($browser->followRedirect()->filter('[data-testid="created-voucher-codes"] textarea')->text(normalizeWhitespace: false)));
+        self::assertCount(2, $codes);
+        $stored = self::getContainer()->get(Connection::class)->fetchAllAssociative('SELECT code, percentage_discount, max_uses, valid_until FROM voucher WHERE internal_note = :note', ['note' => 'Admin page test']);
+        self::assertEqualsCanonicalizing($codes, array_column($stored, 'code'));
+        self::assertSame([15, 1, '2099-12-31 23:59:59'], [$stored[0]['percentage_discount'], $stored[0]['max_uses'], $stored[0]['valid_until']]);
+
+        $browser->request('GET', '/admin/vouchers');
+        self::assertStringNotContainsString($codes[0], (string) $browser->getResponse()->getContent());
+    }
+
+    public function testVouchersThatMakeNoSenseAreRefused(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        foreach (
+            [
+            'A discount needs its percentage' => ['type' => 'percentage_discount', 'validUntil' => '2099-12-31'],
+            'This day is already over' => ['type' => 'percentage_discount', 'percentage' => '10', 'validUntil' => '2020-01-01'],
+            'A free months code works once' => ['type' => 'free_months', 'months' => '3', 'maxUses' => '5', 'validUntil' => '2099-12-31'],
+            ] as $error => $fields
+        ) {
+            $browser->request('GET', '/admin/vouchers/new');
+            $values = [];
+
+            foreach ($fields as $name => $value) {
+                $values['create_vouchers_form[' . $name . ']'] = $value;
+            }
+
+            $browser->submitForm('Create vouchers', $values);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('form[name="create_vouchers_form"]', $error);
+        }
+    }
+
+    public function testOnlyAdminsCreateVouchers(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/admin/vouchers/new');
+
+        self::assertResponseStatusCodeSame(403);
     }
 }

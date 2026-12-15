@@ -36,4 +36,7 @@
     <string name="widget_following_empty">フォロー中のパズラーの新しい記録はまだありません。</string>
     <string name="widget_sign_in">アプリを開いてサインインすると、ここにあなたの数字が表示されます。</string>
     <string name="widget_loading">数字を読み込んでいます…</string>
+    <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
+    <string name="quick_add_widget_name">クイック追加</string>
+    <string name="quick_add_widget_description">ワンタップでタイムを追加。横に広げるとストップウォッチとスキャンも使えます。</string>
 </resources>

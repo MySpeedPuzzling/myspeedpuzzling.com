@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick-add widget's tiles: a white card with a soft navy shadow below it - a widget cannot draw an elevation, so
+     the shadow is a layer (QuickAddWidget.kt) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="2dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="16dp" />
+            <solid android:color="#1A2C3679" />
+        </shape>
+    </item>
+    <item android:bottom="1.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="16dp" />
+            <solid android:color="#EBFFFFFF" />
+        </shape>
+    </item>
+</layer-list>

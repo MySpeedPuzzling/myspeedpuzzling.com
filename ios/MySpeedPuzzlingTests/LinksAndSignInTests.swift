@@ -58,6 +58,31 @@ final class LinksAndSignInTests: XCTestCase {
         XCTAssertNil(IncomingLinks.shortcutURL(type: "com.example.shortcut.scan", baseURL: production))
     }
 
+    func testTheQuickAddWidgetOpensOnlyItsThreeQuickActions() {
+        for name in ["add", "stopwatch", "scan"] {
+            XCTAssertEqual(
+                WidgetLink.shortcutURL(for: URL(string: "com.myspeedpuzzling.app:/widget/shortcut/\(name)")!, baseURL: production),
+                URL(string: "https://myspeedpuzzling.com/native/shortcut/\(name)"),
+                name
+            )
+        }
+        for link in [
+            "com.myspeedpuzzling.app:/widget/shortcut/search",
+            "com.myspeedpuzzling.app:/widget/shortcut/membership",
+            "com.myspeedpuzzling.app:/widget/shortcut/..%2Fmembership",
+            "com.myspeedpuzzling.app:/widget/shortcut/add/extra",
+            "com.myspeedpuzzling.app:/widget/shortcut",
+            "com.myspeedpuzzling.app://widget/shortcut/add",
+            "com.example.app:/widget/shortcut/add",
+            "https://myspeedpuzzling.com/widget/shortcut/add",
+        ] {
+            XCTAssertNil(WidgetLink.shortcutURL(for: URL(string: link)!, baseURL: production), link)
+        }
+        // The community widget's tab links stay what they were and are no quick action
+        XCTAssertEqual(WidgetLink.tab(for: URL(string: "com.myspeedpuzzling.app:/widget/tab/community")!), "community")
+        XCTAssertNil(WidgetLink.shortcut(for: URL(string: "com.myspeedpuzzling.app:/widget/tab/community")!))
+    }
+
     func testTheHttpsCallbackOnlyWhenAskedForAndOnAnHttpsSite() {
         XCTAssertEqual(SocialSignInComponent.httpsCallbackHost(requested: "https", baseURL: production), "myspeedpuzzling.com")
         XCTAssertNil(SocialSignInComponent.httpsCallbackHost(requested: "scheme", baseURL: production))

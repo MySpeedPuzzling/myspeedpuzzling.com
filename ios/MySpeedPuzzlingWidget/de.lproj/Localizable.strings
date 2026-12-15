@@ -13,3 +13,11 @@
 "widget.all_time %@" = "%@ gelöste Puzzles auf MySpeedPuzzling";
 "widget.most_solved" = "Heute am meisten gelöst";
 "widget.solved_times %lld" = "%lld× gelöst";
+
+/* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
+"quickadd.name" = "Schnell eintragen";
+"quickadd.description" = "Trag eine Zeit mit einem Tipp ein – die mittlere Größe startet auch die Stoppuhr oder scannt ein Puzzle.";
+"quickadd.add" = "Zeit eintragen";
+"quickadd.stopwatch" = "Stoppuhr";
+"quickadd.scan" = "Scannen";
+"quickadd.add_short" = "Eintragen";

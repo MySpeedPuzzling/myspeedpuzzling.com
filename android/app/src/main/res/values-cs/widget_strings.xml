@@ -36,4 +36,7 @@
     <string name="widget_following_empty">Puzzleři, které sleduješ, zatím nic nového nepřidali.</string>
     <string name="widget_sign_in">Otevři aplikaci a přihlas se – uvidíš tu svoje čísla.</string>
     <string name="widget_loading">Tvoje čísla jsou na cestě…</string>
+    <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
+    <string name="quick_add_widget_name">Rychlé přidání</string>
+    <string name="quick_add_widget_description">Přidej čas jedním klepnutím. Roztáhni ho a máš i stopky a skener.</string>
 </resources>

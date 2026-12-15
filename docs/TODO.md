@@ -1987,8 +1987,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Image editor (add form photo crop): keep the crop box corners away from the screen edges (Android back gesture /
       iOS edge swipe) and make the handles easier to grab on touch; a landscape photo fills the width with autoCropArea
       1. Promised to Simmie (MSP #654, follow-up F311).
-- [ ] Quick-add home-screen widget on Android and iOS: a small widget (Add time, maybe Stopwatch + Scan) opening
-      /native/shortcut/*, separate from the 2x2 stats widget. Promised to Simmie (MSP #654, follow-up F312).
+- [x] Quick-add home-screen widget on Android and iOS: a small widget (Add time, maybe Stopwatch + Scan) opening
+      /native/shortcut/*, separate from the 2x2 stats widget. Promised to Simmie (MSP #654, follow-up F312). **Built
+      2026-12-15** for 1.0.1 ([widget.md](features/mobile-apps/widget.md) "Quick-add widget") - reply to Simmie once the
+      Android build is out.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

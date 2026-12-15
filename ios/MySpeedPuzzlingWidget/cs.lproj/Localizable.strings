@@ -13,3 +13,11 @@
 "widget.all_time %@" = "Na MySpeedPuzzling složeno už %@ puzzlí";
 "widget.most_solved" = "Dnes nejskládanější";
 "widget.solved_times %lld" = "%lld× složeno";
+
+/* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
+"quickadd.name" = "Rychlé přidání";
+"quickadd.description" = "Přidej čas jedním klepnutím – střední velikost umí i stopky a skenování puzzle.";
+"quickadd.add" = "Přidat čas";
+"quickadd.stopwatch" = "Stopky";
+"quickadd.scan" = "Skenovat";
+"quickadd.add_short" = "Přidat";

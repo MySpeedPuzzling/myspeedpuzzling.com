@@ -13,3 +13,11 @@
 "widget.all_time %@" = "%@ puzzles resueltos en MySpeedPuzzling";
 "widget.most_solved" = "El más resuelto hoy";
 "widget.solved_times %lld" = "%lld× resuelto";
+
+/* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
+"quickadd.name" = "Añadir rápido";
+"quickadd.description" = "Añade un tiempo con un toque; el tamaño mediano también abre el cronómetro o escanea un puzzle.";
+"quickadd.add" = "Añadir tiempo";
+"quickadd.stopwatch" = "Cronómetro";
+"quickadd.scan" = "Escanear";
+"quickadd.add_short" = "Añadir";

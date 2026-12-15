@@ -12,7 +12,8 @@ Related: [social-sign-in.md](social-sign-in.md) (the verified https callback use
   e-mails' links: sign-in (`sign_in_link_check`), address confirmation (`verify_email`), password reset
   (`password_reset`) and account deletion (`confirm_account_deletion`, 2026-12-07) - see
   [E-mailed account links](#e-mailed-account-links-2026-12-06). Every other link keeps opening in the browser.
-- **Quick actions** (long press on the app icon): Add time, Stopwatch, Scan, Search.
+- **Quick actions** (long press on the app icon): Add time, Stopwatch, Scan, Search. The **quick-add widget** triggers
+  the first three the same way (widget.md "Quick-add widget", 2026-12-15).
 - Both open on the app's own site, in a tab the server names.
 
 ## Server side
@@ -58,6 +59,9 @@ only) - without a `tab`, nothing is opened.
 - `openIncoming`: dismisses a modal, selects the tab, `start()`s a lazy tab that never loaded, then `route(url)`.
 - Quick actions: static `UIApplicationShortcutItems` (types `com.myspeedpuzzling.app.shortcut.<name>`, SF Symbols),
   titles in `<lang>.lproj/InfoPlist.strings` (6 locales).
+- The quick-add widget: `com.myspeedpuzzling.app:/widget/shortcut/{add,stopwatch,scan}` → `WidgetLink.shortcutURL`
+  (exact shape, its own three-name whitelist, then `IncomingLinks.shortcutURL`) → `openIncoming`, from
+  `scene(_:willConnectTo:)` (cold) and `scene(_:openURLContexts:)` (warm) - the same calls as the community widget.
 
 **Android** (`IncomingLinks.kt`, `AppShortcuts.kt`, `MainActivity.kt`, `AndroidManifest.xml`):
 - App Links intent filter `android:autoVerify="true"`, `https://${linkHost}` + one `pathPattern` per link shape,
@@ -70,6 +74,9 @@ only) - without a `tab`, nothing is opened.
   - `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`), later ones in `onNewIntent`; a handled intent is replaced (`setIntent`).
 - Quick actions: dynamic shortcuts set at every start (`ShortcutManagerCompat`, labels follow the phone's language -
   `res/values*/shortcuts.xml`, 6 locales, short labels ≤ 10 characters), explicit intents to `MainActivity`.
+- The quick-add widget (`widget/QuickAddWidget.kt`) sends the very intent of a dynamic shortcut (`AppShortcuts.ACTION` +
+  `EXTRA_NAME` = add / stopwatch / scan, `QuickAddActions.intent`), so `openIncoming` and `IncomingLinks.shortcutUrl`'s
+  whitelist route it unchanged.
 
 ## The e-mailed sign-in link in the app
 

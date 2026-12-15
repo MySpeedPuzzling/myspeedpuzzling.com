@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick-add widget (docs/features/mobile-apps/widget.md "Quick-add widget"): 1×1 Add time, resized to a row it
+     adds Stopwatch and Scan. Nothing to refresh (no updatePeriod, no worker) and nothing to choose (no configure).
+     previewLayout = the picker's preview on Android 12+, previewImage the one on Android 9-11 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/quick_add_widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/quick_add_widget_preview"
+    android:previewImage="@drawable/widget_mark"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:maxResizeWidth="530dp"
+    android:maxResizeHeight="200dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

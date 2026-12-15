@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick-add widget's preview layout (Brand.ink in QuickAddWidget.kt; the night value in values-night) -->
+<resources>
+    <color name="widget_quick_ink">#2C3679</color>
+</resources>

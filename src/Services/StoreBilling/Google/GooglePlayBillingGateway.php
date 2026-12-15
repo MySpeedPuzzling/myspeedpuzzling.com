@@ -126,7 +126,7 @@ final readonly class GooglePlayBillingGateway implements StoreBillingGateway
             environment: array_key_exists('testPurchase', $purchase) ? StoreEnvironment::Sandbox : StoreEnvironment::Production,
             storeKey: $purchaseToken,
             productId: $productId,
-            plan: GooglePlayProducts::plan($basePlanId),
+            plan: GooglePlayProducts::plan($productId, $basePlanId),
             state: $state,
             autoRenew: $autoRenew,
             expiresAt: $expiresAt,
@@ -142,7 +142,7 @@ final readonly class GooglePlayBillingGateway implements StoreBillingGateway
             latestTransactionId: is_string($orderId) ? mb_substr($orderId, 0, 64) : null,
             acknowledged: ($purchase['acknowledgementState'] ?? null) === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
             raw: $purchase,
-            discountPercent: GooglePlayProducts::discountPercent($basePlanId),
+            discountPercent: GooglePlayProducts::discountPercent($productId),
         );
     }
 

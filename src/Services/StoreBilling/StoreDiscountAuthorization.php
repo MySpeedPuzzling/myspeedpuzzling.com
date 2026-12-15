@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\StoreSubscription;
+use SpeedPuzzling\Web\Entity\Voucher;
 use SpeedPuzzling\Web\Entity\VoucherClaim;
 use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Repository\VoucherClaimRepository;
@@ -46,7 +47,13 @@ readonly class StoreDiscountAuthorization
     public function authorize(StoreSubscription $subscription, Player $player, DateTimeImmutable $now): void
     {
         if ($subscription->isDiscountAllowed() === false) {
-            $subscription->allowDiscount($this->claimFor($subscription, $player, $now));
+            $claim = $this->claimFor($subscription, $player, $now);
+
+            // The claim of a previous owner stays on a row that moved to this player: it gives them nothing, and its
+            // owner can still be recognised by it
+            if ($claim !== null) {
+                $subscription->allowDiscount($claim);
+            }
         }
 
         if ($subscription->isDiscountAllowed()) {
@@ -91,6 +98,23 @@ readonly class StoreDiscountAuthorization
         if ($player->claimedDiscountVoucher !== null && $player->claimedDiscountVoucher->id->equals($claim->voucher->id)) {
             $player->clearClaimedDiscountVoucher();
         }
+    }
+
+    /**
+     * The voucher whose discount a new purchase of this player would get now: the one they have ready, else the one an
+     * earlier in-app subscription of theirs had.
+     */
+    public function voucherOf(Player $player, DateTimeImmutable $now): null|Voucher
+    {
+        $ready = $player->claimedDiscountVoucher;
+
+        if ($ready !== null && $ready->isPercentageDiscount() && $ready->isRevoked() === false && $ready->isExpired($now) === false) {
+            return $ready;
+        }
+
+        $earlier = $this->storeSubscriptionRepository->findDiscountClaimOfPlayer($player->id->toString())?->voucher;
+
+        return $earlier !== null && $earlier->isRevoked() === false ? $earlier : null;
     }
 
     private function claimFor(StoreSubscription $subscription, Player $player, DateTimeImmutable $now): null|VoucherClaim

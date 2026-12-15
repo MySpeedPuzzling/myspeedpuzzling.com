@@ -45,8 +45,8 @@ final class StoreMembershipCatalogue
                 $products[] = [
                     'plan' => $plan,
                     'appleProductId' => $percent === null ? $appleProductId : AppStoreProducts::discounted($appleProductId, $percent),
-                    'googleProductId' => GooglePlayProducts::PRODUCT_ID,
-                    'googleBasePlanId' => $percent === null ? $googleBasePlanId : GooglePlayProducts::discounted($googleBasePlanId, $percent),
+                    'googleProductId' => $percent === null ? GooglePlayProducts::PRODUCT_ID : GooglePlayProducts::discounted($percent),
+                    'googleBasePlanId' => $googleBasePlanId,
                     'googleTrialOfferTag' => GooglePlayProducts::TRIAL_OFFER_TAG,
                     'discountPercent' => $percent,
                 ];

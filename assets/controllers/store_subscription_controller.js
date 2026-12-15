@@ -594,7 +594,7 @@ export default class extends BridgeComponent {
     storeProductOf(catalogue) {
         return this.storeProducts.find((product) => (this.storeValue === 'app_store'
             ? product.productId === catalogue.appleProductId
-            : product.basePlanId === catalogue.googleBasePlanId)) || null;
+            : product.productId === catalogue.googleProductId && product.basePlanId === catalogue.googleBasePlanId)) || null;
     }
 
     // What this page sells of a plan: the discounted product when the server named one

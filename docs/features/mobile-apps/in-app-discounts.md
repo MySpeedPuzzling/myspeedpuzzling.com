@@ -12,9 +12,11 @@ cheaper product of its own:
 | | Standard | Discounted (here 20 %) |
 |---|---|---|
 | App Store | `com.myspeedpuzzling.membership.monthly` / `.yearly` | the same id + `.d20`, each percentage in its own subscription group |
-| Google Play | product `membership`, base plans `monthly` / `yearly` | base plans `monthly-d20` / `yearly-d20` of the same product |
+| Google Play | subscription `membership`, base plans `monthly` / `yearly` | subscription `membership.d20` with the same two base plans |
 
-- A subscription group of its own, because Apple shows a subscriber every product of their group in the iPhone's settings.
+- A subscription group (Apple) and a subscription (Google) of its own: Apple shows a subscriber every product of their
+  group in the iPhone's settings, and Google's documentation does not rule out the same for base plans of one
+  subscription. A subscriber at the full price would switch there, be refused and lose the membership they had.
 - No trial or other offer on a discounted product.
 - The price is the standard price minus the percentage. Where Apple has no such price point, take the nearest lower one.
 
@@ -33,6 +35,7 @@ The ids are public and a modified app can ask a store for any of them, so **buyi
 - A refused purchase is recorded with the conflict `discount_not_allowed` and logged as a warning. Google: never
   acknowledged, revoked with a full refund. **Apple gives us no way to refund**: the page tells the buyer to cancel and
   ask Apple.
+- A refused purchase never marks the subscription before it as replaced.
 - Claiming stays on the web (Apple 3.1.1) and is limited to 15 tries an hour per player.
 
 ## The paywall
@@ -41,7 +44,7 @@ The ids are public and a modified app can ask a store for any of them, so **buyi
 
 | The player's voucher | Page |
 |---|---|
-| level sold in this store, app 1.2.0+ | discounted products, the standard price crossed out, no trial |
+| level sold in this store, app 1.2.0+ (also somebody whose discounted in-app subscription ended) | discounted products, the standard price crossed out, no trial |
 | level sold in this store, older app | "update the app first", nothing is sold - never the full price without a word |
 | level not sold in this store | a note that the prices are full, standard products |
 
@@ -49,9 +52,9 @@ A discounted product the store does not return makes the plan unavailable; the f
 
 ## Adding a level
 
-No app release is needed: the apps accept every `.d1` - `.d99` / `-d1` - `-d99`.
+No app release is needed: the apps accept every `.d1` - `.d99`.
 
-1. Create the two products in each store (iOS: a new subscription group) and wait until they can be bought.
+1. Create the two products in each store (iOS: a new subscription group, Android: a new subscription) and wait until they can be bought.
 2. Add the number to `STORE_BILLING_DISCOUNTS_IOS` / `STORE_BILLING_DISCOUNTS_ANDROID`.
 
 Taking a number out of the setting stops new sales. Subscribers keep their price.

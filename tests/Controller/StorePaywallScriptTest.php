@@ -41,7 +41,8 @@ final class StorePaywallScriptTest extends TestCase
         if ($store === StoreKind::AppStore) {
             self::assertSame('com.myspeedpuzzling.membership.monthly.d20', $did['purchase']['productId']);
         } else {
-            self::assertSame('monthly-d20', $did['purchase']['basePlanId']);
+            self::assertSame('membership.d20', $did['purchase']['productId']);
+            self::assertSame('monthly', $did['purchase']['basePlanId']);
             self::assertSame('offer-20', $did['purchase']['offerToken']);
         }
     }
@@ -85,8 +86,8 @@ final class StorePaywallScriptTest extends TestCase
 
         return [
             'plan' => 'monthly',
-            'productId' => $isApple ? 'com.myspeedpuzzling.membership.monthly' . ($percent !== null ? '.d' . $percent : '') : 'membership',
-            'basePlanId' => $isApple ? null : 'monthly' . ($percent !== null ? '-d' . $percent : ''),
+            'productId' => ($isApple ? 'com.myspeedpuzzling.membership.monthly' : 'membership') . ($percent !== null ? '.d' . $percent : ''),
+            'basePlanId' => $isApple ? null : 'monthly',
             'offerToken' => $isApple ? null : 'offer-' . ($percent ?? 0),
             'displayPrice' => $percent !== null ? '€4.80' : '€6.00',
             'price' => $percent !== null ? '4.80' : '6',

@@ -18,30 +18,40 @@ final class GooglePlayProducts
     public const string TRIAL_OFFER_TAG = 'trial';
 
     /** The apps accept the same pattern (store-billing-bridge.md "Discounted versions") */
-    private const string DISCOUNT_SUFFIX = '/-d([1-9][0-9]?)\z/';
+    private const string DISCOUNT_SUFFIX = '/\.d([1-9][0-9]?)\z/';
 
-    public static function plan(null|string $basePlanId): null|MembershipPlan
+    public static function plan(string $productId, null|string $basePlanId): null|MembershipPlan
     {
-        return match (preg_replace(self::DISCOUNT_SUFFIX, '', $basePlanId ?? '')) {
+        if (self::isMembership($productId) === false) {
+            return null;
+        }
+
+        return match ($basePlanId) {
             self::BASE_PLAN_MONTHLY => MembershipPlan::Monthly,
             self::BASE_PLAN_YEARLY => MembershipPlan::Yearly,
             default => null,
         };
     }
 
-    /**
-     * The percentage of a discounted base plan, null for a standard one
-     */
-    public static function discountPercent(null|string $basePlanId): null|int
+    public static function isMembership(string $productId): bool
     {
-        return preg_match(self::DISCOUNT_SUFFIX, $basePlanId ?? '', $matches) === 1 ? (int) $matches[1] : null;
+        return preg_replace(self::DISCOUNT_SUFFIX, '', $productId) === self::PRODUCT_ID;
     }
 
     /**
-     * `monthly-d20` (docs/features/mobile-apps/in-app-discounts.md)
+     * The percentage of a discounted subscription, null for the standard one
      */
-    public static function discounted(string $basePlanId, int $percent): string
+    public static function discountPercent(string $productId): null|int
     {
-        return sprintf('%s-d%d', $basePlanId, $percent);
+        return preg_match(self::DISCOUNT_SUFFIX, $productId, $matches) === 1 ? (int) $matches[1] : null;
+    }
+
+    /**
+     * `membership.d20` - a Play subscription of its own with the same base plans, never base plans of `membership`: Play
+     * may offer a subscriber the other base plans of their subscription (docs/features/mobile-apps/in-app-discounts.md)
+     */
+    public static function discounted(int $percent): string
+    {
+        return sprintf('%s.d%d', self::PRODUCT_ID, $percent);
     }
 }

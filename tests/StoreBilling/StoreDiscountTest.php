@@ -14,10 +14,12 @@ use SpeedPuzzling\Web\Entity\Voucher;
 use SpeedPuzzling\Web\Entity\VoucherClaim;
 use SpeedPuzzling\Web\Message\ClaimVoucher;
 use SpeedPuzzling\Web\Message\SyncStoreSubscription;
+use SpeedPuzzling\Web\Query\GetStoreSubscriptionNotices;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\Apple\AppStoreProducts;
 use SpeedPuzzling\Web\Services\StoreBilling\Google\GooglePlayProducts;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingGateways;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreDiscountAuthorization;
 use SpeedPuzzling\Web\Services\StoreBilling\StripeSubscriptionLiveness;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
@@ -201,6 +203,65 @@ final class StoreDiscountTest extends KernelTestCase
         self::assertFalse($this->isMember(PlayerFixture::PLAYER_REGULAR));
     }
 
+    /**
+     * A subscriber at the full price switches to a discounted product: refused and refunded, and the purchase before it
+     * keeps the period it still has
+     */
+    public function testARefusedSwitchDoesNotEndTheSubscriptionBeforeIt(): void
+    {
+        $this->buy(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR, null, key: 'token-1');
+
+        $this->google->answer(StoreSnapshots::make(store: StoreKind::GooglePlay, storeKey: 'token-2', accountToken: $this->tokenOf(PlayerFixture::PLAYER_REGULAR), linkedStoreKey: 'token-1', acknowledged: false, discountPercent: 20));
+        $refused = $this->sync(StoreKind::GooglePlay, 'token-2');
+        self::assertSame(StoreRecordStatus::DiscountNotAllowed, $refused->status);
+        self::assertTrue($refused->shouldRevokeAndRefund);
+
+        self::assertSame(StoreRecordStatus::Active, $this->buy(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR, null, key: 'token-1')->status);
+        self::assertTrue($this->isMember(PlayerFixture::PLAYER_REGULAR));
+    }
+
+    /**
+     * The row of a moved chain keeps the claim, so the player it belongs to gets the discount again
+     */
+    public function testAChainThatComesBackToTheVoucherHolderIsAllowedAgain(): void
+    {
+        $this->claim(PlayerFixture::PLAYER_REGULAR);
+        $this->buy(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR, 20);
+
+        foreach ([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_REGULAR] as $buyer) {
+            $this->buy(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR, 20, state: StoreSubscriptionState::Expired);
+            $this->apple->answer(StoreSnapshots::make(accountToken: $this->tokenOf($buyer), discountPercent: 20));
+            $this->sync(StoreKind::AppStore, self::KEY, $buyer);
+        }
+
+        self::assertFalse($this->isMember(PlayerFixture::PLAYER_PRIVATE));
+        self::assertTrue($this->isMember(PlayerFixture::PLAYER_REGULAR));
+    }
+
+    /**
+     * Somebody whose discounted subscription ended is offered the same discount again, not the full price
+     */
+    public function testALapsedSubscriberIsStillOfferedTheDiscount(): void
+    {
+        $this->claim(PlayerFixture::PLAYER_REGULAR);
+        $this->buy(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR, 20);
+        $this->buy(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR, 20, state: StoreSubscriptionState::Expired);
+        $authorization = self::getContainer()->get(StoreDiscountAuthorization::class);
+
+        self::assertSame(20, $authorization->voucherOf($this->player(PlayerFixture::PLAYER_REGULAR), TestClock::now())?->percentageDiscount);
+        self::assertNull($authorization->voucherOf($this->player(PlayerFixture::PLAYER_PRIVATE), TestClock::now()));
+    }
+
+    public function testARefusedBuyerReadsWhyOnTheMembershipPage(): void
+    {
+        $this->buy(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR, 20);
+
+        $notices = self::getContainer()->get(GetStoreSubscriptionNotices::class)->forPlayer(PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(1, $notices);
+        self::assertTrue($notices[0]->isDiscountNotAllowed());
+        self::assertFalse($notices[0]->isSecondPaidSubscription());
+    }
+
     public function testAPurchaseNextToStripeKeepsTheVoucher(): void
     {
         $this->stripeRunning = true;
@@ -225,18 +286,18 @@ final class StoreDiscountTest extends KernelTestCase
     {
         self::assertSame(MembershipPlan::Yearly, AppStoreProducts::plan('com.myspeedpuzzling.membership.yearly.d5'));
         self::assertSame(5, AppStoreProducts::discountPercent('com.myspeedpuzzling.membership.yearly.d5'));
-        self::assertSame(MembershipPlan::Monthly, GooglePlayProducts::plan('monthly-d20'));
-        self::assertSame(20, GooglePlayProducts::discountPercent('monthly-d20'));
+        self::assertSame(MembershipPlan::Monthly, GooglePlayProducts::plan('membership.d20', 'monthly'));
+        self::assertSame(20, GooglePlayProducts::discountPercent('membership.d20'));
         self::assertNull(AppStoreProducts::discountPercent(AppStoreProducts::MONTHLY));
-        self::assertNull(GooglePlayProducts::discountPercent(GooglePlayProducts::BASE_PLAN_MONTHLY));
+        self::assertNull(GooglePlayProducts::discountPercent(GooglePlayProducts::PRODUCT_ID));
 
         // A spelling that counted as the plan but not as a discount would be a way around the voucher
         foreach (['.d0', '.d05', '.d100', '.d20.d20', '.d20x', ".d20\n", '.D20', '-d20'] as $suffix) {
             self::assertNull(AppStoreProducts::plan(AppStoreProducts::MONTHLY . $suffix), $suffix);
         }
 
-        foreach (['-d0', '-d05', '-d100', '-d20-d20', '-d20x', "-d20\n", '-D20', '.d20'] as $suffix) {
-            self::assertNull(GooglePlayProducts::plan(GooglePlayProducts::BASE_PLAN_MONTHLY . $suffix), $suffix);
+        foreach (['.d0', '.d05', '.d100', '.d20.d20', '.d20x', ".d20\n", '.D20', '-d20'] as $suffix) {
+            self::assertNull(GooglePlayProducts::plan(GooglePlayProducts::PRODUCT_ID . $suffix, 'monthly'), $suffix);
         }
     }
 

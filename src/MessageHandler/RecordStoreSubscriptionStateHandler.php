@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
@@ -88,11 +89,8 @@ readonly final class RecordStoreSubscriptionStateHandler
         $subscription->applySnapshot($snapshot, $now, $message->revokedAt);
         $subscription->rememberEventSignedAt($message->eventSignedAt);
 
-        if ($linked !== null) {
-            $linked->replacedBy($subscription, $now);
-        }
-
         if ($player === null) {
+            $this->replaceLinked($linked, $subscription, $now);
             $subscription->flagConflict(StoreSubscriptionConflict::UnknownAccount);
             $this->logger->info('Store subscription matches no player', [
                 'store' => $snapshot->store->value,
@@ -109,6 +107,7 @@ readonly final class RecordStoreSubscriptionStateHandler
 
         // Before anything is granted: a discounted product needs the player's own voucher of that discount
         $this->discountAuthorization->authorize($subscription, $player, $now);
+        $this->replaceLinked($linked, $subscription, $now);
 
         if ($subscription->sharedOwnership) {
             $this->logger->warning('Store subscription owned through Family Sharing or a group - never projected', [
@@ -150,6 +149,17 @@ readonly final class RecordStoreSubscriptionStateHandler
         }
 
         return $this->result($status, $subscription, $snapshot, $player, $handOverToStripe, $writerStatus, $message->assignToPlayerId !== null);
+    }
+
+    /**
+     * A refused discounted purchase replaces nothing: it gives no membership, so the subscription before it must not lose
+     * the period it still has.
+     */
+    private function replaceLinked(null|StoreSubscription $linked, StoreSubscription $subscription, DateTimeImmutable $now): void
+    {
+        if ($linked !== null && $subscription->isDiscountAllowed()) {
+            $linked->replacedBy($subscription, $now);
+        }
     }
 
     private function claimingPlayer(null|string $playerId): null|Player

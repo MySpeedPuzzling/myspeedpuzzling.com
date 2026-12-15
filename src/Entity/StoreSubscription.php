@@ -363,7 +363,7 @@ class StoreSubscription
             && $this->discountClaim->voucher->percentageDiscount === $this->discountPercent;
     }
 
-    public function allowDiscount(null|VoucherClaim $claim): void
+    public function allowDiscount(VoucherClaim $claim): void
     {
         $this->discountClaim = $claim;
     }

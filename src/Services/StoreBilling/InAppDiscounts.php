@@ -21,14 +21,15 @@ final readonly class InAppDiscounts
 
     public function __construct(
         private StoreBillingSettings $settings,
+        private StoreDiscountAuthorization $discountAuthorization,
     ) {
     }
 
     public function forPlayer(Player $player, Platform $platform, null|string $appVersion, DateTimeImmutable $now): null|InAppDiscount
     {
-        $voucher = $player->claimedDiscountVoucher;
+        $voucher = $this->discountAuthorization->voucherOf($player, $now);
 
-        if ($voucher === null || $voucher->percentageDiscount === null || $voucher->isExpired($now) || $voucher->isRevoked()) {
+        if ($voucher === null || $voucher->percentageDiscount === null) {
             return null;
         }
 

@@ -60,7 +60,7 @@ SQL,
                 'playerId' => $playerId,
                 'pending' => StoreSubscriptionState::Pending->value,
                 'alive' => [StoreSubscriptionState::Active->value, StoreSubscriptionState::Grace->value, StoreSubscriptionState::BillingRetry->value],
-                'conflicts' => [StoreSubscriptionConflict::StripeAlive->value, StoreSubscriptionConflict::OtherStoreAlive->value],
+                'conflicts' => [StoreSubscriptionConflict::StripeAlive->value, StoreSubscriptionConflict::OtherStoreAlive->value, StoreSubscriptionConflict::DiscountNotAllowed->value],
             ],
             [
                 'alive' => ArrayParameterType::STRING,

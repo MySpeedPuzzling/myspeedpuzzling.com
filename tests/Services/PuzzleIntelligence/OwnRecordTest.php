@@ -79,7 +79,7 @@ final class OwnRecordTest extends TestCase
      */
     public function testRecordingAnOldSolveIsNoBreak(): void
     {
-        $inputs = static fn (array $days): OwnRecordInputs => OwnRecord::inputs([], PiecesGroup::FiveHundred, array_values(array_filter($days, static fn (mixed $one): bool => is_array($one) && array_is_list($one) && count($one) === 2)), 1000);
+        $inputs = static fn (array $days): OwnRecordInputs => OwnRecord::inputs([], PiecesGroup::FiveHundred, $days, 1000);
 
         // A new member logs their solves of the last years, then today's
         $new = $inputs([[900, 1000], [500, 1000], [100, 1000]]);

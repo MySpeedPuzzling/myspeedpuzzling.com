@@ -29,10 +29,10 @@ final class TemplateTracingTwigExtensionTest extends TestCase
     public function testThousandsOfFastPartialsAreOneSpanAndACount(): void
     {
         $sentry = new TracedHub();
-        self::twig($sentry, TemplateTracingTwigExtension::SLOW_MS)->render('page.html.twig');
+        // Far above SLOW_MS: a busy machine must not make a partial slow
+        self::twig($sentry, 10_000.0)->render('page.html.twig');
 
-        self::assertLessThanOrEqual(5, count($sentry->finishedSpans()), 'A busy machine may make a partial or two slow');
-        self::assertContains('page.html.twig', self::names($sentry));
+        self::assertSame(['page.html.twig'], self::names($sentry));
         self::assertSame(2001, $sentry->transaction->getData('twig.templates'));
     }
 

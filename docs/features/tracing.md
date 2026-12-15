@@ -50,17 +50,18 @@ each template rendered from PHP and for every template, block or macro inside it
 slowest first, 50 at most (`MAX_SPANS`). The transaction itself always carries `twig.render_ms` (time of the templates
 rendered from PHP, queries run by them included) and `twig.templates` (how many were rendered).
 
-Measured on a production-like database (spans / size of the transaction we send):
+Measured on a production-like database (spans / size of the transaction we send; 1,000 is the SDK's limit, not what the
+page made):
 
-| Page | Before | After |
+| Page (templates rendered) | Before | After |
 |---|---|---|
-| Collection, 1,661 puzzles, guest | 1,000 / 287 KB | 10 / 28 KB |
-| The same, its owner | 1,000 / 316 KB | 23 / 57 KB |
-| Puzzle detail, popular puzzle, guest | 1,000 / 302 KB | 27 / 49 KB |
-| The same, member | 1,000 / 345 KB | 44 / 96 KB |
-| `PuzzleTimes::showMore` | 1,000 / 301 KB | 17 / 46 KB |
-| `PuzzleTimes::showAll` | 1,000 / 312 KB | 17 / 56 KB |
-| `admin_puzzle_change_requests` | 1,000 / 318 KB | 18 / 52 KB |
+| Collection, 1,661 puzzles, guest (6,685) | 1,000 / 287 KB | 10 / 28 KB |
+| The same, its owner (21,433) | 1,000 / 316 KB | 23 / 57 KB |
+| Puzzle detail, popular puzzle, guest (874) | 1,000 / 302 KB | 27 / 49 KB |
+| The same, member (1,391) | 1,000 / 345 KB | 44 / 96 KB |
+| `PuzzleTimes::showMore` (2,516) | 1,000 / 301 KB | 17 / 46 KB |
+| `PuzzleTimes::showAll` (22,283) | 1,000 / 312 KB | 17 / 56 KB |
+| `admin_puzzle_change_requests` (5,519) | 1,000 / 318 KB | 18 / 52 KB |
 
 Cost per template, block or macro: 0.6 µs in an unsampled request (3.9 µs before), 1.0 µs in a sampled one (5.6 µs) -
 the owner's collection page renders 21,433 templates.
@@ -71,3 +72,11 @@ configurable, and it keeps the first, not the slowest).
 
 Other span types stay well below the limits in normal requests; bulk internal API calls and commands reach 500-600
 query spans.
+
+## Looking things up in Sentry
+
+- Storage, by operation and outcome: `span.op:object_storage`, columns `storage.operation`, `storage.outcome`, `count()`,
+  `p95(span.duration)`, `max(span.duration)`. Retried: add `storage.attempts:>1`.
+- Slow saves the storage is not behind: `transaction:"POST puzzle_add" is_transaction:true span.duration:>1s`, then the
+  trace's `object_storage` spans.
+- Refused transactions: Stats, category spans, reason `too_large:transaction`.

@@ -31,6 +31,10 @@ namespace SpeedPuzzling\Web\Value;
  * not help (+0.6 % / +2.9 %).
  *
  * First tries are untouched: v9's first try is v7's (labelled 7).
+ *
+ * v10 (README "Candidate v10") is a second instance of this model, fitted the same way with two more terms - the
+ * player's own recent miss (BIAS) and their miss after long breaks × ln(1 + gap ÷ 30) (LONG), PlayerRepeatTerms; v9's
+ * instance has no coefficient for them. Both fade alike.
  */
 readonly final class RepeatCorrectionModel
 {
@@ -39,8 +43,6 @@ readonly final class RepeatCorrectionModel
     public const string DAYS = 'days';
     public const string SOLO = 'solo';
     public const string GROUP = 'group';
-    public const string FORGETTING = 'forgetting';
-    public const string PRACTICE = 'practice';
     public const string BIAS = 'bias';
     public const string LONG = 'long';
 
@@ -50,8 +52,7 @@ readonly final class RepeatCorrectionModel
         self::DAYS => 'v9_days',
         self::SOLO => 'v9_volume',
         self::GROUP => 'v9_volume',
-        self::FORGETTING => 'v10_forgetting',
-        self::PRACTICE => 'v10_practice',
+        // v10 only (CandidateFeatures::PLAYER_TERMS)
         self::BIAS => 'v10_bias',
         self::LONG => 'v10_long',
     ];
@@ -97,8 +98,6 @@ readonly final class RepeatCorrectionModel
             self::DAYS => log(1.0 + max(0, $inputs->gapDays)),
             self::SOLO => log(1.0 + max(0, $inputs->soloSolves)),
             self::GROUP => log(1.0 + max(0, $inputs->groupSolves)),
-            self::FORGETTING => $inputs->forgetting * log(1.0 + max(0, $inputs->gapDays) / 30.0),
-            self::PRACTICE => log(1.0 + max(0, $inputs->practice)) * log(1.0 + max(0, $inputs->gapDays) / 30.0),
             self::BIAS => $inputs->bias,
             self::LONG => $inputs->longMiss * log(1.0 + max(0, $inputs->gapDays) / 30.0),
         ];

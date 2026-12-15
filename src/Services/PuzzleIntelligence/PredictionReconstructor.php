@@ -252,7 +252,7 @@ final class PredictionReconstructor implements ResetInterface
         // The candidate model (v4, never shown) after every shown prediction is made, with statements of its own - a
         // failure there costs only the candidate's rows of this run, never the shown ones
         try {
-            return $this->withCandidatePredictions($playerId, $predictions, $targets, $priorAttemptsOfTargets, $inputsOfTargets, $imageEstimates, $puzzleFirstAttemptCandidates, $firstAttemptCandidates, $solverPaces, $qualifyingByPuzzle, $repeatResiduals, $knownConditions, $parameters);
+            return $this->withCandidatePredictions($playerId, $predictions, $targets, $priorAttemptsOfTargets, $inputsOfTargets, $imageEstimates, $puzzleFirstAttemptCandidates, $firstAttemptCandidates, $solverPaces, $qualifyingByPuzzle, $repeatResiduals, $knownConditions, $parameters, $playerSolves);
         } catch (Throwable $e) {
             $this->logger->warning('Could not reconstruct the candidate predictions of a player - left for the next backfill', [
                 'playerId' => $playerId,
@@ -280,6 +280,7 @@ final class PredictionReconstructor implements ResetInterface
      * @param array<string, list<PredictionInputSolve>> $qualifyingByPuzzle
      * @param array<string, list<float>> $repeatResiduals
      * @param array<string, SolveConditions> $knownConditions the conditions of targets not in the database
+     * @param list<PredictionInputSolve> $playerSolves the player's solo solves in the insights order (v10's player terms)
      * @return array<string, PredictionsSideBySide>
      */
     private function withCandidatePredictions(
@@ -296,6 +297,7 @@ final class PredictionReconstructor implements ResetInterface
         array $repeatResiduals,
         array $knownConditions = [],
         null|PredictionModelParameters $parameters = null,
+        array $playerSolves = [],
     ): array {
         $candidate = $this->parametersProvider->candidate();
 
@@ -317,6 +319,9 @@ final class PredictionReconstructor implements ResetInterface
         $repeatBrands = [];
         $qualifyingInOrder = [];
         $groupMoments = [];
+        // v10: v9's inputs and the player's own terms (PlayerRepeatTerms) before every solve - one pass over their solves
+        $playerCorrection = $candidate->repeatSkill !== null && $candidate->repeatCorrectionV10 !== null;
+        $playerTerms = $playerCorrection ? PlayerRepeatTerms::beforeEverySolve($playerSolves) : [];
 
         if ($candidate->repeatSkill !== null) {
             $repeatTargets = array_values(array_filter($targets, static fn (PredictionInputSolve $target): bool => ($priorAttemptsOfTargets[$target->id] ?? []) !== []));
@@ -329,7 +334,7 @@ final class PredictionReconstructor implements ResetInterface
                 $repeatPaces = $this->solverPaces($repeatCandidates, $playerId, $repeatCensored);
                 [$repeatPriorContexts, $repeatImageEstimates, $repeatBrands] = $this->priorContexts($repeatPuzzleIds);
 
-                if ($correction) {
+                if ($correction || $playerCorrection) {
                     $qualifyingInOrder = array_merge(...array_values($qualifyingByPuzzle));
                     usort($qualifyingInOrder, static fn (PredictionInputSolve $a, PredictionInputSolve $b): int => [$a->solved, $a->tracked] <=> [$b->solved, $b->tracked]);
                     $groupMoments = $this->groupMoments($playerId);
@@ -414,16 +419,24 @@ final class PredictionReconstructor implements ResetInterface
 
                     $skillRepeat = $this->candidateCalculator->skillRepeat($personal, $view, $spread, $group, $gapDays, count($prior), $candidate);
                     // v9: v8's repeat corrected - every input as of the solve
+                    $correctionInputs = static fn (float $bias, float $longMiss): RepeatCorrectionInputs => new RepeatCorrectionInputs(
+                        count($prior),
+                        $gapDays,
+                        self::countSolvesBefore($qualifyingInOrder, $target),
+                        RepeatHistory::countBefore($groupMoments, $target->solved),
+                        $repeatBrands[$target->puzzleId] ?? null,
+                        $spread,
+                        $group,
+                        $bias,
+                        $longMiss,
+                    );
                     $correctedRepeat = $skillRepeat !== null && $correction
-                        ? $this->candidateCalculator->correctedRepeat($skillRepeat, new RepeatCorrectionInputs(
-                            count($prior),
-                            $gapDays,
-                            self::countSolvesBefore($qualifyingInOrder, $target),
-                            RepeatHistory::countBefore($groupMoments, $target->solved),
-                            $repeatBrands[$target->puzzleId] ?? null,
-                            $spread,
-                            $group,
-                        ), $candidate)
+                        ? $this->candidateCalculator->correctedRepeat($skillRepeat, $correctionInputs(0.0, 0.0), $candidate)
+                        : null;
+                    // v10: the same with the player's own terms as of the solve
+                    $terms = $playerTerms[$target->id] ?? null;
+                    $playerCorrectedRepeat = $skillRepeat !== null && $playerCorrection && $terms !== null
+                        ? $this->candidateCalculator->playerCorrectedRepeat($skillRepeat, $correctionInputs($terms[0], $terms[1]), $candidate)
                         : null;
 
                     $predictions[$target->id] = $shown->withCandidate(
@@ -432,6 +445,7 @@ final class PredictionReconstructor implements ResetInterface
                         TimePredictionSource::Reconstructed,
                         $skillRepeat,
                         $correctedRepeat,
+                        $playerCorrectedRepeat,
                     );
                 }
 
@@ -1328,11 +1342,12 @@ final class PredictionReconstructor implements ResetInterface
     }
 
     /**
-     * Every solo time with seconds of the player, chronological in the insights order.
+     * Every solo time with seconds of the player, chronological in the insights order - public for the guard tests that
+     * pin the reconstruction's inputs to the fit's and the live ones (ShownModelV10Test).
      *
      * @return list<PredictionInputSolve>
      */
-    private function fetchPlayerSolves(string $playerId): array
+    public function fetchPlayerSolves(string $playerId): array
     {
         // The stored centre of a repeat: the statistical model's, whichever model was shown (RepeatResiduals::storedPersonalSql())
         $stored = RepeatResiduals::storedPersonalSql('pst');

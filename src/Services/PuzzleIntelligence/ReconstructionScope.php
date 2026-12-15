@@ -32,6 +32,8 @@ readonly final class ReconstructionScope
         public bool $skillRepeats = false,
         // ... and v9's correction (RepeatCorrectionModel): v9 repeat rows are written next to v8's
         public bool $correctedRepeats = false,
+        // ... and v10's (v9's terms and the player's own): v10 repeat rows are written next to v9's
+        public bool $playerCorrectedRepeats = false,
     ) {
     }
 
@@ -80,6 +82,11 @@ readonly final class ReconstructionScope
         // ... and its v9 row next to it
         if ($this->withCandidate() && $sideBySide->correctedRepeat !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION, $sideBySide->correctedRepeat, $now);
+        }
+
+        // ... and its v10 row
+        if ($this->withCandidate() && $sideBySide->playerCorrectedRepeat !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::PLAYER_CORRECTED_REPEAT_VERSION, $sideBySide->playerCorrectedRepeat, $now);
         }
 
         return $records;

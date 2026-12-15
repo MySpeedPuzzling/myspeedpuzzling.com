@@ -290,14 +290,16 @@ been chosen on 09-01 and checked on the other two. Brackets = 95 % range over pl
 
 #### A. Never slower than last time - **v11 already did it; no cap**
 Second tries of 300+ pieces predicted slower than the first time: v10 2.8 / 2.1 / 2.1 % → v11 **0.54 / 0.39 / 0.45 %** (cuts in the
-order above). Really slower after a marked first try: 5-14 % by gap up to a year, 4-6 % at 1-2 years, 2-4 % after 2+ years (n 84-164 per cut), so
-"slower" is not the typical outcome at any gap.
+order above). Really slower, all three test windows: 5.5 % under 30 days, 13 / 11 / 9 % at 1-3 / 3-6 / 6-12 months, 5.5 % at 1-2 years, 4.3 % after 2+ years
+(n 462; production's read of all years said 13.6 % there on 603 rows, not explained). "Slower" is not the typical outcome at any gap.
 
 - **Cap at the first time** on v11's few rows: −4.2 % [−11.5, +4.2] (n 86) and −5.9 % [−13.1, +0.6] (n 58): the right direction, not proven.
 - **With v12's own record more are said slower (0.7-1.1 %), and those calls are honest:** 57 % of them really were (two choosing cuts, n 281;
-  50 % on the holdout), the centre off by −0.2 %. A cap there gives −0.9 % [−5.4, +3.9], on the holdout 0.0 %. The fastest tenth showed −10 %
-  [−19, −1] on 44 rows, one of about ten slices looked at.
-- **Third and later tries: a cap hurts.** At the last time +8.5 % [+4.9, +12.0] where it applies, at the best +18.7 %. Half the pull gains nothing.
+  50 % on the holdout), the centre off by −0.2 %. A cap there gives −0.9 % [−5.4, +3.9], on the holdout 0.0 %; the 80 % range moved with it holds 68 → 70 %,
+  misses past its fast / slow end 11 / 20 %. An unusually good first time (10+ % faster than today's first-try view, n 226): −0.7 % [−5.1, +4.2]. The fastest tenth: −10 %
+  [−19, −1] on 44 rows, one of about ten slices looked at and too few rows on the holdout to check.
+- **Third and later tries: a full cap hurts.** At the last time +8.5 % [+4.9, +12.0] where it applies, at the best +18.7 %. Half the pull gained nothing on the choosing
+  cuts; on the holdout half of it toward the last-3 mean gave −5.8 % [−11.8, +0.1] (n 305). Seen there, so not adopted: one to try on newer rows.
 
 #### B. The model's own record per player
 - **On the centre of repeats it is real, and the larger part.** v10's `bias` counts misses against the *statistical* centre; nothing used
@@ -316,8 +318,10 @@ order above). Really slower after a marked first try: 5-14 % by gap up to a year
 | repeats v12 | 51/81 | 49/80 | 50/81 | 49/80 | 49/80 | 1.3 % (2.7, 2.3) |
 
 - The factor is 0.9-1.13 for nine in ten. Right after five results in the likely range it stays truthful (first tries 51/80, repeats 50/82).
-  **It needs one guard:** on a very hard puzzle a close record made the range too narrow (39/73, today 43/76), so first tries are never narrower than today
-  when under 5 players solved the puzzle or its difficulty is 1.25+ (43/76 again). Very hard puzzles stay under-covered for everybody (44/74): a gap of its own.
+  **One guard:** on a very hard puzzle a close record made the range too narrow (39/73, today 43/76), so first tries get no factor under 1
+  when under 5 players solved the puzzle or its difficulty is 1.25+. With it, very hard + close record: 43/76, 42/72, 45/73 against today's 43/76, 43/74, 46/75; nobody
+  solved it yet + close record: 49/84, 56/83, 47/80 against 50/85, 57/84, 49/81. Within the noise (n 436-845), but never better: the
+  constants are refitted after the floor, so a build should put the floor last. Very hard puzzles stay under-covered for everybody (44/74): a gap of its own.
 - **The words barely move and are truthful about the range, not about a close time** (09-01): first tries "quite sure" 77 → 76 %, "fairly" 22 %, "rough" 1.4 → 1.7 %;
   repeats 98 → 97 % "quite sure". The 80 % range holds 78-80 / 81-84 / 84-85 %; within 10 % of the real time: 74 / 51 / 33 % (first tries), 80 / 60 % (repeats).
 - **A number to show a player:** 2,927 of 4,546 players have 10+ predictions in the last 15 months, 2,038 have 30+. The typical miss over the last 10
@@ -337,8 +341,12 @@ Effect on the time with everything else equal, 200+ pieces, the two choosing cut
 | 4-8 months | +2.4 % ±0.3 (+1.2) | +1.2 % ±1.5 (+0.6) |
 | 8-12 months / 1-2 years / 2+ years | +1.8 / +1.3 / −0.3 % | 8+ months: +1.6 % ±2.3 (+0.8) |
 
-- **The weights do not agree with "the puzzle's pause matters much less".** On the time the puzzle's pause is the larger of the two; it is complete after 1-2
-  months and fades after a year. The break from puzzling adds about 1 %, hardly above its noise.
+- **The weights do not agree with "the puzzle's pause matters much less", with the player's current pace held equal.** On the time the puzzle's pause is the larger of the two; it is
+  complete after 1-2 months and fades after a year. The break from puzzling adds about 1 %, hardly above its noise.
+- **In the plain numbers the expectation does show, from 8 months on:** last solve of the puzzle 240+ days ago, against that time: people who kept puzzling −11.4 % (89 % faster), people away from
+  everything −5.3 % (66 % faster, n 104). Under 8 months there is no difference. Most of it is probably the general improvement the others made meanwhile, which the current pace already carries.
+- **Recording habits are not the cause:** the break known when the result was recorded equals the one in hindsight on 96 % of repeats (94 % of first tries), and on results
+  recorded within 2 days with nothing added later the pattern is the same or stronger (away 181+ days: +4.3 % signed against +2.5 %).
 - **The break from puzzling shows in the certainty.** Away 31+ days (1.3 % of repeats): today's 50/80 % ranges hold 45/72, v12 54/81 with ranges 25 % wider.
   First tries 48/76 → 49/78 (+3 %) and nothing on the time. Away 4+ months v12 is a little too wide on repeats (56/84).
 - **As a centre term** (0.014 × ln(1 + (idle − 7) ÷ 30): +0.8 % at 30 days, +1.4 % at 60, +2.1 % at 120) it gains −1.3 % [−2.5, −0.2] on repeats away 31+ days, on top of the
@@ -354,11 +362,13 @@ Effect on the time with everything else equal, 200+ pieces, the two choosing cut
 
 #### What v12 would be
 1. Repeats: v11 + own record (two weights) + `idle`. 2. Both: width × the own record (repeats: of the same size; first tries: all sizes - measured with both in, the other one's weight is near 0) × `idle` × the return, with the guard. 3. No cap.
-- **Where the own misses come from:** the player's stored predictions (`solving_time_prediction`, predictor `candidate`: 7 for first tries, 11 for repeats, centre and 80 % range), always
-  **v11's and v7's, not v12's own**. Learning from v12's own misses works too (−1.4 / −1.2 / −1.0 %) but needs other weights (0.6 / 1.2).
-- **Live cost:** the player's last ~100 stored rows ≈ 2 ms for the most active player on the dev copy, once per player, plus one read for their last result days. The dev copy
-  has no version 11 rows, so check on production that every repeat has one. **Fit:** one small regression and one scale fit on rows the
-  daily fit already holds (seconds in the lab); it needs the same own misses per row as live reads, in (solved, tracked) order.
+- **Where the own misses come from:** the player's stored predictions (`solving_time_prediction`, predictor `candidate`: 7 for first tries, 11 for repeats, centre and 80 % range). For
+  the centre they are v11's misses, not v12's. For the repeats' width `v12.py` used the misses left after v12's own correction over v11's range; v11's plain misses measured alike (−0.28 / −0.22 % from
+  the width, `b12.py`), so the stored rows are enough.
+- **Before a build:** v11 is a day old, so older repeats need its predictions backfilled, and v11 must stay stored beside v12. Otherwise learn from v12's own misses, which works too
+  (−1.4 / −1.2 / −1.0 %) with other weights (0.6 / 1.2).
+- **Live cost:** the player's last ~100 stored rows ≈ 2 ms for the most active player on the dev copy, once per player, plus one read for their last result days. **Fit:** one small
+  regression and one scale fit on rows the daily fit already holds (seconds in the lab); it needs the same own misses per row as live reads, in (solved, tracked) order.
 - **If only one thing is built, the own record on the repeats' centre:** it carries nearly the whole gain. The width part is for truthfulness per player.
 
 ## Next, in order

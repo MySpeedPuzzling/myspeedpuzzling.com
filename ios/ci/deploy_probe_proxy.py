@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""A proxy in front of the local site that can pretend a deploy or an outage (BackAfterDeployTests).
+"""A proxy in front of the local site that can pretend a deploy, an outage or a server that never
+answers (BackAfterDeployTests, NoEndlessLoadingTests).
 
 Every HTML page gets one more `data-turbo-track="reload"` element with a version, as a deploy changes the names of the
 build's files; `/en/import` always has a version of its own, like a page with files of its own. `POST /__probe/deploy` raises the version, `/__probe/down` drops every connection until `/__probe/up`.
+`/__probe/hang` takes every request and answers none until `/__probe/up` (late, if the app still waits); `/__probe/posts` is
+the number of POSTs of forms since the last hang.
+
+With a third argument - this checkout's `assets/native_visit_limit.js` - the pages run that file too, for a site whose
+built files do not have it yet.
 
     python3 ios/ci/deploy_probe_proxy.py [port, default 8123] [site, default localhost:8080]
 
@@ -10,12 +16,18 @@ and build the app with `MSP_BASE_URL = http:/$()/localhost:8123` (ios/Config/Loc
 """
 import http.client
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8123
 SITE = sys.argv[2] if len(sys.argv) > 2 else "localhost:8080"
+SCRIPT = ""
+if len(sys.argv) > 3:
+    with open(sys.argv[3]) as file:
+        SCRIPT = ('<script type="module">if (!window.mspProbeLimit) { window.mspProbeLimit = true;\n'
+                  + file.read().replace("export ", "") + "\ninstallNativeVisitLimit(window.Turbo, window); }</script>")
 HOP_BY_HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-encoding", "upgrade"}
-state = {"version": 1, "down": False}
+state = {"version": 1, "down": False, "hang": False, "posts": 0}
 
 
 class Probe(BaseHTTPRequestHandler):
@@ -28,7 +40,19 @@ class Probe(BaseHTTPRequestHandler):
                 state["version"] += 1
             elif action in ("down", "up"):
                 state["down"] = action == "down"
+                state["hang"] = False
+            elif action == "hang":
+                state["hang"] = True
+                state["posts"] = 0
+            elif action == "posts":
+                return self.answer(200, [("Content-Type", "text/plain")], str(state["posts"]).encode())
             return self.answer(200, [("Content-Type", "text/plain")], f"{state}".encode())
+        if self.command == "POST" and not self.path.startswith("/native/"):
+            state["posts"] += 1
+        if state["hang"]:
+            print(f"HANG {time.strftime('%H:%M:%S')} {self.command} {self.path}", flush=True)
+            while state["hang"]:
+                time.sleep(0.2)
         if state["down"]:
             print(f"DOWN {self.command} {self.path}", flush=True)
             self.close_connection = True
@@ -43,7 +67,7 @@ class Probe(BaseHTTPRequestHandler):
         if (response.getheader("Content-Type") or "").startswith("text/html"):
             own = "own-" if self.path.startswith("/en/import") else ""
             tracked = f'<meta name="deploy-probe" content="{own}{state["version"]}" data-turbo-track="reload">'
-            content = content.replace(b"</head>", tracked.encode() + b"</head>", 1)
+            content = content.replace(b"</head>", tracked.encode() + SCRIPT.encode() + b"</head>", 1)
             print(f"v{state['version']} {response.status} {self.command} {self.path}", flush=True)
         self.answer(response.status, [(k, v) for k, v in response.getheaders() if k.lower() not in HOP_BY_HOP], content)
 

@@ -1,10 +1,10 @@
 package com.myspeedpuzzling.app
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.LocaleManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import java.util.Locale
 
@@ -36,10 +36,13 @@ object AppLanguage {
     /** A context whose texts are in the chosen language, for everything outside the activity (widgets, channels, shortcuts) */
     fun context(base: Context): Context {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return base
-        val chosen = LocaleManagerCompat.getApplicationLocales(base)
+        // What AppCompat holds comes first: it writes the stored one later, in the background. Only the stored one is there
+        // when a widget started the process
+        val chosen = AppCompatDelegate.getApplicationLocales().takeUnless { it.isEmpty } ?: LocaleManagerCompat.getApplicationLocales(base)
+        val locale = chosen[0] ?: return base
         // Names of months and numbers come from the process's default, which Android 13+ sets by itself
-        if (!chosen.isEmpty) chosen[0]?.let(Locale::setDefault)
-        return ContextCompat.getContextForLanguage(base)
+        Locale.setDefault(locale)
+        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) })
     }
 
     private fun phoneRegion(): String = android.content.res.Resources.getSystem().configuration.locales[0].country

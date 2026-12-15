@@ -82,7 +82,7 @@ final class EvaluatePredictionsConsoleCommand extends Command
             $result = $this->evaluator->ablation(new DateTimeImmutable($fitBefore), $untilDate, $only);
 
             if ($input->getOption('json') !== true && $result['repeat_rows'] !== []) {
-                $this->printRows($io, $output, $input, $result, $result['repeat_rows'], 'v9 repeats ablation: v8, v9, v9 without each part (fitted before ' . $fitBefore . ')');
+                $this->printRows($io, $output, $input, $result, $result['repeat_rows'], 'Repeats ablation: v8 - v11, each without each of its parts (fitted before ' . $fitBefore . ')');
             }
 
             return $result['rows'] !== [] || $input->getOption('json') === true
@@ -104,7 +104,7 @@ final class EvaluatePredictionsConsoleCommand extends Command
 
             $this->printRows($io, $output, $input, $result, $result['first_try'], 'First tries: shown (statistical), blend, candidate');
             $this->printRows($io, $output, $input, $result, $result['repeat'], 'Repeats: shown, candidate (v7), v8 (RepeatSkillModel), v9 (RepeatCorrectionModel)');
-            $this->printRows($io, $output, $input, $result, $result['repeat_v9'], 'Repeats: v9 and v10 against v8 (the flip rule, README "Candidate v9" / "Candidate v10")');
+            $this->printRows($io, $output, $input, $result, $result['repeat_v9'], 'Repeats: v9, v10 and v11 against v8 (the flip rule, README "Candidate v9" - "Candidate v11")');
             $this->printRows($io, $output, $input, $result, $result['unboxed'], 'Unboxed first tries: shown, candidate');
             $output->writeln(json_encode($result['candidate_parameters']['summary'] ?? [], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
 

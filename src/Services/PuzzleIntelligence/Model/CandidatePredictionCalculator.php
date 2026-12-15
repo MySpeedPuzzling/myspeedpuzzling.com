@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\RepeatCorrectionInputs;
 use SpeedPuzzling\Web\Value\RepeatCorrectionModel;
+use SpeedPuzzling\Web\Value\RepeatRefinementInputs;
 use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\SizeCurve;
@@ -355,6 +356,38 @@ final readonly class CandidatePredictionCalculator
     public function playerCorrectedRepeat(TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs, CandidateModelParameters $parameters): null|TimePredictionResult
     {
         return $this->correctedBy($parameters->repeatCorrectionV10, $skillRepeat, $inputs);
+    }
+
+    /**
+     * v11's repeat (RepeatRefinementModel): v10's repeat ($v10 - playerCorrectedRepeat()'s result) moved by the refinement's
+     * terms, with v11's window. Null = the fit has no v11 model.
+     */
+    public function refinedRepeat(TimePredictionResult $v10, RepeatRefinementInputs $inputs, CandidateModelParameters $parameters): null|TimePredictionResult
+    {
+        $model = $parameters->repeatRefinement;
+
+        if ($model === null || $v10->predictedSeconds <= 0) {
+            return null;
+        }
+
+        $gap = RepeatSkillModel::gapBucket($inputs->gapDays);
+        $centre = $v10->predictedSeconds * exp($model->shift($inputs, log($v10->predictedSeconds)));
+        $keys = RepeatSkillModel::keys(WindowBucket::quartile($inputs->spread, $model->consistencyEdges), $inputs->group, $gap);
+        $window = TimePredictionCalculator::window($centre, $model->sigma($inputs->spread, $gap), $model->quantilesFor($keys));
+
+        return new TimePredictionResult(
+            predictedSeconds: TimePredictionCalculator::seconds($centre),
+            rangeLowSeconds: $window[1],
+            rangeHighSeconds: $window[2],
+            difficultyForPlayer: 0.0,
+            isPersonalized: true,
+            personalSolveCount: $v10->personalSolveCount,
+            predictedAttemptNumber: $v10->predictedAttemptNumber,
+            lastTimeSeconds: $v10->lastTimeSeconds,
+            range80LowSeconds: $window[0],
+            range80HighSeconds: $window[3],
+            windowBucket: $keys[0],
+        );
     }
 
     private function correctedBy(null|RepeatCorrectionModel $model, TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs): null|TimePredictionResult

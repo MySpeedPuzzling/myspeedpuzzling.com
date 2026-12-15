@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Value\PictureFactors;
 use SpeedPuzzling\Web\Value\PictureLookalikes;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\RepeatCorrectionModel;
+use SpeedPuzzling\Web\Value\RepeatRefinementModel;
 use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\SizeCurve;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
@@ -682,6 +683,11 @@ final readonly class CandidateModelFitter
                 [$parameters, $correctionSummary] = $this->fitRepeatCorrection($history, $shifts, $parameters, $features, $progress->to, playerTerms: true);
                 $progress->add($correctionSummary);
                 $progress->lap('repeat_correction_v10');
+
+                // v11 (README "Candidate v11"): v10's repeat moved once more, its own coefficients per gap group
+                [$parameters, $refinementSummary] = $this->fitRepeatRefinement($history, $shifts, $parameters, $features, $progress->to);
+                $progress->add($refinementSummary);
+                $progress->lap('repeat_refinement');
             }
 
             unset($shifts);
@@ -1917,14 +1923,41 @@ final readonly class CandidateModelFitter
         ksort($storedBrands);
         $model = new RepeatCorrectionModel($coefficients, $storedBuckets, $storedBrands, $edges);
 
-        // The window around v9's centre: σ² on [spread², 1, a term per gap bucket], then the standardised errors' quantiles
-        $gaps = array_slice(RepeatSkillModel::GAP_BUCKETS, 1);
-        $normal = new NormalEquations(2 + count($gaps));
         $errors = [];
 
         foreach ($rows as $r) {
-            $error = log($repeats->seconds[$r] / ($repeats->predicted[$r] * exp($shifts[$r] + $model->shift($repeats->correctionInputs($r)))));
-            $errors[$r] = $error;
+            $errors[$r] = log($repeats->seconds[$r] / ($repeats->predicted[$r] * exp($shifts[$r] + $model->shift($repeats->correctionInputs($r)))));
+        }
+
+        [$spreadWeight, $constant, $gapTerms, $quantiles] = self::repeatWindowOf($repeats, $errors, $edges);
+
+        $summary += [
+            $prefix . '_terms' => implode(' ', array_map(static fn (string $term, float $value): string => sprintf('%s=%.4f', $term, $value), array_keys($coefficients), $coefficients)),
+            $prefix . '_buckets' => count($storedBuckets),
+            $prefix . '_brands' => count($storedBrands),
+            $prefix . '_bucket_kappa' => $bucketKappa ?? '-',
+            $prefix . '_brand_kappa' => $brandKappa ?? '-',
+            $prefix . '_recency' => $recency ? sprintf('%.0f d', RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS) : 'flat',
+        ];
+        $model = $model->withWindow($spreadWeight, $constant, $gapTerms, $quantiles, $summary);
+
+        return [$playerTerms ? $parameters->with(repeatCorrectionV10: $model) : $parameters->with(repeatCorrection: $model), $summary];
+    }
+
+    /**
+     * The window around a repeat model's centre (v9, v10, v11), from its window's errors: σ² on [spread², 1, a term per gap
+     * bucket] by non-negative least squares, then the standardised errors' quantiles by v8's keys.
+     *
+     * @param array<int, float> $errors ln(seconds ÷ centre) by RepeatHistory row
+     * @param list<float> $edges the repeat spread's quartile edges
+     * @return array{0: float, 1: float, 2: array<string, float>, 3: array<string, array{0: float, 1: float, 2: float, 3: float}>}
+     */
+    private static function repeatWindowOf(RepeatHistory $repeats, array $errors, array $edges): array
+    {
+        $gaps = array_slice(RepeatSkillModel::GAP_BUCKETS, 1);
+        $normal = new NormalEquations(2 + count($gaps));
+
+        foreach ($errors as $r => $error) {
             $gap = RepeatSkillModel::gapBucket($repeats->gapDays[$r]);
             $row = [$repeats->spread[$r] ** 2, 1.0];
 
@@ -1942,29 +1975,94 @@ final readonly class CandidateModelFitter
             $gapTerms[$gap] = round($solution[2 + $index], 6);
         }
 
-        $model = $model->withWindow(round($solution[0], 6), round($solution[1], 6), $gapTerms, []);
+        $window = new RepeatCorrectionModel([], [], [], $edges, round($solution[0], 6), round($solution[1], 6), $gapTerms);
         $byKey = [];
 
         foreach ($errors as $r => $error) {
             $gap = RepeatSkillModel::gapBucket($repeats->gapDays[$r]);
-            $z = $error / $model->sigma($repeats->spread[$r], $gap);
+            $z = $error / $window->sigma($repeats->spread[$r], $gap);
 
             foreach (RepeatSkillModel::keys(WindowBucket::quartile($repeats->spread[$r], $edges), $repeats->group[$r], $gap) as $key) {
                 $byKey[$key][] = $z;
             }
         }
 
-        $summary += [
-            $prefix . '_terms' => implode(' ', array_map(static fn (string $term, float $value): string => sprintf('%s=%.4f', $term, $value), array_keys($coefficients), $coefficients)),
-            $prefix . '_buckets' => count($storedBuckets),
-            $prefix . '_brands' => count($storedBrands),
-            $prefix . '_bucket_kappa' => $bucketKappa ?? '-',
-            $prefix . '_brand_kappa' => $brandKappa ?? '-',
-            $prefix . '_recency' => $recency ? sprintf('%.0f d', RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS) : 'flat',
-        ];
-        $model = $model->withWindow($model->spreadWeight, $model->constant, $gapTerms, self::quantileTable($byKey), $summary);
+        return [$window->spreadWeight, $window->constant, $gapTerms, self::quantileTable($byKey)];
+    }
 
-        return [$playerTerms ? $parameters->with(repeatCorrectionV10: $model) : $parameters->with(repeatCorrection: $model), $summary];
+    /**
+     * v11's refinement (RepeatRefinementModel, README "Candidate v11"): on the residuals of v10's centre, one Huber fit
+     * (δ 0.15, clipped and recency-weighted like v9's) per gap group of [1, ln(1 + days), the kept terms], then the window
+     * around the moved centre. A group with too few repeats has no coefficients - v10's centre there.
+     *
+     * @param array<int, float> $shifts v8's log shift by RepeatHistory row
+     * @return array{0: CandidateModelParameters, 1: array<string, int|float|string>}
+     */
+    public function fitRepeatRefinement(RepeatHistory $repeats, array $shifts, CandidateModelParameters $parameters, CandidateFeatures $features, float $to): array
+    {
+        $v10 = $parameters->repeatCorrectionV10;
+
+        if ($v10 === null || count($shifts) < self::MINIMUM_SAMPLES || !$repeats->hasVolumes()) {
+            return [$parameters, []];
+        }
+
+        $terms = array_keys(array_filter(RepeatRefinementModel::TERMS, static fn (null|string $switch): bool => $switch === null || $features->on($switch)));
+        $halfLife = RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS * 86400.0;
+        $coefficients = [];
+        $summary = ['repeat_refinement_samples' => count($shifts)];
+
+        foreach (RepeatRefinementModel::GAP_GROUPS as $group) {
+            [$design, $targets, $weights] = [[], [], []];
+
+            foreach ($shifts as $r => $shift) {
+                if (RepeatRefinementModel::gapGroup($repeats->gapDays[$r]) !== $group) {
+                    continue;
+                }
+
+                $logCentre = log($repeats->predicted[$r]) + $shift + $v10->shift($repeats->correctionInputs($r));
+                $values = RepeatRefinementModel::terms($repeats->refinementInputs($r), $logCentre);
+                $row = [1.0];
+
+                foreach ($terms as $term) {
+                    $row[] = $values[$term];
+                }
+
+                $design[] = $row;
+                $targets[] = max(-self::RESIDUAL_CLIP, min(self::RESIDUAL_CLIP, log($repeats->seconds[$r]) - $logCentre));
+                $weights[] = 2.0 ** (-max(0.0, $to - $repeats->solved[$r]) / $halfLife);
+            }
+
+            if (count($targets) < self::MINIMUM_SAMPLES) {
+                continue;
+            }
+
+            $beta = self::huber($design, $targets, 0.15, sampleWeights: $weights);
+            $coefficients[$group] = [RepeatRefinementModel::INTERCEPT => round($beta[0], 6)];
+
+            foreach ($terms as $index => $term) {
+                $coefficients[$group][$term] = round($beta[$index + 1], 6);
+            }
+
+            $summary['repeat_refinement_' . $group] = implode(' ', array_map(static fn (string $term, float $value): string => sprintf('%s=%.4f', $term, $value), array_keys($coefficients[$group]), $coefficients[$group]));
+        }
+
+        unset($design, $targets, $weights);
+
+        if ($coefficients === []) {
+            return [$parameters, $summary];
+        }
+
+        $model = new RepeatRefinementModel($coefficients, $v10->consistencyEdges);
+        $errors = [];
+
+        foreach ($shifts as $r => $shift) {
+            $logCentre = log($repeats->predicted[$r]) + $shift + $v10->shift($repeats->correctionInputs($r));
+            $errors[$r] = log($repeats->seconds[$r]) - $logCentre - $model->shift($repeats->refinementInputs($r), $logCentre);
+        }
+
+        [$spreadWeight, $constant, $gapTerms, $quantiles] = self::repeatWindowOf($repeats, $errors, $v10->consistencyEdges);
+
+        return [$parameters->with(repeatRefinement: $model->withWindow($spreadWeight, $constant, $gapTerms, $quantiles, $summary)), $summary];
     }
 
     /**

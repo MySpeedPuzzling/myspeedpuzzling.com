@@ -1,4 +1,4 @@
-import sys,os; sys.path.insert(0,'/Users/janmikes/www/speedpuzzling.cz/.claude/worktrees/v12-own-benchmark/docs/features/insights/ai-opportunities/tools/e12')
+import sys,os
 from c12 import *
 k=['player','puzzle','solved','tracked']
 def go(a,b):

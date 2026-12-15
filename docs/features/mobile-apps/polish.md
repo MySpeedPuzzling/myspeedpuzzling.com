@@ -127,6 +127,16 @@ desktop is unchanged. Audited before: the theme's hover-opened navbar dropdowns 
 the rest that hover reveals are tooltips and theme leftovers. Inline `<style>` in templates is not processed (live
 results, sandbox gate - desktop screens). Pinned by `PostcssHoverOnlyScriptTest`.
 
+**Chart tooltips** (2026-12-15): the same Android tester could not screenshot Insights "Your form over time" because
+the tooltip of the tapped point never went away. Chart.js hides it only on the canvas' `mouseout`; on a phone that comes
+from the mouse events the browser makes up after a plain tap elsewhere, and a scroll makes none - walked with real
+touches in iOS Safari (simulator) and phone Chromium: a tap away closed it, scrolling the chart into place for the
+screenshot left it on. `assets/chart_tooltip_dismiss.js` adds one `pointerdown` listener (capture) on the document: a
+touch anywhere outside a chart, the start of a scroll included, closes that chart's tooltip and hover state
+(`Chart.instances`, so every chart on the site - the ux-chartjs ones via `chartjs:init`,
+`statistics_activity_controller.js` on its own import). A tap on the chart works as before; with nothing shown nothing
+redraws. Web and both apps. Pinned by `ChartTooltipDismissScriptTest` (real Chart.js in jsdom).
+
 ## Night 2026-12-04: key flows in the apps (UX walk R4)
 
 Branch `night-app-flows`. Fixes for the in-app findings of the night's UX walk (R4) in the key flows. Server side only,

@@ -15,6 +15,10 @@ export default class extends Controller {
             allowEmptyOption: true,
             maxOptions: null,
             searchField: ['text', 'alias'],
+            // Blank and always there: CSS tells by it (:placeholder-shown) whether something is typed - only then the
+            // chosen language makes room for the text (_names-editor.scss)
+            placeholder: ' ',
+            hidePlaceholder: false,
             render: {
                 option: (data, escape) => this.render(data, escape),
                 item: (data, escape) => this.render(data, escape),

@@ -418,6 +418,14 @@ Taken by the delivering agent where the plan left room (2026-10-04 onwards).
   (`newPuzzleExtra` targets of `time_form_autocomplete_controller.js`); rows left under an existing puzzle are ignored
   and never block a save. The stopwatch's save page is the same form, so it has the link too; the competition-round form
   and multiscan keep one name.
+- **Add form - the main title's language (2026-12-15, a moderator's request):** a new puzzle whose box has no English
+  title took a second step ("Suggest a change") to say its name is German. Under the puzzle field the form now has the
+  names editor's quiet link "No English title on the box? Set its language" with the same select (`nameLanguage`, empty =
+  English or not known), shown only while a new puzzle is typed, open again after a refused submit; `AddPuzzle` carries it
+  with a null default, so multiscan and the others stay as they were.
+- **Language pickers keep the language readable while focused (2026-12-15):** Tom Select's search input has a 7rem
+  minimum, which cut "Italian" to "I." on a phone. In `.language-select` it is only a caret until something is typed; then
+  the typed text takes the line (`:placeholder-shown`, so the picker's placeholder is blank and never removed).
 - **Phase 3 review - one proposal per field, names aside** (one proposal at a time until 2026-11-23): a pending change
   request locks the fields it changes for other proposals, a pending merge request every field ("Suggest a change",
   the internal API's 409, "Report duplicate" while anything is locked); the names (main title, its language, other

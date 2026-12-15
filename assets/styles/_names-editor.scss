@@ -42,6 +42,9 @@
     border: 0;
     font-size: .8rem;
     font-weight: normal;
+    // A long one wraps on a phone (Czech, German) instead of running out of the card
+    white-space: normal;
+    text-align: start;
     color: $gray-700;
     text-decoration: underline;
     text-decoration-style: dotted;
@@ -163,6 +166,18 @@
       }
     }
   }
+
+  // A phone: "Make main title" goes under the language - next to it "Italian" was cut to "Itali…"
+  @container names-editor (max-width: 380px) {
+    &__row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "name rm" "lang lang" "mk mk";
+    }
+
+    &__make-main {
+      justify-self: start;
+    }
+  }
 }
 
 // A language with its flag (language_select_controller.js) - every puzzle-name language picker
@@ -194,6 +209,19 @@
     min-width: 0;
     padding: 0;
     background: none;
+  }
+
+  // A focused field has the search input next to the language: its usual 7rem cut "Italian" to "I." on a phone. It is
+  // only a caret until something is typed, then the typed text takes the whole line
+  > input {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 4px;
+    margin: 0 0 0 2px !important;
+  }
+
+  &:has(> input:not(:placeholder-shown)) .item {
+    display: none;
   }
 }
 

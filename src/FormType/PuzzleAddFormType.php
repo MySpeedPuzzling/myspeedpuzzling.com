@@ -158,6 +158,12 @@ final class PuzzleAddFormType extends AbstractType
 
         $builder->add('puzzleBrandCodes', CodeListType::class);
 
+        // The language of a new puzzle's name, behind "No English title on the box?" - empty = English or not known
+        $builder->add('nameLanguage', PuzzleNameLanguageType::class, [
+            'placeholder' => 'puzzle_names.main_title_language_not_set',
+            'english' => false,
+        ]);
+
         // Names of other boxes of a new puzzle, behind "+ name in another language" on the puzzle's label line
         $builder->add('alternativeNames', CollectionType::class, [
             'label' => false,

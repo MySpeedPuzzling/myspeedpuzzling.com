@@ -48,7 +48,7 @@ the doc and this file when behaviour changes.
   of an opened public page (`publicPage` argument, asks `isPublicPageOpenTo()`: the last slide's card + og meta). The controller rebuilds the
   facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private,
   or a private owner who closed the public page, never keeps their name on an old card). The signature is the card's
-  only gate (no session). Cache: `public, max-age=3600`, never immutable.
+  only gate (no session). Cache: `public, max-age=3600`, never immutable (`no-store` when a cover could not be read).
 - **Personality icons come only from `tools/badge-art`** (copied by `tools/puzzled-art/personality_icons.py`, no AI)
   and ship only after the **image quality gate** (doc "The image quality gate": automatic checks + an independent
   blind reviewer, every score ≥ 4). An image that fails is cut, never shipped "almost good". Piece shapes come only
@@ -196,7 +196,10 @@ the doc and this file when behaviour changes.
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.
 - Fonts (`PuzzledCardFonts`): Rubik → Noto Sans JP subset (`assets/fonts/NotoSansJP/`, its README says how to cut it)
   → Droid fallback; by each font's `cmap`, never by locale; a character no font has is left out (no tofu).
-- `CardCache` kind `puzzled`, 48 h; a cover that cannot be had is a colour tile (warning), never a failed card.
+- `CardCache` kind `puzzled`, 48 h; a cover that cannot be had is a colour tile (warning), never a failed card - and
+  that card (`PuzzledCard::$complete` false: a path in the facts without bytes from the proxy or the spool) is `no-store` and kept only 2 minutes in
+  a file of its own (`PuzzledCards::INCOMPLETE_KEEP_SECONDS`), a picture missing for good included. A null path (no
+  picture, still secret) is a complete card. Never ask `fileExists()` whether a picture is gone: it says no in an outage.
 - **Covers** (`PuzzledCards::covers()`): the image proxy's `puzzle_large` renditions (`COVER_PRESET`; a 3:2 cover needs up to
   1130 px, `puzzle_medium` is too small), **all at once** through `PuzzledCoverFetcher`, `COVERS_MAX_SECONDS` = 6 for all
   together; one the proxy lacks is looked up in the local `UploadSpool` only. **Never read covers from storage one after

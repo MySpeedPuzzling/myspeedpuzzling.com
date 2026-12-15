@@ -295,7 +295,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         );
         self::storePrediction($browser, new TimePredictionResult(6300, 6000, 6600, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 6100, range80LowSeconds: 5700, range80HighSeconds: 7200), ShownPredictionModel::OWN_RECORD_VERSION);
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
-        self::assertSame('Back after about 4 months! After time away, our guess is a little less sure.', $crawler->filter('[data-testid="recap-prediction-away"]')->text());
+        self::assertSame('Good to see you back after about 4 months! Our prediction is a little less sure this time.', $crawler->filter('[data-testid="recap-prediction-away"]')->text());
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-break"]'), 'One line, not two');
 
         // Another puzzle the week before: no break from puzzling, the time since this puzzle is said again

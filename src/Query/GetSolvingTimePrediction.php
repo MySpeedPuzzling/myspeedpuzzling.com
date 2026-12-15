@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Value\SolveMoment;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionMethod;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
+use Throwable;
 
 /**
  * The prediction stored on a solving time - what we predicted for that solve at that moment.
@@ -25,6 +27,7 @@ readonly final class GetSolvingTimePrediction
         private PredictionReconstructor $predictionReconstructor,
         private ReconstructionScopeProvider $scopeProvider,
         private GetPlayerOwnRecord $getPlayerOwnRecord,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -69,8 +72,9 @@ readonly final class GetSolvingTimePrediction
 
     /**
      * v12's prediction of the time on its base - what the backfill will store (OwnRecordReconstructor reads the same rows).
+     * False = failed (logged), most likely the failure that left the time pending: nothing is shown, the page stays.
      */
-    private function ownRecordOf(string $playerId, string $timeId, null|TimePredictionResult $base): null|TimePredictionResult
+    private function ownRecordOf(string $playerId, string $timeId, null|TimePredictionResult $base): null|false|TimePredictionResult
     {
         /** @var false|array{puzzle_id: string, pieces_count: int|string, unboxed: bool, solved_at: string, tracked_at: string} $solve */
         $solve = $base !== null
@@ -81,14 +85,23 @@ readonly final class GetSolvingTimePrediction
             return null;
         }
 
-        return $this->getPlayerOwnRecord->ofSolve(
-            $playerId,
-            $solve['puzzle_id'],
-            (int) $solve['pieces_count'],
-            $base,
-            new SolveMoment(new DateTimeImmutable($solve['solved_at']), new DateTimeImmutable($solve['tracked_at'])),
-            $timeId,
-        );
+        try {
+            return $this->getPlayerOwnRecord->ofSolve(
+                $playerId,
+                $solve['puzzle_id'],
+                (int) $solve['pieces_count'],
+                $base,
+                new SolveMoment(new DateTimeImmutable($solve['solved_at']), new DateTimeImmutable($solve['tracked_at'])),
+                $timeId,
+            );
+        } catch (Throwable $e) {
+            $this->logger->warning('Could not compute the v12 prediction of a pending solving time - nothing shown until the backfill', [
+                'timeId' => $timeId,
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
     }
 
     /**

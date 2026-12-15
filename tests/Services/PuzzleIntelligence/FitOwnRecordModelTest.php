@@ -52,6 +52,8 @@ final class FitOwnRecordModelTest extends KernelTestCase
         $stored = $this->db()->fetchOne('SELECT parameters FROM prediction_model_fit WHERE model_version = 12');
         self::assertEquals($fitted, OwnRecordModel::fromArray((array) json_decode($stored, true)));
 
+        $this->storePredictions(7, 'personal', 200);
+        self::assertNull($this->fit(), 'Many rows, but 200 of the 200 repeats still wait for v11: the fill is not done');
         $this->db()->executeStatement('DELETE FROM solving_time_prediction WHERE model_version = 11');
         self::assertNull($this->fit());
         self::assertSame($stored, $this->db()->fetchOne('SELECT parameters FROM prediction_model_fit WHERE model_version = 12'), 'The last fit stays');

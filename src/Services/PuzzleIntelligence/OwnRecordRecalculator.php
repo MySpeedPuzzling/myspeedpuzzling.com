@@ -14,17 +14,25 @@ use SpeedPuzzling\Web\Value\OwnRecordModel;
 use SpeedPuzzling\Web\Value\OwnRecordPart;
 use SpeedPuzzling\Web\Value\OwnRecordRow;
 use SpeedPuzzling\Web\Value\PiecesGroup;
+use SpeedPuzzling\Web\Value\PredictorKind;
+use SpeedPuzzling\Web\Value\TimePredictionMethod;
 
 /**
  * v12's daily fit (README "Candidate v12"): on the base predictions as they are stored (OwnRecordSql) - the window's last 12
  * months, every player's record from all their history. It writes its own prediction_model_fit row
- * (CandidatePredictionCalculator::OWN_RECORD_VERSION); without enough rows (v11's are not filled in yet) it writes nothing
- * and the stored fit stays.
+ * (CandidatePredictionCalculator::OWN_RECORD_VERSION); until v11's rows are filled in (REPEATS_FILLED) and without enough of
+ * them it writes nothing and the stored fit stays.
  *
  * The rows come through a cursor, one kind after the other, and only the window's few numbers of each are kept.
  */
 readonly final class OwnRecordRecalculator
 {
+    /**
+     * The share of the repeats (v7's personal rows) that must have their v11 row: live adds alone give enough rows for a fit
+     * within days, but of players whose histories still look empty - and live v12 rows made by such a fit would stay
+     */
+    private const float REPEATS_FILLED = 0.95;
+
     public function __construct(
         private Connection $connection,
         private OwnRecordFitter $fitter = new OwnRecordFitter(),
@@ -33,6 +41,10 @@ readonly final class OwnRecordRecalculator
 
     public function fit(DateTimeImmutable $now): null|OwnRecordModel
     {
+        if ($this->areRepeatsFilled() === false) {
+            return null;
+        }
+
         $until = (float) $now->getTimestamp();
         $from = (float) $now->modify('-' . PredictionModelRecalculator::FIT_WINDOW_MONTHS . ' months')->getTimestamp();
         $activity = $this->activity();
@@ -57,6 +69,25 @@ readonly final class OwnRecordRecalculator
         ]);
 
         return $model;
+    }
+
+    private function areRepeatsFilled(): bool
+    {
+        /** @var array{repeats: int|string, filled: int|string} $row */
+        $row = $this->connection->fetchAssociative("
+            SELECT count(*) AS repeats, count(refined.id) AS filled
+            FROM solving_time_prediction candidate
+            LEFT JOIN solving_time_prediction refined
+                ON refined.time_id = candidate.time_id AND refined.predictor = candidate.predictor AND refined.model_version = :refined
+            WHERE candidate.predictor = :predictor AND candidate.model_version = :base AND candidate.predictable = true AND candidate.method = :personal
+        ", [
+            'predictor' => PredictorKind::Candidate->value,
+            'base' => CandidatePredictionCalculator::MODEL_VERSION,
+            'refined' => CandidatePredictionCalculator::REFINED_REPEAT_VERSION,
+            'personal' => TimePredictionMethod::Personal->value,
+        ]);
+
+        return (int) $row['filled'] >= self::REPEATS_FILLED * (int) $row['repeats'];
     }
 
     /**

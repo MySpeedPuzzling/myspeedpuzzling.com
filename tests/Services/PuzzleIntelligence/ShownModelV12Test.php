@@ -38,6 +38,9 @@ use SpeedPuzzling\Web\Value\SolveMoment;
 /**
  * The shown model switch at v12 (README "Candidate v12"): every test of v7 - v11 holds, on v11's repeats and v7's first
  * tries moved by the player's own record - both stored with version 12 next to the rows they are built on.
+ *
+ * About 40 s: the ~50 inherited tests are the point - v12 sits on top of every one of those paths, and each needs the fitted
+ * models of setUp().
  */
 final class ShownModelV12Test extends ShownModelV11Test
 {
@@ -49,6 +52,8 @@ final class ShownModelV12Test extends ShownModelV11Test
 
     protected const int REPEAT_VERSION = ShownPredictionModel::OWN_RECORD_VERSION;
     protected const int FIRST_TRY_VERSION = ShownPredictionModel::OWN_RECORD_VERSION;
+
+    private const string PAIR_RESULT = '2026-10-25 12:00:00';
 
     protected function setUp(): void
     {
@@ -145,7 +150,7 @@ final class ShownModelV12Test extends ShownModelV11Test
         self::assertNotSame(0.0, $inputs->record);
 
         if ($solvedAt > '2026-12-01') {
-            self::assertGreaterThan(60, $inputs->awayDays);
+            self::assertSame(66, $inputs->awayDays, 'Since the pair result another player added');
             self::assertGreaterThan(0.5, $inputs->away);
         }
     }
@@ -271,6 +276,19 @@ final class ShownModelV12Test extends ShownModelV11Test
         self::assertCount(1, $warnings);
         self::assertStringContainsString('v12', $warnings[0]->message);
         self::assertInstanceOf(DriverException::class, $warnings[0]->context['exception'] ?? null);
+
+        if ($shown === null) {
+            /** @var GetSolvingTimePrediction $recap */
+            $recap = self::getContainer()->get(GetSolvingTimePrediction::class);
+            // A request of its own has no transaction to abort - the test's has
+            $this->db()->executeStatement('SAVEPOINT recap');
+
+            try {
+                self::assertNull($recap->resultForTime($timeId), 'The recap right after the add stays up and shows no prediction');
+            } finally {
+                $this->db()->executeStatement('ROLLBACK TO SAVEPOINT recap');
+            }
+        }
 
         $this->boot($shownModel);
         $this->backfill(recompute: false);
@@ -411,6 +429,14 @@ final class ShownModelV12Test extends ShownModelV11Test
         $unboxed = $this->persistSoloTime(PuzzleFixture::PUZZLE_300, 400, $now->modify('-19 days'));
         $this->storeMiss($unboxed, 7, 2500);
         $this->db()->executeStatement('UPDATE puzzle_solving_time SET unboxed = true WHERE id = :id', ['id' => $unboxed]);
+        // A pair result another player added, in the middle of what would be a break from puzzling: both ways of asking who
+        // took part (the fit's and the live one's) must see it
+        $this->db()->executeStatement("
+            INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type, team)
+            SELECT gen_uuid_v7(), :other, :puzzle, 3000, moment, moment, true, false, false, false, 2, 'duo',
+                json_build_object('team_id', NULL, 'puzzlers', json_build_array(json_build_object('player_id', CAST(:other AS text), 'player_name', NULL), json_build_object('player_id', CAST(:player AS text), 'player_name', NULL)))
+            FROM (SELECT CAST(:moment AS timestamp) AS moment) one
+        ", ['other' => PlayerFixture::PLAYER_WITH_STRIPE, 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_300, 'moment' => self::PAIR_RESULT]);
         // No range, "not predictable": no miss of 0
         $this->persistSoloTime(PuzzleFixture::PUZZLE_300, 1500, $now->modify('-18 days'));
         self::getContainer()->get(EntityManagerInterface::class)->clear();

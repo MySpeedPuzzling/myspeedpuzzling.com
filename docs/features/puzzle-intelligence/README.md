@@ -1879,7 +1879,7 @@ puzzling say. It is a pure function of stored rows (`OwnRecordModel`, one `OwnRe
   difficulty from 1.25) never gets a narrower range than v7's.
 - **The break from everything** is an input of its own, never merged with the days since *this puzzle*: **away** = ln(1 +
   (days since the last day with any result - 7) ÷ 30), any kind of result, solo or not; **returning** = the same of the last
-  30+ day break that is over, halved by every 3 results since (after 5 results about a third is left, after 8 a fifth).
+  30+ day break that is over, halved by every 3 results since (after 3 results about 60 % is left, after 5 40 %, after 8 20 %).
 - **No cap at the earlier time:** v11 already predicts a second try slower than the first in only 0.5 % of cases.
 
 **What is known when ("known then").** A result counts when it lies strictly before this one in (solved, tracked) **and** was
@@ -1896,7 +1896,9 @@ recorded no later than this one. Anything without a predictable base row or with
 - **Fit:** `OwnRecordRecalculator`, every base row of the last 12 months (half-life 180 days), in **its own message and
   transaction after the candidate's fit** (`FitOwnRecordModel`, same daily command), stored in **its own
   `prediction_model_fit` row, version 12**. A failure is a warning: the candidate's fit is committed already and the last
-  v12 stays. Under 500 rows of a kind (v11's are not filled in yet) nothing is written. v12 counts as fitted only while v7's
+  v12 stays. While under 95 % of the repeats
+  with a v7 row have their v11 one (the fill is not done: the players' histories would be nearly empty) or with under 500 rows of a
+  kind nothing is written - so nothing lists a v12 row either. v12 counts as fitted only while v7's
   fit has `repeat_skill`, `repeat_correction_v10` and `repeat_refinement` (`PredictionModelParametersProvider::OWN_RECORD_SQL`).
 - **Rows and labels:** version 12 for **both** kinds, a row of its own next to the 7 or 11 it is built on (`method` tells the
   kinds apart). **A 7 stays what it always was, v7's own numbers:** frozen shown 7s keep their meaning, and v12 can read v7's
@@ -1909,7 +1911,7 @@ recorded no later than this one. Anything without a predictable base row or with
   row 12, else v11's whole rule.
 - **Serving:** one statement (`GetPlayerOwnRecord`) for the player whatever the number of puzzles: the fit, the last 200
   results per kind, the last 40 days. An add runs it once. The puzzle page, the lists, the estimates and the Picker's cards run
-  it only at v12, once per player. The Picker's SQL twin does not change (first tries keep their centre).
+  it only at v12, once per player. An add costs a SAVEPOINT, the statement and a RELEASE. The Picker's SQL twin does not change (first tries keep their centre).
 - **The card:** `PuzzlingBreak` - 30+ days since any result - is a value of its own next to `SolveBreak` (2+ months since this
   puzzle), said only for `AWAY_COUNTING_VERSIONS` (12) and never to another member. Both apply: the break from puzzling is said.
 

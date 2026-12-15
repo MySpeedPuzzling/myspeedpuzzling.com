@@ -899,7 +899,8 @@ Needs v11's rows first: v12 learns from them. With v11's steps 1-3 above done:
 1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays what it is. Nothing about v12 happens until its first fit.
 2. `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
    Check the line "v12 (own record)": `repeat.centre.own` around 0.5, `own_long` around 0.9, every calibration 0.95-1.05.
-   "not fitted" = v11's rows are missing; "FAILED" = see the warning, nothing else was touched.
+   "not fitted" = under 95 % of the repeats have their v11 row (or too few rows at all): the daily cron tries again every day, so
+   v12 starts by itself once v11's fill is done - do this step and the next by hand the same day; "FAILED" = see the warning, nothing else was touched.
 3. From that fit on every backfill lists **every boxed time** for its v12 row. Once, detached, away from the crons and never
    next to another backfill (resumable per player):
    `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions > /tmp/backfill-candidate-v12.log 2>&1 &`

@@ -69,7 +69,7 @@ final class FitCandidatePredictionModelConsoleCommand extends Command
 
             return $fitted instanceof OwnRecordModel
                 ? json_encode($fitted->toArray(), JSON_THROW_ON_ERROR)
-                : 'not fitted: too few stored predictions (the v11 rows are not filled in yet)';
+                : 'not fitted: the v11 rows are not filled in yet, or too few stored predictions';
         } catch (Throwable $e) {
             $this->logger->warning('Could not fit the v12 prediction model - the last fit stays', ['exception' => $e]);
 

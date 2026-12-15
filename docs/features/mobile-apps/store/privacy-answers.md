@@ -228,7 +228,7 @@ Android's widget can show the player's own month, level, MSP Rating and the foll
 | # | Store | Row | Set to | Why |
 |---|---|---|---|---|
 | W1 | Google | Data safety | **No change** | no new data type and no new purpose: the widget shows the player's own account data and other players' public results, which the app already shows (App functionality). The read-only widget token and the last payload stay in the app's private storage on the phone, are never shared, and go on sign-out |
-| W2 | Apple | App Privacy | **No change** | iOS keeps the community-only widget (no App Group); revisit when the iOS personal modes ship |
+| W2 | Apple | App Privacy | **No change** | checked again for "My puzzling" (1.1.0, 2026-12-15): the iPhone widget shows the player's own numbers from our own server, which the app already shows and which are declared (App functionality); nothing new is collected. The read-only widget token stays in the Keychain of this device, the last numbers in the widget's own storage |
 
 ## Audit before the iOS submission (2026-12-13, privacy policy + both consoles against `main`)
 

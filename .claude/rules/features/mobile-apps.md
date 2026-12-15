@@ -291,7 +291,7 @@ progress: `STATUS.md` there.
   contract (only additions). **Android personal modes** (widget.md "Personal widget": My stats, Puzzlers I
   follow): read-only `NativeWidgetToken` via bridge `widget`, accepted only by
   `me_v1.json` (firewall `native_widget`, `NativeWidgetUser` = `ApiUser`: blocks + allow list apply; 30 days, ends on
-  a new password, sign-out best effort). iOS `ios/MySpeedPuzzlingWidget` (WidgetKit, no App Group), Android
+  a new password, sign-out best effort). iOS `ios/MySpeedPuzzlingWidget` (shared Keychain group), Android
   `app/.../widget/` (Glance + WorkManager). Tap → `/native/widget/open?show=me|following`. **Quick add** (both,
   widget.md): taps = quick actions, no fetch.
 - **Store review demo accounts** (releasing.md "Store review demo accounts"): `myspeedpuzzling:review-account:create`

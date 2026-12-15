@@ -16,6 +16,8 @@ iOS: TestFlight build 1352 (2026-12-15, still named 1.0.1, everything below but 
 
 - A second home-screen widget, "Quick add": Add time in one tap (1×1 on Android, small and lock screen on iOS), wider /
   medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"; after build 1352, not in it
+- A personal widget, "My puzzling": the running month or year on the home screen and the lock screen, for members with the
+  streak and the active days *(iOS)* - [widget.md](widget.md) "My puzzling on iOS"; after build 1352, not in it
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -

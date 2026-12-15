@@ -154,9 +154,12 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
   placement, Back, modes, sizes, Reconfigure and the tap are done): the token arrives from a page, sign out in the app
   (personal widgets ask to sign in within seconds), sign in as another account (no numbers of the first one), airplane
   mode (last numbers stay), dark mode
-- [ ] iOS: personal modes need an App Group (+ Keychain sharing) so the WidgetKit extension can read the token, and an
-  `AppIntentConfiguration` with the same three choices - one iOS release; the server side (`me_v1.json`, the `widget`
-  bridge component, `?show=`) is ready
+- [x] iOS: the player's own numbers - the "My puzzling" widget (1.1.0, widget.md "My puzzling on iOS"; a shared Keychain
+  group, no App Group needed)
+- [ ] iOS: "Puzzlers I follow" as a widget (Android has it); the token, the Keychain group and the server (`following[]`,
+  `?show=following`) are ready
+- [ ] iOS, first TestFlight build with "My puzzling": both entitlements list the shared Keychain group (widget.md "My
+  puzzling on iOS") and the widget shows the numbers on a real iPhone, also after an update over 1.0.0
 - [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
 
 

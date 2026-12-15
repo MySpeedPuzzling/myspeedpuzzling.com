@@ -34,7 +34,7 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<!-- The Keychain group of both entitlements files, with the team's prefix (Shared/WidgetAuth.swift) -->
 	<key>MSPKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)com.myspeedpuzzling.app.shared</string>
+	<string>$(DEVELOPMENT_TEAM).com.myspeedpuzzling.app.shared</string>
 	<key>MSPBaseURL</key>
 	<string>$(MSP_BASE_URL)</string>
 	<!-- Only the Debug build talks to the local Docker stack over http (project.yml: MSP_ALLOWS_LOCAL_NETWORKING) -->

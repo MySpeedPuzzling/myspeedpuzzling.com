@@ -286,6 +286,11 @@ final class MyPuzzlingWidgetTests: XCTestCase {
         XCTAssertNil(moment(stats(today: "2026-12-15", lastDay: "2026-12-13"), fetched: "2026-12-15", on: "2026-12-15").streak)
         XCTAssertNil(moment(stats(today: "2026-12-15", lastDay: "2026-12-15", current: 0), fetched: "2026-12-15", on: "2026-12-15").streak)
         XCTAssertNil(moment(stats(today: "2026-12-15", lastDay: nil), fetched: "2026-12-15", on: "2026-12-15").streak)
+        // West of Greenwich an evening's result may already be on UTC's "tomorrow"
+        let ahead = stats(today: "2026-12-15", lastDay: "2026-12-16")
+        XCTAssertEqual(moment(ahead, fetched: "2026-12-15", on: "2026-12-15").streak, 5)
+        XCTAssertEqual(moment(ahead, fetched: "2026-12-15", on: "2026-12-17").streak, 5)
+        XCTAssertNil(moment(ahead, fetched: "2026-12-15", on: "2026-12-18").streak)
         // Across a month's end
         XCTAssertEqual(moment(stats(today: "2026-11-30", lastDay: "2026-11-30"), fetched: "2026-11-30", on: "2026-12-01").streak, 5)
     }

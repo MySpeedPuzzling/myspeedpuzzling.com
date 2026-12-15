@@ -73,6 +73,7 @@ import {
     undoLeftMs,
     wakeTapNeeded,
     wakeTapText,
+    pageNames,
 } from '../online/compete_flow.js';
 import { LOAD_RETRY_MS as VIDEO_RETRY_MS, loadSecondScreen, saveSecondScreen, videoOn } from '../online/compete_video_basics.js';
 import {
@@ -976,6 +977,20 @@ export default class extends Controller {
         this.beeps.cancelCountdown();
         this.followStream();
         this.ensureConsentRecorded();
+        this.clearPieces();
+    }
+
+    /**
+     * The pieces answer belongs to one run of one round - never prefilled for the next.
+     */
+    clearPieces() {
+        if (this.hasPiecesInputTarget) {
+            this.piecesInputTarget.value = '';
+        }
+
+        if (this.hasPiecesErrorTarget) {
+            this.piecesErrorTarget.hidden = true;
+        }
     }
 
     /**
@@ -988,6 +1003,7 @@ export default class extends Controller {
         this.progress.finishes = run.finishes;
         this.progress.detections = run.detections;
         this.progress.pieces = run.pieces;
+        this.clearPieces();
     }
 
     /**
@@ -1907,6 +1923,7 @@ export default class extends Controller {
             this.setData('go', view.startedAtMs !== null && digit === 0 ? '1' : '0');
         }
 
+        this.paintNames();
         this.paintPuzzle(view);
         this.paintFinish(screen, view, serverNow);
         this.paintBanners(screen, view);
@@ -1926,6 +1943,61 @@ export default class extends Controller {
         }
 
         this.setShown('practiceButton', this.practice === null && practiceAllowed(view));
+    }
+
+    /**
+     * The organiser's "Start timer" and the watch page follow the round; the results link is the loaded round's only.
+     */
+    paintRoundLinks(roundId) {
+        if (roundId === null || this.painted.get('roundLinks') === roundId) {
+            return;
+        }
+
+        this.painted.set('roundLinks', roundId);
+
+        for (const link of this.element.querySelectorAll('[data-compete-round-link]')) {
+            link.setAttribute('href', link.getAttribute('href').replace(link.dataset.competeRoundLink, roundId));
+            link.dataset.competeRoundLink = roundId;
+        }
+
+        for (const part of this.element.querySelectorAll('[data-compete-only-round]')) {
+            part.hidden = part.dataset.competeOnlyRound !== roundId;
+        }
+    }
+
+    paintNames() {
+        const { round, person, team } = pageNames(this.state);
+
+        this.setField('roundName', round);
+        this.setShown('round', round !== '');
+        this.setField('notEntered', this.t('not_entered', { name: person, round }));
+        this.setShown('team', team !== null);
+        this.setShown('alone', team === null);
+        this.paintRoundLinks(this.state?.round?.id ?? null);
+
+        if (team === null) {
+            return;
+        }
+
+        this.setField('teamName', team.name);
+        this.setField('yourTeam', this.t('your_team', { name: team.name }));
+        this.setField('teamHint', this.t(team.everyoneHasLink ? 'team_one_phone' : 'team_one_phone_only_link'));
+
+        const members = JSON.stringify(team.members);
+
+        if (this.painted.get('teamMembers') !== members) {
+            this.painted.set('teamMembers', members);
+
+            for (const list of this.element.querySelectorAll('[data-compete-team-members]')) {
+                list.replaceChildren(...team.members.map((name) => {
+                    const item = document.createElement('li');
+                    item.textContent = name;
+
+                    return item;
+                }));
+                list.hidden = team.members.length === 0;
+            }
+        }
     }
 
     paintFinish(screen, view, serverNow) {

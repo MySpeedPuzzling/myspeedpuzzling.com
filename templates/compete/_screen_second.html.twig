@@ -15,7 +15,7 @@
     </div>
     <p class="compete-second-note"><i class="bi bi-phone me-1" aria-hidden="true"></i>{{ 'compete.video.second_note'|trans }}</p>
     {% if video.urls.watch is not null %}
-        <p class="mb-0" data-compete-show="videoWatchLink" hidden><a class="btn btn-outline-primary" href="{{ video.urls.watch }}" target="_blank" rel="noopener noreferrer" data-turbo="false"><i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'compete.video.second_watch'|trans }}</a></p>
+        <p class="mb-0" data-compete-show="videoWatchLink" hidden><a class="btn btn-outline-primary" href="{{ video.urls.watch }}" data-compete-round-link="{{ round.id }}" target="_blank" rel="noopener noreferrer" data-turbo="false"><i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'compete.video.second_watch'|trans }}</a></p>
     {% endif %}
     <button type="button" class="btn btn-outline-secondary" data-action="compete#leaveSecondScreen">{{ 'compete.video.second_leave'|trans }}</button>
 </section>

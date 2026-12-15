@@ -8,11 +8,9 @@
 
 <section class="compete-screen compete-screen--message" data-compete-screen="not_entered" aria-labelledby="compete-not-entered-title"{% if initial_screen != 'not_entered' %} hidden{% endif %}>
     <h1 class="compete-title" id="compete-not-entered-title">{{ 'compete.page.not_entered_title'|trans }}</h1>
-    <p>{{ 'compete.page.not_entered_text'|trans({'%name%': participant.name, '%round%': round is not null ? round.name : ''}) }}</p>
-    {% if round is not null %}
-        <div class="compete-clock compete-clock--small" role="timer" data-compete-field="elapsed">00:00:00</div>
-        <p class="compete-clock-caption" data-compete-field="waitingLine">{{ 'compete.screen.waiting'|trans }}</p>
-    {% endif %}
+    <p data-compete-field="notEntered">{{ 'compete.page.not_entered_text'|trans({'%name%': participant.name, '%round%': round is not null ? round.name : ''}) }}</p>
+    <div class="compete-clock compete-clock--small" role="timer" data-compete-show="round" data-compete-field="elapsed"{% if round is null %} hidden{% endif %}>00:00:00</div>
+    <p class="compete-clock-caption" data-compete-show="round" data-compete-field="waitingLine"{% if round is null %} hidden{% endif %}>{{ 'compete.screen.waiting'|trans }}</p>
     {{ include('compete/_practice_button.html.twig') }}
 </section>
 

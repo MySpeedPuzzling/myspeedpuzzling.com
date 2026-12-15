@@ -557,13 +557,15 @@ where nobody ever chose follows the phone. The website renders it only for a she
 - **iOS** (`ios/Shared/AppLanguage.swift`): kept in UserDefaults, read before the tabs are built. iOS cannot change a running
   app's language, so **every native text goes through `AppLanguage.text("key")`**, which reads the chosen `.lproj` - never
   `NSLocalizedString`, and never into a `static let`. Tab titles change in place (`refreshTitles`; safe in the bar, unlike
-  images - iOS 26.1 and 27.2). Quick actions are set by the app (`QuickActions`), not in Info.plist: none before the first
+  images - iOS 26.1 and 27.2), each with its accessibility label: without it VoiceOver kept the old name from the second
+  change on. Quick actions are set by the app (`QuickActions`), not in Info.plist: none before the first
   start. The widgets get the language through the shared Keychain group (`WidgetLanguage`) as their `\.locale`.
 - **Still the phone's**: iOS's own texts (Back, Cancel, the edit menu) until the app's next start (`AppleLanguages`). Not
   checked: the permission prompts, and the widget gallery on every iOS version.
 
 Tests: `NativeLanguageTest`, `NativeLanguageScriptTest`, `AppLanguageTests` (iOS). Walked 2026-12-15 on iOS 26.1 and 27.2
-(simulator, guest): switch, all tabs, relaunch, quick actions; a placed Community widget on 26.1.
+(simulator): switch, all tabs, relaunch, quick actions, four switches in one run; signed in and a placed Community widget on
+26.1. iOS 17 and 18 not walked.
 
 ## Back after a deploy (the frozen Me tab, 2026-12-13)
 

@@ -198,10 +198,15 @@ extension MspTabBarController {
     func refreshTitles() {
         for (index, tab) in HotwireTab.all.enumerated() {
             let title = HotwireTab.title(tab.name)
+            guard let item = navigator(for: tab)?.rootViewController.tabBarItem else { continue }
             if #available(iOS 18.0, *), tabs.indices.contains(index) {
                 tabs[index].title = title
+                tabs[index].accessibilityLabel = title
+            } else {
+                item.title = title
             }
-            navigator(for: tab)?.rootViewController.tabBarItem.title = title
+            // Said by name: from the second change on VoiceOver kept the name before (iOS 26.1 and 27.2)
+            item.accessibilityLabel = title
         }
     }
 

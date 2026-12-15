@@ -544,8 +544,8 @@ old one again. A guest's choice was stored only in localStorage, which no start 
   never chose is never redirected.
 - **The other tabs** load their page again when shown (`assets/native_language.js`, `<meta name="msp-language">` against
   localStorage). Not through `auth-state`: it skips the tab that reported and knows no guests.
-- **Nothing typed is lost**: a page with a touched field, or one of the pages without pull-to-refresh
-  (`native_keeps_page()`), is not reloaded; the sheet then only closes (`keep` → `/resume_historical_location`) and that
+- **Nothing typed is lost**: a page with a touched field, one of the pages without pull-to-refresh, a clock
+  or a live page (`native_keeps_page()`), is not reloaded; the sheet then only closes (`keep` → `/resume_historical_location`) and that
   page keeps its old language until the player leaves it.
 
 Tests: `NativeLanguageTest`, `NativeLanguageScriptTest`.

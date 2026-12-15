@@ -13,6 +13,9 @@ use Twig\TwigFunction;
 
 final class NativeLanguageTwigExtension extends AbstractExtension
 {
+    /** On top of the pages without pull-to-refresh: a reload would stop their clock, their video or a live entry */
+    private const array RUNNING_ROUTES = ['stopwatch', 'stopwatch_puzzle', 'online_watch', 'online_live', 'live_results_event', 'live_results_scan'];
+
     public function __construct(
         private readonly RequestStack $requestStack,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -45,6 +48,6 @@ final class NativeLanguageTwigExtension extends AbstractExtension
         $route = $attributes?->get('_canonical_route') ?? $attributes?->get('_route');
 
         // The add form is left out: it counts once something is typed (assets/native_language.js)
-        return $route === 'stopwatch' || in_array($route, NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES, true);
+        return in_array($route, [...self::RUNNING_ROUTES, ...NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES], true);
     }
 }

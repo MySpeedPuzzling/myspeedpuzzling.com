@@ -6,10 +6,15 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\Native\NativeSnapshotPolicy;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use SpeedPuzzling\Web\Twig\NativeLanguageTwigExtension;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * The language of the apps is chosen in their menu and stays (native-chrome.md "Choosing the language"): the tabs keep
@@ -110,6 +115,36 @@ final class NativeLanguageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('meta[name="msp-language"][data-keeps-page]'));
         $crawler = $browser->request('GET', '/en/events');
         self::assertCount(0, $crawler->filter('meta[name="msp-language"][data-keeps-page]'));
+    }
+
+    public function testClocksLiveVideoAndDraftsAreNeverReloadedForALanguage(): void
+    {
+        self::bootKernel();
+        $requests = self::getContainer()->get(RequestStack::class);
+        $extension = new NativeLanguageTwigExtension($requests, self::getContainer()->get(RetrieveLoggedUserProfile::class));
+        $keeps = static function (string $route) use ($requests, $extension): bool {
+            $requests->push(new Request(attributes: ['_route' => $route]));
+
+            try {
+                return $extension->keepsPage();
+            } finally {
+                $requests->pop();
+            }
+        };
+
+        $running = array_keys(array_filter(
+            NativeSnapshotPolicy::NEVER_KEPT_ROUTES,
+            static fn (string $why): bool => in_array($why, ['a running clock', 'a live online round', 'live result entry', 'an online competition in progress'], true),
+        ));
+        self::assertContains('online_watch', $running);
+
+        foreach ([...$running, 'online_studio', 'conversation_detail', 'multiscan'] as $route) {
+            self::assertTrue($keeps($route), $route);
+        }
+
+        foreach (['hub', 'puzzles', 'players', 'puzzle_add'] as $route) {
+            self::assertFalse($keeps($route), $route);
+        }
     }
 
     public function testThePushedMorePageAndTheOldMenuGoWhereTheySay(): void

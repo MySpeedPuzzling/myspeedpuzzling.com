@@ -113,11 +113,16 @@ class StoreBilling(private val gateway: PlayBillingGateway) {
             return
         }
 
-        val purchased = ours.firstOrNull { it.purchased }
+        // Another of our subscriptions completing while this sheet is open (a pending one) is not this purchase's answer:
+        // the server learns that one from RTDN, the sheet goes on
+        val bought = ours.filter { current.productId in it.productIds }
+        if (ours.isNotEmpty() && bought.isEmpty()) return
+
+        val purchased = bought.firstOrNull { it.purchased }
         finish(
             when {
                 purchased != null -> PurchaseReply.Purchased(current.basePlanId, purchased.purchaseToken, current.productId)
-                ours.isNotEmpty() -> PurchaseReply.Pending
+                bought.isNotEmpty() -> PurchaseReply.Pending
                 else -> PurchaseReply.Failed("unknown")
             }
         )

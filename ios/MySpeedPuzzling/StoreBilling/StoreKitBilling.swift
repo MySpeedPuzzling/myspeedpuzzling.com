@@ -87,8 +87,7 @@ final class StoreKitBilling {
 
         var infos: [C.ProductInfo] = []
         for item in requested {
-            // Only what the store returned just now - a product it stopped selling must not come from the cache
-            guard let product = loaded.first(where: { $0.id == item.productId }),
+            guard let product = products[item.productId],
                   let info = await Self.info(plan: item.plan, product: product) else { continue }
             infos.append(info)
         }

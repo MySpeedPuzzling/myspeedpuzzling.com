@@ -158,6 +158,21 @@ class StoreBillingTest {
     }
 
     @Test
+    fun anotherSubscriptionCompletingDoesNotAnswerTheOpenSheet() = runTest {
+        val gateway = FakeGateway()
+        val billing = StoreBilling(gateway)
+        billing.connect(listOf(RequestedPlan("monthly"), RequestedPlan("monthly", "membership.d20")))
+        val replies = mutableListOf<PurchaseReply>()
+
+        billing.purchase(activity, PurchaseRequest("monthly", "monthly", token, null, "membership.d20")) { replies.add(it) }
+        gateway.purchasesListener!!(BillingResponseCode.OK, listOf(StorePurchase(listOf("membership"), "pt-old", purchased = true)))
+        assertTrue(replies.isEmpty())
+
+        gateway.purchasesListener!!(BillingResponseCode.OK, listOf(StorePurchase(listOf("membership.d20"), "pt-new", purchased = true)))
+        assertEquals(listOf<PurchaseReply>(PurchaseReply.Purchased("monthly", "pt-new", "membership.d20")), replies)
+    }
+
+    @Test
     fun aDiscountedSubscriptionIsRestoredUnderItsOwnId() = runTest {
         val gateway = FakeGateway()
         gateway.purchases = listOf(StorePurchase(listOf("membership.d20"), "pt-d", purchased = true))

@@ -43,6 +43,11 @@
   }
 }
 
+// The language of a new puzzle's name, behind a quiet link under the puzzle field
+.new-name-language {
+  margin-top: .35rem;
+}
+
 // The add form's "+ name in another language" row: name, language, × - on a phone the name and × on one line,
 // the language under it
 .extra-name-row {

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\Native\NativeWidgetPersonal;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -15,12 +18,14 @@ use Symfony\Component\Routing\Attribute\Route;
  * Where a tap on the apps' home-screen widget lands (docs/features/mobile-apps/widget.md): the shells open this
  * locale-free URL in the Community tab, and it redirects once to the live activity feed in the player's language - the
  * page of the widget's "Just solved". The destination can change without a release, like the tab start URLs.
- * Android's personal widget adds `?show=me|following` (widget.md "Personal widget").
+ * A personal widget adds `?show=me|following` (widget.md "Personal widget"), "My puzzling" also the period it showed:
+ * `?show=me&period=month|year`.
  */
 final class NativeWidgetOpenController extends AbstractController
 {
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -39,7 +44,11 @@ final class NativeWidgetOpenController extends AbstractController
         // statistics for "My stats" (opened in the Me tab), Home's feed of the followed for "Puzzlers I follow"; a guest
         // and the community widget get the live feed
         $url = match (true) {
-            $profile !== null && $request->query->get('show') === 'me' => $this->generateUrl('player_statistics', ['_locale' => $locale, 'playerId' => $profile->playerId]),
+            $profile !== null && $request->query->get('show') === 'me' => $this->generateUrl('player_statistics', [
+                '_locale' => $locale,
+                'playerId' => $profile->playerId,
+                ...$this->period($request, $profile),
+            ]),
             $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale]),
             default => $this->generateUrl('recent_activity', ['_locale' => $locale]),
         };
@@ -51,5 +60,29 @@ final class NativeWidgetOpenController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    /**
+     * `?period=month|year` - the running month or year of "My puzzling", in the player's time zone like the widget's own
+     * numbers (NativeWidgetStats). Anything else or none: the page without a period, as "My stats" opens it.
+     *
+     * @return array<string, int>
+     */
+    private function period(Request $request, PlayerProfile $profile): array
+    {
+        $now = $this->clock->now();
+        $here = $now->setTimezone(NativeWidgetPersonal::zone($profile->timezone));
+
+        // Already the next month where the player is and not yet in UTC: the page knows no month the server's clock has
+        // not reached (PlayerStatisticsController) - for those hours it opens the one that is ending
+        if ($here->format('Y-m') > $now->format('Y-m')) {
+            $here = $now;
+        }
+
+        return match ($request->query->all()['period'] ?? null) {
+            'month' => ['year' => (int) $here->format('Y'), 'month' => (int) $here->format('n')],
+            'year' => ['year' => (int) $here->format('Y')],
+            default => [],
+        };
     }
 }

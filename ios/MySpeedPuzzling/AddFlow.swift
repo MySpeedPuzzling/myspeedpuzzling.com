@@ -108,7 +108,10 @@ final class QuickActionGateRouteDecisionHandler: RouteDecisionHandler {
 final class MspTabBarController: HotwireTabBarController {
     /// The player's picture for the Profile tab, idle and selected (TopBar.swift ProfileTabAvatar); nil = a guest's icon
     var profileImages: (idle: UIImage, selected: UIImage)? {
-        didSet { refreshProfileImage() }
+        didSet {
+            refreshProfileImage()
+            updateContrast(attempts: 10)
+        }
     }
 
     /// Hotwire's `load()` sets the tabs: their images are put in before they reach the bar (TabBar.swift)
@@ -118,6 +121,22 @@ final class MspTabBarController: HotwireTabBarController {
         set {
             prepare(newValue)
             super.tabs = newValue
+        }
+    }
+
+    /// The white plate behind the glass bar and the border around the selected tab (TabBarContrast.swift)
+    private let contrast = TabBarContrast()
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateContrast(attempts: 10)
+    }
+
+    /// The bar lays its buttons out after this controller's own layout: tried again until they are there (at most a second)
+    private func updateContrast(attempts: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (attempts == 10 ? 0 : 0.1)) { [weak self] in
+            guard let self, !self.contrast.update(self.tabBar, selectedIndex: self.selectedIndex), attempts > 1 else { return }
+            self.updateContrast(attempts: attempts - 1)
         }
     }
 

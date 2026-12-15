@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -65,8 +66,12 @@ final class HiddenResultCanaryTest extends WebTestCase
         $widgetToken = $this->widgetTokenOf(PlayerFixture::PLAYER_REGULAR);
         self::assertStringNotContainsString(self::WIDGET_MARKER, $this->widget($widgetToken), 'Baseline: widget');
 
+        // The owner's own "My puzzling" numbers: no result yet, so not counted - as on their Statistics page
+        $ownerToken = $this->widgetTokenOf(self::OWNER);
+        $ownStats = $this->widgetStats($ownerToken);
+
         $until = $this->inDays(1);
-        $id = $this->saveHidden($until, playerId: self::OWNER, puzzleId: self::PUZZLE, payloadOverrides: ['time' => '00:13:57', 'comment' => 'Quiet canary']);
+        $id = $this->saveHidden($until, playerId: self::OWNER, puzzleId: self::PUZZLE, payloadOverrides: ['time' => '00:13:57', 'comment' => 'Quiet canary', 'finishedAt' => TestClock::now()]);
 
         foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE] as $viewer) {
             $this->viewAs($viewer);
@@ -108,6 +113,8 @@ final class HiddenResultCanaryTest extends WebTestCase
         self::assertCount(1, $mine, 'puzzle page "My attempts" for the owner');
         self::assertSame(substr_count($puzzlePage, $id), substr_count((string) $mine->outerHtml(), $id), 'The owner\'s puzzle page names the hidden result in its "My attempts" row only.');
 
+        self::assertSame($ownStats, $this->widgetStats($ownerToken), 'the owner\'s own widget while waiting');
+
         // The moment comes
         $this->moveClockTo($until->releaseAt->modify('+1 second'));
         $this->bus()->dispatch(new ReleaseHiddenResult($id));
@@ -120,6 +127,7 @@ final class HiddenResultCanaryTest extends WebTestCase
         $this->viewAs(PlayerFixture::PLAYER_REGULAR);
         self::assertStringContainsString($id, $this->apiResultsOf(PlayerFixture::PLAYER_REGULAR), 'API v1 after the release');
         self::assertStringContainsString(self::WIDGET_MARKER, $this->widget($widgetToken), 'widget of a follower after the release');
+        self::assertNotSame($ownStats, $this->widgetStats($ownerToken), 'the owner\'s own widget after the release');
 
         $this->viewAs(self::OWNER);
         self::assertStringNotContainsString('data-hidden-result-id="' . $id . '"', $this->page('/en/player-profile/' . self::OWNER));
@@ -162,6 +170,16 @@ final class HiddenResultCanaryTest extends WebTestCase
         $this->browser->setServerParameter('HTTP_AUTHORIZATION', '');
 
         return $content;
+    }
+
+    private function widgetStats(string $token): string
+    {
+        $payload = json_decode($this->widget($token), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
+        self::assertIsArray($payload['stats']);
+
+        // The numbers only: the moment of the release is another day
+        return json_encode([$payload['stats']['month'], $payload['stats']['year']], JSON_THROW_ON_ERROR);
     }
 
     private function apiHiddenResultsOf(string $viewer): string

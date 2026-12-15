@@ -204,9 +204,11 @@ enum ProfileTabAvatar {
         }
     }
 
-    /// The picture as the tab shows it, idle and selected (ringed); untinted - the bar must not paint over a photo
-    static func states(of picture: UIImage) -> (idle: UIImage, selected: UIImage) {
-        (draw(picture, ring: nil), draw(picture, ring: TabBarStyle.selectedIcon))
+    /// The picture as the tab shows it, idle and selected; untinted - the bar must not paint over a photo. Ringed when
+    /// selected, except where the whole tab has a border (TabBarContrast, iOS 26+: Jan 2026-12-15)
+    static func states(of picture: UIImage, ringed: Bool = !TabBarContrast.isAvailable) -> (idle: UIImage, selected: UIImage) {
+        let idle = draw(picture, ring: nil)
+        return (idle, ringed ? draw(picture, ring: TabBarStyle.selectedIcon) : idle)
     }
 
     private static func draw(_ picture: UIImage, ring: UIColor?) -> UIImage {

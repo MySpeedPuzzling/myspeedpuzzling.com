@@ -125,6 +125,18 @@ SQL;
     }
 
     /**
+     * Every active day up to the given one - the same rule as the calendar's months, for a streak that is not cut at a
+     * month's start (the apps' "My puzzling" widget, NativeWidgetStats).
+     *
+     * @return list<string> Sorted ascending list of unique 'Y-m-d' strings the player was active.
+     * @throws PlayerNotFound
+     */
+    public function activeDaysUntil(string $playerId, DateTimeImmutable $until): array
+    {
+        return $this->activeDaysBetween($playerId, new DateTimeImmutable('2000-01-01 00:00:00'), $until);
+    }
+
+    /**
      * @return list<string>
      * @throws PlayerNotFound
      */

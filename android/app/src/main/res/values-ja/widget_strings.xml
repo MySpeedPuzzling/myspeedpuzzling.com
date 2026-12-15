@@ -2,7 +2,7 @@
 <!-- The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together -->
 <resources>
     <string name="widget_name">今日のコミュニティ</string>
-    <string name="widget_description">スピードパズルのコミュニティの過去24時間、あなたの今月の記録・レベル・MSP Rating、またはフォロー中のパズラー。</string>
+    <string name="widget_description">コミュニティ全体が過去24時間に完成させたパズル、その日の最速タイム、最新の記録。</string>
     <string name="widget_last24h">過去24時間</string>
     <string name="widget_solved">完成したパズル</string>
     <string name="widget_puzzlers">人のパズラー</string>
@@ -15,16 +15,9 @@
     <string name="widget_all_time">MySpeedPuzzlingで完成したパズル：%1$s</string>
     <string name="widget_most_solved">今日いちばん完成</string>
     <string name="widget_solved_times">%1$d回完成</string>
-    <!-- What a widget shows and the personal modes (widget.md "Personal widget") -->
-    <string name="widget_mode_title">ウィジェットに何を表示しますか？</string>
-    <string name="widget_mode_community">今日のコミュニティ</string>
-    <string name="widget_mode_community_hint">コミュニティ全体が過去24時間に完成させたパズル</string>
-    <string name="widget_mode_me">自分の統計</string>
-    <string name="widget_mode_me_hint">今月完成させたパズル、レベル、MSP Rating</string>
-    <string name="widget_mode_following">フォロー中のパズラー</string>
-    <string name="widget_mode_following_hint">フォロー中のパズラーの最新の記録</string>
-    <string name="widget_mode_sign_in_note">アプリでサインインすると、ウィジェットにあなたの数字が表示されます。</string>
-    <string name="widget_mode_done">完了</string>
+    <!-- The personal widgets (widget.md "Personal widget", "My puzzling") -->
+    <string name="widget_config_sign_in_note">アプリでサインインすると、ウィジェットにあなたの数字が表示されます。</string>
+    <string name="widget_config_done">完了</string>
     <string name="widget_this_month">今月</string>
     <string name="widget_level">レベル%1$d</string>
     <string name="widget_level_label">レベル</string>
@@ -39,4 +32,38 @@
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">クイック追加</string>
     <string name="quick_add_widget_description">ワンタップでタイムを追加。横に広げるとストップウォッチとスキャンも使えます。</string>
+    <!-- "Puzzlers I follow" in the widget picker -->
+    <string name="following_widget_name">フォロー中のパズラー</string>
+    <string name="following_widget_description">フォロー中のパズラーの最新の記録。</string>
+    <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
+    <string name="stats_widget_name">自分のパズル</string>
+    <string name="stats_widget_description">今月または今年のあなたのパズル：完成数、ピース数、かかった時間。大きくすると、もっと見られます。</string>
+    <string name="stats_config_title">いつのパズルを表示しますか？</string>
+    <string name="stats_this_month">今月</string>
+    <string name="stats_this_year">今年</string>
+    <plurals name="stats_solved">
+        <item quantity="other">完成したパズル</item>
+    </plurals>
+    <plurals name="stats_streak">
+        <item quantity="other">%1$s日連続</item>
+    </plurals>
+    <plurals name="stats_longest">
+        <item quantity="other">最長%1$s日</item>
+    </plurals>
+    <plurals name="stats_active_days">
+        <item quantity="other">活動日数%1$s日</item>
+    </plurals>
+    <string name="stats_pieces">ピース</string>
+    <string name="stats_pieces_count">%1$sピース</string>
+    <string name="stats_time">パズル時間</string>
+    <string name="stats_hours">%1$s時間</string>
+    <string name="stats_hours_minutes">%1$s時間%2$s分</string>
+    <string name="stats_minutes">%1$s分</string>
+    <string name="stats_empty_month">新しい月のはじまり。最初のパズルはどれにする？</string>
+    <string name="stats_empty_year">新しい年のはじまり。最初のパズルはどれにする？</string>
+    <!-- The picker previews (layout/*_widget_preview.xml): made-up numbers, fixed texts -->
+    <string name="stats_preview_solved">完成したパズル</string>
+    <string name="stats_preview_pieces">🧩 7,500ピース</string>
+    <string name="stats_preview_time">⏱️ 17時間5分</string>
+    <string name="following_preview_pieces">500ピース</string>
 </resources>

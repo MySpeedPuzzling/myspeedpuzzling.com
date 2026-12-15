@@ -275,6 +275,6 @@ class ShownModelV8Test extends ShownModelV7Test
         /** @var PredictionModelParametersProvider $provider */
         $provider = self::getContainer()->get(PredictionModelParametersProvider::class);
 
-        return $query->all(null, withSideRows: true, withCandidateRows: true, withSkillRepeatRows: $provider->candidateHasSkillRepeats(), withCorrectedRepeatRows: $provider->candidateHasCorrectedRepeats(), withPlayerCorrectedRepeatRows: $provider->candidateHasPlayerCorrectedRepeats(), withRefinedRepeatRows: $provider->candidateHasRefinedRepeats());
+        return $query->all(null, withSideRows: true, withCandidateRows: true, withSkillRepeatRows: $provider->candidateHasSkillRepeats(), withCorrectedRepeatRows: $provider->candidateHasCorrectedRepeats(), withPlayerCorrectedRepeatRows: $provider->candidateHasPlayerCorrectedRepeats(), withRefinedRepeatRows: $provider->candidateHasRefinedRepeats(), withOwnRecordRows: $provider->ownRecordFittedAt() !== null);
     }
 }

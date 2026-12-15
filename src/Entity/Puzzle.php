@@ -494,8 +494,9 @@ class Puzzle
         BrandCodeList $brandCodes,
         DateTimeImmutable $now,
         null|UploadedImageMetadata $imageUploadMetadata = null,
+        null|string $nameLanguage = null,
     ): void {
-        $this->changeNames($name, $this->nameLanguage, $alternativeNames, $now);
+        $this->changeNames($name, $nameLanguage, $alternativeNames, $now);
         $this->piecesCount = $piecesCount;
         $this->manufacturer = $manufacturer;
         $this->useImage($image, $imageRatio, $imageUploadMetadata);

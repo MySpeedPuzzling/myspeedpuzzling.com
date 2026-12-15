@@ -215,6 +215,8 @@ return static function (ContainerConfigurator $configurator): void {
     // to that store; with both empty the app statistics show the test period. Defaults here: the footer reads it on every page
     $parameters->set('env(APP_PUBLIC_SINCE_IOS)', '');
     $parameters->set('env(APP_PUBLIC_SINCE_ANDROID)', '');
+    // The members' list names the streak widget (feature_flags.md "STREAK_WIDGET_PUBLIC")
+    $parameters->set('env(STREAK_WIDGET_PUBLIC)', '0');
     $parameters->set('env(APP_STORE_PROVIDER_TOKEN)', '');
 
     // The stores' daily numbers (docs/features/activity-analytics.md "Store numbers"): empty = that store is not read
@@ -686,6 +688,9 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch::class)
         ->arg('$iosPublicSince', '%env(trim:string:APP_PUBLIC_SINCE_IOS)%')
         ->arg('$androidPublicSince', '%env(trim:string:APP_PUBLIC_SINCE_ANDROID)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\Native\StreakWidget::class)
+        ->arg('$public', '%env(bool:STREAK_WIDGET_PUBLIC)%');
 
     $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\AppStoreReports::class)
         ->arg('$httpClient', service('store_billing.http_client'))

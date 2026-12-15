@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="widget_quick_ink">#FFFFFF</color>
+    <color name="widget_secondary">#B8FFFFFF</color>
+    <color name="widget_number">#FF7E7F</color>
 </resources>

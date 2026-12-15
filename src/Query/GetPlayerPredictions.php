@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Value\CandidateModelParameters;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PictureLookalikes;
+use SpeedPuzzling\Web\Value\PlayerOwnRecord;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -75,6 +76,14 @@ final class GetPlayerPredictions implements ResetInterface
      */
     private array $skillPendingByPlayer = [];
 
+    /**
+     * What v12 knows about the player now (GetPlayerOwnRecord) - one statement for all their puzzles, read once something is
+     * built on it.
+     *
+     * @var array<string, null|PlayerOwnRecord>
+     */
+    private array $ownRecordByPlayer = [];
+
     private readonly ShownPredictionModel $shownModel;
 
     public function __construct(
@@ -82,6 +91,7 @@ final class GetPlayerPredictions implements ResetInterface
         private readonly ClockInterface $clock,
         private readonly TimePredictionCalculator $calculator,
         private readonly GetCandidatePrediction $getCandidatePrediction,
+        private readonly GetPlayerOwnRecord $getPlayerOwnRecord,
         // PREDICTION_SHOWN_MODEL: which model the predictions are (docs/features/feature_flags.md)
         #[Autowire(param: 'predictionShownModel')]
         string $shownModel = 'v3',
@@ -95,6 +105,23 @@ final class GetPlayerPredictions implements ResetInterface
         $this->parametersByPlayer = [];
         $this->candidateByPlayer = [];
         $this->skillPendingByPlayer = [];
+        $this->ownRecordByPlayer = [];
+    }
+
+    /**
+     * v12 (PREDICTION_SHOWN_MODEL = v12, fitted): the prediction with the player's own record; itself otherwise.
+     */
+    private function withOwnRecord(string $playerId, TimePredictionResult $prediction, int $piecesCount, null|int $gapDays): TimePredictionResult
+    {
+        if ($this->shownModel->hasOwnRecord() === false) {
+            return $prediction;
+        }
+
+        if (array_key_exists($playerId, $this->ownRecordByPlayer) === false) {
+            $this->ownRecordByPlayer[$playerId] = $this->getPlayerOwnRecord->ofPlayer($playerId);
+        }
+
+        return $this->ownRecordByPlayer[$playerId]?->apply($prediction, $piecesCount, $gapDays) ?? $prediction;
     }
 
     /**
@@ -230,9 +257,11 @@ final class GetPlayerPredictions implements ResetInterface
 
             if ($playerCorrectedRepeat !== null) {
                 // v11: v10's repeat moved by the player's last times on the puzzle; v10's while the fit has no v11 refinement
-                $skill = ($this->shownModel->repeatsAreRefined()
+                $refinedRepeat = $this->shownModel->repeatsAreRefined()
                     ? $this->getCandidatePrediction->refinedRepeatOf($playerCorrectedRepeat, $statistical, $lastTimes, $lastSolvedAt, $previousSolvedAt, $repeatSpread, $piecesCount, $gapDays, $candidate[0])
-                    : null) ?? $playerCorrectedRepeat;
+                    : null;
+                // v12: v11's with the player's own record
+                $skill = $refinedRepeat !== null ? $this->withOwnRecord($playerId, $refinedRepeat, $piecesCount, $gapDays) : $playerCorrectedRepeat;
             } elseif ($skill !== null && $corrected) {
                 $skill = $this->getCandidatePrediction->correctedRepeatOf($skill, $views[$puzzleId] ?? $candidate[1], $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]) ?? $skill;
             }
@@ -460,7 +489,7 @@ SQL;
             $prediction = $this->getCandidatePrediction->firstTryOf(StatisticalInputsSql::withPlayerColumns($row, $player), $parameters);
 
             if ($prediction !== null && $prediction->kIndices !== 0 && is_string($row['puzzle_id'])) {
-                $predictions[$row['puzzle_id']] = $prediction;
+                $predictions[$row['puzzle_id']] = $this->withOwnRecord($playerId, $prediction, StatisticalInputsSql::hydrate($row)->piecesCount, null);
             }
         }
 

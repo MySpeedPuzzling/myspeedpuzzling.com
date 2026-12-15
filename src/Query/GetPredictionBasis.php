@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordSql;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\PaceSource;
@@ -104,5 +105,62 @@ readonly final class GetPredictionBasis
             'date' => new DateTimeImmutable($row['solved_at']),
             'day_known' => $row['finished_at_precision'] === null || $row['finished_at_precision'] === DatePrecision::Day->value,
         ];
+    }
+
+    /**
+     * How many days before this time the player last gave any sign here: solved or recorded any result - solo, in a pair or a
+     * team, timed or not - among the ones recorded by then. A result recorded lately ends the break however long ago it
+     * was solved; one known only to its month or year counts until the end of it: a break is never overstated. Null = nothing
+     * before. Never longer than the break v12 counted (OwnRecord).
+     */
+    public function awayDays(string $playerId, string $timeId): null|int
+    {
+        $tookPart = OwnRecordSql::tookPart('earlier', ':playerId');
+
+        /** @var false|null|int|string $days */
+        $days = $this->database->fetchOne(
+            <<<SQL
+            SELECT MAX(COALESCE(this_time.finished_at, this_time.tracked_at))::date - MAX(GREATEST(earlier.tracked_at::date, CASE earlier.finished_at_precision
+                WHEN 'month' THEN (DATE_TRUNC('month', earlier.finished_at) + INTERVAL '1 month - 1 day')::date
+                WHEN 'year' THEN (DATE_TRUNC('year', earlier.finished_at) + INTERVAL '1 year - 1 day')::date
+                ELSE COALESCE(earlier.finished_at, earlier.tracked_at)::date
+            END))
+            FROM puzzle_solving_time this_time
+            JOIN puzzle_solving_time earlier ON {$tookPart}
+            WHERE this_time.id = :timeId
+                AND earlier.id <> this_time.id
+                AND earlier.tracked_at <= this_time.tracked_at
+            SQL,
+            ['timeId' => $timeId, 'playerId' => $playerId],
+        );
+
+        return is_numeric($days) ? max(0, (int) $days) : null;
+    }
+
+    /**
+     * How much wider v12's 80 % range of the time is than the one it was built on (v11's of a repeat, v7's of a first try),
+     * both as stored: 1.1 = 10 % wider. Null = one of the rows is not there.
+     */
+    public function rangeWidening(string $timeId): null|float
+    {
+        $isBase = '((' . OwnRecordSql::isBase('base', false) . ') OR (' . OwnRecordSql::isBase('base', true) . '))';
+
+        /** @var false|null|float|string $widening */
+        $widening = $this->database->fetchOne(
+            <<<SQL
+            SELECT LN(own.range80_high::float / own.range80_low) / LN(base.range80_high::float / base.range80_low)
+            FROM solving_time_prediction own
+            JOIN solving_time_prediction base ON base.time_id = own.time_id AND {$isBase}
+            WHERE own.time_id = :timeId
+                AND own.predictor = :candidate
+                AND own.model_version = :ownRecord
+                AND own.range80_low > 0
+                AND base.range80_low > 0
+                AND base.range80_high > base.range80_low
+            SQL,
+            ['timeId' => $timeId, 'candidate' => ShownPredictionModel::V7->predictor()->value, 'ownRecord' => ShownPredictionModel::OWN_RECORD_VERSION],
+        );
+
+        return is_numeric($widening) ? (float) $widening : null;
     }
 }

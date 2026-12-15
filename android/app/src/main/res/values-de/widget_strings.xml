@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="widget_name">Community heute</string>
-    <string name="widget_description">Die letzten 24 Stunden der Speed-Puzzle-Community, dein Monat, Level und MSP Rating oder die Puzzler, denen du folgst.</string>
+    <string name="widget_description">Was die ganze Community in den letzten 24 Stunden gelöst hat, die schnellste Zeit des Tages und die neuesten Ergebnisse.</string>
     <string name="widget_last24h">Letzte 24 Stunden</string>
     <string name="widget_solved">gelöste Puzzles</string>
     <string name="widget_puzzlers">Puzzler</string>
@@ -15,16 +15,9 @@
     <string name="widget_all_time">%1$s gelöste Puzzles auf MySpeedPuzzling</string>
     <string name="widget_most_solved">Heute am meisten gelöst</string>
     <string name="widget_solved_times">%1$d× gelöst</string>
-    <!-- What a widget shows and the personal modes (widget.md "Personal widget") -->
-    <string name="widget_mode_title">Was soll das Widget zeigen?</string>
-    <string name="widget_mode_community">Community heute</string>
-    <string name="widget_mode_community_hint">Was die ganze Community in den letzten 24 Stunden gelöst hat</string>
-    <string name="widget_mode_me">Meine Statistiken</string>
-    <string name="widget_mode_me_hint">Deine Puzzles diesen Monat, dein Level und MSP Rating</string>
-    <string name="widget_mode_following">Puzzler, denen ich folge</string>
-    <string name="widget_mode_following_hint">Die neuesten Ergebnisse der Puzzler, denen du folgst</string>
-    <string name="widget_mode_sign_in_note">Melde dich in der App an, dann zeigt das Widget deine Zahlen.</string>
-    <string name="widget_mode_done">Fertig</string>
+    <!-- The personal widgets (widget.md "Personal widget", "My puzzling") -->
+    <string name="widget_config_sign_in_note">Melde dich in der App an, dann zeigt das Widget deine Zahlen.</string>
+    <string name="widget_config_done">Fertig</string>
     <string name="widget_this_month">Diesen Monat</string>
     <string name="widget_level">Level %1$d</string>
     <string name="widget_level_label">Level</string>
@@ -39,4 +32,42 @@
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Schnell eintragen</string>
     <string name="quick_add_widget_description">Trag eine Zeit mit einem Tipp ein. Breiter gezogen auch Stoppuhr und Scanner.</string>
+    <!-- "Puzzlers I follow" in the widget picker -->
+    <string name="following_widget_name">Puzzler, denen ich folge</string>
+    <string name="following_widget_description">Die neuesten Ergebnisse der Puzzler, denen du folgst.</string>
+    <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
+    <string name="stats_widget_name">Mein Puzzeln</string>
+    <string name="stats_widget_description">Deine Puzzles diesen Monat oder dieses Jahr: wie viele, mit wie vielen Teilen und in welcher Zeit. Zieh es größer, um mehr zu sehen.</string>
+    <string name="stats_config_title">Welche Puzzles soll das Widget zeigen?</string>
+    <string name="stats_this_month">Diesen Monat</string>
+    <string name="stats_this_year">Dieses Jahr</string>
+    <plurals name="stats_solved" tools:ignore="ImpliedQuantity">
+        <item quantity="one">gelöstes Puzzle</item>
+        <item quantity="other">gelöste Puzzles</item>
+    </plurals>
+    <plurals name="stats_streak">
+        <item quantity="one">%1$s Tag in Folge</item>
+        <item quantity="other">%1$s Tage in Folge</item>
+    </plurals>
+    <plurals name="stats_longest">
+        <item quantity="one">Längste: %1$s Tag</item>
+        <item quantity="other">Längste: %1$s Tage</item>
+    </plurals>
+    <plurals name="stats_active_days">
+        <item quantity="one">%1$s aktiver Tag</item>
+        <item quantity="other">%1$s aktive Tage</item>
+    </plurals>
+    <string name="stats_pieces">Teile</string>
+    <string name="stats_pieces_count">%1$s Teile</string>
+    <string name="stats_time">Puzzlezeit</string>
+    <string name="stats_hours">%1$s Std.</string>
+    <string name="stats_hours_minutes">%1$s Std. %2$s Min.</string>
+    <string name="stats_minutes">%1$s Min.</string>
+    <string name="stats_empty_month">Ein neuer Monat. Welches Puzzle kommt zuerst?</string>
+    <string name="stats_empty_year">Ein neues Jahr. Welches Puzzle kommt zuerst?</string>
+    <!-- The picker previews (layout/*_widget_preview.xml): made-up numbers, fixed texts -->
+    <string name="stats_preview_solved">gelöste Puzzles</string>
+    <string name="stats_preview_pieces">🧩 7.500 Teile</string>
+    <string name="stats_preview_time">⏱️ 17 Std. 5 Min.</string>
+    <string name="following_preview_pieces">500 Teile</string>
 </resources>

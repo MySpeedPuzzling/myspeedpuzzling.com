@@ -2649,6 +2649,9 @@ badges:
       "streaks":
         "title": "Estadísticas de rachas"
         "text": "Tu racha actual y la más larga junto a tu calendario de actividad."
+      "streak_widget":
+        "title": "Tu racha en la pantalla de inicio"
+        "text": "El widget de la app con tus estadísticas muestra tu racha actual y tus días activos sin abrir la app."
       "achievements":
         "title": "Logros"
         "text": "Colecciónalos de Bronce a Diamante, muéstralos en tu perfil y sube en la clasificación de puntos de logros."
@@ -20180,6 +20183,9 @@ recap_prediction:
     break:
         months: "%count% mes desde la última vez que hiciste este puzzle. Lo hemos tenido en cuenta.|%count% meses desde la última vez que hiciste este puzzle. Lo hemos tenido en cuenta."
         years: "Más de un año desde la última vez que hiciste este puzzle. Lo hemos tenido en cuenta.|Más de %count% años desde la última vez que hiciste este puzzle. Lo hemos tenido en cuenta."
+    away:
+        months: "¡Qué bien verte de vuelta después de más o menos un mes! Esta vez nuestra predicción es un poco menos segura.|¡Qué bien verte de vuelta después de unos %count% meses! Esta vez nuestra predicción es un poco menos segura."
+        years: "¡Qué bien verte de vuelta después de más de un año! Esta vez nuestra predicción es un poco menos segura.|¡Qué bien verte de vuelta después de más de %count% años! Esta vez nuestra predicción es un poco menos segura."
     basis:
         personal: "Según tu tiempo anterior en este puzzle|Según tus %count% tiempos anteriores en este puzzle"
         solves: "Según tu ritmo habitual en %pieces% piezas y el tiempo de %count% persona más en este puzzle|Según tu ritmo habitual en %pieces% piezas y los tiempos de %count% personas más en este puzzle"

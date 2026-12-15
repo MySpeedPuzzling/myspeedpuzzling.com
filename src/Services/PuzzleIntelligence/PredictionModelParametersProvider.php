@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use JsonException;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Value\CandidateModelParameters;
+use SpeedPuzzling\Web\Value\OwnRecordModel;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 
 /**
@@ -22,6 +23,28 @@ readonly final class PredictionModelParametersProvider
 
     /** The candidate model's fit (v4, never shown) - a scalar subquery like SQL, :candidateModelVersion */
     public const string CANDIDATE_SQL = 'SELECT parameters FROM prediction_model_fit WHERE model_version = :candidateModelVersion';
+
+    /**
+     * v12's fit (OwnRecordModel, :ownRecordVersion) - a row of its own, written by its own step after the candidate's
+     * (OwnRecordRecalculator). It counts only while the candidate's fit carries what v12 is built on (v8's repeat model,
+     * v10's correction, v11's refinement) - the one definition of "v12 is fitted" for every reader, the add and the backfill.
+     */
+    public const string OWN_RECORD_FROM = "FROM prediction_model_fit own_record
+        WHERE own_record.model_version = :ownRecordVersion
+            AND jsonb_typeof(own_record.parameters->'first_try') = 'object'
+            AND jsonb_typeof(own_record.parameters->'repeat') = 'object'
+            AND EXISTS (
+                SELECT 1 FROM prediction_model_fit built_on
+                WHERE built_on.model_version = :ownRecordBaseVersion
+                    AND jsonb_typeof(built_on.parameters->'repeat_skill') = 'object'
+                    AND jsonb_typeof(built_on.parameters->'repeat_correction_v10') = 'object'
+                    AND jsonb_typeof(built_on.parameters->'repeat_refinement') = 'object'
+            )";
+    public const string OWN_RECORD_SQL = 'SELECT own_record.parameters ' . self::OWN_RECORD_FROM;
+    public const array OWN_RECORD_PARAMS = [
+        'ownRecordVersion' => CandidatePredictionCalculator::OWN_RECORD_VERSION,
+        'ownRecordBaseVersion' => CandidatePredictionCalculator::MODEL_VERSION,
+    ];
 
     public function __construct(
         private Connection $connection,
@@ -66,21 +89,21 @@ readonly final class PredictionModelParametersProvider
     }
 
     /**
-     * When the candidate was last fitted and whether that fit carries the v8 repeat model, v9's correction, v10's and v11's
-     * refinement - one
-     * statement (the reconstruction scope's); null = never fitted.
+     * When the candidate was last fitted, whether that fit carries the v8 repeat model, v9's correction, v10's and v11's
+     * refinement, and when v12 was last fitted on top of it (null = not) - one statement (the reconstruction scope's);
+     * null = never fitted.
      *
-     * @return null|array{0: DateTimeImmutable, 1: bool, 2: bool, 3: bool, 4: bool}
+     * @return null|array{0: DateTimeImmutable, 1: bool, 2: bool, 3: bool, 4: bool, 5: null|DateTimeImmutable}
      */
     public function candidateFit(): null|array
     {
-        /** @var array{fitted_at: string, skill: bool|null, corrected: bool|null, player_corrected: bool|null, refined: bool|null}|false $row */
+        /** @var array{fitted_at: string, skill: bool|null, corrected: bool|null, player_corrected: bool|null, refined: bool|null, own_record_fitted_at: null|string}|false $row */
         $row = $this->connection->fetchAssociative(
-            "SELECT fitted_at, jsonb_typeof(parameters->'repeat_skill') = 'object' AS skill, jsonb_typeof(parameters->'repeat_correction') = 'object' AS corrected, jsonb_typeof(parameters->'repeat_correction_v10') = 'object' AS player_corrected, jsonb_typeof(parameters->'repeat_refinement') = 'object' AS refined FROM prediction_model_fit WHERE model_version = :modelVersion",
-            ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION],
+            "SELECT fitted_at, jsonb_typeof(parameters->'repeat_skill') = 'object' AS skill, jsonb_typeof(parameters->'repeat_correction') = 'object' AS corrected, jsonb_typeof(parameters->'repeat_correction_v10') = 'object' AS player_corrected, jsonb_typeof(parameters->'repeat_refinement') = 'object' AS refined, (SELECT own_record.fitted_at " . self::OWN_RECORD_FROM . ') AS own_record_fitted_at FROM prediction_model_fit WHERE model_version = :modelVersion',
+            ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION, ...self::OWN_RECORD_PARAMS],
         );
 
-        return $row !== false ? [new DateTimeImmutable($row['fitted_at']), $row['skill'] === true, $row['corrected'] === true, $row['player_corrected'] === true, $row['refined'] === true] : null;
+        return $row !== false ? [new DateTimeImmutable($row['fitted_at']), $row['skill'] === true, $row['corrected'] === true, $row['player_corrected'] === true, $row['refined'] === true, $row['own_record_fitted_at'] !== null ? new DateTimeImmutable($row['own_record_fitted_at']) : null] : null;
     }
 
     /**
@@ -117,6 +140,25 @@ readonly final class PredictionModelParametersProvider
             "SELECT jsonb_typeof(parameters->'repeat_skill') = 'object' AND jsonb_typeof(parameters->'repeat_correction_v10') = 'object' AND jsonb_typeof(parameters->'repeat_refinement') = 'object' FROM prediction_model_fit WHERE model_version = :modelVersion",
             ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION],
         ) === true;
+    }
+
+    public function ownRecord(): null|OwnRecordModel
+    {
+        /** @var false|null|string $json */
+        $json = $this->connection->fetchOne(self::OWN_RECORD_SQL, self::OWN_RECORD_PARAMS);
+
+        return self::ownRecordFromJson(is_string($json) ? $json : null);
+    }
+
+    /**
+     * When v12 was last fitted; null = never, or the candidate's fit lost what it is built on - then no v12 rows.
+     */
+    public function ownRecordFittedAt(): null|DateTimeImmutable
+    {
+        /** @var false|null|string $fittedAt */
+        $fittedAt = $this->connection->fetchOne('SELECT own_record.fitted_at ' . self::OWN_RECORD_FROM, self::OWN_RECORD_PARAMS);
+
+        return is_string($fittedAt) ? new DateTimeImmutable($fittedAt) : null;
     }
 
     /**
@@ -156,6 +198,24 @@ readonly final class PredictionModelParametersProvider
         }
 
         return is_array($data) ? CandidateModelParameters::fromArray($data) : null;
+    }
+
+    /**
+     * v12's fit from OWN_RECORD_SQL's column; null = none, or incomplete (OwnRecordModel::fromArray() is all or nothing).
+     */
+    public static function ownRecordFromJson(null|string $json): null|OwnRecordModel
+    {
+        if ($json === null) {
+            return null;
+        }
+
+        try {
+            $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        return is_array($data) ? OwnRecordModel::fromArray($data) : null;
     }
 
     public static function fromJson(null|string $json): PredictionModelParameters

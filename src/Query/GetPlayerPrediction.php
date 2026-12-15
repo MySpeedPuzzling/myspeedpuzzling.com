@@ -49,6 +49,7 @@ readonly final class GetPlayerPrediction
         private ClockInterface $clock,
         private TimePredictionCalculator $calculator,
         private GetCandidatePrediction $getCandidatePrediction,
+        private GetPlayerOwnRecord $getPlayerOwnRecord,
         // PREDICTION_SHOWN_MODEL: which model forPuzzle() shows (docs/features/feature_flags.md)
         #[Autowire(param: 'predictionShownModel')]
         string $shownModel = 'v3',
@@ -76,14 +77,14 @@ readonly final class GetPlayerPrediction
     ): null|TimePredictionResult {
         $model ??= $this->shownModel;
         $candidate = $model->isCandidate();
-        $personalPrediction = $this->personalPrediction($playerId, $puzzleId, $excludeTimeId, $before, $candidate, $model->repeatsAccountForSkill(), $model->repeatsAreCorrected(), $model->repeatsHavePlayerTerms(), $model->repeatsAreRefined());
+        $personalPrediction = $this->personalPrediction($playerId, $puzzleId, $excludeTimeId, $before, $candidate, $model->repeatsAccountForSkill(), $model->repeatsAreCorrected(), $model->repeatsHavePlayerTerms(), $model->repeatsAreRefined(), $model->hasOwnRecord());
 
         if ($personalPrediction !== null) {
             return $personalPrediction;
         }
 
         return $candidate
-            ? $this->candidateFirstTry($playerId, $puzzleId, $allowPriorOnly)
+            ? $this->candidateFirstTry($playerId, $puzzleId, $allowPriorOnly, $model->hasOwnRecord() ? [$excludeTimeId, $before] : null)
             : $this->statisticalPrediction($playerId, $puzzleId, $allowPriorOnly);
     }
 
@@ -91,9 +92,11 @@ readonly final class GetPlayerPrediction
      * The candidate's first try (the shown v7): GetCandidatePrediction's statement and calculation - a first try of a
      * puzzle without any candidate index (k = 0) only with $allowPriorOnly, like the statistical model's prior-only
      * predictions (SolvingTimePrediction::forDisplay()); the statistical model's from the same row while the candidate
-     * has no fit.
+     * has no fit. With $ownRecord ([the time left out, the moment]) v12's: the same with the player's own record.
+     *
+     * @param null|array{0: null|string, 1: null|SolveMoment} $ownRecord
      */
-    private function candidateFirstTry(string $playerId, string $puzzleId, bool $allowPriorOnly): null|TimePredictionResult
+    private function candidateFirstTry(string $playerId, string $puzzleId, bool $allowPriorOnly, null|array $ownRecord): null|TimePredictionResult
     {
         $row = $this->getCandidatePrediction->firstTryRow($playerId, $puzzleId, withShownParameters: true);
 
@@ -113,7 +116,11 @@ readonly final class GetPlayerPrediction
 
         $prediction = $this->getCandidatePrediction->firstTryOf($row, $parameters);
 
-        return $prediction !== null && ($allowPriorOnly || $prediction->kIndices !== 0) ? $prediction : null;
+        if ($prediction === null || ($allowPriorOnly === false && $prediction->kIndices === 0)) {
+            return null;
+        }
+
+        return ($ownRecord !== null ? $this->getPlayerOwnRecord->ofPlayer($playerId, $ownRecord[0], $ownRecord[1])?->apply($prediction, StatisticalInputsSql::hydrate($row)->piecesCount, null) : null) ?? $prediction;
     }
 
     /**
@@ -161,8 +168,9 @@ readonly final class GetPlayerPrediction
      *                          ride the same statement too; v9's while the fit has no v10 correction
      * @param bool $refined v11's repeat (GetCandidatePrediction::refinedRepeatOf()) on v10's, from the times read here; v10's
      *                      while the fit has no v11 refinement
+     * @param bool $ownRecord v12's repeat (GetPlayerOwnRecord) on v11's, one statement; v11's while v12 has no fit
      */
-    private function personalPrediction(string $playerId, string $puzzleId, null|string $excludeTimeId, null|SolveMoment $before, bool $candidate, bool $skill = false, bool $corrected = false, bool $playerTerms = false, bool $refined = false): null|TimePredictionResult
+    private function personalPrediction(string $playerId, string $puzzleId, null|string $excludeTimeId, null|SolveMoment $before, bool $candidate, bool $skill = false, bool $corrected = false, bool $playerTerms = false, bool $refined = false, bool $ownRecord = false): null|TimePredictionResult
     {
         $excludeFilter = $excludeTimeId !== null ? 'AND pst.id != :excludeTimeId' : '';
         $beforeFilter = $before !== null
@@ -264,6 +272,10 @@ SQL;
                 $refinedRepeat = $refined && $playerCorrectedRepeat !== null
                     ? $this->getCandidatePrediction->refinedRepeatOf($playerCorrectedRepeat, $personal, $times, $rows[$count - 1]['solved_at'], $rows[$count - 2]['solved_at'] ?? null, $repeatSpread, $piecesCount, $gapDays, $candidateParameters)
                     : null;
+
+                if ($refinedRepeat !== null && $ownRecord) {
+                    return $this->getPlayerOwnRecord->ofPlayer($playerId, $excludeTimeId, $before)?->apply($refinedRepeat, $piecesCount, $gapDays) ?? $refinedRepeat;
+                }
 
                 return $refinedRepeat ?? $playerCorrectedRepeat ?? $correctedRepeat ?? $skillRepeat;
             }

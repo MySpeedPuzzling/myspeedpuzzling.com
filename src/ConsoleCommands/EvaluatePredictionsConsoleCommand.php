@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\ConsoleCommands;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\PredictionEvaluator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\OwnRecordRecalculator;
 use SpeedPuzzling\Web\Value\CandidateFeatures;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -27,6 +28,7 @@ final class EvaluatePredictionsConsoleCommand extends Command
 {
     public function __construct(
         readonly private PredictionEvaluator $evaluator,
+        readonly private OwnRecordRecalculator $ownRecordRecalculator,
     ) {
         parent::__construct();
     }
@@ -39,6 +41,8 @@ final class EvaluatePredictionsConsoleCommand extends Command
         $this->addOption('candidate', null, InputOption::VALUE_NONE, 'Also fit the candidate model (v4) and compare it with the shown model and its blend on the same first tries and repeats');
         $this->addOption('candidate-off', null, InputOption::VALUE_REQUIRED, 'Comma-separated candidate parts to switch off (' . implode(', ', array_keys(CandidateFeatures::NAMES)) . ')');
         $this->addOption('repeats-csv', null, InputOption::VALUE_REQUIRED, 'Only write every repeat with v8 / v9 / v10 / v11 (fitted before the cut-off) and their inputs to this CSV file; the repeats solved before --until, with those of the fit window (after_cut = 0)');
+        $this->addOption('first-tries-csv', null, InputOption::VALUE_REQUIRED, 'Only write every first try with v7 (fitted before the cut-off) and its window inputs to this CSV file, like --repeats-csv');
+        $this->addOption('own-record', null, InputOption::VALUE_NONE, 'Only v12 (the player\'s own record): fitted on the STORED v7 / v11 rows before the cut-off and compared with them after it, with and without each of its parts');
         $this->addOption('ablation', null, InputOption::VALUE_OPTIONAL, 'Refit the candidate with every part (the not kept ones too) and without each of them (or only the listed ones, comma-separated) and compare', false);
     }
 
@@ -56,13 +60,20 @@ final class EvaluatePredictionsConsoleCommand extends Command
 
         $untilDate = is_string($until) ? DateTimeImmutable::createFromFormat('!Y-m-d', $until) : null;
         $untilDate = $untilDate !== false ? $untilDate : null;
-        $csv = $input->getOption('repeats-csv');
+        foreach (['repeats-csv' => 'repeats', 'first-tries-csv' => 'first tries'] as $option => $what) {
+            $csv = $input->getOption($option);
 
-        if (is_string($csv) && $csv !== '') {
+            if (!is_string($csv) || $csv === '') {
+                continue;
+            }
+
             $file = new \SplFileObject($csv, 'w');
             $written = 0;
+            $rows = $option === 'repeats-csv'
+                ? $this->evaluator->repeatRows(new DateTimeImmutable($fitBefore), $untilDate)
+                : $this->evaluator->firstTryRows(new DateTimeImmutable($fitBefore), $untilDate);
 
-            foreach ($this->evaluator->repeatRows(new DateTimeImmutable($fitBefore), $untilDate) as $row) {
+            foreach ($rows as $row) {
                 if ($written++ === 0) {
                     $file->fputcsv(array_keys($row), escape: '');
                 }
@@ -70,9 +81,15 @@ final class EvaluatePredictionsConsoleCommand extends Command
                 $file->fputcsv(array_values($row), escape: '');
             }
 
-            $io->success(sprintf('%d repeats written to %s', $written, $csv));
+            $io->success(sprintf('%d %s written to %s', $written, $what, $csv));
 
             return self::SUCCESS;
+        }
+
+        if ($input->getOption('own-record') === true) {
+            $rows = $this->ownRecordRecalculator->evaluate(new DateTimeImmutable($fitBefore), $untilDate);
+
+            return $this->printRows($io, $output, $input, ['rows' => $rows], $rows, 'v12 against the predictions it is built on (fitted before ' . $fitBefore . ')');
         }
 
         $ablation = $input->getOption('ablation');

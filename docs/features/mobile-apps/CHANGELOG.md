@@ -12,12 +12,19 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 Not sent to Apple yet: Jan decides when (2026-12-14: "we can wait"). It was 1.0.1 until the quick-add widget came: 1.0.1
 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
 
-iOS: TestFlight build 1352 (2026-12-15, still named 1.0.1, everything below but the widget). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
+iOS: TestFlight build 1363 (2026-12-15, the first one named 1.1.0, everything below but "My puzzling"). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
 
+- A home-screen widget with your own statistics, "My puzzling": puzzles solved, pieces and time of this month or this
+  year, for members their streak and active days too, more of it the larger the widget is. Android's widget list now has
+  Puzzlers I follow and Community today as widgets of their own, nothing is asked when they are placed; widgets already
+  on the home screen stay as they are *(Android)* - [widget.md](widget.md) "My puzzling"; in no build yet
 - A second home-screen widget, "Quick add": Add time in one tap (1×1 on Android, small and lock screen on iOS), wider /
-  medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"; after build 1352, not in it
+  medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"
 - A personal widget, "My puzzling": the running month or year on the home screen and the lock screen, for members with the
-  streak and the active days *(iOS)* - [widget.md](widget.md) "My puzzling on iOS"; after build 1352, not in it
+  streak and the active days *(iOS)* - [widget.md](widget.md) "My puzzling on iOS"; after build 1363, not in it
+- The tab bar is easier to see (a player asked, for people with impaired sight): a coral border around the selected tab and a
+  whiter, less see-through bar, so the labels read better over pictures; iOS 26 and newer *(iOS)* -
+  [native-chrome.md](native-chrome.md) "Tab bar contrast"
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -

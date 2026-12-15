@@ -315,14 +315,15 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   until the fit carries `repeat_correction` `v9` shows v8's repeats) or `v10` (v9's correction with the player's own
   recent miss and miss after long breaks - repeats labelled 10; until the fit carries `repeat_correction_v10` `v10`
   shows v9's repeats) or `v11` (v10's repeat moved by terms per gap group, `RepeatRefinementModel` - repeats labelled 11; until
-  the fit carries `repeat_refinement` `v11` shows v10's repeats; **not shown anywhere yet**).
-  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9", "Candidate v10", "Candidate v11"
-- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9` | `v10` | `v11`) → parameter `predictionShownModel` (`config/services.php`),
+  the fit carries `repeat_refinement` `v11` shows v10's repeats) or `v12` (v11's repeats and v7's
+  first tries moved by the player's own record, `OwnRecordModel` - both labelled 12; until it has its own fit `v12` shows v11's).
+  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9", "Candidate v10", "Candidate v11", "Candidate v12"
+- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9` | `v10` | `v11` | `v12`) → parameter `predictionShownModel` (`config/services.php`),
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
-  value is `v3`**, so set `v11` only once every service runs an image that knows it. Not a Twig global
+  value is `v3`**, so set `v12` only once every service runs an image that knows it. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
   its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
-  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` - the same one step further - with `v11`). Production: `v10` since
+  and v8 test again plus v9's own - with `v9`, `ShownModelV10Test` - every v7, v8 and v9 test again plus v10's own - with `v10`, `ShownModelV11Test` and `ShownModelV12Test` - the same one and two steps further). Production: `v12` since 2026-12-15 18:23 (lily 45760bb, after #886, its own fit and the v12 rows of 475,807 times - README "Candidate v12"); `v11` from 2026-12-15 15:44 (lily a36891e, after #881, the fit with `repeat_refinement` and the v11 rows of all 176,835 repeats); `v10` since
   2026-12-15 (lily 295f522, after #873, the candidate's fit with `repeat_correction_v10` and the backfill of 176,767 v10
   rows - README "Candidate v10"); `v9` from 2026-12-12 evening (Jan; lily e538b8a, after #812 +
   the long-gap fade #824 and the refit with it - README "Candidate v9"); `v8` earlier on
@@ -659,6 +660,13 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 **Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `ios_app_is_public()` / `android_app_is_public()` (footer link, the buttons on the Puzzle Tracker App page, "The Android app is coming soon" there while only iOS is out - web only), the start of every period on `/admin/apps` (the earlier of the two days).
 **Value:** the UTC day (`Y-m-d`) that app became public in its store; empty, invalid or in the future = not public, nothing links to that store. **Set each on its own launch day** on lily, once the store page answers (`docs/features/mobile-apps/store/launch-plan.md`).
 **Remove when:** the apps are out and stay out - keep the day itself, the statistics start from it.
+
+## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
+
+- **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0
+- **Switch:** `StreakWidget::isOut()` (Twig `streak_widget_is_out()`) - `STREAK_WIDGET_PUBLIC` (`config/services.php`, default `0`), website and apps alike: test builds carry the number 1.1.0 before the widget is in them. **In the apps** also the app's own version, 1.1.0 or newer - an older app never reads about a widget it does not have
+- **Status: off.** Set `STREAK_WIDGET_PUBLIC=1` on lily once 1.1.0 is out in both stores
+- **Remove when:** 1.1.0 is out and the line is on - then the switch goes, the apps' version check once `NATIVE_APP_MIN_VERSION_*` is at least 1.1.0
 
 ## Store numbers (`APP_STORE_CONNECT_*`, `GOOGLE_PLAY_REPORTS_BUCKET`, `APP_STORE_PROVIDER_TOKEN`)
 

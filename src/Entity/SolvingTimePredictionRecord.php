@@ -225,4 +225,30 @@ class SolvingTimePredictionRecord
         $this->imageKind = $imageEstimate?->kind;
         $this->computedAt = $computedAt;
     }
+
+    /**
+     * The stored prediction as a result - what v12 is built on when the row stays as it is (OwnRecordReconstructor). The
+     * attempt and the last time are on the time's shown columns, not here. Null = not predictable.
+     */
+    public function result(): null|TimePredictionResult
+    {
+        if ($this->predictable === false || $this->predictedSeconds === null || $this->range50Low === null || $this->range50High === null) {
+            return null;
+        }
+
+        return new TimePredictionResult(
+            predictedSeconds: $this->predictedSeconds,
+            rangeLowSeconds: $this->range50Low,
+            rangeHighSeconds: $this->range50High,
+            difficultyForPlayer: $this->difficultyUsed ?? 0.0,
+            isPersonalized: $this->method === TimePredictionMethod::Personal,
+            range80LowSeconds: $this->range80Low,
+            range80HighSeconds: $this->range80High,
+            difficultySource: $this->difficultySource,
+            kIndices: $this->kIndices,
+            priorLog: $this->priorLog,
+            windowBucket: $this->windowBucket,
+            paceSource: $this->paceSource,
+        );
+    }
 }

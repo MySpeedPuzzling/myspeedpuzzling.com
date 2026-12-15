@@ -92,14 +92,27 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
   term on the group model
 
+## v12 - the player's own record (`docs/features/puzzle-intelligence/README.md` "Candidate v12", 2026-12-15)
+
+Shown on production since 2026-12-15 18:23 (lily 45760bb, after #886). Roll back with `PREDICTION_SHOWN_MODEL=v11` only.
+
+- [x] The fit by hand, then the backfill of the v12 rows - done 2026-12-15: fit 3 min, backfill 6.5 min, 475,807 times of 5,520
+  players, none failed
+- [ ] Around 2026-12-29: v12 against v11 / v7 on live rows: repeats 60+ days after the puzzle, ranges after a break from puzzling
+- [x] `PREDICTION_SHOWN_MODEL=v12` with the card's line about a break from puzzling (`recap_prediction.away.*`) - shown under Jan's
+  standing go-ahead to deliver improvements
+- [ ] Around 2027-04: players who are almost never slower on a second try, on live v12 rows (10-gap-experiments.md E13)
+- [ ] The direction-split "usual change" term on the other repeats (E13, about −0.5 %), tested on its own once v12 has live rows
+- [ ] Jan decides: show players the model's record with them ("within 10 % in 23 of your last 30 predictions"), from 30 predictions on?
+
 ## Solo repeats v11 - terms per gap group (`docs/features/puzzle-intelligence/README.md` "Candidate v11", 2026-12-15)
 
-Built side by side, not shown. Production steps: prediction-history.md "Production run for v11".
+Shown on production since 2026-12-15 15:44 (lily a36891e; roll back to `v10` by the setting only, never by an older image). Production steps: prediction-history.md "Production run for v11".
 
-- [ ] The candidate's fit by hand (`repeat_refinement`), right after the deploy
-- [ ] The backfill of the v11 rows (~177,000), before a cron picks it up
+- [x] The candidate's fit by hand (`repeat_refinement`), right after the deploy
+- [x] The backfill of the v11 rows (~177,000), before a cron picks it up
 - [ ] v11 against v10 on live repeats, above all several close solves followed by a break of 3-12 months
-- [ ] Jan decides about `PREDICTION_SHOWN_MODEL=v11`
+- [x] Jan decides about `PREDICTION_SHOWN_MODEL=v11`
 - [ ] The fit's `memory_peak_mb` covers only what follows the last step (`CandidateFitProgress::lap()` resets the counter): make it the run's peak
 
 ## Solo repeats v10 - each player's own bias and after-break miss (`docs/features/puzzle-intelligence/README.md` "Candidate v10", 2026-12-15)
@@ -161,6 +174,10 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
 - [ ] iOS, first TestFlight build with "My puzzling": both entitlements list the shared Keychain group (widget.md "My
   puzzling on iOS") and the widget shows the numbers on a real iPhone, also after an update over 1.0.0
 - [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
+- [ ] My puzzling (2026-12-15, widget.md "My puzzling"), Android built for 1.1.0: the same walk on a real phone with a
+  release build - place it, Reconfigure, the upgrade from 1.0.0 with a widget placed, one night offline
+- [ ] Once 1.1.0 is out in both stores: `STREAK_WIDGET_PUBLIC=1` on lily, so the list of members' benefits (website and
+  apps from 1.1.0 on) names the streak on the home screen (`docs/features/feature_flags.md`)
 
 
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
@@ -816,8 +833,9 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       2026-12-09 (MSP).
 - [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
       let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
-      today's community view. Needs a per-player endpoint (signed-in, so not the shared 10-minute snapshot of
-      `widget.md`) and the widget configuration UI (iOS App Intents, Android Glance configuration activity).
+      today's community view. Android: done - Puzzlers I follow (2026-12-12) and My puzzling (2026-12-15) are widgets of
+      their own in its picker from 1.1.0 on (`widget.md`). Left: iOS - My puzzling comes in its own pull request for
+      1.1.0, Puzzlers I follow there is not planned yet (the endpoint is ready).
 - [ ] Launch checklist from the production purchase test (2026-12-03, `billing-runbook.md`; all store paths passed:
       Android test + real charge with refund, iOS TestFlight): right before the Play production release untick the
       "MSP closed testers" list in Play Console → License testing (else those testers get free test purchases in
@@ -2005,9 +2023,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Online events with a country show its flag next to "Online" (events page, organization/series pages, event search)
       - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built in #829
       (2026-12-12).
-- [ ] Predictions for repeats learn each player's own miss after a long break - v10 (PR #873), shown since 2026-12-15:
-      ~0.55 % closer on all repeats, ~1.7 % after 3-12 month breaks (10-gap-experiments.md E9). Left: the player who
-      asked is told it is live (MSP #648, F307).
+- [x] Predictions for repeats learn each player's own miss after a long break - v10 (PR #873), shown since 2026-12-15:
+      ~0.55 % closer on all repeats, ~1.7 % after 3-12 month breaks (10-gap-experiments.md E9). The player who
+      asked was told it is live (MSP #657, 2026-12-15).
 - [x] Share a puzzle from its page (apps: the system share sheet; web: share or copy the link), plus Share on event
       pages and the list pages' old copy-link dropdowns. Promised to Ciara (MSP #653, follow-up F310) - built 2026-12-15,
       [sharing.md](features/sharing.md); tell Ciara once deployed.
@@ -2018,9 +2036,16 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       /native/shortcut/*, separate from the 2x2 stats widget. Promised to Simmie (MSP #654, follow-up F312). **Built
       2026-12-15** for 1.1.0 ([widget.md](features/mobile-apps/widget.md) "Quick-add widget") - reply to Simmie once the
       Android build is out.
-- [ ] iPhone app: make the tab bar easier to see for people with impaired sight - a clearly visible marker on the active
-      tab (today 1.2:1 against the bar) and a less transparent bar; Jan picks the variant first. Promised to Carine (MSP
-      #661, follow-up F316).
+- [x] iPhone app: the tab bar is easier to see for people with impaired sight - a coral border around the active tab and a
+      whiter bar (Jan's pick 2026-12-15, for 1.1.0: [native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar
+      contrast"). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
+- [ ] Android app: the same question for its tab bar - the pink tile behind the active tab has 1.2:1 against the white bar
+      (Jan 2026-12-15: separately, it does not block iOS).
+- [ ] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
+      decisions; today KarmaDerivation counts none. Promised to Vroni (MSP #664, follow-up F317).
+- [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
+      choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
+      #664, follow-up F318).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

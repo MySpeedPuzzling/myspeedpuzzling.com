@@ -56,6 +56,8 @@ final class PredictionWindowMessagesTest extends KernelTestCase
         'recap_prediction.good_news.together' => ['%count%'],
         'recap_prediction.break.months' => ['%count%'],
         'recap_prediction.break.years' => ['%count%'],
+        'recap_prediction.away.months' => ['%count%'],
+        'recap_prediction.away.years' => ['%count%'],
         'recap_prediction.basis.personal' => ['%count%'],
         'recap_prediction.basis.solves' => ['%count%', '%pieces%'],
         'recap_prediction.basis.solves_other_sizes' => ['%count%'],

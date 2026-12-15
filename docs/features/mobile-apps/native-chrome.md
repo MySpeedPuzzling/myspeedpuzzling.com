@@ -651,6 +651,35 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   size the Android labels keep their size (Material 1.12's bar does not scale them - unchanged by this work; the
   page text does grow), so they still fit; iOS's bar does not grow either (Large Content Viewer instead).
 
+## Tab bar contrast (Jan's pick 2026-12-15, "2A")
+
+A player wrote that the bar and its active-tab marker are hard to see for people with impaired sight. Measured: the glass
+bar's grey marker has 1.1-1.2:1 against the bar (graphics need 3:1); over a busy picture the selected label fell to 3.1:1
+(text needs 4.5:1). iOS's own settings work on our bar (Reduce Transparency = a solid bar, Increase Contrast = a milkier
+one), but the marker stays as faint. Jan chose from real renders (three backgrounds, five markers): **a white plate at 85 %
+behind the glass** (selected label over the picture 4.9:1) and **a coral #C22B2F border, 2 pt, around the selected tab** (5.4:1).
+
+`TabBarContrast.swift`, iOS 26+ (the classic bar of iOS 17-18 is solid and has no marker - unchanged):
+- Our own views, because the glass bar ignores `UITabBarAppearance`'s background, `selectionIndicatorTintColor`,
+  `selectionIndicatorImage` and `isTranslucent` (26.1 and 27.2; `isTranslucent = false` only ends the page above the bar).
+- They find their place by what the bar shows - its buttons (`UIControl`) and the view that covers the selected one - never
+  by a private class's name. A bar built differently gets neither: the system's look. `TabBarTests` checks it on a real
+  `UITabBarController`, so a new iOS on CI shows it.
+- **The border is a subview of the system's marker**: it fades, travels and returns with the glass on a tap and under a
+  sliding finger, no animation of ours (filmed on both).
+- **The plate lies behind the glass, at the bar's bottom.** Inside the glass view the marker looks past the plate and turns
+  black over dark content (tried). The price: under a pressing finger the glass grows a few points past the plate.
+- **Buttons and marker are kept light** (`overrideUserInterfaceStyle`): iOS 26.1 turns the bar's inside dark over dark
+  content whatever lies between - white labels on the white plate. Setting it on the bar itself does not reach them.
+- The picture on Me has no coral ring of its own there (`ProfileTabAvatar.states(ringed:)`); on iOS 17-18 it keeps it.
+
+**Known limit**: over a nearly black page the plate turns grey and the selected label has 3.5:1 (26.1) / 4.2:1 (27.2), under
+the 4.5:1 for text (the border 4.3:1 / 5.0:1, the other labels over 15:1). `plateOpacity` 1 would give 4.9:1 and no glass.
+
+Walked on 26.1 and 27.2 signed out, over white and near-black pages, with Reduce Transparency, with Increase Contrast and
+with neither (`TabBarContrastWalkTests`); a made-up picture on Me with a temporary build. Not walked: a real iPhone.
+Android's tile behind the selected tab is as faint (1.2:1, but a white bar and a dark label): docs/TODO.md, on its own.
+
 ## WP13 - No dead taps
 
 - **System browser** for what a WebView cannot show: `NativePathConfiguration::EXTERNAL_ROUTES` (displays, embeds,

@@ -1,7 +1,10 @@
 package com.myspeedpuzzling.app.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.util.Log
+import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -21,13 +24,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 /**
  * Fetches the widgets' payloads every 30 minutes while a widget is on the home screen (docs/features/mobile-apps/widget.md)
- * and redraws the widgets: the community snapshot for every widget, and - only while a widget shows the player's own
- * numbers or the puzzlers they follow and the app handed over a token - the personal one (`me_v1.json`). Scheduled from
- * CommunityWidgetReceiver, the configuration screen and WidgetComponent only - never from provideGlance (scheduling
+ * and redraws the widgets - Community today, My puzzling (StatsWidget) and Puzzlers I follow (FollowingWidget): the
+ * community snapshot while a widget shows it, and - only while a widget shows the player's own numbers or the puzzlers
+ * they follow and the app handed over a token - the personal one (`me_v1.json`). Scheduled from the widgets' receivers,
+ * the configuration screen and WidgetComponent only - never from provideGlance (scheduling
  * work there re-triggers widget updates in a loop).
  */
 class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
@@ -40,14 +45,18 @@ class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : Co
         val personalOnly = inputData.getBoolean(KEY_PERSONAL_ONLY, false)
 
         val manager = GlanceAppWidgetManager(context)
-        val ids = manager.getGlanceIds(CommunityWidget::class.java)
-        val modes = ids.associateWith { id ->
+        val communityIds = manager.getGlanceIds(CommunityWidget::class.java)
+        val statsIds = manager.getGlanceIds(StatsWidget::class.java)
+        val followingIds = manager.getGlanceIds(FollowingWidget::class.java)
+        // A community widget placed before 1.1.0 may show My stats or Puzzlers I follow (WidgetMode) - and keeps doing so
+        val modes = communityIds.map { id ->
             WidgetMode.fromKey(getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[CommunityWidget.MODE_KEY])
         }
-        val anyPersonal = modes.values.any { it.personal }
+        val anyPersonal = statsIds.isNotEmpty() || followingIds.isNotEmpty() || modes.any { it.personal }
         store.setHasPersonalWidgets(anyPersonal)
+        if (statsIds.isNotEmpty()) WidgetMidnightWorker.schedule(context)
 
-        if (!personalOnly && (force || !store.notDueYet(now))) {
+        if (!personalOnly && modes.any { !it.personal } && (force || !store.notDueYet(now))) {
             when (val fetched = fetch("/native/widget/community_v1.json", etag = store.etag(), token = null)) {
                 is Fetch.Body -> if (CommunitySnapshot.parse(fetched.json) != null) store.save(fetched.json, fetched.etag, now)
                 Fetch.NotModified -> store.touch(now)
@@ -56,7 +65,7 @@ class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : Co
         }
 
         val token = auth.token()
-        if (anyPersonal && token != null && (force || personalOnly || WidgetSchedule.personalDue(auth.personalFetchedAt(), auth.personal()?.refreshAfterSeconds, now))) {
+        if (anyPersonal && token != null && (force || personalOnly || lacksStats(statsIds, auth) || WidgetSchedule.personalDue(auth.personalFetchedAt(), auth.personal()?.refreshAfterSeconds, now))) {
             when (val fetched = fetch("/native/widget/me_v1.json", etag = null, token = token)) {
                 // Compare-and-set: a page may have switched the account or signed out during the fetch
                 is Fetch.Body -> if (PersonalSnapshot.parse(fetched.json) != null) auth.savePersonalIfToken(token, fetched.json, now)
@@ -69,17 +78,22 @@ class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : Co
         val community = store.json()
         val personal = auth.personalJson()
         val signedIn = auth.token() != null
-        val widget = CommunityWidget()
-        ids.forEach { id ->
-            updateAppWidgetState(context, id) { state ->
-                community?.let { state[CommunityWidget.SNAPSHOT_KEY] = it }
-                state[CommunityWidget.PERSONAL_KEY] = personal ?: ""
-                state[CommunityWidget.SIGNED_IN_KEY] = signedIn
+        listOf(CommunityWidget() to communityIds, StatsWidget() to statsIds, FollowingWidget() to followingIds).forEach { (widget, ids) ->
+            ids.forEach { id ->
+                updateAppWidgetState(context, id) { state ->
+                    if (widget is CommunityWidget) community?.let { state[CommunityWidget.SNAPSHOT_KEY] = it }
+                    if (widget is StatsWidget) state[StatsWidget.DAY_KEY] = LocalDate.now().toString()
+                    state[CommunityWidget.PERSONAL_KEY] = personal ?: ""
+                    state[CommunityWidget.SIGNED_IN_KEY] = signedIn
+                }
+                widget.update(context, id)
             }
-            widget.update(context, id)
         }
         return Result.success()
     }
+
+    /** The stored payload is from before the server sent statistics: "My puzzling" must not wait until it is due */
+    private fun lacksStats(statsIds: List<GlanceId>, auth: WidgetAuthStore): Boolean = statsIds.isNotEmpty() && auth.personal()?.stats == null
 
     private sealed interface Fetch {
         data class Body(val json: String, val etag: String?) : Fetch
@@ -155,7 +169,18 @@ class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : Co
             WorkManager.getInstance(context).enqueueUniqueWork(PERSONAL_NOW, ExistingWorkPolicy.REPLACE, builder.build())
         }
 
-        fun cancel(context: Context) {
+        /**
+         * The last widget of one kind was removed: the refresh ends only when no widget of any kind that needs it is
+         * left (the quick-add widget fetches nothing and does not count)
+         */
+        fun cancelWithoutWidgets(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            fun placed(receiver: Class<*>) = manager.getAppWidgetIds(ComponentName(context, receiver)).isNotEmpty()
+
+            if (!placed(StatsWidgetReceiver::class.java)) WidgetMidnightWorker.cancel(context)
+            if (listOf(CommunityWidgetReceiver::class.java, StatsWidgetReceiver::class.java, FollowingWidgetReceiver::class.java).any(::placed)) return
+
+            CommunityWidgetStore(context).setHasPersonalWidgets(false)
             WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)
             WorkManager.getInstance(context).cancelUniqueWork(NOW)
             WorkManager.getInstance(context).cancelUniqueWork(PERSONAL_NOW)

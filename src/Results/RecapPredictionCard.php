@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\PredictionZone;
+use SpeedPuzzling\Web\Value\PuzzlingBreak;
 use SpeedPuzzling\Web\Value\RecapTextSet;
 use SpeedPuzzling\Web\Value\SolveBreak;
 
@@ -38,6 +39,9 @@ final readonly class RecapPredictionCard
         public array $basisParams,
         // A long break since the player's last solve of the puzzle - the prediction counted it in, and the card says so
         public null|SolveBreak $break,
+        // A long break from puzzling altogether - the prediction counted it in. The template says this one when both apply: it
+        // holds the other one, and it is what makes us less sure (the last solve's date is among the facts anyway)
+        public null|PuzzlingBreak $away,
         // The prediction also knew what kinds of puzzles suit the player
         public bool $tuned,
         public array $facts,

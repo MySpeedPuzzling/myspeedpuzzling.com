@@ -6,20 +6,28 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\StartFreeTrial;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Services\Native\NativeWidgetToken;
+use SpeedPuzzling\Web\Services\Statistics\PlayerStatisticsReportBuilder;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\FreeTrialSource;
+use SpeedPuzzling\Web\Value\Statistics\StatisticsFilters;
+use SpeedPuzzling\Web\Value\Statistics\StatisticsPeriod;
+use SpeedPuzzling\Web\Value\Statistics\StatisticsScope;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The Android app's personal home-screen widget (docs/features/mobile-apps/widget.md "Personal widget"): only the
  * widget token opens `me_v1.json`, a new password, a new e-mail, a bumped sign-out generation or the expiry ends it, the answer is never cached, and the followed
  * puzzlers' results keep the site's read-side rules as the player's own pages do (blocklist, private profiles and
- * their allow list, suspicious times).
+ * their allow list, suspicious times). "My puzzling" (`stats`, both apps): the Statistics page's numbers, the streak of
+ * members who show it, on the player's own day.
  */
 final class NativeWidgetPersonalTest extends WebTestCase
 {
@@ -27,6 +35,7 @@ final class NativeWidgetPersonalTest extends WebTestCase
 
     private const string URL = '/native/widget/me_v1.json';
     private const string VIEWER = PlayerFixture::PLAYER_WITH_FAVORITES; // follows PLAYER_REGULAR and PLAYER_ADMIN
+    private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE; // Europe/London
     private const string ANDROID_WITH_WIDGET = 'MySpeedPuzzling Android/1.0.0; build/1300; Hotwire Native Android; Turbo Native Android; bridge-components: [auth-state button widget]; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv)';
     private const string ANDROID_WITHOUT_WIDGET = 'MySpeedPuzzling Android/1.0.0; build/1240; Hotwire Native Android; Turbo Native Android; bridge-components: [auth-state button]; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv)';
 
@@ -75,7 +84,7 @@ final class NativeWidgetPersonalTest extends WebTestCase
         self::assertNull($response->headers->get('Set-Cookie'), 'The widget keeps no session');
 
         // Frozen like community_v1.json: add keys, never rename or retype these (PersonalSnapshot.kt reads them)
-        self::assertSame(['version', 'generatedAt', 'refreshAfterSeconds', 'player', 'month', 'progress', 'rating', 'following'], array_keys($payload));
+        self::assertSame(['version', 'generatedAt', 'refreshAfterSeconds', 'player', 'month', 'progress', 'rating', 'following', 'stats'], array_keys($payload));
         self::assertSame(1, $payload['version']);
         self::assertIsArray($payload['player']);
         self::assertSame(['name', 'country'], array_keys($payload['player']));
@@ -83,6 +92,15 @@ final class NativeWidgetPersonalTest extends WebTestCase
         self::assertIsArray($payload['month']);
         self::assertSame(['month', 'solved'], array_keys($payload['month']));
         self::assertIsArray($payload['following']);
+
+        // "My puzzling" on both apps (StatsSnapshot.kt, PersonalSnapshot.swift). Not a member: the numbers, no days
+        $stats = $this->stats($payload);
+        self::assertSame('today, month, year, streak', implode(', ', array_keys($stats)));
+        self::assertSame(['key', 'solved', 'pieces', 'seconds', 'activeDays'], array_keys($stats['month']));
+        self::assertSame(['key', 'solved', 'pieces', 'seconds', 'perMonth'], array_keys($stats['year']));
+        self::assertNull($stats['month']['activeDays']);
+        self::assertNull($stats['year']['perMonth']);
+        self::assertNull($stats['streak']);
     }
 
     public function testANewPasswordOrASignOutEndsTheToken(): void
@@ -180,6 +198,187 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $payload = $this->me($browser, $token);
         self::assertNull($payload['rating']);
         self::assertNull($payload['progress']);
+    }
+
+    /**
+     * "My puzzling": every number is the one on the player's own Statistics page (scope All) - with every kind of
+     * result that counts differently somewhere: a pair, a relax solve, an unfinished one (pieces and time, no solve), a
+     * suspicious one, results known to their month or year only (both stand on the 1st) and one without a date
+     */
+    public function testTheStatsAreTheStatisticsPagesNumbers(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::MEMBER);
+        $browser->restart();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->startFromNothing($connection, self::MEMBER);
+
+        $this->finished($connection, self::MEMBER, '2026-10-13 00:00:00', 1500);
+        $this->finished($connection, self::MEMBER, '2026-10-02 00:00:00', null);
+        $this->finished($connection, self::MEMBER, '2026-10-05 00:00:00', null, ['pieces_placed' => 412, 'seconds_spent' => 3600]);
+        $this->finished($connection, self::MEMBER, '2026-10-07 00:00:00', 900, ['suspicious' => 'true']);
+        $this->finished($connection, self::MEMBER, '2026-10-01 00:00:00', 1700, ['finished_at_precision' => 'month']);
+        $this->finished($connection, self::MEMBER, '2026-01-01 00:00:00', 1800, ['finished_at_precision' => 'year']);
+        $this->finished($connection, self::MEMBER, '2026-03-20 00:00:00', 2000);
+        $this->finished($connection, self::MEMBER, '2025-12-31 00:00:00', 2100);
+        $this->finished($connection, self::MEMBER, null, 2200);
+        // A pair tracked by the other one
+        $this->finished($connection, PlayerFixture::PLAYER_ADMIN, '2026-10-09 00:00:00', 1200, [
+            'puzzling_type' => 'duo',
+            'puzzlers_count' => 2,
+            'team' => json_encode(['team_id' => null, 'puzzlers' => array_map(
+                static fn (string $id): array => ['player_id' => $id, 'player_name' => 'X', 'player_code' => 'x', 'player_country' => null, 'is_private' => false],
+                [PlayerFixture::PLAYER_ADMIN, self::MEMBER],
+            )], JSON_THROW_ON_ERROR),
+        ]);
+
+        $stats = $this->stats($this->me($browser, $token));
+        ['today' => $today] = $stats;
+        self::assertSame('2026-10-14', $today);
+        self::assertSame(['2026-10', '2026'], [$stats['month']['key'], $stats['year']['key']]);
+
+        foreach (['month' => StatisticsPeriod::month(2026, 10), 'year' => StatisticsPeriod::year(2026)] as $part => $period) {
+            $page = self::getContainer()->get(PlayerStatisticsReportBuilder::class)
+                ->build(self::MEMBER, $period, StatisticsScope::All, StatisticsFilters::none(), withHistory: false)
+                ->totals;
+            self::assertSame(
+                ['solved' => $page->solves, 'pieces' => $page->pieces, 'seconds' => $page->seconds],
+                array_intersect_key($stats[$part], ['solved' => 0, 'pieces' => 0, 'seconds' => 0]),
+                "The {$part} says something else than the Statistics page",
+            );
+        }
+
+        // Four solves: the day's, the relax one, the month's, the pair's. 412 = the pieces placed of the unfinished one;
+        // the time of a result without a day is on no day, as on the page
+        self::assertSame(4, $stats['month']['solved']);
+        self::assertSame(4 * 500 + 412, $stats['month']['pieces']);
+        self::assertSame(1500 + 3600 + 1200, $stats['month']['seconds']);
+        self::assertSame(6, $stats['year']['solved']);
+
+        // The calendar's days: the unfinished result's too, never the suspicious or the month's one
+        self::assertSame([2, 5, 9, 13], $stats['month']['activeDays']);
+        // The page's activity chart: the result known to its year is in no month
+        self::assertSame([0, 0, 1, 0, 0, 0, 0, 0, 0, 4, 0, 0], $stats['year']['perMonth']);
+    }
+
+    public function testTheStreakRunsAcrossTheMonthAndIsForMembersWhoShowIt(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::MEMBER);
+        $browser->restart();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->startFromNothing($connection, self::MEMBER);
+
+        // 28 September - 13 October without a gap, today (14 October) not solved yet: still running
+        for ($day = new \DateTimeImmutable('2026-09-28'); $day <= new \DateTimeImmutable('2026-10-13'); $day = $day->modify('+1 day')) {
+            $this->finished($connection, self::MEMBER, $day->format('Y-m-d 00:00:00'), 1500);
+        }
+        // A mistyped year in the future is not the streak's last day
+        $this->finished($connection, self::MEMBER, '2027-03-01 00:00:00', 1500);
+
+        $stats = $this->stats($this->me($browser, $token));
+        self::assertSame(['current' => 16, 'longest' => 16, 'lastDay' => '2026-10-13'], $stats['streak']);
+        self::assertSame(range(1, 13), $stats['month']['activeDays']);
+
+        // A gap of a day: the old one is over, the longest stays
+        $connection->executeStatement("DELETE FROM puzzle_solving_time WHERE player_id = :id AND finished_at = '2026-10-12'", ['id' => self::MEMBER]);
+        self::assertSame(['current' => 1, 'longest' => 14, 'lastDay' => '2026-10-13'], $this->stats($this->me($browser, $token))['streak']);
+        $connection->executeStatement("DELETE FROM puzzle_solving_time WHERE player_id = :id AND finished_at = '2026-10-13'", ['id' => self::MEMBER]);
+        self::assertSame(['current' => 0, 'longest' => 14, 'lastDay' => '2026-10-11'], $this->stats($this->me($browser, $token))['streak']);
+
+        // "Hide my streak": no streak, the days stay (as on the calendar)
+        $connection->executeStatement('UPDATE player SET streak_opted_out = true WHERE id = :id', ['id' => self::MEMBER]);
+        $stats = $this->stats($this->me($browser, $token));
+        self::assertNull($stats['streak']);
+        self::assertSame(range(1, 11), $stats['month']['activeDays']);
+        $connection->executeStatement('UPDATE player SET streak_opted_out = false WHERE id = :id', ['id' => self::MEMBER]);
+
+        // The membership ended: the numbers stay, nothing else
+        $connection->executeStatement("UPDATE membership SET ends_at = '2026-10-01', billing_period_ends_at = NULL, granted_until = NULL WHERE player_id = :id", ['id' => self::MEMBER]);
+        $stats = $this->stats($this->me($browser, $token));
+        self::assertNull($stats['streak']);
+        self::assertNull($stats['month']['activeDays']);
+        self::assertNull($stats['year']['perMonth']);
+        self::assertSame(11, $stats['month']['solved']);
+    }
+
+    public function testAFreeTrialShowsTheStreakLikeAMembership(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::VIEWER);
+        $browser->restart();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->startFromNothing($connection, self::VIEWER);
+        $this->finished($connection, self::VIEWER, '2026-10-14 00:00:00', 1500);
+
+        self::assertNull($this->stats($this->me($browser, $token))['streak']);
+
+        $connection->executeStatement("UPDATE player SET registered_at = '2026-01-01' WHERE id = :id", ['id' => self::VIEWER]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartFreeTrial(self::VIEWER, FreeTrialSource::MembershipPage));
+
+        $stats = $this->stats($this->me($browser, $token));
+        self::assertSame(['current' => 1, 'longest' => 1, 'lastDay' => '2026-10-14'], $stats['streak']);
+        self::assertSame([14], $stats['month']['activeDays']);
+        self::assertSame([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], $stats['year']['perMonth']);
+    }
+
+    public function testNothingSolvedYetIsZeroes(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::MEMBER);
+        $browser->restart();
+        $this->startFromNothing(self::getContainer()->get(Connection::class), self::MEMBER);
+
+        $stats = $this->stats($this->me($browser, $token));
+        self::assertSame(['key' => '2026-10', 'solved' => 0, 'pieces' => 0, 'seconds' => 0, 'activeDays' => []], $stats['month']);
+        self::assertSame(['current' => 0, 'longest' => 0, 'lastDay' => null], $stats['streak']);
+    }
+
+    /**
+     * Around midnight "today", "this month" and the streak are the player's, not the server's (12:00 UTC on 14 October)
+     */
+    public function testTodayIsThePlayersOwnDay(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::MEMBER);
+        $browser->restart();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->startFromNothing($connection, self::MEMBER);
+        $this->finished($connection, self::MEMBER, '2026-10-12 00:00:00', 1500);
+        $this->finished($connection, self::MEMBER, '2026-10-13 00:00:00', 1500);
+        $zone = static fn (string $name): int => (int) $connection->executeStatement('UPDATE player SET timezone = :zone WHERE id = :id', ['zone' => $name, 'id' => self::MEMBER]);
+
+        $zone('Europe/London');
+        $stats = $this->stats($this->me($browser, $token));
+        ['today' => $today] = $stats;
+        self::assertSame('2026-10-14', $today);
+        self::assertSame(2, $stats['streak']['current'] ?? null);
+
+        // Kiritimati (+14) is already on the 15th: the 13th is the day before yesterday there
+        $zone('Pacific/Kiritimati');
+        $stats = $this->stats($this->me($browser, $token));
+        ['today' => $today] = $stats;
+        self::assertSame('2026-10-15', $today);
+        self::assertSame(['current' => 0, 'longest' => 2, 'lastDay' => '2026-10-13'], $stats['streak']);
+
+        // 04:00 UTC on 1 November is still the evening of 31 October in Los Angeles - and the form has stored tonight's
+        // result under UTC's day, the 1st: the streak runs, the month is October
+        $clock = self::getContainer()->get(\Symfony\Component\Clock\ClockInterface::class);
+        $clock->sleep((new \DateTimeImmutable('2026-11-01 04:00:00 UTC'))->getTimestamp() - TestClock::timestamp());
+        $token = $this->issueToken(self::MEMBER);
+        $this->finished($connection, self::MEMBER, '2026-10-31 00:00:00', 1500);
+        $this->finished($connection, self::MEMBER, '2026-11-01 00:00:00', 1500);
+        $zone('America/Los_Angeles');
+        $stats = $this->stats($this->me($browser, $token));
+        ['today' => $today] = $stats;
+        self::assertSame('2026-10-31', $today);
+        self::assertSame(['2026-10', 3], [$stats['month']['key'], $stats['month']['solved']]);
+        self::assertSame(['current' => 2, 'longest' => 2, 'lastDay' => '2026-11-01'], $stats['streak']);
+
+        $zone('Europe/London');
+        $stats = $this->stats($this->me($browser, $token));
+        self::assertSame(['2026-11', 1], [$stats['month']['key'], $stats['month']['solved']]);
     }
 
     public function testFollowedPuzzlersKeepTheBlocklistAndPrivateProfiles(): void
@@ -360,9 +559,64 @@ final class NativeWidgetPersonalTest extends WebTestCase
         self::assertResponseRedirects('/en/recent-activity');
     }
 
+    /**
+     * "My puzzling" opens the Statistics page in the period it showed - one redirect, only the two named periods
+     */
+    public function testMyPuzzlingOpensTheStatisticsPageInItsPeriod(): void
+    {
+        $browser = self::createClient();
+
+        foreach (['month', 'year'] as $period) {
+            $browser->request('GET', '/native/widget/open?show=me&period=' . $period);
+            self::assertResponseRedirects('/en/recent-activity', message: 'A guest gets the community feed');
+        }
+
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $page = '/en/player-statistics/' . self::VIEWER;
+        $browser->request('GET', '/native/widget/open?show=me&period=month');
+        self::assertResponseRedirects($page . '?year=2026&month=10');
+        $browser->followRedirect();
+        self::assertResponseIsSuccessful('The page takes the address as it is');
+        $browser->request('GET', '/native/widget/open?show=me&period=year');
+        self::assertResponseRedirects($page . '?year=2026');
+        $browser->followRedirect();
+        self::assertResponseIsSuccessful();
+
+        // Anything else is the page as "My stats" opens it
+        foreach (['', '&period=', '&period=week', '&period[]=month', '&year=2020'] as $rest) {
+            $browser->request('GET', '/native/widget/open?show=me' . $rest);
+            self::assertResponseRedirects($page, message: $rest);
+        }
+        $browser->request('GET', '/native/widget/open?show=following&period=month');
+        self::assertResponseRedirects('/en/hub');
+
+        // The player's own month and year, never one the page does not know yet
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $clock = self::getContainer()->get(\Symfony\Component\Clock\ClockInterface::class);
+        $clock->sleep((new \DateTimeImmutable('2027-01-01 04:00:00 UTC'))->getTimestamp() - TestClock::timestamp());
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $connection->executeStatement("UPDATE player SET timezone = 'America/Los_Angeles' WHERE id = :id", ['id' => self::VIEWER]);
+        $browser->request('GET', '/native/widget/open?show=me&period=month');
+        self::assertResponseRedirects($page . '?year=2026&month=12');
+        $browser->request('GET', '/native/widget/open?show=me&period=year');
+        self::assertResponseRedirects($page . '?year=2026');
+        $clock->sleep(30 * 86400 + 8 * 3600);
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $connection->executeStatement("UPDATE player SET timezone = 'Pacific/Kiritimati' WHERE id = :id", ['id' => self::VIEWER]);
+        $browser->request('GET', '/native/widget/open?show=me&period=month');
+        self::assertResponseRedirects($page . '?year=2027&month=1', message: 'Already February there, not yet for the page');
+    }
+
     private function tokenFor(KernelBrowser $browser, string $playerId): string
     {
         TestingLogin::asPlayer($browser, $playerId);
+
+        return $this->issueToken($playerId);
+    }
+
+    private function issueToken(string $playerId): string
+    {
         $container = self::getContainer();
         $userId = $container->get(Connection::class)->fetchOne('SELECT user_id FROM player WHERE id = :id', ['id' => $playerId]);
         self::assertIsString($userId);
@@ -374,6 +628,7 @@ final class NativeWidgetPersonalTest extends WebTestCase
     }
 
     /**
+     * @phpstan-impure another answer once the rows changed
      * @return array<string, mixed>
      */
     private function me(KernelBrowser $browser, string $token): array
@@ -389,6 +644,55 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $this->me($browser, $token);
 
         return (string) $browser->getResponse()->getContent();
+    }
+
+    /**
+     * @phpstan-impure
+     * @param array<string, mixed> $payload
+     * @return array{
+     *     today: string,
+     *     month: array{key: string, solved: int, pieces: int, seconds: int, activeDays: null|list<int>},
+     *     year: array{key: string, solved: int, pieces: int, seconds: int, perMonth: null|list<int>},
+     *     streak: null|array{current: int, longest: int, lastDay: null|string},
+     * }
+     */
+    private function stats(array $payload): array
+    {
+        self::assertIsArray($payload['stats'] ?? null);
+
+        /** @phpstan-ignore return.type (the shape is what the tests pin) */
+        return $payload['stats'];
+    }
+
+    /** The player's fixture results leave the calendar and the statistics: without a finished date they are in no period */
+    private function startFromNothing(Connection $connection, string $playerId): void
+    {
+        $connection->executeStatement(
+            "UPDATE puzzle_solving_time SET finished_at = NULL
+             WHERE player_id = :id OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:id AS UUID)))",
+            ['id' => $playerId],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $more columns that differ from a plain timed solo result of 500 pieces
+     */
+    private function finished(Connection $connection, string $playerId, null|string $finishedAt, null|int $seconds, array $more = []): void
+    {
+        $connection->insert('puzzle_solving_time', [
+            'id' => Uuid::uuid7()->toString(),
+            'player_id' => $playerId,
+            'puzzle_id' => PuzzleFixture::PUZZLE_500_02,
+            'seconds_to_solve' => $seconds,
+            'tracked_at' => TestClock::sqlParameter(),
+            'finished_at' => $finishedAt,
+            'verified' => 'true',
+            'first_attempt' => 'false',
+            'puzzling_type' => 'solo',
+            'puzzlers_count' => 1,
+            'suspicious' => 'false',
+            ...$more,
+        ]);
     }
 
     private function solve(Connection $connection, string $playerId, int $seconds, bool $suspicious = false): void

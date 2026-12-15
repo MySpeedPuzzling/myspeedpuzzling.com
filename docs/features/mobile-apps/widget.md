@@ -210,9 +210,8 @@ from a signed-in page (the dev server ran main), the My stats tap into the Me ta
 device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at once, a sign-out clearing the widget
 (unit-tested: `WidgetTokenChangeTest`), dark mode.
 
-**iOS: not yet.** The WidgetKit extension has no App Group, so it cannot read a token the app stores. Personal modes
-there need an App Group (+ Keychain sharing) and an `AppIntentConfiguration` with the same three choices - one release
-of the iOS app; the server side is ready (`docs/TODO.md`).
+**iOS**: the player's own numbers are a widget of their own, "My puzzling", in its own pull request for 1.1.0.
+"Puzzlers I follow" is not on iOS yet (`docs/TODO.md`).
 
 ## Quick-add widget (both apps, 2026-12-15)
 
@@ -370,7 +369,7 @@ widget's pencil on Android 12+ (Back = keeps its period). Android 9-11 have no R
 | 4×3, 4×4 | the same with the whole calendar (weeks from the phone's first day) or labelled bars, the streak line; without a membership larger cards |
 
 - **No membership** = `activeDays` / `perMonth` / `streak` are `null`: nothing of them is drawn, no lock, no word about it.
-- **An ended streak is never mentioned**: between two streaks the card shows the longest one ("🏅 Best: 12 days").
+- **An ended streak is never mentioned**: between two streaks the card shows the longest one ("🏅 Longest: 12 days").
 - **Nothing in the period**: "A fresh month. Which puzzle goes first?". Signed out: the sign-in line of the other widgets.
 - **Text**: every number is measured and gets smaller until it fits its room, never an ellipsis (Glance has no auto-size;
   `StatsTextSize`). The phone's large font enlarges up to 1.15×, then the widget's height is the limit - walked at 200 %.

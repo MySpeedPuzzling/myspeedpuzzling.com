@@ -46,12 +46,12 @@
         <item quantity="other">puzzles solved</item>
     </plurals>
     <plurals name="stats_streak">
-        <item quantity="one">%1$s day in a row</item>
-        <item quantity="other">%1$s days in a row</item>
+        <item quantity="one">%1$s-day streak</item>
+        <item quantity="other">%1$s-day streak</item>
     </plurals>
     <plurals name="stats_longest">
-        <item quantity="one">Best: %1$s day</item>
-        <item quantity="other">Best: %1$s days</item>
+        <item quantity="one">Longest: %1$s day</item>
+        <item quantity="other">Longest: %1$s days</item>
     </plurals>
     <plurals name="stats_active_days">
         <item quantity="one">%1$s active day</item>

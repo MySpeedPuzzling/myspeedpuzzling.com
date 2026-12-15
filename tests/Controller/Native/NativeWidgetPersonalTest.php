@@ -95,7 +95,7 @@ final class NativeWidgetPersonalTest extends WebTestCase
 
         // "My puzzling" on both apps (StatsSnapshot.kt, PersonalSnapshot.swift). Not a member: the numbers, no days
         $stats = $this->stats($payload);
-        self::assertSame(['today', 'month', 'year', 'streak'], array_keys($stats));
+        self::assertSame('today, month, year, streak', implode(', ', array_keys($stats)));
         self::assertSame(['key', 'solved', 'pieces', 'seconds', 'activeDays'], array_keys($stats['month']));
         self::assertSame(['key', 'solved', 'pieces', 'seconds', 'perMonth'], array_keys($stats['year']));
         self::assertNull($stats['month']['activeDays']);
@@ -233,7 +233,8 @@ final class NativeWidgetPersonalTest extends WebTestCase
         ]);
 
         $stats = $this->stats($this->me($browser, $token));
-        self::assertSame('2026-10-14', $stats['today']);
+        ['today' => $today] = $stats;
+        self::assertSame('2026-10-14', $today);
         self::assertSame(['2026-10', '2026'], [$stats['month']['key'], $stats['year']['key']]);
 
         foreach (['month' => StatisticsPeriod::month(2026, 10), 'year' => StatisticsPeriod::year(2026)] as $part => $period) {
@@ -350,13 +351,15 @@ final class NativeWidgetPersonalTest extends WebTestCase
 
         $zone('Europe/London');
         $stats = $this->stats($this->me($browser, $token));
-        self::assertSame('2026-10-14', $stats['today']);
+        ['today' => $today] = $stats;
+        self::assertSame('2026-10-14', $today);
         self::assertSame(2, $stats['streak']['current'] ?? null);
 
         // Kiritimati (+14) is already on the 15th: the 13th is the day before yesterday there
         $zone('Pacific/Kiritimati');
         $stats = $this->stats($this->me($browser, $token));
-        self::assertSame('2026-10-15', $stats['today']);
+        ['today' => $today] = $stats;
+        self::assertSame('2026-10-15', $today);
         self::assertSame(['current' => 0, 'longest' => 2, 'lastDay' => '2026-10-13'], $stats['streak']);
 
         // 04:00 UTC on 1 November is still the evening of 31 October in Los Angeles - and the form has stored tonight's
@@ -368,7 +371,8 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $this->finished($connection, self::MEMBER, '2026-11-01 00:00:00', 1500);
         $zone('America/Los_Angeles');
         $stats = $this->stats($this->me($browser, $token));
-        self::assertSame('2026-10-31', $stats['today']);
+        ['today' => $today] = $stats;
+        self::assertSame('2026-10-31', $today);
         self::assertSame(['2026-10', 3], [$stats['month']['key'], $stats['month']['solved']]);
         self::assertSame(['current' => 2, 'longest' => 2, 'lastDay' => '2026-11-01'], $stats['streak']);
 

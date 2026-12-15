@@ -52,9 +52,9 @@
         <item quantity="other">%1$s jours d’affilée</item>
     </plurals>
     <plurals name="stats_longest">
-        <item quantity="one">Record : %1$s jour</item>
-        <item quantity="many">Record : %1$s jours</item>
-        <item quantity="other">Record : %1$s jours</item>
+        <item quantity="one">La plus longue : %1$s jour</item>
+        <item quantity="many">La plus longue : %1$s jours</item>
+        <item quantity="other">La plus longue : %1$s jours</item>
     </plurals>
     <plurals name="stats_active_days">
         <item quantity="one">%1$s jour actif</item>

@@ -50,8 +50,8 @@
         <item quantity="other">%1$s Tage in Folge</item>
     </plurals>
     <plurals name="stats_longest">
-        <item quantity="one">Rekord: %1$s Tag</item>
-        <item quantity="other">Rekord: %1$s Tage</item>
+        <item quantity="one">Längste: %1$s Tag</item>
+        <item quantity="other">Längste: %1$s Tage</item>
     </plurals>
     <plurals name="stats_active_days">
         <item quantity="one">%1$s aktiver Tag</item>

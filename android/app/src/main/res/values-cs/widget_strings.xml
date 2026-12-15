@@ -54,10 +54,10 @@
         <item quantity="other">%1$s dní v řadě</item>
     </plurals>
     <plurals name="stats_longest">
-        <item quantity="one">Nejdéle %1$s den</item>
-        <item quantity="few">Nejdéle %1$s dny</item>
-        <item quantity="many">Nejdéle %1$s dne</item>
-        <item quantity="other">Nejdéle %1$s dní</item>
+        <item quantity="one">Nejdelší: %1$s den</item>
+        <item quantity="few">Nejdelší: %1$s dny</item>
+        <item quantity="many">Nejdelší: %1$s dne</item>
+        <item quantity="other">Nejdelší: %1$s dní</item>
     </plurals>
     <plurals name="stats_active_days">
         <item quantity="one">%1$s aktivní den</item>

@@ -284,7 +284,7 @@ private fun Line(texts: StatsTexts, view: StatsView, width: Dp, height: Dp) {
 private fun Narrow(texts: StatsTexts, view: StatsView, width: Dp, height: Dp, today: LocalDate) {
     val hasStreak = view.longest > 0
     if (!hasStreak && view.activity == null && height >= TALL_CARDS_FROM) {
-        TallCards(texts, view, width)
+        TallCards(texts, view, width, height)
         return
     }
     val cards = height >= CARDS_FROM
@@ -319,12 +319,14 @@ private fun Narrow(texts: StatsTexts, view: StatsView, width: Dp, height: Dp, to
 
 /** A tall narrow widget without a membership: the number, the pieces and the time share the height, a card each */
 @Composable
-private fun TallCards(texts: StatsTexts, view: StatsView, width: Dp) {
+private fun TallCards(texts: StatsTexts, view: StatsView, width: Dp, height: Dp) {
     val room = width - 24.dp
+    // What a card leaves the number: a third of the height without the header, the gaps, its padding and the label's line
+    val numberSize = (((height - 48.dp) / 3 - 38.dp).value / 1.35f).toInt().coerceIn(24, 50)
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Header(texts, texts.title(view), width)
         Spacer(GlanceModifier.height(GAP))
-        Card(GlanceModifier.fillMaxWidth().defaultWeight()) { Number(texts, view, room, 50, 14) }
+        Card(GlanceModifier.fillMaxWidth().defaultWeight()) { Number(texts, view, room, numberSize, 14) }
         Spacer(GlanceModifier.height(GAP))
         Card(GlanceModifier.fillMaxWidth().defaultWeight()) { Block(texts, "🧩", R.string.stats_pieces, number(view.pieces), room, 24) }
         Spacer(GlanceModifier.height(GAP))

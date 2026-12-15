@@ -47,14 +47,14 @@
         <item quantity="other">puzzles resueltos</item>
     </plurals>
     <plurals name="stats_streak">
-        <item quantity="one">%1$s día seguido</item>
-        <item quantity="many">%1$s días seguidos</item>
-        <item quantity="other">%1$s días seguidos</item>
+        <item quantity="one">%1$s día de racha</item>
+        <item quantity="many">%1$s días de racha</item>
+        <item quantity="other">%1$s días de racha</item>
     </plurals>
     <plurals name="stats_longest">
-        <item quantity="one">Récord: %1$s día</item>
-        <item quantity="many">Récord: %1$s días</item>
-        <item quantity="other">Récord: %1$s días</item>
+        <item quantity="one">Más larga: %1$s día</item>
+        <item quantity="many">Más larga: %1$s días</item>
+        <item quantity="other">Más larga: %1$s días</item>
     </plurals>
     <plurals name="stats_active_days">
         <item quantity="one">%1$s día activo</item>

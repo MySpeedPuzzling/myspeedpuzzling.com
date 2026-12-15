@@ -1761,7 +1761,19 @@ hits within about a point of v9's. With both kept, the dropped experiment terms 
 | without bias | +0.14 % / +0.10 % |
 | without long | +0.23 % / +0.21 % |
 
-Through the real code path (`evaluate-predictions --candidate`, "Repeats: v9 and v10 against v8"): V10_EVAL_TABLE
+Through the real code path (`evaluate-predictions --candidate`, "Repeats: v9 and v10 against v8"): cut 2026-09-01,
+typical miss (MAE of ln) and the 50 / 80 % hits:
+
+| repeats | n | v8 | v9 | v10 | v10 against v9 | hits 50 / 80 v9 → v10 |
+|---|---|---|---|---|---|---|
+| all | 30,217 | 0.0674 | 0.0664 | 0.0660 | **−0.56 %** | 49.2 / 79.6 → 49.3 / 79.7 |
+| under 30 days | 16,625 | 0.0663 | 0.0651 | 0.0651 | ±0 | 49.8 / 80.1 → 50.0 / 80.1 |
+| 1-3 months | 4,259 | 0.0687 | 0.0669 | 0.0667 | −0.4 % | 49.1 / 80.3 → 49.3 / 79.7 |
+| 3-12 months | 6,791 | 0.0688 | 0.0683 | 0.0672 | **−1.7 %** | 48.2 / 78.7 → 47.8 / 79.3 |
+| 1-2 years | 2,206 | 0.0686 | 0.0685 | 0.0675 | **−1.5 %** | 48.9 / 77.2 → 48.6 / 78.2 |
+| 2 years+ | 336 | 0.0723 | 0.0723 | 0.0723 | 0 (the fade) | 47.0 / 79.5 → 47.0 / 79.8 |
+
+The same as the ablation said: about 2-3 seconds closer on a 50-minute puzzle after a break of 3 months to 2 years.
 
 How to evaluate: `--candidate` prints v10 next to v9; `--ablation=v10_bias,v10_long` refits only v10's correction
 without each (rows `v10 (daily parts)`, `v10 without …`). The flip rule is v9's. Production steps: prediction-history.md

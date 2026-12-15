@@ -93,6 +93,7 @@ final class MspWebViewController: HotwireWebViewController {
         }
         stuckWatch.screenAppeared()
         lostPage.check()
+        loadEndedPage()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -143,6 +144,17 @@ final class MspWebViewController: HotwireWebViewController {
         visitStage = .started
         loading.webViewActivated(webView)
         insetUnderGlassBars()
+    }
+
+    /// iOS ended this page's web process and nothing loaded it since: from the start, as after a launch (EndedPage)
+    private func loadEndedPage() {
+        guard let webView = visitableView.webView as? MspWebView,
+              EndedPage.loads(hasEnded: webView.hasEnded, showsError: ErrorScreen.isShown(on: self)),
+              let session = RevealedPage.session(of: webView) else { return }
+        CrashReporting.breadcrumb("webview", "ended page loads again \(DiagnosticsScrubber.pathTemplate(of: currentVisitableURL))")
+        session.visit(self, reload: true)
+        // As for a lost page: Hotwire's topmost page is the one that appeared last
+        session.visitableViewDidAppear(self)
     }
 
     private func insetUnderGlassBars() {

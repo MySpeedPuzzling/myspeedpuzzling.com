@@ -259,6 +259,19 @@ final class MspWebView: WKWebView {
     /// WebKit holds its navigation delegate weakly: the proxy in front of Hotwire's lives as long as it is set
     private var navigationProxy: NavigationDelegateProxy?
 
+    /// The web content process ended and nothing was loaded since: a white page (WebProcessWatch.swift EndedPage)
+    private(set) var hasEnded = false
+
+    override func load(_ request: URLRequest) -> WKNavigation? {
+        hasEnded = false
+        return super.load(request)
+    }
+
+    override func loadHTMLString(_ string: String, baseURL: URL?) -> WKNavigation? {
+        hasEnded = false
+        return super.loadHTMLString(string, baseURL: baseURL)
+    }
+
     /// Hotwire's delegate behind a proxy that reports the web content process terminating (WebProcessWatch.swift);
     /// read back, it is Hotwire's own delegate again
     override var navigationDelegate: WKNavigationDelegate? {
@@ -272,6 +285,7 @@ final class MspWebView: WKWebView {
             let proxy = NavigationDelegateProxy(target: newValue) { webView in
                 // WebKit calls its navigation delegate on the main thread
                 MainActor.assumeIsolated {
+                    (webView as? MspWebView)?.hasEnded = true
                     let inFront = WebProcessWatch.isInFront(inWindow: webView.window != nil, appState: UIApplication.shared.applicationState)
                     CrashReporting.webContentProcessTerminated(url: webView.url, inFront: inFront)
                 }
@@ -280,6 +294,9 @@ final class MspWebView: WKWebView {
             super.navigationDelegate = proxy
         }
     }
+
+    /// The one WebKit talks to (the proxy), where `navigationDelegate` answers Hotwire's
+    var webKitsNavigationDelegate: WKNavigationDelegate? { super.navigationDelegate }
 
     override var safeAreaInsets: UIEdgeInsets {
         var insets = super.safeAreaInsets

@@ -1758,7 +1758,7 @@ puzzle_detail:
         heading: "Moderation"
         edit: "Edit puzzle"
         history: "History"
-        review_approval: "Review and approve"
+        review_approval: "Review"
     meta:
         title: "%brand% %name% – %pieces% Piece Puzzle"
         title_with_local_name: "%brand% %name% (%local_name%) – %pieces% Piece Puzzle"

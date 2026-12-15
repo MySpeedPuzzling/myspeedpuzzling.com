@@ -29,7 +29,7 @@ Started 2026-12-02 by the native agent. Questions from the web side: append them
 | App Store | `AppStoreProducts` | `com.myspeedpuzzling.membership.monthly` | `com.myspeedpuzzling.membership.yearly` | the products' introductory offer (free trial), granted only with our signed JWS |
 | Google Play | `GooglePlayProducts` | product `membership`, base plan `monthly` | product `membership`, base plan `yearly` | offer tagged `trial` on each base plan, developer-determined eligibility |
 
-**Discounted versions (apps 1.2.0 and newer)** for players with a percentage voucher: the same ids with the percentage
+**Discounted versions (apps 1.1.0 and newer)** for players with a percentage voucher: the same ids with the percentage
 at the end, 1-99 without a leading zero. The apps accept them by this pattern, so a new percentage needs only the store
 products and the server's list, no new binary:
 
@@ -40,7 +40,7 @@ products and the server's list, no new binary:
 
 - They carry no free trial. The page names the standard and the discounted product of one plan in the same `connect`;
   the reply has two entries with the same `plan`, told apart by `productId`.
-- A product the store does not return is left out of the reply. Apps older than 1.2.0 skip the discounted ids the same
+- A product the store does not return is left out of the reply. Apps older than 1.1.0 skip the discounted ids the same
   way, and a `purchase` naming one is `invalid_request` there (Android: through the offer token).
 - `purchase` names the discounted `productId`, on Android with the `offerToken` that came with it.
 - **The pattern is an allowlist, not a permission.** The ids are public, and a modified app can ask a store for any

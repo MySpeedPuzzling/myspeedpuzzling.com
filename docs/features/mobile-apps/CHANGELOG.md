@@ -10,7 +10,7 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 ## 1.1.0 - App Store: in review since 2026-12-15 (build 1366)
 
 Sent to Apple 2026-12-15 20:23 Prague; it goes live by itself after the approval. It was 1.0.1 until the quick-add widget
-came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15). In-app discounts: 1.2.0.
+came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
 
 iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test build 1462 (2026-12-15, everything below).
 
@@ -25,6 +25,8 @@ iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test 
 - The tab bar is easier to see (a player asked, for people with impaired sight): a coral border around the selected tab and a
   whiter, less see-through bar, so the labels read better over pictures; iOS 26 and newer *(iOS)* -
   [native-chrome.md](native-chrome.md) "Tab bar contrast"
+- The membership page can sell the cheaper versions of the membership to players with a percentage voucher; switched on by
+  our server later *(both)* - [in-app-discounts.md](in-app-discounts.md)
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -

@@ -11077,12 +11077,14 @@ karma:
         all: "All time"
         12m: "Last 12 months"
     breakdown:
+        time_decision: "%count% time verification|%count% time verifications"
         puzzle_added: "%count% new puzzle|%count% new puzzles"
         change_request: "%count% accepted change|%count% accepted changes"
         merge_request: "%count% merged duplicate|%count% merged duplicates"
         decision: "%count% decision|%count% decisions"
         direct_edit: "%count% edit|%count% edits"
     item:
+        time_decision: "You decided a time verification"
         puzzle_added: "New puzzle with its EAN"
         change_request: "Your suggested change was accepted"
         merge_request: "Your duplicate report was merged"
@@ -11117,6 +11119,10 @@ karma:
         history_link: "What did I get it for?"
         what_counts: "What counts"
         rules:
+            time:
+                what: "A moderator's time verification"
+                when: "Deciding whether an unusual time is fine. A spreadsheet import decided at once counts as one."
+                value: "+1"
             puzzle:
                 what: "A new puzzle with its EAN"
                 when: "Once it is approved. The barcode makes it findable by scanning."

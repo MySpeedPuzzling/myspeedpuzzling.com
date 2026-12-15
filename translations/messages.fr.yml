@@ -10826,12 +10826,14 @@ karma:
         all: "Depuis toujours"
         12m: "12 derniers mois"
     breakdown:
+        time_decision: "%count% vérification de temps|%count% vérifications de temps"
         puzzle_added: "%count% nouveau puzzle|%count% nouveaux puzzles"
         change_request: "%count% modification acceptée|%count% modifications acceptées"
         merge_request: "%count% doublon fusionné|%count% doublons fusionnés"
         decision: "%count% décision|%count% décisions"
         direct_edit: "%count% correction|%count% corrections"
     item:
+        time_decision: "Vous avez vérifié un temps"
         puzzle_added: "Nouveau puzzle avec son EAN"
         change_request: "Votre modification suggérée a été acceptée"
         merge_request: "Votre signalement de doublon a abouti à une fusion"
@@ -10866,6 +10868,10 @@ karma:
         history_link: "Pour quoi l'ai-je obtenu ?"
         what_counts: "Ce qui compte"
         rules:
+            time:
+                what: "La vérification d'un temps par un modérateur"
+                when: "Décider si un temps inhabituel est correct. Un import de tableur traité en une seule fois compte pour une."
+                value: "+1"
             puzzle:
                 what: "Un nouveau puzzle avec son EAN"
                 when: "Dès qu'il est approuvé. Le code-barres permet de le retrouver en le scannant."

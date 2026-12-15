@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\DecideImportTimeCases;
 use SpeedPuzzling\Web\Message\EscalateModerationItem;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Message\NotifySuspiciousTimes;
+use SpeedPuzzling\Web\Query\GetPlayerKarma;
 use SpeedPuzzling\Web\Query\GetResultReviewEmails;
 use SpeedPuzzling\Web\Services\DuplicateResults\ResultReviewEmailComposer;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
@@ -26,6 +27,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\DataImportUndoScope;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\ExpectedTimeSource;
+use SpeedPuzzling\Web\Value\KarmaKind;
 use SpeedPuzzling\Web\Value\SuspicionAssessment;
 use SpeedPuzzling\Web\Value\SuspicionCheckOutcome;
 use SpeedPuzzling\Web\Value\SuspicionDirection;
@@ -199,6 +201,12 @@ final class TimeVerificationImportCardsTest extends WebTestCase
         foreach ($logged as $line) {
             self::assertSame(['trusted', PlayerFixture::PLAYER_ADMIN], [$line['decision'], $line['decided_by_id']]);
         }
+        // One karma for the import, however many results its card held (docs/features/karma.md)
+        self::assertSame(1, self::getContainer()->get(GetPlayerKarma::class)->breakdown(PlayerFixture::PLAYER_ADMIN)->of(KarmaKind::TimeDecision));
+        $history = $this->browser->request('GET', '/en/my/karma');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('You decided a time verification', $history->filter('#karma-items')->text());
+        self::assertStringContainsString('1 time verification', $history->filter('.karma-breakdown')->text());
         // Nothing is set aside, nobody is told; the typed result's case is as it was
         self::assertSame(0, $this->pairingCount('SELECT COUNT(*) FROM puzzle_solving_time WHERE player_id = :id AND suspicious', ['id' => $scenario['player']->id->toString()]));
         self::assertSame('pending', $this->database->fetchOne('SELECT status FROM suspicious_time_case WHERE id = :id', ['id' => $typedCase]));

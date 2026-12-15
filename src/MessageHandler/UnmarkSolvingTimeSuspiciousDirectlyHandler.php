@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeTrust;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -58,6 +59,6 @@ readonly final class UnmarkSolvingTimeSuspiciousDirectlyHandler
             throw new SolvingTimeNotSuspicious();
         }
 
-        $this->suspiciousTimeTrust->trust($case, $moderator, $message->note);
+        $this->suspiciousTimeTrust->trust($case, $moderator, $message->note, [SuspiciousTimeDecisionRecorder::VIA_INTERNAL_API => true]);
     }
 }

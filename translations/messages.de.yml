@@ -10717,6 +10717,7 @@ activity_digest:
 
 karma:
     breakdown:
+        time_decision: "%count% Zeitüberprüfung|%count% Zeitüberprüfungen"
         change_request: "%count% angenommene Änderung|%count% angenommene Änderungen"
         decision: "%count% Entscheidung|%count% Entscheidungen"
         direct_edit: "%count% Bearbeitung|%count% Bearbeitungen"
@@ -10738,6 +10739,10 @@ karma:
         not_counted: "Marken, Veranstaltungen und Vorschläge, die sich schon anderweitig erledigt haben, zählen nicht."
         not_heading: "Was Karma nicht ist"
         rules:
+            time:
+                what: "Die Zeitüberprüfung eines Moderators"
+                when: "Entscheiden, ob eine ungewöhnliche Zeit in Ordnung ist. Ein auf einmal entschiedener Tabellen-Import zählt als eine."
+                value: "+1"
             change:
                 value: "+1"
                 what: "Eine vorgeschlagene Änderung"
@@ -10782,6 +10787,7 @@ karma:
         undated: "Früher"
         what_counts: "Was zählt"
     item:
+        time_decision: "Du hast eine Zeit überprüft"
         change_request: "Deine vorgeschlagene Änderung wurde angenommen"
         decision:
             change_request_approved: "Du hast eine vorgeschlagene Änderung angenommen"

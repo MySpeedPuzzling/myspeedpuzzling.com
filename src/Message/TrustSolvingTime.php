@@ -17,6 +17,7 @@ readonly final class TrustSolvingTime implements SerializedByLock
     /**
      * @param string $seenFingerprint the entry the moderator looked at (SuspicionFingerprint) - refused when it changed
      * @param SuspiciousTimeCaseStatus $seenStatus pending or marked, as the page showed it - refused when it changed
+     * @param null|string $importCard the import ("Add" batch id) whose card is decided as a whole (DecideImportTimeCases)
      */
     public function __construct(
         public string $caseId,
@@ -24,6 +25,7 @@ readonly final class TrustSolvingTime implements SerializedByLock
         public null|string $note,
         public string $seenFingerprint,
         public SuspiciousTimeCaseStatus $seenStatus,
+        public null|string $importCard = null,
     ) {
     }
 

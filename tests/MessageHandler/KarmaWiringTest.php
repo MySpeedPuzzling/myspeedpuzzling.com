@@ -5,27 +5,42 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Ramsey\Uuid\Uuid;
+use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Message\ApprovePuzzle;
 use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\EditPuzzle;
+use SpeedPuzzling\Web\Message\KeepSolvingTimeSuspicious;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
+use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspicious;
+use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspiciousDirectly;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\RejectPuzzleMergeRequest;
+use SpeedPuzzling\Web\Message\SetPuzzleSlowThreshold;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
+use SpeedPuzzling\Web\Message\TrustSolvingTime;
+use SpeedPuzzling\Web\Message\UnmarkSolvingTimeSuspiciousDirectly;
+use SpeedPuzzling\Web\Query\GetPlayerKarma;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\KarmaKind;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 
 /**
  * Every decision karma counts queues a recalculation for the people it concerns - the proposer AND the moderator
@@ -162,6 +177,40 @@ final class KarmaWiringTest extends KernelTestCase
         $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN));
 
         self::assertRecalculated([PlayerFixture::PLAYER_WITH_STRIPE]);
+    }
+
+    public function testEveryTimeDecisionRecalculatesTheModerator(): void
+    {
+        $cases = self::getContainer()->get(SuspiciousTimeCaseRepository::class);
+        $fast = $cases->get(SuspiciousTimesFixture::CASE_PENDING_FAST);
+        $slow = $cases->get(SuspiciousTimesFixture::CASE_PENDING_SLOW);
+        $marked = $cases->get(SuspiciousTimesFixture::CASE_MARKED);
+        // The player edited the marked time - "Keep it marked" has something to answer
+        $marked->playerEdited(null, SuspicionFingerprint::ofTime($marked->time), SuspiciousTimeClassifier::VERSION, TestClock::now());
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $moderator = PlayerFixture::PLAYER_ADMIN;
+
+        $decisions = [
+            new TrustSolvingTime(SuspiciousTimesFixture::CASE_PENDING_FAST, $moderator, null, SuspicionFingerprint::ofTime($fast->time), SuspiciousTimeCaseStatus::Pending),
+            new MarkSolvingTimeSuspicious(SuspiciousTimesFixture::CASE_PENDING_SLOW, $moderator, [], null, SuspicionFingerprint::ofTime($slow->time)),
+            new KeepSolvingTimeSuspicious(SuspiciousTimesFixture::CASE_MARKED, $moderator, 'Still far off.', SuspicionFingerprint::ofTime($marked->time)),
+            new SetPuzzleSlowThreshold(SuspiciousTimesFixture::PUZZLE_HARBOUR, $moderator, $fast->time->puzzle->piecesCount, 4.0),
+        ];
+        $karma = self::getContainer()->get(GetPlayerKarma::class);
+        $before = $karma->breakdown($moderator)->of(KarmaKind::TimeDecision);
+
+        foreach ($decisions as $decision) {
+            $this->asyncTransport->reset();
+            $this->messageBus->dispatch($decision);
+            self::assertRecalculated([$moderator]);
+        }
+
+        self::assertSame($before + 4, $karma->breakdown($moderator)->of(KarmaKind::TimeDecision), 'What the handlers log is what karma counts');
+
+        // The internal API decides in the reviewer's name - nobody's work
+        $this->messageBus->dispatch(new UnmarkSolvingTimeSuspiciousDirectly(SuspiciousTimesFixture::TIME_MARKED, $moderator, null));
+        $this->messageBus->dispatch(new MarkSolvingTimeSuspiciousDirectly(SuspiciousTimesFixture::TIME_MARKED, $moderator, null, null, true));
+        self::assertSame($before + 4, $karma->breakdown($moderator)->of(KarmaKind::TimeDecision));
     }
 
     /**

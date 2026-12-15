@@ -16,6 +16,7 @@ admins see the karma surfaces; the review queues and admin pages show it always.
 | An approved puzzle with an EAN | whoever added the **earliest** copy | `puzzle` + `puzzle_merge_audit`, dated `added_at` |
 | A moderator decision: change request approve/reject, merge request approve/reject, puzzle approval | decider | `puzzle_moderation_decision`, `source = 'admin_ui'` |
 | A moderator's direct edit (`puzzle_edited`) | editor | same |
+| A moderator's decision in the time verification queue (since 2026-12-15): needs verification, looks fine, unmark, keep marked; "a hard puzzle" (slow threshold) once per moderator and puzzle; an import decided by its card = 1 per moderator | decider | `suspicious_time_decision` |
 | A moderator deciding their own proposal or puzzle | - | **1 in total**: the proposal when it counts (approved), else the decision |
 
 Nothing for: pending, rejected or **outdated** requests (outdated = something else did it, nobody accepted it), brands
@@ -24,6 +25,12 @@ decisions. **Admins earn karma like everybody** (Jan 2026-10-12, before: none at
 files in its reviewer's name (`INTERNAL_API_REVIEWER_PLAYER_ID`) included, by Jan's choice: on production the change
 introduced ~1,100 for the reviewer and ~3,350 (mostly moderation decisions) for the other admin. Declined work never
 subtracts; there is no negative karma.
+
+**Time verifications** (`KarmaKind::TimeDecision`, group Moderation): Jan asked for karma on time decisions (2026-12-15); the limits here
+are the implementation's. An import card logs a row per result (up to 200 a press) - its rows carry the import in
+`snapshot.import_card` and count once per moderator and import, both directions and every press together. Nothing for a moderator's own
+time, for what the app or SQL did (no decider) and for the internal API (`snapshot.via_internal_api`). Both keys exist
+since 2026-12-15: earlier decisions count one by one, an admin's five included, though some came through the API (the log cannot tell).
 
 **The image pipeline's proposals earn no proposer karma** (`puzzle_change_request.source = 'image_pipeline'`, orchestrator
 2026-10-18 on the rule "1 karma per a person's accepted contribution"): a machine's proposal filed in the reviewer
@@ -80,8 +87,9 @@ Readers:
   everybody the decision concerns: `ApprovePuzzleChangeRequestHandler` (proposer, moderator, the puzzle's adder - an EAN
   may have come), `RejectPuzzleChangeRequestHandler`, `RejectPuzzleMergeRequestHandler` (proposer, moderator),
   `ApprovePuzzleMergeRequestHandler` (reporter, moderator, the adders of every merged puzzle), `ApprovePuzzleHandler`
-  (adder, moderator), `EditPuzzleHandler` (editor, adder), `LinkEanToPuzzleHandler` (scanner, adder). Guarded by
-  `KarmaWiringTest`.
+  (adder, moderator), `EditPuzzleHandler` (editor, adder), `LinkEanToPuzzleHandler` (scanner, adder),
+  `TrustSolvingTimeHandler`, `MarkSolvingTimeSuspiciousHandler`, `KeepSolvingTimeSuspiciousHandler`,
+  `SetPuzzleSlowThresholdHandler` (moderator). Guarded by `KarmaWiringTest`.
 - `myspeedpuzzling:recalculate-karma [--player=UUID]` - backfill and daily safety net; dispatches `RecalculateKarma(null)`
   with a `sync` transport stamp, so it runs in the command's process. Dev copy (41k puzzles, 2,952 holders): **137 ms**
   for the first fill, 74 ms for a re-run that changes nothing; a scoped run ~6 ms.

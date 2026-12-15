@@ -89,6 +89,7 @@ readonly final class MarkSolvingTimeSuspiciousDirectlyHandler
             $moderator,
             $reasonsShown,
             $message->note,
+            [SuspiciousTimeDecisionRecorder::VIA_INTERNAL_API => true],
         );
 
         if ($message->toldByHand) {

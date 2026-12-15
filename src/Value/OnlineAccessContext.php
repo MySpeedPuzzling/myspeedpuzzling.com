@@ -37,6 +37,10 @@ final readonly class OnlineAccessContext
         // The round ended while the participant was still puzzling and their end is not answered yet: it stays their
         // page's round although another one is next (OnlineAccess::roundWithOpenEnd())
         public bool $heldForEnd = false,
+        // Every round of the competition with online timing, by start - the clocks that pick the page's round
+        // (OnlineAccess), so the page follows them all (OfficialResultsSubscription::forOnlineParticipantOfEvent())
+        /** @var list<string> */
+        public array $onlineRoundIds = [],
     ) {
     }
 }

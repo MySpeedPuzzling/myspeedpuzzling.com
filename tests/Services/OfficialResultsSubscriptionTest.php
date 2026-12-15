@@ -71,6 +71,19 @@ final class OfficialResultsSubscriptionTest extends TestCase
         self::assertSame(3600, $subscription['expiresIn']);
     }
 
+    /**
+     * A personal link follows every round of its event with online timing - the shown one first, each once
+     */
+    public function testAnOnlineParticipantFollowsEveryRoundOfTheEvent(): void
+    {
+        $subscription = $this->subscription(self::factory(self::SECRET))
+            ->forOnlineParticipantOfEvent(self::OTHER_ROUND, [strtolower(self::ROUND), self::OTHER_ROUND]);
+
+        self::assertNotNull($subscription);
+        self::assertSame(['/round-stopwatch/' . self::OTHER_ROUND, '/round-stopwatch/' . strtolower(self::ROUND)], $subscription['topics']);
+        self::assertSame($subscription['topics'], self::subscribeTopics(self::verified($subscription['token'])));
+    }
+
     public function testNoRoundsNoSubscription(): void
     {
         self::assertNull($this->subscription(self::factory(self::SECRET))->forRounds([]));

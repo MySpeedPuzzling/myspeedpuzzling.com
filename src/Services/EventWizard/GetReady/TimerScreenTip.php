@@ -8,8 +8,8 @@ use SpeedPuzzling\Web\Results\GetReadyFacts;
 use SpeedPuzzling\Web\Results\GetReadyRow;
 
 /**
- * Competition toolkit tip: "Try the stopwatch screen on the hall's TV" - for whom the toolkit is on, once an in-person
- * event has a stopwatch screen (DisplayKind::Screen; an OBS overlay does not count, an online event has no hall).
+ * Competition toolkit tip: "Try the stopwatch display on the hall's TV" - for whom the toolkit is on, once an in-person
+ * event has a stopwatch display (DisplayKind::Screen; an OBS overlay does not count, an online event has no hall).
  * Without a tick (v1 stores no "opened once").
  */
 readonly final class TimerScreenTip implements GetReadyItem

@@ -233,6 +233,9 @@ export class OfficialResultsEvents {
      * @param {function(function(), number): *} [options.schedule]
      * @param {function(*): void} [options.cancel]
      * @param {string} [options.baseUrl]                        resolves a relative hub URL
+     * @param {boolean} [options.refreshOnFirstOpen]            fetch the state once the first stream is open too - for
+     *                                                           a page with nothing else to tell it of an update sent
+     *                                                           between its render and that moment
      */
     constructor({
         subscription = null,
@@ -243,6 +246,7 @@ export class OfficialResultsEvents {
         schedule = (task, ms) => setTimeout(task, ms),
         cancel = (timer) => clearTimeout(timer),
         baseUrl = globalThis.location?.href,
+        refreshOnFirstOpen = false,
     }) {
         this.refreshState = refresh;
         this.onMessage = onMessage;
@@ -265,7 +269,7 @@ export class OfficialResultsEvents {
         this.lastEventId = null;
         this.refusedToken = null;
         this.publicRefused = false;
-        this.hadStream = false;
+        this.hadStream = refreshOnFirstOpen;
         this.started = false;
         this.suspended = false;
         this.closed = false;

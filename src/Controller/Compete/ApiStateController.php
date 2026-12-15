@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Compete;
 
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
 use SpeedPuzzling\Web\Services\LiveKit\ParticipantStudioState;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +32,8 @@ final class ApiStateController extends AbstractController
         private readonly OnlineRoundState $onlineRoundState,
         private readonly LiveKitSettings $liveKitSettings,
         private readonly ParticipantStudioState $participantStudioState,
+        private readonly OnlineAccessLight $onlineAccessLight,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -47,6 +52,7 @@ final class ApiStateController extends AbstractController
             return $access;
         }
 
+        $this->forgetOlderRound($token, $access);
         $state = $this->onlineRoundState->forParticipant($access);
 
         if ($this->liveKitSettings->isAvailable()) {
@@ -54,5 +60,18 @@ final class ApiStateController extends AbstractController
         }
 
         return $this->api->json($state);
+    }
+
+    /**
+     * The heartbeat names the round this state names (OnlineAccessLight::roundIs()) - a cache that fails never fails the
+     * state: the heartbeat then catches up within its own cache time
+     */
+    private function forgetOlderRound(string $token, OnlineAccessContext $access): void
+    {
+        try {
+            $this->onlineAccessLight->roundIs($token, $access->round?->id->toString());
+        } catch (\Throwable $e) {
+            $this->logger->warning('Checking the cached round of an online link failed', ['exception' => $e]);
+        }
     }
 }

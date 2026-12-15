@@ -123,7 +123,7 @@ function fakeHub() {
  * The module with a fake hub, clock and timers; `page.refresh` answers like a page's state fetch: it passes the next
  * subscription (`page.next`) to update() and resolves to `page.kind`.
  */
-function setup({ initial = subscription('token-1') } = {}) {
+function setup({ initial = subscription('token-1'), ...options } = {}) {
     const clock = { now: 1_800_000_000_000 };
     const timers = [];
     const hub = fakeHub();
@@ -163,6 +163,7 @@ function setup({ initial = subscription('token-1') } = {}) {
             }
         },
         baseUrl: 'https://myspeedpuzzling.test/en/manage-round-results/x',
+        ...options,
     });
 
     /**
@@ -281,6 +282,18 @@ const scenarios = {
         request.send(':\n\n' + frame('urn:a', { type: 'official_results.refresh', roundId: 'r' }) + 'data: not json\n\n');
         await settle();
         assert.deepEqual(messages, [{ type: 'official_results.refresh', roundId: 'r' }]);
+    },
+
+    async 'a page with nothing else to tell it fetches its state once the first stream is open'() {
+        const { events, hub, page } = setup({ refreshOnFirstOpen: true });
+        events.start();
+        await settle();
+        assert.equal(page.refreshes, 0, 'not before the stream is open');
+
+        hub.last().open();
+        await settle();
+        assert.equal(page.refreshes, 1, 'an update sent between the page and the stream');
+        assert.equal(hub.requests.length, 1);
     },
 
     async 'a stream the hub ends opens again after a second, with Last-Event-ID, and catches up once open'() {

@@ -11,11 +11,11 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * Test replacement for PuzzledMosaic's HTTP client (the internal image proxy's thumbnails): every cover asked for is a
+ * Test replacement for PuzzledCoverFetcher's HTTP client (the internal image proxy's renditions): every cover asked for is a
  * small orange PNG, a path containing MISSING is a 404, one containing PLACEHOLDER the dev proxy's "?" picture. Records the requested URLs. Static, like the other HTTP mocks -
  * the test browser reboots the kernel.
  */
-final class PuzzledMosaicHttpMock
+final class PuzzledCoversHttpMock
 {
     public const string MISSING = 'missing-on-proxy';
 

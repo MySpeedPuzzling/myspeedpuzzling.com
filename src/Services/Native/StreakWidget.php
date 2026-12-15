@@ -9,8 +9,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * STREAK_WIDGET_PUBLIC (docs/features/feature_flags.md): may the members' list name the home-screen widget with the
- * streak? "My puzzling" needs an app of version 1.1.0 - an app that old never reads a promise it cannot keep, whatever
- * the switch says, and the website names it once that version is in the stores.
+ * streak? Off until version 1.1.0, the first with "My puzzling", is in the stores: test builds may carry that number
+ * without the widget. Once it is on, an older app still never reads about a widget it does not have.
  */
 readonly class StreakWidget
 {
@@ -25,8 +25,12 @@ readonly class StreakWidget
 
     public function isOut(): bool
     {
+        if ($this->public === false) {
+            return false;
+        }
+
         if ($this->platformDetector->isNativeApp() === false) {
-            return $this->public;
+            return true;
         }
 
         $version = PlatformDetector::appVersion((string) $this->requestStack->getCurrentRequest()?->headers->get('User-Agent', ''));

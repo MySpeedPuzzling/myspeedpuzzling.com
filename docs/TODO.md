@@ -159,8 +159,8 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
 - [ ] iOS: My puzzling needs an App Group (+ Keychain sharing) so the WidgetKit extension can read the token - its own
   pull request for 1.1.0; the server side (`me_v1.json` with `stats`, the `widget` bridge component, `?show=me&period=`)
   is ready. Puzzlers I follow on iOS: not planned yet
-- [ ] Once 1.1.0 is out in both stores: `STREAK_WIDGET_PUBLIC=1` on lily, so the website's list of members' benefits names
-  the streak on the home screen (`docs/features/feature_flags.md`)
+- [ ] Once 1.1.0 is out in both stores: `STREAK_WIDGET_PUBLIC=1` on lily, so the list of members' benefits (website and
+  apps from 1.1.0 on) names the streak on the home screen (`docs/features/feature_flags.md`)
 - [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
 
 

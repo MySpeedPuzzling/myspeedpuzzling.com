@@ -377,8 +377,9 @@ widget's pencil on Android 12+ (Back = keeps its period). Android 9-11 have no R
 - **Calendar and bars are bitmaps** (`StatsActivityImage`: two alpha masks tinted with the day / night colours, so dark
   mode needs no new drawing); TalkBack reads the widget as one sentence with all its numbers.
 - **Midnight** (`WidgetMidnightWorker`): early in the phone's new day the widget is drawn again without a network, so a
-  streak ends and "today" moves. Asked for at 00:01; Android collects such jobs and may run it some tens of minutes later
-  (no exact alarm on purpose: that needs a permission). Scheduled only while a My puzzling widget is placed.
+  streak ends and "today" moves. Asked for at 00:01, but Android decides when: it collects such jobs (on the idle emulator it had
+  not run 17 minutes later; run by hand it ended the streak and asked for the next night). No exact alarm on purpose:
+  that needs a permission, and nobody looks at midnight. Scheduled only while a My puzzling widget is placed.
 - `CommunityWidgetWorker` fetches the community snapshot only while a community-mode widget is placed, `me_v1.json` only
   while a personal one is, at once when the stored payload has no `stats` yet; the last widget removed ends the work.
 

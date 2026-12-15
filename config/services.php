@@ -215,7 +215,7 @@ return static function (ContainerConfigurator $configurator): void {
     // to that store; with both empty the app statistics show the test period. Defaults here: the footer reads it on every page
     $parameters->set('env(APP_PUBLIC_SINCE_IOS)', '');
     $parameters->set('env(APP_PUBLIC_SINCE_ANDROID)', '');
-    // The members' list names the streak widget on the website (feature_flags.md "STREAK_WIDGET_PUBLIC")
+    // The members' list names the streak widget (feature_flags.md "STREAK_WIDGET_PUBLIC")
     $parameters->set('env(STREAK_WIDGET_PUBLIC)', '0');
     $parameters->set('env(APP_STORE_PROVIDER_TOKEN)', '');
 

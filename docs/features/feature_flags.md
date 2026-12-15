@@ -663,9 +663,9 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 
 - **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0
-- **Switch:** `StreakWidget::isOut()` (Twig `streak_widget_is_out()`) - on the **website** `STREAK_WIDGET_PUBLIC` (`config/services.php`, default `0`); **in the apps** the app's own version, 1.1.0 or newer, whatever the switch says - an older app never reads about a widget it does not have
+- **Switch:** `StreakWidget::isOut()` (Twig `streak_widget_is_out()`) - `STREAK_WIDGET_PUBLIC` (`config/services.php`, default `0`), website and apps alike: test builds carry the number 1.1.0 before the widget is in them. **In the apps** also the app's own version, 1.1.0 or newer - an older app never reads about a widget it does not have
 - **Status: off.** Set `STREAK_WIDGET_PUBLIC=1` on lily once 1.1.0 is out in both stores
-- **Remove when:** 1.1.0 is out and the line is on - then the website always shows it (`is_web()`), the apps' version check goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.1.0
+- **Remove when:** 1.1.0 is out and the line is on - then the switch goes, the apps' version check once `NATIVE_APP_MIN_VERSION_*` is at least 1.1.0
 
 ## Store numbers (`APP_STORE_CONNECT_*`, `GOOGLE_PLAY_REPORTS_BUCKET`, `APP_STORE_PROVIDER_TOKEN`)
 

@@ -82,15 +82,30 @@ final readonly class OfficialResultsSubscription
     }
 
     /**
-     * A participant's page of an online round (docs/features/online-competitions/README.md §5.3): the round's public
-     * stopwatch topic only - start, countdown, cancel and end - never a results topic. Issue it only after the personal
-     * link was checked (OnlineAccess); the page has no account and no cookie.
+     * One online round (docs/features/online-competitions/README.md §5.3): the round's public stopwatch topic only -
+     * start, countdown, cancel and end - never a results topic (the control room). A participant's page follows every
+     * round of its event: forOnlineParticipantOfEvent().
      *
      * @return null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}
      */
     public function forOnlineParticipant(string $roundId): null|array
     {
         return $this->forTopics([self::stopwatchTopic($roundId)]);
+    }
+
+    /**
+     * A participant's personal link in an event (README.md §5.3): the public stopwatch topic of every round with online
+     * timing, the round the page shows first - never a results topic. All of them, not only the rounds the person is
+     * entered in: which round the page is about follows from every round's clock (OnlineAccess), so a start of any of
+     * them can change it - a page following only the round it shows learned of its own next round's start by its slowest
+     * poll, 30-50 s late. Issue it only after the personal link was checked.
+     *
+     * @param list<string> $roundIds every round of the event with online timing
+     * @return null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}
+     */
+    public function forOnlineParticipantOfEvent(string $shownRoundId, array $roundIds): null|array
+    {
+        return $this->forTopics(array_values(array_unique(array_map(self::stopwatchTopic(...), [$shownRoundId, ...$roundIds]))));
     }
 
     /**

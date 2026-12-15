@@ -28,7 +28,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   round, their entry in it and its active device. A new link deletes the old token's key once RegenerateOnlineToken
  *   is committed (forget(), from online_link_regenerate - contract §6: this class holds the one definition of the key);
  *   a `device.ready` that hands the entry to another device deletes it too (ApiEventsController) - the old device
- *   learns it was taken over on its next beat. Anything else (a round that starts being the current one, a removed
+ *   learns it was taken over on its next beat, and so does a state read with another round (roundIs(),
+ *   ApiStateController). Anything else (a round that starts being the current one for a page without a push, a removed
  *   participant) shows within TTL_SECONDS - for a page held on a round's open end (OnlineAccess::roundWithOpenEnd())
  *   within HELD_FOR_END_TTL_SECONDS: the next round's countdown must reach it in time.
  * - per token, for GENERATION_TTL_SECONDS after a forget(): the link's cache generation (a random id). A lookup stores
@@ -153,6 +154,27 @@ final readonly class OnlineAccessLight
             return $generation;
         });
         $this->cache->delete(self::cacheKey($token));
+    }
+
+    /**
+     * The link's state was just read with this round: a cached heartbeat view naming another one is forgotten. Without it
+     * a page that moved to another round of the event (its start came by push) kept beating for the round before for up to
+     * TTL_SECONDS - absent from the new round's control room, and every beat told it to fetch its state again. One cache
+     * read, never a statement.
+     */
+    public function roundIs(string $token, null|string $roundId): void
+    {
+        /** @var mixed $cached the shared cache - a peek: nothing is stored on a miss */
+        $cached = $this->cache->get(self::cacheKey($token), static function (ItemInterface $item, bool &$save): mixed {
+            $save = false;
+
+            return null;
+        });
+        $context = OnlineAccessLightContext::fromArray($cached);
+
+        if ($context !== null && $context->roundId !== $roundId) {
+            $this->forget($token);
+        }
     }
 
     /**

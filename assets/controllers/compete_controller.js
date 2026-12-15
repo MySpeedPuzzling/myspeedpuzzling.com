@@ -4,6 +4,7 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import {
     adoptRoundClock,
     adoptState,
+    coversPush,
     countdownDigit,
     deriveView,
     formatClock,
@@ -11,10 +12,10 @@ import {
     heartbeatEveryMs,
     needsStateFetch,
     nextStateCheckAt,
-    PUZZLE_MESSAGE,
+    pushAction,
     readClock,
     resultSeconds,
-    SETTINGS_MESSAGE,
+    sameTopics,
 } from '../online/round_state.js';
 import { puzzleCard } from '../online/round_puzzle.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
@@ -89,7 +90,8 @@ import { chooseTranslation } from '../translation_choice.js';
  *
  * - clock: the server's time (clock_sync.js) from `/-/time` and every API answer; synced at load, on every return to
  *   the page, when a start is learned and right after it;
- * - state: the first one from the page, then the round's Mercure stream (official_results_events.js) and fetches - on
+ * - state: the first one from the page, then the Mercure stream of the event's rounds (official_results_events.js; another
+ *   round's clock = the state is fetched, round_state.js pushAction()) and fetches - on
  *   (re)connect, on return, 2 s before / 1 s after the start, whenever a heartbeat's hashes (the round clock's, the
  *   online timing settings') or round differ, and within a second of the organiser saving the settings (the
  *   `online.settings` push - round_state.js needsStateFetch()) and of a reveal of the round's puzzle (the
@@ -139,8 +141,11 @@ const HIDDEN_WARNING_MS = 3000;
 const START_PHOTO_WITHIN_MS = 3000;
 // A push without asOfMs (an older payload) - the state is fetched, spread over this much time
 const REFRESH_JITTER_MS = 2000;
-// The organiser saved the online timing settings: every open page fetches its state - spread over this much time
-const SETTINGS_REFRESH_JITTER_MS = 1000;
+// The organiser saved the online timing settings, or another round of the event started, ended or was reset: every open
+// page fetches its state - spread over this much time
+const PUSH_REFRESH_JITTER_MS = 1000;
+// How often the state is asked for until one is as new as another round's push (a fetch under way, a failed one)
+const WANTED_STATE_TRIES = 5;
 const NOTICE_MS = 7000;
 // The API answers that are clock samples besides /-/time
 const CLOCK_SAMPLE_REQUESTS = ['heartbeat', 'state'];
@@ -246,6 +251,9 @@ export default class extends Controller {
         this.eventsOutbox = null;
         this.mediaOutbox = null;
         this.stateFetch = null;
+        // The read moment of another round's push the state has to catch up with (refreshNewerThan())
+        this.wantedAsOfMs = null;
+        this.wantedTries = 0;
         this.closed = false;
         // A tap on this page since it loaded - the sound and Safari's screen lock wait for one (wakeTapNeeded())
         this.touched = false;
@@ -788,37 +796,58 @@ export default class extends Controller {
     // ---- the state
 
     /**
-     * The round's stopwatch topic, with the token the state carries - one stream per round.
+     * The stopwatch topics of the event's rounds, with the token the state carries - one stream for the session: another
+     * round shown keeps it, only other topics (online timing turned on for one more round) open a new one.
      */
     startStream() {
         this.stream?.close();
         this.stream = null;
-        const roundId = this.state?.round?.id ?? null;
+        this.streamSubscription = null;
 
-        if (roundId === null || this.linkDead || !this.state?.mercure) {
+        if (!this.state?.round || this.linkDead || !this.state.mercure) {
             return;
         }
 
+        this.streamSubscription = this.state.mercure;
         this.stream = new OfficialResultsEvents({
             subscription: this.state.mercure,
             refresh: () => this.refreshState(),
-            onMessage: (data) => this.received(roundId, data),
+            onMessage: (data) => this.received(data),
         });
         this.stream.start();
     }
 
-    received(roundId, data) {
-        if (this.closed || this.state?.round?.id !== roundId) {
+    followStream() {
+        if (this.state?.round && !this.state.mercure) {
+            // The server could make no token this time: the stream there is goes on
             return;
         }
 
-        // Not a clock: the organiser saved the online timing settings - fetched when they differ from the ones held; the
-        // round's puzzle came out (or a reveal setting changed) - fetched, the push carries no puzzle
-        if (typeof data?.type === 'string') {
-            if ((data.type === SETTINGS_MESSAGE || data.type === PUZZLE_MESSAGE) && needsStateFetch(this.state, data)) {
-                this.refreshSoon(SETTINGS_REFRESH_JITTER_MS);
-            }
+        if (this.stream !== null && this.state?.round && sameTopics(this.streamSubscription, this.state.mercure)) {
+            this.stream.update(this.state.mercure);
+        } else {
+            this.startStream();
+        }
+    }
 
+    received(data) {
+        if (this.closed) {
+            return;
+        }
+
+        const action = pushAction(this.state, data);
+
+        // The organiser saved the online timing settings, or the round's puzzle came out - the push carries no puzzle
+        if (action === 'fetch') {
+            this.refreshSoon(PUSH_REFRESH_JITTER_MS);
+        }
+
+        // Another round of the event started, was scheduled, called off or ended: the page may be about it now
+        if (action === 'fetch_newer') {
+            this.refreshNewerThan(data.asOfMs);
+        }
+
+        if (action !== 'adopt') {
             return;
         }
 
@@ -838,6 +867,32 @@ export default class extends Controller {
         }
     }
 
+    /**
+     * A state read at the push's moment or later: a fetch under way when it came may have read the rounds before the
+     * change, and one that failed is asked again - a few times, then the page's own checks take over.
+     */
+    refreshNewerThan(asOfMs) {
+        this.wantedAsOfMs = Math.max(this.wantedAsOfMs ?? 0, Number.isFinite(asOfMs) ? asOfMs : 0);
+        this.wantedTries = WANTED_STATE_TRIES;
+        this.refreshSoon(PUSH_REFRESH_JITTER_MS);
+    }
+
+    refreshedForPush() {
+        if (this.closed || this.linkDead || this.wantedAsOfMs === null) {
+            return;
+        }
+
+        this.wantedTries -= 1;
+
+        if (coversPush(this.state, this.wantedAsOfMs) || this.wantedTries <= 0) {
+            this.wantedAsOfMs = null;
+
+            return;
+        }
+
+        this.refreshSoon(PUSH_REFRESH_JITTER_MS);
+    }
+
     refreshSoon(jitterMs = REFRESH_JITTER_MS) {
         if (this.refreshTimer) {
             return;
@@ -845,7 +900,7 @@ export default class extends Controller {
 
         this.refreshTimer = window.setTimeout(() => {
             this.refreshTimer = null;
-            this.refreshState();
+            this.refreshState().then(() => this.refreshedForPush());
         }, Math.random() * jitterMs);
     }
 
@@ -903,9 +958,7 @@ export default class extends Controller {
         if (roundId !== (previous?.round?.id ?? null)) {
             this.roundChanged();
         } else {
-            if (this.state?.mercure) {
-                this.stream?.update(this.state.mercure);
-            }
+            this.followStream();
 
             if (runKeyOf(this.state) !== this.runKey) {
                 this.runChanged();
@@ -934,7 +987,7 @@ export default class extends Controller {
         this.takenOver = false;
         this.frameBuffer.cancelAll();
         this.beeps.cancelCountdown();
-        this.startStream();
+        this.followStream();
         this.ensureConsentRecorded();
     }
 

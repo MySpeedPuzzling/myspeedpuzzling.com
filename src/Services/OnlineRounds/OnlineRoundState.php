@@ -23,7 +23,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 /**
  * The state a participant's page lives on (`GET /api/compete/{token}/state`, docs/features/online-competitions/
  * implementation-plan.md §3.1): who they are, the round their page is about now with its clock and settings, their
- * entry, and the subscription to the round's stopwatch topic.
+ * entry, and the subscription to the stopwatch topics of every round of the event with online timing (the shown round's
+ * first): a start of another round than the one shown reaches the phone by push too.
  *
  * - `asOfMs` is when the rows were read, `serverNowMs` when the answer was made - the page keeps whichever state is
  *   newest by `asOfMs`, so a slow answer never overwrites a newer push.
@@ -111,7 +112,9 @@ readonly final class OnlineRoundState
         $player = $participant->player;
         $round = $this->round($context);
         $entry = $this->entry($context);
-        $mercure = $context->round === null ? null : $this->officialResultsSubscription->forOnlineParticipant($context->round->id->toString());
+        $mercure = $context->round === null
+            ? null
+            : $this->officialResultsSubscription->forOnlineParticipantOfEvent($context->round->id->toString(), $context->onlineRoundIds);
 
         return [
             // Taken once everything is read - every answer is also a clock sample for the phone

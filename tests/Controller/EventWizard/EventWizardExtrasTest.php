@@ -132,7 +132,7 @@ final class EventWizardExtrasTest extends WebTestCase
     }
 
     /**
-     * All or nothing (SaveEventWizardExtras): a row refused while writing - here the last one, a stopwatch screen over the
+     * All or nothing (SaveEventWizardExtras): a row refused while writing - here the last one, a stopwatch display over the
      * event's display limit - leaves every row before it unwritten, and the page says which row.
      */
     public function testARefusalInTheLastRowLeavesTheRowsBeforeItUnwritten(): void
@@ -140,7 +140,7 @@ final class EventWizardExtrasTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $competitionId = $this->startDraft();
 
-        // The event has as many displays as it may have (overlays - the stopwatch screen row is still offered)
+        // The event has as many displays as it may have (overlays - the stopwatch display row is still offered)
         $bus = self::getContainer()->get(MessageBusInterface::class);
         for ($i = 0; $i < CompetitionDisplay::MAX_PER_COMPETITION; $i++) {
             $bus->dispatch(new AddCompetitionDisplay(
@@ -262,7 +262,7 @@ final class EventWizardExtrasTest extends WebTestCase
         self::assertTrue($row['time_proposals']);
         self::assertFalse($row['competitor_pages_live_results']);
         self::assertSame(
-            [['kind' => 'overlay', 'name' => 'Stream overlay', 'locale' => 'en'], ['kind' => 'screen', 'name' => 'Stopwatch screen', 'locale' => 'en']],
+            [['kind' => 'overlay', 'name' => 'Stream overlay', 'locale' => 'en'], ['kind' => 'screen', 'name' => 'Stopwatch display (hall TV)', 'locale' => 'en']],
             $this->database()->fetchAllAssociative('SELECT kind, name, locale FROM competition_display WHERE competition_id = :id ORDER BY kind', ['id' => $competitionId]),
         );
 

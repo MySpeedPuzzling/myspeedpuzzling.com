@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
     adoptRoundClock,
     adoptState,
+    coversPush,
     COUNTDOWN_MS,
     countdownDigit,
     deriveView,
@@ -15,8 +16,11 @@ import {
     needsStateFetch,
     newer,
     nextStateCheckAt,
+    pushAction,
+    PUZZLE_MESSAGE,
     readClock,
     resultSeconds,
+    sameTopics,
     SETTINGS_MESSAGE,
 } from '../assets/online/round_state.js';
 
@@ -430,6 +434,54 @@ const scenarios = {
         assert.equal(needsStateFetch({ ...held, round: null }, { ...beat, roundId: null }), false);
         assert.equal(needsStateFetch(held, null), false);
         assert.equal(needsStateFetch(held, 'ok'), false);
+    },
+
+    async 'a push of another round of the event: its clock has the state fetched, its settings and puzzle nothing'() {
+        const held = state({ asOfMs: START - 60_000 });
+        const clock = { roundId: OTHER_ROUND, status: 'scheduled', startedAtMs: START, stoppedAtMs: null, minutesLimit: 60, asOfMs: START - 10_000, stateHash: 'h-other' };
+
+        // A start, a cancel, an end, a reset - each can change which round the page is about
+        assert.equal(pushAction(held, clock), 'fetch_newer');
+        assert.equal(pushAction(held, { ...clock, status: 'stopped', stoppedAtMs: START + 5000 }), 'fetch_newer');
+        assert.equal(pushAction(held, { ...clock, status: null, startedAtMs: null }), 'fetch_newer');
+        assert.equal(pushAction({ ...held, entry: null }, clock), 'fetch_newer', 'a page whose round the puzzler is not in has no heartbeat - the push is all it has');
+        assert.equal(adoptRoundClock(held, clock), held, 'never adopted as the shown round\'s clock');
+
+        // The shown round's own messages as before
+        assert.equal(pushAction(held, { ...clock, roundId: ROUND }), 'adopt');
+        assert.equal(pushAction(held, { ...clock, roundId: ROUND.toUpperCase() }), 'adopt');
+        assert.equal(pushAction(held, { type: SETTINGS_MESSAGE, roundId: ROUND, settingsHash: 's-2' }), 'fetch');
+        assert.equal(pushAction(held, { type: SETTINGS_MESSAGE, roundId: ROUND, settingsHash: 's-1' }), 'ignore');
+        assert.equal(pushAction(held, { type: PUZZLE_MESSAGE, roundId: ROUND }), 'fetch');
+
+        // Another round's settings and puzzle: 95 phones do not ask for a state that can not have changed
+        assert.equal(pushAction(held, { type: SETTINGS_MESSAGE, roundId: OTHER_ROUND, settingsHash: 's-2' }), 'ignore');
+        assert.equal(pushAction(held, { type: PUZZLE_MESSAGE, roundId: OTHER_ROUND }), 'ignore');
+        assert.equal(pushAction(held, { type: 'something.new', roundId: ROUND }), 'ignore');
+        assert.equal(pushAction(held, null), 'ignore');
+        assert.equal(pushAction(null, clock), 'ignore');
+    },
+
+    async 'a fetch under way when another round\'s push came does not count - only a state read at the push or later'() {
+        const pushedAt = START - 10_000;
+
+        assert.equal(coversPush(state({ asOfMs: pushedAt - 1 }), pushedAt), false);
+        assert.equal(coversPush(state({ asOfMs: pushedAt }), pushedAt), true);
+        assert.equal(coversPush(state({ asOfMs: pushedAt + 400 }), pushedAt), true);
+        assert.equal(coversPush(null, pushedAt), false);
+        assert.equal(coversPush(state(), undefined), true, 'nothing to compare with');
+    },
+
+    async 'one stream while the topics stay the same, whichever round is shown'() {
+        const solo = `/round-stopwatch/${ROUND}`;
+        const pairs = `/round-stopwatch/${OTHER_ROUND}`;
+
+        // The shown round comes first: another order when the page moves to the other round
+        assert.equal(sameTopics({ topics: [solo, pairs], token: 'a' }, { topics: [pairs, solo], token: 'b' }), true);
+        assert.equal(sameTopics({ topics: [solo] }, { topics: [solo, pairs] }), false, 'online timing turned on for one more round');
+        // A state of the release before (the shown round only): its round change opens another stream, as it did
+        assert.equal(sameTopics({ topics: [solo] }, { topics: [pairs] }), false);
+        assert.equal(sameTopics(null, { topics: [solo] }), false);
     },
 
     async 'the settings push: other settings are fetched, the same ones not - and it is never a round clock'() {

@@ -358,6 +358,56 @@ export function needsStateFetch(state, hint) {
     return typeof hint.settingsHash === 'string' && hint.settingsHash !== round.settingsHash;
 }
 
+/**
+ * What the participant's page does with a message of its stream - the stream brings every round of the event with online
+ * timing (OfficialResultsSubscription::forOnlineParticipantOfEvent()), the page shows one of them:
+ * - `adopt`: the shown round's clock - adoptRoundClock();
+ * - `fetch`: the shown round's settings or puzzle changed (needsStateFetch());
+ * - `fetch_newer`: another round's clock changed (started, scheduled, called off, ended, reset) - which round the page is
+ *   about may change with it, and only the server knows (OnlineAccess): the state is fetched, one read at the push's
+ *   `asOfMs` or later (coversPush());
+ * - `ignore`: anything else - another round's settings and puzzles are none of this page's business.
+ *
+ * @returns {'adopt'|'fetch'|'fetch_newer'|'ignore'}
+ */
+export function pushAction(state, data) {
+    if (state === null || typeof state !== 'object' || data === null || typeof data !== 'object') {
+        return 'ignore';
+    }
+
+    const shown = sameRound(state, data);
+
+    if (typeof data.type === 'string') {
+        const known = data.type === SETTINGS_MESSAGE || data.type === PUZZLE_MESSAGE;
+
+        return shown && known && needsStateFetch(state, data) ? 'fetch' : 'ignore';
+    }
+
+    return shown ? 'adopt' : 'fetch_newer';
+}
+
+/**
+ * Whether a state was read at or after a push (both `asOfMs` are the server's read moment) - a state fetch already under
+ * way when the push came may have read the rounds before the change. A push without `asOfMs` can not be compared.
+ */
+export function coversPush(state, pushAsOfMs) {
+    const wanted = finiteOrNull(pushAsOfMs);
+
+    return wanted === null || (asOfOf(state) ?? -Infinity) >= wanted;
+}
+
+/**
+ * Whether two subscriptions (`state.mercure`) follow the same topics, in any order - the page then keeps its one stream
+ * when the round it shows changes.
+ */
+export function sameTopics(a, b) {
+    const topics = (subscription) => (Array.isArray(subscription?.topics) ? [...subscription.topics].sort() : []);
+    const left = topics(a);
+    const right = topics(b);
+
+    return left.length === right.length && left.every((topic, index) => topic === right[index]);
+}
+
 // The participant page's heartbeat (presence, clock quality - and the round clock's hash, the fallback for a missed push)
 export const HEARTBEAT_MS = 15000;
 // The heartbeat while the round counts down or runs and the page has no live Mercure stream (a hub that is down, a

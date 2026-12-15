@@ -339,13 +339,13 @@ there are none, else the review). Words never shown on these pages: edition, leg
 ## "Get ready" checklist (edit page)
 `EventGetReadyChecklist` + one `GetReadyItem` class per row (`src/Services/EventWizard/GetReady/`), facts from
 `GetEventGetReadyFacts` (exactly 2 statements, pinned). Rows only when meaningful: event details, rounds and puzzles,
-judges (tip until added), registration (x of y taken), table numbers (entries + tables), name tags (QR), stopwatch screen /
+judges (tip until added), registration (x of y taken), table numbers (entries + tables), name tags (QR), stopwatch display /
 OBS overlay / stopwatch test run tips, and for an online event with its join link on "Join link - share it" (link + Copy,
 N joined) and "Do a test run" (join-link.md "As built: Stream W"). Collapse remembered per event in localStorage; hidden once the event is over.
 
 **The list fits the event** (2026-12-12, organiser-guide screenshots): an online event (`GetReadyFacts::$isOnline` =
 `EventIsOnline` - an edition by its series) gets no judges suggestion (judges added anyway still show as done), no name
-tags, no table numbers and no stopwatch screen tip; it gets "On the day: start the round with "Start timer""
+tags, no table numbers and no stopwatch display tip; it gets "On the day: start the round with "Start timer""
 (`StartTimerTip`, order 85, until the first online round's stopwatch is started or scheduled). **One test run**:
 `StopwatchTestRunTip` stays away while `OnlineTestRunTip::applies()`; the online tip's note then says to leave "Reveal"
 unticked when a round has a secret puzzle (`online_test_run_note_secret`). Page names as the UI says them: "Stopwatch

@@ -32,7 +32,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   toolkit card; sections "Rounds" + "Personal links"); a round's `online_round_settings` is **"Online timing settings"**
   (`online_rounds.settings.title`, breadcrumb under the event's Online timing); `manage_round_stopwatch` is **"Round
   Stopwatch"** (`competition.stopwatch.title`: title, h1, every link - "Start timer" stays the action button);
-  the big clock `round_stopwatch` is **"Stopwatch screen"** (`competition.stopwatch.screen`). Link to a page with its
+  the big clock `round_stopwatch` is **"Stopwatch screen"** (`competition.stopwatch.screen`) - the toolkit's hall display
+  is another thing, **"Stopwatch display (hall TV)"** (`event_wizard.extras.timer_screen`, since 2026-12-15). Link to a page with its
   own title key, never a separate menu key. `OnlineTimingMenusTest::testEachPageHasOneNameWhereverItIsLinked`.
 - **Personal links** (`competition_participant.online_token`, page `compete_page`, stateless `/api/compete/{token}/…`
   state/heartbeat/events/media - the heartbeat never touches Postgres, presence lives in redis-state). One round clock =
@@ -64,6 +65,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - Simple-timer rounds (`camera_mode` none): the control room and the review get `camera=false` and show no camera
   chips, photo boxes or frame panes; the control room's and the personal links' intros say nothing of a camera
   (`*.intro_simple`; the links page while no round of the event films).
+- **A phone follows the stopwatch of every online round of its event** (`forOnlineParticipantOfEvent()`, one stream, the
+  shown round's topic first): another round's clock push makes it fetch its state (`round_state.js` `pushAction()`,
+  `coversPush()`), another round's settings/puzzle push nothing - join-link.md "As built: every round of the event…".
 - **End now / any clock change reaches phones by the push** on `/round-stopwatch/{roundId}`; a page without a live
   stream beats every 5 s while the round counts down or runs (`heartbeatEveryMs()`), else 15 s. **The review marks
   earlier runs** (`OnlineEarlierRuns` → `earlierRun` on events/media, shown apart) - join-link.md "As built: End now on
@@ -95,7 +99,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   with `COMPETITION_EDIT` (join-link.md "As built: Start timer where organisers look").
 - **Wizard** (§3.6): the Extras step's "Online timing" row for an online event (off by default; Simple timer / Camera;
   join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip` (the only test
-  run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch screen for an online event.
+  run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch display for an online event.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Open source + self-hosted only** (Jan): live
   video on our own LiveKit (`src/Services/LiveKit/`, empty `LIVEKIT_*` = video off, dev server in compose profile
   `video`, `StudioInvite`; after `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the

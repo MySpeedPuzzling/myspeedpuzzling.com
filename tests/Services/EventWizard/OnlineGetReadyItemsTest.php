@@ -20,7 +20,7 @@ use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 /**
  * The "Get ready" rows of an online event (docs/features/online-competitions/join-link.md §3.6, D2): "Join link - share
  * it", "Do a test run" and "Start timer" - when they exist, when the first is done, where they link. For every
- * organiser (not toolkit). And what an online event never gets: judges to add, name tags, the hall's stopwatch screen,
+ * organiser (not toolkit). And what an online event never gets: judges to add, name tags, the hall's stopwatch display,
  * a second test run.
  */
 final class OnlineGetReadyItemsTest extends TestCase

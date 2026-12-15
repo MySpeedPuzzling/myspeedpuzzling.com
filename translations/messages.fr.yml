@@ -20134,6 +20134,10 @@ recap_prediction:
         this_month: "Puzzle numéro %count% ce mois-ci"
         one_more: "Un puzzle de plus terminé !"
         together: "Puzzle numéro %count% ensemble !"
+    # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
+    break:
+        months: "Ta pause est prise en compte : %count% mois depuis la dernière fois.|Ta pause est prise en compte : %count% mois depuis la dernière fois."
+        years: "Ta pause est prise en compte : plus d’un an depuis la dernière fois.|Ta pause est prise en compte : plus de %count% ans depuis la dernière fois."
     basis:
         personal: "D’après ton temps précédent sur ce puzzle|D’après tes %count% temps précédents sur ce puzzle"
         solves: "D’après ton rythme habituel en %pieces% pièces et le temps de %count% autre personne sur ce puzzle|D’après ton rythme habituel en %pieces% pièces et les temps de %count% autres personnes sur ce puzzle"
@@ -20324,6 +20328,20 @@ recap_prediction:
             message:
                 "1": "La boule de cristal apprend à vous connaître."
                 "2": "Encore un ensemble ? Pour la science !"
+        after_break:
+            headline_you:
+                "1": "Quel plaisir de te revoir sur ce puzzle !"
+                "2": "De belles retrouvailles !"
+                "3": "Ce puzzle et toi, à nouveau réunis !"
+            message_you:
+                "1": "Tu as manqué aux pièces."
+                "2": "Ça fait longtemps, dit la pièce d’angle."
+                "3": "Le puzzle demandait de tes nouvelles."
+                "4": "La boîte était ravie d’être rouverte."
+                "5": "Les pièces ont fait une longue sieste."
+                "6": "De vieux amis, la même table."
+                "7": "Les pièces du bord se souvenaient de toi."
+                "8": "La boule de cristal aime les retrouvailles."
         back_dated:
             headline_you:
                 "1": "Un souvenir sorti de la boîte !"

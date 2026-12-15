@@ -59,6 +59,12 @@ enum ShownPredictionModel: string
      */
     public const array CANDIDATE_VERSIONS = [self::CANDIDATE_VERSION, self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION];
 
+    /**
+     * The versions that count the time since the player's last solve of the puzzle explicitly (RepeatSkillModel's gap
+     * term, which v9 keeps): only their cards say that the break was taken into account. A new repeat model joins it.
+     */
+    public const array BREAK_COUNTING_VERSIONS = [self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION];
+
     public static function fromSetting(null|string $setting): self
     {
         return self::tryFrom(strtolower(trim((string) $setting))) ?? self::V3;

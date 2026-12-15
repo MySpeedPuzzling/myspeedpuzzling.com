@@ -20102,6 +20102,10 @@ recap_prediction:
         this_month: "今月%count%個目のパズルです"
         one_more: "またひとつパズルが完成しました！"
         together: "一緒に完成させた%count%個目のパズルです！"
+    # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
+    break:
+        months: "お休みの期間も計算に入れました：前回から%count%か月。"
+        years: "お休みの期間も計算に入れました：前回から%count%年以上。"
     basis:
         personal: "このパズルの過去%count%回のタイムから"
         solves: "%pieces%ピースのいつものペースと、このパズルの他の%count%人のタイムから"
@@ -20292,6 +20296,20 @@ recap_prediction:
             message:
                 "1": "水晶玉はまだ皆さんを勉強中です。"
                 "2": "もう一つ一緒にどうですか？科学のために！"
+        after_break:
+            headline_you:
+                "1": "このパズルにおかえりなさい！"
+                "2": "うれしい再会！"
+                "3": "また一緒になれましたね！"
+            message_you:
+                "1": "ピースたちが会いたがっていました。"
+                "2": "「久しぶり！」と角のピース。"
+                "3": "パズルがあなたを探していました。"
+                "4": "箱もまた開けてもらえて喜んでいます。"
+                "5": "ピースたちはぐっすり昼寝していました。"
+                "6": "昔なじみと、いつものテーブル。"
+                "7": "端のピースはすぐに気づきました。"
+                "8": "水晶玉は再会が大好きです。"
         back_dated:
             headline_you:
                 "1": "思い出の箱からひとつ！"

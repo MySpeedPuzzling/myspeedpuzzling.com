@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\PredictionZone;
 use SpeedPuzzling\Web\Value\RecapTextSet;
+use SpeedPuzzling\Web\Value\SolveBreak;
 
 /**
  * Everything the recap's prediction card shows (templates/added_time_recap/_prediction_card.html.twig), built by
@@ -35,6 +36,8 @@ final readonly class RecapPredictionCard
         public null|RecapGoodNews $goodNews,
         public string $basisKey,
         public array $basisParams,
+        // A long break since the player's last solve of the puzzle - the prediction counted it in, and the card says so
+        public null|SolveBreak $break,
         // The prediction also knew what kinds of puzzles suit the player
         public bool $tuned,
         public array $facts,

@@ -92,7 +92,7 @@ final class RecapTextsTest extends TestCase
         foreach (self::texts('en')['recap_prediction'] as $key => $text) {
             // The crystal ball may miss something, never the player
             $text = str_replace('crystal ball missed', '', $text);
-            self::assertDoesNotMatchRegularExpression('/\b(miss(ed)?|behind|fail(ed)?|too slow|slower than|worse|window|band)\b/i', $text, $key);
+            self::assertDoesNotMatchRegularExpression('/\b(miss(ed)?(?! you\b)|behind|fail(ed)?|too slow|slower than|worse|window|band)\b/i', $text, $key);
         }
     }
 

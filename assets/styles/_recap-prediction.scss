@@ -123,6 +123,21 @@ $rp-track: #e9ecf2;
         }
     }
 
+    // A long break since the last solve, counted into the prediction
+    &__break {
+        display: flex;
+        gap: .4375rem;
+        margin: .375rem 0;
+        color: $rp-heading;
+        font-size: .8125rem;
+        line-height: 1.4;
+
+        > .bi {
+            flex: 0 0 auto;
+            color: $rp-mint-text;
+        }
+    }
+
     // --- Basis + Why? --------------------------------------------------------------------------------------------------
 
     &__basis {

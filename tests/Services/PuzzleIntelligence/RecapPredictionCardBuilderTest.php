@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\RecapGoodNewsFacts;
 use SpeedPuzzling\Web\Results\RecapPredictionCard;
@@ -156,6 +157,50 @@ final class RecapPredictionCardBuilderTest extends TestCase
 
         $repeat = $this->card(new TimePredictionResult(2040, 1860, 2160, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 2400), 2000);
         self::assertSame(['first_time', 'expected_gain', 'pace_range'], $keys($repeat));
+    }
+
+    public function testALongBreakIsSaidAndGreeted(): void
+    {
+        $repeat = new TimePredictionResult(2989, 2820, 3120, 1.0, isPersonalized: true, personalSolveCount: 3, predictedAttemptNumber: 4, lastTimeSeconds: 2969, range80LowSeconds: 2640, range80HighSeconds: 3300);
+        $card = fn (int $time, string $last, null|int $version = ShownPredictionModel::CORRECTED_REPEAT_VERSION, bool $full = true, null|RecapGoodNewsFacts $facts = null): RecapPredictionCard => $this->builder->build(
+            $repeat,
+            $time,
+            500,
+            false,
+            new PredictionBasis($version, null, null, null, null),
+            $facts,
+            new DateTimeImmutable($last),
+            full: $full,
+            solvedAt: new DateTimeImmutable('2026-12-14 20:00'),
+        );
+
+        // Past the likely range after four months: glad to see the player back, and the break was counted in
+        $back = $card(3281, '2026-08-03 18:00');
+        self::assertSame(RecapTextSet::AfterBreak, $back->textSet);
+        self::assertSame(4, $back->break?->months);
+        self::assertSame('recap_prediction.break.months', $back->break->translationKey());
+
+        // On pace the zone speaks, the break is still said; a personal best is the better news
+        self::assertSame(RecapTextSet::Pace, $card(2900, '2026-08-03 18:00')->textSet);
+        self::assertSame(4, $card(2900, '2026-08-03 18:00')->break?->months);
+        self::assertSame(RecapTextSet::PersonalBest, $card(3281, '2026-08-03 18:00', facts: new RecapGoodNewsFacts(suspicious: false, firstTry: false, previousBest: 3500, nthResult: 100))->textSet);
+
+        // Months up to 12, then the whole years it is more than
+        $year = $card(3281, '2025-12-10 18:00')->break;
+        self::assertSame(['recap_prediction.break.months', 12], [$year?->translationKey(), $year?->count()]);
+        $years = $card(3281, '2024-11-01 18:00')->break;
+        self::assertSame(['recap_prediction.break.years', 2], [$years?->translationKey(), $years?->count()]);
+        self::assertSame(1, $card(3281, '2024-12-10 18:00')->break?->count(), '24 months: more than a year, not more than 2');
+
+        // Under two months an ordinary repeat
+        self::assertSame([RecapTextSet::Within, null], [$card(3281, '2026-10-20 18:00')->textSet, $card(3281, '2026-10-20 18:00')->break]);
+
+        // A model that did not count the break never says it did; another member learns nothing of it
+        foreach ([null, ShownPredictionModel::CANDIDATE_VERSION, 3] as $version) {
+            self::assertNull($card(3281, '2026-08-03 18:00', $version)->break);
+        }
+
+        self::assertNull($card(3281, '2026-08-03 18:00', full: false)->break);
     }
 
     private function card(TimePredictionResult $prediction, int $time, bool $backDated = false, null|PredictionBasis $basis = null, null|RecapGoodNewsFacts $facts = null): RecapPredictionCard

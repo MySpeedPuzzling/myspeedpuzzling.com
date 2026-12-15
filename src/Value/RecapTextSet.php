@@ -21,6 +21,8 @@ enum RecapTextSet: string
     case Long = 'long';
     // Slower than predicted, yet the player's fastest time on the puzzle
     case PersonalBest = 'personal_best';
+    // Slower than predicted after a long break from the puzzle (SolveBreak)
+    case AfterBreak = 'after_break';
     // A rough pair/team estimate that was too short: our guess is at fault
     case RoughGuess = 'rough_guess';
     // Solved earlier, added now
@@ -49,6 +51,7 @@ enum RecapTextSet: string
             self::Within => ['headline' => 3, 'headline_you' => 1, 'message' => 7, 'message_you' => 4],
             self::Long => ['headline' => 4, 'headline_you' => 0, 'message' => 12, 'message_you' => 0],
             self::PersonalBest => ['headline' => 0, 'headline_you' => 3, 'message' => 0, 'message_you' => 11],
+            self::AfterBreak => ['headline' => 0, 'headline_you' => 3, 'message' => 0, 'message_you' => 8],
             self::RoughGuess => ['headline' => 3, 'headline_you' => 0, 'message' => 2, 'message_you' => 0],
             self::BackDated => ['headline' => 0, 'headline_you' => 4, 'message' => 0, 'message_you' => 6],
         };

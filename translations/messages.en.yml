@@ -20396,6 +20396,10 @@ recap_prediction:
         this_month: "Puzzle number %count% this month"
         one_more: "One more puzzle finished!"
         together: "Puzzle number %count% together!"
+    # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
+    break:
+        months: "We took your break into account: %count% month since last time.|We took your break into account: %count% months since last time."
+        years: "We took your break into account: more than a year since last time.|We took your break into account: more than %count% years since last time."
     basis:
         personal: "Based on your earlier time on this puzzle|Based on your %count% earlier times on this puzzle"
         solves: "Based on your usual %pieces%-piece pace and the time of %count% other puzzler on this one|Based on your usual %pieces%-piece pace and the times of %count% other puzzlers on this one"
@@ -20586,6 +20590,20 @@ recap_prediction:
             message:
                 "1": "The crystal ball is only just meeting you."
                 "2": "One more together? For science!"
+        after_break:
+            headline_you:
+                "1": "Welcome back to this one!"
+                "2": "A happy reunion!"
+                "3": "You and this puzzle, together again!"
+            message_you:
+                "1": "The pieces missed you."
+                "2": "Long time no see, says the corner piece."
+                "3": "The puzzle asked where you had been."
+                "4": "The box was happy to be opened again."
+                "5": "The pieces had a nice long nap."
+                "6": "Old friends, same table."
+                "7": "The edge pieces recognised you at once."
+                "8": "Our crystal ball loves a reunion."
         back_dated:
             headline_you:
                 "1": "One from the memory box!"

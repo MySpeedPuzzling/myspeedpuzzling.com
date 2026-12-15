@@ -48,6 +48,17 @@ final class EstimateTimeTest extends TestCase
         self::assertSame(11400, EstimateTime::rounded(11160, $wide));
     }
 
+    public function testTheCoarseStepNeverTurnsTheMiddleIntoAnEnd(): void
+    {
+        // 52:40 in "50-55 min": the 5-minute step said "55 min", as if the slow end were the expectation
+        $window = PredictionWindow::rounded(3000, 3300, 3160);
+        self::assertSame([3000, 3300], [$window->lowSeconds, $window->highSeconds]);
+        self::assertSame(3180, EstimateTime::rounded(3160, $window));
+
+        // 50:40 in "45-57 min": the round number stays while it says the same
+        self::assertSame(3000, EstimateTime::rounded(3040, PredictionWindow::rounded(2700, 3420, 3040)));
+    }
+
     public function testEveryRoundedTimeLiesInsideItsWindow(): void
     {
         for ($centre = 120; $centre <= 6 * 3600; $centre += 37) {

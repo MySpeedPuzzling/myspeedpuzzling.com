@@ -85,8 +85,9 @@ picture's tier where its gate passed (both dashed + "?").
 
 - **Time** (`Value\EstimateTime`): 5 minutes under an hour, 10 minutes from an hour on, the minute under 10 minutes
   (deviation from the plan: 5-minute steps turned a 7-minute 300 into "5 min"), never 0; "≈" in front everywhere.
-  It never contradicts the window next to it: when the step would put it outside the shown 50 % window (a narrow
-  window on the minute grid), it rounds on the window's step ("≈ 1h 5min" in a 1h 1min – 1h 9min window).
+  It never contradicts the window next to it: when the step would put it outside the shown 50 % window, or move it by
+  more than a quarter of that window (52:40 in "50–55 min" used to read "≈ 55min", its slow end), it rounds on the
+  window's step ("≈ 53min"; "≈ 1h 5min" in a 1h 1min – 1h 9min window).
 - **Windows**: Phase 3c's `PredictionWindow` / `PredictionWindowFormatter` (nearest step, ties inward); the 80 % range
   only in the sheet and on the card. Shown together, both go through one formatting decision
   (`PredictionWindowFormatter::ranges()`, Twig `prediction_window_ranges()`): minutes only when both qualify, else both

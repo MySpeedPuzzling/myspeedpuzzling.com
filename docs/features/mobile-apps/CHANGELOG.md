@@ -7,12 +7,15 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
-## 1.0.1 - in preparation
+## 1.1.0 - in preparation
 
-Not sent to Apple yet: Jan decides when (2026-12-14: "we can wait").
+Not sent to Apple yet: Jan decides when (2026-12-14: "we can wait"). It was 1.0.1 until the quick-add widget came: 1.0.1
+never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
 
-iOS: TestFlight build 1352 (2026-12-15, with everything below). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
+iOS: TestFlight build 1352 (2026-12-15, still named 1.0.1, everything below but the widget). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
 
+- A second home-screen widget, "Quick add": Add time in one tap (1×1 on Android, small and lock screen on iOS), wider /
+  medium with Stopwatch and Scan too *(both)* - [widget.md](widget.md) "Quick-add widget"; after build 1352, not in it
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -

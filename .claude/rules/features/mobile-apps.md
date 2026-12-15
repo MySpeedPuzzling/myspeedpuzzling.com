@@ -286,13 +286,14 @@ progress: `STATUS.md` there.
   `PushOpenedSubscriber` → `RecordPushOpened` (once, owner); export `pushes`.
 - **Store rating window** (`review-prompt.md`): after a save, 4+ weeks in the app; never by how it went or by a button.
 - **Home-screen widget** (`widget.md`): `GET /native/widget/community_v1.json`
-  (one 10-minute snapshot for everybody, ETag without `generatedAt`) names only public players
-  nobody blocked, solo, not imported, not suspicious; the fastest only when plausible, else `mostSolved`. Version 1 =
-  native contract (only additions). **Android personal modes** (widget.md "Personal widget", per widget: My
-  stats, Puzzlers I follow): read-only `NativeWidgetToken` via bridge component `widget`, accepted only by
+  (one 10-min snapshot for all, ETag w/o `generatedAt`) names only public players
+  nobody blocked, solo, not imported, not suspicious; fastest only if plausible, else `mostSolved`. v1 = native
+  contract (only additions). **Android personal modes** (widget.md "Personal widget": My stats, Puzzlers I
+  follow): read-only `NativeWidgetToken` via bridge `widget`, accepted only by
   `me_v1.json` (firewall `native_widget`, `NativeWidgetUser` = `ApiUser`: blocks + allow list apply; 30 days, ends on
-  a new password, on sign-out best effort). iOS `ios/MySpeedPuzzlingWidget` (WidgetKit, no App Group: community only), Android
-  `app/.../widget/` (Glance + WorkManager). Tap → `/native/widget/open?show=me|following`.
+  a new password, sign-out best effort). iOS `ios/MySpeedPuzzlingWidget` (WidgetKit, no App Group), Android
+  `app/.../widget/` (Glance + WorkManager). Tap → `/native/widget/open?show=me|following`. **Quick add** (both,
+  widget.md): taps = quick actions, no fetch.
 - **Store review demo accounts** (releasing.md "Store review demo accounts"): `myspeedpuzzling:review-account:create`
   reads JSON from stdin (password as an argon2id hash only - never typed into a form, never printed) →
   `CreateReviewAccount`: verified account + player, private + `ranking_opted_out`, every switchable e-mail off, refuses a

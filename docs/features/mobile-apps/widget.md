@@ -210,6 +210,85 @@ when the widget is placed (remove + place again to change it).
 there need an App Group (+ Keychain sharing) and an `AppIntentConfiguration` with the same three choices - one release
 of the iOS app; the server side is ready (`docs/TODO.md`).
 
+## Quick-add widget (both apps, 2026-12-15)
+
+A tester (MSP #654, F312): "I would like if the widget had a version for shortcutting to adding new puzzles as opposed
+to different views of stats". A second, separate widget next to "Community today": small, one tap to **Add time**, and
+when there is room **Stopwatch** and **Scan** as well. It is not a fourth `WidgetMode` of the stats widget on purpose:
+that one is 2×2 at least, and the point is a widget that takes little room.
+
+**No network, no sign-in, no state.** Every tap is the app's own quick action (the icon's long press,
+[links-and-quick-actions.md](links-and-quick-actions.md)): the shell opens `/native/shortcut/{add,stopwatch,scan}`
+(`NativeShortcutController`) in the tab the path configuration names - signed out, the Add tab's sign-in gate, exactly
+as from the quick action. The widget only names one of three actions; neither shell opens a URL from it.
+
+| | Shows | Tap |
+|---|---|---|
+| Android 1×1 | the Add time disc over "Add time" (on a very small grid the disc alone) | Add time |
+| Android 2×1 | disc and "Add time" side by side | Add time |
+| Android 3×1 and wider (≥ 200 dp) | three tiles: Add time · Stopwatch · Scan (low cells: the three discs, named for TalkBack) | each tile its own |
+| iOS small | the Add time disc top left, the logo mark top right, "Add time" bottom left | the whole widget (`widgetURL`) |
+| iOS medium | a quiet "Quick add" header and three cards: Add time · Stopwatch · Scan | each card its own `Link` |
+| iOS lock screen (circular) | a plus and "Add" | Add time (`widgetURL`) |
+
+**Look**: the community widget's ground (the Prism pastel gradient of the app icon in light mode, deep navy in dark mode)
+and its logo mark; Add time is a filled coral → indigo disc with a white plus, Stopwatch and Scan a soft coral disc with a
+coral icon (the quick actions' symbols: `plus`, `stopwatch`, `barcode.viewfinder` on iOS, the shortcut icons on
+Android). The tiles / cards are white with the soft card shadow in light mode (a navy layer under the tile on Android - a
+widget cannot draw an elevation) and a light veil on navy at night. Words: Android reuses the quick actions' short labels
+(`res/values*/shortcuts.xml`) and adds only the widget's name and picker description (`quick_add_widget_*` in the 6
+`widget_strings.xml`); iOS keeps its own `quickadd.*` keys in the widget's 6 `Localizable.strings` (the same words as the
+app's quick action titles in `InfoPlist.strings`, an extension cannot read the app's).
+
+Platform choices:
+- **iOS** (HIG, Widgets): a small widget is a single tap target, so it uses `widgetURL` and looks like a Shortcuts tile
+  (symbol top left, name bottom left); `Link` only from medium up, where WidgetKit allows several targets; the lock-screen
+  accessory is monochrome on `AccessoryWidgetBackground` with `widgetAccentable()` on the symbol, also for the tinted /
+  accented home screen. One timeline entry, `.never` - nothing ever changes.
+- **Android** (Material 3, app widgets): 1×1 by default and freely resizable; the layout follows the real cell size
+  (`SizeMode.Exact`, `QuickAddLayout.of(width, height)`), so a row of the home screen gets all three actions. A widget
+  picker preview of its own (`android:previewLayout`, Android 12+: the 1×1 look in RemoteViews; Android 9-11 show the
+  logo mark) and a description. No configuration step: nothing to choose. A label that would not fit gets smaller, never
+  an ellipsis (`QuickAddLayout.labelSize`, the phone's font size counted; "ストップウォッチ" in a 4×1 row) - one size
+  for all three tiles; when even 10 sp would cut one, the row shows the three discs (named for TalkBack).
+
+**Android** (`widget/QuickAddWidget.kt`, `QuickAddWidgetReceiver.kt`, `res/xml/quick_add_widget_info.xml`,
+`res/layout/quick_add_widget_preview.xml`, drawables `widget_quick_*`, `widget_ic_add`): a `GlanceAppWidget` of its own
+with its own receiver; no worker, no Glance state (`CommunityWidgetWorker` asks `getGlanceIds(CommunityWidget)` only).
+A tap = `QuickAddActions.intent()`: the explicit `MainActivity` intent with `AppShortcuts.ACTION` + `EXTRA_NAME` that
+`AppShortcuts.publish` gives the launcher, so `MainActivity.openIncoming` → `IncomingLinks.shortcutUrl` (whitelist)
+routes it unchanged, cold (`onCreate`) and warm (`onNewIntent`). Glance gives each tap its own `glance-action:` data, so
+the three tiles stay three different pending intents. JVM test: `QuickAddWidgetTest` (the three names are app quick
+actions, Add time first, the layout per size, the label size).
+
+**iOS** (`MySpeedPuzzlingWidget/QuickAddWidget.swift`, kind `QuickAddWidget` - permanent, placed widgets are found by
+it): a second widget in the bundle (`MySpeedPuzzlingWidgets`), `StaticConfiguration`, families `systemSmall`,
+`systemMedium`, `accessoryCircular`. A tap opens `com.myspeedpuzzling.app:/widget/shortcut/<name>`;
+`WidgetLink.shortcutURL(for:baseURL:)` accepts exactly that shape (the scheme, no host, three path parts) with a name in
+`WidgetLink.shortcuts` (add, stopwatch, scan) and builds the page through `IncomingLinks.shortcutURL` - the quick
+actions' own whitelist - then `openIncoming`, like `windowScene(_:performActionFor:)`. Both existing call sites cover it:
+`scene(_:willConnectTo:)` (cold start, `connectionOptions.urlContexts`) and `scene(_:openURLContexts:)` (warm). XCTest:
+`LinksAndSignInTests.testTheQuickAddWidgetOpensOnlyItsThreeQuickActions` (the three names; search, an unknown name,
+extra parts, the `://` host form, another scheme and an https link refused; the community widget's tab link unchanged).
+
+Rollout: a new binary on both platforms (1.1.0); the server needs nothing new - `/native/shortcut/*` is live since 1.0.
+
+Walked 2026-12-15 against a local server, signed out:
+- **Android** (Pixel AVD, API 36, debug build): placed from the picker (its preview and description shown), 1×1, 2×1 and
+  4×1, light and dark, the 4×1 row also in Japanese and Spanish. Taps: 1×1 Add time from a cold start → the Add tab's
+  sign-in gate; the row's Stopwatch, Scan and Add time with the app running → `/native/shortcut/stopwatch`, `…/scan`,
+  `…/add` each in the Add tab.
+- **iOS** (iPhone 18 Pro simulator, iOS 27.2, Debug build): small and medium placed from the widget gallery, light and
+  dark. Taps: small from a cold start → "Add your puzzle times"; medium Stopwatch → "Time your puzzles", Scan → "Scan
+  your puzzle boxes", Add time → the Add time gate, with the app running.
+- iOS lock screen: the circular "Add" placed from the lock screen's gallery (Customize); not tapped from there.
+- Android 3×1 in English (three labelled tiles) and Japanese (no room for "ストップウォッチ" even at 10 sp: the row
+  falls back to the three discs instead of an ellipsis - `QuickAddLayout.labelFits`).
+- Not walked: a tap on the lock-screen widget, the tinted / accented home screen (only the discs' fill is
+  `widgetAccentable`, the symbol keeps its own style), StandBy, a signed-in tap (the pages behind are the quick actions'), Android
+  9-11 (no previewLayout: the logo mark in the picker), a launcher with very small cells (the disc-only and the three
+  discs layouts are unit-tested sizes only), a real phone.
+
 ## Lines in shared files (merged with #521, #522, #525, #526 on 2026-12-02)
 
 The branch was rebased onto main after the push, native-chrome, links and free-trial PRs. Later merges must keep these:
@@ -229,6 +308,8 @@ The branch was rebased onto main after the push, native-chrome, links and free-t
 - `android/build.gradle.kts` + `app/build.gradle.kts`: the Compose plugin, `buildFeatures.compose`, the Glance and
   WorkManager dependencies, and the `kotlin-stdlib-common` exclusion.
 - `tests/Controller/Native/NativeContractTest.php`: `testTheWidgetEndpointsStillAnswer`.
+- Quick-add widget (2026-12-15): the `QuickAddWidgetReceiver` receiver after the community one in the manifest;
+  `QuickAddWidget()` in `MySpeedPuzzlingWidgets`; the `shortcut` branch of `WidgetLink.open` before the tab branch.
 
 ## Not in 1.0
 

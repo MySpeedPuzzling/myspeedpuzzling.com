@@ -192,5 +192,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/community_widget_info" />
         </receiver>
+
+        <!-- The quick-add widget: Add time, Stopwatch, Scan (docs/features/mobile-apps/widget.md "Quick-add widget") -->
+        <receiver
+            android:name=".widget.QuickAddWidgetReceiver"
+            android:exported="true"
+            android:label="@string/quick_add_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_add_widget_info" />
+        </receiver>
     </application>
 </manifest>

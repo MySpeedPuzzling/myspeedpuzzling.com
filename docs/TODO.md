@@ -27,7 +27,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Store numbers: Google answered 403 right after the permission was given (it may take a day) - does the 09:18 import read both stores by 2026-12-16? Then compare one day with both consoles
 - [x] iOS launch day 2026-12-14: `APP_PUBLIC_SINCE_IOS` on lily, the iPhone link leads to the App Store, buttons on the Puzzle Tracker App page
 - [ ] Android launch day: `APP_PUBLIC_SINCE_ANDROID` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
-- [ ] "Puzzle Tracker" in the App Store search: our place in us, gb, cz, de once a week (2026-12-14, release day: cz 58th, others not in the list yet); App Store 1.0.1 carries the new names
+- [ ] "Puzzle Tracker" in the App Store search: our place in us, gb, cz, de once a week (2026-12-14, release day: cz 58th, others not in the list yet); App Store 1.1.0 carries the new names
 - [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
 - [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
 
@@ -2011,8 +2011,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Image editor (add form photo crop): keep the crop box corners away from the screen edges (Android back gesture /
       iOS edge swipe) and make the handles easier to grab on touch; a landscape photo fills the width with autoCropArea
       1. Promised to Simmie (MSP #654, follow-up F311). Shipped #876 (2026-12-15).
-- [ ] Quick-add home-screen widget on Android and iOS: a small widget (Add time, maybe Stopwatch + Scan) opening
-      /native/shortcut/*, separate from the 2x2 stats widget. Promised to Simmie (MSP #654, follow-up F312).
+- [x] Quick-add home-screen widget on Android and iOS: a small widget (Add time, maybe Stopwatch + Scan) opening
+      /native/shortcut/*, separate from the 2x2 stats widget. Promised to Simmie (MSP #654, follow-up F312). **Built
+      2026-12-15** for 1.1.0 ([widget.md](features/mobile-apps/widget.md) "Quick-add widget") - reply to Simmie once the
+      Android build is out.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

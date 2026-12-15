@@ -7,6 +7,7 @@ import WidgetKit
 struct MySpeedPuzzlingWidgets: WidgetBundle {
     var body: some Widget {
         CommunityWidget()
+        QuickAddWidget()
     }
 }
 

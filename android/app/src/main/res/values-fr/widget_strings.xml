@@ -36,4 +36,7 @@
     <string name="widget_following_empty">Pas encore de nouveaux résultats des puzzlers que tu suis.</string>
     <string name="widget_sign_in">Ouvre l’app et connecte-toi pour voir ici tes chiffres.</string>
     <string name="widget_loading">Tes chiffres arrivent…</string>
+    <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
+    <string name="quick_add_widget_name">Ajout rapide</string>
+    <string name="quick_add_widget_description">Ajoute un temps en un seul geste. Élargis-le pour avoir aussi le chrono et le scanner.</string>
 </resources>

@@ -1879,7 +1879,9 @@ puzzling say. It is a pure function of stored rows (`OwnRecordModel`, one `OwnRe
   difficulty from 1.25) never gets a narrower range than v7's.
 - **The break from everything** is an input of its own, never merged with the days since *this puzzle*: **away** = ln(1 +
   (days since the player last **solved or recorded** anything - 7) ÷ 30), any kind of result, solo or not (old solves logged
-  later are far apart on the calendar, not breaks: @@GUARD@@); **returning** = the same of the last
+  later are far apart on the calendar, not breaks: 28 % of the breaks on repeats and 17 % on first tries were none when only the days of the
+  solves were read. Counting them out changes nothing overall (±0.00 % on the three cuts below); on those 316 repeats the ranges are
+  a little better (−1.7 % [−3.4, +0.2]) and hold less often, 54 / 80 → 45 / 74 (v11's: 46 / 71)); **returning** = the same of the last
   30+ day break that is over, halved by every 3 results since (after 3 results about 60 % is left, after 5 40 %, after 8 20 %).
 - **No cap at the earlier time:** v11 already predicts a second try slower than the first in only 0.5 % of cases.
 
@@ -1890,7 +1892,7 @@ recorded no later than this one. Anything without a predictable base row or with
 |---|---|
 | Own misses | read from the stored `candidate` rows: 7 (not personal) for first tries, 11 for repeats - never from the shown columns, so which model was on the page changes nothing (`OwnRecordSql`) |
 | A missing, pending or "not predictable" row | left out. When it is filled in later, later solves see it; a stored live row is not computed again. A time edited to a pair/team or left without seconds gets no 12, whatever old rows it still has |
-| A row made in hindsight by a later fit | counts like a live one. It was made with today's coefficients, but only from what was known at its solve. Checked on the histories no fit had seen (30+ earlier repeats, all after the cut): the gain is there too, @@CLEAN@@ on the holdout, so it does not rest on hindsight. How it compares with the other players says nothing - these are the most active ones |
+| A row made in hindsight by a later fit | counts like a live one. It was made with today's coefficients, but only from what was known at its solve. Checked on the histories no fit had seen (30+ earlier repeats, all after the cut): the gain is there too, −1.9 % [−2.8, −0.9] on the holdout, so it does not rest on hindsight. How it compares with the other players says nothing - these are the most active ones |
 | `--recompute-reconstructed` | replaces v7's / v11's reconstructed rows after a new fit, and v12's with them in the same run: their bases are the rows as they are once the run is over |
 | Live, backfill, fit | one definition: `OwnRecord` (`known()`, `knownDays()`, `inputs()`); `ShownModelV12Test::testTheLivePredictionTheReconstructionAndTheFitAgree()`, and one pass from nothing = v11 first, then v12 |
 
@@ -1916,37 +1918,38 @@ recorded no later than this one. Anything without a predictable base row or with
   it only at v12, once per player. An add costs a SAVEPOINT, the statement and a RELEASE:
   9.5 ms (median; worst 17) for the player with the most solo times (2,808), 4.3 ms for the one with the most pair and team
   results, on the dev copy. The whole daily fit with v12 takes 2 minutes there; PHP memory peaks at
-  621 MB (in the candidate's own steps, not in v12's: 366 MB), resident memory at 754 MB (606 MB without v12's fit). The Picker's SQL twin does not change (first tries keep their centre).
+  570-620 MB (in the candidate's own steps, not in v12's), resident memory at 630-750 MB (606 MB without v12's fit). The Picker's SQL twin does not change (first tries keep their centre).
 - **The card:** `PuzzlingBreak` - 30+ days without any sign of the player - is a value of its own next to `SolveBreak` (2+ months
   since this puzzle), said only for `AWAY_COUNTING_VERSIONS` (12), never to another member, never on a back-dated solve, and
   only when the break alone made this range 5 % wider or more and the range is no narrower than the one it was built on
   (`RecapPredictionCards::awayDaysThatCounted()`, prediction-feel.md 11b). Both apply: the break from puzzling is said.
 
 **Measured** (dev copy of production to 2026-12-12; the PHP fit before each cut, the solves after it; against v11 / v7; 95 %
-intervals over players). 03-01 is the **holdout**: the finished PHP version ran on it once, after every choice. Not a perfect
-one: the lab (E12) had opened it once before, also after its choices, and v11's own terms were checked on it:
+intervals over players). 03-01 is the **holdout**: the finished PHP version ran on it once, after every choice, and once more after the review
+(the numbers below: a break without recorded results in it, only solves recorded before the cut fitted - the latter moves nothing by
+more than 0.01 %). Not a perfect one: the lab (E12) had opened it once before, also after its choices, and v11's own terms were checked on it:
 
 | | 2026-09-01 | 2026-06-01 | **2026-03-01 (holdout)** |
 |---|---|---|---|
 | repeats: typical miss | −1.6 % [−1.9, −1.4] | −1.3 % [−1.7, −1.0] | **−1.2 %** [−1.6, −0.9] |
 | repeats: quality of the ranges (pinball) | −1.8 % | −1.7 % | **−1.4 %** [−1.8, −1.1] |
 | … 60+ days since the puzzle, puzzling meanwhile | −3.0 % | −2.5 % | **−2.1 %** [−2.9, −1.5] |
-| … away from everything 31+ days | −3.4 % | −2.5 % | −1.2 % [−3.6, +1.6] (n 363) |
-| … their ranges hold 50 / 80 | 40 / 68 → 51 / 78 | 47 / 77 → 59 / 85 | **49 / 71 → 55 / 80** |
-| … results 1-5 after a break hold | 42 / 73 → 50 / 80 | 46 / 77 → 51 / 81 | **46 / 76 → 52 / 79** |
-| first tries: quality of the ranges | −0.19 % | −0.23 % | **−0.18 %** [−0.23, −0.12] |
-| … away 31+ days hold | 48 / 74 → 50 / 76 | 47 / 78 → 49 / 79 | **47 / 77 → 49 / 79** |
-| players (20+ solves) whose 80 % range holds under 65 %: first tries | 4.1 → 2.4 % | 6.4 → 3.2 % | **4.9 → 3.0 %** |
-| … repeats | 2.9 → 0.8 % | 4.4 → 2.4 % | **3.0 → 2.1 %** |
+| … away from everything 30+ days | −2.2 % (n 320) | −2.7 % (n 272) | −2.3 % [−5.9, +1.5] (n 229) |
+| … their ranges hold 50 / 80 | 42 / 69 → 49 / 78 | 47 / 78 → 58 / 86 | **48 / 69 → 57 / 79** |
+| … the first results after a break hold | 44 / 75 → 49 / 81 | 45 / 77 → 50 / 80 | **47 / 78 → 54 / 81** |
+| first tries: quality of the ranges | −0.17 % | −0.23 % | **−0.18 %** [−0.24, −0.13] |
+| … away 30+ days hold | 49 / 74 → 50 / 76 | 48 / 78 → 49 / 79 | **46 / 76 → 48 / 79** |
+| players (20+ solves) whose 80 % range holds under 65 %: first tries | 4.1 → 2.3 % | 6.1 → 3.3 % | **4.3 → 3.1 %** |
+| … repeats | 2.9 → 1.1 % | 4.4 → 2.2 % | **3.0 → 2.1 %** |
 
 On a 50-minute puzzle the repeats' gain is a few seconds for a typical player, and minutes for the few we always miss the same
-way. The centre's break term is small but holds in both choosing cuts (away 31+ days −1.3 % [−2.7, +0.05] pooled, the same
-sign and size in each), so it stays; without the break's width the ranges after a break hold 7 points less.
+way. The centre's break term is small but has the same sign on every cut (away 30+ days −1.6 % [−3.2, −0.05] on the three together, n 821;
+−1.4 % [−3.2, +0.5] on the two choosing ones), so it stays; without the break's width the ranges after a break hold 7 points less.
 
 How to evaluate: `evaluate-predictions --own-record --fit-before=…` (stored rows; each part left out in turn). It does not
 repeat the table: only v12 is fitted before the cut there, the stored v7 / v11 rows under it are today's fit's, while the table
-fitted everything before the cut. On the dev copy with 2026-09-01 it prints −1.34 % (miss) and −1.61 % (ranges) for repeats and
-−0.23 % (ranges) for first tries - expect about that on production. Production
+fitted everything before the cut. On the dev copy with 2026-09-01 it prints −1.33 % (miss) and −1.61 % (ranges) for repeats and
+−0.22 % (ranges) for first tries - expect about that on production. Production
 steps: prediction-history.md "Production run for v12"; the open steps: `docs/TODO.md` "v12 - the player's own record". The
 lab: E12 in `docs/features/insights/ai-opportunities/10-gap-experiments.md`.
 

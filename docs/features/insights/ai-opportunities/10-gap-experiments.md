@@ -347,6 +347,8 @@ Effect on the time with everything else equal, 200+ pieces, the two choosing cut
   everything −5.3 % (66 % faster, n 104). Under 8 months there is no difference. Most of it is probably the general improvement the others made meanwhile, which the current pace already carries.
 - **Recording habits are not the cause:** the break known when the result was recorded equals the one in hindsight on 96 % of repeats (94 % of first tries), and on results
   recorded within 2 days with nothing added later the pattern is the same or stronger (away 181+ days: +4.3 % signed against +2.5 %).
+  **Corrected after the review:** that compared what was known when, not whether the player was here. Old solves logged later look like breaks: 28 % of the 30+ day
+  "breaks" on repeats and 17 % on first tries had something recorded inside them. v12 as built counts a break only when nothing was solved or recorded (README "Candidate v12"); the results stay the same.
 - **The break from puzzling shows in the certainty.** Away 31+ days (1.3 % of repeats): today's 50/80 % ranges hold 45/72, v12 54/81 with ranges 25 % wider.
   First tries 48/76 → 49/78 (+3 %) and nothing on the time. Away 4+ months v12 is a little too wide on repeats (56/84).
 - **As a centre term** (0.014 × ln(1 + (idle − 7) ÷ 30): +0.8 % at 30 days, +1.4 % at 60, +2.1 % at 120) it gains −1.3 % [−2.5, −0.2] on repeats away 31+ days, on top of the

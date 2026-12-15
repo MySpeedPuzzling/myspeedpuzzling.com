@@ -15,4 +15,5 @@ when under 5 players solved the puzzle or its difficulty is 1.25+; no cap at an 
 
 The PHP version against the lab, from the worktree's root (`LAB` = the folder with the CSVs of `evaluate-predictions`, which hold player ids and
 are never committed): `LAB=… php -d memory_limit=3600M php_run.php <cut> - [tag]` fits and applies `OwnRecordFitter` on them,
-`php_score.py <cut> [tag]` scores it, `php_pair.py` compares two tags on the same rows.
+`php_score.py <cut> [tag]` scores it, `php_pair.py` compares two tags on the same rows,
+`php_guard.py <LAB> <tag A> <tag B> <cut>…` two tags against their base by kind of break (what the rule "a break = nothing solved nor recorded" was decided on).

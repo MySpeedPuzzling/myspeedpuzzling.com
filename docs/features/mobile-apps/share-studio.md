@@ -51,7 +51,8 @@ page itself, only our own origin. Looked at and left:
 - **`ArrayBuffer` messages** (Android `WebMessageListener`): nothing like it on iOS; two channels to guard instead of one.
 - **The whole carousel in one message**: iOS copies a message several times on its way (dictionary, JSON text, data).
 
-Measured in both shells (debug builds, the bridge's own logging off):
+Measured in both shells (debug builds, the bridge's own logging off), by a script in the page that sent made-up JPEGs of these sizes in the
+same messages, so without the drawing:
 
 | | iOS simulator | Android emulator |
 |---|---|---|
@@ -61,7 +62,7 @@ Measured in both shells (debug builds, the bridge's own logging off):
 | - the same in parts of 96 KB / 1.5 MB | 0.9 s / 0.5 s | 1.0 s / 0.7 s |
 | 10 pages of 4 MB (the limit) | 2.6 s | 2.9 s |
 | One picture over the limit (9 MB) | refused | refused |
-| Memory of the app, during the whole test | 419 → 441 MB | 161 → 211 MB |
+| Memory of the app's own process (not the WebView's), during the whole test | 419 → 441 MB | 161 → 211 MB |
 
 Parts of 384 KB stay: bigger ones win tenths of a second nobody sees and hold the page up for longer (a 131 ms frame on iOS instead of
 70 ms), smaller ones are no faster. A computer is faster than a phone - real phones are still to be timed (docs/TODO.md).
@@ -109,12 +110,16 @@ goes as two layers, a whole picture as the background alone.
 
 ## Walked (2026-12-16, iPhone simulator with iOS 27, Android 16 emulator, made-up data)
 
-- New apps: one picture and several shared and saved, the order kept in Photos; iOS: the share closed, finished, Photos refused and
-  allowed; both with the server switched off; the card, the editor and the link in Statistics.
+- New apps: one picture and several shared and saved, the order kept in Photos; the share window closed again; both with the server
+  switched off; the card, the editor and the link in Statistics. iOS also: Photos refused and allowed. On Android a receiver app of
+  our own got all the pages in their order. Android 9, which cannot save, was not walked.
 - 1.1.1 on the new pages, both platforms: shares and saves through the temporary address as before, no card, a month's address
-  leads to Statistics.
-- Instagram cannot be installed there. A small receiver of our own in its place got both layers: the button shows only while it is
-  installed. **The real Instagram is not tried** - it needs the App ID and a phone.
+  leads to Statistics. 1.0 and 1.1.0 were not walked: they have the same `share` and `image-actions`.
+- A new Android app on a page without `picture-share` (taken out by hand): shares and saves through the address. Not walked on iOS,
+  where those components did not change.
+- Instagram cannot be installed there. With a small app of our own in its place the button shows; on Android that app got the
+  photo and the transparent label, on iOS both were on the pasteboard under Meta's names. **The real Instagram is not tried** - it
+  needs the App ID and a phone.
 - Found and fixed on the way: the Puzzled card that takes the month card's place after a share came in the month card's colours
   (the apps' page refresh keeps `class` and `style` of an element it matches) - both cards have an id of their own.
 

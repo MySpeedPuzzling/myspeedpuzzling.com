@@ -2066,6 +2066,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded
       again when there is nothing in it (Android). Open: read the first `Page stays empty` reports, the blank page on Android is unexplained.
       Promised to Allison (MSP #670, follow-up F321).
+- [ ] iPhone app: the page in front first when all tabs load again after a long break - after 1.1.0 is out and measured on a
+      real iPhone ([performance.md](features/mobile-apps/performance.md) "iOS: the tab in front after a long break").
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

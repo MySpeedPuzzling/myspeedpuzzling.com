@@ -88,6 +88,11 @@ const NETWORK_ONLY_PATHS = [
     '/_profiler/',   // Symfony Profiler
 ];
 
+// Pictures only their owner may see, served by the site itself for the picture editors (month_recap_picture,
+// result_picture_source). Never in the image cache: it has no owner, so they would stay on the device after signing out,
+// and one month's editor asks for more of them than it holds. The browser's own cache keeps them for a day.
+const PRIVATE_PICTURE = /^\/[a-z]{2}\/(?:my-month\/picture|result\/[^\/]+\/picture\/source)\//;
+
 // ─── Install ────────────────────────────────────────────────────────
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -134,9 +139,23 @@ self.addEventListener('activate', (event) => {
                     .filter((key) => !key.endsWith('-' + CACHE_VERSION))
                     .map((key) => caches.delete(key))
             );
-        }).then(() => enableNavigationPreload()).then(() => self.clients.claim())
+        }).then(() => dropPrivatePictures()).then(() => enableNavigationPreload()).then(() => self.clients.claim())
     );
 });
+
+// Those stored before the worker left them alone (until 2026-12-16). Only these, so nobody downloads everything again
+// for a new CACHE_VERSION. Best effort: never keeps the worker from taking over.
+async function dropPrivatePictures() {
+    try {
+        const cache = await caches.open(IMAGES_CACHE);
+        const requests = await cache.keys();
+        await Promise.all(requests
+            .filter((request) => PRIVATE_PICTURE.test(new URL(request.url).pathname))
+            .map((request) => cache.delete(request)));
+    } catch (e) {
+        // They go as other images come
+    }
+}
 
 // Navigation preload: the browser stops an idle worker after about 30 seconds, and a navigation then waited for the
 // worker to start before its request could leave at all (2026-12-09, desktop Chrome after a pause: the worker began
@@ -191,6 +210,8 @@ self.addEventListener('fetch', (event) => {
 
     // Network-only: specific paths
     if (NETWORK_ONLY_PATHS.some((path) => url.pathname.startsWith(path))) return;
+
+    if (PRIVATE_PICTURE.test(url.pathname)) return;
 
     // Network-only: Mercure SSE connections
     if (url.pathname.startsWith('/.well-known/mercure')) return;

@@ -100,7 +100,7 @@ final class LoadingState {
     /// Hotwire took the loading screen down (hideVisitableActivityIndicator): the render comes right after it, or an error
     private var loadingEnding = false
     /// A page was rendered on this screen and the web view is still here
-    private var pageOnScreen = false
+    private(set) var pageOnScreen = false
     /// The current load started over a blank cover (Hotwire's empty screenshot), so its page fades in
     private var loadOnBlank: Bool?
     private var hasShownPage = false

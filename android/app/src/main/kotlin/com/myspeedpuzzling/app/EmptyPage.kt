@@ -21,9 +21,9 @@ import org.json.JSONTokener
  * stays empty"): a player saw a blank tab on Android after using other apps, and nothing told us why. StuckScreen covers
  * a screen that never got a page; this one looks at what is really on the screen, a few seconds after a page is shown
  * (rendered, its tab selected, the app back in front). White at all three looks → one warning with the page's own facts,
- * and a page with nothing in it is loaded again, once an hour.
+ * and a page with nothing in it is loaded again, once until it was seen with something on it.
  *
- * The look: the web view's area copied into 96 x 192 pixels, on the phone, never stored or sent.
+ * The look: the page's area on this screen copied into 96 x 192 pixels, on the phone, never stored or sent.
  */
 object EmptyPage {
     const val MESSAGE = "Page stays empty"

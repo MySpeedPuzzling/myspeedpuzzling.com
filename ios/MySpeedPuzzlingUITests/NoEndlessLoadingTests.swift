@@ -64,6 +64,44 @@ final class NoEndlessLoadingTests: XCTestCase {
         XCTAssertTrue(solo.waitForExistence(timeout: 20))
     }
 
+    /// A loaded page with nothing in it (EmptyPage.swift) is loaded again by itself
+    func testAnEmptyPageComesBack() {
+        openTheEvents(while: "empty")
+        sleep(4)
+        XCTAssertEqual(tell("empties"), "1")
+        keepScreenshot("empty")
+        tell("up")
+        assertAPage()
+    }
+
+    /// The server keeps sending an empty page: loaded again once, never in a loop, not after another app either
+    func testAPageThatStaysEmptyIsLoadedAgainOnce() {
+        openTheEvents(while: "empty")
+        sleep(25)
+        XCTAssertEqual(tell("empties"), "2")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        sleep(12)
+        XCTAssertEqual(tell("empties"), "2")
+        tell("up")
+        back()
+        XCTAssertTrue(events.waitForExistence(timeout: 20))
+        events.tap()
+        XCTAssertTrue(backButton.waitForExistence(timeout: 10))
+        assertAPage()
+    }
+
+    /// ☰ tapped before the page is there, and the page comes with other buttons than the ones it was tapped among
+    func testATapBeforeAPageWithOtherButtons() {
+        openTheEventsWhileNothingAnswers()
+        sleep(2)
+        app.navigationBars.buttons["More"].firstMatch.tap()
+        sleep(1)
+        tell("otherbar")
+        XCTAssertTrue(app.webViews.staticTexts["Explore"].firstMatch.waitForExistence(timeout: 20), "the menu opens with the page")
+    }
+
     func testBackFromTheErrorScreen() {
         openTheEventsWhileNothingAnswers()
         assertTheErrorScreen(within: 45)
@@ -193,6 +231,19 @@ final class NoEndlessLoadingTests: XCTestCase {
         assertAPage()
     }
 
+    /// The other error screens scroll too: here a page that is not there
+    func testAMissingPageAtTheLargestText() {
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        assertAPage()
+        openTheEvents(while: "missing", launch: false)
+        XCTAssertTrue(app.staticTexts["Page not found"].waitForExistence(timeout: 20))
+        keepScreenshot("missing-large")
+        XCTAssertTrue(app.scrollViews.firstMatch.exists, "it scrolls")
+        app.swipeUp()
+        keepScreenshot("missing-large-scrolled")
+    }
+
     // MARK: - Steps
 
     private func reason(_ name: String) -> XCUIElement {
@@ -227,13 +278,17 @@ final class NoEndlessLoadingTests: XCTestCase {
     }
 
     private func openTheEventsWhileNothingAnswers() {
-        app.launch()
+        openTheEvents(while: "hang")
+    }
+
+    private func openTheEvents(while state: String, launch: Bool = true) {
+        if launch { app.launch() }
         assertAPage()
         app.tabBars.buttons["Community"].tap()
         XCTAssertTrue(events.waitForExistence(timeout: 40))
         // The other tabs load in the background first
         sleep(6)
-        tell("hang")
+        tell(state)
         events.tap()
     }
 

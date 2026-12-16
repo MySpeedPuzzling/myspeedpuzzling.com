@@ -39,6 +39,19 @@ final class MspWebViewController: HotwireWebViewController {
         load: { [weak self] in self?.loadLostPage() }
     )
 
+    /// A page that counts as loaded and has nothing in it (EmptyPage.swift)
+    private lazy var emptyPage = EmptyPageWatch(
+        page: { [weak self] in
+            guard let self, self.isInFront, self.loading.pageOnScreen, !ErrorScreen.isShown(on: self),
+                  let webView = self.visitableView.webView as? MspWebView, !webView.hasEnded, !webView.isLoading else { return nil }
+            return (webView, self.currentVisitableURL)
+        },
+        loadAgain: { [weak self] in
+            guard let self, let session = RevealedPage.session(of: self) else { return }
+            session.visit(self, reload: true)
+        }
+    )
+
     override func viewDidLoad() {
         super.viewDidLoad()
         loading.install(in: visitableView)
@@ -96,6 +109,7 @@ final class MspWebViewController: HotwireWebViewController {
         if !ErrorScreen.isShown(on: self) { loading.screenAppeared() }
         lostPage.check()
         loadEndedPage()
+        emptyPage.shown()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -106,6 +120,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        emptyPage.stop()
         stuckWatch.screenDisappeared()
         if sheetClosing {
             sheetClosing = false
@@ -229,6 +244,7 @@ final class MspWebViewController: HotwireWebViewController {
         NotificationCenter.default.post(name: Self.didRender, object: self)
         stuckWatch.finish()
         lostPage.rendered()
+        emptyPage.shown()
         CrashReporting.visit("rendered", url: currentVisitableURL)
 
         // A page without the `button` component (no `connect` coming) keeps no buttons it cannot answer

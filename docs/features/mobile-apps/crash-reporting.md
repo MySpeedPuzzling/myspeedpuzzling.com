@@ -72,7 +72,7 @@ reload; since 2026-12-13). iOS also sends `Screen lost its page` (fingerprint `[
 when a screen in front had no web view and was loaded again - native-chrome.md "Back after a deploy". This catches the blank tab that caused the
 2026-12-09 reports (a screen that never got a visit at all) and any future visit that hangs.
 
-### Page stays empty (Android, our own, 2026-12-16)
+### Page stays empty (our own, 2026-12-16)
 
 A player saw a blank page on Android after using other apps; it did not come back by itself and nothing told us why (the
 stuck screen watchdog ends once a page has rendered). `EmptyPage.kt` looks at what is really on the screen 2, 4 and 7 s after
@@ -89,7 +89,13 @@ sheet over it, sends one warning `Page stays empty`, at most one an hour of each
 
 Context `empty_page`: path template, length of the text (never the text), number of pictures and fields, height, scroll position, ready state, visibility, the web view's size,
 the last loading stage. Walked on the emulator with a page emptied and one made invisible by script; ordinary tabs raise
-nothing. iOS: an ended page is known without looking (native-chrome.md "A page iOS ended").
+nothing.
+
+**iOS (1.1.1, `EmptyPage.swift`):** the page itself is asked instead of the screen being looked at, at the same 2, 4 and 7 s
+after it is shown, because a page whose process iOS ended is known without asking (native-chrome.md "A page iOS ended").
+So it knows `nothing inside` (loaded again, the same rule) and `no answer` (3 s, only reported); a page that is there but not
+painted is not noticed on iOS. Walks: `NoEndlessLoadingTests.testAnEmptyPageComesBack` and
+`testAPageThatStaysEmptyIsLoadedAgainOnce`, through the proxy's `/__probe/empty`.
 
 ### Page does not scroll (Android, our own)
 

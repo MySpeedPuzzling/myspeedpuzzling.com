@@ -19,10 +19,11 @@ final class NavButtonComponent: BridgeComponent {
     /// What this component put into the bar (or adopted from NavBarPrefill)
     private var shown: NavBarItems?
     private var badgeObserver: NSObjectProtocol?
-    /// A button tapped while iOS had ended the page and the next one was not there yet
+    /// A button tapped while there was no page to answer: iOS had ended it and the next one was not there yet
     private var waitingTap: WaitingTap?
 
-    /// Opens what was tapped once the page can answer - while the player still waits for it
+    /// Opens what was tapped once the page can answer - while the player still waits for it, and only when the page has
+    /// that button (also a pre-filled one, NavBarPrefill)
     struct WaitingTap {
         static let patience: TimeInterval = 30
         let id: String
@@ -75,7 +76,7 @@ final class NavButtonComponent: BridgeComponent {
         // The page answers from here on: a tap made while there was none (its process had ended) is made now
         let page = viewController as? MspWebViewController
         (page?.visitableView.webView as? MspWebView)?.pageAnswers()
-        let waiting = waitingTap
+        var waiting = waitingTap
         waitingTap = nil
         defer {
             if let waiting, waiting.replays(now: Date(), inFront: page?.isInFront == true, buttons: visible) {
@@ -84,11 +85,10 @@ final class NavButtonComponent: BridgeComponent {
         }
 
         // The items put in ahead of the page (NavBarPrefill) become this component's
-        var pendingTap: String?
         if shown == nil, let prefilled = (viewController as? MspWebViewController)?.takeNavBarPrefill() {
             shown = prefilled
-            pendingTap = prefilled.pendingTap
-            prefilled.pendingTap = nil
+            waiting = prefilled.waitingTap ?? waiting
+            prefilled.waitingTap = nil
         }
 
         // The bar shows these buttons already (a pre-fill, or the page connecting again on Back): keep every item - no
@@ -98,9 +98,6 @@ final class NavButtonComponent: BridgeComponent {
             shown.onTap = { [weak self] button in self?.tapped(button) }
             shown.showBadges()
             observeBadges()
-            if let pendingTap, visible.contains(where: { $0.id == pendingTap }) {
-                tapped(pendingTap)
-            }
             return
         }
 

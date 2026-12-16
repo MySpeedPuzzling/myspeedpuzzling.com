@@ -104,7 +104,7 @@ final class NavBarPrefillTests: XCTestCase {
 
         let search = try XCTUnwrap(pushed.navigationItem.rightBarButtonItems?.last)
         search.primaryAction?.performWithSender(nil, target: nil)
-        XCTAssertEqual(items.pendingTap, "search")
+        XCTAssertEqual(items.waitingTap?.id, "search")
     }
 
     /// Tapped while iOS had ended the page: opened with the next page, unless the player gave up or went elsewhere

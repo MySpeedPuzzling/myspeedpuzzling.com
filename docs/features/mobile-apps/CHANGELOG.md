@@ -16,6 +16,11 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
   [native-chrome.md](native-chrome.md) "No endless loading"
 - A filter changed on a page shows the loading logo while the list loads, not a plain white screen *(iOS)* -
   [native-chrome.md](native-chrome.md) "Loading state and instant scroll"
+- At the largest text sizes every error screen scrolls, so its text is never cut off *(iOS)*
+- A tap on ☰, Search or another button of the top bar before the page is there is kept also when the page comes with
+  other buttons; nothing opens any more when you went elsewhere meanwhile, or after 30 seconds *(iOS)*
+- A loaded page with nothing in it is reported to us and loaded again by itself *(iOS)* -
+  [crash-reporting.md](crash-reporting.md) "Page stays empty"
 
 ## 1.1.0 - App Store: in review since 2026-12-16 (build 1386)
 

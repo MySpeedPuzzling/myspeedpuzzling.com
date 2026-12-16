@@ -1,11 +1,11 @@
 {# The player's tries of this puzzle as bars, what each saved on the one before hatched in green (RecapTries, docs/features/
    result-page.md). Members only - everybody else has them named in the one teaser (_prediction_locked.html.twig) #}
 <section class="rp-section" data-testid="recap-history">
-    <h2 class="rp-section__title">
-        {#- "Faster than last time" is on the first screen already -#}
-        {%- if tries.fasterThanFirst is not null and tries.fasterThanFirst != tries.fasterThanLast -%}<i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{{ 'result_page.history.faster_than_first'|trans({'%time%': tries.fasterThanFirst|plainTime}) }}
-        {%- else -%}{{ 'result_page.history.yours'|trans }}{%- endif -%}
-    </h2>
+    {# "Faster than last time" is on the first screen already #}
+    {% set shows_faster = tries.fasterThanFirst is not null and tries.fasterThanFirst != tries.fasterThanLast %}
+    {% set title = shows_faster ? 'result_page.history.faster_than_first'|trans({'%time%': tries.fasterThanFirst|plainTime}) : 'result_page.history.yours'|trans %}
+    {# Its width in em (about .55 em a letter, a whole one in Japanese, the arrow): one line on a phone, smaller where it must be #}
+    <h2 class="rp-section__title rp-section__title--line"><span style="--em: {{ (title|length * (app.request.locale == 'ja' ? 1 : 0.55) + (shows_faster ? 1.25 : 0))|round(2) }}">{% if shows_faster %}<i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{% endif %}{{ title }}</span></h2>
     <div class="rp-box">
         <ol class="rp-tries">
             {% for try in tries.tries %}

@@ -1,0 +1,68 @@
+{#
+    The big time counts up from zero like a stopwatch when the page opens (docs/features/result-page.md "Motion").
+
+    In the page and not a Stimulus controller on purpose: it runs before the time is painted for the first time - a
+    controller comes with the bundle, after it, and the true time would be seen jumping back to zero.
+
+    The server's markup stays the truth: the same text nodes are put back at the end - and at once when the page is
+    cached on the way out, when frames do not come (a tab in the background) or when anything here fails. No motion for
+    whoever asked for none; once per result until the page is loaded again, so Back never counts. Must stand right after
+    the time's element. Executed by ResultPageScriptTest.
+#}
+<script data-result-count-up>
+(function () {
+    var time = document.currentScript.previousElementSibling;
+    var seconds = Number(time.dataset.seconds);
+    var seen = window.mspCountedResults = window.mspCountedResults || {};
+    var DURATION = 2500;
+
+    if (!(seconds > 0) || seen[time.dataset.timeId] || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { return; }
+    seen[time.dataset.timeId] = true;
+
+    // "1", "05", "09" between the colons: hours (only when there are any), minutes, seconds
+    var parts = Array.prototype.filter.call(time.childNodes, function (node) { return node.nodeType === 3 && /\d/.test(node.data); });
+    var texts = parts.map(function (node) { return node.data; });
+    var start = null;
+    var done = false;
+
+    function show(value) {
+        var units = [value % 60, Math.floor(value / 60) % 60, Math.floor(value / 3600)];
+        parts.forEach(function (node, index) {
+            // As many digits as the true time has: nothing moves while it runs
+            node.data = String(units[parts.length - 1 - index]).padStart(texts[index].trim().length, '0');
+        });
+    }
+
+    function finish() {
+        if (done) { return; }
+        done = true;
+        document.removeEventListener('turbo:before-cache', finish);
+        parts.forEach(function (node, index) { node.data = texts[index]; });
+    }
+
+    function frame(now) {
+        if (done) { return; }
+        if (start === null) { start = now; }
+        var progress = Math.min(1, Math.max(0, now - start) / DURATION);
+        if (progress === 1) {
+            finish();
+            time.classList.add('is-counted');
+            // Not in the page Turbo keeps: Back would play it again
+            time.addEventListener('animationend', function () { time.classList.remove('is-counted'); }, { once: true });
+            return;
+        }
+        // Fast away, slow into the true time
+        show(Math.floor(seconds * (1 - Math.pow(1 - progress, 3))));
+        requestAnimationFrame(frame);
+    }
+
+    try {
+        show(0);
+        document.addEventListener('turbo:before-cache', finish);
+        setTimeout(finish, DURATION + 1500);
+        requestAnimationFrame(frame);
+    } catch (error) {
+        finish();
+    }
+})();
+</script>

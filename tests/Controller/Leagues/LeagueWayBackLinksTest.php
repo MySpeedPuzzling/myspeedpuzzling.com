@@ -35,6 +35,13 @@ final class LeagueWayBackLinksTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::LEAGUE_PAGE);
         self::assertResponseIsSuccessful();
         self::assertSame('/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS, $crawler->filter('[data-league-manage-link]')->attr('href'));
+        // A guest right after her: nothing of hers stays in the shared copy
+        $this->browser->getCookieJar()->clear();
+        $this->browser->request('GET', self::LEAGUE_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-league-manage-link]');
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', self::LEAGUE_PAGE);
         // One entry in the account menu, to everything she organizes
         self::assertSame(['/en/you-organize'], $crawler->filter('[data-testid="menu-organize"]')->extract(['href']));
 

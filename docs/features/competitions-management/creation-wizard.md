@@ -342,7 +342,8 @@ pages say "%event% is managed by someone else".
 - **Awards night:** one date for everybody, proposed a week after the last night and following it until the organiser
   picks another; on or before the last night is a 422. Stored without a schema change as the league's last week
   "Awards night" with `counts = false` and no nights; the event's last day is that date. Summaries, "best N of M" and
-  the league list count only weeks that count.
+  the league list count only weeks that count, and a week that neither counts nor has a night is left out of every table
+  (`LeagueReader`, so also the JSON, embed and API v1; `LeagueAwardsNightTest`) - the weeks page still shows it.
 - **Sides:** "Plays for" is required once the places compete; several places may play for one side (case and spaces do not
   matter), also one place on two weekdays ("Harbour Hall (Monday)" / "(Tuesday)"). With one side so far: "Only North
   Shore has a place so far. Add the place of the other side." beside "Add another place". Groups named as the sides are

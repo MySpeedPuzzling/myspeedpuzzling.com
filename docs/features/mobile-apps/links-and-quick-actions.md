@@ -48,7 +48,9 @@ only) - without a `tab`, nothing is opened.
 - the path configuration names the right tab for each link and quick action;
 - every quick action opens as an ordinary page in its tab. The rule of the search screen (`/native/{_locale}/search`) also
   caught `/native/shortcut/search`, so "Search puzzles" opened in a full-screen window without the tab bar (found
-  2026-12-16); a `{_locale}` in a path now matches only our languages (`NativePathConfiguration::exactPath()`).
+  2026-12-16); where a route names its languages, the rule now matches only those
+  (`NativePathConfiguration::exactPath()`). The apps load the rules at their start, so an installed app may need one
+  more start after a deploy.
 
 ## Shells
 

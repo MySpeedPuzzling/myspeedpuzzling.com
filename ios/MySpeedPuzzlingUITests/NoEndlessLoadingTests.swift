@@ -57,6 +57,7 @@ final class NoEndlessLoadingTests: XCTestCase {
         sleep(6)
         keepScreenshot("filter")
         XCTAssertFalse(solo.exists, "a new screen, the old page is gone")
+        XCTAssertTrue(app.staticTexts["This is taking longer than usual"].waitForExistence(timeout: 8), "the loading logo, then the hint")
         assertTheErrorScreen(within: 45)
         tell("up")
         XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")

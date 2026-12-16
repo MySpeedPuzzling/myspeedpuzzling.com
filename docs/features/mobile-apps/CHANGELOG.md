@@ -14,6 +14,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 - When the server does not answer, the error screen comes on iOS 27 as soon as on iOS 26: after about 20 seconds at the
   start instead of 40, about 40 seconds for a page opened from a link instead of up to 60 *(iOS)* -
   [native-chrome.md](native-chrome.md) "No endless loading"
+- A filter changed on a page shows the loading logo while the list loads, not a plain white screen *(iOS)* -
+  [native-chrome.md](native-chrome.md) "Loading state and instant scroll"
 
 ## 1.1.0 - App Store: in review since 2026-12-16 (build 1386)
 

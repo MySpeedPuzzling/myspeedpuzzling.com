@@ -143,6 +143,13 @@ final class LoadingState {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.logoDelay, execute: work)
     }
 
+    /// The screen is shown and no page was ever here: a filter changed on a page opens a new screen, and Hotwire starts no
+    /// loading state for it (it takes the visit for a refresh of the page on screen) - it stayed plain white
+    func screenAppeared() {
+        guard !hasShownPage, logoStartedAt == nil, pendingLogo == nil else { return }
+        loadingStarted()
+    }
+
     /// Hotwire takes the loading screen down - right before it reports the render (then `pageRendered` takes the logo
     /// away with the page coming in), or on an error (then the logo goes at once)
     func loadingEnded() {

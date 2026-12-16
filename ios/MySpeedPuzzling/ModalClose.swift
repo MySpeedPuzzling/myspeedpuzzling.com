@@ -92,6 +92,8 @@ final class MspWebViewController: HotwireWebViewController {
             CrashReporting.breadcrumb("sheet", "sheet opened \(DiagnosticsScrubber.pathTemplate(of: initialVisitableURL))")
         }
         stuckWatch.screenAppeared()
+        // Not behind the error screen (back from another tab or a sheet)
+        if !ErrorScreen.isShown(on: self) { loading.screenAppeared() }
         lostPage.check()
         loadEndedPage()
     }

@@ -1486,6 +1486,12 @@ Considered and not done:
   mean rewriting that hand-over in both shells, and the tap would show nothing at all for the request's length.
 - **Skeleton screens**: later (Jan).
 
+**A filter changed on a page (iOS, 1.1.1).** Turbo marks a visit that replaces the same path with another query as a page
+refresh, and Hotwire iOS 1.3.1 starts no loading state for one (`Session.visitDidStart`). The app has opened a new screen for
+it, though, so it stayed plain white until the list came or failed. `LoadingState.screenAppeared` starts the usual loading
+state, the logo after 0.8 s, when a screen appears that never had a page and nothing loads on it yet. Walk:
+`NoEndlessLoadingTests.testAFilterOnThePage`.
+
 ## Android tab preload (no blip step 5, 2026-12-05)
 
 Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a cold page load (white, the logo after

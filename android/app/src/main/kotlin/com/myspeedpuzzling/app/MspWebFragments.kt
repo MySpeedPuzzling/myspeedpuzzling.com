@@ -178,11 +178,33 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         },
     )
 
+    /** For EmptyPage: this screen with its page rendered and nothing of Hotwire's over it, else null */
+    fun shownPage(by: String): EmptyPage.Page? {
+        if (!isResumed || showsErrorScreen || !pageRendered || isCovered()) return null
+        val webView = navigator.session.webView
+        return EmptyPage.Page(
+            screen = this,
+            location = location,
+            area = view?.findViewById(dev.hotwire.navigation.R.id.hotwire_webView_container) ?: return null,
+            path = ReportScrubber.pathTemplate(location),
+            tab = navigator.configuration.name,
+            webView = webView,
+            holder = WebViewHandOver.holder(this, webView).name.lowercase(),
+            shownBy = by,
+            loadAgain = { refresh(displayProgress = true) }
+        )
+    }
+
+    private var pageRendered = false
+
+    private fun isCovered() =
+        shows(dev.hotwire.navigation.R.id.hotwire_screenshot) || shows(dev.hotwire.navigation.R.id.hotwire_progress_container)
+
     // A page taller than the screen that does not move under the finger is reported once (DeadScroll, crash-reporting.md
     // "Page does not scroll"); MainActivity hands it the window's touches while this screen is in front
     val deadScroll = DeadScroll.Tracker(
         webView = { attachedWebView },
-        covered = { shows(dev.hotwire.navigation.R.id.hotwire_screenshot) || shows(dev.hotwire.navigation.R.id.hotwire_progress_container) },
+        covered = { isCovered() },
         report = { facts ->
             DeadScroll.Report(
                 path = ReportScrubber.pathTemplate(location),
@@ -307,6 +329,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         errorState.rendered()
         ShellTrail.visitRendered(navigator.configuration.name, location)
         stuck.settle("rendered")
+        pageRendered = true
         deadScroll.newPage()
         FirstPaint.pageShown()
         // The first page in front starts the tab preload (TabPreload)
@@ -333,6 +356,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         (activity as? MainActivity)?.pageVisitStarted(navigator, this)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         stuck.watch.progressed(StuckScreen.Progress.VISIT_STARTED)
+        pageRendered = false
         super.onVisitStarted(location)
         errorState.started()
         firstPageLimit.start()

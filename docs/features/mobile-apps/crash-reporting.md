@@ -72,6 +72,25 @@ reload; since 2026-12-13). iOS also sends `Screen lost its page` (fingerprint `[
 when a screen in front had no web view and was loaded again - native-chrome.md "Back after a deploy". This catches the blank tab that caused the
 2026-12-09 reports (a screen that never got a visit at all) and any future visit that hangs.
 
+### Page stays empty (Android, our own, 2026-12-16)
+
+A player saw a blank page on Android after using other apps; it did not come back by itself and nothing told us why (the
+stuck screen watchdog ends once a page has rendered). `EmptyPage.kt` looks at what is really on the screen 2, 4 and 7 s after
+a page is shown: rendered, its tab selected, or the app back in front. The page's area is copied into 96 x 192 pixels on
+the phone, never stored or sent (PixelCopy reads single points: at 24 x 48 one thin line of text could be missed). One light colour from edge to edge at all three looks, with no error screen, loading view or
+sheet over it, sends one warning `Page stays empty`, at most one an hour of each kind. Tag `empty.kind` (also the fingerprint):
+
+| Kind | Means |
+|---|---|
+| `nothing inside` | the document has no text, picture or field: the page is loaded again by itself, once, and again only after it was seen with something on it |
+| `not painted` | the page has text or elements but nothing is drawn; only reported, it may hold what the player typed |
+| `no answer` | the page did not answer within 3 s |
+| `web view elsewhere` | this screen does not hold the tab's web view: another one, a sheet, or none does (`WebViewHandOver`, tag `screen.webview`) |
+
+Context `empty_page`: path template, length of the text (never the text), number of pictures and fields, height, scroll position, ready state, visibility, the web view's size,
+the last loading stage. Walked on the emulator with a page emptied and one made invisible by script; ordinary tabs raise
+nothing. iOS: an ended page is known without looking (native-chrome.md "A page iOS ended").
+
 ### Page does not scroll (Android, our own)
 
 Two Samsung testers (builds 1304-1370, 2026-12-09/10) found a page that no longer moved under the finger while its

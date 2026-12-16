@@ -22,34 +22,35 @@ import androidx.fragment.app.FragmentContainerView
  */
 object SideInsets {
     fun applyToNavigatorHosts(root: ViewGroup, tabBar: View) {
+        // Whether the hosts reach the bottom of the phone. Set after a layout, never inside the insets' own pass: the hosts get
+        // the insets before the tab bar, so on a closing keyboard the bar is still hidden then - the page's bottom bar
+        // would jump for a frame
+        var toTheBottom = false
         for (index in 0 until root.childCount) {
             val child = root.getChildAt(index)
-            if (child is FragmentContainerView) apply(child, tabBar)
+            if (child is FragmentContainerView) apply(child) { toTheBottom }
         }
-        // Hiding or showing the tab bar alone sends no new insets
-        var tabBarShown = tabBar.isVisible
         root.viewTreeObserver.addOnGlobalLayoutListener {
-            if (tabBar.isVisible != tabBarShown) {
-                tabBarShown = tabBar.isVisible
+            val keyboardShown = ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            val now = reachesTheBottom(tabBarShown = tabBar.isVisible, keyboardShown = keyboardShown)
+            if (now != toTheBottom) {
+                toTheBottom = now
+                // Hiding or showing the tab bar alone sends no new insets
                 ViewCompat.requestApplyInsets(root)
             }
         }
     }
 
-    /** What a host passes on for the navigation bar's bottom inset */
-    fun bottomPassedOn(navigationBar: Int, tabBarShown: Boolean, keyboardShown: Boolean): Int =
-        if (tabBarShown || keyboardShown) 0 else navigationBar
+    /** A host ends on the tab bar or on the keyboard, else at the bottom of the phone, under the navigation bar */
+    fun reachesTheBottom(tabBarShown: Boolean, keyboardShown: Boolean): Boolean = !tabBarShown && !keyboardShown
 
-    private fun apply(view: View, tabBar: View) {
+    private fun apply(view: View, toTheBottom: () -> Boolean) {
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
             val sides = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(sides.left, 0, sides.right, 0)
             val navigationBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            val bottom = bottomPassedOn(
-                navigationBar = navigationBar.bottom,
-                tabBarShown = tabBar.isVisible,
-                keyboardShown = insets.isVisible(WindowInsetsCompat.Type.ime())
-            )
+            val keyboardShown = insets.isVisible(WindowInsetsCompat.Type.ime())
+            val bottom = if (toTheBottom() && !keyboardShown) navigationBar.bottom else 0
             WindowInsetsCompat.Builder(insets)
                 .setInsets(
                     WindowInsetsCompat.Type.navigationBars(),

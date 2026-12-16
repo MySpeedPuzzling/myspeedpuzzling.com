@@ -192,7 +192,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     /** Hotwire's ← (or ✕ of a modal screen) has no name for TalkBack. A tab's first screen names its own icon */
     private fun nameBack() {
-        if (!hasBack) return
+        if (!hasBack || navigator.isAtStartDestination()) return
         toolbarForNavigation()?.navigationContentDescription = getString(if (isModal) R.string.nav_close else R.string.nav_back)
     }
 

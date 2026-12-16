@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Controller\Native\AndroidAssetLinksController;
 use SpeedPuzzling\Web\Controller\Native\AppleAppSiteAssociationController;
+use SpeedPuzzling\Web\Controller\Native\NativeShortcutController;
 use SpeedPuzzling\Web\Services\Native\NativeAppLinks;
 use SpeedPuzzling\Web\Value\AccountDeletionToken;
 use SpeedPuzzling\Web\Value\PasswordResetToken;
@@ -230,6 +232,58 @@ final class NativeAppLinksTest extends WebTestCase
         self::assertSame('puzzles', $tabOf('/native/shortcut/search'));
         self::assertNull($tabOf('/en/puzzle'));
         self::assertNull($tabOf('/en/puzzle/' . self::SAMPLE_ID . '/qr-code'));
+    }
+
+    /**
+     * A quick action is an ordinary page in its tab: the rule of the search screen also caught
+     * `/native/shortcut/search`, so "Search puzzles" opened the puzzles in a full-screen window without the tab bar
+     * (found 2026-12-16).
+     */
+    #[DataProvider('platforms')]
+    public function testEveryQuickActionOpensAsAnOrdinaryPageInItsTab(string $platform): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/native/path-configuration/' . $platform . '_v1.json');
+        self::assertResponseIsSuccessful();
+        /** @var array{rules: list<array{patterns: list<string>, properties: array<string, mixed>}>} $configuration */
+        $configuration = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        $propertiesOf = static function (string $url) use ($configuration): array {
+            $properties = [];
+
+            foreach ($configuration['rules'] as $rule) {
+                foreach ($rule['patterns'] as $pattern) {
+                    if (preg_match('#' . str_replace('#', '\#', $pattern) . '#u', $url) === 1) {
+                        $properties = [...$properties, ...$rule['properties']];
+                    }
+                }
+            }
+
+            return $properties;
+        };
+
+        $ordinaryPage = $propertiesOf('/en/puzzle');
+
+        foreach (NativeShortcutController::TABS as $shortcut => $tab) {
+            self::assertEquals(
+                [...$ordinaryPage, 'link_menu' => false, 'tab' => $tab],
+                $propertiesOf('/native/shortcut/' . $shortcut),
+                $shortcut,
+            );
+        }
+
+        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            self::assertSame('modal', $propertiesOf('/native/' . $locale . '/search?type=players')['context'] ?? null, $locale);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function platforms(): iterable
+    {
+        yield 'ios' => ['ios'];
+        yield 'android' => ['android'];
     }
 
     /**

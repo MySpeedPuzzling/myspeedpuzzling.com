@@ -23,6 +23,9 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
   other buttons or its address leads to another one; nothing opens any more when you went elsewhere meanwhile, or after 30 seconds *(iOS)*
 - A loaded page with nothing in it is reported to us and loaded again by itself *(iOS)* -
   [crash-reporting.md](crash-reporting.md) "Page stays empty"
+- "Search puzzles" (long press on the app icon) opens the puzzles with the tab bar again, not in a full-screen window without
+  it; the server's rules fix it in installed apps too, this is the copy inside the app *(both)* -
+  [links-and-quick-actions.md](links-and-quick-actions.md) "Guard"
 
 ## 1.1.0 - App Store 2026-12-16 (build 1386)
 

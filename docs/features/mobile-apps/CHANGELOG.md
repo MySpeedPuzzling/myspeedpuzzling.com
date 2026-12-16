@@ -7,12 +7,15 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
-## 1.1.0 - App Store: in review since 2026-12-15 (build 1366)
+## 1.1.0 - App Store: in review since 2026-12-16 (build 1386)
 
-Sent to Apple 2026-12-15 20:23 Prague; it goes live by itself after the approval. It was 1.0.1 until the quick-add widget
+Sent to Apple 2026-12-16 02:01 Prague; it goes live by itself after the approval. Build 1366 was sent 2026-12-15 20:23 and
+taken back the same evening, before the review began, to get the fixes for blank tabs, endless loading, the error reasons and
+the app's language in (Jan). It was 1.0.1 until the quick-add widget
 came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
 
-iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test build 1462 (2026-12-15, everything below).
+iOS: build 1386 (2026-12-16, everything below). Android: closed test build 1462 (2026-12-15) - without the app's language and
+the discounted memberships, they come with the next test build.
 
 - The tab labels, the native screens, the quick actions and the home-screen widgets follow the language chosen in the app's
   menu instead of the phone's *(both)* - [native-chrome.md](native-chrome.md) "Choosing the language"
@@ -32,13 +35,13 @@ iOS: TestFlight build 1366 (2026-12-15, everything below). Android: closed test 
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app
   *(both)* - [review-prompt.md](review-prompt.md)
 - No more blank white tabs: a tab not opened yet whose page iOS had ended to free memory stayed white until the app was
-  left; it loads again when it is opened. Not in build 1366 *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
+  left; it loads again when it is opened *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
 - No more endless loading: when the server does not answer, the start of the app and a page opened in it end in the error
-  screen with Try again, after about 20 and 40 seconds instead of one and more than three minutes. Not in build 1366
-  *(iOS)* - [native-chrome.md](native-chrome.md) "No endless loading"
+  screen with Try again, after about 20 and 40 seconds instead of one and more than three minutes
+  (iOS 27 repeats the request itself: up to about 40 and 60 seconds) *(iOS)* - [native-chrome.md](native-chrome.md) "No endless loading"
 - When a page does not load, the app says why as far as it can tell - the phone is offline, nothing gets through the
   connection, our server does not answer or has trouble, or the page itself got stuck - and what helps. It keeps checking and loads the
-  page by itself once it can; a long wait says "This is taking longer than usual". Not in build 1366 *(iOS)* -
+  page by itself once it can; a long wait says "This is taking longer than usual" *(iOS)* -
   [native-chrome.md](native-chrome.md) "The reason on the error screen"
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)

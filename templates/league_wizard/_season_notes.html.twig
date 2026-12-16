@@ -1,0 +1,10 @@
+{#
+    What a season holds besides its played weeks: the weeks without puzzling and the awards night.
+    Required: skipped (list<DateTimeImmutable>, the first day of each), awards (list<{name, date}>)
+#}
+{% if skipped is not empty %}
+    <p class="small mb-1" data-league-wizard-skipped>{{ 'league_wizard.summary.skipped'|trans({'%dates%': skipped|map(day => day|events_date('MMMd'))|join(', ')}) }}</p>
+{% endif %}
+{% for night in awards %}
+    <p class="small mb-1" data-league-wizard-awards-night>{{ night.name }}: {{ night.date|events_date('yMMMEd') }}</p>
+{% endfor %}

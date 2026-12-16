@@ -5,7 +5,8 @@
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, labelShownInput, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
+import { typedClockTime } from '../assets/typed_clock_time.js';
+import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, keepGivenValue, labelShownInput, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
 
 const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
@@ -213,12 +214,42 @@ function device({ userAgent, touchFirst, options, value, nativeValue, setDate, l
     return result;
 }
 
+// What an organiser types into a time field with `allowInput`, then leaves it: what the form's field holds
+function typedInPicker({ options, typed, given = '', placeholder = '' }) {
+    const dom = setupDom('en');
+    const flatpickr = require('flatpickr');
+    const element = dom.window.document.querySelector('input');
+    element.placeholder = placeholder;
+    element.value = given;
+    keepGivenValue(element);
+    const instance = flatpickr(element, pickerOptions(options, { pageLang: 'en', visitorLocale: 'en-US', defaultFormat: flatpickr.formatDate }));
+    const values = typed.map((text) => {
+        // null = left as the page gave it
+        if (text === null) {
+            return element.value;
+        }
+
+        element.focus();
+        element.value = text;
+        element.blur();
+
+        return element.value;
+    });
+
+    instance.destroy();
+    dom.window.close();
+
+    return values;
+}
+
 // isTouchFirst() for a window whose matchMedia answers `touch` for "(hover: none) and (pointer: coarse)"
 const touchFirstOf = ({ touch, broken }) => isTouchFirst(broken ? { matchMedia: () => { throw new Error('no'); } } : {
     matchMedia: (query) => ({ matches: query === '(hover: none) and (pointer: coarse)' ? touch : false }),
 });
 
 process.stdout.write(JSON.stringify({
+    clockTimes: (input.clockTimes ?? []).map(typedClockTime),
+    typedInPicker: (input.typedInPicker ?? []).map(typedInPicker),
     devices: (input.devices ?? []).map(device),
     touchFirst: (input.touchFirst ?? []).map(touchFirstOf),
     firstDays: (input.firstDays ?? []).map(firstDay),

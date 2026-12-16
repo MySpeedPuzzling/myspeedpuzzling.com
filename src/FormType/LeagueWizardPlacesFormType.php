@@ -18,8 +18,8 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * "Where and when do you play?" (creation-wizard.md "A league", J5/J16): places (rows added by "+ another place"),
- * country, season, time limit, divisions, sides, awards night. Validation: LeagueWizardPlacesFormData.
+ * "Where and when do you play?" (creation-wizard.md "A league", J5/J16): whether places compete (sides), the places
+ * (rows added by "+ another place"), country, season with its skipped weeks, time limit, awards night, divisions. Validation: LeagueWizardPlacesFormData.
  *
  * @extends AbstractType<LeagueWizardPlacesFormData>
  */
@@ -73,6 +73,15 @@ final class LeagueWizardPlacesFormType extends AbstractType
             'attr' => ['min' => 1, 'max' => League::MAX_WEEKS, 'inputmode' => 'numeric'],
         ]);
 
+        // The weeks without puzzling, any day of each - the week strip's checkboxes (league_wizard/_season.html.twig)
+        $builder->add('skippedWeeks', CollectionType::class, [
+            'entry_type' => TextType::class,
+            'allow_add' => true,
+            'allow_delete' => true,
+            'delete_empty' => true,
+            'label' => false,
+        ]);
+
         $builder->add('minutesLimit', IntegerType::class, [
             'label' => 'league_wizard.places.minutes_limit',
             'help' => 'league_wizard.places.minutes_limit_help',
@@ -85,6 +94,21 @@ final class LeagueWizardPlacesFormType extends AbstractType
             'required' => false,
         ]);
 
+        $builder->add('awardsDate', DateType::class, [
+            'label' => 'league_wizard.places.awards_date',
+            'help' => 'league_wizard.places.awards_date_help',
+            'required' => false,
+            'widget' => 'single_text',
+            'input' => 'datetime_immutable',
+            'html5' => false,
+            'format' => 'yyyy-MM-dd',
+            'attr' => [
+                'class' => 'date-picker',
+                'autocomplete' => 'off',
+                'data-datepicker-options' => '{"dateFormat": "Y-m-d", "altInput": true}',
+            ],
+        ]);
+
         $builder->add('hasDivisions', ChoiceType::class, [
             'label' => 'league_wizard.places.has_divisions',
             'help' => 'league_wizard.places.has_divisions_help',
@@ -93,6 +117,7 @@ final class LeagueWizardPlacesFormType extends AbstractType
                 'league_wizard.places.has_divisions_no' => false,
                 'league_wizard.places.has_divisions_yes' => true,
             ],
+            'empty_data' => '0',
         ]);
 
         $builder->add('divisions', CollectionType::class, [
@@ -109,10 +134,14 @@ final class LeagueWizardPlacesFormType extends AbstractType
             'error_bubbling' => false,
         ]);
 
-        $builder->add('sides', CheckboxType::class, [
+        $builder->add('sides', ChoiceType::class, [
             'label' => 'league_wizard.places.sides',
-            'help' => 'league_wizard.places.sides_help',
-            'required' => false,
+            'expanded' => true,
+            'choices' => [
+                'league_wizard.places.sides_no' => false,
+                'league_wizard.places.sides_yes' => true,
+            ],
+            'empty_data' => '0',
         ]);
     }
 

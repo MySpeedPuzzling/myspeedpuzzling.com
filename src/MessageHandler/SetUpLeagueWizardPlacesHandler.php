@@ -88,7 +88,9 @@ readonly final class SetUpLeagueWizardPlacesHandler
         foreach ($message->weeks as $week) {
             $weeks[] = new LeagueWeekSetting(
                 id: null,
+                name: $week->name,
                 startsOn: $week->startsOn,
+                counts: $week->counts,
                 rounds: array_map(
                     static fn (array $round): LeagueWeekRoundSetting => new LeagueWeekRoundSetting(
                         roundId: $round['roundId'],

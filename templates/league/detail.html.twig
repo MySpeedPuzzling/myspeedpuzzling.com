@@ -10,7 +10,8 @@
 
     Variables: head (LeaguePublicHead), home_url, tables_html (the rendered table part), live_topics (space-separated),
     preview (the organisers' preview of an unpublished league - LeagueDetailController: the banner, noindex, no live
-    wiring, as the fragment and the live signal stay 404 / silent until it is public).
+    wiring, as the fragment and the live signal stay 404 / silent until it is public), can_manage (the discreet link to
+    the league's own page for its organisers - never inside tables_html, which is shared between viewers).
 #}
 
 {% block title %}{{ 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
@@ -47,6 +48,7 @@
                 {% set category_label = ('competition.round.category.' ~ head.category.value)|trans %}
                 {% if category_label|lower not in head.name|lower %}<span class="badge text-bg-light border align-middle fw-normal small" data-league-category>{{ category_label }}</span>{% endif %}
             </h1>
+            {% if can_manage %}<p class="small mb-2"><a href="{{ path('league_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_public.manage'|trans }}</a></p>{% endif %}
 
             {% if head.description %}
                 {# Clamped to three lines; "More" opens the rest without JavaScript (a checkbox) - only when it is long #}

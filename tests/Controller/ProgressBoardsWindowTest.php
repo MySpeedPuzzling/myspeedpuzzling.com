@@ -64,7 +64,8 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('Show 17 more', $crawler->filter('.lb-show-more')->text());
         self::assertCount(0, $crawler->filter('[data-testid="lb-not-on-board"], [data-controller="leaderboard-window"]'));
 
-        $this->assertQueryCountAtMost($browser, 13, 'Level board');
+        // One of them only on a session's first page: what the viewer organizes, for the menu (ViewerOrganizing)
+        $this->assertQueryCountAtMost($browser, 14, 'Level board');
         self::assertCount(1, $this->boardStatements($browser), 'One window statement per board');
     }
 
@@ -226,8 +227,8 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('2 achievements', $row->text());
         self::assertCount(1, $row->filter('.lb-value-achievements'));
         // 12 + the rows' rarest achievements (GetRarestAchievements, one for the rows on screen) + the rarity shares
-        // (AchievementRarityProvider: cached 15 minutes in production, a cold cache here)
-        $this->assertQueryCountAtMost($browser, 15, 'Achievement Points board');
+        // (AchievementRarityProvider: cached 15 minutes in production, a cold cache here) + a session's first page (ViewerOrganizing)
+        $this->assertQueryCountAtMost($browser, 16, 'Achievement Points board');
         self::assertCount(1, $this->boardStatements($browser));
     }
 
@@ -282,7 +283,8 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('7 karma', $row->text());
         self::assertCount(0, $row->filter('.lb-value-secondary'), 'Unfiltered: the value is the karma in total');
         self::assertCount(1, $row->filter('.lb-value-karma'));
-        $this->assertQueryCountAtMost($browser, 13, 'Karma board');
+        // A session's first page: one for the menu (ViewerOrganizing)
+        $this->assertQueryCountAtMost($browser, 14, 'Karma board');
         self::assertCount(1, $this->boardStatements($browser));
 
         // A kind the viewer has nothing of: not on that list (the stored total does not rank there)

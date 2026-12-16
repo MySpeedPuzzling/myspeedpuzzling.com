@@ -12,6 +12,8 @@
 //   the form's format) - the iOS wheel or calendar sheet, Android's Material dialog. With a mouse the calendar above.
 //   Jan 2026-12-12: native where people tap, our calendar where they click.
 
+import { typedClockTime } from './typed_clock_time.js';
+
 // CLDR weekData `firstDay` (ICU 78 / CLDR 48) for browsers without week info on Intl.Locale (Firefox): the regions
 // whose week starts on Sunday, Saturday or Friday - every other region starts it on Monday
 const SUNDAY_FIRST = new Set([
@@ -151,6 +153,17 @@ export const SHOWN_DAY_TIME_SECONDS = '[shown-day-time-seconds]';
 const SHOWN = [SHOWN_DAY, SHOWN_DAY_TIME, SHOWN_DAY_TIME_SECONDS];
 
 /**
+ * flatpickr takes a value equal to the placeholder for the placeholder itself (browsers without placeholders once put it
+ * there) and empties the field: 19:00 in a field whose example is 19:00 was lost on a page shown again. The example has
+ * done its work in a field that holds a value.
+ */
+export function keepGivenValue(element) {
+    if (element.value !== '' && element.value === element.placeholder) {
+        element.placeholder = '';
+    }
+}
+
+/**
  * flatpickr options of one `.date-picker` input: its `data-datepicker-options` (`userOptions`) with the visitor's
  * first day of the week on the page language's names (`l10n`: a flatpickr locale object, empty for English), and -
  * for a field with a calendar shown in a second input (`altInput`) - the weekday display. `defaultFormat` is
@@ -166,6 +179,16 @@ export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {},
     };
     // flatpickr takes its flags as booleans or "true"
     const on = (flag) => flag === true || flag === 'true';
+
+    // A time field people may type in (`allowInput`): "1800" and "6 pm" are read too, and written back as HH:MM
+    if (on(options.noCalendar) && on(options.allowInput)) {
+        options.parseDate = (typed) => {
+            const time = typedClockTime(typed);
+
+            // Today, as flatpickr itself does: another year would rebuild a month switch a time field does not have
+            return time === null ? undefined : new Date(new Date().setHours(...time.split(':').map(Number), 0, 0));
+        };
+    }
 
     if (on(options.altInput) && !on(options.noCalendar)) {
         const seconds = on(options.enableTime) && on(options.enableSeconds);

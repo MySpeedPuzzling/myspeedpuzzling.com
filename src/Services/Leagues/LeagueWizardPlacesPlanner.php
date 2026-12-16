@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Value\EventType;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
+use SpeedPuzzling\Web\Value\League\LeagueWizardCalendarWeek;
 use SpeedPuzzling\Web\Value\League\LeagueWizardNight;
 use SpeedPuzzling\Web\Value\League\LeagueWizardPlacesPlan;
 use SpeedPuzzling\Web\Value\League\LeagueWizardWeekPlan;
@@ -33,9 +34,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   per place per group named by its place ("Week 3 - Harbour Hall - Competitive").
  * - **Otherwise (J5)**: one event per place holding all its nights ("Week 3 - Competitive").
  *
+ * A place listed for several weekdays is one event (or one part of the shared one) with a place per weekday - "Harbour
+ * Hall (Monday)", "Harbour Hall (Tuesday)" - so nights, sides and the roster import keep them apart.
+ *
  * The event is an edition of a series home, a one-time event of an organization home (at the place, or the places).
- * Each night starts at its place's local time in the place's own zone (LeagueWizardSeason); an awards night only moves
- * the events' last day a week on. Weeks are matched across places by date.
+ * Each night starts at its place's local time in the place's own zone, in the weeks that are played
+ * (LeagueWizardSeason). The awards night is the events' last day and a last week of the league that never counts.
  */
 readonly final class LeagueWizardPlacesPlanner
 {
@@ -56,7 +60,6 @@ readonly final class LeagueWizardPlacesPlanner
         $places = $data->filledPlaces();
         $divisions = $data->divisionNames();
         $sides = $data->sideOfPlaces();
-        $oneEvent = $sides !== [] && count($places) > 1;
         $zones = array_map(static function (LeagueWizardPlaceFormData $place) use ($data): string {
             $zone = $data->zoneOf($place);
             assert($zone !== null);
@@ -64,64 +67,73 @@ readonly final class LeagueWizardPlacesPlanner
             return $zone;
         }, $places);
 
+        $calendar = $data->calendar();
+        $seasonDays = $data->seasonDays();
+        assert($seasonDays !== null);
+        $awardsOn = $data->awardsOn();
         $nights = LeagueWizardSeason::nights(
-            $data->firstNight,
-            $data->weeks,
+            $calendar,
             array_map(static fn (LeagueWizardPlaceFormData $place, string $zone): array => [
                 'weekday' => (int) $place->weekday,
-                'startTime' => trim((string) $place->startTime),
+                'startTime' => (string) $place->startTime,
                 'timezone' => $zone,
             ], $places, $zones),
         );
 
-        $lastWeek = $data->weeks + ($data->awardsNight ? 1 : 0);
-        $placeNames = array_map(static fn (LeagueWizardPlaceFormData $place): string => (string) LeaguePlaceName::normalize($place->name), $places);
+        $venues = array_map(static fn (LeagueWizardPlaceFormData $place): string => (string) LeaguePlaceName::normalize($place->name), $places);
+        $placeNames = $this->placeNames($places, $venues);
 
-        /** @var list<array{id: UuidInterface, name: string, location: string, places: list<int>}> $events */
+        /** @var array<string, array{id: UuidInterface, name: string, location: string, places: list<int>}> $events */
         $events = [];
 
-        if ($oneEvent) {
-            $events[] = ['id' => Uuid::uuid7(), 'name' => $state->name, 'location' => self::location($placeNames), 'places' => array_keys($places)];
+        if ($sides !== [] && count($places) > 1) {
+            $events[''] = ['id' => Uuid::uuid7(), 'name' => $state->name, 'location' => self::location(self::distinct($venues)), 'places' => array_keys($places)];
         } else {
-            foreach ($places as $index => $place) {
-                $events[] = [
+            $severalVenues = count(self::distinct($venues)) > 1;
+
+            foreach ($venues as $index => $venue) {
+                $key = LeaguePlaceName::key($venue);
+                $events[$key] ??= [
                     'id' => Uuid::uuid7(),
-                    'name' => count($places) > 1 ? sprintf('%s - %s', $state->name, $placeNames[$index]) : $state->name,
-                    'location' => $placeNames[$index],
-                    'places' => [$index],
+                    'name' => $severalVenues ? sprintf('%s - %s', $state->name, $venue) : $state->name,
+                    'location' => $venue,
+                    'places' => [],
                 ];
+                $events[$key]['places'][] = $index;
             }
         }
 
         $eventOfPlace = [];
+        $namedByPlace = [];
         $eventMessages = [];
         $preview = [];
 
         foreach ($events as $event) {
-            $first = null;
-            $last = null;
+            $days = [];
             $previewPlaces = [];
 
             foreach ($event['places'] as $placeIndex) {
                 $eventOfPlace[$placeIndex] = $event['id'];
-                $placeFirst = LeagueWizardSeason::dayOf($data->firstNight, 1, (int) $places[$placeIndex]->weekday);
-                $first = $first === null ? $placeFirst : min($first, $placeFirst);
-                $last = max($last ?? $placeFirst, LeagueWizardSeason::dayOf($data->firstNight, $lastWeek, (int) $places[$placeIndex]->weekday));
+                $namedByPlace[$placeIndex] = count($event['places']) > 1;
                 $placeNights = array_values(array_filter($nights, static fn (LeagueWizardNight $night): bool => $night->place === $placeIndex));
+                $firstNight = $placeNights[0];
+                $lastNight = $placeNights[count($placeNights) - 1];
+                $days = [...$days, $firstNight->day, $lastNight->day];
 
                 $previewPlaces[] = [
                     'name' => $placeNames[$placeIndex],
                     'side' => $sides[$placeIndex] ?? null,
                     'timezone' => $zones[$placeIndex],
-                    'first' => RoundTimezone::toLocal($placeNights[0]->startsAt, $zones[$placeIndex]),
-                    'last' => RoundTimezone::toLocal($placeNights[count($placeNights) - 1]->startsAt, $zones[$placeIndex]),
+                    'first' => RoundTimezone::toLocal($firstNight->startsAt, $zones[$placeIndex]),
+                    'last' => RoundTimezone::toLocal($lastNight->startsAt, $zones[$placeIndex]),
                     'nights' => count($placeNights),
                 ];
             }
 
-            assert($first !== null);
-            $eventMessages[] = $this->event($state, $event['id'], $event['name'], $event['location'], $data->country, $first, $last, $playerId, $notifyAdmin);
-            $preview[] = ['name' => $event['name'], 'places' => $previewPlaces, 'nights' => count($event['places']) * $data->weeks * max(1, count($divisions))];
+            assert($days !== []);
+            $eventMessages[] = $this->event($state, $event['id'], $event['name'], $event['location'], $data->country, min($days), max([...$days, ...($awardsOn !== null ? [$awardsOn] : [])]), $playerId, $notifyAdmin);
+            // A night = an evening at a place (the groups of one evening are one night), as the review counts them
+            $preview[] = ['name' => $event['name'], 'places' => $previewPlaces, 'nights' => array_sum(array_column($previewPlaces, 'nights'))];
         }
 
         $rounds = [];
@@ -135,7 +147,7 @@ readonly final class LeagueWizardPlacesPlanner
                 $rounds[] = new AddCompetitionRound(
                     roundId: $roundId,
                     competitionId: $eventOfPlace[$night->place]->toString(),
-                    name: $this->roundName($night->week, $oneEvent ? $placeNames[$night->place] : null, $division),
+                    name: $this->roundName($night->week, $namedByPlace[$night->place] ? $placeNames[$night->place] : null, $division),
                     minutesLimit: $data->minutesLimit,
                     startsAt: $night->startsAt,
                     timezone: $zones[$night->place],
@@ -152,8 +164,14 @@ readonly final class LeagueWizardPlacesPlanner
 
         $weekPlans = [];
 
-        foreach ($weeks as $week => $weekRounds) {
-            $weekPlans[] = new LeagueWizardWeekPlan(LeagueWizardSeason::weekStart($data->firstNight, $week), $weekRounds);
+        foreach ($calendar as $calendarWeek) {
+            if ($calendarWeek->week !== null) {
+                $weekPlans[] = new LeagueWizardWeekPlan($calendarWeek->startsOn, $weeks[$calendarWeek->week]);
+            }
+        }
+
+        if ($awardsOn !== null) {
+            $weekPlans[] = new LeagueWizardWeekPlan($awardsOn, [], name: $this->translator->trans('league_wizard.places.awards_week_name'), counts: false);
         }
 
         return new LeagueWizardPlacesPlan(
@@ -163,12 +181,53 @@ readonly final class LeagueWizardPlacesPlanner
                 events: $eventMessages,
                 rounds: $rounds,
                 divisions: $divisions,
-                sides: array_values(array_unique($sides)),
+                sides: $data->sideNames(),
                 weeks: $weekPlans,
             ),
             events: $preview,
-            awardsNight: $data->awardsNight ? LeagueWizardSeason::weekStart($data->firstNight, $data->weeks + 1) : null,
+            awardsNight: $awardsOn,
+            weeks: $data->weeks,
+            firstDay: $seasonDays['first'],
+            lastDay: $seasonDays['last'],
+            skippedWeeks: array_values(array_map(
+                static fn (LeagueWizardCalendarWeek $week): DateTimeImmutable => $week->startsOn,
+                array_filter($calendar, static fn (LeagueWizardCalendarWeek $week): bool => $week->week === null),
+            )),
         );
+    }
+
+    /**
+     * The places as the nights name them: a venue listed more than once carries its weekday ("Harbour Hall (Monday)")
+     *
+     * @param list<LeagueWizardPlaceFormData> $places
+     * @param list<string> $venues their names, in the same order
+     *
+     * @return list<string>
+     */
+    private function placeNames(array $places, array $venues): array
+    {
+        $times = array_count_values(array_map(LeaguePlaceName::key(...), $venues));
+        $weekdays = LeagueWizardWeekdays::names($this->translator->getLocale());
+
+        return array_map(static fn (LeagueWizardPlaceFormData $place, string $venue): string => $times[LeaguePlaceName::key($venue)] > 1
+            ? sprintf('%s (%s)', $venue, $weekdays[(int) $place->weekday])
+            : $venue, $places, $venues);
+    }
+
+    /**
+     * @param list<string> $venues
+     *
+     * @return list<string> each venue once, its first spelling
+     */
+    private static function distinct(array $venues): array
+    {
+        $distinct = [];
+
+        foreach ($venues as $venue) {
+            $distinct[LeaguePlaceName::key($venue)] ??= $venue;
+        }
+
+        return array_values($distinct);
     }
 
     private function roundName(int $week, null|string $place, null|string $division): string
@@ -201,6 +260,7 @@ readonly final class LeagueWizardPlacesPlanner
                 registrationLink: null,
                 resultsLink: null,
                 isDraft: true,
+                locationCountryCode: $country,
             );
         }
 

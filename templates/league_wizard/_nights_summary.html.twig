@@ -1,6 +1,6 @@
 {#
     The league's places and nights in the organiser's words: each event with its nights (count, first and last), the
-    weeks, the divisions and the sides. Required: state (LeagueWizardState)
+    weeks (those without puzzling and the awards night named), the divisions and the places of each side. Required: state (LeagueWizardState)
 #}
 <ul class="list-unstyled mb-2" data-league-wizard-nights>
     {% for event in state.events %}
@@ -14,9 +14,15 @@
 </ul>
 {{ include('league_wizard/_managed_elsewhere.html.twig', {state: state}, with_context = false) }}
 <p class="small mb-1">{{ 'league_wizard.summary.weeks'|trans({'%count%': state.weeksCount}) }}</p>
+{{ include('league_wizard/_season_notes.html.twig', {skipped: state.skippedWeeks, awards: state.awardsNights}, with_context = false) }}
 {% if state.divisions is not empty %}
     <p class="small mb-1">{{ 'league_wizard.summary.divisions'|trans }} {{ state.divisions|map(d => d.name)|join(', ') }}</p>
 {% endif %}
 {% if state.sides is not empty %}
-    <p class="small mb-1">{{ 'league_wizard.summary.sides'|trans }} {{ state.sides|map(s => s.name)|join(' – ') }}</p>
+    <p class="small mb-1">{{ 'league_wizard.summary.sides'|trans }}</p>
+    <ul class="list-unstyled small mb-1 ps-3" data-league-wizard-side-places>
+        {% for side in state.placesOfSides %}
+            <li><span class="fw-semibold">{{ side.name }}</span>{% if side.places is not empty %}: {{ side.places|join(', ') }}{% endif %}</li>
+        {% endfor %}
+    </ul>
 {% endif %}

@@ -8,8 +8,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * One place of the league wizard's "Where and when do you play?": its name, the day of the week it plays (ISO, 1 =
- * Monday), the start time, its time zone (a country with one zone fills it in - LeagueWizardPlacesFormData::zoneOf())
- * and - when places compete against each other - its side (the place's name if left empty).
+ * Monday), the start time ("HH:MM", TypedClockTime), its time zone (a country with one zone fills it in -
+ * LeagueWizardPlacesFormData::zoneOf()) and - when places compete against each other - the side it plays for.
  */
 final class LeagueWizardPlaceFormData
 {

@@ -68,6 +68,16 @@ UNION ALL
 SELECT 'organize_organization', o.id::text, NULL, NULL, o.name, o.slug
 FROM organization o
 WHERE o.id IN {$teamOrganizations}
+UNION ALL
+-- Whether the header shows "Your leagues": a league of one of those organizations or series
+(SELECT 'organize_league', l.id::text, NULL, NULL, NULL, NULL
+FROM league l
+LEFT JOIN competition_series cs ON cs.id = l.series_id
+WHERE l.organization_id IN {$teamOrganizations}
+    OR cs.added_by_player_id = :playerId
+    OR EXISTS (SELECT 1 FROM competition_series_maintainer csm WHERE csm.competition_series_id = cs.id AND csm.player_id = :playerId)
+    OR cs.organization_id IN {$teamOrganizations}
+LIMIT 1)
 SQL;
 
         $going = [];
@@ -79,6 +89,7 @@ SQL;
         $organizedOrganizations = [];
         $organizationOfItem = [];
         $organizationLinks = [];
+        $organizesLeagues = false;
 
         /** @var array<string, null|string|int|bool> $row */
 
@@ -98,6 +109,7 @@ SQL;
                 'organize_competition' => $organizedCompetitions[$id] = $seriesId,
                 'organize_series' => $organizedSeries[$id] = $id,
                 'organize_organization' => $organizedOrganizations[$id] = $id,
+                'organize_league' => $organizesLeagues = true,
                 default => null,
             };
 
@@ -116,6 +128,7 @@ SQL;
             organizedOrganizationIds: array_values($organizedOrganizations),
             organizationOfItem: $organizationOfItem,
             organizationLinks: $organizationLinks,
+            organizesLeagues: $organizesLeagues,
         );
     }
 }

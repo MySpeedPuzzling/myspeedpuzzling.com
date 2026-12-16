@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetEventSeriesDirectory;
 use SpeedPuzzling\Web\Query\GetEventsViewerData;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageBuilder;
 use SpeedPuzzling\Web\Services\EventsPage\LegacyEventsQueryRedirect;
+use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventsScope;
@@ -36,6 +37,7 @@ final class EventsController extends AbstractController
         readonly private GetEventSeriesDirectory $getEventSeriesDirectory,
         readonly private GetEventGoingCounts $getEventGoingCounts,
         readonly private GetEventsViewerData $getEventsViewerData,
+        readonly private ViewerOrganizing $viewerOrganizing,
         readonly private EventsPageBuilder $eventsPageBuilder,
         readonly private LegacyEventsQueryRedirect $legacyEventsQueryRedirect,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -84,6 +86,12 @@ final class EventsController extends AbstractController
         // "N going" + "N looking for a partner" (docs/features/partner-finder.md) - one statement
         $counts = $this->getEventGoingCounts->forCompetitions($comingIds);
         $viewer = $profile !== null ? $this->getEventsViewerData->forPlayer($profile->playerId) : null;
+
+        // The account menu of this very page is right, without a statement of its own
+        if ($viewer !== null) {
+            $this->viewerOrganizing->remember($viewer->organizing());
+        }
+
 
         $page = $this->eventsPageBuilder->build(
             occurrences: $occurrences,

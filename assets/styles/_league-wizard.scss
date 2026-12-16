@@ -1,0 +1,98 @@
+// The league wizard's "Where and when do you play?" (templates/league_wizard/places.html.twig, _season.html.twig):
+// a card per place, the sides typed so far as one-tap picks, the season as a strip of weeks.
+
+.lw-place {
+    margin-bottom: .75rem;
+    padding: .875rem;
+    border-radius: $border-radius-lg;
+    background: $white;
+    box-shadow: 0 .125rem .75rem rgba($gray-900, .1);
+}
+
+.lw-side-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    margin-top: .375rem;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.lw-add-place {
+    margin-bottom: 1rem;
+
+    // Only one side has a place: said right where the next one is added
+    &.is-missing-side {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem .75rem;
+        align-items: center;
+        padding: .75rem .875rem;
+        border-radius: $border-radius-lg;
+        background: tint-color($info, 88%);
+
+        > p {
+            flex: 1 1 14rem;
+        }
+    }
+}
+
+.lw-weeks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+    gap: .5rem;
+}
+
+.lw-week {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 3.25rem;
+    margin: 0;
+    padding: .375rem .5rem;
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    background: $white;
+    text-align: center;
+    line-height: 1.3;
+}
+
+.lw-week-label {
+    font-size: .8125rem;
+    font-weight: 600;
+}
+
+.lw-week-day {
+    color: $text-muted;
+    font-size: .8125rem;
+}
+
+.lw-week--pick {
+    cursor: pointer;
+
+    &:hover {
+        border-color: $primary;
+    }
+
+    &:focus-within {
+        outline: 2px solid $primary;
+        outline-offset: 1px;
+    }
+
+    // Ticked = no puzzling that week (the browser's own state too, before the strip is read again)
+    &.is-skipped {
+        border-style: dashed;
+        background: $gray-100;
+
+        .lw-week-label {
+            color: $text-muted;
+            font-weight: 400;
+        }
+
+        .lw-week-day {
+            text-decoration: line-through;
+        }
+    }
+}

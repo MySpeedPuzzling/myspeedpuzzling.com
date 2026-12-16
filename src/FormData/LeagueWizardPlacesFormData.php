@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormData;
 
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
+use SpeedPuzzling\Web\Value\League\LeagueWizardCalendarWeek;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardSeason;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * The league wizard's "Where and when do you play?" (LeagueWizardPlacesFormType): the places with their weekday and
- * time, the season (first night, how many weeks), how long a night's puzzle may take, the divisions ("Do teams play in
- * different groups?"), whether places compete against each other (sides) and an awards night after the last week.
+ * time, the season (first night, how many weeks, the weeks without puzzling), how long a night's puzzle may take, the
+ * divisions ("Do teams play in different groups?"), whether places compete against each other (each place then names the
+ * side it plays for) and an awards night on a day of its own (a week after the last night unless another is picked).
  * Everything is checked here, before anything is written - the league's limits too (60 weeks, 400 nights).
  */
 final class LeagueWizardPlacesFormData
@@ -32,6 +35,14 @@ final class LeagueWizardPlacesFormData
     #[Assert\NotNull]
     #[Assert\Range(min: 1, max: League::MAX_WEEKS)]
     public null|int $weeks = null;
+
+    /**
+     * Any day of each week without puzzling (Y-m-d) - what is not a day of the season is ignored (LeagueWizardSeason)
+     *
+     * @var list<null|string>
+     */
+    #[Assert\Count(max: League::MAX_WEEKS)]
+    public array $skippedWeeks = [];
 
     #[Assert\NotNull]
     #[Assert\Range(min: 1, max: 1440)]
@@ -54,6 +65,8 @@ final class LeagueWizardPlacesFormData
 
     public bool $awardsNight = false;
 
+    public null|DateTimeImmutable $awardsDate = null;
+
     /**
      * @return list<LeagueWizardPlaceFormData>
      */
@@ -75,7 +88,8 @@ final class LeagueWizardPlacesFormData
     }
 
     /**
-     * The side of each filled place, in their order - empty when places do not compete
+     * The side of each filled place, in their order - empty when places do not compete. Typed twice, the first spelling
+     * wins ("Eastland" and "eastland" are one side); a place without one is '' (validate() asks for it).
      *
      * @return list<string>
      */
@@ -85,10 +99,99 @@ final class LeagueWizardPlacesFormData
             return [];
         }
 
-        return array_map(
-            static fn (LeagueWizardPlaceFormData $place): string => trim((string) $place->side) !== '' ? trim((string) $place->side) : trim((string) $place->name),
-            $this->filledPlaces(),
-        );
+        $spelling = [];
+
+        return array_map(static function (LeagueWizardPlaceFormData $place) use (&$spelling): string {
+            $side = trim((string) $place->side);
+
+            return $spelling[mb_strtolower($side)] ??= $side;
+        }, $this->filledPlaces());
+    }
+
+    /**
+     * The sides that have a place, each once
+     *
+     * @return list<string>
+     */
+    public function sideNames(): array
+    {
+        return array_values(array_unique(array_filter($this->sideOfPlaces(), static fn (string $side): bool => $side !== '')));
+    }
+
+    /**
+     * The groups typed under "Groups of players" that are sides already - the places say who plays for which side
+     *
+     * @return list<string>
+     */
+    public function groupsNamedAsSides(): array
+    {
+        $sides = array_map(mb_strtolower(...), $this->sideNames());
+
+        return array_values(array_filter($this->divisionNames(), static fn (string $name): bool => in_array(mb_strtolower($name), $sides, true)));
+    }
+
+    /**
+     * The season in weeks, the skipped ones among them - empty until the first night and the number of weeks are known
+     *
+     * @return list<LeagueWizardCalendarWeek>
+     */
+    public function calendar(): array
+    {
+        if ($this->firstNight === null || $this->weeks === null || $this->weeks < 1 || $this->weeks > League::MAX_WEEKS) {
+            return [];
+        }
+
+        $skipped = [];
+
+        foreach (array_slice($this->skippedWeeks, 0, League::MAX_WEEKS) as $day) {
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $day, $this->firstNight->getTimezone());
+
+            if ($date !== false) {
+                $skipped[] = $date;
+            }
+        }
+
+        return LeagueWizardSeason::calendar($this->firstNight, $this->weeks, $skipped);
+    }
+
+    /**
+     * The first and the last day anybody plays (the weeks' first days while no weekday is picked) - null without a season
+     *
+     * @return null|array{first: DateTimeImmutable, last: DateTimeImmutable}
+     */
+    public function seasonDays(): null|array
+    {
+        $calendar = $this->calendar();
+
+        if ($calendar === []) {
+            return null;
+        }
+
+        // The calendar ends with a played week
+        $first = $calendar[0]->startsOn;
+        $last = $calendar[count($calendar) - 1]->startsOn;
+        $weekdays = array_values(array_filter(array_map(static fn (LeagueWizardPlaceFormData $place): null|int => $place->weekday, $this->filledPlaces()), static fn (null|int $weekday): bool => $weekday !== null && $weekday >= 1 && $weekday <= 7));
+
+        return [
+            'first' => $weekdays === [] ? $first : min(array_map(static fn (int $weekday): DateTimeImmutable => LeagueWizardSeason::dayOf($first, $weekday), $weekdays)),
+            'last' => $weekdays === [] ? $last : max(array_map(static fn (int $weekday): DateTimeImmutable => LeagueWizardSeason::dayOf($last, $weekday), $weekdays)),
+        ];
+    }
+
+    /**
+     * The awards night unless another day is picked: a week after the last night
+     */
+    public function defaultAwardsDate(): null|DateTimeImmutable
+    {
+        return ($this->seasonDays()['last'] ?? null)?->modify('+7 days');
+    }
+
+    /**
+     * The one awards night of every place - null without one
+     */
+    public function awardsOn(): null|DateTimeImmutable
+    {
+        return $this->awardsNight ? ($this->awardsDate?->setTime(0, 0) ?? $this->defaultAwardsDate()) : null;
     }
 
     /**
@@ -143,13 +246,18 @@ final class LeagueWizardPlacesFormData
                 $context->buildViolation('league_wizard.places.place_characters')->setTranslationDomain('messages')->atPath('places[' . $index . '].name')->addViolation();
             }
 
-            $key = LeaguePlaceName::key($place->name);
+            // Monday and Tuesday at one place are two rows; the same day twice is a mistake
+            $key = LeaguePlaceName::key($place->name) . '|' . $place->weekday;
 
             if (isset($names[$key])) {
-                $context->buildViolation('league_wizard.places.place_twice')->setTranslationDomain('messages')->atPath('places[' . $index . '].name')->addViolation();
+                $context->buildViolation('league_wizard.places.place_twice')->setTranslationDomain('messages')->atPath('places[' . $index . '].weekday')->addViolation();
             }
 
             $names[$key] = true;
+
+            if ($this->sides && trim((string) $place->side) === '') {
+                $context->buildViolation('league_wizard.places.side_required')->setTranslationDomain('messages')->atPath('places[' . $index . '].side')->addViolation();
+            }
         }
 
         $divisions = $this->divisionNames();
@@ -172,8 +280,27 @@ final class LeagueWizardPlacesFormData
             $context->buildViolation('league_wizard.places.division_twice')->setTranslationDomain('messages')->atPath('divisions')->addViolation();
         }
 
-        if ($this->sides && count(array_unique(array_map(mb_strtolower(...), $this->sideOfPlaces()))) < 2) {
-            $context->buildViolation('league_wizard.places.sides_two')->setTranslationDomain('messages')->atPath('sides')->addViolation();
+        $sideNames = $this->sideNames();
+
+        if (count($sideNames) === 1) {
+            $context->buildViolation('league_wizard.places.sides_one')->setTranslationDomain('messages')->setParameter('%side%', $sideNames[0])->atPath('sides')->addViolation();
+        }
+
+        $groupsNamedAsSides = $this->groupsNamedAsSides();
+
+        if ($groupsNamedAsSides !== []) {
+            $context->buildViolation('league_wizard.places.groups_are_sides')->setTranslationDomain('messages')->setParameter('%names%', implode(', ', $groupsNamedAsSides))->atPath('divisions')->addViolation();
+        }
+
+        $seasonDays = $this->seasonDays();
+
+        if ($this->awardsNight && $seasonDays !== null && $this->awardsOn() < $seasonDays['last']) {
+            $context->buildViolation('league_wizard.places.awards_too_early')->setTranslationDomain('messages')->atPath('awardsDate')->addViolation();
+        }
+
+        // The awards night is a week of its own in the league
+        if ($this->awardsNight && $this->weeks === League::MAX_WEEKS) {
+            $context->buildViolation('league_wizard.places.too_many_weeks')->setTranslationDomain('messages')->setParameter('%max%', (string) (League::MAX_WEEKS - 1))->atPath('weeks')->addViolation();
         }
 
         $nights = ($this->weeks ?? 0) * count($places) * max(1, count($divisions));

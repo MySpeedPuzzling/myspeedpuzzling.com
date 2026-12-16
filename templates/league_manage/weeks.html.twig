@@ -79,7 +79,7 @@
                                     {# The results entry of a night the organiser may edit (the round's organiser links) #}
                                     {% if round.roundId not in linked_nights and event_of_round[round.roundId] is defined and is_granted('COMPETITION_EDIT', event_of_round[round.roundId]) %}
                                         {% set linked_nights = linked_nights|merge([round.roundId]) %}
-                                        <a href="{{ path('live_results', {roundId: round.roundId}) }}" class="small" data-turbo="false" data-league-enter-times="{{ round.roundId }}">{{ 'league_manage.enter_times'|trans }}</a>
+                                        <a href="{{ path('live_results', {roundId: round.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="small" data-turbo="false" data-league-enter-times="{{ round.roundId }}">{{ 'league_manage.enter_times'|trans }}</a>
                                     {% endif %}
                                     {% if puzzles[round.roundId] is defined and puzzles[round.roundId] is not empty %}
                                         <span class="small text-muted" data-league-round-puzzles>{{ puzzles[round.roundId]|join(' · ') }}</span>

@@ -27,6 +27,8 @@ readonly final class AddEdition
         public bool $isDraft = false,
         // An explicitly chosen slug (validated, free in the series) - null generates it from the name
         public null|string $slug = null,
+        // Where it is - null = its series' country
+        public null|string $locationCountryCode = null,
     ) {
     }
 }

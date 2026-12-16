@@ -131,6 +131,8 @@
 
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";
+// The league wizard (docs/features/competitions-management/creation-wizard.md "A league")
+@import "league-wizard";
 
 // Partner finder (docs/features/partner-finder.md): the finder page, the card on the event pages and the gate page
 @import "partner-finder";

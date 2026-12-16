@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
 import android.os.SystemClock
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -12,6 +11,7 @@ import android.view.animation.DecelerateInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.RelativeLayout
 
 /**
  * The loading state of a web screen (Jan's F6/F7 and F13, 2026-12-05 - docs/features/mobile-apps/native-chrome.md
@@ -56,6 +56,9 @@ object PageLoading {
     /** The page's fade-in (the loading screen fading away over it) */
     const val FADE_MS = 150L
 
+    /** A load this long says so under the logo ("This is taking longer than usual"): waiting is never silent */
+    const val SLOW_HINT_DELAY_MS = 8_000L
+
     /** A sheet's content has no fixed height: its logo sits near the top, as Hotwire's sheet progress does */
     private const val SHEET_LOGO_TOP_DP = 150
 
@@ -89,6 +92,7 @@ object PageLoading {
         /** Being moved there: its detach for a moment keeps the logo */
         var moving = false
         var show: Runnable? = null
+        var hint: Runnable? = null
     }
 
     fun progressView(inflater: LayoutInflater, sheet: Boolean = false): View {
@@ -98,12 +102,18 @@ object PageLoading {
         view.setTag(R.id.msp_progress_indicator, screen)
 
         if (sheet) {
-            (logo.layoutParams as FrameLayout.LayoutParams).apply {
-                gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+            (logo.layoutParams as RelativeLayout.LayoutParams).apply {
+                removeRule(RelativeLayout.CENTER_IN_PARENT)
+                addRule(RelativeLayout.CENTER_HORIZONTAL)
                 topMargin = (SHEET_LOGO_TOP_DP * view.resources.displayMetrics.density).toInt()
             }
         }
 
+        val slow = view.findViewById<View>(R.id.msp_progress_slow)
+        val hint = Runnable {
+            screen.hint = null
+            slow.visibility = View.VISIBLE
+        }
         val show = Runnable {
             screen.show = null
             logo.setImageDrawable(logoDrawable(logo))
@@ -119,6 +129,8 @@ object PageLoading {
                 if (screen.revealing || screen.logoStartedAt != null) return
                 screen.show = show
                 v.postDelayed(show, LOGO_DELAY_MS)
+                screen.hint = hint
+                v.postDelayed(hint, SLOW_HINT_DELAY_MS)
             }
 
             // Hotwire takes the loading screen away when the page renders (or on an error): no animation left running
@@ -127,6 +139,9 @@ object PageLoading {
                 if (screen.moving) return
                 v.removeCallbacks(show)
                 screen.show = null
+                v.removeCallbacks(hint)
+                screen.hint = null
+                slow.visibility = View.GONE
                 logo.animate().cancel()
                 (logo.drawable as? AnimatedImageDrawable)?.stop()
                 logo.setImageDrawable(null)
@@ -148,6 +163,8 @@ object PageLoading {
         val host = container.parent as? ViewGroup ?: return
         screen.show?.let { progressView.removeCallbacks(it) }
         screen.show = null
+        screen.hint?.let { progressView.removeCallbacks(it) }
+        screen.hint = null
 
         val since = screen.logoStartedAt?.let { SystemClock.uptimeMillis() - it }
         val animationsOn = ValueAnimator.areAnimatorsEnabled()

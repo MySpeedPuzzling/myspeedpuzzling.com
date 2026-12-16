@@ -74,6 +74,9 @@ object FirstPageLimit {
             }
         }
 
+        /** A load from the start runs and still has its time */
+        val isRunning: Boolean get() = watch != null
+
         fun start() {
             stop()
             watch = Watch()

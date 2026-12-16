@@ -31,6 +31,7 @@ import dev.hotwire.core.turbo.nav.PresentationContext
 import dev.hotwire.core.turbo.visit.VisitAction
 import dev.hotwire.core.turbo.webview.HotwireWebChromeClient
 import dev.hotwire.core.turbo.webview.HotwireWebView
+import dev.hotwire.navigation.destinations.HotwireDestination
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebBottomSheetFragment
 import dev.hotwire.navigation.fragments.HotwireWebFragment
@@ -47,9 +48,10 @@ interface ShowsErrorScreen {
 }
 
 /** What a web screen's error screen shows and whether a try of its own runs (ConnectionReturn) */
-private class ErrorScreenState {
+class ErrorScreenState {
     private var kind: ErrorKind? = null
     private var retrying = false
+    private var onTry: (() -> Unit)? = null
 
     fun failed(error: VisitError) {
         kind = ErrorKind.of(error)
@@ -59,6 +61,7 @@ private class ErrorScreenState {
     fun rendered() {
         kind = null
         retrying = false
+        onTry = null
     }
 
     fun retry(showsError: Boolean, online: Boolean, refresh: () -> Unit): Boolean {
@@ -68,9 +71,35 @@ private class ErrorScreenState {
     }
 
     /** The error screen's own "Try again" counts as the running try too */
-    fun tryAgain(refresh: () -> Unit) {
-        retrying = true
+    private fun tryAgain(refresh: () -> Unit) {
+        started()
         refresh()
+    }
+
+    /** A visit of this screen starts: also one Hotwire starts itself (pulled down, a sheet closed over the screen) */
+    fun started() {
+        retrying = true
+        onTry?.invoke()
+    }
+
+    /** The screen's view is gone, and the error view with it */
+    fun viewGone() {
+        onTry = null
+    }
+
+    /** What the error screen needs to know of [page] */
+    fun host(page: HotwireDestination, limit: FirstPageLimit.Clock, inSheet: Boolean = false, refresh: () -> Unit): ErrorScreenHost {
+        val shown = { page.fragment.isResumed && (page.fragment.activity as? MainActivity)?.isFrontNavigator(page.navigator) == true }
+        return ErrorScreenHost(
+            isInFront = { shown() && page.navigator.currentDestination === page },
+            isShown = shown,
+            isTrying = { retrying },
+            onTry = { onTry = it },
+            isLimited = { limit.isRunning },
+            tryIsLost = { retrying = false },
+            inSheet = inSheet,
+            retry = { tryAgain(refresh) }
+        )
     }
 }
 
@@ -235,7 +264,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     private var failedLocation: String? = null
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation) { errorState.tryAgain { refresh(displayProgress = true) } }
+        ErrorScreen.create(layoutInflater, error, failedLocation, errorState.host(this, firstPageLimit) { refresh(displayProgress = true) })
 
     private val errorState = ErrorScreenState()
 
@@ -244,6 +273,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     override fun onDestroyView() {
         firstPageLimit.stop()
+        errorState.viewGone()
         super.onDestroyView()
     }
 
@@ -304,6 +334,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         stuck.watch.progressed(StuckScreen.Progress.VISIT_STARTED)
         super.onVisitStarted(location)
+        errorState.started()
         firstPageLimit.start()
     }
 
@@ -398,6 +429,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
 
     override fun onDestroyView() {
         firstPageLimit.stop()
+        errorState.viewGone()
         ShellTrail.sheet(opened = false, tab = navigator.configuration.name, location = location)
         super.onDestroyView()
     }
@@ -432,6 +464,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         super.onVisitStarted(location)
+        errorState.started()
         firstPageLimit.start()
     }
 
@@ -453,7 +486,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     private var failedLocation: String? = null
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation) { errorState.tryAgain { refresh(displayProgress = true) } }
+        ErrorScreen.create(layoutInflater, error, failedLocation, errorState.host(this, firstPageLimit, inSheet = true) { refresh(displayProgress = true) })
 
     private val errorState = ErrorScreenState()
 

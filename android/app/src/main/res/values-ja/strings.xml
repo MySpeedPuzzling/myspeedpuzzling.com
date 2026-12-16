@@ -50,4 +50,23 @@
     <!-- The top bar's ← and ✕ for a screen reader -->
     <string name="nav_back">戻る</string>
     <string name="nav_close">閉じる</string>
+
+    <!-- The reason on the error screen (LoadReason.kt), the slow hint under the loading logo: iOS Localizable.strings word for word -->
+    <string name="msp_reason_finding_title">ページを読み込めませんでした</string>
+    <string name="msp_reason_finding_message">原因を確認しています…</string>
+    <string name="msp_reason_offline_title">オフラインのようです</string>
+    <string name="msp_reason_offline_message">Wi-Fiまたはモバイルデータがオンになっているか、このアプリの設定も含めてご確認ください。オンラインに戻ると、ページは自動で読み込まれます。</string>
+    <string name="msp_reason_connection_title">現在、通信できません</string>
+    <string name="msp_reason_connection_message">ネットワークには接続されていますが、MySpeedPuzzlingもインターネット上の他のアドレスも応答していません。Wi-Fiとモバイルデータを切り替えると改善することがあります。このWi-Fiでログインが必要な場合は、先にログインしてください。</string>
+    <string name="msp_reason_server_title">MySpeedPuzzlingが応答していません</string>
+    <string name="msp_reason_server_message">インターネット上の他のアドレスは応答しているため、こちら側の問題である可能性が高いです。ご不便をおかけして申し訳ありません。確認を続けており、サーバーが応答するとページは自動で読み込まれます。</string>
+    <string name="msp_reason_page_title">このページを読み込めませんでした</string>
+    <string name="msp_reason_page_message">オンライン状態で、MySpeedPuzzlingも応答していますが、このページの読み込みが途中で止まりました。もう一度お試しください。繰り返し起こる場合はお知らせください。確認いたします。</string>
+    <string name="msp_reason_trouble_title">MySpeedPuzzlingに問題が発生しています</string>
+    <string name="msp_reason_trouble_message">サーバーがエラーを返しているため、こちら側の問題です。ご不便をおかけして申し訳ありません。確認を続けており、復旧するとページは自動で読み込まれます。</string>
+    <string name="msp_reason_unclear_title">MySpeedPuzzlingに接続できません</string>
+    <string name="msp_reason_unclear_message">原因はまだわかりません。こちらのサーバーの問題か、このネットワークがアプリの通信を通していない可能性があります。確認を続けており、接続できるようになるとページは自動で読み込まれます。その間、別のネットワークに切り替えると改善することもあります。</string>
+    <string name="msp_loading_slow">通常より時間がかかっています</string>
+    <string name="msp_reason_mail_subject">MySpeedPuzzlingアプリのページが読み込まれません</string>
+    <string name="msp_reason_mail_intro">こんにちは。MySpeedPuzzlingアプリのページが読み込まれません。詳細は以下のとおりです。</string>
 </resources>

@@ -10,9 +10,13 @@ import android.net.Uri
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.turbo.errors.HttpError
@@ -22,6 +26,9 @@ import dev.hotwire.core.turbo.errors.WebError
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Date
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -57,15 +64,19 @@ enum class ErrorKind(val key: String) {
 
 object ErrorScreen {
     /**
-     * The error view of MspWebFragment / MspWebBottomSheetFragment; "Try again" runs [retry]. [location] is the page
+     * The error view of MspWebFragment / MspWebBottomSheetFragment; "Try again" runs the [host]'s retry. [location] is the page
      * that failed: a refusal or a page without Turbo may be the site's protection answering instead of the page, which
-     * one extra request tells (BlockCheck.kt) - the view shows a spinner meanwhile. A 429 is a limit by itself.
+     * one extra request tells (BlockCheck.kt) - the view shows a spinner meanwhile. A 429 is a limit by itself. When
+     * nothing answered at all, the view finds out why and says it (LoadReason.kt).
      */
     @SuppressLint("InflateParams")
-    fun create(inflater: LayoutInflater, error: VisitError, location: String?, retry: () -> Unit): View {
+    fun create(inflater: LayoutInflater, error: VisitError, location: String?, host: ErrorScreenHost): View {
+        val retry = host.retry
         val view = inflater.inflate(R.layout.msp_error, null)
         val statusCode = (error as? HttpError)?.statusCode
         val limit = BlockClassifier.limitReport(statusCode)
+        var lookAgain = {}
+        host.onTry { showLoading(view, inflater, host) { lookAgain() } }
 
         when {
             limit != null -> showBlocked(view, limit, location, retry)
@@ -79,10 +90,97 @@ object ErrorScreen {
                     if (report != null) showBlocked(view, report, location, retry) else showPlain(view, error, retry)
                 }
             }
+            location != null && ConnectionReturn.retries(ErrorKind.of(error)) -> lookAgain = findReason(view, location, host)
             else -> showPlain(view, error, retry)
         }
 
         return view
+    }
+
+    /**
+     * A try runs: the loading logo instead of the error, as on any blank screen - Hotwire leaves the error view up until
+     * the page is there, and "Try again" looked dead. Pulled down, the system's spinner says it already. A try that never
+     * reports back (LostTry) gives the error screen back, and [lookAgain] goes on looking for the reason.
+     */
+    private fun showLoading(view: View, inflater: LayoutInflater, host: ErrorScreenHost, lookAgain: () -> Unit) {
+        val root = view as ViewGroup
+        if (root.childCount > 1) return
+        val scope = view.findViewTreeLifecycleOwner()?.lifecycleScope ?: return
+        val pulled = generateSequence(view.parent) { it.parent }.any { (it as? SwipeRefreshLayout)?.isRefreshing == true }
+        val error = view.findViewById<View>(R.id.msp_error_scroll)
+        val loading = if (pulled) View(view.context) else PageLoading.progressView(inflater, host.inSheet)
+        if (!pulled) error.visibility = View.INVISIBLE
+        root.addView(loading, if (pulled) 0 else ViewGroup.LayoutParams.MATCH_PARENT, if (pulled) 0 else ViewGroup.LayoutParams.MATCH_PARENT)
+        scope.launch {
+            val lost = LostTry()
+            do {
+                delay(1_000)
+                if (!view.isAttachedToWindow) return@launch
+            } while (!lost.tick(host.isShown(), host.isLimited()))
+            root.removeView(loading)
+            error.visibility = View.VISIBLE
+            host.tryIsLost()
+            lookAgain()
+        }
+    }
+
+    /** "Finding out why…", then the reason, as long as the view is on the screen */
+    private fun findReason(view: View, location: String, host: ErrorScreenHost): () -> Unit {
+        var shown: LoadReason? = null
+        val content = view.findViewById<View>(R.id.msp_error_content)
+        showReason(view, null, location, host.retry)
+        // Hidden at first: a server that answers at once loads the page again by itself, no text flashes by before that
+        var job: Job? = null
+        val look: () -> Unit = {
+            val scope = view.findViewTreeLifecycleOwner()?.lifecycleScope
+            content.alpha = if (shown == null && scope != null) 0f else 1f
+            job?.cancel()
+            job = scope?.launch {
+                launch {
+                    delay(FINDING_DELAY_MS)
+                    content.alpha = 1f
+                }
+                LoadReasonWatch(view.context, location, host) { reason ->
+                    if (reason != shown) {
+                        shown = reason
+                        showReason(view, reason, location, host.retry)
+                        content.alpha = 1f
+                    }
+                }.run()
+            }
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = look()
+
+            override fun onViewDetachedFromWindow(v: View) {
+                job?.cancel()
+            }
+        })
+        return look
+    }
+
+    private const val FINDING_DELAY_MS = 600L
+
+    /** What happened as far as the app can tell, what helps, and always a way to try again */
+    private fun showReason(view: View, reason: LoadReason?, location: String, retry: () -> Unit) {
+        view.findViewById<View>(R.id.msp_error_progress).visibility = if (reason == null) View.VISIBLE else View.GONE
+        view.findViewById<ImageView>(R.id.msp_error_icon).apply {
+            visibility = if (reason == null) View.GONE else View.VISIBLE
+            reason?.let { setImageResource(it.icon) }
+        }
+        view.findViewById<TextView>(R.id.msp_error_title).apply {
+            // Said without moving TalkBack away from Try again
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            setText(reason?.title ?: R.string.msp_reason_finding_title)
+        }
+        view.findViewById<TextView>(R.id.msp_error_message).setText(reason?.message ?: R.string.msp_reason_finding_message)
+        view.findViewById<Button>(R.id.msp_error_retry).setOnClickListener { retryAfresh(retry) }
+        view.findViewById<Button>(R.id.msp_error_support).apply {
+            visibility = if (reason == LoadReason.PAGE) View.VISIBLE else View.GONE
+            setOnClickListener {
+                mail(view.context, null, location, R.string.msp_reason_mail_subject, R.string.msp_reason_mail_intro)
+            }
+        }
     }
 
     private fun showChecking(view: View) {
@@ -186,13 +284,16 @@ object ErrorScreen {
         retry()
     }
 
-    private fun contactSupport(context: Context, report: BlockReport, location: String?) {
+    private fun contactSupport(context: Context, report: BlockReport, location: String?) =
+        mail(context, report, location, R.string.msp_blocked_mail_subject, R.string.msp_blocked_mail_intro)
+
+    private fun mail(context: Context, report: BlockReport?, location: String?, subject: Int, intro: Int) {
         val details = SupportMail.details(
             report, location, "Android", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Date()
         )
         val uri = SupportMail.uri(
-            context.getString(R.string.msp_blocked_mail_subject),
-            context.getString(R.string.msp_blocked_mail_intro),
+            context.getString(subject),
+            context.getString(intro),
             details
         )
         try {

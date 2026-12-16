@@ -17,6 +17,8 @@ on:
             # TopBarLiftTest checks the docked strip's grey against the site's (TopBarLift.kt)
             - 'assets/styles/_variables.scss'
             - 'assets/styles/_native-app.scss'
+            # LoadReasonTest compares the error screen's texts with the iPhone app's
+            - 'ios/MySpeedPuzzling/*.lproj/Localizable.strings'
     push:
         branches:
             - main
@@ -30,6 +32,8 @@ on:
             # TopBarLiftTest checks the docked strip's grey against the site's (TopBarLift.kt)
             - 'assets/styles/_variables.scss'
             - 'assets/styles/_native-app.scss'
+            # LoadReasonTest compares the error screen's texts with the iPhone app's
+            - 'ios/MySpeedPuzzling/*.lproj/Localizable.strings'
     # Signed build to a Play testing track (docs/features/mobile-apps/releasing.md).
     # Inert until the Play app exists and the secrets are set.
     workflow_dispatch:

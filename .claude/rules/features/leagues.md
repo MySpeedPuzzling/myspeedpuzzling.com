@@ -153,7 +153,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `paramsSchema()`; a validator refusal lands on the field it names (`LeagueRulesFormTest`).
 - **Teams page** = `LeagueTeamsOverview` over `organiserView()` (`LeagueView::$identity`, never re-derived): Needs a
   look, Not in the league yet (+ Add all per division, idempotent), Set by hand (`GetLeagueEntryOverrides`, Undo),
-  Linked automatically, weeks played, partner not linked yet. **People are named only from events the viewer may
+  Linked automatically, weeks played. **Partners not linked yet** = `LeagueUnlinkedPartners` (the `partner_not_linked`
+  warnings as people, once each): "Link N partners to their teams" + "Link" per person = `LinkLeaguePartners` (through
+  `LinkLeagueParticipant`, all or none; refused / of two teams / a pair's third person left out and named); the
+  overview has one line with their count. "Add the partner" on the sheet only for pairs with one person. **People are named only from events the viewer may
   `COMPETITION_EDIT`** - `maskLinks()` on the pages, `LeagueTeamRefusals::names()` in refusals and flashes (others
   counted, `league_link.errors.others_elsewhere`). Make-ups move only to an earlier week (`NOT_AN_EARLIER_WEEK`).
 - Tab "Puzzles" (`league_puzzles`, `SetLeagueDivisionPuzzles`: pairs listed change, null = automatic); overview warning

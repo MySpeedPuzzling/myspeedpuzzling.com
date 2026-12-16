@@ -29,6 +29,12 @@
 
     <div class="row g-4">
         <div class="col-lg-8">
+            {# Partners who play with a team without being linked to it - while there is somebody to link; the others are in
+               their team's row only #}
+            {% if page.partners|filter(p => p.canBeLinked) is not empty %}
+                {{ include('league_manage/_teams_partners.html.twig', {league_id: league_id, to_link: page.partnersToLink, left_out: page.partnersLeftOut, teams: league.teams}) }}
+            {% endif %}
+
             {# Needs a look - conflicts, wrong division, played twice, removed team, make-up results to place #}
             {% if page.needsLook is not empty %}
                 <section class="mb-4" data-league-needs-look>
@@ -195,14 +201,16 @@
                         {% if team.people is not empty %}
                             <div class="small">{{ team.people|map(p => p.name)|join(', ') }}</div>
                         {% endif %}
-                        {# J18: a captain-only pair - the partner is added on the participants sheet or by a later upload #}
-                        {% for partner in page.partnersNotLinked[team.id] ?? [] %}
-                            <div class="small text-warning-emphasis" data-league-partner-not-linked>
-                                <i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'league_link.team.partner_not_linked'|trans }}{% if partner.names is not empty %}: {{ partner.names|join(', ') }}{% endif %}
-                                {% if partner.competitionId %}· <a href="{{ path('participants_sheet', {competitionId: partner.competitionId}) }}">{{ 'league_link.team.open_sheet'|trans }}</a>{% endif %}
-                            </div>
+                        {% for partner in page.partners|filter(p => p.entrantId == team.id) %}
+                            {{ include('league_manage/_teams_partner.html.twig', {league_id: league_id, partner: partner, teams: league.teams}) }}
                         {% endfor %}
-                        {% if page.partnersNotLinked[team.id] is defined %}<div class="form-text mt-0">{{ 'league_link.team.partner_not_linked_help'|trans }}</div>{% endif %}
+                        {# J18: a captain-only pair - the partner is added on the participants sheet or by a later upload #}
+                        {% if page.onePerson[team.id] is defined %}
+                            <div class="small text-muted" data-league-one-person>
+                                {{ 'league_link.team.one_person'|trans({'%count%': page.onePerson[team.id].nights}) }}
+                                <a href="{{ path('participants_sheet', {competitionId: page.onePerson[team.id].competitionId}) }}">{{ 'league_link.team.open_sheet'|trans }}</a>
+                            </div>
+                        {% endif %}
                         {% for link in page.storedLinks[team.id] ?? [] %}
                             <form method="post" action="{{ path(link.refused ? 'league_link_participant' : 'league_unlink', {leagueId: league_id}) }}" class="small d-flex gap-2 align-items-center" data-league-link="{{ link.participantId }}">
                                 {% if link.ofOwnEvent %}

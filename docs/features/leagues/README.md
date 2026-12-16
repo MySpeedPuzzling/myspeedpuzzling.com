@@ -200,6 +200,8 @@ One read covers every participant of every event holding a league round. In this
 - **entry → team**: solo = the participant's; pair/team = the union over its members: exactly one → it (marked "with a
   substitute" only when a link or the override says so); two or more → left out with a warning; none →
   organiser-only "Not in the league yet" (+ "Add as a new team", `AddLeagueEntrantsFromEntries`).
+- **A partner without a link** counts with the pair through the linked one; linking them makes a night count for the team
+  also when they come without the other. Offered on the teams page (`LinkLeaguePartners`), one line on the overview.
 - **Names are suggestions only** (folded like `ParticipantNameKey`); the organiser confirms.
 - **Division**: an entry counts for its team's division only when its round is mapped to that division in that week;
   otherwise it is left out with a warning.
@@ -242,6 +244,7 @@ exceptions in `src/Exceptions/League*` (`LeagueInputRefused` and `LeagueRoundRef
 | `MergeLeagueEntrants` | one team into another: links (a duplicate dropped; a `linked` link beats a `refused` one of the same person, which is relinked), entry overrides and tickets move, the other is deleted; never into a removed team |
 | `UpsertLeagueEntrants` | teams by tickets: creates late sign-ups, renames, adds tickets, fills (never clears) division and side; a row matching a removed team or two teams is skipped and reported (`LeagueEntrantsUpserted`, the handler's return value) |
 | `LinkLeagueParticipant` / `UnlinkLeagueParticipant` | one `linked` link per participant per division (replaces a link to another team of that division); "Not this team" always ends in a `refused` link for the pair (an explicit link turns into one, a derived one gets one), so neither a ticket nor the same MSP player derives it again; linking lifts it; a removed team takes no link |
+| `LinkLeaguePartners` | "Link N partners to their teams": people who are in a team's pairs on the sheet but linked to no team, read again under the lock (`LeagueUnlinkedPartners`) and linked through `LinkLeagueParticipant`, all or none. Left out and named: a refused pair, somebody who played with two teams, a third person of a pair (one by one: "Link" / "Link as a substitute"). Never by itself when people are copied to other rounds: the copy is a change of the event under its own lock with its own undo, which would not take the links back |
 | `LinkLeagueEntry` | sets, changes or clears (`clear`) an entry override: team or "not in this league", substitute, make-up week |
 | `AddLeagueEntrantsFromEntries` | "Add as a new team" from unlinked entries (bulk): one team per entry, its people linked; an entry without people gets an entry override; all-or-nothing |
 

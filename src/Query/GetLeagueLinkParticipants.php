@@ -37,7 +37,7 @@ readonly final class GetLeagueLinkParticipants
             return [];
         }
 
-        /** @var list<array{id: string, name: string, competition_id: string, competition_name: string, ticket: null|string, entries: null|string}> $rows */
+        /** @var list<array{id: string, name: string, competition_id: string, competition_name: string, ticket: null|string, player_id: null|string, entries: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cp.id::text AS id,
@@ -45,6 +45,7 @@ SELECT
     c.id::text AS competition_id,
     c.name AS competition_name,
     NULLIF(lower(trim(cp.external_id)), '') AS ticket,
+    cp.player_id::text AS player_id,
     (
         SELECT json_agg(json_build_object(
             'round', cpr.round_id,
@@ -89,6 +90,7 @@ SQL, [
                 competitionName: $row['competition_name'],
                 ticket: $row['ticket'],
                 entries: $refs,
+                playerId: $row['player_id'] !== null ? strtolower($row['player_id']) : null,
             );
         }
 

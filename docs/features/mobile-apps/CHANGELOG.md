@@ -9,7 +9,7 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 ## 1.1.1 - waiting for Apple (build 1425)
 
-iOS build 1425 was sent to Apple 2026-12-16 21:04 Prague, together with the 8 discount products
+iOS build 1425 was sent to Apple 2026-12-16 21:02 Prague, together with the 8 discount products
 ([in-app-discounts.md](in-app-discounts.md)); it goes out by itself once approved. Merged later = not in it.
 
 - A tap on Me from another tab always opens the Me menu, not the page you left there; only a form with something not saved

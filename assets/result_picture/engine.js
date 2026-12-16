@@ -134,6 +134,29 @@ function blurred(img) {
     return c;
 }
 
+// How much of a photo's foot is only the table: the rows from the bottom up in which nothing stands out. A part of its
+// height, never more than a third - what cannot be told counts as the puzzle
+const emptyCache = new WeakMap();
+function emptyFoot(img) {
+    if (emptyCache.has(img)) return emptyCache.get(img);
+    const n = 48,
+        c = mk(n, n),
+        g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, n, n);
+    const d = g.getImageData(0, 0, n, n).data,
+        step = (a, b) => Math.max(...[0, 1, 2].map((k) => Math.abs(d[a * 4 + k] - d[b * 4 + k])));
+    let y = n - 1;
+    for (; y > 0; y--) {
+        let most = 0;
+        for (let x = 1; x < n; x++) most = Math.max(most, step(y * n + x, y * n + x - 1), step(y * n + x, (y - 1) * n + x));
+        if (most > 12) break;
+    }
+    const part = Math.min(0.34, Math.max(0, (n - 1 - y) / n));
+    emptyCache.set(img, part);
+    return part;
+}
+
 // the picture's own colours
 const palCache = new WeakMap();
 // Of the editor's circles; a blend of two colours has none
@@ -466,28 +489,57 @@ RS.full = {
         const [sT, sB] = SAFE[c.fmt],
             M = 72,
             whole = c.whole ?? true;
-        const L = textBlock(g, W, H, c, M, sB);
         if (whole) {
             g.drawImage(blurred(c.pic), -40, -40, W + 80, H + 80);
             g.fillStyle = 'rgba(12,16,28,.52)';
             g.fillRect(0, 0, W, H);
-            const top = c.fmt === 'story' ? sT : 64,
+        }
+        const [pw, ph] = size(c.pic),
+            framed = (x, y, w, h) => {
+                g.save();
+                shadow(g, 60, 24, 'rgba(0,0,0,.45)');
+                g.fillStyle = '#000';
+                rr(g, x, y, w, h, 18);
+                g.fill();
+                noShadow(g);
+                rr(g, x, y, w, h, 18);
+                g.clip();
+                cover(g, c.pic, x, y, w, h, c.view);
+                g.restore();
+            };
+        let L = textBlock(g, W, H, c, M, sB),
+            wide = false;
+        const m = 40,
+            [w, h] = contain(c.pic, W - 2 * m - 36 - 300, H - 2 * m);
+        // An upright photo stands beside the writing in a square, in a post when so much is told that it would be tiny above it
+        if (whole && pw / ph < 1.15 && (c.fmt === 'square' || (c.fmt === 'post' && h > 1.5 * (L.top - 44 - 64)))) {
+            const x = m + w + 36,
+                side = column(g, c, x, W - m - x, H - 2 * m, { time: 190, least: h }),
+                y = (H - side.tall) / 2;
+            framed(m, y + (side.tall - h) / 2, w, h);
+            side.draw(y, '#fff');
+            return;
+        }
+        if (whole && c.fmt === 'story') {
+            // As wide as the page when only the empty table of it comes to lie under the writing
+            const h = (W * ph) / pw,
+                ends = h * (1 - emptyFoot(c.pic));
+            for (const size of [208, 180, 156]) {
+                const text = textBlock(g, W, H, c, M, sB, { size });
+                if (ends > text.top) continue;
+                [L, wide] = [text, true];
+                const y = Math.max(0, Math.min(sT + 40, text.top - 44 - h, (text.top - h) / 2));
+                cover(g, c.pic, 0, y, W, h, c.view);
+                break;
+            }
+        }
+        if (whole && !wide) {
+            const top = c.fmt === 'story' ? 130 : 64,
                 room = L.top - 44 - top,
-                [w, h] = contain(c.pic, W - 2 * 56, room),
-                x = (W - w) / 2,
-                y = top + (room - h) / 2;
-            g.save();
-            shadow(g, 60, 24, 'rgba(0,0,0,.45)');
-            g.fillStyle = '#000';
-            rr(g, x, y, w, h, 18);
-            g.fill();
-            noShadow(g);
-            rr(g, x, y, w, h, 18);
-            g.clip();
-            cover(g, c.pic, x, y, w, h, c.view);
-            g.restore();
-        } else cover(g, c.pic, 0, 0, W, H, c.view);
-        if (!whole) {
+                [w, h] = contain(c.pic, W - 2 * 56, room);
+            framed((W - w) / 2, top + (room - h) / 2, w, h);
+        } else if (!whole) cover(g, c.pic, 0, 0, W, H, c.view);
+        if (!whole || wide) {
             const a = L.top - 220,
                 gr = g.createLinearGradient(0, a, 0, H);
             gr.addColorStop(0, 'rgba(10,14,24,0)');
@@ -570,6 +622,69 @@ function textOf(g, W, H, c, M, sB, o, k) {
                 g.fillStyle = ink;
                 signed(g, p, M, foot, W - 2 * M, 36, 0.96);
             }
+        },
+    };
+}
+
+// The writing in a column beside an upright picture, spread between its top and its bottom. `time` is the most the time may
+// measure, `above` what already stands over the column, `least` how high it is at least. The caller says where it begins
+function column(g, c, x, width, most, o = {}) {
+    const said = facts(c.d, c.show),
+        about = [c.show.pieces && c.d.piecesLine, c.show.brand && c.d.brand].filter(Boolean),
+        p = who(c.d, c.show),
+        above = o.above || 0,
+        markH = p ? 92 : 40,
+        room = most - above - markH,
+        T = mainText(c.d, c.show),
+        ts = o.time ? fit(g, T, width, o.time, 800, HEAD) : 0,
+        space = () => parts.reduce((sum, part, i) => sum + (part.close ? 8 : i || above ? 26 : 0), 26);
+    let parts,
+        k = 1;
+    for (;;) {
+        parts = [];
+        if (ts) parts.push({ b: { size: ts, lines: [T], lh: ts * 0.76 }, weight: 800, family: HEAD, rise: 0.74 });
+        if (c.show.puzzle) parts.push({ b: block(g, c.d.puzzle, width, 48 * k, 600, 4, HEAD, 26), weight: 600, family: HEAD });
+        if (about.length) parts.push({ b: block(g, about.join(' · '), width, 32 * k, 400, 2, undefined, 22), weight: 400, close: c.show.puzzle });
+        if (c.caption) parts.push({ b: block(g, c.caption, width, 34 * k, 400, 3, undefined, 22), weight: 400 });
+        // Short facts each in its pill, much to tell as plain lines
+        const h = Math.max(44, 54 * k),
+            asPills = said.length ? pills(g, said, x, 0, width, { measure: true, h, size: h / 2 }) : 0;
+        if (said.length) {
+            if (asPills < 324) parts.push({ high: asPills, h });
+            else parts.push({ b: block(g, said.map(([text]) => text).join(' · '), width, 32 * k, 500, 9, undefined, 20), weight: 500 });
+        }
+        parts.forEach((part) => {
+            part.high ??= part.b.lines.length * part.b.lh;
+        });
+        if (parts.reduce((sum, part) => sum + part.high, space()) <= room || k < 0.5) break;
+        k -= 0.05;
+    }
+    const text = parts.reduce((sum, part) => sum + part.high, 0),
+        tall = Math.min(most, Math.max(o.least || 0, above + markH + text + space())),
+        close = parts.filter((part) => part.close).length,
+        // The first of them begins at the top itself when nothing stands over it
+        loose = parts.length - close + (above ? 1 : 0),
+        gap = Math.max(8, (tall - above - markH - text - close * 8) / Math.max(1, loose));
+    return {
+        tall,
+        draw(top, ink, pill) {
+            let y = top + above;
+            g.textAlign = 'left';
+            parts.forEach((part, i) => {
+                y += part.close ? 8 : i || above ? gap : 0;
+                g.fillStyle = ink;
+                if (part.b) {
+                    g.font = font(part.weight, part.b.size, part.family);
+                    part.b.lines.forEach((line, n) => g.fillText(shorten(g, line, width), x, y + part.b.size * (part.rise || 0.8) + n * part.b.lh));
+                } else pills(g, said, x, y, width, { ...pill, h: part.h, size: part.h / 2 });
+                y += part.high;
+            });
+            g.fillStyle = ink;
+            if (p) {
+                g.font = font(600, fit(g, p, width, 36, 600, undefined, 24));
+                g.fillText(shorten(g, p, width), x, top + tall - 62);
+            }
+            brand(g, x, top + tall - 8, ink, 'left', Math.min(0.9, width / 400));
         },
     };
 }
@@ -697,7 +812,7 @@ RS.digits = {
         const [sT, sB] = SAFE[c.fmt],
             M = 64,
             max = W - 2 * M;
-        const top = c.fmt === 'story' ? sT - 30 : 64,
+        const head = c.fmt === 'story' ? sT - 30 : 64,
             foot = H - (c.fmt === 'story' ? sB + 4 : 70),
             list = facts(c.d, c.show),
             ft = [metaText(c.d, c.show).replace('   ', ' · '), ...list.map((f) => f[0])].filter(Boolean).join(' · '),
@@ -711,7 +826,10 @@ RS.digits = {
         if (cap) y -= cap.lines.length * cap.lh + 10;
         const nY = y;
         if (nm) y -= nm.lines.length * nm.lh + 8;
-        const room = y - 40 - top;
+        const [iw, ih] = size(c.pic),
+            // An upright picture has no room between the digits and the writing of a square: the writing stands beside it
+            beside = c.fmt === 'square' && iw / ih < 1.15,
+            room = (beside ? H - 56 : y - 40) - head;
         // Always one line, hours too - never the seconds bigger than the hours
         const text = mainText(c.d, c.show);
         g.font = font(900, 400);
@@ -719,12 +837,14 @@ RS.digits = {
             k = max / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight),
             full = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) * k,
             // A short room flattens the digits a little instead of cutting them: most of it is the picture's
-            sy = Math.min(1, (room * 0.4) / full),
+            sy = Math.min(1, (room * (beside ? 0.24 : 0.4)) / full),
             th = full * sy,
             gap = 34,
-            // The picture itself stands whole under the digits it fills
+            // The picture itself stands whole under the digits it fills, the two together in the middle of their room
             under = room - th - gap,
-            [pw, ph] = contain(c.pic, max, under),
+            [pw, ph] = contain(c.pic, beside ? max - 330 - 40 : max, under),
+            spare = beside ? 0 : under - ph,
+            top = head + spare * 0.4,
             o = scratch(W, H),
             q = o.getContext('2d');
         const digits = (how) => {
@@ -738,26 +858,39 @@ RS.digits = {
         };
         digits('fillText');
         q.globalCompositeOperation = 'source-in';
-        cover(q, c.pic, M, top, max, th);
+        // Filled with the upper part of the picture, large and half soft: its colours, nothing the eye has to sort out
+        cover(q, c.pic, 0, top, W, room, { zoom: 1.2, y: 1 });
+        const soft = mk(W / 45, room / 45);
+        cover(soft.getContext('2d'), c.pic, 0, 0, soft.width, soft.height, { zoom: 1.2, y: 1 });
+        q.globalAlpha = 0.75;
+        q.globalCompositeOperation = 'source-atop';
+        q.imageSmoothingQuality = 'high';
+        q.drawImage(soft, 0, top, W, room);
         const t = tone(c, topLight(c.pic) > 0.5 ? 'deep' : 'pale');
         g.fillStyle = t.bg;
         g.fillRect(0, 0, W, H);
         // A thin edge: the digits hold together also where the picture is as dark or light as the ground
         q.globalCompositeOperation = 'source-over';
-        q.globalAlpha = 0.5;
+        q.globalAlpha = 0.9;
         q.strokeStyle = t.ink;
-        q.lineWidth = 4;
+        q.lineWidth = 5;
         q.lineJoin = 'round';
         digits('strokeText');
         q.globalAlpha = 1;
         g.drawImage(o, 0, 0);
-        const px = (W - pw) / 2,
-            py = top + th + gap + (under - ph) / 2;
+        const px = beside ? M : (W - pw) / 2,
+            py = top + th + gap + spare * 0.1;
         g.save();
         rr(g, px, py, pw, ph, 24);
         g.clip();
         cover(g, c.pic, px, py, pw, ph, c.view);
         g.restore();
+        if (beside) {
+            const x = M + pw + 40,
+                side = column(g, c, x, W - M - x, under, { least: ph });
+            side.draw(py + Math.max(0, (ph - side.tall) / 2), t.ink, { bg: t.ink === '#fff' ? 'rgba(255,255,255,.16)' : '#fff', ink: t.ink });
+            return;
+        }
         g.fillStyle = t.ink;
         g.textAlign = 'left';
         if (nm) {
@@ -896,31 +1029,26 @@ RS.box = {
                 facts(c.d, c.show)
                     .map((f) => f[0])
                     .join(' · ');
-        // The lid has the picture's own shape - as wide as its texts need, the sides are then the picture again, soft
         const n = c.d.pieces,
-            mt = [c.show.brand && c.d.brand, who(c.d, c.show) && c.d.solvedBy].filter(Boolean);
-        let w = W - 140,
-            fl,
-            band,
-            lid,
-            ns,
-            left,
-            name;
-        for (let i = 0; i < 3; i++) {
-            // One line while it stays readable, else more of them and the band is higher for it
-            fl = block(g, ft, w - 2 * P, 32, 500, 1, undefined, 24);
-            if (fl.lines.length > 1) fl = block(g, ft, w - 2 * P, 28, 500, 2, undefined, 20);
-            ns = fit(g, n, w * 0.3, st ? 170 : 140, 800);
-            g.font = font(800, ns);
-            left = P + (c.show.pieces ? Math.max(g.measureText(n).width, 130) + 46 : 0);
-            name = c.show.puzzle ? block(g, c.d.puzzle, w - P - left, 46, 600, 3, HEAD, 26) : null;
-            // Its band is as high as what stands in it
-            const under = ft ? fl.lines.length * fl.lh + 16 : 0,
-                tall = Math.max(c.show.pieces ? 124 + ns * 0.74 : 0, 60 + (name ? name.size * 0.74 + (name.lines.length - 1) * name.lh + 48 : 0) + mt.length * 42 - 30);
-            band = Math.max(st ? 350 : 290, tall + under + 34);
-            lid = contain(c.pic, W - 140, h0 - band);
-            w = Math.max(lid[0], W * 0.7);
-        }
+            mt = [c.show.brand && c.d.brand, who(c.d, c.show) && c.d.solvedBy].filter(Boolean),
+            T = mainText(c.d, c.show),
+            w = W - 140,
+            // The seal with the time lies on the band, beside the words and never on the puzzle
+            R = st ? 128 : 112,
+            words = w - 2 * P - 2 * R - 16;
+        // One line while it stays readable, else more of them and the band is higher for it
+        let fl = block(g, ft, words, 32, 500, 1, undefined, 26);
+        if (fl.lines.length > 1) fl = block(g, ft, words, 28, 500, 3, undefined, 20);
+        const ns = fit(g, n, w * 0.24, st ? 150 : 124, 800);
+        g.font = font(800, ns);
+        const left = P + (c.show.pieces ? Math.max(g.measureText(n).width, 130) + 40 : 0),
+            bw = P + words - left,
+            name = c.show.puzzle ? block(g, c.d.puzzle, bw, 46, 600, 4, HEAD, 26) : null,
+            // Its band is as high as what stands in it, the picture above it is whole
+            under = ft ? fl.lines.length * fl.lh + 16 : 0,
+            tall = Math.max(c.show.pieces ? 124 + ns * 0.74 : 0, 60 + (name ? name.size * 0.74 + (name.lines.length - 1) * name.lh + 48 : 0) + mt.length * 42 - 30),
+            band = Math.max(2 * R + 54, tall + under + 34),
+            lid = contain(c.pic, w, h0 - band);
         const x = (W - w) / 2,
             h = lid[1] + band,
             y = y0 + (h0 - h) / 2;
@@ -934,8 +1062,8 @@ RS.box = {
         rr(g, x, y, w, h, 10);
         g.clip();
         if (lid[0] < w - 1) {
-            cover(g, blurred(c.pic), x, y, w, lid[1]);
-            g.fillStyle = 'rgba(12,16,28,.3)';
+            // A lid wider than the picture: plain, in a colour of the puzzle
+            g.fillStyle = pal.mid;
             g.fillRect(x, y, w, lid[1]);
         }
         cover(g, c.pic, x + (w - lid[0]) / 2, y, lid[0], lid[1], c.view);
@@ -962,8 +1090,7 @@ RS.box = {
             g.fillText(c.d.piecesWord, x + P, by + 62 + ns * 0.74 + 50);
             g.globalAlpha = 1;
         }
-        const X = x + left,
-            bw = w - P - left;
+        const X = x + left;
         let ny = by + 60;
         if (name) {
             const b = name;
@@ -983,11 +1110,8 @@ RS.box = {
             g.font = font(500, fl.size);
             fl.lines.forEach((l, i) => g.fillText(l, x + P, y + h - 34 - (fl.lines.length - 1 - i) * fl.lh));
         }
-        const T = mainText(c.d, c.show),
-            // Smaller on a low picture: it must not hide it
-            R = Math.min(st ? 168 : 142, lid[1] * 0.34),
-            sx = x + w - R * 0.9,
-            sy = by - R * 0.98;
+        const sx = x + w - P - R + 10,
+            sy = by + 10 + (band - 10) / 2;
         g.save();
         g.translate(sx, sy);
         g.rotate(0.12);
@@ -1006,9 +1130,12 @@ RS.box = {
         g.textAlign = 'center';
         const z = fit(g, T, R * 1.62, 82, 800, HEAD);
         g.font = font(800, z, HEAD);
-        g.fillText(T, 0, z * 0.42);
-        g.font = font(600, fit(g, c.d.stampTop, R * 1.3, 30, 600, undefined, 18));
-        g.fillText(c.d.stampTop, 0, -z * 0.62);
+        const timed = c.show.time && c.d.seconds;
+        g.fillText(T, 0, z * (timed ? 0.42 : 0.36));
+        if (timed) {
+            g.font = font(600, fit(g, c.d.stampTop, R * 1.3, 30, 600, undefined, 18));
+            g.fillText(c.d.stampTop, 0, -z * 0.62);
+        }
         g.restore();
         brand(g, W / 2, H - (st ? sB - 4 : 38), pal.deep, 'center', 0.9);
     },
@@ -1637,8 +1764,12 @@ function addLabel(k, label) {
         draw(g, W, H, c) {
             const o = label.make(c),
                 u = c.ov || {},
+                // As large as in a story when the whole photo leaves the room for it, else it keeps off the puzzle
+                [w, h] = contain(c.pic, W, H),
+                free = (c.whole ?? startsWhole(c.pic, c.fmt, c.style)) ? Math.max((H - SAFE[c.fmt][1] * 0.8 - 44 - h * (1 - emptyFoot(c.pic))) / o.h, (W - w - 100) / o.w) : Infinity,
+                base = Math.max(W * label.base[c.fmt], Math.min(W * label.base.story * (c.fmt === 'story' ? 1 : 0.86), free * o.w)),
                 // With much to tell a label is narrower: it never covers more than half of the picture's height
-                s = Math.min((W * label.base[c.fmt]) / o.w, (H * 0.5) / o.h) * (u.s || 1);
+                s = Math.min(base / o.w, (H * 0.5) / o.h) * (u.s || 1);
             if (label.corners?.includes(c.fmt)) c = { ...c, corners: true };
             if (label.whole) c = { ...c, room: [o.w * (s / (u.s || 1)), o.h * (s / (u.s || 1))] };
             photoGround(g, W, H, c);
@@ -1757,7 +1888,7 @@ RS.all = {
             g.globalAlpha = 0.8;
             for (const m of mt) {
                 g.font = font(400, fit(g, m, nw, 32, 400));
-                g.fillText(m, nx, yy + 32);
+                g.fillText(shorten(g, m, nw), nx, yy + 32);
                 yy += 40;
             }
             g.globalAlpha = 1;
@@ -1773,7 +1904,7 @@ RS.all = {
             g.globalAlpha = 0.8;
             for (const m of mt) {
                 g.font = font(400, fit(g, m, iw, 34, 400));
-                g.fillText(m, X, y + 34);
+                g.fillText(shorten(g, m, iw), X, y + 34);
                 y += 44;
             }
             g.globalAlpha = 1;
@@ -1933,4 +2064,4 @@ export { FORMATS, RS as STYLES, TYPES, size, startsWhole, sticker, render, prepa
 // For the month's carousel (carousel.js), which draws with the same hand
 export { CORAL, INK, RUBIK, HAND, font, mk, rr, fit, block, hsl, cover, contain, shadow, noShadow, scratch, brand, signed };
 // For the styles of styles.js
-export { HEAD, NAVY, SAFE, SERIF, TALL, OT, addLabel, brandWidth, facts, foot2, mainText, metaText, mg, pills, shorten, textBlock, tone, who, within, FACTS };
+export { column, emptyFoot, HEAD, NAVY, SAFE, SERIF, TALL, OT, addLabel, brandWidth, facts, foot2, mainText, metaText, mg, pills, shorten, textBlock, tone, who, within, FACTS };

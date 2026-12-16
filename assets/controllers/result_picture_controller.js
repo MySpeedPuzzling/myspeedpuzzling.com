@@ -61,6 +61,7 @@ export default class extends Controller {
         this.looked = new Map();
         this.stale = new Set();
         this.unreachable = new Set();
+        this.waits = new Set();
         this.keptBefore = this.photosValue.length;
         this.timers = new Map();
         this.native = hasNativeBridgeComponent('share');
@@ -150,36 +151,45 @@ export default class extends Controller {
 
     /** The picture of all the photos needs them all - they come only when somebody chooses it */
     async loadGallery() {
-        if (this.state.style !== 'mosaic' || this.missing().length === 0) {
-            return;
-        }
+        const chosen = () => this.state.style === 'mosaic';
+        const fetches = chosen() && this.missing().length > 0;
+        // Also when another style was chosen meanwhile: the sign that something is loading goes
+        this.waitFor('gallery', fetches);
 
-        this.element.classList.add('is-fetching');
-        this.fetching ??= this.fetchGallery().finally(() => { this.fetching = null; });
-        await this.fetching;
+        if (fetches) {
+            this.fetching ??= this.fetchGallery().finally(() => { this.fetching = null; });
+            await this.fetching;
 
-        if (!this.alive) {
-            return;
-        }
+            if (!this.alive) {
+                return;
+            }
 
-        this.element.classList.remove('is-fetching');
-
-        if (this.state.style !== 'mosaic') {
+            this.waitFor('gallery', false);
             this.drawThumbnails(['mosaic']);
+        }
+
+        if (!chosen()) {
+            return;
+        }
+
+        if (this.sources().filter((source) => this.pictures.has(source) || this.small.has(source)).length + (this.state.source === 'box' ? 1 : 0) >= 2) {
+            if (fetches) {
+                this.changed();
+            }
 
             return;
         }
 
-        if (this.usable('mosaic')) {
-            this.drawThumbnails(['mosaic']);
-            this.changed();
-
-            return;
-        }
-
-        // Too few of them came: another style, and the word why
+        // Too few of them came: back to the style before, and the word why. A new tap on this one tries again
         this.toast(this.textsValue.photo.failed, 'danger');
+        Object.assign(this.state, { style: this.styleBefore, label: {}, tone: undefined, type: undefined });
         this.refresh();
+    }
+
+    /** The sign over the picture stays while anything is still on its way */
+    waitFor(what, on) {
+        this.waits[on ? 'add' : 'delete'](what);
+        this.element.classList.toggle('is-fetching', this.waits.size > 0);
     }
 
     /** One after another, and small */
@@ -220,7 +230,7 @@ export default class extends Controller {
      */
     gallery(current, standIns = false) {
         const box = this.state.source === 'box' ? [current] : [];
-        const others = this.sources().filter((source) => !this.unreachable.has(source)).map((source) => {
+        const others = this.sources().filter((source) => standIns || !this.unreachable.has(source)).map((source) => {
             if (source === this.state.source) {
                 return current;
             }
@@ -424,7 +434,7 @@ export default class extends Controller {
         return !(
             (style.needsHistory && this.factsValue.history.length < 2)
             || (style.needsPhoto && (this.state.source === 'box' || this.box === null))
-            || (style.needsMore && this.sources().filter((source) => !this.unreachable.has(source)).length + (this.state.source === 'box' ? 1 : 0) < 2)
+            || (style.needsMore && this.sources().length + (this.state.source === 'box' ? 1 : 0) < 2)
             || (style.needsTime && !this.factsValue.seconds)
             || (name === 'on_box' && this.box === null)
         );
@@ -657,6 +667,7 @@ export default class extends Controller {
 
         this.captionStarted = false;
         const source = this.state.source;
+        this.unreachable.clear();
         Object.assign(this.state, before);
 
         if (before.source !== source) {
@@ -684,6 +695,9 @@ export default class extends Controller {
     pickStyle(event) {
         this.remember();
         const before = this.state.style;
+        this.styleBefore = before === 'mosaic' ? this.styleBefore : before;
+        // What did not come before may come now
+        this.unreachable.clear();
         Object.assign(this.state, { style: event.currentTarget.value, label: {}, tone: undefined, type: undefined });
         this.press([...this.stylesTarget.querySelectorAll('button')], (button) => button.value === this.state.style);
         this.buildTones();
@@ -780,6 +794,7 @@ export default class extends Controller {
 
         if (!this.pictures.has(source)) {
             this.pictures.set(source, await engine.load(source));
+            this.unreachable.delete(source);
         }
 
         return this.pictures.get(source);
@@ -797,7 +812,7 @@ export default class extends Controller {
         // The last one asked for wins, however late an earlier one comes
         const asked = this.asked = (this.asked ?? 0) + 1;
         let picture;
-        this.element.classList.add('is-fetching');
+        this.waitFor('photo', true);
 
         try {
             picture = await this.pictureOf(source);
@@ -806,7 +821,7 @@ export default class extends Controller {
                 return;
             }
 
-            this.element.classList.remove('is-fetching');
+            this.waitFor('photo', false);
             this.toast(this.textsValue.photo.failed, 'danger');
 
             return;
@@ -816,7 +831,7 @@ export default class extends Controller {
             return;
         }
 
-        this.element.classList.remove('is-fetching');
+        this.waitFor('photo', false);
         this.remember();
         this.picture = picture;
         // From one photo to another everything stays; only between photo and box labels and whole pictures change places
@@ -851,7 +866,7 @@ export default class extends Controller {
         }
 
         let photo;
-        this.element.classList.add('is-fetching');
+        this.waitFor('photo', true);
 
         try {
             // Always drawn again: smaller, upright, and without where and when it was taken
@@ -859,7 +874,7 @@ export default class extends Controller {
             input.value = '';
         } catch {
             input.value = '';
-            this.element.classList.remove('is-fetching');
+            this.waitFor('photo', false);
             this.toast(this.textsValue.photo.failed, 'danger');
 
             return;
@@ -1295,8 +1310,14 @@ export default class extends Controller {
     }
 
     async makeFile() {
-        // Nobody sends a picture with half of the photos
+        // Nobody sends a picture with half of the photos - nor another style than the one in sight when they tapped
+        const { style } = this.state;
         await this.loadGallery();
+
+        if (this.state.style !== style) {
+            throw Object.assign(new Error('Another style was chosen meanwhile'), { name: 'StyleChanged' });
+        }
+
         const { revision } = this;
 
         if (this.ready?.revision === revision) {
@@ -1350,8 +1371,11 @@ export default class extends Controller {
 
         try {
             await run();
-        } catch {
-            this.toast(this.textsValue.failed, 'danger');
+        } catch (error) {
+            // Stopped, not broken: what there is to say was said where it stopped
+            if (error?.name !== 'StyleChanged') {
+                this.toast(this.textsValue.failed, 'danger');
+            }
         } finally {
             button.disabled = false;
             button.classList.remove('is-busy');

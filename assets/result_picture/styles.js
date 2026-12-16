@@ -2,7 +2,7 @@
 // to its list: two labels over the photo and four whole pictures. Only the picture editor loads them. As in the engine
 // there are no words here, and every picture is drawn whole: its frame takes its shape, never the other way round.
 import {
-    CORAL, FACTS, HAND, HEAD, INK, NAVY, OT, RUBIK, SAFE, SERIF, STYLES, TALL, addLabel, block, brand, brandWidth, contain, cover, facts, fit, font, foot2,
+    CORAL, FACTS, HAND, HEAD, INK, NAVY, OT, RUBIK, SAFE, SERIF, STYLES, TALL, addLabel, block, brand, brandWidth, column, contain, cover, facts, fit, font, foot2,
     mainText, metaText, mg, noShadow, palette, pills, rr, shadow, shorten, size, textBlock, tone, who, within,
 } from './engine.js';
 
@@ -64,9 +64,11 @@ addLabel('bib', {
             head = event ? block(g, event, iw - 60, 46, 600, 2, RUBIK, 28) : block(g, runner || c.d.stampTop, iw - 60, runner ? 104 : 54, 700, 2, runner ? TALL : RUBIK, 44),
             bandH = head.lines.length * head.lh + (event ? 48 : 40),
             ts = fit(g, T, iw, 440, 700, TALL),
-            name = c.show.puzzle && block(g, c.d.puzzle, iw, 54, 600, 2, RUBIK),
-            about = within(g, [...[c.show.pieces && c.d.piecesLine, c.show.brand && c.d.brand].filter(Boolean), ...said.filter(([, key]) => !race(key)).map(([text]) => text)], iw, 36, 400, 2, 28, RUBIK),
-            own = c.caption && block(g, c.caption, iw, 40, 500, 2, RUBIK),
+            name = c.show.puzzle && block(g, c.d.puzzle, iw, c.fmt === 'story' ? 54 : 66, 600, 2, RUBIK),
+            // Small on a post or a square: only what can be read, what it is for stays in the band
+            low = c.fmt !== 'story',
+            about = low ? null : within(g, [...[c.show.pieces && c.d.piecesLine, c.show.brand && c.d.brand].filter(Boolean), ...said.filter(([, key]) => !race(key)).map(([text]) => text)], iw, 36, 400, 2, 28, RUBIK),
+            own = c.caption && block(g, c.caption, iw, low ? 48 : 40, 500, 2, RUBIK),
             h = bandH + 42 + ts * 0.7 + 28 + (name ? name.lines.length * name.lh + 6 : 0) + (own ? own.lines.length * own.lh + 10 : 0) + (about ? about.lines.length * about.lh + 10 : 0) + 84;
 
         return {
@@ -115,8 +117,8 @@ addLabel('bib', {
                     middle(about, y, 400, RUBIK);
                     g.globalAlpha = 1;
                 }
-                if (event && runner) foot2(g, c, P + 6, iw - 12, h - 34, INK);
-                else brand(g, w / 2, h - 34, INK, 'center', 0.88);
+                if (event && runner && !low) foot2(g, c, P + 6, iw - 12, h - 34, INK);
+                else brand(g, w / 2, h - 34, INK, 'center', low ? 1.2 : 0.88);
             },
         };
     },
@@ -164,7 +166,7 @@ addLabel('sticker', {
             signs = brandWidth(g, 0.88),
             wide = Math.min(iw, Math.max(signs + (who(c.d, c.show) ? 190 : 60), ...widths.map((width) => width + 50))),
             // A short line between two wide ones gets their width, no bays with a shadow in them
-            plates = rows.map((row, i) => (i ? Math.min(Math.max(...widths.slice(0, i)), Math.max(wide - 50, ...widths.slice(i + 1))) : 0));
+            plates = rows.map((row, i) => (i ? Math.max(widths[i] + 10, Math.min(Math.max(...widths.slice(0, i)), Math.max(wide - 50, ...widths.slice(i + 1)))) : 0));
 
         return {
             w,
@@ -192,7 +194,7 @@ addLabel('sticker', {
                     rr(g, (w - wide) / 2, h - 88, wide, 76, 38);
                     g.fill();
                     plates.forEach((plate, i) => {
-                        if (plate < widths[i] + 40) return;
+                        if (!plate) return;
                         rr(g, (w - plate) / 2 - 20, rows[i].y - rows[i].size * 0.8 - 14, plate + 40, rows[i].size + 28, 20);
                         g.fill();
                     });
@@ -200,10 +202,12 @@ addLabel('sticker', {
                     if (!shaded) {
                         rr(g, (w - widths[0] * 0.86) / 2, rows[0].y - ts * 0.64, widths[0] * 0.86, ts * 0.6, 20);
                         g.fill();
+                        // From the middle of each line to the middle of the next, as wide as both of them are
                         rows.forEach((row, i) => {
-                            const reach = Math.min(widths[i], widths[i + 1] ?? wide - 60) + 24;
-                            const from = row.y - row.size * 0.3;
-                            rr(g, (w - reach) / 2, from, reach, (rows[i + 1]?.y ?? h - 50) - from, 22);
+                            const reach = Math.min(i ? plates[i] + 40 : widths[0] - 24, rows[i + 1] ? plates[i + 1] + 40 : wide),
+                                from = row.y - row.size * 0.3,
+                                to = rows[i + 1] ? rows[i + 1].y - rows[i + 1].size * 0.3 : h - 50;
+                            rr(g, (w - reach) / 2, from, reach, to - from, i ? 0 : 22);
                             g.fill();
                         });
                     }
@@ -675,52 +679,11 @@ STYLES.timer = {
         }
 
         // Beside the picture: its top is the display's, its bottom the mark's, the writing is spread between them
-        const said = facts(c.d, c.show),
-            about = [c.show.pieces && c.d.piecesLine, c.show.brand && c.d.brand].filter(Boolean),
-            p = who(c.d, c.show),
-            markH = p ? 92 : 40,
-            room = H - 2 * 64 - panel - markH;
-        let parts,
-            k = 1;
-        for (;;) {
-            parts = [];
-            if (c.show.puzzle) parts.push({ b: block(g, c.d.puzzle, width, 48 * k, 600, 4, RUBIK, 26), weight: 600 });
-            if (about.length) parts.push({ b: block(g, about.join(' · '), width, 32 * k, 400, 2, RUBIK, 22), weight: 400, close: true });
-            if (c.caption) parts.push({ b: block(g, c.caption, width, 34 * k, 400, 3, RUBIK, 22), weight: 400 });
-            // Short facts each in its pill, much to tell as plain lines
-            const h = Math.max(44, 54 * k),
-                asPills = said.length ? pills(g, said, x, 0, width, { measure: true, h, size: h / 2 }) : 0;
-            if (said.length) {
-                if (asPills < H * 0.3) parts.push({ high: asPills, h });
-                else parts.push({ b: block(g, said.map(([text]) => text).join(' · '), width, 32 * k, 500, 9, RUBIK, 20), weight: 500 });
-            }
-            parts.forEach((part) => { part.high ??= part.b.lines.length * part.b.lh; });
-            if (parts.reduce((sum, part) => sum + part.high + (part.close ? 8 : 26), 26) <= room || k < 0.5) break;
-            k -= 0.05;
-        }
-        const text = parts.reduce((sum, part) => sum + part.high, 0),
-            tall = Math.min(H - 2 * 64, Math.max(bh, panel + markH + text + parts.reduce((sum, part) => sum + (part.close ? 8 : 26), 26))),
-            py = (H - tall) / 2,
-            loose = parts.filter((part) => !part.close).length + 1,
-            gap = Math.max(8, (tall - panel - markH - text - parts.filter((part) => part.close).length * 8) / loose);
+        const side = column(g, c, x, width, H - 2 * 64, { above: panel, least: bh }),
+            py = (H - side.tall) / 2;
         mount(g, c.pic, { x: M, y: py, w: bw, h: bh }, 18, c.view, 0.42);
         show(py);
-        let y = py + panel;
-        for (const part of parts) {
-            y += part.close ? 8 : gap;
-            g.fillStyle = t.ink;
-            if (part.b) {
-                g.font = font(part.weight, part.b.size, RUBIK);
-                part.b.lines.forEach((line, i) => g.fillText(line, x, y + part.b.size * 0.8 + i * part.b.lh));
-            } else pills(g, said, x, y, width, { ...pill, h: part.h, size: part.h / 2 });
-            y += part.high;
-        }
-        g.fillStyle = t.ink;
-        if (p) {
-            g.font = font(600, fit(g, p, width, 36, 600, RUBIK, 24), RUBIK);
-            g.fillText(shorten(g, p, width), x, py + tall - 62);
-        }
-        brand(g, x, py + tall - 8, t.ink, 'left', Math.min(0.9, width / 400));
+        side.draw(py, t.ink, pill);
     },
 };
 
@@ -851,19 +814,36 @@ STYLES.mosaic = {
             L,
             at;
         if (c.fmt === 'square') {
+            // The writing under the photos or beside them, whichever shows them larger - on a line with them either way
             L = inOneRow(g, W, H, c, M, pill);
             at = mosaic(ratios, W - 2 * M, L.top - 46 - top, 16, main);
+            const beside = mosaic(ratios, W - 2 * M - 40 - 310, H - 2 * 56, 16, main);
+            if (beside.worth > at.worth) {
+                at = beside;
+                const wide = Math.max(...at.map((place) => place.x + place.w)) - Math.min(...at.map((place) => place.x)),
+                    high = Math.max(...at.map((place) => place.y + place.h)) - Math.min(...at.map((place) => place.y)),
+                    x = M + wide + 40,
+                    side = column(g, c, x, W - M - x, H - 2 * 56, { time: 170, least: high }),
+                    y = (H - side.tall) / 2;
+                L = { draw: (ink) => side.draw(y, ink, pill) };
+                at.forEach((place) => { place.y += y + (side.tall - high) / 2 - top; });
+                const up = Math.min(...at.map((place) => place.y)) - (y + (side.tall - high) / 2 - top);
+                at.forEach((place) => { place.y -= up; });
+            }
+            const near = Math.min(...at.map((place) => place.x));
+            at.forEach((place) => { place.x -= near; });
         } else {
             // The photos and the writing under them begin and end on the same lines: the best of the widths that fit
+            const under = (edge) => textBlock(g, W, H, c, edge, safeBottom, { size: story ? 190 : 160, pill });
             for (let edge = M; edge <= 210; edge += 14) {
-                const text = textBlock(g, W, H, c, edge, safeBottom, { size: story ? 190 : 160, pill }),
+                const text = under(edge),
                     tried = mosaic(ratios, W - 2 * edge, text.top - 46 - top, 16, main, true);
                 if (tried && (!at || tried.worth > at.worth)) [at, L, left] = [tried, text, edge];
             }
-            if (!at) {
-                L = textBlock(g, W, H, c, M, safeBottom, { size: story ? 190 : 160, pill });
-                at = mosaic(ratios, W - 2 * M, L.top - 46 - top, 16, main);
-            }
+            // Where that gives only a strip, larger ones that are narrower than the writing
+            const text = under(M),
+                free = mosaic(ratios, W - 2 * M, text.top - 46 - top, 16, main);
+            if (!at || free.worth > at.worth * 1.15) [at, L, left] = [free, text, M];
         }
         at.forEach((place, i) => mount(g, pictures[i], { ...place, x: place.x + left, y: place.y + top }, 12, pictures[i] === c.pic ? c.view : undefined, 0.2));
         L.draw(t.ink);

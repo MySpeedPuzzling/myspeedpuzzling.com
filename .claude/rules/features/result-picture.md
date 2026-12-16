@@ -43,4 +43,5 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
   `ResultPictureScriptTest` measures that for every shape of picture and the longest texts. Give `block()`/`fit()`/`font()` the
   family `HEAD` for the time and the puzzle's name, none for the rest, another only where the style has letters of its own.
 - Long texts wrap or stay out, they are never squeezed over the edge: `pills()`, `within()`, `shorten()`.
-- The other photos of a result are fetched only when "All my photos" is chosen.
+- The other photos of a result are fetched only when "All my photos" is chosen; one that failed is asked for again by the next
+  tap. `makeFile()` stops when the style changed while it waited - never save or share another style than the one tapped on.

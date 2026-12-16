@@ -118,11 +118,25 @@ final class ResultPictureScriptTest extends TestCase
         self::assertCount(1, array_unique(array_column($gallery['mono'], 1), SORT_REGULAR));
         self::assertSame([], self::scenario('chosenPhoto')['small']);
 
-        // Too few came: another style and a word about it
+        // Too few came: the style before and a word about it. It stays in the strip for another try
         $broken = self::scenario('brokenSecondPhoto');
         self::assertSame(['on_box', ['danger: text failed']], [$broken['style'], $broken['messages']]);
-        self::assertNotContains('mosaic', (array) $broken['styles']);
+        self::assertContains('mosaic', (array) $broken['styles']);
         self::assertNotContains('timer', (array) self::scenario('unfinished')['styles']);
+    }
+
+    public function testAPhotoThatFailedGetsAnotherChance(): void
+    {
+        $chance = self::scenario('secondChance');
+        self::assertSame([true, false, true, false], $chance['signs'], 'the sign of loading goes with another style and comes back');
+        self::assertSame(['style' => 'on_card', 'offered' => true], $chance['failed']);
+        self::assertSame(['style' => 'mosaic', 'photos' => 2], $chance['again'], 'a new tap asks for it again');
+
+        // Saved while the photos failed: no picture in another style went out, only the second one
+        self::assertSame(['myspeedpuzzling-story.jpg'], $chance['downloads']);
+        self::assertSame(['danger: text failed', 'success: downloaded'], $chance['messages']);
+
+        self::assertSame([2, 3], [self::scenario('photoReturns')['before'], self::scenario('photoReturns')['after']]);
     }
 
     public function testEveryPlatformHasItsWayOut(): void

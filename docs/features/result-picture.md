@@ -53,17 +53,21 @@ filters are under "Photo".
 | Added 2026-12-16 | What it is |
 |---|---|
 | Sticker `on_sticker` | big letters with one white edge, at most two lines of small facts, also a good "Label only" |
-| Race number `on_bib` | a runner's start number: the competition in its band, else the player's name in large letters ("solved in" when the name is off). In Post and Square it starts small, in the corner with the most room |
+| Race number `on_bib` | a runner's start number: the competition in its band, else the player's name in large letters ("solved in" when the name is off). In Post and Square it starts small, in the corner with the most room, with only the time and the puzzle under the band |
 | Front page `news` | a newspaper: the time is the headline, the facts are its columns (texts `draw.news.*`; an unfinished puzzle is never called solved). Beside an upright photo in a square three facts, no text under 24 px |
 | Postage stamp `letter` | the picture as a stamp on an air-mail letter, the pieces in the postmark. No coral ground, its stripes are coral (`without`) |
 | Stopwatch `timer` | the time on a seven-bar display drawn as paths, no font, always coral. Only with a time |
-| All my photos `mosaic` | every photo of the result whole, all with the chosen filter, the photo in hand never the smallest; the box only when it is the one in hand. Offered from two photos. The others are fetched **only when this style is chosen**, at most 1000 px; the strip shows the puzzle's picture in their place until then, the saved file waits for them |
+| All my photos `mosaic` | every photo of the result whole, all with the chosen filter, the photo in hand never the smallest; the box only when it is the one in hand. Offered from two photos. The others are fetched **only when this style is chosen**, at most 1000 px; the strip shows the puzzle's picture in their place until then, the saved file waits for them. When too few of them come, the style before returns with a word about it and nothing is saved or shared; the next tap on the style asks for them again |
 
 - **The picture starts whole in every style**, the older ones too: the frame takes the picture's shape or the rest is the same
-  picture blurred; the player may still zoom, drag or switch "Whole photo" off. Text stands beside it; in a square an upright
-  picture gets the text at its side (front page, stamp, stopwatch). The labels lie on the photo, which moves up or aside as
-  far as it can (`room`); on an upright photo in Post and Square they still cover a corner of it, and so does the seal of
-  "Puzzle box". A label is never higher than half of the picture.
+  picture blurred (plain on "Puzzle box", whose seal lies on the band); the player may still zoom, drag or switch "Whole
+  photo" off. Text stands beside it; in a square an upright picture gets the text at its side (`column()`). The labels lie on
+  the photo, which moves up or aside as far as it can (`room`). They are as large as in a story where the puzzle stays free
+  and smaller where it would not; on an upright photo in Post and Square they still cover a corner. Never higher than half
+  of the picture.
+- **The empty table** (`emptyFoot()`): the rows at the foot of a photo in which nothing stands out, a third at most. "Full
+  picture" is as wide as a story when only this part comes to lie under the writing, else a smaller photo above it.
+- **"Big time"**: the digits are filled with the upper part of the picture, large and mostly soft, with a light edge.
 - **Long texts** (a team of four, an event of 45 characters) go on more lines, also inside a pill (`pills()`), then everything
   gets smaller (`textBlock()`), and the picture keeps its third of the height. Where a style has room for a few lines only,
   the last facts stay out (`within()`) and one that is too long ends with "…" (`shorten()`).

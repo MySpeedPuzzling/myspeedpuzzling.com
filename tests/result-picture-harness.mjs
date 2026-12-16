@@ -107,6 +107,8 @@ w.HTMLCanvasElement.prototype.toBlob = function (done, type) { done(w.noBlob ? n
 
 // ---------- pictures: good ones come, broken ones fail, late ones never answer
 const asked = [];
+// Late ones answer after all
+let answers = false;
 w.Image = class {
     set src(address) {
         asked.push(address);
@@ -114,7 +116,7 @@ w.Image = class {
         this.width = this.naturalWidth = 800;
         this.height = this.naturalHeight = 600;
 
-        if (!address.includes('late')) {
+        if (answers || !address.includes('late')) {
             setImmediate(() => (address.includes('broken') ? this.onerror?.(new w.Event('error')) : this.onload?.()));
         }
     }
@@ -320,6 +322,51 @@ await scenario('gallery', { photos: ['/mine.jpg', '/mine-2.jpg', '/mine-3.jpg'] 
 
     return { before, plain, mono: shown() };
 });
+// A photo that failed is asked for again by the next tap; nothing goes out in another style than the one that was chosen
+await scenario('secondChance', { photos: ['/mine.jpg', '/late-mine.jpg'] }, async ({ click, part, element: editor, $ }) => {
+    const style = () => $('[data-result-picture-target="styles"] [aria-pressed="true"]').value;
+    const loads = () => editor.classList.contains('is-fetching');
+    const tap = async (name) => { $(`[data-result-picture-target="styles"] button[value="${name}"]`).click(); await settle(); };
+    // The wait for a picture that does not answer is over
+    const giveUpWaiting = async () => { const late = [...timers].filter(([, timer]) => timer.delay === 12000); late.forEach(([id, timer]) => { timers.delete(id); timer.run(); }); await settle(); await pass(600); };
+    await tap('on_card');
+    await tap('mosaic');
+    const signs = [loads()];
+    await tap('on_card');
+    signs.push(loads());
+    await tap('mosaic');
+    signs.push(loads());
+    part('main').click();
+    await settle();
+    await giveUpWaiting();
+    signs.push(loads());
+    const failed = { style: style(), offered: element('styles', part).includes('mosaic') };
+    answers = true;
+    await click('[data-result-picture-target="styles"] button[value="mosaic"]');
+    const again = { style: style(), photos: part('canvas').pictures.filter(({ address }) => address?.includes('mine')).length };
+    part('main').click();
+    await settle();
+    await pass(600);
+    answers = false;
+
+    return { signs, failed, again };
+});
+// Chosen by itself later, a photo that failed among the others is one of them again
+await scenario('photoReturns', { photos: ['/mine.jpg', '/mine-2.jpg', '/late-mine.jpg'] }, async ({ click, part }) => {
+    const shown = () => part('canvas').pictures.filter(({ address }) => address?.includes('mine')).length;
+    part('styles').querySelector('button[value="mosaic"]').click();
+    await settle();
+    const late = [...timers].filter(([, timer]) => timer.delay === 12000);
+    late.forEach(([id, timer]) => { timers.delete(id); timer.run(); });
+    await settle();
+    await pass(600);
+    const before = shown();
+    answers = true;
+    await click('[data-result-picture-target="photos"] button[value="/late-mine.jpg"]');
+    answers = false;
+
+    return { before, after: shown() };
+});
 // Every filter gives another picture, the first one none
 await scenario('filters', {}, async ({ click, part }) => {
     const seen = {};
@@ -433,8 +480,9 @@ const few = { time: true, puzzle: true, pieces: true, brand: true, name: true, b
 const EVENT = 'The Grand Harbour Jigsaw Puzzle Weekend 2026';
 const TEAM = 'Maximiliana Featherstone-Haugh, Bartholomew Longbottom, Cecilia Montgomery-Smythe, Theodora Winter';
 const PROUD = { ...FACTS, facts: { ...FACTS.facts, event: EVENT, round: 'Semifinal B', first: 'First try', date: '14 Dec 2026' }, tiles: { ...FACTS.tiles, event: ['Competition', EVENT], round: ['Semifinal B', 'round'] } };
+const BRAND = 'Harbourtown Puzzle Company and Friends';
 const LONG = {
-    ...PROUD, puzzle: 'The Extraordinarily Long Name of a Puzzle by the Sea, Limited Edition', player: 'Maximiliana Featherstone-Haugh of Harbourtown', solvedBy: 'Solved by Maximiliana Featherstone-Haugh of Harbourtown',
+    ...PROUD, brand: BRAND, puzzle: 'The Extraordinarily Long Name of a Puzzle by the Sea, Limited Edition', player: 'Maximiliana Featherstone-Haugh of Harbourtown', solvedBy: 'Solved by Maximiliana Featherstone-Haugh of Harbourtown',
     facts: { ...PROUD.facts, team: TEAM }, tiles: { ...PROUD.tiles, team: ['Team of 4', TEAM] }, news: { name: 'The Puzzle News', headline: 'The Extraordinarily Long Name of a Puzzle by the Sea, Limited Edition: solved!' },
 };
 // The time is in these as figures of light, or of the picture
@@ -463,11 +511,14 @@ for (const style of Object.keys(engine.STYLES)) {
                 // 12:04:33 is 2 + 5 + 6 + 4 + 5 + 5 bars, drawn twice for its glow (the dots are no bars)
                 if (style === 'timer' && notes.lit < (seconds === null ? 0 : 54)) { wrong.push(`${name}: the stopwatch shows ${notes.lit} bars`); }
 
+                // "Full picture" as wide as a story may have words on the empty table under the puzzle, at most a third of the photo
+                const ground = notes.pictures.filter(whole).map(({ at: [x, y, x2, y2] }) => (style === 'full' && fmt === 'story' ? [x, y, x2, y + (y2 - y) * 0.65] : [x, y, x2, y2]));
+
                 for (const { text, at, size } of notes.words) {
                     if (!within(at, [0, 0, W, H], 4)) { wrong.push(`${name}: "${text}" is cut`); }
                     if (style === 'news' && fmt === 'square' && width <= height && size < 23.9) { wrong.push(`${name}: "${text}" is too small`); }
-                    // The instant photo stands crooked, its corners reach further. A label lies on the photo, and so do the seal of the box and the words on two pictures; everything else stays beside it
-                    if (!style.startsWith('on_') && !['box', 'both'].includes(style) && notes.pictures.filter(whole).some((picture) => !apart(at, picture.at, style === 'instant' ? 30 : 2))) { wrong.push(`${name}: "${text}" lies on the picture`); }
+                    // The instant photo stands crooked, its corners reach further. A label lies on the photo, and so do the words on two pictures; everything else stays beside it
+                    if (!style.startsWith('on_') && style !== 'both' && ground.some((picture) => !apart(at, picture, style === 'instant' ? 30 : 2))) { wrong.push(`${name}: "${text}" lies on the picture`); }
                 }
             }
         }

@@ -9,7 +9,7 @@
  * - The estimate is the sample of a sliding window with the smallest error bound: rtt / 2 plus its age × the drift two
  *   clocks may have (DRIFT_PPM), so a fresh, slightly slower sample replaces an old fast one in time.
  * - sync() takes 8 samples ~150 ms apart (page load, back from the background); every API answer is a free sample
- *   through observe() (the heartbeat every 15 s, events, the state).
+ *   through observe() (the heartbeat, events, the state).
  * - A sample the estimate can not explain (they differ by more than both error bounds) is either wrong (a cached
  *   answer) or the clocks moved: it counts only once another sample confirms it - one is asked for at once.
  * - `performance.now()` stops while the phone sleeps (everywhere but Windows), `Date.now()` does not. When the two
@@ -31,7 +31,9 @@
 export const SYNC_SAMPLES = 8;
 export const SYNC_GAP_MS = 150;
 // Samples kept for the estimate - the newest WINDOW_SIZE, none older than MAX_SAMPLE_AGE_MS (but always the newest one)
-export const WINDOW_SIZE = 16;
+// - 15 minutes of heartbeats every 3 s and some: a smaller window lets a minute of a worse network push the best sample
+// out (drift is already counted in its error bound, so an old one is never trusted too much)
+export const WINDOW_SIZE = 400;
 export const MAX_SAMPLE_AGE_MS = 15 * 60 * 1000;
 // How fast the phone's monotonic clock and the server's may drift apart - a sample's error bound grows with its age
 export const DRIFT_PPM = 50;

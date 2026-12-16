@@ -445,6 +445,21 @@ const scenarios = {
         assert.equal(clock.quality().samples, 3, 'the first sync\'s samples are older than 15 minutes - the heartbeats stay');
     },
 
+    async 'ten minutes of heartbeats every 3 s on a worse, lopsided network never push the good sample out'() {
+        const sim = simulation({ serverAheadMs: 2500 });
+        const { clock } = makeClock(sim);
+        await clock.sync();
+
+        // 600 ms more, all on the way up: each of these samples alone puts the clock 300 ms off
+        for (let beat = 0; beat < 200; beat++) {
+            sim.advance(3_000);
+            heartbeat(sim, clock, { up: 620, down: 20 });
+        }
+
+        assert.ok(Math.abs(errorOf(clock, sim)) < 5, `off by ${errorOf(clock, sim)} ms`);
+        clock.close();
+    },
+
     async 'observe() refuses what can not be a sample'() {
         const sim = simulation();
         const { clock } = makeClock(sim);

@@ -800,6 +800,8 @@ every modal and sheet on the site and in the apps and unify:
       answer a `replaced` count, or ask for a confirm flag on a published round
 - [ ] The live entry's question and "Enter into … instead" were walked in desktop Chrome and its phone emulation only - look at
       them once in the iOS and Android apps
+- [ ] The live entry's header and round picker show a round's day in the device's time zone (`roundDay()` in
+      `assets/live_entry_page.js`) - an evening round in the US reads as the next day from Europe; use the round's own zone
 
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it

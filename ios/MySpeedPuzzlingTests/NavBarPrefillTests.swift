@@ -107,6 +107,17 @@ final class NavBarPrefillTests: XCTestCase {
         XCTAssertEqual(items.pendingTap, "search")
     }
 
+    /// Tapped while iOS had ended the page: opened with the next page, unless the player gave up or went elsewhere
+    func testATapOnAnEndedPageIsMadeWhenThePageIsBack() {
+        let now = Date()
+        let tap = NavButtonComponent.WaitingTap(id: "menu", at: now)
+        let buttons = [icon("search"), icon("menu")]
+        XCTAssertTrue(tap.replays(now: now.addingTimeInterval(8), inFront: true, buttons: buttons))
+        XCTAssertFalse(tap.replays(now: now.addingTimeInterval(31), inFront: true, buttons: buttons))
+        XCTAssertFalse(tap.replays(now: now.addingTimeInterval(8), inFront: false, buttons: buttons))
+        XCTAssertFalse(tap.replays(now: now.addingTimeInterval(8), inFront: true, buttons: [icon("search")]))
+    }
+
     func testSheetsScreensWithItemsAndOtherAccountsAreNotPrefilled() {
         let root = UIViewController()
         let stack = UINavigationController(rootViewController: root)

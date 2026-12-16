@@ -19,6 +19,19 @@ final class NavButtonComponent: BridgeComponent {
     /// What this component put into the bar (or adopted from NavBarPrefill)
     private var shown: NavBarItems?
     private var badgeObserver: NSObjectProtocol?
+    /// A button tapped while iOS had ended the page and the next one was not there yet
+    private var waitingTap: WaitingTap?
+
+    /// Opens what was tapped once the page can answer - while the player still waits for it
+    struct WaitingTap {
+        static let patience: TimeInterval = 30
+        let id: String
+        let at: Date
+
+        func replays(now: Date, inFront: Bool, buttons: [Button]) -> Bool {
+            inFront && now.timeIntervalSince(at) <= Self.patience && buttons.contains { $0.id == id }
+        }
+    }
 
     deinit {
         if let badgeObserver {
@@ -58,6 +71,17 @@ final class NavButtonComponent: BridgeComponent {
         let atTabRoot = viewController.navigationController?.viewControllers.first === viewController
         let visible = NavBarPrefill.visibleButtons(data.buttons, atTabRoot: atTabRoot)
         let title = data.title ?? viewController.title ?? item.title
+
+        // The page answers from here on: a tap made while there was none (its process had ended) is made now
+        let page = viewController as? MspWebViewController
+        (page?.visitableView.webView as? MspWebView)?.pageAnswers()
+        let waiting = waitingTap
+        waitingTap = nil
+        defer {
+            if let waiting, waiting.replays(now: Date(), inFront: page?.isInFront == true, buttons: visible) {
+                tapped(waiting.id)
+            }
+        }
 
         // The items put in ahead of the page (NavBarPrefill) become this component's
         var pendingTap: String?
@@ -102,6 +126,10 @@ final class NavButtonComponent: BridgeComponent {
     @MainActor private func tapped(_ button: Button) {
         if let tab = button.tab, let viewController = delegate?.destination as? UIViewController {
             NavBarItems.switchTab(tab, from: viewController)
+            return
+        }
+        if let page = delegate?.destination as? MspWebViewController, (page.visitableView.webView as? MspWebView)?.awaitsPage == true {
+            waitingTap = WaitingTap(id: button.id, at: Date())
             return
         }
         tapped(button.id)

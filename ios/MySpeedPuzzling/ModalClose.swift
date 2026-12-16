@@ -273,7 +273,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     /// In front for the stuck-screen watchdog: in the window, the top of its stack, and that stack is the one shown - a
     /// tab's stack with nothing presented over the tab bar, or the presented stack on top (StuckScreen.swift)
-    private var isInFront: Bool {
+    var isInFront: Bool {
         guard isViewLoaded, view.window != nil, let stack = navigationController, stack.topViewController === self,
               var top = view.window?.rootViewController else { return false }
         while let presented = top.presentedViewController, !presented.isBeingDismissed {

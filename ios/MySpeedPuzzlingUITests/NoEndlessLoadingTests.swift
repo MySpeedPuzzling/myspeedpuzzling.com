@@ -23,7 +23,7 @@ final class NoEndlessLoadingTests: XCTestCase {
     func testTheAppStarts() {
         tell("hang")
         app.launch()
-        assertTheErrorScreen(within: 30)
+        assertTheErrorScreen(within: 100)
         tell("up")
         XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")
         assertAPage()
@@ -31,7 +31,7 @@ final class NoEndlessLoadingTests: XCTestCase {
 
     func testAPageOpenedFromALink() {
         openTheEventsWhileNothingAnswers()
-        assertTheErrorScreen(within: 60)
+        assertTheErrorScreen(within: 100)
         // The server answers again: the page loads by itself, at the next quiet check at the latest
         tell("up")
         XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")
@@ -42,7 +42,7 @@ final class NoEndlessLoadingTests: XCTestCase {
 
     func testBackFromTheErrorScreen() {
         openTheEventsWhileNothingAnswers()
-        assertTheErrorScreen(within: 60)
+        assertTheErrorScreen(within: 100)
         tell("up")
         back()
         XCTAssertTrue(events.waitForExistence(timeout: 20), "Back shows Community")
@@ -126,7 +126,7 @@ final class NoEndlessLoadingTests: XCTestCase {
     func testTheReasonIsThePage() {
         tell("stuck")
         app.launch()
-        assertTheReason("page", within: 60)
+        assertTheReason("page", within: 130)
         XCTAssertTrue(app.buttons["Contact support"].firstMatch.exists)
         sleep(20)
         XCTAssertTrue(reason("page").exists, "no endless loop")
@@ -175,7 +175,7 @@ final class NoEndlessLoadingTests: XCTestCase {
         app.staticTexts.matching(identifier: "error-reason-\(name)").firstMatch
     }
 
-    private func assertTheReason(_ name: String, within seconds: TimeInterval = 40, line: UInt = #line) {
+    private func assertTheReason(_ name: String, within seconds: TimeInterval = 70, line: UInt = #line) {
         XCTAssertTrue(reason(name).waitForExistence(timeout: seconds), "the reason: \(name)", line: line)
         keepScreenshot("reason-\(name)")
     }

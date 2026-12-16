@@ -2061,6 +2061,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318).
+- [ ] iOS 1.1.1: the first page's limit on iOS 27 is ~40 s instead of ~16 s (native-chrome.md "No endless loading"): a
+      timer of our own, not only the request's timeout.
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded

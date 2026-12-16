@@ -642,7 +642,8 @@ and answers none). Now it ends in the error screen with Try again.
 - **iOS after a failed visit**: Hotwire asks for the page itself (`LoadLimit.check`, 8 s instead of 30 s) and loads it once
   more. Kept on purpose: when only the web view's connection is dead, the page comes by itself (not one that needs sign-in:
   the check has no session, is redirected, and the error screen shows at once).
-- **Measured** (iOS 26.1 simulator): the start ~21 s, a page from a link 36-38 s.
+- **Measured**: iOS 26.1 simulator the start ~21 s, a page from a link 36-38 s; iOS 27.2 up to ~40 s and 40-54 s: iOS sends
+  an unanswered request again (up to three in all), and on 27 each one starts the 15 s again. A limit of our own: docs/TODO.md.
 - **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
   error screen comes after about 42 s.
 - **The first page on Android** (`FirstPageLimit.kt`, 1.1.0): its WebView has no limit of its own. 16 s without an answer, or
@@ -714,6 +715,10 @@ found on the next return from outside the app. 1.0.0 and the first 1.1.0 build (
   fix and show their page with it; tabs opened before load again by Hotwire itself. The ☰ sheet opened again after its
   process ended shows its page too (walked with the fix only). `EndedTabsWalkTests` with `ios/ci/end_web_processes.sh`; `EndedPageTests` pins
   the gap in `Session.reload()`. CI has no site and skips the walk: run it after a change here or a Hotwire update.
+- **A tap on the top bar meanwhile** (1.1.1): the bar's buttons stay while the ended page loads again, but there is no page
+  to answer them - a tap on ☰ was lost. `NavButtonComponent` keeps the last one (`WaitingTap`) and makes it when the next
+  page connects: within 30 s and only with the page still in front, also when
+  the first try ended in the error screen and the page then came by itself. Not for a reload of a living page, which answers itself.
 - **Android** has no such hole (emulator, the same three cases): Hotwire replaces every tab's session when the renderer is
   gone, opened or not.
 - **Not covered**: a process that ends while a hidden tab's cold load still runs (after the launch, a tab starting over) -

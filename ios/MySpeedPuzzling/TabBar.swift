@@ -279,6 +279,14 @@ final class MspWebView: WKWebView {
     /// The web content process ended and nothing was loaded since: a white page (WebProcessWatch.swift EndedPage)
     private(set) var hasEnded = false
 
+    /// No page here can answer a tap on a bar button: its process ended and the next page has not connected yet
+    /// (NavButtonComponent keeps the tap until then). A reload of a living page is no such time: it still answers.
+    private(set) var awaitsPage = false
+
+    func pageAnswers() {
+        awaitsPage = false
+    }
+
     @discardableResult
     override func load(_ request: URLRequest) -> WKNavigation? {
         hasEnded = false
@@ -305,6 +313,7 @@ final class MspWebView: WKWebView {
                 // WebKit calls its navigation delegate on the main thread
                 MainActor.assumeIsolated {
                     (webView as? MspWebView)?.hasEnded = true
+                    (webView as? MspWebView)?.awaitsPage = true
                     let inFront = WebProcessWatch.isInFront(inWindow: webView.window != nil, appState: UIApplication.shared.applicationState)
                     CrashReporting.webContentProcessTerminated(url: webView.url, inFront: inFront)
                 }

@@ -7,6 +7,11 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
+## 1.1.1 - not sent yet
+
+- A tap on ☰, Search or another button of the top bar while the page loads again after iOS ended it is no longer lost: it
+  opens once the page is there *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
+
 ## 1.1.0 - App Store: in review since 2026-12-16 (build 1386)
 
 Sent to Apple 2026-12-16 02:01 Prague; it goes live by itself after the approval. Build 1366 was sent 2026-12-15 20:23 and

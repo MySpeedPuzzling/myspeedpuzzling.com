@@ -68,6 +68,7 @@ All ids UUIDv7. Repositories are plain `readonly` classes that persist only; one
 | `league_entrant_ticket` / `LeagueEntrantTicket` | id, `league_id` CASCADE, entrant CASCADE, `external_id` (100, trimmed + lower-cased), `created_at` | A team's tickets (order numbers of the ticketing export), ≤ 20 per team; unique per league. A merge moves them. |
 | `league_entrant_link` / `LeagueEntrantLink` | id, `league_id` CASCADE, entrant CASCADE, `participant_id` → competition_participant CASCADE, `kind` (linked/refused), `substitute`, `via` (organiser/import/api/suggestion), `created_at`, `created_by_player_id` SET NULL | Unique (league, participant, entrant); one `linked` per participant per league **division** (handler-enforced, `LeagueDivisionLinks`) - one person may play for a team in each division. |
 | `league_entry_link` / `LeagueEntryLink` | id, `league_id` CASCADE, `participant_round_id` → competition_participant_round CASCADE **or** `team_id` → competition_team CASCADE (exactly one), `entrant_id` CASCADE (null = "not in this league"), `substitute`, `week_id` → league_week SET NULL (a make-up's week), `created_at`, `created_by_player_id` SET NULL | Entry-level override, beats every other way of finding the team; also the only way a pair/team entry without people (`t:` row) counts. Unique (league, participant_round) and (league, team). |
+| `league_puzzle_set_item`, `league_planned_puzzle` | the puzzle plan: puzzles with their copies; team + night → puzzle | [puzzle-plan.md](puzzle-plan.md) |
 
 **Why the links sit on the league side:** no competition table and no `CompetitionParticipantsLock` write path is
 touched. A round's, a participant's or an entry's delete cascades its league rows in the database. A round of an event
@@ -75,7 +76,7 @@ outside the home stays in its week; the organiser page labels it (`round_outside
 
 **Homes:** `DeleteOrganizationHandler` refuses an organization with a league (`OrganizationNotEmpty::$leagueCount`),
 `DeleteCompetitionSeriesHandler` refuses a series with one (`CompetitionSeriesHasLeagues`, 409) before touching
-anything. No new foreign key to `competition`; the one to `puzzle` is `league_division_puzzle.puzzle_id` (the
+anything. No new foreign key to `competition`; the ones to `puzzle` are the puzzle plan's and `league_division_puzzle.puzzle_id` (the
 organiser's choices below, `ON DELETE CASCADE` - a merged puzzle's choice goes, the division decides it automatically again).
 
 ## Rules (`LeagueRules`, `league.rules` jsonb, `v: 1`)
@@ -318,6 +319,7 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 - **API**: internal API `/internal-api/leagues/*` (create, edit, home, divisions, sides, weeks, rounds, teams, links,
   entry links, roster upload + confirm, standings, rules list - `docs/features/internal-api.md`) and public API v1
   `GET /api/v1/leagues` + `/api/v1/leagues/{id}` (the token's player is the viewer, like the rest of v1).
+- **Puzzle plan** (organiser tab, print, used where results are entered): [puzzle-plan.md](puzzle-plan.md).
 
 ## Puzzles per division (2026-12)
 

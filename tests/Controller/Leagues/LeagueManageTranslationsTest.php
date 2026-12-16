@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
+use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanProblemKind;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -52,6 +53,13 @@ final class LeagueManageTranslationsTest extends KernelTestCase
         foreach ([...LeagueRuleFamilies::SINGLE, ...LeagueRuleFamilies::LISTS] as $family) {
             $keys[] = 'league_manage.rules.family.' . $family;
             $keys[] = 'league_manage.rules.family_help.' . $family;
+        }
+
+        foreach (LeaguePuzzlePlanProblemKind::cases() as $kind) {
+            $keys[] = 'league_manage.puzzle_plan.problem.' . $kind->value;
+        }
+        foreach (['cell.repeat', 'cell.over_copies', 'cell.not_in_set', 'noun.solo', 'noun.duo', 'noun.team', 'key.played', 'key.missed', 'key.by_hand', 'key.conflict', 'sets.mode.league', 'sets.mode.divisions'] as $key) {
+            $keys[] = 'league_manage.puzzle_plan.' . $key;
         }
 
         foreach ($keys as $key) {

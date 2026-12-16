@@ -5,19 +5,24 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
 
 use DateTimeImmutable;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
+use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
 use SpeedPuzzling\Web\Message\PlanLeaguePuzzles;
+use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
 use SpeedPuzzling\Web\Message\SetLeaguePuzzleSets;
+use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlan;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanCell;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanIssue;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanTeam;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\LeaguePuzzlePlanReader;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\PuzzlePlan\PuzzlePlanSeason;
@@ -302,6 +307,47 @@ final class LeaguePuzzlePlanHandlersTest extends LeagueHandlerTestCase
         $this->clear();
 
         self::assertSame([1 => self::PUZZLES[0], 2 => self::PUZZLES[2]], self::grid($this->plan($season))['Team 01']);
+    }
+
+    /**
+     * The plan means the surviving puzzle after a merge, and the other one again once the merge is undone.
+     */
+    public function testAMergedPuzzleStaysInThePlan(): void
+    {
+        $season = $this->season(self::teams(6));
+        $this->setCopies($season, 1);
+        $this->messageBus->dispatch(new PlanLeaguePuzzles($season->leagueId, 1));
+        $planned = 'SELECT COUNT(*) FROM league_planned_puzzle WHERE league_id = :league AND puzzle_id = :puzzle';
+        $inSet = 'SELECT COUNT(*) FROM league_puzzle_set_item WHERE league_id = :league AND puzzle_id = :puzzle';
+        $survivor = ['league' => $season->leagueId, 'puzzle' => PuzzleFixture::PUZZLE_1000_01];
+        $merged = ['league' => $season->leagueId, 'puzzle' => PuzzleFixture::PUZZLE_500_05];
+        $mergeRequestId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SubmitPuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            sourcePuzzleId: PuzzleFixture::PUZZLE_1000_01,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            duplicatePuzzleIds: [PuzzleFixture::PUZZLE_500_05],
+        ));
+        $this->messageBus->dispatch(new ApprovePuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            reviewerId: PlayerFixture::PLAYER_ADMIN,
+            survivorPuzzleId: PuzzleFixture::PUZZLE_1000_01,
+            mergedName: 'Merged Name',
+            mergedEans: null,
+            mergedBrandCodes: null,
+            mergedPiecesCount: 1000,
+            mergedManufacturerId: ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+            selectedImagePuzzleId: null,
+        ));
+        $this->clear();
+
+        self::assertSame([6, 1], [$this->rows($planned, $survivor), $this->rows($inSet, $survivor)]);
+
+        $this->messageBus->dispatch(new RevertPuzzleMergeRequest(mergeRequestId: $mergeRequestId, adminId: PlayerFixture::PLAYER_ADMIN, survivorPuzzleId: PuzzleFixture::PUZZLE_1000_01));
+        $this->clear();
+
+        self::assertSame([6, 1], [$this->rows($planned, $merged), $this->rows($inSet, $merged)]);
+        self::assertSame(0, $this->rows($planned, $survivor));
     }
 
     public function testRefusalsChangeNothing(): void

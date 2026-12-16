@@ -294,3 +294,13 @@ when it lands.
 - A merged puzzle's choice is deleted with it (cascade, `PuzzleMergeForeignKeyCoverageTest`), not moved to the survivor.
 - Tests: `LeagueDivisionPuzzlesTest`, `SetLeagueDivisionPuzzlesHandlerTest`, `LeaguePuzzlesPagesTest`,
   `LeaguePuzzlesInternalApiTest`; canaries in `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`.
+
+## Puzzle plan (2026-12) - as built
+
+- Who works on which puzzle on which night ([puzzle-plan.md](puzzle-plan.md)): tab "Puzzle plan" (`league_puzzle_plan`, cs
+  `/sprava-ligy/{id}/plan-puzzli`), sets with copies, `LeaguePuzzlePlanner`, print, "Add the puzzles to the nights", the planned
+  puzzle already chosen in the live entry, the results desk and the participants sheet, internal API. Migration
+  `Version20261216221425` (two tables).
+- Tests: `LeaguePuzzlePlannerTest`, `LeaguePuzzlePlanHandlersTest`, `LeaguePuzzlePlanPagesTest`,
+  `PlannedPuzzlesInEntryTest`, `LeaguePuzzlePlanInternalApiTest`, `tests/participants-sheet-round/puzzles.mjs`.
+- Walked in Chrome (1280 px and 375 px, made-up leagues). Left: `docs/TODO.md` "Leagues".

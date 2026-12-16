@@ -813,6 +813,9 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] "Enter times" from a league page opens the live results entry, whose back link goes to the event's rounds, not back to the league
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
+- [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
+- [ ] Puzzle plan: the planned puzzle of a missed night is not chosen on the make-up night yet (the organiser sees it on the plan)
+- [ ] Puzzle plan: competitors do not see it - a team's own puzzle on its competitor page once it is not secret
 - [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
       `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the
       participant list (`ParticipantListFormat`, roster-import.md) in all 6 locales

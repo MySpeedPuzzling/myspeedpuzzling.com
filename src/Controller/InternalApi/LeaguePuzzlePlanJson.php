@@ -9,7 +9,6 @@ use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanCell;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanIssue;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanNight;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanPuzzle;
-use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanSet;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanTeam;
 use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanProblemKind;
 use Symfony\Component\HttpFoundation\JsonResponse;

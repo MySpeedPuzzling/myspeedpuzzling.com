@@ -36,6 +36,9 @@ paths:
   - "tests/Value/League/**"
   - "tests/DataFixtures/LeagueFixture.php"
   - "docs/features/leagues/**"
+  - "assets/controllers/league_puzzle_plan_controller.js"
+  - "assets/planned_puzzles.js"
+  - "assets/styles/_league-puzzle-plan.scss"
 ---
 # Leagues
 
@@ -160,6 +163,18 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `puzzles_not_assigned` + "Nights" card; "Enter times" (`live_results`) next to a night only when the viewer may
   `COMPETITION_EDIT` its event (overview + weeks page).
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
+
+## Puzzle plan (2026-12) - as built
+- Organiser tab "Puzzle plan" (`league_puzzle_plan`, `docs/features/leagues/puzzle-plan.md`): sets with copies
+  (`league_puzzle_set_item`, one for the league or one per division), team + night → puzzle (`league_planned_puzzle`).
+  `LeaguePuzzlePlanner` is pure and seeded, never makes a conflict; a hand-made one is saved, marked, listed. Copies count
+  per night (event + place + start), a result is a fact, a missed night keeps its puzzle and uses no copy.
+- **Organisers only**: nothing public reads the two tables. A secret puzzle is its letter; templates and JSON write
+  `LeaguePuzzlePlanPuzzle::$key`, never `$id`.
+- Entry surfaces get `plannedPuzzles` ("pick 1" rounds, `PlannedRoundPuzzles`, absent when none) and only **start** from it
+  (`assets/planned_puzzles.js`): saved record > draft > proposal > planned; never saved without a result, never "replaced".
+- "Add the puzzles to the nights" goes through the round-puzzle messages, all nights or none, never a secret.
+- Merging puzzles or teams moves the plan (`ApprovePuzzleMergeRequestHandler`, its revert, `MergeLeagueEntrantsHandler`).
 
 ## Roster import (ROSTER) - as built
 - Ticketing exports joined on the order number: tickets export or orders export + the questionnaire (`RosterJoin`,

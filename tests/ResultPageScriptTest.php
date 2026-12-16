@@ -26,7 +26,7 @@ final class ResultPageScriptTest extends TestCase
 
         self::assertSame([], $output['failures']);
         self::assertSame(['adding'], $output['busy']);
-        self::assertSame(9, $output['cleared'], 'six photos added here, three in the editor: the pages Turbo keeps would show the result without the photo');
+        self::assertSame(11, $output['cleared'], 'six photos added here, five rounds for the editor: the pages Turbo keeps would show the result without the photo');
         self::assertSame([
             'fine' => ['stays' => true, 'sent' => ['a', 'b'], 'tokens' => 2, 'picture' => 'blob:a', 'button' => 'more', 'toast' => ['added', 'success']],
             // Room for one more, and its own photo stays on top
@@ -41,6 +41,7 @@ final class ResultPageScriptTest extends TestCase
                 'another' => 0, 'hidden' => 0,
                 'seen' => [['fetch'], 'old.jpg'], 'failed' => 'old.jpg',
                 'picking' => 'old.jpg',
+                'twice' => [2, 'new.jpg'],
                 'swapped' => ['new.jpg', 'more', false],
             ],
         ], $output['result']);

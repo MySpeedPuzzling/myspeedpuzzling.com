@@ -1653,6 +1653,8 @@ export default class extends Controller {
             const imageUrl = await this.makeAddress();
 
             if (!this.alive) {
+                reply.resolve(true);
+
                 return;
             }
 
@@ -1664,7 +1666,7 @@ export default class extends Controller {
 
             sent(reply);
         } catch (error) {
-            reply.resolve(false);
+            reply.resolve(!this.alive);
 
             if (!this.alive) {
                 return;

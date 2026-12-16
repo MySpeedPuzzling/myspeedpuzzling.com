@@ -133,6 +133,17 @@ await tell('/refused');
 result.joinedInEditor.picking = shown();
 await reopen();
 await tell('/refused');
+// Another one joined before the first answer was there
+await reopen();
+const slow = globalThis.fetch;
+let asked = 0;
+globalThis.fetch = async (url, options) => {
+    if ((asked += 1) === 1) { w.localStorage.setItem('msp-result-photo-joined', JSON.stringify({ address: '/refused', at: 'second' })); w.dispatchEvent(new w.Event('storage')); }
+
+    return slow(url, options);
+};
+await tell('/refused');
+result.joinedInEditor.twice = [asked, shown()];
 result.joinedInEditor.swapped = [shown(), w.document.querySelector('#refused span').textContent, w.ranAgain ?? false];
 
 console.log(JSON.stringify({ failures, result, busy: [...new Set(busy)], cleared }));

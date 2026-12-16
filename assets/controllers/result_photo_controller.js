@@ -48,6 +48,9 @@ export default class extends Controller {
      * open. The time is simply there (a script in a fetched page does not run), and any failure leaves the page as it is.
      */
     async refresh() {
+        // One more joined while this is on its way: fetched again instead
+        let newer = false;
+        this.stopWaiting = onPhotoJoined(this.urlValue, () => { newer = true; });
         window.Turbo?.cache?.clear();
 
         try {
@@ -61,6 +64,12 @@ export default class extends Controller {
                 const image = new Image();
                 image.src = photo;
                 await Promise.race([image.decode(), new Promise((resolve) => { setTimeout(resolve, 5000); })]).catch(() => {});
+            }
+
+            if (newer && this.alive) {
+                await this.refresh();
+
+                return;
             }
 
             // Its own photo picker is open or a photo on its way: not under the player's hands

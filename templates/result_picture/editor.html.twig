@@ -55,12 +55,7 @@
 {% block page_stylesheets %}
     {# The heavy weights of the picture's big numbers: the files every page has, declared with their whole range (the
        page's own Rubik stops at bold) - and the handwriting of two styles #}
-    <style>
-        {% for file, range in {'latin-ext': 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113', 'latin': 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'} %}
-        @font-face{font-family:"Rubik Picture";font-weight:300 900;font-display:swap;src:url({{ asset('fonts/rubik/rubik-' ~ file ~ '.woff2') }}) format("woff2");unicode-range:{{ range }}}
-        @font-face{font-family:"Caveat";font-weight:400 700;font-display:swap;src:url({{ asset('fonts/display/caveat-' ~ file ~ '.woff2') }}) format("woff2");unicode-range:{{ range }}}
-        {% endfor %}
-    </style>
+    {{ include('result_picture/_fonts.html.twig', {hand: true}) }}
 {% endblock %}
 
 {% block full_content %}

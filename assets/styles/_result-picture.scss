@@ -27,6 +27,11 @@
         -webkit-tap-highlight-color: transparent;
     }
 
+    // The site's charts let a finger only scroll the page (app.scss) - here a row of little pictures is dragged sideways
+    canvas {
+        touch-action: auto !important;
+    }
+
     :focus-visible {
         outline: 3px solid #3b6fd4;
         outline-offset: 2px;

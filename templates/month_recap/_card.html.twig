@@ -1,0 +1,21 @@
+{# "Your December is ready" (docs/features/month-recap.md "The card"): on Home and on the player's OWN profile. The caller
+   renders it only with what month_recap_card() gives - whoever has no finished month to see gets nothing, not even the address.
+   Title and × are in the page; the line and the letters cut out of the month's puzzles come after it, in a lazy frame whose
+   room is kept, so nothing jumps and nothing here makes the page wait.
+
+   Variables: card ({month: '2026-12', name: 'December'}), placement ('hub' | 'profile'). #}
+{{ include('result_picture/_fonts.html.twig') }}
+<div class="month-card mb-3"
+     data-testid="month-card-{{ placement }}"
+     data-controller="month-card"
+     data-month-card-url-value="{{ path('answer_month_recap_card', {month: card.month, answer: 'hidden'}) }}"
+     data-month-card-token-value="{{ csrf_token('month_recap') }}"
+     data-month-card-hidden-text-value="{{ 'month_recap.card.hidden'|trans }}"
+     data-month-card-close-text-value="{{ 'forms.close'|trans }}"
+     data-action="turbo:frame-missing->month-card#without">
+    <div class="month-card__in">
+        <a href="{{ path('month_recap', {month: card.month}) }}" class="month-card__title stretched-link">{{ 'month_recap.card.title'|trans({'%month%': card.name}) }}</a>
+        <turbo-frame id="month-recap-card" class="month-card__frame" src="{{ path('month_recap_card', {month: card.month}) }}" loading="lazy" target="_top"></turbo-frame>
+    </div>
+    <button type="button" class="month-card__close" aria-label="{{ 'month_recap.card.hide'|trans }}" title="{{ 'month_recap.card.hide'|trans }}" data-action="month-card#hide"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>

@@ -34,8 +34,10 @@ function fit(g, text, max, size, weight, fam, min = 20) {
     }
     return size;
 }
-// Words stay whole; Japanese and Chinese have no spaces and may break anywhere
-const PARTS = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]|[^ \u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+| +/g;
+// Words stay whole; Japanese and Chinese have no spaces and may break anywhere - but a bracket stays with what it holds, and
+// a closing mark never starts a line
+const PARTS =
+    /[「『（]*(?:[　-ヿ㐀-鿿＀-￯]|[^ 　-ヿ㐀-鿿＀-￯]+)[、。」』ー！）？]*| +/g;
 function wrap(g, text, max) {
     const out = [];
     let line = '';
@@ -1640,10 +1642,10 @@ function render(canvas, o, scale = 1) {
     return RS[o.style].draw(g, W, H, o);
 }
 // Before the first drawing: a canvas never swaps a font in by itself. Only the parts of a font the texts need are fetched
-const fonts = (text) =>
+const fonts = (text, more = []) =>
     Promise.race([
         Promise.all(
-            ['400 40px "Rubik Picture"', '700 40px "Caveat"'].map((f) =>
+            ['400 40px "Rubik Picture"', '700 40px "Caveat"', ...more].map((f) =>
                 document.fonts.load(f, `${text} 0123456789:.,#`).catch(() => 0),
             ),
         ),
@@ -1688,3 +1690,5 @@ const forget = () => {
 };
 
 export { FORMATS, RS as STYLES, size, sticker, render, prepare, palette, fonts, load, setLogo, forget, fmt };
+// For the month's carousel (carousel.js), which draws with the same hand
+export { CORAL, INK, RUBIK, HAND, font, mk, rr, fit, block, hsl, cover, contain, shadow, noShadow, scratch, brand, signed };

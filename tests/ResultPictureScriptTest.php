@@ -186,6 +186,9 @@ final class ResultPictureScriptTest extends TestCase
             self::assertSame([['a', 'b'], '/keep'], [$app['sent'], $app['told']], $button . ': closed before the picture had its address');
         }
 
+        $android = self::scenario('appLeftBeforeAddress');
+        self::assertSame([['a', 'b'], []], [$android['photos'], $android['sent']], 'no share window opens over the next page');
+
         foreach (['hidden', 'silent'] as $way) {
             $app = self::scenario('appNoAnswer-' . $way);
             self::assertSame([['sent' => [], 'busy' => true], ['a', 'b'], false], [$app['before'], $app['sent'], $app['busy']], $way . ': no answer keeps no photo back');

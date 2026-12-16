@@ -18,20 +18,30 @@ export function tellPhotoJoined(address) {
     window.dispatchEvent(new CustomEvent(KEY, { detail: word }));
 }
 
+const lastWord = () => {
+    try {
+        return localStorage.getItem(KEY);
+    } catch {
+        return null;
+    }
+};
+
 /** Runs `show` once a photo joined after now, at the latest when this page is seen again. Returns what ends the waiting */
 export function onPhotoJoined(address, show) {
-    const since = Date.now();
+    // Compared by the word, not by the time: a phone's clock may be set back
+    const known = lastWord();
     let joined = false;
 
     const look = (event) => {
+        const word = event?.detail ?? lastWord();
+
         try {
-            const word = JSON.parse(event?.detail ?? localStorage.getItem(KEY) ?? 'null');
-            joined ||= word?.address === address && word.at > since;
+            joined ||= word !== known && JSON.parse(word)?.address === address;
         } catch {
             // Nothing to read
         }
 
-        // A hidden page waits: a visit now would close the app's window over it
+        // A hidden page waits until it is seen
         if (joined && !document.hidden) {
             stop();
             show();

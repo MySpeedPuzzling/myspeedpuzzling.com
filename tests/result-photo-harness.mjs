@@ -94,21 +94,45 @@ for (let i = 0; i < 2; i += 1) {
 const some = sent.filter(([to]) => to === '/some');
 result.some = { sent: some.map(([, name]) => name), tokens: new Set(some.map(([, , token]) => token)).size, toasts: again };
 
-// A photo joined in the picture editor over this page: shown again once, and only when the page is seen
+// A photo joined in the picture editor over this page: its top is fetched once, when the page is seen, and nothing else moves
 const visits = [];
-w.Turbo.visit = (to, { action }) => visits.push(`${action} ${to}`);
-const tell = async (address, at, hidden) => {
-    w.localStorage.setItem('msp-result-photo-joined', JSON.stringify({ address, at }));
-    Object.defineProperty(w.document, 'hidden', { configurable: true, value: hidden });
+w.Turbo.visit = (to) => visits.push(to);
+globalThis.DOMParser = w.DOMParser;
+globalThis.Image = class { decode() { return Promise.resolve(); } };
+let answer = null;
+const post = globalThis.fetch;
+globalThis.fetch = async (url, options) => {
+    if (options.method === 'POST') return post(url, options);
+    visits.push('fetch');
+
+    return { ok: answer !== null, redirected: false, text: async () => `<!DOCTYPE html><body>${answer}</body>` };
+};
+const see = (hidden) => { Object.defineProperty(w.document, 'hidden', { configurable: true, value: hidden }); w.document.dispatchEvent(new w.Event('visibilitychange')); };
+const tell = async (address, hidden = false) => {
+    see(hidden);
+    w.localStorage.setItem('msp-result-photo-joined', JSON.stringify({ address, at: 1 + visits.length + Math.random() }));
     w.dispatchEvent(new w.Event('storage'));
     await settle();
 
-    return visits.length;
+    return visits.splice(0).length;
 };
-result.joinedInEditor = [await tell('/another', Date.now() + 5, false), await tell('/refused', 1, false), await tell('/refused', Date.now() + 5, true)];
-Object.defineProperty(w.document, 'hidden', { configurable: true, value: false });
-w.document.dispatchEvent(new w.Event('visibilitychange'));
-w.document.dispatchEvent(new w.Event('visibilitychange'));
-result.joinedInEditor.push(...visits);
+const shown = () => w.document.getElementById('refused').querySelector('img').getAttribute('src');
+const fresh = page('refused', 4, true).replace('<section', '<section data-testid="result-hero"').replace('old.jpg', 'new.jpg').replace('</section>', '<script>globalThis.ranAgain = true; window.ranAgain = true;</script></section>');
+result.joinedInEditor = { another: await tell('/another'), hidden: await tell('/refused', true) };
+see(false); see(false);
+await settle();
+result.joinedInEditor.seen = [visits.splice(0), shown()];
+await tell('/refused');
+result.joinedInEditor.failed = shown();
+// Waiting ended with the failed one: the page as it would be opened again
+const reopen = async () => { const old = w.document.getElementById('refused'); old.replaceWith(Object.assign(w.document.createElement('div'), { innerHTML: page('refused') }).firstChild); await settle(); };
+await reopen();
+answer = fresh;
+w.document.querySelector('#refused a').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+await tell('/refused');
+result.joinedInEditor.picking = shown();
+await reopen();
+await tell('/refused');
+result.joinedInEditor.swapped = [shown(), w.document.querySelector('#refused span').textContent, w.ranAgain ?? false];
 
 console.log(JSON.stringify({ failures, result, busy: [...new Set(busy)], cleared }));

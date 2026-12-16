@@ -522,6 +522,15 @@ for (const button of ['main', 'save']) {
         return { sent: sentPhotos(), told: JSON.parse(localStorage.getItem('msp-result-photo-joined'))?.address };
     });
 }
+// On Android the editor and the result page share one WebView: the page goes, the window stays in sight
+await scenario('appLeftBeforeAddress', { native: ['share', 'image-actions'], android: true, answer: address }, async ({ add, part, element, sentPhotos }) => {
+    await add('a', 'b');
+    part('main').click();
+    element.remove();
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+
+    return { photos: sentPhotos() };
+});
 // The same picture again: its address is asked for first - the shells say nothing when it is gone
 for (const head of [200, 404, 'offline']) {
     await scenario(`appAgain-${head}`, { native: ['share', 'image-actions'], answer: { ...address, head } }, async ({ main }) => { await main(); await main(); });

@@ -110,6 +110,7 @@ export default class extends Controller {
 
     disconnect() {
         this.alive = false;
+        this.handing?.resolve(true);
         this.timers.forEach((timer) => clearTimeout(timer));
         cancelAnimationFrame(this.frame);
         this.resizes?.disconnect();
@@ -1645,9 +1646,17 @@ export default class extends Controller {
     async handOver(component, event, sent, answered = null) {
         const reply = answerFromApp();
         this.keepPhotos(reply.promise);
+        // Left before it is handed over: the photos join, the app opens nothing over the next page
+        this.handing = reply;
 
         try {
             const imageUrl = await this.makeAddress();
+
+            if (!this.alive) {
+                return;
+            }
+
+            this.handing = null;
 
             if (!await sendToNative(component, event, { imageUrl, title: this.titleValue }, answered && ((data) => answered(reply, data)))) {
                 throw new Error('The app does not take the picture');
@@ -1656,7 +1665,14 @@ export default class extends Controller {
             sent(reply);
         } catch (error) {
             reply.resolve(false);
+
+            if (!this.alive) {
+                return;
+            }
+
             throw error;
+        } finally {
+            this.handing = null;
         }
 
         await reply.promise;

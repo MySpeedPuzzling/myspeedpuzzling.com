@@ -150,7 +150,8 @@ filters are under "Photo".
   same picture shared again first asks whether its address is still good (the shells give up without a word); `.rpe` keeps
   Android's pull-to-refresh away (an app started before the full-screen rule opens it as an ordinary page); an Android WebView
   that does not report the system's buttons gets 3rem of room for them (`clearSystemBar()`).
-- The result page under the editor shows itself again once a photo joined (`assets/result_picture/joined.js`, told through the
+- The result page under the editor fetches its top part again once a photo joined, without a visit: it stays scrolled where it
+  is, what is open over it stays open (`assets/result_picture/joined.js`, told through the
   storage: on iOS the two pages live in two WebViews).
 - Announcement windows stay away (`ResolveAnnouncementModal::QUIET_ROUTES`).
 

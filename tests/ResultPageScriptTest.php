@@ -26,7 +26,7 @@ final class ResultPageScriptTest extends TestCase
 
         self::assertSame([], $output['failures']);
         self::assertSame(['adding'], $output['busy']);
-        self::assertSame(7, $output['cleared'], 'six photos added here, one in the editor: the pages Turbo keeps would show the result without the photo');
+        self::assertSame(9, $output['cleared'], 'six photos added here, three in the editor: the pages Turbo keeps would show the result without the photo');
         self::assertSame([
             'fine' => ['stays' => true, 'sent' => ['a', 'b'], 'tokens' => 2, 'picture' => 'blob:a', 'button' => 'more', 'toast' => ['added', 'success']],
             // Room for one more, and its own photo stays on top
@@ -37,8 +37,12 @@ final class ResultPageScriptTest extends TestCase
             'broken' => ['stays' => true, 'sent' => [], 'tokens' => 0, 'picture' => 'old.jpg', 'button' => 'add', 'toast' => ['unreadable', 'danger']],
             'mixed' => ['stays' => true, 'sent' => ['b'], 'tokens' => 1, 'picture' => 'blob:b', 'button' => 'more', 'toast' => ['1/2 partial', 'danger']],
             'some' => ['sent' => ['a', 'b', 'c', 'b'], 'tokens' => 3, 'toasts' => [['2/3 partial', 'danger'], ['added', 'success']]],
-            // Another result's, an old one, one while the page is hidden - then it is seen again
-            'joinedInEditor' => [0, 0, 0, 'replace https://msp.test/en/time-added/1'],
+            'joinedInEditor' => [
+                'another' => 0, 'hidden' => 0,
+                'seen' => [['fetch'], 'old.jpg'], 'failed' => 'old.jpg',
+                'picking' => 'old.jpg',
+                'swapped' => ['new.jpg', 'more', false],
+            ],
         ], $output['result']);
     }
 

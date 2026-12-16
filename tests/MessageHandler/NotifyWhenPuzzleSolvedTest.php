@@ -136,6 +136,32 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         self::assertEmpty(array_intersect($privateOnlyFollowers, $notifiedPlayers));
     }
 
+    /**
+     * Reported by a player 2026-12-16: they follow their pair partner, saved the pair's result and were told about it.
+     */
+    public function testWhoSavedTheResultIsNotNotifiedAboutItButTheirPartnerWhoFollowsThemIs(): void
+    {
+        $this->follow(PlayerFixture::PLAYER_REGULAR, [PlayerFixture::PLAYER_ADMIN]);
+        $this->follow(PlayerFixture::PLAYER_ADMIN, [PlayerFixture::PLAYER_REGULAR]);
+
+        $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#admin']);
+
+        self::assertEqualsCanonicalizing(
+            [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_FAVORITES],
+            array_column($this->notificationsOf($timeId), 'player_id'),
+        );
+    }
+
+    public function testWhoSavedTheResultIsNotNotifiedThroughAPrivatePartnerWhoAllowsThem(): void
+    {
+        $this->follow(PlayerFixture::PLAYER_ADMIN, [PlayerFixture::PLAYER_PRIVATE]);
+        $this->allow(PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN);
+
+        $timeId = $this->addTime(self::PLAYER_ADMIN_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#player2']);
+
+        self::assertNotContains(PlayerFixture::PLAYER_ADMIN, array_column($this->notificationsOf($timeId), 'player_id'));
+    }
+
     public function testFollowerWhoBlocksTheSolverIsNotNotified(): void
     {
         $followers = $this->createFollowersOf([PlayerFixture::PLAYER_REGULAR], 3);
@@ -211,6 +237,17 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         self::assertSame([], $this->notificationsOf($timeId));
     }
 
+    /**
+     * @param list<string> $followedPlayerIds
+     */
+    private function follow(string $followerId, array $followedPlayerIds): void
+    {
+        $this->database->executeStatement(
+            'UPDATE player SET favorite_players = CAST(:favorites AS json) WHERE id = :id',
+            ['favorites' => Json::encode($followedPlayerIds), 'id' => $followerId],
+        );
+    }
+
     private function allow(string $ownerId, string $viewerId): void
     {
         $this->database->executeStatement(
@@ -251,10 +288,7 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         $this->entityManager->clear();
 
         foreach ($followerIds as $followerId) {
-            $this->database->executeStatement(
-                'UPDATE player SET favorite_players = CAST(:favorites AS json) WHERE id = :id',
-                ['favorites' => Json::encode($followedPlayerIds), 'id' => $followerId],
-            );
+            $this->follow($followerId, $followedPlayerIds);
         }
 
         return $followerIds;

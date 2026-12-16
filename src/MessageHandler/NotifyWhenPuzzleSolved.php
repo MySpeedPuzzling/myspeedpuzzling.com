@@ -70,10 +70,13 @@ readonly final class NotifyWhenPuzzleSolved
         }
 
         // Nothing is created about a player for someone who blocks them - the notification shows
-        // every member of the group, private or not
+        // every member of the group, private or not.
+        // Whoever saved the result knows about it, also when they follow their partner. The partner who follows them is
+        // told: nothing else says that a result was added to their profile.
         $subscribedPlayerIds = array_values(array_diff(
             $subscribedPlayerIds,
             $this->getUserBlocks->blockersOf($solvingTime->memberPlayerIds()),
+            $solvingTime->player === null ? [] : [$solvingTime->player->id->toString()],
         ));
 
         if ($subscribedPlayerIds === []) {

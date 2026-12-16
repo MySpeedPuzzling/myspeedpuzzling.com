@@ -19,6 +19,9 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
   frame. The first page marks everything read; the later pages read only.
 - Every row comes from one partial, `notifications/_rows.html.twig` - the page and the dropdown show the same thing.
+- **"A puzzler you follow added a time"** (`NotifyWhenPuzzleSolved`) goes to the followers of every member of the result,
+  once each, but never to whoever saved it (2026-12-16, a player who follows their pair partner was told about their
+  own pair result). A partner who follows them is still told: nothing else says that a result was added for them.
 - **The page is for the notifications** (2026-12-12, an Android tester: "a banner saying I denied these … takes up
   screen estate and seems impossible to hide"): the title, ⚙ (→ Notification settings, below) and the list. No status
   banner about the phone ever: granted and denied show nothing here - the state and the way to the phone's settings

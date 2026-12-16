@@ -5,7 +5,8 @@
 // re-render per action, disconnect.
 import assert from 'node:assert/strict';
 import { setupDom, key, tick } from './dom.mjs';
-import { smallState, ROUND_SOLO, ROUND_PAIRS } from './fixture.mjs';
+import { copyPeopleAction } from '../../assets/participants_sheet/round/copy_people.js';
+import { place, smallState, team, ROUND_SOLO, ROUND_PAIRS } from './fixture.mjs';
 
 // A few real texts (the rest answer their key): refusal reasons are the server's, with parameters
 const TEXTS_CORE = {
@@ -406,6 +407,17 @@ export default function (test) {
 
         return state;
     };
+    const pairsWithResult = () => {
+        const state = smallState({ mercure: null });
+        const pairs = state.rounds.find((round) => round.id === ROUND_PAIRS);
+
+        return {
+            ...state,
+            rounds: [...state.rounds, { ...pairs, id: 'r-week2', name: 'Week 2', resultsPublished: true }],
+            teams: [...state.teams, team('t-done', 'r-week2', 'Done', { result: { seconds: 4000 } })],
+            places: [...state.places, place('e-kim-w2', 'p-kim', 'r-week2', 't-done')],
+        };
+    };
     const times = (indexes, to = { seconds: 4000 }) => {
         const results = indexes.map((index) => ({ roundId: ROUND_SOLO, ref: `participant_round:e-${index}`, field: 'result', from: { seconds: 3600 + index }, to }));
 
@@ -452,6 +464,18 @@ export default function (test) {
         assert.match(question().textContent, /clear_published/);
         await answer('back');
         controller.act({ ...times([0]), results: [{ roundId: ROUND_SOLO, ref: 'participant_round:e-9', field: 'result', from: null, to: { seconds: 10 } }] });
+        await tick(5);
+        assert.equal(question(), null);
+    }));
+
+    test('people joining a pair with a published result are never asked about: copied from another round or undone', page({ state: pairsWithResult() }, async ({ controller }) => {
+        const added = [{ participantId: 'p-jo', name: 'Jo Do', teamId: 't-done', team: 'Done', wasInRound: false, teamHasResult: true }];
+        const outcome = controller.act(copyPeopleAction(controller.model, [{ roundId: 'r-week2', name: 'Week 2', added, skipped: [] }]), { quiet: true, origin: 'r-week2' });
+        assert.deepEqual([outcome.performed, outcome.errors, outcome.asking], [true, [], undefined]);
+        await tick(5);
+        assert.equal(question(), null);
+        assert.deepEqual(controller.model.membersOf('t-done').map((member) => member.id).sort(), ['p-jo', 'p-kim']);
+        controller.undo();
         await tick(5);
         assert.equal(question(), null);
     }));

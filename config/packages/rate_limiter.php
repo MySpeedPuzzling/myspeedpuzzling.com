@@ -165,6 +165,13 @@ return App::config([
                 'limit' => 120,
                 'interval' => '10 minutes',
             ],
+            // The picture editor (docs/features/result-picture.md), per player: a picture handed to the app or a new photo
+            // for the result. Its own limit - it never eats into the add form's photo uploads
+            'result_picture' => [
+                'policy' => 'sliding_window',
+                'limit' => 120,
+                'interval' => '1 hour',
+            ],
             // One reactor bumps (reopens) a result's ResultReactions row at most once a day - on/off/on never keeps
             // re-marking the owner's bell unread (key: reactor + result)
             'reaction_notify_per_reactor' => [

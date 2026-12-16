@@ -1,5 +1,5 @@
 // The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig, docs/features/insights/README.md
-// §3, prediction-feel.md): white card with the soft shadow, mint for on/ahead of pace, calm slate past it - never red. The
+// §3, prediction-feel.md): mint for on/ahead of pace, calm slate past it - never red; its card is .rp-box (_result-page.scss). The
 // bar is _range-bar.scss.
 
 $rp-text: #4b566b;
@@ -14,66 +14,7 @@ $rp-soft: #f3f5f9;
 $rp-track: #e9ecf2;
 
 .recap-prediction {
-    padding: 1rem 1.125rem 1.125rem;
-    border-radius: 16px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 10px 28px -12px rgba(43, 52, 69, .18);
     color: $rp-text;
-
-    &__eyebrow {
-        margin-bottom: .375rem;
-        color: $rp-muted;
-        font-size: .75rem;
-        font-weight: 500;
-    }
-
-    &__head {
-        display: flex;
-        align-items: center;
-        gap: .625rem;
-    }
-
-    &__badge {
-        display: inline-flex;
-        flex: 0 0 auto;
-        align-items: center;
-        justify-content: center;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        font-size: .9375rem;
-
-        &--mint {
-            background: rgba($rp-mint, .16);
-            color: $rp-mint-text;
-        }
-
-        &--slate {
-            background: $rp-soft;
-            color: $rp-slate;
-        }
-    }
-
-    &__headline {
-        margin: 0;
-        color: $rp-heading;
-        font-size: 1.1875rem;
-        font-weight: 600;
-        line-height: 1.3;
-    }
-
-    // The fastest zone gets the biggest smile
-    &--wow &__headline {
-        font-size: 1.5rem;
-    }
-
-    &--wow &__badge {
-        width: 38px;
-        height: 38px;
-        background: $rp-mint;
-        color: #0b3b28;
-        font-size: 1.1875rem;
-    }
 
     &__detail {
         margin: .375rem 0 0;
@@ -86,67 +27,15 @@ $rp-track: #e9ecf2;
         }
     }
 
-    &__quiet-text {
-        font-size: .875rem;
-
-        a {
-            color: $rp-coral-link;
-        }
-    }
-
-    // The short message under the numbers
-    &__message {
-        margin: .25rem 0 0;
-        color: $rp-heading;
-        font-size: .875rem;
-        font-weight: 500;
-        line-height: 1.45;
-    }
-
-    // One true, good fact about this solve
-    &__good-news {
-        display: flex;
-        align-items: center;
-        gap: .5rem;
-        margin: .5rem 0 .625rem;
-        padding: .5625rem .75rem;
-        border-radius: 10px;
-        background: rgba($rp-mint, .12);
-        color: $rp-heading;
-        font-size: .875rem;
-        font-weight: 500;
-        line-height: 1.35;
-
-        > .bi {
-            flex: 0 0 auto;
-            color: $rp-mint-text;
-        }
-    }
-
-    // A long break since the last solve, counted into the prediction
-    &__break {
-        display: flex;
-        gap: .4375rem;
-        margin: .375rem 0;
-        color: $rp-heading;
-        font-size: .8125rem;
-        line-height: 1.4;
-
-        > .bi {
-            flex: 0 0 auto;
-            color: $rp-mint-text;
-        }
-    }
-
     // --- Basis + Why? --------------------------------------------------------------------------------------------------
 
     &__basis {
         display: flex;
         align-items: center;
         gap: .4375rem;
-        margin-top: .25rem;
+        margin: .5rem 0 0;
         color: $rp-muted;
-        font-size: .8125rem;
+        font-size: .875rem;
         list-style: none;
         cursor: default;
 
@@ -157,6 +46,13 @@ $rp-track: #e9ecf2;
         > .bi {
             flex: 0 0 auto;
         }
+    }
+
+    // The whole sentence, inside "Why?"
+    &__basis-full {
+        margin: .625rem 0 0;
+        font-size: .875rem;
+        line-height: 1.45;
     }
 
     &__basis-text {
@@ -267,48 +163,34 @@ $rp-track: #e9ecf2;
         flex-wrap: wrap;
         align-items: center;
         gap: .25rem .625rem;
-        margin-top: .875rem;
-        padding: .625rem .75rem;
-        border-radius: 12px;
-        background: $rp-soft;
+        margin: .75rem 0 0;
+        padding-top: .75rem;
+        border-top: 1px solid $rp-track;
     }
 
-    &__next-icon {
-        display: inline-flex;
-        flex: 0 0 auto;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: #fff;
-        color: $rp-coral;
-        font-size: .875rem;
+    // Nothing above it
+    &__next--alone {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
     }
 
     &__next-text {
-        display: flex;
-        // As wide as its first line: where the range does not fit next to it, it goes under it
-        flex: 1 1 auto;
-        flex-direction: column;
+        // Beside the range, also on a phone
+        flex: 1 1 8rem;
         min-width: 0;
-        // Next to the icon, also where the label is long
-        max-width: calc(100% - 28px - .625rem);
-    }
-
-    &__next-label {
-        color: $rp-heading;
-        font-size: .875rem;
-        font-weight: 600;
-    }
-
-    &__next-sub {
-        // Wraps, never decides the width
-        width: 0;
-        min-width: 100%;
         color: $rp-muted;
-        font-size: .75rem;
+        font-size: .8125rem;
+
+        b {
+            display: block;
+            color: $rp-heading;
+            font-size: .875rem;
+            font-weight: 600;
+        }
     }
+
+    &__next--zones .range-bar { flex: 0 0 100%; }
 
     &__next-time {
         flex: 0 0 auto;

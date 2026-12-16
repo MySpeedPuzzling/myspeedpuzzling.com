@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use SpeedPuzzling\Web\Entity\ResultPhoto;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerDuplicateCases;
@@ -29,9 +30,11 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
+use SpeedPuzzling\Web\Services\Recap\RecapTriesBuilder;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Value\RecapProgress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -68,6 +71,8 @@ final class AddedTimeRecapController extends AbstractController
         readonly private CountPlayerSolves $countPlayerSolves,
         readonly private HasUsedAppSince $hasUsedAppSince,
         readonly private RecapHeroBuilder $recapHeroBuilder,
+        #[Autowire(param: 'resultPhotos')]
+        readonly private bool $resultPhotos,
     ) {
     }
 
@@ -134,6 +139,13 @@ final class AddedTimeRecapController extends AbstractController
         $viewerIsOwner = $viewer !== null && $viewer->playerId === $solvingPuzzle->playerId;
         $fullPredictionCard = $viewerIsOwner || $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         $predictionHidden = !$fullPredictionCard && ($player->isPrivate || $player->rankingOptedOut);
+
+        // The same people see nothing of where the player stands (MSP Rating, skill tier)
+        if ($predictionHidden) {
+            $hasRating = false;
+            $hasSkillTier = false;
+        }
+
         $predictionCard = $timePrediction !== null && $viewerIsMember && !$predictionHidden
             ? $this->recapPredictionCards->forSolve($solvingPuzzle, $timePrediction, full: $fullPredictionCard, withNextTry: $viewerIsOwner)
             : null;
@@ -199,6 +211,11 @@ final class AddedTimeRecapController extends AbstractController
 
         $celebrate = $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now());
 
+        $viewerTookPart = $solvingPuzzle->isOwnedBy($viewer?->playerId);
+        $isNewcomer = $viewer !== null && $viewerIsOwner && $solvingPuzzle->players === null && count($puzzleHistory) < 2 && !$this->countPlayerSolves->hasAnotherResult($viewer->playerId, $solvingPuzzle->timeId);
+        $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $puzzleHistory, $viewerTookPart, $isNewcomer);
+        $solvedOn = $solvingPuzzle->finishedAt ?? $solvingPuzzle->trackedAt;
+
         // The store's own rating window in the apps: the solver, right after a save, with enough results, after weeks with
         // the app - never depending on how the result went. The phone decides the rest
         // (docs/features/mobile-apps/review-prompt.md)
@@ -218,7 +235,11 @@ final class AddedTimeRecapController extends AbstractController
             'picture' => $picture,
             'picture_is_photo' => $picture !== null && $picture === $solvingPuzzle->finishedPuzzlePhoto,
             'can_edit' => $cardForEditor,
-            'hero' => $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $predictionCard, $puzzleHistory, $solvingPuzzle->isOwnedBy($viewer?->playerId)),
+            // "Add your photo" keeps it through the picture editor's upload
+            'max_photos' => $this->resultPhotos ? ResultPhoto::MAX_PHOTOS : 0,
+            'hero' => $hero,
+            'tries' => RecapTriesBuilder::build($puzzleHistory, $solvingPuzzle->timeId),
+            'solved_on' => $solvedOn,
             'puzzle_difficulty' => $puzzleDifficulty,
             'time_prediction' => $timePrediction,
             'prediction_card' => $predictionCard,
@@ -229,7 +250,6 @@ final class AddedTimeRecapController extends AbstractController
             'group_prediction_card' => $groupPredictionCard,
             'group_prediction_hidden' => $groupPredictionHidden,
             'ranking' => $ranking,
-            'puzzle_history' => $puzzleHistory,
             'has_rating' => $hasRating,
             'has_skill_tier' => $hasSkillTier,
             'player_skill' => $playerSkill,

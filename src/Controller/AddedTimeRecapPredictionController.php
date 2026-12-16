@@ -90,6 +90,7 @@ final class AddedTimeRecapPredictionController extends AbstractController
         return $this->render('added_time_recap/prediction_why.html.twig', [
             'card' => $card,
             'solved_puzzle' => $solve,
+            'own_insights' => $viewer->playerId === $solve->playerId,
         ]);
     }
 }

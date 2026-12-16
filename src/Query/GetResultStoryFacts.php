@@ -117,6 +117,24 @@ SQL, ['timeId' => $timeId])->fetchAssociative();
      */
     private function publicSoloStanding(string $puzzleId, string $playerId): array
     {
+        $row = $this->publicSoloCounts($puzzleId, $playerId);
+
+        return $row === null || $row['total'] < 2 ? [null, null] : [1 + $row['faster'], $row['total']];
+    }
+
+    /**
+     * Nobody else has a time on the puzzle that everybody sees - an imported event result counts too
+     */
+    public function isAloneOnTheBoard(string $puzzleId, string $playerId): bool
+    {
+        return ($this->publicSoloCounts($puzzleId, $playerId)['total'] ?? null) === 1;
+    }
+
+    /**
+     * @return null|array{total: int, faster: int} null when the player has no time there
+     */
+    private function publicSoloCounts(string $puzzleId, string $playerId): null|array
+    {
         $unclaimedSlot = UnclaimedSolo::sqlSlot('pst');
 
         /** @var false|array{subject_time: null|int, total: int, faster: int} $row */
@@ -148,10 +166,10 @@ SELECT
 FROM best
 SQL, ['puzzleId' => $puzzleId, 'playerId' => $playerId])->fetchAssociative();
 
-        if ($row === false || $row['subject_time'] === null || (int) $row['total'] < 2) {
-            return [null, null];
+        if ($row === false || $row['subject_time'] === null) {
+            return null;
         }
 
-        return [1 + (int) $row['faster'], (int) $row['total']];
+        return ['total' => (int) $row['total'], 'faster' => (int) $row['faster']];
     }
 }

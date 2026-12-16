@@ -1,7 +1,7 @@
-{% extends 'base.html.twig' %}{# the apps: no Compare pill over these lists (R4-13) #}{% set hide_comparison_launcher = is_native_app() %}
+{% extends 'base.html.twig' %}{# the Compare pill would lie over the facts and Share #}{% set hide_comparison_launcher = true %}
 
 {#
-    The page after a saved result (docs/features/result-page.md). Its first screen - picture, time, words, three facts,
+    The page after a saved result (docs/features/result-page.md). Its first screen - picture, time, words and
     Share - is complete in the first answer and needs no picture and no script; the puzzle's board and the player's month
     are frames loaded after it. Nothing here may keep a saved result from being seen.
 #}
@@ -26,52 +26,66 @@
         <div class="rp-column">
             {{ include('result_page/_unfinished.html.twig') }}
 
-            {% if is_timed_solo and viewer_is_owner and not player.rankingOptedOut and ranking is not null %}
-                <turbo-frame id="result-board" class="rp-frame" src="{{ path('result_page_board', {timeId: solved_puzzle.timeId}) }}" target="_top" data-controller="optional-frame" data-testid="result-board-frame">
-                    <div class="rp-placeholder" role="status"><span class="visually-hidden">{{ 'result_page.board.loading'|trans }}</span></div>
-                </turbo-frame>
-            {% endif %}
+            {# What the player wants to know, each once and with its picture (docs/features/result-page.md "Every fact once"):
+               our prediction, their own earlier tries, the others #}
+            {# Somebody else's earlier times are not "your times", least of all a private player's #}
+            {% set shows_tries = viewer_is_member and tries is not null and (viewer_is_owner or is_granted('ADMIN_ACCESS')) %}
+            {% set shows_board = (is_timed_solo and viewer_is_owner and not player.rankingOptedOut and ranking is not null) or ((is_timed_group ?? false) and viewer_took_part and not logged_user.profile.rankingOptedOut) %}
 
-            {% if is_timed_solo %}
+            {% if viewer_is_member and is_timed_solo %}
                 {{ include('added_time_recap/_performance_summary.html.twig') }}
-
-                {# Why it went the way it did: the player's own Insights (docs/features/insights/page.md) #}
-                {% if viewer_is_owner %}
-                    <p class="recap-see-why small mb-3">
-                        <a href="{{ insights_see_why_url() }}" data-testid="recap-see-why">
-                            <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}
-                        </a>
-                    </p>
-                {% endif %}
-
-                {# Earlier tries only (the words on top already say that this was the first), and only for the player and an
-                   admin: somebody else's earlier times are not "your history" - least of all a private player's #}
-                {% if (viewer_is_owner or is_granted('ADMIN_ACCESS')) and not player.rankingOptedOut and puzzle_history|filter(result => result.time is not null)|length > 1 %}
-                    {{ include('added_time_recap/_history.html.twig') }}
-                {% endif %}
-            {% elseif is_timed_group ?? false %}
+            {% elseif viewer_is_member and (is_timed_group ?? false) %}
                 {# A pair/team result: what was predicted for it + the next try together (D6, docs/features/pair-team-predictions/README.md) #}
                 {{ include('added_time_recap/_group_prediction_summary.html.twig') }}
             {% endif %}
+
+            {% if shows_tries %}
+                {{ include('added_time_recap/_history.html.twig') }}
+            {% endif %}
+
+            {# The board stands beside the tries, or in their place #}
+            {% set board %}
+                {% if shows_board %}
+                    <turbo-frame id="result-board" class="rp-frame" src="{{ path('result_page_board', {timeId: solved_puzzle.timeId}) }}" target="_top" data-controller="optional-frame" data-testid="result-board-frame">
+                        <div class="rp-placeholder" role="status"><span class="visually-hidden">{{ 'result_page.board.loading'|trans }}</span></div>
+                    </turbo-frame>
+                {% endif %}
+            {% endset %}
+            {% if not shows_tries %}{{ board }}{% endif %}
+
+            {# Inside the card's "Why?" for whoever has one #}
+            {% if viewer_is_member and is_timed_solo and viewer_is_owner and not (prediction_card.full ?? false) %}
+                <p class="recap-see-why small mb-0"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}</a></p>
+            {% endif %}
         </div>
 
+        {# On a wide screen one row above both columns #}
+        {{ include('result_page/_next.html.twig') }}
+
         <div class="rp-column">
-            {{ include('result_page/_next.html.twig') }}
+            {% if shows_tries %}{{ board }}{% endif %}
 
             {# XP and achievements only while the progression is visible to the viewer (xp-system, launch ready or admin) #}
             {% set progression_visible = xp_system_visible() %}
-            {% set has_competition_row = is_timed_solo and not player.rankingOptedOut and (has_rating or has_skill_tier) %}
-            {% if progression_visible or has_competition_row %}
-                <section class="recap-card" aria-label="{{ 'recap_progress.title'|trans }}">
+            {% set has_month = viewer_took_part and solved_on is not null and solved_puzzle.datePrecision.value != 'year' %}
+            {% if progression_visible or has_month %}
+                <section class="rp-tiles" aria-label="{{ 'recap_progress.title'|trans }}">
                     {% if progression_visible %}
                         <twig:XpRecapCelebration solvingTimeId="{{ solved_puzzle.timeId }}" :celebrate="celebrate" />
                     {% endif %}
-                    {{ include('added_time_recap/_competition_row.html.twig') }}
+                    {% if has_month %}
+                        <turbo-frame id="result-month" class="rp-frame" src="{{ path('result_page_month', {timeId: solved_puzzle.timeId}) }}" loading="lazy" target="_top" data-controller="optional-frame" data-testid="result-month-frame"><span class="rp-tile rp-tile--loading"></span></turbo-frame>
+                    {% endif %}
                 </section>
             {% endif %}
 
-            {% if viewer_took_part and (solved_puzzle.finishedAt ?? solved_puzzle.trackedAt) is not null and solved_puzzle.datePrecision.value != 'year' %}
-                <turbo-frame id="result-month" class="rp-frame" src="{{ path('result_page_month', {timeId: solved_puzzle.timeId}) }}" loading="lazy" target="_top" data-controller="optional-frame" data-testid="result-month-frame"></turbo-frame>
+            {% if viewer_is_member and is_timed_solo and not player.rankingOptedOut and (has_rating or has_skill_tier) %}
+                {{ include('added_time_recap/_competition_row.html.twig') }}
+            {% endif %}
+
+            {# What members see here, named once and last: a saved result comes before any offer #}
+            {% if not viewer_is_member and (is_timed_solo or (is_timed_group ?? false)) %}
+                {{ include('added_time_recap/_prediction_locked.html.twig') }}
             {% endif %}
         </div>
     </div>

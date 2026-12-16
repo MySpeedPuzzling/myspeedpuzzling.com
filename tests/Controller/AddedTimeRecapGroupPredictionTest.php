@@ -9,16 +9,21 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
+use SpeedPuzzling\Web\Results\LineUpEstimate;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCardBuilder;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Twig\Environment;
 
 /**
  * The recap of a pair/team result (D6, docs/features/pair-team-predictions/README.md): what was predicted for it (its
@@ -48,7 +53,6 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertContains($card->attr('data-texts'), ['wow', 'great', 'pace', 'within', 'long', 'rough_guess']);
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-message"]'));
         self::assertStringContainsString('Your time together', $card->text());
-        self::assertStringContainsString('you two', $card->filter('.recap-prediction__eyebrow')->text());
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-basis"]'));
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-next"]'));
         self::assertStringContainsString('Your next try together', $crawler->filter('[data-testid="recap-group-prediction-next"]')->text());
@@ -74,7 +78,6 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $card = $crawler->filter('[data-testid="recap-group-prediction"]');
         self::assertCount(1, $card);
-        self::assertStringContainsString('this pair', $card->filter('.recap-prediction__eyebrow')->text());
         self::assertSame('other', $card->attr('data-texts'));
         self::assertStringStartsWith('Finished in ', $crawler->filter('[data-testid="recap-group-prediction-headline"]')->text());
         self::assertCount(0, $crawler->filter('[data-testid="recap-group-prediction-message"], [data-testid="recap-group-prediction-good-news"]'));
@@ -132,7 +135,7 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
 
     /**
      * A stored rough prediction says why when the result's line-up has a guest - by name, "… you add together" for the
-     * line-up, neutral for another member; a pair of registered players keeps the generic sentence. The stored flag
+     * line-up, neutral for another member; a pair of registered players with few results together hears that. The stored flag
      * decides rough (a row written straight - no fit needed), the result's own line-up only the reason.
      */
     public function testARoughPredictionNamesTheGuestOfTheLineUp(): void
@@ -151,14 +154,14 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/time-added/' . $registered);
         $rough = $crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]');
-        self::assertSame('generic', $rough->attr('data-rough-reason'));
-        self::assertSame('Only a rough guess: there are too few results together or on this puzzle so far.', trim($rough->text()));
+        self::assertSame('together', $rough->attr('data-rough-reason'));
+        self::assertSame('Only a rough guess: there were too few results together.', trim($rough->text()));
 
         // 42 min inside our rough 30-50: nothing to grade and nothing guessed short, and no zones to draw - only the range
         self::assertSame('within', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-texts'));
         self::assertMatchesRegularExpression('/^Our rough guess ?\d+–\d+ min$/', $crawler->filter('[data-testid="recap-group-prediction-rough-range"]')->text());
         self::assertSame('Your time together: 42:00.', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
-        self::assertCount(0, $crawler->filter('.range-bar__zone'));
+        self::assertCount(0, $crawler->filter('.range-bar--rough .range-bar__zone, [data-testid="recap-group-prediction-bar"]'));
 
         // Another member of MSP: the guest too, in neutral words
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -168,11 +171,56 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
     }
 
     /**
+     * The frozen row alone knows that the puzzle was the reason (its window bucket) - and the count is on the card once
+     */
+    public function testAWellKnownPairOnAPuzzleNobodyTriedAlone(): void
+    {
+        $browser = self::createClient();
+        $timeId = $this->addPairWithAStoredRoughPrediction(['#player1'], 'first|e10+|u0|none|2|firm', 211);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $card = $browser->request('GET', '/en/time-added/' . $timeId)->filter('[data-testid="recap-group-prediction"]');
+        self::assertSame('puzzle', $card->filter('[data-rough-reason]')->attr('data-rough-reason'));
+        self::assertSame('Only a rough guess: we learn how hard a puzzle is from people’s first solo tries, and this one had too few.', trim($card->filter('[data-rough-reason]')->text()));
+        self::assertSame('Puzzle number 212 together!', trim($card->filter('[data-testid="recap-group-prediction-good-news"]')->text()));
+        self::assertStringNotContainsString('211', $card->text());
+    }
+
+    /**
+     * The only range of a card is drawn on its zones; a rough one has none, and under the result's own bar a box is enough
+     */
+    public function testTheNextTryAloneIsDrawnOnItsZones(): void
+    {
+        $container = self::getContainer();
+        $twig = $container->get(Environment::class);
+        $builder = $container->get(RecapGroupPredictionCardBuilder::class);
+        $estimate = static fn (bool $rough): LineUpEstimate => new LineUpEstimate('018d0002-0000-0000-0000-000000000001', 5670, 5280, 6060, 4800, 6600, $rough, LineUpEstimateBasis::Together, 3);
+        $card = static fn (null|LineUpEstimate $predicted, LineUpEstimate $nextTry): Crawler => new Crawler(
+            $twig->render('added_time_recap/_group_prediction_card.html.twig', ['card' => $builder->build($predicted, 5700, 2, $nextTry, full: true)]),
+        );
+        $next = static fn (null|LineUpEstimate $predicted, LineUpEstimate $nextTry): Crawler => $card($predicted, $nextTry)->filter('[data-testid="recap-group-prediction-next"]');
+
+        $alone = $next(null, $estimate(false));
+        self::assertSame('1:28–1:41 h', $alone->filter('.range-bar .range-bar__range')->text());
+        self::assertGreaterThan(1, $alone->filter('.range-bar__zone')->count());
+        self::assertCount(0, $alone->filter('.range-chip'));
+
+        self::assertCount(1, $next($estimate(true), $estimate(false))->filter('.range-bar'), 'a rough prediction had no bar');
+        self::assertCount(0, $next($estimate(false), $estimate(false))->filter('.range-bar'));
+        self::assertCount(1, $next(null, $estimate(true))->filter('.range-chip--rough'));
+
+        // Alone it has the heading, under the result's own prediction its name
+        self::assertSame('Your next try together', $card(null, $estimate(false))->filter('h2')->text());
+        self::assertStringNotContainsString('Your next try together', $alone->text());
+        self::assertStringContainsString('Your next try together', $next($estimate(false), $estimate(false))->text());
+    }
+
+    /**
      * A pair of PLAYER_ADMIN with these people, added today, and its frozen prediction stored as a rough one
      *
      * @param list<string> $groupPlayers
      */
-    private function addPairWithAStoredRoughPrediction(array $groupPlayers): string
+    private function addPairWithAStoredRoughPrediction(array $groupPlayers, string $bucket = 'rough', int $together = 0): string
     {
         $container = self::getContainer();
         $timeId = Uuid::uuid7();
@@ -198,8 +246,8 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         $database->executeStatement('DELETE FROM solving_time_prediction WHERE time_id = :time AND predictor = :p', ['time' => $timeId->toString(), 'p' => PredictorKind::GroupShown->value]);
         $database->executeStatement(
             "INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high, difficulty_source, window_bucket, rough, basis, results_together, fingerprint, computed_at)
-            VALUES (gen_uuid_v7(), :time, :p, 2, 'live', true, 'statistical', 2400, 2000, 2900, 1700, 3400, 'solves', 'rough', true, 'members', 0, 'test', TIMESTAMP '2026-10-01 12:00:00')",
-            ['time' => $timeId->toString(), 'p' => PredictorKind::GroupShown->value],
+            VALUES (gen_uuid_v7(), :time, :p, 2, 'live', true, 'statistical', 2400, 2000, 2900, 1700, 3400, 'solves', :bucket, true, :basis, :together, 'test', TIMESTAMP '2026-10-01 12:00:00')",
+            ['time' => $timeId->toString(), 'p' => PredictorKind::GroupShown->value, 'bucket' => $bucket, 'basis' => $together > 0 ? 'together' : 'members', 'together' => $together],
         );
 
         return $timeId->toString();

@@ -39,4 +39,23 @@ SQL, ['playerId' => $playerId, 'atLeast' => $atLeast])->fetchOne();
 
         return (int) $count >= $atLeast;
     }
+
+    /**
+     * Whether the player has any result besides this one - saved by themselves or by somebody they puzzled with, with a
+     * time or without, waiting for verification or not. A row of somebody else's is found by the index on the members.
+     */
+    public function hasAnotherResult(string $playerId, string $timeId): bool
+    {
+        return (bool) $this->database->fetchOne(<<<SQL
+SELECT EXISTS (
+    SELECT 1 FROM puzzle_solving_time WHERE player_id = :playerId AND id <> :timeId
+) OR EXISTS (
+    SELECT 1
+    FROM puzzle_solving_time
+    WHERE team IS NOT NULL
+        AND (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
+        AND id <> :timeId
+)
+SQL, ['playerId' => $playerId, 'timeId' => $timeId]);
+    }
 }

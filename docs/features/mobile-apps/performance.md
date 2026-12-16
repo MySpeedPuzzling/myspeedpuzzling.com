@@ -162,6 +162,34 @@ address, but its copy is a body of its own - Home's feed is a held block only th
 copy connects a new one), a failed poll not counted (`ShownAgainRefreshScriptTest`, `HomeFeedNewItemsScriptTest`). Tab-root GETs repeated within 1.5 s were rare (`/en/hub` 18 of 248, `/en/puzzle` 17 of
 233, `/en/puzzlers` 19 of 216) - not worth a change.
 
+## iOS: the tab in front after a long break (measured 2026-12-16, nothing built)
+
+When iOS ends the web processes of the app in the background, every tab that was opened before loads again at once when the
+player comes back (Hotwire's `Navigator.appWillEnterForeground`), and the page in front has to share the phone with them.
+
+Time from `sceneWillEnterForeground` to the render of Home, all web processes ended while the app was in the background
+(`ios/ci/end_web_processes.sh`), 8 runs each:
+
+| | Four tabs load again | Only Home does | Difference of the medians |
+|---|---|---|---|
+| iOS 26.1 | 2.18 s (1.82-2.48) | 1.61 s (1.14-1.79) | 0.58 s |
+| iOS 27.2 | 6.16 s (5.01-7.64) | 5.06 s (4.42-6.24) | 1.09 s |
+
+"Only Home" = the other tabs loaded in the background and were never opened: Hotwire does not load those again.
+
+**Limits:** this is the most a perfect solution could gain. Debug build, simulators on a Mac, a local site (it answers about
+as fast as production, but without a mobile connection); the four-tab runs always came first; 27.2 is slow on this simulator
+in everything. A real iPhone can gain more (fewer cores) or less (more waiting for the network).
+
+**Idea, only read from the code, not tried:** Hotwire finds a dead page by running a small script in it
+(`queryWebContentProcessState`) and makes a new web view when that fails. `MspWebView` could hold that answer for an ended tab
+that is not in front until the page in front has rendered, or about 3 s at most, then let it fail, one tab after another.
+Hotwire's own recovery stays in charge, and a tab opened meanwhile loads at once, as today (`EndedPage`). The web process's
+end itself must then not reach Hotwire for such a tab, or it loads again without asking; sheets need a look of their own.
+
+**When:** not in 1.1.1. It touches the fix for blank tabs (1.1.0), which matters more than half a second after a long break.
+After 1.1.0 is out and the same is measured on a real iPhone.
+
 ## Not measured
 
 - A real iPhone / Android device (thermal, GPU, radio) - only headless Chromium on a Mac; WebKit's memory behaviour was

@@ -16,7 +16,7 @@ registerHooks({
 
 const hero = (id, timeId) => `<section id="${id}" data-controller="result-hero" data-result-hero-celebrate-value="true" data-result-hero-time-id-value="${timeId}">
     <div data-result-hero-target="picture"><img data-case="${id}" src="x.jpg" data-result-hero-target="image" data-action="error->result-hero#withoutPicture"></div><p>28:20</p></section>`;
-const dom = new JSDOM(`<!DOCTYPE html><html><body>${hero('good', 'a')}${hero('again', 'a')}${hero('broken', 'b')}${hero('undecodable', 'c')}${hero('late', 'd')}
+const dom = new JSDOM(`<!DOCTYPE html><html><body>${hero('good', 'a')}${hero('again', 'a')}${hero('broken', 'b')}${hero('undecodable', 'c')}${hero('late', 'd')}${hero('narrow', 'e')}
     <turbo-frame id="missing" data-controller="optional-frame"></turbo-frame><turbo-frame id="offline" data-controller="optional-frame"></turbo-frame><turbo-frame id="fine" data-controller="optional-frame"></turbo-frame></body></html>`, { url: 'https://msp.test/en/time-added/1', pretendToBeVisual: true });
 const w = dom.window;
 for (const key of ['Event', 'CustomEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'MutationObserver', 'KeyboardEvent', 'MouseEvent']) {
@@ -38,9 +38,9 @@ globalThis.Path2D = class { moveTo() {} lineTo() {} bezierCurveTo() {} closePath
 const image = w.HTMLImageElement.prototype;
 Object.defineProperty(image, 'complete', { get: () => true });
 Object.defineProperty(image, 'naturalWidth', { get() { return this.dataset.case === 'broken' ? 0 : 800; } });
-Object.defineProperty(image, 'naturalHeight', { get: () => 600 });
-Object.defineProperty(image, 'clientWidth', { get: () => 390 });
-Object.defineProperty(image, 'clientHeight', { get: () => 290 });
+Object.defineProperty(image, 'naturalHeight', { get() { return this.dataset.case === 'narrow' ? 1160 : 600; } });
+Object.defineProperty(image, 'clientWidth', { get() { return this.dataset.case === 'narrow' ? 110 : 390; } });
+Object.defineProperty(image, 'clientHeight', { get() { return this.dataset.case === 'narrow' ? 160 : 290; } });
 image.decode = function () {
     return { undecodable: () => Promise.reject(new Error('undecodable')), late: () => new Promise(() => {}) }[this.dataset.case]?.() ?? Promise.resolve();
 };
@@ -57,7 +57,7 @@ app.register('optional-frame', (await import('../assets/controllers/optional_fra
 await settle();
 
 const $ = (id) => w.document.getElementById(id);
-const pieces = () => Object.fromEntries(['good', 'again', 'broken', 'undecodable', 'late'].map((id) => [id, $(id).querySelectorAll('canvas').length]));
+const pieces = () => Object.fromEntries(['good', 'again', 'broken', 'undecodable', 'late', 'narrow'].map((id) => [id, $(id).querySelectorAll('canvas').length]));
 const landing = pieces();
 fireTimers();
 await settle();

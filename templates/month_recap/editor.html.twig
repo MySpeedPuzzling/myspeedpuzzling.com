@@ -1,0 +1,104 @@
+{% extends 'base.html.twig' %}
+
+{# A month's pages to share (MonthRecapController, docs/features/month-recap.md "The editor"): the picture editor's whole-screen
+   shell (`rpe`, templates/result_picture/editor.html.twig) with a strip of pages in place of one picture. Everything is drawn
+   by month_recap_controller.js. On the web only until the apps can save the pictures.
+
+   Variables: month ('2026-12'), facts (MonthRecapFacts::of()), back_url (the month in Statistics). #}
+{% set hide_comparison_launcher = true %}
+{% set page_types = ['cover', 'numbers', 'moments', 'favourite', 'tough', 'photos', 'wall', 'calendar', 'receipt', 'words'] %}
+{% set looks = ['clean', 'scrap', 'gallery', 'big'] %}
+{# One text per count, so the script needs no plural rules: [0] is for one #}
+{% set texts = {
+    sets: ['letters', 'story', 'album', 'show', 'one']|reduce((all, key) => all|merge({(key): ('month_recap.set.' ~ key)|trans}), {}),
+    looks: looks|reduce((all, key) => all|merge({(key): ('month_recap.look.' ~ key)|trans}), {}),
+    flows: looks|reduce((all, key) => all|merge({(key): ('month_recap.flow.' ~ key)|trans}), {}),
+    colour: 'month_recap.colour.label'|trans,
+    colours: ['covers', 'light', 'night', 'coral', 'winter']|reduce((all, key) => all|merge({(key): ('month_recap.colour.' ~ key)|trans}), {}),
+    name: 'result_picture.fact.name'|trans, times: 'month_recap.times'|trans, surprise: 'month_recap.surprise'|trans,
+    pages: page_types|reduce((all, key) => all|merge({(key): ('month_recap.page.' ~ key)|trans}), {}),
+    notes: ['moments', 'calendar', 'receipt']|reduce((all, key) => all|merge({(key): ('month_recap.note.' ~ key)|trans}), {}),
+    pageOf: 'month_recap.page_of'|trans, statistics: 'month_recap.statistics'|trans,
+    statisticsHint: (1..6)|map(count => 'month_recap.statistics_hint'|trans({'%count%': count})),
+    pictures: 'month_recap.pictures'|trans, choose: 'month_recap.choose'|trans, words: 'month_recap.words'|trans, addTitle: 'month_recap.add_title'|trans,
+    addPage: 'month_recap.add_page'|trans, earlier: 'month_recap.earlier'|trans, later: 'month_recap.later'|trans, remove: 'month_recap.remove'|trans,
+    full: 'month_recap.full'|trans, keepPage: 'month_recap.keep_page'|trans, keepOne: 'month_recap.keep_one'|trans,
+    fits: (1..9)|map(count => 'month_recap.fits'|trans({'%count%': count})),
+    picker: {
+        one: 'month_recap.picker.one'|trans, many: 'month_recap.picker.many'|trans, mine: 'month_recap.picker.mine'|trans, covers: 'month_recap.picker.covers'|trans,
+        use: (1..9)|map(count => 'month_recap.picker.use'|trans({'%count%': count})),
+    },
+    photo: {add: 'result_picture.photo.add'|trans, failed: 'result_picture.photo.failed'|trans},
+    share: (1..10)|map(count => 'month_recap.share'|trans({'%count%': count})),
+    save: (1..10)|map(count => 'month_recap.save'|trans({'%count%': count})),
+    ready: 'month_recap.ready'|trans, loading: 'month_recap.loading'|trans, failed: 'share_card.action_failed'|trans, downloaded: 'result_picture.downloaded'|trans,
+    textCopied: 'result_picture.text_copied'|trans, close: 'forms.close'|trans,
+} %}
+
+{% block title %}{{ facts.title }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}
+    {{ include('result_picture/_fonts.html.twig', {hand: true, till: true}) }}
+{% endblock %}
+
+{% block full_content %}
+<section class="rpe mre is-loading"
+    data-controller="month-recap"
+    data-month-recap-facts-value="{{ facts|json_encode }}"
+    data-month-recap-texts-value="{{ texts|json_encode }}"
+    data-month-recap-month-value="{{ month }}"
+    data-month-recap-logo-value="{{ asset('img/speedpuzzling-logo-mini.png') }}"
+    data-month-recap-shared-url-value="{{ path('answer_month_recap_card', {month: month, answer: 'shared'}) }}"
+    data-month-recap-token-value="{{ csrf_token('month_recap') }}"
+    data-testid="month-recap-editor">
+    <header class="rpe-head">
+        <a class="rpe-icon web-back" href="{{ back_url }}" aria-label="{{ 'month_recap.back'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
+        <h1 class="rpe-head__title">{{ facts.title }}</h1>
+        <div class="rpe-formats" role="group" aria-label="{{ 'result_picture.format.label'|trans }}">
+            {% for format in ['post', 'story'] %}
+                <button type="button" value="{{ format }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-month-recap-target="format" data-action="month-recap#pickFormat">{{ ('result_picture.format.' ~ format)|trans }}</button>
+            {% endfor %}
+        </div>
+        <button type="button" class="rpe-icon" disabled aria-label="{{ 'result_picture.undo'|trans }}" title="{{ 'result_picture.undo'|trans }}" data-month-recap-target="undo" data-action="month-recap#undo"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+    </header>
+
+    <div class="rpe-work" data-month-recap-target="work">
+        <span class="rpe-wait spinner-border" role="status"><span class="visually-hidden">{{ 'result_picture.loading'|trans }}</span></span>
+        {# By CSS alone: also there when the script itself never came #}
+        <a class="rpe-late web-back" href="{{ back_url }}">{{ 'month_recap.back'|trans }}</a>
+        <div class="rpe-stage mre-stage">
+            <div class="mre-strip" tabindex="0" role="group" aria-label="{{ 'month_recap.preview'|trans }}" data-month-recap-target="strip" data-action="scroll->month-recap#scrolled keydown->month-recap#step"></div>
+            <div class="mre-dots" role="status" data-month-recap-target="dots"></div>
+        </div>
+
+        <div class="rpe-controls">
+            <div class="rpe-tabs mre-tabs" role="tablist">
+                {% for tab, tab_icon in {sets: 'collection', design: 'palette', page: 'pencil-square', pages: 'files'} %}
+                    <button type="button" role="tab" id="mre-tab-{{ tab }}" aria-controls="mre-panel" aria-selected="{{ loop.first ? 'true' : 'false' }}" value="{{ tab }}" data-month-recap-target="tab" data-action="month-recap#openTab"><i class="bi bi-{{ tab_icon }}" aria-hidden="true"></i>{{ ('month_recap.tab.' ~ tab)|trans }}</button>
+                {% endfor %}
+            </div>
+            <div class="rpe-panel" id="mre-panel" role="tabpanel" aria-labelledby="mre-tab-sets" data-month-recap-target="panel"></div>
+        </div>
+
+        <div class="rpe-actions">
+            <button type="button" class="btn btn-primary rpe-actions__main" data-month-recap-target="main" data-action="month-recap#lead" data-testid="month-recap-main"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-share" aria-hidden="true"></i><span data-month-recap-target="mainText">{{ 'share_card.share'|trans }}</span></button>
+            <button type="button" class="rpe-actions__small" hidden data-month-recap-target="one" data-action="month-recap#saveThis"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'month_recap.save_this'|trans }}</button>
+            <button type="button" class="rpe-actions__small" data-action="month-recap#copyText"><i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'result_picture.copy_text'|trans }}</button>
+        </div>
+    </div>
+
+    <input type="file" accept="image/*" multiple hidden aria-label="{{ 'result_picture.photo.add'|trans }}" data-month-recap-target="file" data-action="change->month-recap#addPhotos">
+
+    {# A browser that cannot draw: every number of the month is in Statistics #}
+    <div class="rpe-fallback" hidden data-month-recap-target="fallback" data-testid="month-recap-fallback">
+        <p>{{ 'month_recap.fallback'|trans }}</p>
+        <a class="btn btn-primary web-back" href="{{ back_url }}">{{ 'month_recap.back'|trans }}</a>
+    </div>
+
+    <div class="rpe-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="mre-sheet-title" data-month-recap-target="sheet" data-action="click->month-recap#closeSheetOutside keydown.esc->month-recap#closeSheet">
+        <div class="rpe-sheet__body mre-sheet-body" data-month-recap-target="sheetBody"></div>
+    </div>
+</section>
+{% endblock %}
+{% block footer %}{% endblock %}

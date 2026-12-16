@@ -182,6 +182,8 @@
 // The recap after logging a time: one progress card (docs/features/xp-levels/launch-2026-10.md)
 @import "xp-recap";
 @import "result-page";
+@import "result-picture";
+@import "month-recap";
 // The recap's prediction card: window bar, basis, "Why?", next try (docs/features/insights/README.md §3)
 @import "recap-prediction";
 @import "range-bar";

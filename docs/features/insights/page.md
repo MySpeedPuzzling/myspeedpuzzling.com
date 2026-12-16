@@ -14,7 +14,7 @@ marketplace: [`estimates.md`](./estimates.md). Decisions:
 | Live component | `Insights` (`src/Component/Insights.php`, `templates/components/Insights.html.twig`, partials in `templates/insights/`) |
 | Profile tab | `PlayerHeaderTab::Insights` after Statistics, owner-only (`isOwnerOnly()`), its link has no player (`routeParameters()`) |
 | Menu row | user menu, after Statistics (`data-testid="menu-insights"`) |
-| "See why" | the added-time recap (`recap-see-why`) and the result detail (`result-see-why`), own solo results only (`insights_see_why_url()`): to `#insights-expected` for members and `#insights-median` for free players once the player has `InsightsReport::MIN_RESULTS` results that count (`GetInsightsResultCount`, one short statement), to the page itself (its empty state) before that |
+| "See why" | the added-time recap (`recap-see-why`, members only, inside the prediction's "Why?") and the result detail (`result-see-why`), own solo results only (`insights_see_why_url()`): to `#insights-expected` for members and `#insights-median` for free players once the player has `InsightsReport::MIN_RESULTS` results that count (`GetInsightsResultCount`, one short statement), to the page itself (its empty state) before that |
 | Who | every signed-in player (launched 2026-12-10, `INSIGHTS_PUBLIC` retired - `docs/features/feature_flags.md`); a guest is sent to sign in and the Live endpoint renders nothing for one |
 
 ## How a render works

@@ -1,0 +1,399 @@
+// The month recap (docs/features/month-recap.md): the card on Home and the own profile, and what the editor adds to the
+// picture editor's shell (_result-picture.scss)
+
+.month-card {
+    background: var(--month-card-ground, #fbe6e4);
+    border-radius: $border-radius-lg;
+    box-shadow: 0 .5rem 1.25rem -.5rem rgba(43, 52, 69, .45);
+    color: var(--month-card-ink, #1b2541);
+    container-type: inline-size;
+    overflow: hidden;
+    padding: .875rem .75rem .25rem;
+    position: relative;
+
+    &__title {
+        color: inherit;
+        display: block;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -.01em;
+        line-height: 1.2;
+        padding: 0 2.5rem 0 .25rem;
+
+        &:hover {
+            color: inherit;
+        }
+    }
+
+    // Its room is there before it comes: a line and the letters (1080 x 258)
+    &__frame {
+        display: block;
+
+        &:empty::before {
+            content: "";
+            display: block;
+            padding-top: calc(1.5rem + .625rem + 23.9%);
+        }
+    }
+
+    &__line {
+        display: block;
+        font-size: .9375rem;
+        line-height: 1.5rem;
+        overflow: hidden;
+        padding: 0 .25rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__letters {
+        aspect-ratio: 1080 / 258;
+        display: block;
+        margin-top: .625rem;
+        opacity: 0;
+        transition: opacity .3s;
+        width: 100%;
+
+        &.is-drawn {
+            opacity: 1;
+        }
+    }
+
+    &__close {
+        -webkit-tap-highlight-color: transparent;
+        background: none;
+        border: 0;
+        border-radius: 50%;
+        color: inherit;
+        height: 2.75rem;
+        position: absolute;
+        right: .125rem;
+        top: .125rem;
+        width: 2.75rem;
+        // Over the title's stretched link
+        z-index: 2;
+    }
+}
+
+// On a page as wide as the profile of a computer: the words on the left, the letters beside them
+@container (min-width: 50rem) {
+    // Two grids on one another: the frame needs a box of its own, or the browser never sees it coming (loading="lazy")
+    .month-card__in,
+    .month-card__frame {
+        column-gap: 1.5rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 38rem;
+        grid-template-rows: 1fr 1fr;
+    }
+
+    .month-card__in {
+        padding-right: 2.5rem;
+    }
+
+    .month-card__title {
+        align-self: end;
+        font-size: 1.5rem;
+        grid-area: 1 / 1 / 2 / 2;
+        padding-right: .25rem;
+    }
+
+    .month-card__frame {
+        grid-area: 1 / 1 / 3 / 3;
+
+        &:empty::before {
+            grid-area: 1 / 2 / 3 / 3;
+            padding-top: 23.9%;
+        }
+    }
+
+    .month-card__line {
+        grid-area: 2 / 1 / 3 / 2;
+    }
+
+    .month-card__letters {
+        grid-area: 1 / 2 / 3 / 3;
+        margin-top: 0;
+    }
+}
+
+.pstats-recap {
+    display: grid;
+    gap: .375rem;
+    margin: .75rem 0;
+
+    &__link {
+        align-items: center;
+        display: inline-flex;
+        font-weight: 500;
+        gap: .5rem;
+        justify-self: start;
+        min-height: 2.75rem;
+    }
+
+    &__off {
+        color: $text-muted;
+        font-size: .875rem;
+    }
+}
+
+// ---------- the editor
+
+.mre-stage {
+    display: flex;
+    flex-direction: column;
+    touch-action: auto;
+}
+
+.mre-strip {
+    align-items: center;
+    display: flex;
+    flex: 1;
+    gap: 14px;
+    min-height: 0;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    width: 100%;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    &:focus-visible {
+        outline-offset: -3px;
+    }
+}
+
+.mre-page {
+    cursor: pointer;
+    flex: none;
+    scroll-snap-align: center;
+    // One swipe, one page
+    scroll-snap-stop: always;
+
+    canvas {
+        border-radius: 10px;
+        box-shadow: 0 10px 28px -10px rgba(20, 26, 40, .5);
+        display: block;
+    }
+
+    &:not(.is-current) canvas {
+        opacity: .7;
+    }
+}
+
+.mre-dots {
+    display: flex;
+    gap: 5px;
+    height: 1.125rem;
+    justify-content: center;
+    padding-top: .125rem;
+
+    i {
+        background: rgba(43, 52, 69, .28);
+        border-radius: 50%;
+        height: 6px;
+        width: 6px;
+    }
+
+    .is-on {
+        background: #fe696a;
+    }
+}
+
+.mre-tabs {
+    grid-template-columns: repeat(4, 1fr);
+
+    .rpe & button {
+        font-size: .8125rem;
+        gap: .3125rem;
+        line-height: 1.15;
+    }
+}
+
+.mre-set.rpe-thumb {
+    width: 6.5rem;
+}
+
+.mre-fan {
+    display: block;
+    height: 5.875rem;
+    margin-bottom: .25rem;
+    position: relative;
+
+    canvas {
+        height: 5.625rem;
+        left: 0;
+        margin: 0;
+        position: absolute;
+        top: .125rem;
+        width: 4.21875rem;
+
+        &:last-child {
+            left: 2.25rem;
+        }
+    }
+
+    &--one canvas:last-child {
+        left: 1.125rem;
+    }
+}
+
+.rpe-thumb.is-lifted {
+    opacity: .85;
+    transform: scale(1.06);
+}
+
+.mre-label {
+    font-size: .875rem;
+    font-weight: 500;
+    margin: .875rem 0 .5rem;
+
+    &:first-child {
+        margin-top: 0;
+    }
+
+    small {
+        color: var(--rpe-muted);
+        font-weight: 400;
+    }
+
+    + .rpe-caption {
+        margin-top: 0;
+    }
+}
+
+.mre-note {
+    color: var(--rpe-muted);
+    font-size: .875rem;
+    line-height: 1.4;
+    margin: 0 0 .75rem;
+}
+
+.mre-switches {
+    margin-top: .75rem;
+}
+
+.mre-used {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+
+    img {
+        border-radius: 8px;
+        height: 2.75rem;
+        object-fit: cover;
+        width: 2.75rem;
+    }
+}
+
+.mre-sheet-body {
+    padding-bottom: 0;
+}
+
+.mre-sheet-head {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    margin: -.5rem -.375rem .5rem 0;
+}
+
+.mre-types {
+    display: grid;
+    gap: .75rem;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+
+    .mre-type.rpe-thumb {
+        width: 100%;
+
+        canvas {
+            aspect-ratio: 3 / 4;
+            height: auto;
+            width: 100%;
+        }
+    }
+}
+
+.mre-pick {
+    display: grid;
+    gap: .5rem;
+    grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+
+    button {
+        aspect-ratio: 1;
+        background: var(--rpe-ground);
+        border: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        padding: 0;
+        position: relative;
+
+        &[aria-pressed="true"] {
+            box-shadow: 0 0 0 3px #fe696a;
+        }
+    }
+
+    img {
+        display: block;
+        height: 100%;
+        object-fit: cover;
+        width: 100%;
+    }
+
+    b {
+        background: #fe696a;
+        border-radius: 50%;
+        color: #2a1015;
+        display: grid;
+        font-size: .875rem;
+        height: 1.625rem;
+        place-items: center;
+        position: absolute;
+        right: .3125rem;
+        top: .3125rem;
+        width: 1.625rem;
+    }
+
+    .mre-pick__add {
+        background: #ffecec;
+        color: var(--rpe-coral-text);
+        font-size: 1.5rem;
+    }
+}
+
+.mre-sheet-foot {
+    background: #fff;
+    bottom: 0;
+    margin: .75rem -1.125rem 0;
+    padding: .75rem 1.125rem calc(.875rem + env(safe-area-inset-bottom, 0px));
+    position: sticky;
+
+    .btn {
+        color: #fff;
+        min-height: 3rem;
+        width: 100%;
+    }
+}
+
+@media (max-width: 359.98px) {
+    .mre-tabs.rpe-tabs button {
+        flex-direction: column;
+        gap: .125rem;
+        font-size: .75rem;
+    }
+
+    .mre .rpe-actions {
+        padding-left: .625rem;
+        padding-right: .5rem;
+
+        .rpe-actions__main {
+            font-size: .875rem;
+            min-width: 0;
+            padding-left: .5rem;
+            padding-right: .5rem;
+            white-space: normal;
+        }
+    }
+}

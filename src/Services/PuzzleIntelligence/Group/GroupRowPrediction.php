@@ -48,4 +48,19 @@ readonly final class GroupRowPrediction
 
         return $this->source === 'none' && $this->kind !== GroupReplay::KIND_OWN;
     }
+
+    /**
+     * Whether a rough estimate is rough because of the puzzle - nobody knows how hard it is (no solo times to learn it from,
+     * no picture estimate) - read from the window bucket, which the frozen prediction stores too. True only where that is THE
+     * reason: the model alone was sure ("firm" - the rule above made it rough), or the line-up has 10+ results together
+     */
+    public static function bucketIsRoughByPuzzle(null|string $bucket): bool
+    {
+        $parts = explode('|', $bucket ?? '');
+
+        return count($parts) === 6
+            && $parts[0] !== GroupReplay::KIND_OWN
+            && $parts[3] === 'none'
+            && ($parts[5] === 'firm' || $parts[1] === 'e10+');
+    }
 }

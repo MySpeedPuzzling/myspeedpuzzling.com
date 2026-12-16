@@ -1,0 +1,9 @@
+{# The lazy part of _card.html.twig (MonthRecapCardController). Variables: card (MonthRecapFacts::cardOf()) #}
+<turbo-frame id="month-recap-card">
+    <span class="month-card__line">{{ card.line }}</span>
+    <canvas class="month-card__letters" aria-hidden="true"
+        data-month-card-target="letters"
+        data-word="{{ card.word }}"
+        data-pictures="{{ card.covers|map(cover => cover|thumbnail('puzzle_small'))|json_encode }}"
+        data-colours="{{ card.colours }}"></canvas>
+</turbo-frame>

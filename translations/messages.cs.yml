@@ -2514,11 +2514,8 @@ badges:
     prediction_unavailable_difficulty: "Tohle puzzle zatím složilo málo lidí, proto k němu ještě nemáme předpověď."
     prediction_unavailable_opted_out: "Hodnocení je vypnuté v nastavení tvého profilu."
   "history":
-    title: "Tvoje historie s tímto puzzle"
-    first_time: "Tohle puzzle skládáš poprvé! Slož ho znovu a uvidíš svůj pokrok."
-    "new_personal_best": "Nejrychlejší na tomto puzzle!"
-    distance_from_best: "%time% od tvého nejrychlejšího času na tomto puzzle"
-    "current_solve": "aktuální"
+    "show_all": "Zobrazit všech %count% pokusů"
+    "show_fewer": "Zobrazit méně"
   "insights":
     "title": "Statistiky puzzle"
     "difficulty": "Obtížnost"
@@ -2560,13 +2557,8 @@ recap_progress:
         text: "Staň se členem a zjisti, který to je."
         button: "Staň se členem"
     competition:
-        rating: "MSP Rating %rating% · #%rank% z %total%"
-        rating_progress: "MSP Rating: %first% z %first_needed% prvních pokusů, %solves% z %solves_needed% puzzlí"
-        skill: "Úroveň dovedností %tier% · top %percent% %"
         skill_progress: "{1}Ještě 1 kvalifikované puzzle k tvé úrovni dovedností|[2,4]Ještě %count% kvalifikovaná puzzle k tvé úrovni dovedností|[0,Inf[Ještě %count% kvalifikovaných puzzlí k tvé úrovni dovedností"
         skill_soon: "Tvoje úroveň dovedností se objeví do 15 minut"
-        locked_title: "Úroveň dovedností a MSP Rating"
-        locked_text: "Podívej se, jak si stojíš mezi puzzlery na %pieces% dílků. Pro členy."
 
 "global_search":
   "info": "Přivítejte nové vyhledávání! Vyhledávejte podle názvu puzzle, EAN nebo kódu. Hledejte hráče podle jména nebo kódu. Dejte nám prosím vědět vaši zpětnou vazbu."
@@ -12229,7 +12221,10 @@ insights:
         rough_two: "Pro vaši dvojici"
         rough_team: "Pro váš tým"
         rough_label: "Náš hrubý odhad"
-        rough: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
+        rough_why:
+            puzzle: "Hrubý odhad · obtížnost puzzle poznáváme z prvních sólo pokusů a tady jich je zatím málo"
+            together: "Hrubý odhad · společných výsledků je zatím málo"
+            other: "Hrubý odhad"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "Hrubý odhad · %name% je host, takže sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
@@ -15602,8 +15597,6 @@ unfinished_result:
     your_result: "Tvůj výsledek"
     no_rank: "Bez pořadí - nedokončeno v časovém limitu"
     day_count: "Nedokončeno v časovém limitu – %count%"
-    recap_pieces: "%placed% / %total% dílků"
-    pieces_left: "Zbývající dílky: %count%"
     see_round_results: "Zobrazit výsledky kola"
     notification: "{0,1} soutěžil(a) s puzzle|[2,Inf] soutěžili s puzzle"
     split_pieces: "%pieces% dílků"
@@ -20180,8 +20173,6 @@ og:
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
     eyebrow:
-        attempt: "Naše předpověď · pokus č. %attempt%"
-        first_try: "Naše předpověď · první pokus"
         plain: "Naše předpověď"
     bar_label: "Naše předpověď: %range%. Čas: %time%."
     zone:
@@ -20201,6 +20192,9 @@ recap_prediction:
         personal_best: "Nový osobní rekord na tomto puzzle! Dosud: %time%"
         previous_best: "Tvůj dosavadní rekord na tomto puzzle: %time%"
         faster_than_last: "O %margin% rychleji než minule, pěkně!"
+        faster_than_last_unboxed: "O %margin% rychleji než minule bez obrázku, pěkně!"
+        faster_than_last_and_first: "O %margin% rychleji než minule a o %first% rychleji než poprvé!"
+        faster_than_last_unboxed_and_first: "O %margin% rychleji než minule bez obrázku a o %first% rychleji než poprvé!"
         faster_than_first: "O %margin% rychleji než poprvé na tomto puzzle!"
         best_at_size: "Nový osobní rekord na %pieces% dílků!"
         faster_than_usual: "Rychleji než tvůj obvyklý čas na %pieces% dílků (%time%)"
@@ -20228,6 +20222,13 @@ recap_prediction:
         image: "Podle tvého obvyklého tempa a obrázku - tohle puzzle předtím nikdo nesložil"
         image_other_sizes: "Podle tvého tempa na jiných počtech dílků a obrázku - tohle puzzle předtím nikdo nesložil"
         general: "Podle tvého obvyklého tempa a obtížnosti tohoto puzzle"
+    # The same in a few words, next to "Why?"
+    basis_short:
+        personal: "Z tvého dřívějšího času tady|Z tvých %count% dřívějších časů tady|Z tvých %count% dřívějších časů tady"
+        solves: "Z tvého tempa a %count% dalšího času tady|Z tvého tempa a %count% dalších časů tady|Z tvého tempa a %count% dalších časů tady"
+        shrunk: "Z tvého tempa a podobných puzzlí"
+        image: "Z tvého tempa a obrázku"
+        general: "Z tvého tempa a obtížnosti tohoto puzzle"
     why: "Proč?"
     hide: "Skrýt"
     why_title: "Proč tahle předpověď"
@@ -20236,9 +20237,8 @@ recap_prediction:
     methodology: "Jak předpovědi fungují"
     next_try:
         label: "Tvůj další pokus"
-        likely: "naše předpověď"
         # The next try is expected no faster than the player's best time here
-        bar_high: "tvůj rekord %time% nasadil laťku vysoko!"
+        bar_high: "tvůj rekord nasadil laťku vysoko!"
     # The dots inside "Why?": our last predictions next to the player's times
     record:
         title: "%good% z tvých posledních %count% časů bylo v našem rozmezí nebo rychlejších"
@@ -20268,12 +20268,10 @@ recap_prediction:
     group:
         # The flag on the bar
         your_time: "Váš společný čas"
-        eyebrow:
-            pair: "Naše předpověď · vaše dvojice"
-            team: "Naše předpověď · váš tým"
-            pair_other: "Naše předpověď · tato dvojice"
-            team_other: "Naše předpověď · tento tým"
-        rough_label: "Jen hrubý tip: zatím je málo společných výsledků nebo výsledků na tomto puzzle."
+        rough_why:
+            puzzle: "Jen hrubý tip: obtížnost puzzle poznáváme z prvních sólo pokusů a tady jich bylo málo."
+            together: "Jen hrubý tip: společných výsledků bylo zatím málo."
+            other: "Jen hrubý tip."
         rough_guest:
             one: "Jen hrubý tip: %name% je host, takže sólové časy nemáme. S každým vaším společným výsledkem bude přesnější."
             many: "[0,4]Jen hrubý tip: ve vašem týmu jsou %count% hosté, takže jejich sólové časy nemáme. S každým vaším společným výsledkem bude přesnější.|[5,Inf[Jen hrubý tip: ve vašem týmu je %count% hostů, takže jejich sólové časy nemáme. S každým vaším společným výsledkem bude přesnější."
@@ -20284,6 +20282,10 @@ recap_prediction:
             together: "Podle vašeho společného výsledku|Podle vašich %count% společných výsledků|Podle vašich %count% společných výsledků"
             members: "Podle vlastního tempa každého z vás - společných výsledků je zatím málo"
             own_time: "Podle vašeho dřívějšího společného času na tomto puzzle"
+        basis_short:
+            together: "Z vašeho společného výsledku|Z vašich %count% společných výsledků|Z vašich %count% společných výsledků"
+            members: "Z tempa každého z vás"
+            own_time: "Z vašeho dřívějšího společného času tady"
         next_try:
             label: "Váš další společný pokus"
             rough: "jen hrubý tip"
@@ -20981,15 +20983,35 @@ start_time_hint:
 
 # The page after a saved result (docs/features/result-page.md)
 result_page:
-    stamp: "MySpeedPuzzling"
     pieces: "%count% dílek|%count% dílky|%count% dílků"
     placed_of: "z %count% dílků"
+    placed_within: "za %count% minutu|za %count% minuty|za %count% minut"
+    share_hint:
+        title: "Tvoje fotka s tvým časem"
+        text: "Připravená do příběhu i příspěvku."
     your_photo: "Tvoje fotka složených puzzlí"
     tries: "Složeno %count%×"
-    faster_by: "o %time% rychleji"
     share: "Sdílet výsledek"
     add_photo: "Přidat fotku"
+    photo:
+        more: "Přidat další fotky"
+        adding: "Přidávám tvou fotku…"
+        added: "Přidáno k výsledku. Vidíš to jen ty."
+        added_team: "Přidáno k výsledku. Vidíte to jen ty a tvoji spoluhráči."
+        added_public: "Přidáno k výsledku. Vidí to i ostatní, stejně jako tvoje další fotky u něj."
+        partial: "Přidáno %added% z %count%. Zbývající prosím vyber znovu."
+        full: "Přidáno %added% z %count%. Víc než %max% fotek se k výsledku nevejde."
+        failed: "Fotku se nepodařilo přidat. Zkus to prosím znovu."
     say:
+        first_result:
+            headline: "Tvůj první výsledek!"
+            line: "Vítej u stolu. Tady to začíná."
+        two_of_you:
+            headline: "Už jste dva!"
+            line: "Tyhle puzzle mají společnost."
+        last:
+            headline: "Každý dílek je na místě!"
+            line: "Kočka trpělivě čekala."
         unfinished:
             headline: "Každý dílek se počítá"
             line: "Zbytek na tebe počká."
@@ -21029,31 +21051,9 @@ result_page:
         done:
             headline: "Puzzle složené!"
             line: "Každý dílek našel své místo."
-    fact:
-        prediction:
-            value: "%range%"
-            label: "naše předpověď"
-        faster_than_first:
-            value: "o %time% rychleji"
-            label: "než napoprvé"
-        first_ever:
-            value: "První"
-            label: "v žebříčku"
-        took_longer:
-            value: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
-            label: "skládal déle|skládali déle|skládalo déle"
-        place:
-            value: "%rank%. z %total%"
-            label: "na těchto puzzlích"
-        board:
-            value: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
-            label: "na těchto puzzlích"
-        pace:
-            value: "%ppm%"
-            label: "dílků za minutu"
-        pieces_left:
-            value: "%count%"
-            label: "dílek zbývá|dílky zbývají|dílků zbývá"
+    pace:
+        label: "dílků za minutu"
+        short: "%ppm% PPM"
     next:
         label: "Co dál"
         add: "Přidat další výsledek"
@@ -21061,11 +21061,28 @@ result_page:
         all: "Všechny výsledky"
         edit: "Upravit výsledek"
     board:
+        times: "%count% čas|%count% časy|%count% časů"
+        dot_times: "1 tečka = %count% čas|1 tečka = %count% časy|1 tečka = %count% časů"
+        column_times: "%from% až %to%: %count% čas|%from% až %to%: %count% časy|%from% až %to%: %count% časů"
+        pair:
+            place: "%rank%. z %total% dvojic na těchto puzzlích"
+            took_longer: "%count% dvojice skládala déle než vy|%count% dvojice skládaly déle než vy|%count% dvojic skládalo déle než vy"
+            with_others: "V žebříčku s %count% další dvojicí|V žebříčku s %count% dalšími dvojicemi|V žebříčku s %count% dalšími dvojicemi"
+            first: "První dvojice na těchto puzzlích"
+            first_text: "Další dvojice už se bude mít na co dívat."
+        team:
+            place: "%rank%. z %total% týmů na těchto puzzlích"
+            took_longer: "%count% tým skládal déle než vy|%count% týmy skládaly déle než vy|%count% týmů skládalo déle než vy"
+            with_others: "V žebříčku s %count% dalším týmem|V žebříčku s %count% dalšími týmy|V žebříčku s %count% dalšími týmy"
+            first: "První tým na těchto puzzlích"
+            first_text: "Další tým už se bude mít na co dívat."
+        puzzlers: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
+        later: "%count% později"
+        dot: "1 tečka = %count% puzzler|1 tečka = %count% puzzleři|1 tečka = %count% puzzlerů"
         place: "%rank%. z %total% na těchto puzzlích"
         took_longer: "%count% puzzler skládal déle než ty|%count% puzzleři skládali déle než ty|%count% puzzlerů skládalo déle než ty"
         with_others: "V žebříčku s %count% dalším puzzlerem|V žebříčku s %count% dalšími puzzlery|V žebříčku s %count% dalšími puzzlery"
-        first: "Žebříček začíná tebou"
-        first_text: "První sólo čas v žebříčku těchto puzzlí."
+        first: "Místo pro všechny po tobě"
         best_time: "Tvůj nejlepší čas je tu %time%."
         next_place: "Další místo je vzdálené jen %time%."
         chart: "Časy na těchto puzzlích: %total%, tvůj je %time%"
@@ -21075,5 +21092,331 @@ result_page:
         all: "Všechny výsledky (%count%)"
         loading: "Načítáme časy na těchto puzzlích"
     month:
+        # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
+        nth: "%nth% puzzle"
         solves: "%count% puzzle|%count% puzzle|%count% puzzlí"
         pieces: "%month%, %count% dílků"
+    history:
+        faster_than_last: "O %time% rychleji než minule"
+        faster_than_first: "O %time% rychleji než napoprvé"
+        yours: "Tvoje časy na těchto puzzlích"
+        fastest: "tvůj nejrychlejší"
+        saved: "čas ušetřený od předchozího pokusu"
+    stand:
+        title: "Jak si stojíš"
+        title_other: "MSP Rating a úroveň"
+        rating: "MSP Rating"
+        rank: "%rank%. z %total%"
+        soon: "Už se blíží"
+        rating_progress: "%first% z %first_needed% prvních pokusů, %solves% z %solves_needed% puzzlí"
+        skill: "Úroveň na %pieces% dílcích"
+        top: "Nejlepších %percent% %"
+    locked:
+        title: "Co jsme ti předpověděli?"
+        title_other: "Co jsme předpověděli?"
+        solo: "Členové vidí naši předpověď u každého času, všechny své pokusy vedle sebe a svůj MSP Rating."
+        group: "Členové vidí naši předpověď u každého času, i ve dvojici nebo v týmu."
+    unfinished:
+        squares: "Každý čtvereček je dílek"
+        big_squares: "Každý čtvereček je %count% dílek|Každý čtvereček jsou %count% dílky|Každý čtvereček je %count% dílků"
+        left: "V krabici zbýval %count% dílek.|V krabici zbývaly %count% dílky.|V krabici zbývalo %count% dílků."
+        estimate: "Tímhle tempem asi %low%–%high% h"
+
+result_picture:
+    title: "Tvůj obrázek"
+    back: "Zpět k výsledku"
+    loading: "Připravuji tvoje obrázky"
+    undo: "Vrátit změnu"
+    preview: "Tvůj obrázek s puzzle %puzzle%. Šipky posouvají štítek, plus a minus mění jeho velikost."
+    hint: "Štítek můžeš posouvat, klepnutím ho upravíš"
+    format:
+        label: "Tvar"
+        story: "Příběh"
+        post: "Příspěvek"
+        square: "Čtverec"
+    tab:
+        style: "Styl"
+        photo: "Fotka"
+        label: "Údaje"
+    style:
+        card: "Štítek"
+        with_box: "S krabicí"
+        clear: "Jen údaje"
+        stamp: "Razítko"
+        note: "Lísteček"
+        full: "Celá fotka"
+        all: "Všechna čísla"
+        poster: "Plakát"
+        digits: "Velký čas"
+        instant: "Polaroid"
+        box: "Krabice"
+        both: "Krabice a moje"
+        faster: "Čím dál rychleji"
+        bib: "Startovní číslo"
+        sticker: "Samolepka"
+        news: "Titulní strana"
+        letter: "Poštovní známka"
+        timer: "Stopky"
+        mosaic: "Všechny fotky"
+    strip:
+        photo: "Na mé fotce"
+        box: "Na krabici"
+        whole: "Celý obrázek"
+    tones: "Písmo a barvy"
+    colour:
+        label: "Barva"
+        auto: "Automaticky"
+        pale: "Světlá z puzzle"
+        mid: "Barva z puzzle"
+        deep: "Tmavá z puzzle"
+        white: "Bílá"
+        night: "Noční"
+        coral: "Korálová"
+        second: "Jiná barva z puzzle"
+        sand: "Papír"
+    type:
+        modern: "Moderní písmo"
+        tall: "Vysoké písmo"
+        serif: "Klasické písmo"
+        hand: "Psané rukou"
+    photo:
+        add: "Přidat fotku"
+        mine: "Moje fotka"
+        new: "Nová fotka"
+        box: "Krabice"
+        keep: "Uložit k výsledku"
+        keep_note: "K výsledku se přidá, až obrázek nasdílíš nebo uložíš. Uvidíš ji jen ty."
+        keep_note_team: "K výsledku se přidá, až obrázek nasdílíš nebo uložíš. Uvidíte ji jen ty a tvoji spoluhráči."
+        keep_note_public: "K výsledku se přidá, až obrázek nasdílíš nebo uložíš. Uvidí ji i ostatní, stejně jako tvoje další fotky u něj."
+        kept: "Fotka je u tvého výsledku"
+        not_kept: "Fotku se nepovedlo přidat k výsledku. Obrázek je v pořádku."
+        only_here: "Jen pro tento obrázek"
+        full: "Výsledek už má %count% fotek, tahle je jen pro obrázek"
+        failed: "Fotku se nepovedlo otevřít"
+    edit:
+        straighten: "Narovnat"
+        turn: "Otočit"
+        whole: "Celá fotka"
+        corner: "Roh"
+    look:
+        original: "Původní"
+        bright: "Světlá"
+        warm: "Teplá"
+        vivid: "Živá"
+        soft: "Jemná"
+        mono: "Černobílá"
+        cool: "Studená"
+        retro: "Retro"
+    corners:
+        title: "Narovnat puzzle"
+        text: "Dej čtyři puntíky na rohy puzzle."
+        failed: "Dej každý puntík na jiný roh puzzle"
+        keep: "Nechat, jak byla"
+    fact:
+        event: "Soutěž"
+        round: "Kolo"
+        time: "Čas"
+        puzzle: "Název puzzle"
+        pieces: "Dílky"
+        brand: "Značka"
+        team: "Tým"
+        rank: "Pořadí"
+        pace: "Tempo"
+        prediction: "Předpověď"
+        date: "Datum"
+        name: "Moje jméno"
+    words: "Přidej vlastní text"
+    calm: "Najít klidné místo"
+    level: "Vyrovnat"
+    locked: "Předpověď času pro každé puzzle je součástí členství."
+    membership: "Zobrazit členství"
+    save: "Uložit obrázek"
+    save_short: "Uložit"
+    label_only: "Jen štítek"
+    copy_text: "Zkopírovat text"
+    text_copied: "Text je zkopírovaný, vlož ho pod příspěvek"
+    downloaded: "Obrázek se stahuje"
+    ready: "Obrázek je připravený, klepni na Sdílet ještě jednou"
+    fallback: "Editor se tentokrát nepovedlo otevřít. Kartičku s výsledkem ale sdílet můžeš."
+    draw:
+        done: "Hotovo!"
+        pieces: "%number% dílek|%number% dílky|%number% dílků"
+        pieces_word: "dílek|dílky|dílků"
+        solved_by: "Puzzle skládá %name%"
+        solved_in: "složeno za"
+        puzzle_word: "puzzle"
+        the_box: "Krabice"
+        my_table: "Můj stůl"
+        news:
+            name: "Puzzlové noviny"
+            headline: "%puzzle%: složeno!"
+        fact:
+            first: "První pokus"
+            best: "Osobní rekord"
+            first_ever: "Úplně první čas"
+            place: "%rank%. z %total%"
+            pace: "%ppm% PPM"
+            prediction: "Předpověď %range%"
+        tile:
+            event: "Soutěž"
+            round: "kolo"
+            first: "poprvé v ruce"
+            best: "o %time% rychleji než minule"
+            team: "{2}Dvojice|{3,4}Tým, %count% lidé|]-Inf,Inf[Tým, %count% lidí"
+            first_ever: "První čas"
+            first_ever_line: "první v žebříčku"
+            place: "z %count% puzzlera|z %count% puzzlerů|z %count% puzzlerů"
+            pace: "dílků za minutu"
+            prediction: "naše předpověď"
+        history:
+            title: "o %time% rychleji"
+            line: "než napoprvé, po %count% složení|než napoprvé, po %count% složeních|než napoprvé, po %count% složeních"
+
+month_recap:
+    back: "Zpět na statistiky"
+    preview: "Stránky tvého měsíce. Šipkami se mezi nimi přesouváš."
+    page_of: "Stránka %page% z %pages%"
+    tab:
+        sets: "Hotové sady"
+        design: "Vzhled"
+        page: "Stránka"
+        pages: "Pořadí"
+    set:
+        letters: "Velká písmena"
+        story: "Celý příběh"
+        album: "Fotoalbum"
+        show: "Výstava"
+        one: "Jen jedna stránka"
+    look:
+        clean: "Čistý"
+        scrap: "Deník"
+        gallery: "Výstava"
+        big: "Velká písmena"
+    flow:
+        clean: "Puzzle podél spodku"
+        scrap: "Fotky na šňůře"
+        gallery: "Obrazy na zdi"
+        big: "Měsíc přes všechny stránky"
+    colour:
+        label: "Barva"
+        covers: "Z mých puzzle"
+        light: "Světlá"
+        night: "Noční"
+        coral: "Korálová"
+        winter: "Zimní"
+    times: "Moje časy"
+    surprise: "Překvap mě"
+    page:
+        cover: "Titulka"
+        numbers: "Čísla"
+        moments: "Nej okamžiky"
+        favourite: "Moje oblíbené"
+        tough: "To dalo zabrat"
+        photos: "Fotky"
+        wall: "Všechna puzzle"
+        calendar: "Kalendář"
+        receipt: "Účtenka"
+        words: "Vlastní slova"
+    statistics: "Statistiky"
+    statistics_hint: "nejvýš %count%, v pořadí, jak je vybereš"
+    pictures: "Obrázky"
+    choose: "Vybrat"
+    words: "Text"
+    add_title: "Přidej nadpis"
+    note:
+        moments: "Vybereme nejlepší okamžiky měsíce: nejrychlejší čas, první pokusy, největší puzzle, nejnabitější den."
+        calendar: "Tvoje puzzle v dnech, kdy vznikla."
+        receipt: "Všechna puzzle měsíce na účtence. „Moje časy“ ve Vzhledu přepíná mezi časy a počtem dílků."
+    add_page: "Přidat stránku"
+    earlier: "Dopředu"
+    later: "Dozadu"
+    remove: "Odebrat"
+    full: "Deset stránek na jeden příspěvek stačí"
+    keep_page: "Jedna stránka musí zůstat"
+    keep_one: "Aspoň jedna musí zůstat"
+    fits: "Na tuhle stránku se vejde %count%|Na tuhle stránku se vejdou %count%|Na tuhle stránku se jich vejde %count%"
+    picker:
+        one: "Vyber obrázek"
+        many: "Vyber obrázky"
+        mine: "Moje fotky"
+        covers: "Obrázky puzzle"
+        use: "Použít %count% obrázek|Použít %count% obrázky|Použít %count% obrázků"
+    share: "Sdílet %count% stránku|Sdílet %count% stránky|Sdílet %count% stránek"
+    save: "Uložit %count% stránku|Uložit %count% stránky|Uložit %count% stránek"
+    save_this: "Tuhle stránku"
+    loading: "Načítám obrázky…"
+    ready: "Stránky jsou připravené, klepni na Sdílet ještě jednou"
+    fallback: "Obrázky se tentokrát nepovedlo otevřít. Všechna čísla najdeš ve statistikách."
+    card:
+        title: "Tvůj měsíc je hotový: %month%"
+        hide: "Skrýt tuhle kartu"
+        hidden: "Skryto. Měsíc najdeš kdykoli ve statistikách."
+    from_statistics: "Udělej si z měsíce obrázky ke sdílení"
+    off:
+        text: "Karta o hotovém měsíci se už neukazuje, protože byla třikrát po sobě skrytá."
+        again: "Zase ji ukazovat"
+        done: "Karta se zase ukáže po každém hotovém měsíci."
+    draw:
+        in_puzzles: "v puzzle"
+        numbers: "V číslech"
+        moments: "Nejlepší okamžiky"
+        favourite: "Moje oblíbené"
+        mine: "Moje puzzle"
+        tough: "Tohle dalo zabrat"
+        next: "%month_capital%, už se těším!"
+        receipt:
+            title: "PUZZLE ÚČTENKA"
+            puzzler: "Skládá: %name%"
+            puzzles: "PUZZLE"
+            pieces: "DÍLKY"
+            refunds: "Ztracené dílky nevracíme."
+            thanks: "Děkujeme za skládání!"
+        line: "%value% %label%"
+        post: "%title% v puzzle: %puzzles%, %pieces%."
+        moment:
+            fastest: "Nejrychlejší pětistovka měsíce, %puzzle%"
+            firsts: "Poprvé na mém stole"
+            bests: "Rychleji než kdy dřív: %puzzle%"
+            biggest: "To největší, %puzzle%"
+            busiest: "%count% za jeden den"
+        stat:
+            puzzles:
+                name: "Puzzle"
+                label: "hotové puzzle|hotová puzzle|hotových puzzle"
+                line: "%number% puzzle"
+            pieces:
+                name: "Dílky"
+                label: "položený dílek|položené dílky|položených dílků"
+            hours:
+                name: "Čas"
+                label: "u stolu"
+            days:
+                name: "Dny s puzzle"
+                label: "den s puzzle|dny s puzzle|dní s puzzle"
+            streak:
+                name: "Nejdelší série"
+                label: "den v řadě|dny v řadě|dní v řadě"
+            firsts:
+                name: "První pokusy"
+                label: "první pokus|první pokusy|prvních pokusů"
+            bests:
+                name: "Osobní rekordy"
+                label: "osobní rekord|osobní rekordy|osobních rekordů"
+            fastest:
+                name: "Nejrychlejší 500"
+                label: "nejrychlejších 500 dílků"
+            biggest:
+                name: "Největší puzzle"
+                label: "dílek, moje největší|dílky, moje největší|dílků, moje největší"
+            busiest:
+                name: "Nejnabitější den"
+                label: "puzzle za jeden den"
+            brands:
+                name: "Značky"
+                label: "značka|různé značky|různých značek"
+            people:
+                name: "S přáteli"
+                label: "puzzle s přáteli"
+            relax:
+                name: "Bez stopek"
+                label: "bez stopek"

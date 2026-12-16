@@ -199,7 +199,8 @@ verdict, D6). The daily `group` / `group_baseline` rows stay the evaluation's si
     (others: the locked teaser); a member of the line-up (`isOwnedBy()`) or an admin: the full card - the outcome against
     the shown window (rough: against the estimate, within a minute = on it, the wider range in a
     dashed box + the rough note, no bar), the basis line from what the line-up shares, and "Your next try together" (the forward
-    path now, 1 statement; rough = the wider range in a dashed chip); anybody else: the prediction with a neutral headline
+    path now, 1 statement; rough = the wider range in a dashed chip; on the zones bar when it is the only range of the card,
+    Jan 2026-12-16); anybody else: the prediction with a neutral headline
     (`recap_prediction.other.*` / `group.rough_other.*`), nothing at all when a member is private to the viewer
     (`PrivateProfileAccess` in `GetPlayerSolvedPuzzles::byTimeId()`) or out of the rankings. The viewer's own
     "predictions off" switch decides (D8), never a partner's. No "Why?" sheet. Plain HTML/CSS - the same in the web and
@@ -349,6 +350,17 @@ and unfinished results too, so the picker side changed.
   12 / every result 16 / printed 14 - card state + basis, chooser, list sheet, Pairs & teams card, Insights row, a
   rough card), `GroupShownPredictionTest::testTheFrozenRowStoresTheLineUpsTogetherCountNotTheModels`,
   `GroupLineUpEstimateSourceTest` (the line-up's count, never the model's), `CoPuzzlerPickerTest` (JSON `together`).
+
+## Why it is rough: one reason, never "this or that" (2026-12-16)
+
+A pair's card said "too few results together or on this puzzle so far", then "Puzzle number 212 together!", then "Based on your
+211 results together". Production: of 17 rough predictions of line-ups with 10+ results together, 16 were on a puzzle without a
+difficulty - and the difficulty is learned from **solo** first tries only, so neither many solo repeats nor pair results count.
+`RoughEstimateNote::of()` now names one reason: **puzzle** (`LineUpEstimate::$roughByPuzzle`, read from the window bucket that the
+frozen row stores too: no difficulty, and the model alone was sure or the line-up has 10+ results), else the **guest** (below),
+else **together** (fewer than 10 results together), else no reason at all. The card shows the line-up's count once: with "Puzzle
+number N together!" the basis line "Based on your N results together" is left out, as is "each person's own pace - few results
+together" under a note that says so. The section below is the guest's part; its "generic sentence" is gone.
 
 ## Why it is rough: a guest says so (2026-12-12)
 

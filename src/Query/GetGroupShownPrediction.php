@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\LineUpEstimate;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupRowPrediction;
 use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\TimePredictionMethod;
@@ -25,9 +26,9 @@ readonly final class GetGroupShownPrediction
 
     public function ofTime(string $timeId, string $puzzleId): null|LineUpEstimate
     {
-        /** @var false|array{predicted_seconds: int|string, range50_low: int|string, range50_high: int|string, range80_low: null|int|string, range80_high: null|int|string, rough: null|bool, basis: null|string, results_together: null|int|string, method: null|string} $row */
+        /** @var false|array{predicted_seconds: int|string, range50_low: int|string, range50_high: int|string, range80_low: null|int|string, range80_high: null|int|string, rough: null|bool, basis: null|string, results_together: null|int|string, method: null|string, window_bucket: null|string} $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT predicted_seconds, range50_low, range50_high, range80_low, range80_high, rough, basis, results_together, method
+            'SELECT predicted_seconds, range50_low, range50_high, range80_low, range80_high, rough, basis, results_together, method, window_bucket
             FROM solving_time_prediction
             WHERE time_id = :timeId
                 AND predictor = :predictor
@@ -57,6 +58,7 @@ readonly final class GetGroupShownPrediction
             rough: $row['rough'] ?? true,
             basis: $row['basis'] !== null ? (LineUpEstimateBasis::tryFrom($row['basis']) ?? LineUpEstimateBasis::Members) : ($own ? LineUpEstimateBasis::OwnTime : LineUpEstimateBasis::Members),
             resultsTogether: (int) ($row['results_together'] ?? 0),
+            roughByPuzzle: ($row['rough'] ?? true) && GroupRowPrediction::bucketIsRoughByPuzzle($row['window_bucket']),
         );
     }
 }

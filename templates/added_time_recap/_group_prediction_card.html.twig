@@ -16,24 +16,22 @@
 {% set predicted = card.predicted %}
 {% set set = predicted is null ? 'next' : (predicted.textSet is not null ? predicted.textSet.value : 'other') %}
 {% set rough = predicted is not null and predicted.rough %}
-{% set quiet = set in ['long', 'rough_guess', 'other'] or (set == 'within' and not rough) %}
-<div class="recap-prediction recap-prediction--{{ set }} mb-3" data-testid="recap-group-prediction" data-texts="{{ set }}"{% if predicted is not null %} data-zone="{{ predicted.zone.value|default('') }}" data-rough="{{ predicted.rough ? 'true' : 'false' }}"{% endif %}>
-    <p class="recap-prediction__eyebrow">{{ (g ~ '.eyebrow.' ~ (card.pair ? 'pair' : 'team') ~ (card.full ? '' : '_other'))|trans }}</p>
+<section class="rp-section" data-testid="recap-group-prediction" data-texts="{{ set }}"{% if predicted is not null %} data-zone="{{ predicted.zone.value|default('') }}" data-rough="{{ predicted.rough ? 'true' : 'false' }}"{% endif %}>
+    {# The next try alone says both by itself: its name here, "Our prediction" on the bar #}
+    <h2 class="rp-section__title"{% if predicted is not null %} data-testid="recap-group-prediction-headline"{% endif %}>
+        {%- if predicted is null -%}{{ (g ~ '.next_try.label')|trans }}
+        {%- elseif predicted.headlineKey is not null -%}{{ predicted.headlineKey|trans }}
+        {%- else -%}{{ 'recap_prediction.other.headline'|trans({'%time%': predicted.timeText}) }}{%- endif -%}
+    </h2>
+    {% if predicted is not null and predicted.nthTogether is not null %}
+        <p class="rp-section__text" data-testid="recap-group-prediction-good-news">{{ 'recap_prediction.good_news.together'|trans({'%count%': predicted.nthTogether}) }}</p>
+    {% elseif predicted is not null and predicted.messageKey is not null %}
+        <p class="rp-section__text" data-testid="recap-group-prediction-message">{{ predicted.messageKey|trans }}</p>
+    {% endif %}
 
+    <div class="rp-box recap-prediction">
     {% if predicted is not null %}
-        <div class="recap-prediction__head">
-            <span class="recap-prediction__badge recap-prediction__badge--{{ quiet ? 'slate' : 'mint' }}" aria-hidden="true">
-                <i class="bi {{ {wow: 'bi-lightning-charge-fill', great: 'bi-lightning-charge-fill', pace: 'bi-bullseye', within: 'bi-check-lg', long: 'bi-check-lg', rough_guess: 'bi-check-lg', other: 'bi-stopwatch'}[set] }}"></i>
-            </span>
-            <h2 class="recap-prediction__headline" data-testid="recap-group-prediction-headline">
-                {{- predicted.headlineKey is not null ? predicted.headlineKey|trans : 'recap_prediction.other.headline'|trans({'%time%': predicted.timeText}) -}}
-            </h2>
-        </div>
-        {% if predicted.messageKey is not null %}
-            <p class="recap-prediction__message" data-testid="recap-group-prediction-message">{{ predicted.messageKey|trans }}</p>
-        {% endif %}
-
-        {% if predicted.rough %}
+        {% if rough %}
             {{ include('insights/line_up/_rough_range.html.twig', {range: predicted.rangeText, testid: 'recap-group-prediction-rough-range'}, with_context = false) }}
             {#- No bar, so no flag: the time is said in words -#}
             {% if card.full %}
@@ -41,7 +39,7 @@
             {% endif %}
             <p class="recap-prediction__rough" data-testid="recap-group-prediction-rough">
                 <span class="recap-prediction__rough-mark" aria-hidden="true">?</span>
-                <span data-rough-reason="{{ card.roughNote is not null and card.roughNote.guest ? 'guest' : 'generic' }}">{{ card.roughNote is not null ? card.roughNote.key|trans(card.roughNote.params) : (g ~ '.rough_label')|trans }}</span>
+                <span data-rough-reason="{{ card.roughNote.reason }}">{{ card.roughNote.key|trans(card.roughNote.params) }}</span>
             </p>
         {% else %}
             {{ include('insights/estimate/_range_bar.html.twig', {
@@ -55,35 +53,24 @@
             }, with_context = false) }}
         {% endif %}
 
-        {% if predicted.nthTogether is not null %}
-            <p class="recap-prediction__good-news" data-testid="recap-group-prediction-good-news">
-                <i class="bi bi-star-fill" aria-hidden="true"></i>
-                <span>{{ 'recap_prediction.good_news.together'|trans({'%count%': predicted.nthTogether}) }}</span>
-            </p>
-        {% endif %}
-
         {% if card.full and card.basisKey != '' %}
-            <div class="recap-prediction__basis">
-                <i class="bi bi-people" aria-hidden="true"></i>
-                <span class="recap-prediction__basis-text" data-testid="recap-group-prediction-basis">{{ card.basisKey|trans(card.basisParams) }}</span>
-            </div>
+            <p class="recap-prediction__basis" data-testid="recap-group-prediction-basis">{{ card.basisKey|replace({'.basis.': '.basis_short.'})|trans(card.basisParams) }}</p>
         {% endif %}
     {% endif %}
 
     {% if card.nextTry is not null %}
-        <div class="recap-prediction__next" data-testid="recap-group-prediction-next">
-            <span class="recap-prediction__next-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
-            <span class="recap-prediction__next-text">
-                <span class="recap-prediction__next-label">{{ (g ~ '.next_try.label')|trans }}</span>
-                <span class="recap-prediction__next-sub">
-                    {%- if not card.nextTry.rough -%}
-                        {{ 'recap_prediction.next_try.likely'|trans }}
-                    {%- else -%}
-                        {{ (g ~ '.next_try.rough')|trans }}
-                    {%- endif -%}
-                </span>
-            </span>
-            <span class="recap-prediction__next-time range-chip range-chip--large{{ card.nextTry.rough ? ' range-chip--rough' }}">{{ card.nextTryRangeText }}{% if card.nextTry.rough %}<span class="visually-hidden"> ?</span>{% endif %}</span>
+        {# The only range here is drawn on its zones, as everywhere; under the result's own bar a small box is enough #}
+        {% set on_zones = not card.nextTry.rough and (predicted is null or rough) %}
+        <div class="recap-prediction__next{{ on_zones ? ' recap-prediction__next--zones' }}{{ predicted is null ? ' recap-prediction__next--alone' }}" data-testid="recap-group-prediction-next">
+            {% if predicted is not null or card.nextTry.rough %}
+                <span class="recap-prediction__next-text">{% if predicted is not null %}<b>{{ (g ~ '.next_try.label')|trans }}</b>{% endif %}{% if card.nextTry.rough %} <span>{{ (g ~ '.next_try.rough')|trans }}</span>{% endif %}</span>
+            {% endif %}
+            {% if on_zones %}
+                {{ include('insights/estimate/_zones.html.twig', {window: card.nextTry.window, range80: card.nextTry.range80}, with_context = false) }}
+            {% else %}
+                <span class="recap-prediction__next-time range-chip range-chip--large{{ card.nextTry.rough ? ' range-chip--rough' }}">{{ card.nextTryRangeText }}{% if card.nextTry.rough %}<span class="visually-hidden"> ?</span>{% endif %}</span>
+            {% endif %}
         </div>
     {% endif %}
-</div>
+    </div>
+</section>

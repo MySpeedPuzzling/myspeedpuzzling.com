@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspiciousDirectly;
+use SpeedPuzzling\Web\Query\GetResultEventName;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -84,6 +85,30 @@ final class SeriesPickCanaryTest extends WebTestCase
     {
         $this->assertSeriesBadge($this->page('/en/player-profile/' . self::SERIES_LEVEL_PLAYER));
         $this->assertEditionBadge($this->page('/en/player-profile/' . self::AUTOMATIC_PLAYER));
+    }
+
+    /**
+     * The picture of a result leaves the site (docs/features/result-picture.md): an edition is named with its series, a time
+     * without an edition by the series alone - and nothing at all while the series is not public
+     */
+    public function testThePictureOfAResultNamesTheSeriesWhileItIsPublic(): void
+    {
+        $names = self::getContainer()->get(GetResultEventName::class);
+        $connection = self::getContainer()->get(Connection::class);
+        $seriesId = $this->scenario->link($this->automaticTimeId)['competition_series_id'];
+        $series = $connection->fetchOne('SELECT name FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($series);
+
+        self::assertSame($series . ' – Jam No. 154', $names->byTimeId($this->automaticTimeId)['event']);
+        self::assertSame(['event' => $series, 'round' => null], $names->byTimeId($this->seriesLevelTimeId));
+
+        foreach (['is_draft = true', 'is_draft = false, approved_at = NULL', "approved_at = '2026-01-01', rejected_at = '2026-01-02'"] as $hidden) {
+            $connection->executeStatement("UPDATE competition_series SET {$hidden} WHERE id = :id", ['id' => $seriesId]);
+
+            foreach ([$this->automaticTimeId, $this->seriesLevelTimeId] as $timeId) {
+                self::assertSame(['event' => null, 'round' => null], $names->byTimeId($timeId), $hidden);
+            }
+        }
     }
 
     public function testPuzzleLeaderboard(): void

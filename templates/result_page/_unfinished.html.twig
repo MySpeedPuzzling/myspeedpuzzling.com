@@ -1,25 +1,29 @@
 {# An unfinished result (docs/features/competitions-management/unfinished-results-plan.md "Read side - tier 3"):
    what they placed before the time ran out, what was left, the later total, and the round's results #}
 {% if solved_puzzle.isUnfinished %}
-    <section class="recap-card recap-card-content text-center" data-testid="recap-unfinished">
-        <p class="text-muted small mb-1"><i class="bi bi-hourglass-bottom me-1" aria-hidden="true"></i>{{ 'unfinished_result.title'|trans }}</p>
-        <p class="h3 mb-1 tabular-nums">{{ 'unfinished_result.recap_pieces'|trans({'%placed%': solved_puzzle.piecesPlaced|plain_number, '%total%': solved_puzzle.piecesCount|plain_number}) }}</p>
-        <p class="text-muted mb-2">{{ 'unfinished_result.pieces_left'|trans({'%count%': (solved_puzzle.piecesCount - solved_puzzle.piecesPlaced)|plain_number}) }}</p>
+    {% set per_square = (solved_puzzle.piecesCount / 1000)|round(0, 'ceil') %}
+    <section class="rp-section" data-testid="recap-unfinished">
+        <h2 class="rp-section__title">{{ per_square == 1 ? 'result_page.unfinished.squares'|trans : 'result_page.unfinished.big_squares'|trans({'%count%': per_square}) }}</h2>
+        <p class="rp-section__text">{{ 'result_page.unfinished.left'|trans({'%count%': solved_puzzle.piecesCount - solved_puzzle.piecesPlaced}) }}</p>
+        <div class="rp-box">
+        {{ include('result_page/_squares.html.twig', {squares: (solved_puzzle.piecesCount / per_square)|round(0, 'ceil'), placed: (solved_puzzle.piecesPlaced / per_square)|round(0, 'floor')}, with_context = false) }}
         {% if solved_puzzle.finishedLaterSeconds is not null %}
-            <p class="mb-2">{{ 'unfinished_result.finished_later'|trans({'%time%': solved_puzzle.finishedLaterSeconds|puzzlingTime}) }}</p>
+            <p class="mt-3 mb-0">{{ 'unfinished_result.finished_later'|trans({'%time%': solved_puzzle.finishedLaterSeconds|puzzlingTime}) }}</p>
         {% endif %}
         {% if solved_puzzle.finishedLaterSeconds is null and solved_puzzle.timeLimitSeconds is not null %}
             {#- In place of a later total: when it would have been finished at the pace within the limit (no PPM
                 here - the recap shows none for a finished time either) -#}
-            <p class="small text-muted mb-2" data-testid="recap-unfinished-estimate">{{ include('_unfinished_result_estimate.html.twig', {placed: solved_puzzle.piecesPlaced, total: solved_puzzle.piecesCount, limit_seconds: solved_puzzle.timeLimitSeconds}) }}</p>
+            {%- set estimate = unfinished_finish_estimate(solved_puzzle.piecesPlaced, solved_puzzle.piecesCount, solved_puzzle.timeLimitSeconds, null) -%}
+            {% if estimate is not null %}<p class="mt-3 mb-0" data-testid="recap-unfinished-estimate">{% set low = estimate.lowSeconds|hoursMinutes %}{% set high = estimate.highSeconds|hoursMinutes %}{{ 'result_page.unfinished.estimate'|trans({'%low%': low starts with '0' ? low|slice(1) : low, '%high%': high starts with '0' ? high|slice(1) : high}) }}</p>{% endif %}
         {% endif %}
         {% if solved_puzzle.roundSlug is not null and solved_puzzle.roundCompetitionSlug is not null %}
-            <p class="small text-muted mb-2">{{ solved_puzzle.roundName }}</p>
-            <a class="btn btn-sm btn-outline-primary"
+            <p class="small mt-3 mb-0">{{ solved_puzzle.roundName }}</p>
+            <a class="rp-more"
                href="{{ solved_puzzle.roundSeriesSlug is not null
                    ? path('edition_round_results', {seriesSlug: solved_puzzle.roundSeriesSlug, editionSlug: solved_puzzle.roundCompetitionSlug, roundSlug: solved_puzzle.roundSlug})
                    : path('event_round_results', {slug: solved_puzzle.roundCompetitionSlug, roundSlug: solved_puzzle.roundSlug}) }}"
-            >{{ 'unfinished_result.see_round_results'|trans }}</a>
+            >{{ 'unfinished_result.see_round_results'|trans }} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         {% endif %}
+        </div>
     </section>
 {% endif %}

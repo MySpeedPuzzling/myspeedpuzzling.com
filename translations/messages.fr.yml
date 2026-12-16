@@ -2508,11 +2508,8 @@ competition_referees:
     prediction_unavailable_difficulty: "Trop peu de gens ont terminé ce puzzle pour faire une prédiction."
     prediction_unavailable_opted_out: "Le classement est désactivé dans les paramètres de ton profil."
   "history":
-    title: "Ton historique sur ce puzzle"
-    first_time: "C’est ta première fois sur ce puzzle ! Refais-le pour suivre tes progrès."
-    "new_personal_best": "Nouveau meilleur temps sur ce puzzle !"
-    distance_from_best: "%time% de ton meilleur temps sur ce puzzle"
-    "current_solve": "actuel"
+    "show_all": "Voir les %count% essais"
+    "show_fewer": "Voir moins"
   "insights":
     "title": "Statistiques du puzzle"
     "difficulty": "Difficulté"
@@ -2553,13 +2550,8 @@ competition_referees:
     "text": "Devenez membre pour découvrir lequel."
     "button": "Devenir membre"
   "competition":
-    "rating": "MSP Rating %rating% · #%rank% sur %total%"
-    "rating_progress": "MSP Rating : %first% premières tentatives sur %first_needed%, %solves% puzzles sur %solves_needed%"
-    "skill": "Niveau de compétence %tier% · top %percent% %"
     "skill_progress": "{1}Encore 1 puzzle qualifiant pour votre niveau de compétence|[0,Inf[Encore %count% puzzles qualifiants pour votre niveau de compétence"
     "skill_soon": "Votre niveau de compétence s'affichera d'ici 15 minutes"
-    "locked_title": "Niveau de compétence et MSP Rating"
-    "locked_text": "Découvrez votre place parmi les puzzleurs en %pieces% pièces. Réservé aux membres."
 "global_search":
   "info": "Bienvenue nouvelle recherche ! Recherchez par nom de puzzle, ean ou code. Recherchez un joueur par nom ou code. Veuillez nous faire part de vos commentaires."
   "no_player_found": "Aucun joueur trouvé :-("
@@ -12226,7 +12218,10 @@ insights:
         rough_two: "Pour vous deux"
         rough_team: "Pour votre équipe"
         rough_label: "Notre estimation approximative"
-        rough: "Une estimation approximative · pas encore assez de données sur cette équipe ou ce puzzle"
+        rough_why:
+            puzzle: "Une estimation approximative · la difficulté d’un puzzle se mesure avec les premiers essais en solo, et il y en a encore trop peu ici"
+            together: "Une estimation approximative · il y a encore trop peu de résultats ensemble"
+            other: "Une estimation approximative"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "Une estimation approximative · %name% participe sans compte, nous n'avons donc pas encore ses temps en solo. Elle s'affinera à chaque résultat que vous ajoutez ensemble."
@@ -15600,8 +15595,6 @@ unfinished_result:
     your_result: "Votre résultat"
     no_rank: "Sans classement - pas terminé dans le temps imparti"
     day_count: "Pas terminé dans le temps imparti – %count%"
-    recap_pieces: "%placed% / %total% pièces"
-    pieces_left: "Pièces restantes : %count%"
     see_round_results: "Voir les résultats de la manche"
     notification: "a concouru avec le puzzle"
     split_pieces: "%pieces% pièces"
@@ -20177,8 +20170,6 @@ og:
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
     eyebrow:
-        attempt: "Notre prédiction · essai n° %attempt%"
-        first_try: "Notre prédiction · premier essai"
         plain: "Notre prédiction"
     bar_label: "Notre prédiction : %range%. Le temps : %time%."
     zone:
@@ -20198,6 +20189,9 @@ recap_prediction:
         personal_best: "Nouveau record personnel sur ce puzzle ! Avant : %time%"
         previous_best: "Ton meilleur temps précédent sur ce puzzle : %time%"
         faster_than_last: "%margin% de moins que la dernière fois, bien joué !"
+        faster_than_last_unboxed: "%margin% de moins que ton dernier temps sans l’image, bien joué !"
+        faster_than_last_and_first: "%margin% de moins que la dernière fois et %first% de moins que la première !"
+        faster_than_last_unboxed_and_first: "%margin% de moins que ton dernier temps sans l’image et %first% de moins que la première fois !"
         faster_than_first: "%margin% de moins que ton premier essai sur ce puzzle !"
         best_at_size: "Nouveau record personnel en %pieces% pièces !"
         faster_than_usual: "Plus rapide que ton temps habituel en %pieces% pièces (%time%)"
@@ -20225,6 +20219,13 @@ recap_prediction:
         image: "D’après ton rythme habituel et l’image - personne n’avait encore fait celui-ci"
         image_other_sizes: "D’après ton rythme sur d’autres nombres de pièces et l’image - personne n’avait encore fait celui-ci"
         general: "D’après ton rythme habituel et la difficulté de ce puzzle"
+    # The same in a few words, next to "Why?"
+    basis_short:
+        personal: "D’après ton temps précédent ici|D’après tes %count% temps précédents ici"
+        solves: "D’après ton rythme et %count% autre temps ici|D’après ton rythme et %count% autres temps ici"
+        shrunk: "D’après ton rythme et des puzzles semblables"
+        image: "D’après ton rythme et l’image"
+        general: "D’après ton rythme et la difficulté"
     why: "Pourquoi ?"
     hide: "Masquer"
     why_title: "Pourquoi cette prédiction"
@@ -20233,9 +20234,8 @@ recap_prediction:
     methodology: "Comment fonctionnent les prédictions"
     next_try:
         label: "Ton prochain essai"
-        likely: "notre prédiction"
         # The next try is expected no faster than the player's best time here
-        bar_high: "ton record de %time% a mis la barre très haut !"
+        bar_high: "ton record a mis la barre très haut !"
     # The dots inside "Why?": our last predictions next to the player's times
     record:
         title: "%good% de tes %count% derniers temps étaient dans notre fourchette ou plus rapides"
@@ -20265,12 +20265,10 @@ recap_prediction:
     group:
         # The flag on the bar
         your_time: "Votre temps ensemble"
-        eyebrow:
-            pair: "Notre prédiction · vous deux"
-            team: "Notre prédiction · votre équipe"
-            pair_other: "Notre prédiction · ce duo"
-            team_other: "Notre prédiction · cette équipe"
-        rough_label: "Juste une estimation approximative : il y a encore trop peu de résultats ensemble ou sur ce puzzle."
+        rough_why:
+            puzzle: "Juste une estimation approximative : la difficulté d’un puzzle se mesure avec les premiers essais en solo, et il y en avait trop peu ici."
+            together: "Juste une estimation approximative : il y avait trop peu de résultats ensemble."
+            other: "Juste une estimation approximative."
         rough_guest:
             one: "Juste une estimation approximative : %name% participe sans compte, nous n’avons donc pas ses temps en solo. Elle s’améliore à chaque résultat que vous ajoutez ensemble."
             many: "Juste une estimation approximative : votre équipe compte %count% personnes sans compte, nous n’avons donc pas leurs temps en solo. Elle s’améliore à chaque résultat que vous ajoutez ensemble."
@@ -20281,6 +20279,10 @@ recap_prediction:
             together: "D’après votre résultat ensemble|D’après vos %count% résultats ensemble"
             members: "D’après le rythme de chacun - il y a encore peu de résultats ensemble"
             own_time: "D’après votre temps précédent ensemble sur ce puzzle"
+        basis_short:
+            together: "D’après votre résultat ensemble|D’après vos %count% résultats ensemble"
+            members: "D’après le rythme de chaque personne"
+            own_time: "D’après votre temps précédent ensemble ici"
         next_try:
             label: "Votre prochain essai ensemble"
             rough: "juste une estimation approximative"
@@ -20978,15 +20980,35 @@ start_time_hint:
 
 # The page after a saved result (docs/features/result-page.md)
 result_page:
-    stamp: "MySpeedPuzzling"
     pieces: "%count% pièce|%count% pièces"
     placed_of: "sur %count% pièces"
+    placed_within: "en %count% minute|en %count% minutes"
+    share_hint:
+        title: "Ta photo avec ton temps dessus"
+        text: "Prête pour une story ou une publication."
     your_photo: "Ta photo du puzzle terminé"
     tries: "Fait %count%×"
-    faster_by: "%time% de moins"
     share: "Partager le résultat"
     add_photo: "Ajouter une photo"
+    photo:
+        more: "Ajouter d’autres photos"
+        adding: "Ajout de ta photo…"
+        added: "Ajoutée à ton résultat. Toi seul(e) la vois."
+        added_team: "Ajoutée à ton résultat. Seul(e)s toi et ton équipe la voyez."
+        added_public: "Ajoutée à ton résultat. Les autres la voient aussi, comme tes autres photos."
+        partial: "%added% sur %count% ajoutées. Choisis à nouveau les autres."
+        full: "%added% sur %count% ajoutées. Un résultat peut contenir %max% photos."
+        failed: "La photo n’a pas pu être ajoutée. Réessaie."
     say:
+        first_result:
+            headline: "Ton premier résultat !"
+            line: "Bienvenue à la table. C’est ici que tout commence."
+        two_of_you:
+            headline: "Vous voilà deux !"
+            line: "Ce puzzle a de la compagnie."
+        last:
+            headline: "Toutes les pièces y sont !"
+            line: "Le chat a attendu patiemment."
         unfinished:
             headline: "Chaque pièce compte"
             line: "Le reste t’attendra."
@@ -21026,31 +21048,9 @@ result_page:
         done:
             headline: "Puzzle terminé !"
             line: "Chaque pièce a trouvé sa place."
-    fact:
-        prediction:
-            value: "%range%"
-            label: "notre prédiction"
-        faster_than_first:
-            value: "%time% de moins"
-            label: "que la première fois"
-        first_ever:
-            value: "Premier temps"
-            label: "au classement"
-        took_longer:
-            value: "%count% puzzleurs"
-            label: "ont mis plus de temps"
-        place:
-            value: "#%rank% sur %total%"
-            label: "sur ce puzzle"
-        board:
-            value: "%count% puzzleurs"
-            label: "sur ce puzzle"
-        pace:
-            value: "%ppm%"
-            label: "pièces par minute"
-        pieces_left:
-            value: "%count%"
-            label: "pièce restante|pièces restantes"
+    pace:
+        label: "pièces par minute"
+        short: "%ppm% PPM"
     next:
         label: "Et maintenant"
         add: "Ajouter un résultat"
@@ -21058,11 +21058,28 @@ result_page:
         all: "Tous les résultats"
         edit: "Modifier ce résultat"
     board:
+        times: "%count% temps|%count% temps"
+        dot_times: "1 point = %count% temps"
+        column_times: "%from% à %to% : %count% temps|%from% à %to% : %count% temps"
+        pair:
+            place: "N° %rank% sur %total% duos sur ce puzzle"
+            took_longer: "%count% duo a mis plus de temps que vous|%count% duos ont mis plus de temps que vous"
+            with_others: "Au classement avec %count% autre duo|Au classement avec %count% autres duos"
+            first: "Le premier duo sur ce puzzle"
+            first_text: "Le prochain duo aura un temps à regarder."
+        team:
+            place: "N° %rank% sur %total% équipes sur ce puzzle"
+            took_longer: "%count% équipe a mis plus de temps que vous|%count% équipes ont mis plus de temps que vous"
+            with_others: "Au classement avec %count% autre équipe|Au classement avec %count% autres équipes"
+            first: "La première équipe sur ce puzzle"
+            first_text: "La prochaine équipe aura un temps à regarder."
+        puzzlers: "%count% puzzleur|%count% puzzleurs"
+        later: "%count% après"
+        dot: "1 point = %count% puzzleurs"
         place: "#%rank% sur %total% sur ce puzzle"
         took_longer: "%count% puzzleur a mis plus de temps que toi|%count% puzzleurs ont mis plus de temps que toi"
         with_others: "Au classement avec %count% autre puzzleur|Au classement avec %count% autres puzzleurs"
-        first: "Le classement commence avec toi"
-        first_text: "Le premier temps en solo au classement de ce puzzle."
+        first: "De la place pour tous les suivants"
         best_time: "Ton meilleur temps ici est %time%."
         next_place: "La place suivante n’est qu’à %time%."
         chart: "%total% temps sur ce puzzle, le tien est %time%"
@@ -21072,5 +21089,331 @@ result_page:
         all: "Les %count% résultats"
         loading: "Chargement des temps sur ce puzzle"
     month:
+        # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
+        nth: "%nth% puzzle"
         solves: "%count% puzzle|%count% puzzles"
         pieces: "en %month%, %count% pièces"
+    history:
+        faster_than_last: "%time% de moins que la dernière fois"
+        faster_than_first: "%time% de moins qu’au premier essai"
+        yours: "Tes temps sur ce puzzle"
+        fastest: "ton plus rapide"
+        saved: "temps gagné depuis l’essai précédent"
+    stand:
+        title: "Où tu te situes"
+        title_other: "MSP Rating et niveau"
+        rating: "MSP Rating"
+        rank: "#%rank% sur %total%"
+        soon: "En route"
+        rating_progress: "%first% sur %first_needed% premiers essais, %solves% sur %solves_needed% puzzles"
+        skill: "Niveau en %pieces% pièces"
+        top: "Top %percent% %"
+    locked:
+        title: "Qu’avions-nous prédit pour toi ?"
+        title_other: "Qu’avions-nous prédit ?"
+        solo: "Les membres voient notre prédiction à côté de chaque temps, tous leurs essais côte à côte et leur MSP Rating."
+        group: "Les membres voient notre prédiction à côté de chaque temps, aussi en duo ou en équipe."
+    unfinished:
+        squares: "Chaque carré est une pièce"
+        big_squares: "Chaque carré vaut %count% pièces"
+        left: "Il restait %count% pièce dans la boîte.|Il restait %count% pièces dans la boîte."
+        estimate: "À ce rythme, environ %low%–%high% h"
+
+result_picture:
+    title: "Ton image"
+    back: "Retour au résultat"
+    loading: "Préparation de tes images"
+    undo: "Annuler"
+    preview: "Ton image avec %puzzle%. Les flèches déplacent l’étiquette, plus et moins changent sa taille."
+    hint: "Déplace l’étiquette, touche-la pour la modifier"
+    format:
+        label: "Format"
+        story: "Story"
+        post: "Post"
+        square: "Carré"
+    tab:
+        style: "Style"
+        photo: "Photo"
+        label: "Infos"
+    style:
+        card: "Étiquette"
+        with_box: "Avec la boîte"
+        clear: "Juste les faits"
+        stamp: "Tampon"
+        note: "Petit mot"
+        full: "Plein cadre"
+        all: "Tous mes chiffres"
+        poster: "Affiche"
+        digits: "Temps géant"
+        instant: "Photo instantanée"
+        box: "Boîte"
+        both: "La boîte et le mien"
+        faster: "De plus en plus vite"
+        bib: "Dossard"
+        sticker: "Autocollant"
+        news: "À la une"
+        letter: "Timbre-poste"
+        timer: "Chronomètre"
+        mosaic: "Toutes mes photos"
+    strip:
+        photo: "Sur ma photo"
+        box: "Sur la boîte"
+        whole: "Image entière"
+    tones: "Lettres et couleurs"
+    colour:
+        label: "Couleur"
+        auto: "Automatique"
+        pale: "Claire, tirée du puzzle"
+        mid: "Tirée du puzzle"
+        deep: "Foncée, tirée du puzzle"
+        white: "Blanc"
+        night: "Nuit"
+        coral: "Corail"
+        second: "Autre couleur du puzzle"
+        sand: "Papier"
+    type:
+        modern: "Lettres modernes"
+        tall: "Lettres hautes"
+        serif: "Lettres classiques"
+        hand: "Écriture manuscrite"
+    photo:
+        add: "Ajouter une photo"
+        mine: "Ma photo"
+        new: "Nouvelle photo"
+        box: "La boîte"
+        keep: "Garder avec mon résultat"
+        keep_note: "Elle rejoint ton résultat quand tu partages ou enregistres. Toi seul(e) la vois."
+        keep_note_team: "Elle rejoint ton résultat quand tu partages ou enregistres. Seul(e)s toi et ton équipe la voyez."
+        keep_note_public: "Elle rejoint ton résultat quand tu partages ou enregistres. Les autres la voient aussi, comme tes autres photos."
+        kept: "Photo ajoutée à ton résultat"
+        not_kept: "La photo n’a pas pu être ajoutée à ton résultat. Ton image, elle, est prête."
+        only_here: "Juste pour cette image"
+        full: "Ton résultat a déjà %count% photos, celle-ci est juste pour l’image"
+        failed: "Impossible d’ouvrir cette photo"
+    edit:
+        straighten: "Redresser"
+        turn: "Tourner"
+        whole: "Photo entière"
+        corner: "Coin"
+    look:
+        original: "Original"
+        bright: "Lumineux"
+        warm: "Chaud"
+        vivid: "Vif"
+        soft: "Doux"
+        mono: "Noir et blanc"
+        cool: "Froid"
+        retro: "Rétro"
+    corners:
+        title: "Redresser le puzzle"
+        text: "Place les quatre points sur les coins du puzzle."
+        failed: "Place chaque point sur un coin différent du puzzle"
+        keep: "Laisser comme avant"
+    fact:
+        event: "Compétition"
+        round: "Manche"
+        time: "Temps"
+        puzzle: "Nom du puzzle"
+        pieces: "Pièces"
+        brand: "Marque"
+        team: "Équipe"
+        rank: "Place"
+        pace: "Rythme"
+        prediction: "Prédiction"
+        date: "Date"
+        name: "Mon nom"
+    words: "Ajoute tes mots"
+    calm: "Trouver un coin calme"
+    level: "Mettre droit"
+    locked: "Notre prédiction pour chaque puzzle fait partie de l’abonnement."
+    membership: "Voir l’abonnement"
+    save: "Enregistrer l’image"
+    save_short: "Enregistrer"
+    label_only: "Étiquette seule"
+    copy_text: "Copier le texte"
+    text_copied: "Texte copié, colle-le sous ta publication"
+    downloaded: "Téléchargement lancé"
+    ready: "Ton image est prête, touche Partager encore une fois"
+    fallback: "L’éditeur n’a pas pu s’ouvrir cette fois. Tu peux quand même partager la carte de ton résultat."
+    draw:
+        done: "Terminé\u00a0!"
+        pieces: "%number% pièce|%number% pièces"
+        pieces_word: "pièce|pièces"
+        solved_by: "Par %name%"
+        solved_in: "terminé en"
+        puzzle_word: "puzzle"
+        the_box: "La boîte"
+        my_table: "Ma table"
+        news:
+            name: "Le Journal du Puzzle"
+            headline: "%puzzle% : terminé !"
+        fact:
+            first: "Premier essai"
+            best: "Record personnel"
+            first_ever: "Tout premier temps"
+            place: "{1}%rank%er sur %total%|]-Inf,Inf[%rank%e sur %total%"
+            pace: "%ppm% PPM"
+            prediction: "Prédiction %range%"
+        tile:
+            event: "Compétition"
+            round: "manche"
+            first: "jamais vu avant"
+            best: "%time% de moins que la dernière fois"
+            team: "Équipe de %count%"
+            first_ever: "Premier temps"
+            first_ever_line: "le premier du classement"
+            place: "sur %count% puzzleur|sur %count% puzzleurs"
+            pace: "pièces par minute"
+            prediction: "notre prédiction"
+        history:
+            title: "%time% de moins"
+            line: "que la première fois, après %count% essai|que la première fois, après %count% essais"
+
+month_recap:
+    back: "Retour aux statistiques"
+    preview: "Les pages de ton mois. Les flèches passent de l’une à l’autre."
+    page_of: "Page %page% sur %pages%"
+    tab:
+        sets: "Prêts"
+        design: "Style"
+        page: "Page"
+        pages: "Ordre"
+    set:
+        letters: "Grandes lettres"
+        story: "Toute l’histoire"
+        album: "Album photo"
+        show: "Exposition"
+        one: "Une seule page"
+    look:
+        clean: "Épuré"
+        scrap: "Carnet"
+        gallery: "Exposition"
+        big: "Grandes lettres"
+    flow:
+        clean: "Puzzles le long du bas"
+        scrap: "Photos sur un fil"
+        gallery: "Tableaux au mur"
+        big: "Le mois sur toutes les pages"
+    colour:
+        label: "Couleur"
+        covers: "De mes puzzles"
+        light: "Claire"
+        night: "Nuit"
+        coral: "Corail"
+        winter: "Hiver"
+    times: "Mes temps"
+    surprise: "Surprends-moi"
+    page:
+        cover: "Couverture"
+        numbers: "Chiffres"
+        moments: "Meilleurs moments"
+        favourite: "Mon préféré"
+        tough: "Coriace"
+        photos: "Photos"
+        wall: "Tous mes puzzles"
+        calendar: "Calendrier"
+        receipt: "Ticket"
+        words: "Mes mots"
+    statistics: "Statistiques"
+    statistics_hint: "jusqu’à %count%, dans l’ordre où tu les touches"
+    pictures: "Images"
+    choose: "Choisir"
+    words: "Texte"
+    add_title: "Ajoute un titre"
+    note:
+        moments: "Nous choisissons les meilleurs moments de ton mois : le temps le plus rapide, les premiers essais, le plus grand puzzle, la journée la plus remplie."
+        calendar: "Tes puzzles, les jours où tu les as terminés."
+        receipt: "Tous les puzzles du mois sur un ticket. « Mes temps » dans Style passe des temps aux pièces."
+    add_page: "Ajouter une page"
+    earlier: "Avant"
+    later: "Après"
+    remove: "Retirer"
+    full: "Dix pages suffisent pour une publication"
+    keep_page: "Garde au moins une page"
+    keep_one: "Garde-en au moins une"
+    fits: "%count% tient sur cette page|%count% tiennent sur cette page"
+    picker:
+        one: "Choisis une image"
+        many: "Choisis des images"
+        mine: "Mes photos"
+        covers: "Images des puzzles"
+        use: "Utiliser %count% image|Utiliser %count% images"
+    share: "Partager %count% page|Partager %count% pages"
+    save: "Enregistrer %count% page|Enregistrer %count% pages"
+    save_this: "Cette page"
+    loading: "Chargement des images…"
+    ready: "Tes pages sont prêtes, touche Partager encore une fois"
+    fallback: "Les images n’ont pas pu s’ouvrir cette fois. Tous tes chiffres sont dans les statistiques."
+    card:
+        title: "Ton mois est prêt : %month%"
+        hide: "Masquer cette carte"
+        hidden: "Masquée. Tu retrouves ce mois à tout moment dans les statistiques."
+    from_statistics: "Fais de ce mois des images à partager"
+    off:
+        text: "La carte de ton mois ne s’affiche plus, car tu l’as masquée trois fois de suite."
+        again: "L’afficher à nouveau"
+        done: "La carte reviendra après chaque mois terminé."
+    draw:
+        in_puzzles: "en puzzles"
+        numbers: "En chiffres"
+        moments: "Meilleurs moments"
+        favourite: "Mon préféré"
+        mine: "Mon puzzle"
+        tough: "Le plus coriace"
+        next: "À bientôt en %month%\u00a0!"
+        receipt:
+            title: "TICKET DE PUZZLES"
+            puzzler: "Puzzle par\u00a0: %name%"
+            puzzles: "PUZZLES"
+            pieces: "PIÈCES"
+            refunds: "Pièces perdues non remboursées."
+            thanks: "Merci et à bientôt\u00a0!"
+        line: "%value% %label%"
+        post: "%title% en puzzles\u00a0: %puzzles%, %pieces%."
+        moment:
+            fastest: "Les 500 pièces les plus rapides du mois, %puzzle%"
+            firsts: "Des puzzles jamais vus avant"
+            bests: "Plus vite que jamais\u00a0: %puzzle%"
+            biggest: "Le plus grand, %puzzle%"
+            busiest: "%count% en un jour"
+        stat:
+            puzzles:
+                name: "Puzzles"
+                label: "puzzle terminé|puzzles terminés"
+                line: "%number% puzzle|%number% puzzles"
+            pieces:
+                name: "Pièces"
+                label: "pièce posée|pièces posées"
+            hours:
+                name: "Temps"
+                label: "à la table"
+            days:
+                name: "Jours de puzzle"
+                label: "jour de puzzle|jours de puzzle"
+            streak:
+                name: "Plus longue série"
+                label: "jour d’affilée|jours d’affilée"
+            firsts:
+                name: "Premiers essais"
+                label: "premier essai|premiers essais"
+            bests:
+                name: "Records personnels"
+                label: "record personnel|records personnels"
+            fastest:
+                name: "500 les plus rapides"
+                label: "mes 500 pièces les plus rapides"
+            biggest:
+                name: "Plus grand puzzle"
+                label: "pièce, mon plus grand|pièces, mon plus grand"
+            busiest:
+                name: "Journée la plus remplie"
+                label: "puzzle en un jour|puzzles en un jour"
+            brands:
+                name: "Marques"
+                label: "marque|marques différentes"
+            people:
+                name: "Entre amis"
+                label: "puzzle entre amis|puzzles entre amis"
+            relax:
+                name: "Sans chrono"
+                label: "sans chrono"

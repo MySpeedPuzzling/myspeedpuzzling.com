@@ -87,7 +87,15 @@ readonly final class RecapGoodNewsPicker
         }
 
         if ($facts->previousLast !== null && $seconds < $facts->previousLast) {
-            return new RecapGoodNews(self::PREFIX . 'faster_than_last', ['%margin%' => $this->formatter->margin($facts->previousLast - $seconds)]);
+            $key = $facts->previousLastUnboxed ? 'faster_than_last_unboxed' : 'faster_than_last';
+            $margin = $this->formatter->margin($facts->previousLast - $seconds);
+
+            // Both, unless the last one was the first one (Jan 2026-12-16)
+            if ($facts->previousFirst !== null && $seconds < $facts->previousFirst && $facts->previousFirst !== $facts->previousLast) {
+                return new RecapGoodNews(self::PREFIX . $key . '_and_first', ['%margin%' => $margin, '%first%' => $this->formatter->margin($facts->previousFirst - $seconds)]);
+            }
+
+            return new RecapGoodNews(self::PREFIX . $key, ['%margin%' => $margin]);
         }
 
         if ($facts->previousFirst !== null && $seconds < $facts->previousFirst) {

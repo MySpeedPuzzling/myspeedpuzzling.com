@@ -16,8 +16,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * The puzzle's times around the player's own, on the result page (docs/features/result-page.md): a frame the page loads
- * after itself, so neither a slow nor a failing board ever keeps the result away. For the player of a solo time only;
- * everybody else 404s - the page does not render the frame for them either.
+ * after itself, so neither a slow nor a failing board ever keeps the result away. For whoever took
+ * part in a time (solo, pair, team); everybody else 404s - the page does not render the frame for them either.
  */
 final class RecapBoardController extends AbstractController
 {
@@ -48,17 +48,29 @@ final class RecapBoardController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        if ($solve->playerId !== $viewer->playerId || $solve->players !== null || $solve->time === null || $viewer->rankingOptedOut) {
+        if (!$solve->isOwnedBy($viewer->playerId) || $solve->time === null || $viewer->rankingOptedOut) {
             throw $this->createNotFoundException();
         }
 
+        // A solo time among solo times, a pair among pairs, a team among teams
+        $people = 1 + count($solve->players ?? []);
+
         $response = $this->render('result_page/board.html.twig', [
             'solve' => $solve,
-            'board' => RecapBoardBuilder::build(
-                $this->getPuzzleSolvers->soloByPuzzleId($solve->puzzleId),
-                $viewer->playerId,
-                array_values($viewer->favoritePlayers),
-            ),
+            'kind' => match (true) {
+                $solve->players === null => 'solo',
+                $people > 2 => 'team',
+                default => 'pair',
+            },
+            'board' => match (true) {
+                $solve->players === null => RecapBoardBuilder::build(
+                    $this->getPuzzleSolvers->soloByPuzzleId($solve->puzzleId),
+                    $viewer->playerId,
+                    array_values($viewer->favoritePlayers),
+                ),
+                $people > 2 => RecapBoardBuilder::buildForGroup($this->getPuzzleSolvers->teamByPuzzleId($solve->puzzleId), $solve->timeId, $viewer->playerId),
+                default => RecapBoardBuilder::buildForGroup($this->getPuzzleSolvers->duoByPuzzleId($solve->puzzleId), $solve->timeId, $viewer->playerId),
+            },
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Robots-Tag', 'noindex');

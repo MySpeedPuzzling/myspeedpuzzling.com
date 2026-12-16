@@ -242,12 +242,18 @@ Weak spots: no study tests "celebrate fast, normalise slow" directly, and eviden
 - **Texts**: `RecapTextSet` (which set, how many), `RecapTextPicker` (draws on every open). The recap is never kept by the apps' page cache (`NativeSnapshotPolicy`), so the texts do not change under the player's eyes.
 - **Good news**: `GetRecapGoodNewsFacts` (two statements: the player's own results, everybody else's as two counts) and `RecapGoodNewsPicker` (the order: personal best, faster than last time, than the first time, best at the size, faster than usual, getting faster, faster than most first tries, among the first 5, a milestone; only in slow zones also: a harder puzzle, the count of the month, one more finished). "First try of others" leaves out players who opted out of rankings.
   A best counts the player's unboxed times too (a best that an unboxed time beats is no best); "usual" is of boxed ones, and
-  "faster than last / first time" is said only when that solve was boxed - "Why?" on the same card knows no unboxed time. A puzzle is called harder only when people's times say so, never from its picture alone.
+  "faster than last / first time" is said only when that solve was boxed - "Why?" on the same card knows no unboxed time. An unboxed solve is compared with an unboxed last one and the line says
+  "your previous unboxed time"; faster than both the last and the first time says both (Jan 2026-12-16). A puzzle is called harder only when people's times say so, never from its picture alone.
 - **A time waiting for verification** gets the Great texts instead of the Wow ones: calmer ones, no speed camera.
 - **One time style per card** (`PredictionWindowFormatter::inMinutes()`): the range in the box and the limits
   under the bar are all in minutes or all in hours.
 - **Small puzzles**: where the fast lines meet, everything under the range is Great; where the slow ones meet, everything
   over it is still inside the wider range (decision 12).
+- **Calmer card (Jan 2026-12-16: "too many text and the centered icon is not that nice")**: the recap card lost its "Our
+  prediction, attempt 21" line, the zone's round icon and the green star box. Now: the headline, **one** line (made
+  afterwards, else a long break, else a good fact nothing else on the result page tells, else the kind message), the bar, a
+  short basis ("From your 20 earlier times here", `recap_prediction.basis_short.*`) with "Why?" holding the whole sentence, the
+  next try as a plain row. Pairs and teams the same. Where it stands on the page: `docs/features/result-page.md`.
 - **Who sees what** did not change: the whole card for the player and an admin; another member the time, our prediction and the bar without names and limits.
 - **Puzzle page**: `insights/estimate/_zones.html.twig`, also for a firm pair/team estimate; a rough one has no zones, only the wider range in a dashed box ("Our rough guess"). Lists show the range alone, or the player's own best where decision 13 applies (the Picker always the range), the sheet adds "The wider range we expect".
 - **The exact rates** are on the methodology page only (`puzzle_intelligence.methodology.prediction_zones`).

@@ -2991,11 +2991,8 @@ added_time_recap:
         prediction_unavailable_difficulty: "Not enough solvers have completed this puzzle yet to generate predictions."
         prediction_unavailable_opted_out: "Ranking is disabled in your profile settings."
     history:
-        title: "Your History on This Puzzle"
-        first_time: "This is your first time solving this puzzle! Solve it again to track your improvement."
-        new_personal_best: "New fastest on this puzzle!"
-        distance_from_best: "%time% from your fastest on this puzzle"
-        current_solve: "current"
+        show_all: "Show all %count% tries"
+        show_fewer: "Show fewer"
     insights:
         title: "Puzzle Insights"
         difficulty: "Difficulty"
@@ -3038,13 +3035,8 @@ recap_progress:
         text: "Become a member to find out which."
         button: "Become a member"
     competition:
-        rating: "MSP Rating %rating% · #%rank% of %total%"
-        rating_progress: "MSP Rating: %first% of %first_needed% first tries, %solves% of %solves_needed% puzzles"
-        skill: "Skill tier %tier% · top %percent% %"
         skill_progress: "{1}1 more qualifying puzzle to your skill tier|[0,Inf[%count% more qualifying puzzles to your skill tier"
         skill_soon: "Your skill tier shows up within 15 minutes"
-        locked_title: "Skill tier and MSP Rating"
-        locked_text: "See where you stand among %pieces%-piece puzzlers. For members."
 
 global_search:
     info: "Welcome new search! Search by puzzle name, ean or code. Search player by name or code. Please let us know your feedback."
@@ -12478,7 +12470,10 @@ insights:
         rough_two: "For you two"
         rough_team: "For your team"
         rough_label: "Our rough guess"
-        rough: "A rough estimate · not enough data on this line-up or puzzle yet"
+        rough_why:
+            puzzle: "A rough estimate · we learn how hard a puzzle is from people’s first solo tries, and this one has too few so far"
+            together: "A rough estimate · too few results together so far"
+            other: "A rough estimate"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "A rough estimate · %name% is a guest, so we have no solo times for them yet. It gets sharper with every result you add together."
@@ -15851,8 +15846,6 @@ unfinished_result:
     your_result: "Your result"
     no_rank: "No rank - didn't finish within the time limit"
     day_count: "Didn't finish within the time limit – %count%"
-    recap_pieces: "%placed% / %total% pieces"
-    pieces_left: "Pieces left: %count%"
     see_round_results: "See round results"
     notification: "competed with puzzle"
     split_pieces: "%pieces% pieces"
@@ -20439,8 +20432,6 @@ og:
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
     eyebrow:
-        attempt: "Our prediction · attempt %attempt%"
-        first_try: "Our prediction · first try"
         plain: "Our prediction"
     bar_label: "Our prediction: %range%. The time: %time%."
     zone:
@@ -20460,6 +20451,9 @@ recap_prediction:
         personal_best: "New personal best on this puzzle! Before: %time%"
         previous_best: "Your best time on this puzzle before: %time%"
         faster_than_last: "%margin% faster than last time, nice!"
+        faster_than_last_unboxed: "%margin% faster than your previous unboxed time, nice!"
+        faster_than_last_and_first: "%margin% faster than last time and %first% faster than your first time!"
+        faster_than_last_unboxed_and_first: "%margin% faster than your previous unboxed time and %first% faster than your first time!"
         faster_than_first: "%margin% faster than your first time on this puzzle!"
         best_at_size: "New personal best for %pieces% pieces!"
         faster_than_usual: "Faster than your usual time for %pieces% pieces (%time%)"
@@ -20487,6 +20481,13 @@ recap_prediction:
         image: "Based on your usual pace and the picture - nobody had solved this one before"
         image_other_sizes: "Based on your pace at other piece counts and the picture - nobody had solved this one before"
         general: "Based on your usual pace and how hard this puzzle is"
+    # The same in a few words, next to "Why?"
+    basis_short:
+        personal: "From your earlier time here|From your %count% earlier times here"
+        solves: "From your pace and %count% other time here|From your pace and %count% other times here"
+        shrunk: "From your pace and similar puzzles"
+        image: "From your pace and the picture"
+        general: "From your pace and how hard this puzzle is"
     why: "Why?"
     hide: "Hide"
     why_title: "Why this prediction"
@@ -20495,9 +20496,8 @@ recap_prediction:
     methodology: "How predictions work"
     next_try:
         label: "Your next try"
-        likely: "our prediction"
         # The next try is expected no faster than the player's best time here
-        bar_high: "your best, %time%, set the bar high!"
+        bar_high: "your best set the bar high!"
     # The dots inside "Why?": our last predictions next to the player's times
     record:
         title: "%good% of your last %count% times were in our range or faster"
@@ -20527,12 +20527,10 @@ recap_prediction:
     group:
         # The flag on the bar
         your_time: "Your time together"
-        eyebrow:
-            pair: "Our prediction · you two"
-            team: "Our prediction · your team"
-            pair_other: "Our prediction · this pair"
-            team_other: "Our prediction · this team"
-        rough_label: "Only a rough guess: there are too few results together or on this puzzle so far."
+        rough_why:
+            puzzle: "Only a rough guess: we learn how hard a puzzle is from people’s first solo tries, and this one had too few."
+            together: "Only a rough guess: there were too few results together."
+            other: "Only a rough guess."
         rough_guest:
             one: "Only a rough guess: %name% is a guest, so we have no solo times for them. It gets better with every result you add together."
             many: "Only a rough guess: your team has %count% guests, so we have no solo times for them. It gets better with every result you add together."
@@ -20543,6 +20541,10 @@ recap_prediction:
             together: "Based on your result together|Based on your %count% results together"
             members: "Based on each person’s own pace - there are few results together yet"
             own_time: "Based on your earlier time together on this puzzle"
+        basis_short:
+            together: "From your result together|From your %count% results together"
+            members: "From each person’s own pace"
+            own_time: "From your earlier time together here"
         next_try:
             label: "Your next try together"
             rough: "only a rough guess"
@@ -21241,15 +21243,35 @@ start_time_hint:
 # The page after a saved result (templates/added_time_recap.html.twig, docs/features/result-page.md). Never a word that
 # calls a time slow or a place low.
 result_page:
-    stamp: "MySpeedPuzzling"
     pieces: "%count% piece|%count% pieces"
     placed_of: "of %count% pieces"
+    placed_within: "in %count% minute|in %count% minutes"
+    share_hint:
+        title: "Your photo with your time on it"
+        text: "Ready for a story or a post."
     your_photo: "Your photo of the finished puzzle"
     tries: "Solved %count%×"
-    faster_by: "%time% faster"
     share: "Share your result"
     add_photo: "Add your photo"
+    photo:
+        more: "Add more photos"
+        adding: "Adding your photo…"
+        added: "Added to your result. Only you see it."
+        added_team: "Added to your result. Only you and your teammates see it."
+        added_public: "Added to your result. Others see it too, like your other photos there."
+        partial: "%added% of %count% added. Please choose the others again."
+        full: "%added% of %count% added. A result has room for %max% photos."
+        failed: "The photo could not be added. Please try again."
     say:
+        first_result:
+            headline: "Your first result is in!"
+            line: "Welcome to the table. This is where it starts."
+        two_of_you:
+            headline: "Two of you now!"
+            line: "This puzzle has company."
+        last:
+            headline: "Every piece is in!"
+            line: "The cat waited patiently."
         unfinished:
             headline: "Every piece counts"
             line: "The rest will wait for you."
@@ -21289,31 +21311,9 @@ result_page:
         done:
             headline: "Puzzle done!"
             line: "Every piece found its place."
-    fact:
-        prediction:
-            value: "%range%"
-            label: "our prediction"
-        faster_than_first:
-            value: "%time% faster"
-            label: "than your first try"
-        first_ever:
-            value: "First"
-            label: "on the board"
-        took_longer:
-            value: "%count% puzzlers"
-            label: "took longer"
-        place:
-            value: "#%rank% of %total%"
-            label: "on this puzzle"
-        board:
-            value: "%count% puzzlers"
-            label: "on this puzzle"
-        pace:
-            value: "%ppm%"
-            label: "pieces a minute"
-        pieces_left:
-            value: "%count%"
-            label: "piece to go|pieces to go"
+    pace:
+        label: "pieces per minute"
+        short: "%ppm% PPM"
     next:
         label: "What next"
         add: "Add another result"
@@ -21321,11 +21321,28 @@ result_page:
         all: "All results"
         edit: "Edit this result"
     board:
+        times: "%count% time|%count% times"
+        dot_times: "1 dot = %count% times"
+        column_times: "%from% to %to%: %count% time|%from% to %to%: %count% times"
+        pair:
+            place: "#%rank% of %total% pairs on this puzzle"
+            took_longer: "%count% pair took longer than you two|%count% pairs took longer than you two"
+            with_others: "On the board with %count% other pair|On the board with %count% other pairs"
+            first: "The first pair on this puzzle"
+            first_text: "The next pair will have a time to look at."
+        team:
+            place: "#%rank% of %total% teams on this puzzle"
+            took_longer: "%count% team took longer than you|%count% teams took longer than you"
+            with_others: "On the board with %count% other team|On the board with %count% other teams"
+            first: "The first team on this puzzle"
+            first_text: "The next team will have a time to look at."
+        puzzlers: "%count% puzzler|%count% puzzlers"
+        later: "%count% later"
+        dot: "1 dot = %count% puzzlers"
         place: "#%rank% of %total% on this puzzle"
         took_longer: "%count% puzzler took longer than you|%count% puzzlers took longer than you"
         with_others: "On the board with %count% other puzzler|On the board with %count% others"
-        first: "The board starts with you"
-        first_text: "The first solo time on this puzzle’s board."
+        first: "Room for everybody after you"
         best_time: "Your best time here is %time%."
         next_place: "The next place is only %time% away."
         chart: "%total% times on this puzzle, yours is %time%"
@@ -21335,5 +21352,333 @@ result_page:
         all: "All %count% results"
         loading: "Loading the times on this puzzle"
     month:
+        # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
+        nth: "%nth% puzzle"
         solves: "%count% puzzle|%count% puzzles"
         pieces: "in %month%, %count% pieces"
+    history:
+        faster_than_last: "%time% faster than last time"
+        faster_than_first: "%time% faster than your first try"
+        yours: "Your times on this puzzle"
+        fastest: "your fastest"
+        saved: "time saved since the try before"
+    stand:
+        title: "Where you stand"
+        title_other: "MSP Rating and skill"
+        rating: "MSP Rating"
+        rank: "#%rank% of %total%"
+        soon: "On its way"
+        rating_progress: "%first% of %first_needed% first tries, %solves% of %solves_needed% puzzles"
+        skill: "Skill at %pieces% pieces"
+        top: "Top %percent% %"
+    locked:
+        title: "What did we predict for you?"
+        title_other: "What did we predict?"
+        solo: "Members see our prediction next to every time, all their tries side by side and their MSP Rating."
+        group: "Members see our prediction next to every time, also in a pair or a team."
+    unfinished:
+        squares: "Every square is a piece"
+        big_squares: "Every square is %count% pieces"
+        left: "%count% piece was still in the box.|%count% pieces were still in the box."
+        estimate: "At this pace about %low%–%high% h"
+
+# The picture editor (docs/features/result-picture.md); `draw.*` is written into the picture itself
+result_picture:
+    title: "Your picture"
+    back: "Back to your result"
+    loading: "Getting your pictures ready"
+    undo: "Undo"
+    preview: "Your picture with %puzzle%. Arrow keys move the label, plus and minus change its size."
+    hint: "Drag the label, tap it to change it"
+    format:
+        label: "Shape"
+        story: "Story"
+        post: "Post"
+        square: "Square"
+    tab:
+        style: "Style"
+        photo: "Photo"
+        label: "Facts"
+    style:
+        card: "Label"
+        with_box: "With the box"
+        clear: "Just the facts"
+        stamp: "Stamp"
+        note: "Paper note"
+        full: "Full picture"
+        all: "All my numbers"
+        poster: "Gallery poster"
+        digits: "Big time"
+        instant: "Instant photo"
+        box: "Puzzle box"
+        both: "Box and mine"
+        faster: "Getting faster"
+        bib: "Race number"
+        sticker: "Sticker"
+        news: "Front page"
+        letter: "Postage stamp"
+        timer: "Stopwatch"
+        mosaic: "All my photos"
+    strip:
+        photo: "On my photo"
+        box: "On the box"
+        whole: "Whole picture"
+    tones: "Letters and colours"
+    colour:
+        label: "Colour"
+        auto: "Automatic"
+        pale: "Light, from the puzzle"
+        mid: "From the puzzle"
+        deep: "Dark, from the puzzle"
+        white: "White"
+        night: "Night"
+        coral: "Coral"
+        second: "Another colour from the puzzle"
+        sand: "Paper"
+    type:
+        modern: "Modern letters"
+        tall: "Tall letters"
+        serif: "Classic letters"
+        hand: "Handwriting"
+    photo:
+        add: "Add photo"
+        mine: "My photo"
+        new: "New photo"
+        box: "The box"
+        keep: "Keep with my result"
+        keep_note: "It joins your result when you share or save. Only you see it."
+        keep_note_team: "It joins your result when you share or save. Only you and your teammates see it."
+        keep_note_public: "It joins your result when you share or save. Others see it too, like your other photos there."
+        kept: "Photo added to your result"
+        not_kept: "The photo could not be added to your result. Your picture is fine."
+        only_here: "Only for this picture"
+        full: "Your result already has %count% photos, this one is only for the picture"
+        failed: "This photo could not be opened"
+    edit:
+        straighten: "Straighten"
+        turn: "Turn"
+        whole: "Whole photo"
+        corner: "Corner"
+    look:
+        original: "Original"
+        bright: "Bright"
+        warm: "Warm"
+        vivid: "Vivid"
+        soft: "Soft"
+        mono: "Mono"
+        cool: "Cool"
+        retro: "Retro"
+    corners:
+        title: "Straighten the puzzle"
+        text: "Put the four dots on the puzzle’s corners."
+        failed: "Put each dot on another corner of the puzzle"
+        keep: "Keep as it was"
+    fact:
+        event: "Competition"
+        round: "Round"
+        time: "Time"
+        puzzle: "Puzzle name"
+        pieces: "Pieces"
+        brand: "Brand"
+        team: "Team"
+        rank: "Place"
+        pace: "Pace"
+        prediction: "Prediction"
+        date: "Date"
+        name: "My name"
+    words: "Add your own words"
+    calm: "Find a calm spot"
+    level: "Level"
+    locked: "Our prediction for every puzzle is part of the membership."
+    membership: "See membership"
+    save: "Save picture"
+    save_short: "Save"
+    label_only: "Label only"
+    copy_text: "Copy text"
+    text_copied: "Text copied, paste it under your post"
+    downloaded: "Download started"
+    ready: "Your picture is ready, tap Share once more"
+    fallback: "The editor could not open this time. You can still share your result card."
+    draw:
+        done: "Done!"
+        pieces: "%number% piece|%number% pieces"
+        pieces_word: "piece|pieces"
+        solved_by: "Solved by %name%"
+        solved_in: "solved in"
+        puzzle_word: "puzzle"
+        the_box: "The box"
+        my_table: "My table"
+        news:
+            name: "The Puzzle News"
+            headline: "%puzzle%: solved!"
+        fact:
+            first: "First try"
+            best: "Personal best"
+            first_ever: "First ever time"
+            place: "#%rank% of %total%"
+            pace: "%ppm% PPM"
+            prediction: "Predicted %range%"
+        tile:
+            event: "Competition"
+            round: "round"
+            first: "never seen before"
+            best: "%time% faster than last time"
+            team: "Team of %count%"
+            first_ever: "First time"
+            first_ever_line: "the first on the board"
+            place: "of %count% puzzler|of %count% puzzlers"
+            pace: "pieces per minute"
+            prediction: "our prediction"
+        history:
+            title: "%time% faster"
+            line: "than my first try, %count% solve in|than my first try, %count% solves in"
+
+# The month recap (docs/features/month-recap.md); `draw.*` is written into the pictures themselves
+month_recap:
+    back: "Back to Statistics"
+    preview: "Pages of your month. The arrow keys move between them."
+    page_of: "Page %page% of %pages%"
+    tab:
+        sets: "Ready sets"
+        design: "Design"
+        page: "This page"
+        pages: "Pages"
+    set:
+        letters: "Big letters"
+        story: "The whole story"
+        album: "Photo album"
+        show: "Exhibition"
+        one: "Just one page"
+    look:
+        clean: "Clean"
+        scrap: "Scrapbook"
+        gallery: "Exhibition"
+        big: "Big letters"
+    flow:
+        clean: "Puzzles along the bottom"
+        scrap: "Photos on a string"
+        gallery: "Pictures on the wall"
+        big: "The month across the pages"
+    colour:
+        label: "Colour"
+        covers: "From my puzzles"
+        light: "Light"
+        night: "Night"
+        coral: "Coral"
+        winter: "Winter"
+    times: "My times"
+    surprise: "Surprise me"
+    page:
+        cover: "Cover"
+        numbers: "Numbers"
+        moments: "Best moments"
+        favourite: "My favourite"
+        tough: "It fought back"
+        photos: "Photos"
+        wall: "All my puzzles"
+        calendar: "Calendar"
+        receipt: "Receipt"
+        words: "My own words"
+    statistics: "Statistics"
+    statistics_hint: "up to %count%, in the order you tap them"
+    pictures: "Pictures"
+    choose: "Choose"
+    words: "Words"
+    add_title: "Add a title"
+    note:
+        moments: "We pick the best moments of your month: the fastest time, first tries, the biggest puzzle, the busiest day."
+        calendar: "Your puzzles on the days you finished them."
+        receipt: "Every puzzle of the month on a till receipt. \"My times\" in Design switches between times and pieces."
+    add_page: "Add page"
+    earlier: "Earlier"
+    later: "Later"
+    remove: "Remove"
+    full: "Ten pages are enough for one post"
+    keep_page: "Keep at least one page"
+    keep_one: "Keep at least one"
+    fits: "%count% fits on this page|%count% fit on this page"
+    picker:
+        one: "Choose a picture"
+        many: "Choose pictures"
+        mine: "My photos"
+        covers: "Pictures of the puzzles"
+        use: "Use %count% picture|Use %count% pictures"
+    share: "Share %count% page|Share %count% pages"
+    save: "Save %count% page|Save %count% pages"
+    save_this: "This page"
+    loading: "Loading pictures…"
+    ready: "Your pages are ready, tap Share once more"
+    fallback: "The pictures could not be opened this time. Your numbers are all in Statistics."
+    card:
+        title: "Your %month% is ready"
+        hide: "Hide this card"
+        hidden: "Hidden. You can find the month in Statistics any time."
+    from_statistics: "Make pictures of this month to share"
+    off:
+        text: "The card about your finished month stays away, because you hid it three times in a row."
+        again: "Show it again"
+        done: "The card will come again after every finished month."
+    draw:
+        in_puzzles: "in puzzles"
+        numbers: "In numbers"
+        moments: "Best moments"
+        favourite: "My favourite"
+        mine: "My puzzle"
+        tough: "The one that fought back"
+        next: "See you in %month%!"
+        receipt:
+            title: "PUZZLE RECEIPT"
+            puzzler: "Puzzler: %name%"
+            puzzles: "PUZZLES"
+            pieces: "PIECES"
+            refunds: "No refunds on lost pieces."
+            thanks: "Thank you for puzzling!"
+        line: "%value% %label%"
+        post: "%title% in puzzles: %puzzles%, %pieces%."
+        moment:
+            fastest: "Fastest 500 of the month, %puzzle%"
+            firsts: "Puzzles I had never seen before"
+            bests: "Faster than ever before: %puzzle%"
+            biggest: "The biggest one, %puzzle%"
+            busiest: "%count% in one day"
+        stat:
+            puzzles:
+                name: "Puzzles"
+                label: "puzzle finished|puzzles finished"
+                line: "%number% puzzle|%number% puzzles"
+            pieces:
+                name: "Pieces"
+                label: "piece placed|pieces placed"
+            hours:
+                name: "Time"
+                label: "at the table"
+            days:
+                name: "Puzzling days"
+                label: "puzzling day|puzzling days"
+            streak:
+                name: "Longest streak"
+                label: "day in a row|days in a row"
+            firsts:
+                name: "First tries"
+                label: "first try|first tries"
+            bests:
+                name: "Personal bests"
+                label: "personal best|personal bests"
+            fastest:
+                name: "Fastest 500"
+                label: "fastest 500 pieces"
+            biggest:
+                name: "Biggest puzzle"
+                label: "piece, my biggest one|pieces, my biggest one"
+            busiest:
+                name: "Busiest day"
+                label: "puzzle in one day|puzzles in one day"
+            brands:
+                name: "Brands"
+                label: "brand|different brands"
+            people:
+                name: "With friends"
+                label: "puzzle with friends|puzzles with friends"
+            relax:
+                name: "No clock"
+                label: "without a clock"

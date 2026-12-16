@@ -76,10 +76,10 @@
         {%- endif -%}
         <div class="est-card__lines">
             {%- if estimate.rough -%}
-                {#- Why it is rough: a guest by name (no solo times - the model learns them from the results together), else the
-                    generic sentence (LineUp::roughNote()) -#}
-                {%- set rough_note = line_up.roughNote -%}
-                <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough" data-rough-reason="{{ rough_note.guest ? 'guest' : 'generic' }}">{{ rough_note.key|trans(rough_note.params) }}</div>
+                {#- Why it is rough: a guest by name (no solo times - the model learns them from the results together), the
+                    puzzle or too few results together - one reason, never "or" (LineUp::roughNote()) -#}
+                {%- set rough_note = line_up.roughNote(estimate) -%}
+                <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough" data-rough-reason="{{ rough_note.reason }}">{{ rough_note.key|trans(rough_note.params) }}</div>
             {%- else -%}
                 <div class="est-card__note">
                     {%- if estimate.basis.value == 'together' and line_up.resultsTogether > 0 -%}

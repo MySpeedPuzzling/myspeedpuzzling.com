@@ -13,7 +13,7 @@ const LANDING_MS = 1300;
  * picture that fails leaves a soft colour in its place.
  */
 export default class extends Controller {
-    static targets = ['picture', 'image'];
+    static targets = ['picture', 'image', 'copy'];
 
     static values = {
         celebrate: Boolean,
@@ -48,6 +48,7 @@ export default class extends Controller {
     withoutPicture() {
         this.pictureTarget.classList.add('is-empty');
         this.imageTarget.hidden = true;
+        this.element.classList.add('is-plain');
     }
 
     async land() {
@@ -81,18 +82,23 @@ export default class extends Controller {
      */
     cutPiece() {
         const image = this.imageTarget;
-        const width = image.clientWidth;
-        const height = image.clientHeight;
-        const side = Math.round(Math.min(width, 520) * .2);
+        // object-fit: contain - the picture inside the element, as the stylesheet shows it
+        const scale = Math.min(image.clientWidth / image.naturalWidth, image.clientHeight / image.naturalHeight);
+        const width = image.naturalWidth * scale;
+        const height = image.naturalHeight * scale;
+        const x = image.offsetLeft + (image.clientWidth - width) / 2;
+        const y = image.offsetTop + (image.clientHeight - height) / 2;
+        // A whole portrait picture is narrow on a phone (about 110 px): the piece stays big enough to be seen falling
+        const side = Math.max(34, Math.round(Math.min(width, 520) * .2));
 
-        if (side < 40 || height < side * 1.8) {
+        if (width < side * 2.7 || height < side * 1.8) {
             return null;
         }
 
         const margin = Math.round(side * .3);
         const size = side + 2 * margin;
-        const left = Math.round(width * .62 - size / 2);
-        const top = Math.round(height * .38 - size / 2);
+        const left = Math.round(x + width * .62 - size / 2);
+        const top = Math.round(y + height * .38 - size / 2);
         const ratio = Math.min(2, window.devicePixelRatio || 1);
         const path = piecePath(margin, side);
         const layer = (className) => {
@@ -117,13 +123,9 @@ export default class extends Controller {
         holeContext.fillStyle = 'rgba(43, 52, 69, .5)';
         holeContext.fill(path);
 
-        // object-fit: cover; object-position: 50% 35% - the same cut as the stylesheet's
-        const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
-        const shownWidth = image.naturalWidth * scale;
-        const shownHeight = image.naturalHeight * scale;
         pieceContext.save();
         pieceContext.clip(path);
-        pieceContext.drawImage(image, (width - shownWidth) * .5 - left, (height - shownHeight) * .35 - top, shownWidth, shownHeight);
+        pieceContext.drawImage(image, x - left, y - top, width, height);
         pieceContext.restore();
         pieceContext.strokeStyle = 'rgba(255, 255, 255, .7)';
         pieceContext.stroke(path);

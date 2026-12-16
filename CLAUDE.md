@@ -150,6 +150,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Leaderboards | `.claude/rules/features/leaderboards.md` | the leaderboards' tabs, the MSP Rating page, Records (Times boards with filters, presets, noindex rules) |
 | Hidden results | `.claude/rules/features/hidden-results.md` | "Don't show this result yet": the `hidden_result` row, save before any dispatch, delayed release + 15-min safety net, owner block, canary + coverage tests |
 | Result page | `.claude/rules/features/result-page.md` | the page after a saved result: first screen complete in the first answer, board and month frames, words, who sees what |
+| Result picture | `.claude/rules/features/result-picture.md` | "Share your result": the browser-drawn editor, a photo joining the result, the apps' temporary picture address |
 | Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes (1st try, Unboxed, Relax, attempts, team, photos, verification) and the facts as text after it, their order, colours and icons |
 | My data | `.claude/rules/features/my-data.md` | custom fields ("My fields"), spreadsheet / Google Sheets data import, My data pages |
 | Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, competition management, participants sheet, round results, online competitions, partner finder, results import, events via internal API |
@@ -162,6 +163,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator artist tools, phases P1-P6 |
 | Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card |
 | Insights | `.claude/rules/features/insights.md` | difficulty/skill batch, predictions, MSP rating, Puzzle Picker, difficulty on lists |
+| Month recap | `.claude/rules/features/month-recap.md` | the "Your December is ready" card (Home, own profile), the month's carousel editor |
 | Puzzled 2026 | `.claude/rules/features/puzzled.md` | year-in-review story: `PuzzledFeature` gate (live for everybody), recap facts + freeze, personality, story slides, signed share cards, emblems + image gate |
 | Home feed | `.claude/rules/features/home-feed.md` | Home as the catch-up feed (for everybody since 2026-12-09): the `feed_event` log and its writers, read-time privacy, the hour budget, chips, Customize feed, per-platform behaviour |
 | Players | `.claude/rules/features/players.md` | player header, Players page, compare, blocklist, private allow list, time zone, onboarding, notifications, activity feed, hints, modals, karma, XP, footer |

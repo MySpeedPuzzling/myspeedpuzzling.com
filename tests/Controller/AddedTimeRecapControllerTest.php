@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AddedTimeRecapControllerTest extends WebTestCase
@@ -197,7 +198,11 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         // One of the set's texts, translated
         self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf($zone, 'headline'));
-        self::assertContains($crawler->filter('[data-testid="recap-prediction-message"]')->text(), self::textsOf($zone, 'message'));
+
+        // One line under it, never two: a good fact the page shows nowhere else, else a kind word
+        $line = $crawler->filter('[data-testid="recap-prediction-message"], [data-testid="recap-prediction-good-news"]');
+        self::assertCount(1, $line);
+        self::assertTrue($line->attr('data-testid') === 'recap-prediction-good-news' || in_array($line->text(), self::textsOf($zone, 'message'), true));
 
         // The bar: one picture with words, a zone for every line the prediction has, the named ones named
         $bar = $crawler->filter('[data-testid="recap-prediction-bar"]');
@@ -206,13 +211,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertSame(array_values(array_diff($zones, ['pace'])), $bar->filter('.range-bar__zone')->each(static fn ($node): string => preg_match('/range-bar__zone--(wow|great|within|long)/', (string) $node->attr('class'), $match) === 1 ? $match[1] : ''));
         self::assertSame(array_values(array_intersect_key(['wow' => 'Wow', 'great' => 'Great'], array_flip($zones))), array_values(array_filter($bar->filter('.range-bar__zone')->each(static fn ($node): string => $node->text()), static fn (string $name): bool => $name !== '')));
         self::assertSame($shown, $bar->filter('.range-bar__range, .range-bar__limit')->each(static fn ($node): string => $node->text()));
-        self::assertSame('Your time 01:56:40', $bar->filter('.range-bar__flag')->text());
+        self::assertSame('Your time 1:56:40', $bar->filter('.range-bar__flag')->text());
         self::assertSame(!$mint, str_contains((string) $bar->attr('class'), 'range-bar--quiet'));
-
-        // A slow zone always has something good to say
-        if (!$mint) {
-            self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
-        }
 
         // No odds and no failure words anywhere on the page
         $text = $crawler->filter('main')->text();
@@ -246,8 +246,9 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
 
         $this->assertResponseIsSuccessful();
-        self::assertSame('Our prediction · attempt 2', $crawler->filter('.recap-prediction__eyebrow')->text());
-        self::assertSame('Based on your earlier time on this puzzle', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
+        self::assertSame('From your earlier time here', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
+        self::assertSame(1, substr_count($crawler->filter('[data-testid="recap-prediction"] .range-bar')->first()->text(), 'Our prediction'));
+        self::assertStringContainsString('Based on your earlier time on this puzzle', $crawler->filter('details[data-testid="recap-prediction-why"]')->text(), 'the whole sentence in "Why?"');
 
         // The web: "Why?" expands in place
         $why = $crawler->filter('details[data-testid="recap-prediction-why"]');
@@ -328,8 +329,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
 
         $this->assertResponseIsSuccessful();
-        self::assertSame('Our prediction · first try', $crawler->filter('.recap-prediction__eyebrow')->text());
-        self::assertSame('Based on your pace at other piece counts and the picture - nobody had solved this one before', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
+        self::assertSame('From your pace and the picture', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
+        self::assertStringContainsString('Based on your pace at other piece counts and the picture - nobody had solved this one before', $crawler->filter('[data-testid="recap-prediction"]')->text());
         $facts = $crawler->filter('[data-testid="recap-prediction-facts"]')->text();
         self::assertStringContainsString('This puzzle next to an average 1500-piece one (judging by the picture)', $facts);
         self::assertStringContainsString('about 12 % harder', $facts);
@@ -345,7 +346,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
 
         $this->assertResponseIsSuccessful();
-        self::assertSame('Based on your usual 1500-piece pace and the times of 14 other puzzlers on this one', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
+        self::assertSame('From your pace and 14 other times here', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
         $facts = $crawler->filter('[data-testid="recap-prediction-facts"]')->text();
         self::assertStringContainsString('(from the times of 14 puzzlers)', $facts);
         self::assertStringContainsString('about 10 % easier', $facts);
@@ -373,10 +374,10 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertSame('Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
         self::assertStringContainsString('range-bar--quiet', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('class'), 'No verdict');
         self::assertSame('Our prediction', $crawler->filter('[data-testid="recap-prediction-bar"] .range-bar__label')->text());
-        self::assertSame('Our prediction', $crawler->filter('.recap-prediction__eyebrow')->text());
         self::assertStringStartsWith('Back then', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('aria-label'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
-        self::assertStringContainsString('our prediction', $crawler->filter('[data-testid="recap-prediction-next"]')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-message"]'));
+        self::assertStringContainsString('Your next try', $crawler->filter('[data-testid="recap-prediction-next"]')->text());
 
         // A best time the next try is expected no faster than is named here too - an unboxed one, so the prediction stays
         $database->executeStatement(
@@ -389,14 +390,14 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             ['id' => PuzzleSolvingTimeFixture::TIME_42],
         );
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
-        self::assertStringContainsString('your best, 01:23:20, set the bar high!', $crawler->filter('[data-testid="recap-prediction-next"]')->text());
+        self::assertStringContainsString('your best set the bar high!', $crawler->filter('[data-testid="recap-prediction-next"]')->text());
 
         // Another member: the time in the headline, and no prediction that was never made
         self::moveTime42To(PlayerFixture::PLAYER_ADMIN);
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
 
         $this->assertResponseIsSuccessful();
-        self::assertSame('Finished in 01:56:40', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
+        self::assertSame('Finished in 1:56:40', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
         self::assertSame('Back then we would have predicted 1h 40min – 1h 48min.', str_replace("\u{00A0}", ' ', $crawler->filter('[data-testid="recap-prediction-detail"]')->text()));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-message"]'));
     }
@@ -414,7 +415,6 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $next = $crawler->filter('[data-testid="recap-prediction-next"]');
         self::assertCount(1, $next);
         self::assertStringContainsString('Your next try', $next->text());
-        self::assertStringContainsString('our prediction', $next->text());
         self::assertMatchesRegularExpression('/^[\d:]+–[\d:]+ (min|h)$/', $next->filter('.recap-prediction__next-time')->text());
     }
 
@@ -458,6 +458,67 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
         self::assertCount(1, $crawler->filter('[data-testid="recap-prediction"]'));
         self::assertCount(0, $crawler->filter($record));
+    }
+
+    public function testATimeWaitingForVerificationIsNoBestInTheHistory(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        self::copyTime42($database, 1, ['seconds_to_solve' => 999999]);
+        $page = static fn (): Crawler => $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+        $compared = $page();
+        self::assertStringContainsString('faster than last time', $compared->filter('[data-testid="result-faster"]')->text());
+        // Said once on the whole page
+        self::assertSame(1, substr_count($compared->filter('main')->text(), 'faster than'));
+        self::assertGreaterThanOrEqual(1, $compared->filter('[data-testid="recap-history"] s')->count());
+
+        $database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_42]);
+        $waitingPage = $page();
+        self::assertCount(0, $waitingPage->filter('[data-testid="result-faster"]'));
+        $waiting = $waitingPage->filter('[data-testid="recap-history"]');
+        self::assertStringNotContainsString('faster', $waiting->text());
+        self::assertCount(2, $waiting->filter('[data-testid="recap-try"]'), 'both are still listed');
+        self::assertCount(0, $waiting->filter('s, .is-current .bi-star-fill'), 'and not compared');
+    }
+
+    public function testManyTriesAreAsShortAsFour(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $url = '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42;
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach (range(1, 3) as $days) {
+            self::copyTime42($database, $days, ['seconds_to_solve' => 8000 + $days]);
+        }
+
+        $crawler = $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        self::assertCount(4, $crawler->filter('[data-testid="recap-try"]'));
+        self::assertCount(0, $crawler->filter('.recap-try-more, [data-testid="recap-history-more"]'), 'four tries are not many');
+
+        foreach (range(4, 24) as $days) {
+            self::copyTime42($database, $days, ['seconds_to_solve' => $days === 10 ? 6000 : 8000 + $days]);
+        }
+
+        $crawler = $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        $entries = $crawler->filter('[data-testid="recap-try"]');
+        self::assertCount(25, $entries);
+        $shown = $entries->reduce(static fn (Crawler $entry): bool => str_contains((string) $entry->attr('class'), 'recap-try-more') === false);
+        self::assertSame(
+            ['1:56:40', '2:13:21', '1:40:00', '2:13:44'],
+            $shown->each(static fn (Crawler $entry): string => trim(str_replace('your fastest', '', $entry->filter('.rp-try__time')->text()))),
+            'newest first: this one, the one before, the fastest, the first',
+        );
+        $more = $crawler->filter('[data-testid="recap-history-more"]');
+        self::assertStringContainsString('Show all 25 tries', $more->text());
+        self::assertSame('.recap-try-more', $more->attr('data-bs-target'));
     }
 
     public function testTheAppsOpenWhyAsTheirSheet(): void
@@ -521,8 +582,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertSame('other', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-texts'));
-        self::assertSame('Finished in 01:56:40', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
-        self::assertSame(['Our prediction', '1:55–2:08 h', 'Time 01:56:40'], $crawler->filter('[data-testid="recap-prediction-bar"]')->filter('.range-bar__label, .range-bar__range, .range-bar__flag')->each(static fn ($node): string => $node->text()));
+        self::assertSame('Finished in 1:56:40', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
+        self::assertSame(['Our prediction', '1:55–2:08 h', 'Time 1:56:40'], $crawler->filter('[data-testid="recap-prediction-bar"]')->filter('.range-bar__label, .range-bar__range, .range-bar__flag')->each(static fn ($node): string => $node->text()));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-message"]'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-good-news"]'));
         self::assertSame('', implode('', $crawler->filter('[data-testid="recap-prediction-bar"] .range-bar__zone')->each(static fn ($node): string => $node->text())));
@@ -559,7 +620,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertSame('pace', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-texts'));
-        self::assertSame('Based on your earlier time on this puzzle', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
+        self::assertSame('From your earlier time here', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
         self::assertStringContainsString('2:13:20', $crawler->filter('[data-testid="recap-prediction-facts"]')->text());
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-next"]'));
 
@@ -586,10 +647,14 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         self::storePrediction($browser, new TimePredictionResult(7300, 6900, 7700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 8000), 3);
-        self::moveTime42To($owner);
 
         /** @var Connection $database */
         $database = self::getContainer()->get(Connection::class);
+        // A size with MSP Rating and skill tiers
+        $database->executeStatement('UPDATE puzzle SET pieces_count = 500 WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id)', ['id' => PuzzleSolvingTimeFixture::TIME_42]);
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+        self::assertCount(1, $crawler->filter('[data-testid="recap-competition"]'), 'No canary: the row must be there for the player');
+        self::moveTime42To($owner);
 
         if ($flag !== null) {
             $database->executeStatement("UPDATE player SET {$flag} = true WHERE id = :id", ['id' => $owner]);
@@ -599,6 +664,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         if ($browser->getResponse()->isSuccessful()) {
             self::assertCount(0, $crawler->filter('[data-testid^="recap-prediction"]'));
+            self::assertCount(0, $crawler->filter('[data-testid^="recap-competition"]'), 'MSP Rating and skill tier');
             self::assertStringNotContainsString('2:13:20', (string) $browser->getResponse()->getContent());
         } else {
             $this->assertResponseStatusCodeSame(404);

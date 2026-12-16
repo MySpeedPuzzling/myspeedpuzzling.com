@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Result picture editor (docs/features/result-picture.md)
+
+- [ ] App 1.2.0: hand the picture to the shells straight from the page (no temporary address), Instagram stories with the
+  photo and the label as two layers, several pictures at once
+- [ ] Walk it on a real iPhone and a real Android phone, in the browser and in the app
+
 ## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
 
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Our prediction ≈ 50 %)? The methodology page says so.

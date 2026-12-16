@@ -52,7 +52,12 @@
 
         {% if viewer_took_part %}
             <div class="rp-share" data-testid="result-share-entry">
-                <a class="btn btn-primary rp-share__main" href="{{ result_story_share_url(solved_puzzle.timeId|lower) }}" data-turbo-frame="{{ is_web() ? 'modal-frame' : '_top' }}" rel="nofollow" data-testid="result-share-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
+                {% if picture is not null %}
+                    <a class="btn btn-primary rp-share__main" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" data-testid="result-picture-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_picture.open'|trans }}</a>
+                {% else %}
+                    {# A secret puzzle without a photo: nothing to draw on #}
+                    <a class="btn btn-primary rp-share__main" href="{{ result_story_share_url(solved_puzzle.timeId|lower) }}" data-turbo-frame="{{ is_web() ? 'modal-frame' : '_top' }}" rel="nofollow" data-testid="result-share-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
+                {% endif %}
                 {% if can_edit and solved_puzzle.finishedPuzzlePhoto is null and not solved_puzzle.importedFromEvent %}
                     <a class="btn btn-outline-secondary rp-share__photo" href="{{ path('edit_time', {timeId: solved_puzzle.timeId, context: 'time-recap'}) }}" rel="nofollow"><i class="bi bi-camera" aria-hidden="true"></i>{{ 'result_page.add_photo'|trans }}</a>
                 {% endif %}

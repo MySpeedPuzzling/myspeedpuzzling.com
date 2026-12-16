@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * The picture editor in a browser (docs/features/result-picture.md "Rules"): whatever picture is missing it starts with
+ * what is there or leads to the share sheet, every way out works on its own platform, and a photo that joins the result
+ * never stands in the way of sharing (tests/result-picture-harness.mjs runs the real scripts).
+ */
+final class ResultPictureScriptTest extends TestCase
+{
+    /** @var null|array<string, array<string, mixed>> */
+    private static null|array $results = null;
+
+    public function testItStartsWithWhatIsThere(): void
+    {
+        self::assertSame('on_box', self::scenario('ownPhoto')['style'], 'the label with the box on the own photo');
+        self::assertSame(['28:20', 'Old Harbour', '500 pieces   Ravensburger', 'Personal best', 'Anna', 'MySpeedPuzzling.com'], self::scenario('ownPhoto')['words'], 'the place is shown only when asked for');
+        self::assertSame('full', self::scenario('boxOnly')['style']);
+        self::assertNotContains('both', (array) self::scenario('boxOnly')['styles'], 'no photo to put beside the box');
+        self::assertSame('on_box', self::scenario('brokenPhoto')['style'], 'the next photo');
+        self::assertSame('on_card', self::scenario('noBox')['style']);
+        self::assertNotContains('on_box', (array) self::scenario('noBox')['styles']);
+        self::assertContains('312 / 500', (array) self::scenario('unfinished')['words']);
+        self::assertNotContains('digits', (array) self::scenario('unfinished')['styles'], 'no time to show big');
+
+        foreach (['ownPhoto', 'boxOnly', 'brokenPhoto', 'noBox', 'unfinished', 'brokenMemory'] as $name) {
+            self::assertSame([false, false, false], [self::scenario($name)['broken'], self::scenario($name)['loading'], self::scenario($name)['fallback']], $name);
+        }
+    }
+
+    public function testWithoutAnythingToDrawItLeadsToTheShareSheet(): void
+    {
+        self::assertTrue(self::scenario('latePictures')['waiting']);
+
+        foreach (['nothingToDraw', 'noCanvas', 'latePictures'] as $name) {
+            self::assertSame([true, false, true, 1], [self::scenario($name)['broken'], self::scenario($name)['loading'], self::scenario($name)['fallback'], self::scenario($name)['reported']], $name);
+        }
+    }
+
+    public function testEveryStyleIsDrawnAndEveryChoiceIsObeyed(): void
+    {
+        $drawn = self::scenario('everyStyle')['drawn'];
+        self::assertIsArray($drawn);
+        self::assertCount(13, $drawn);
+        self::assertNotContains(false, $drawn);
+
+        $facts = self::scenario('factsAndUndo');
+        self::assertSame([true, false, true, false, true], [$facts['before'], $facts['without'], $facts['after'], $facts['rememberedName'], $facts['undoIsOver']]);
+        self::assertSame([false, 'square'], [self::scenario('rememberedChoice')['name'], self::scenario('rememberedChoice')['format']]);
+        self::assertSame([true, 0], [self::scenario('ownWords')['written'], self::scenario('ownWords')['elements']], 'own words are drawn, never markup');
+    }
+
+    public function testEveryPlatformHasItsWayOut(): void
+    {
+        self::assertSame(['save', ['myspeedpuzzling-story.jpg'], ['success: saved']], self::out('computer', 'downloads'));
+        self::assertSame(['share', ['myspeedpuzzling-story.jpg'], []], self::out('phone', 'shared'));
+        self::assertSame(['share', ['myspeedpuzzling-story.jpg'], ['info: ready']], self::out('phoneTooLate', 'shared'));
+
+        // The shells take a picture only from an address of this site - asked for once, good for both
+        $sent = static fn(string $component, string $event): array => ['component' => $component, 'event' => $event, 'imageUrl' => '/shared-picture/a.jpg'];
+        self::assertSame(['share', [$sent('share', 'share'), $sent('share', 'share'), $sent('image-actions', 'save')], ['success: saved']], self::out('app', 'sent'));
+        self::assertSame([['url' => '/address', 'fields' => ['_token', 'picture']]], self::scenario('app')['posts']);
+        self::assertSame(['share', [], ['danger: failed']], self::out('appRefused', 'sent'));
+        self::assertSame(['save', [], ['danger: failed']], self::out('noPictureMade', 'downloads'));
+        self::assertTrue(self::scenario('noPictureMade')['usable'], 'it can be tried again');
+    }
+
+    public function testANewPhotoJoinsTheResultBesideThePicture(): void
+    {
+        $kept = [['url' => '/keep', 'fields' => ['_token', 'photo_token', 'photo']]];
+
+        self::assertTrue(self::scenario('added')['note'], 'the player is told before');
+        self::assertSame($kept, self::scenario('added')['posts'], 'once, however often the picture is saved');
+        self::assertSame($kept, self::scenario('addedOffline')['posts']);
+        self::assertSame(['success: saved', 'danger: text notKept'], self::scenario('addedOffline')['messages'], 'the picture is saved all the same');
+
+        foreach (['addedNotKept', 'addedFull', 'addedNotMine', 'phoneClosed'] as $name) {
+            self::assertSame([], self::scenario($name)['posts'], $name);
+        }
+
+        self::assertFalse(self::scenario('addedNotMine')['note']);
+    }
+
+    /**
+     * @return array{mixed, mixed, mixed}
+     */
+    private static function out(string $name, string $way): array
+    {
+        return [self::scenario($name)['does'], self::scenario($name)[$way], self::scenario($name)['messages']];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function scenario(string $name): array
+    {
+        if (self::$results === null) {
+            $node = new ExecutableFinder()->find('node');
+            self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+            $process = new Process([$node, __DIR__ . '/result-picture-harness.mjs']);
+            $process->mustRun();
+
+            /** @var array{results: array<string, array<string, mixed>>, failures: list<string>} $output */
+            $output = json_decode(str_replace("\u{00A0}", ' ', $process->getOutput()), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame([], $output['failures']);
+            self::$results = $output['results'];
+        }
+
+        self::assertArrayHasKey($name, self::$results);
+
+        return self::$results[$name];
+    }
+}

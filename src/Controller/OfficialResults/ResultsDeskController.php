@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Results\AdvancementStepsView;
+use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsRounds;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
@@ -43,6 +44,7 @@ final class ResultsDeskController extends AbstractController
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private readonly GetCompetitionAdvancementSteps $getCompetitionAdvancementSteps,
         private readonly GetRoundStandingRules $getRoundStandingRules,
+        private readonly PlannedRoundPuzzles $plannedRoundPuzzles,
     ) {
     }
 
@@ -82,6 +84,10 @@ final class ResultsDeskController extends AbstractController
 
         $isPubliclyVisible = $this->isCompetitionPubliclyVisible->check($competitionId);
 
+        // A league night with a puzzle plan: the desk starts each entry from its planned puzzle
+        $overview = $thisRound->overview;
+        $planned = $this->plannedRoundPuzzles->ofRound($roundId, $overview->puzzleFormat, $overview->puzzlesToSolve);
+
         $countries = [];
         foreach (CountryCode::cases() as $country) {
             $countries[$country->name] = $country->value;
@@ -117,6 +123,7 @@ final class ResultsDeskController extends AbstractController
                 'round' => $standingKeys !== [] ? [...$thisRound->jsonSerialize(), ...$standingKeys] : $thisRound,
                 'rounds' => $rounds,
                 'entries' => $this->getRoundResultEntries->forRound($roundId),
+                ...($planned !== [] ? ['plannedPuzzles' => $planned] : []),
                 'mercure' => $this->subscription->forRound($roundId),
             ],
             'countries' => $countries,

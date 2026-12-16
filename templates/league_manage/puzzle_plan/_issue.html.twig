@@ -1,0 +1,23 @@
+{# One line of what does not fit (LeaguePuzzlePlanIssue) in plain words. Variables: issue, plan #}
+{%- set weeks = [] -%}
+{%- for week_id in issue.weekIds -%}{%- set weeks = weeks|merge([include('league_manage/puzzle_plan/_week_label.html.twig', {week: plan.weeks[week_id]}, with_context = false)]) -%}{%- endfor -%}
+{%- set where = [weeks|join(', '), issue.divisionId is not null and not plan.wholeLeague ? plan.divisions[issue.divisionId] ?? '' : '', issue.evening ?? '']|filter(part => part != '')|join(' · ') -%}
+{%- set puzzle = issue.puzzle ? (issue.puzzle.letter ~ (issue.puzzle.secret ? '' : ' · ' ~ issue.puzzle.name)) : '' -%}
+{%- set parameters = {
+    '%where%': where,
+    '%weeks%': weeks|join(', '),
+    '%team%': issue.teamName ?? '',
+    '%puzzle%': puzzle,
+    '%needed%': issue.needed,
+    '%teams%': 'league_manage.puzzle_plan.n_teams'|trans({'%count%': issue.needed}),
+    '%nights%': 'league_manage.puzzle_plan.n_nights'|trans({'%count%': issue.needed}),
+    '%puzzles%': 'league_manage.puzzle_plan.n_puzzles'|trans({'%count%': issue.available}),
+    '%available%': issue.available,
+} -%}
+{%- if issue.kind.value == 'nothing_left' and issue.teamName -%}
+    {{- 'league_manage.puzzle_plan.problem.nothing_left_one'|trans(parameters) -}}
+{%- elseif issue.kind.value == 'night_unknown' and issue.teamName -%}
+    {{- 'league_manage.puzzle_plan.problem.night_unknown_one'|trans(parameters) -}}
+{%- else -%}
+    {{- ('league_manage.puzzle_plan.problem.' ~ issue.kind.value)|trans(parameters|merge({'%count%': issue.kind.value == 'over_copies' ? issue.available : issue.without})) -}}
+{%- endif -%}

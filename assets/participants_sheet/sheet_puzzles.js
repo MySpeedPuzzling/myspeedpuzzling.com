@@ -15,6 +15,7 @@
 
 import { consistentRecord, deskEntryUrl, pickFormat, recordChips, recordText } from '../official_results_desk_puzzles.js';
 import { formatResultTime } from '../official_results_time.js';
+import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
 import { escapeHtml } from './sheet_grid.js';
 
 /** The round's `puzzleFormat` when it is a `pick` round, else null. */
@@ -44,6 +45,28 @@ export function shownRecord(model, ref, pending) {
     const server = serverRecord(model, ref);
 
     return pending ? pending.value(ref, 'puzzles', server) : server;
+}
+
+/** The result the server holds for an entry, null = none. */
+function serverResult(model, ref) {
+    const entry = ref.startsWith('team:') ? model.team(ref.slice(5)) : model.placeById(ref.slice('participant_round:'.length));
+
+    return entry?.result ?? null;
+}
+
+/**
+ * A league night (planned_puzzles.js): the label of the puzzle planned for an entry nothing is recorded of yet - shown
+ * muted, and taken along by the first result typed (withPickRecords()). Null = nothing to show.
+ */
+export function plannedLabel(model, roundId, ref, pending) {
+    const format = roundPickFormat(model, roundId);
+    const id = ref === null ? null : plannedPuzzle(format, model.round(roundId)?.plannedPuzzles, ref);
+
+    if (id === null || shownRecord(model, ref, pending) !== null || (pending ? pending.value(ref, 'result', serverResult(model, ref)) : serverResult(model, ref)) !== null) {
+        return null;
+    }
+
+    return recordText(format, [{ roundPuzzleId: id, done: false }], {});
 }
 
 /**
@@ -149,9 +172,12 @@ export function withPickRecords(action, model, pendingOf) {
         }
 
         const shown = shownRecord(model, change.ref, pendingOf(change.roundId));
-        const next = consistentRecord(format, change.to ?? null, shown);
+        // The first result of a league night's entry takes its planned puzzle along
+        const first = change.to !== null && change.to !== undefined && change.to.didNotStart !== true && (change.from ?? null) === null;
+        const start = first ? recordOrPlanned(format, model.round(change.roundId)?.plannedPuzzles, change.ref, shown) : shown;
+        const next = consistentRecord(format, change.to ?? null, start);
 
-        if (!next.changed) {
+        if (!next.changed || (start !== shown && next.cleared)) {
             results.push(change);
 
             continue;

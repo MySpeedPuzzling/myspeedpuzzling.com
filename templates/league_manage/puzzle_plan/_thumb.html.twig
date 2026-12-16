@@ -1,0 +1,6 @@
+{# The small picture of a puzzle, or the puzzle icon (a lock for a secret one). Variables: puzzle, size (px) #}
+{% if puzzle.image %}
+    <img class="lpp-thumb" src="{{ puzzle.image|thumbnail('puzzle_small') }}" alt="" width="{{ size }}" height="{{ size }}" loading="lazy">
+{% else %}
+    <span class="lpp-thumb lpp-thumb--none" style="width: {{ size }}px; height: {{ size }}px;" aria-hidden="true">{% if puzzle.secret %}<i class="bi bi-lock"></i>{% else %}{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}{% endif %}</span>
+{% endif %}

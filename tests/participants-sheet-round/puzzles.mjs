@@ -4,7 +4,8 @@
 
 import assert from 'node:assert/strict';
 import { officialEdit, officialEdits } from '../../assets/participants_sheet/sheet_results.js';
-import { recordCellText, serverRecord, sheetPuzzlesPopover, sheetPuzzlesPopoverHtml, withPickRecords } from '../../assets/participants_sheet/sheet_puzzles.js';
+import { plannedPuzzle, recordOrPlanned } from '../../assets/planned_puzzles.js';
+import { plannedLabel, recordCellText, serverRecord, sheetPuzzlesPopover, sheetPuzzlesPopoverHtml, withPickRecords } from '../../assets/participants_sheet/sheet_puzzles.js';
 import { SheetModel } from '../../assets/participants_sheet/sheet_model.js';
 import { PendingChanges } from '../../assets/official_results_pending_changes.js';
 import { ROUND_PAIRS, ROUND_SOLO, ROUND_TEAMS, smallState, team } from '../participants-sheet-core/fixture.mjs';
@@ -236,5 +237,54 @@ export default function (test) {
         assert.equal(sheetPuzzlesPopover(model, ROUND_PAIRS, 'team:t-corners', null), null);
         assert.equal(sheetPuzzlesPopover(model, ROUND_TEAMS, null, null), null);
         assert.equal(sheetPuzzlesPopoverHtml(null, texts), '');
+    });
+
+    test('a planned puzzle (planned_puzzles.js): only for "pick 1", only one of the round, and a record wins', () => {
+        const one = { ...FORMAT, toSolve: 1 };
+        const planned = { 'team:t-delta': B.toUpperCase(), 'team:t-flat': '018d0020-0000-0000-0000-0000000000ff' };
+
+        assert.equal(plannedPuzzle(one, planned, 'team:t-delta'), B);
+        assert.equal(plannedPuzzle(one, planned, 'team:t-flat'), null, 'not a puzzle of the round (any more)');
+        assert.equal(plannedPuzzle(one, planned, 'team:t-other'), null);
+        assert.equal(plannedPuzzle(one, undefined, 'team:t-delta'), null);
+        assert.equal(plannedPuzzle(FORMAT, planned, 'team:t-delta'), null);
+        assert.equal(plannedPuzzle(null, planned, 'team:t-delta'), null);
+        assert.deepEqual(recordOrPlanned(one, planned, 'team:t-delta', null), [{ roundPuzzleId: B, done: false }]);
+        assert.deepEqual(recordOrPlanned(one, planned, 'team:t-delta', [{ roundPuzzleId: A, done: true }]), [{ roundPuzzleId: A, done: true }]);
+        assert.equal(recordOrPlanned(one, planned, 'team:t-flat', null), null);
+    });
+
+    test('a league night: the first result takes the planned puzzle along, nothing else does', () => {
+        const state = pickState();
+        const free = state.teams.find((one) => one.roundId === ROUND_TEAMS && one.id !== 't-flat');
+        const ref = `team:${free.id}`;
+        free.result = null;
+        state.rounds = state.rounds.map((round) => (round.id === ROUND_TEAMS ? { ...round, puzzleFormat: { ...FORMAT, toSolve: 1 }, plannedPuzzles: { [ref]: B, 'team:t-flat': C } } : round));
+        const model = new SheetModel(state, { now: () => 0 });
+        const puzzlesOf = (from, to) => withPickRecords(officialEdit(ROUND_TEAMS, ref, 'result', from, to), model, pendingOf());
+
+        const typed = puzzlesOf(null, { seconds: 3600 });
+        assert.deepEqual(typed.action.results.map((change) => [change.field, change.from, change.to]), [
+            ['result', null, { seconds: 3600 }],
+            ['puzzles', null, [{ roundPuzzleId: B, done: true }]],
+        ]);
+        assert.equal(typed.action.results[0].group, typed.action.results[1].group);
+        assert.deepEqual(typed.action.inverseResults.map((change) => [change.field, change.to]), [['result', null], ['puzzles', null]]);
+        assert.deepEqual(puzzlesOf(null, { piecesPlaced: 120 }).action.results[1].to, [{ roundPuzzleId: B, done: false, piecesPlaced: 120 }]);
+
+        // Did not start, a correction of a result saved without a puzzle, pieces the puzzle does not have: the result alone
+        for (const [from, to] of [[null, { didNotStart: true }], [{ seconds: 3000 }, { seconds: 3600 }], [null, { piecesPlaced: 800 }]]) {
+            const outcome = puzzlesOf(from, to);
+            assert.deepEqual(outcome.action.results.map((change) => change.field), ['result'], JSON.stringify(to));
+            assert.deepEqual(outcome.cleared, []);
+        }
+
+        // The cell says what is planned until something is recorded (Flat has a record)
+        assert.equal(plannedLabel(model, ROUND_TEAMS, ref, null), 'B');
+        assert.equal(plannedLabel(model, ROUND_TEAMS, 'team:t-flat', null), null);
+        assert.equal(plannedLabel(model, ROUND_PAIRS, 'team:t-corners', null), null);
+        const pending = new PendingChanges();
+        pending.set(ref, 'result', { seconds: 3600 }, null);
+        assert.equal(plannedLabel(model, ROUND_TEAMS, ref, pending), null);
     });
 }

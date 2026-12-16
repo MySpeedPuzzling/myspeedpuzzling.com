@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\LeaguePuzzlePlanner;
-use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanProblem;
+use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanTask;
 
 /**
  * docs/features/leagues/puzzle-plan.md "The algorithm": properties over many drawn leagues. placed() is a checker of its
@@ -57,7 +57,7 @@ final class LeaguePuzzlePlannerTest extends TestCase
                     }
                 }
 
-                self::assertLessThanOrEqual(1, max($used) - min($used), $case . ', ' . $night);
+                self::assertLessThanOrEqual(1, max(0, ...array_values($used)) - min(PHP_INT_MAX, ...array_values($used)), $case . ', ' . $night);
             }
         }
     }
@@ -123,7 +123,7 @@ final class LeaguePuzzlePlannerTest extends TestCase
                 }
             }
 
-            $problem = new LeaguePuzzlePlanProblem($puzzles, $open, $copies, $taken, $had);
+            $problem = new LeaguePuzzlePlanTask($puzzles, $open, $copies, $taken, $had);
             $best = count($open) - self::fewestLeftOut($problem);
             $short += $best < count($open) ? 1 : 0;
 
@@ -158,7 +158,7 @@ final class LeaguePuzzlePlannerTest extends TestCase
         }
 
         $share = (count($problem->open) - $expected) / $teams;
-        self::assertLessThanOrEqual((int) ceil($share), max($left), 'No team is left out twice while another never is.');
+        self::assertLessThanOrEqual((int) ceil($share), max(0, ...array_values($left)), 'No team is left out twice while another never is.');
     }
 
     public function testSixtyTeamsAndTwelveWeeks(): void
@@ -180,7 +180,7 @@ final class LeaguePuzzlePlannerTest extends TestCase
         }
 
         $open = array_map(static fn (int $night): array => ['team' => 'late', 'night' => 'n' . $night], range(0, 5));
-        $problem = new LeaguePuzzlePlanProblem($season->puzzles, $open, $season->copies, $taken);
+        $problem = new LeaguePuzzlePlanTask($season->puzzles, $open, $season->copies, $taken);
 
         self::assertSame(6, self::placed($problem, LeaguePuzzlePlanner::plan($problem, 4)));
     }
@@ -195,15 +195,15 @@ final class LeaguePuzzlePlannerTest extends TestCase
 
     public function testNothingToPlan(): void
     {
-        self::assertSame([], LeaguePuzzlePlanner::plan(new LeaguePuzzlePlanProblem([], [], []), 1));
-        self::assertSame([], LeaguePuzzlePlanner::plan(new LeaguePuzzlePlanProblem([], [['team' => 't0', 'night' => 'n0']], []), 1));
-        self::assertSame([], LeaguePuzzlePlanner::plan(new LeaguePuzzlePlanProblem(['p0'], [['team' => 't0', 'night' => 'n0']], ['n0' => ['p0' => 0]]), 1));
+        self::assertSame([], LeaguePuzzlePlanner::plan(new LeaguePuzzlePlanTask([], [], []), 1));
+        self::assertSame([], LeaguePuzzlePlanner::plan(new LeaguePuzzlePlanTask([], [['team' => 't0', 'night' => 'n0']], []), 1));
+        self::assertSame([], LeaguePuzzlePlanner::plan(new LeaguePuzzlePlanTask(['p0'], [['team' => 't0', 'night' => 'n0']], ['n0' => ['p0' => 0]]), 1));
     }
 
     /**
      * @param array<string, list<string>> $had
      */
-    private static function season(int $teams, int $nights, int $puzzles, int $copies, int $from = 0, array $had = [], int $absentPercent = 0, null|Randomizer $random = null): LeaguePuzzlePlanProblem
+    private static function season(int $teams, int $nights, int $puzzles, int $copies, int $from = 0, array $had = [], int $absentPercent = 0, null|Randomizer $random = null): LeaguePuzzlePlanTask
     {
         $ids = array_map(static fn (int $i): string => 'p' . $i, range(0, $puzzles - 1));
         $open = [];
@@ -219,7 +219,7 @@ final class LeaguePuzzlePlannerTest extends TestCase
             }
         }
 
-        return new LeaguePuzzlePlanProblem($ids, $open, $onNight, [], $had);
+        return new LeaguePuzzlePlanTask($ids, $open, $onNight, [], $had);
     }
 
     /**
@@ -228,7 +228,7 @@ final class LeaguePuzzlePlannerTest extends TestCase
      *
      * @param array<string, array<string, string>> $plan
      */
-    private static function placed(LeaguePuzzlePlanProblem $problem, array $plan): int
+    private static function placed(LeaguePuzzlePlanTask $problem, array $plan): int
     {
         $open = [];
 
@@ -255,30 +255,9 @@ final class LeaguePuzzlePlannerTest extends TestCase
         return $placed;
     }
 
-    private static function fewestLeftOut(LeaguePuzzlePlanProblem $problem): int
+    private static function fewestLeftOut(LeaguePuzzlePlanTask $problem): int
     {
         $best = count($problem->open);
-        $try = static function (int $place, array $had, array $used, int $left) use (&$try, &$best, $problem): void {
-            if ($left >= $best) {
-                return;
-            }
-
-            if ($place === count($problem->open)) {
-                $best = $left;
-
-                return;
-            }
-
-            ['team' => $team, 'night' => $night] = $problem->open[$place];
-
-            foreach ($problem->puzzles as $puzzle) {
-                if (!isset($had[$team . '|' . $puzzle]) && ($used[$night . '|' . $puzzle] ?? 0) < $problem->copies[$night][$puzzle]) {
-                    $try($place + 1, [...$had, $team . '|' . $puzzle => true], [...$used, $night . '|' . $puzzle => ($used[$night . '|' . $puzzle] ?? 0) + 1], $left);
-                }
-            }
-
-            $try($place + 1, $had, $used, $left + 1);
-        };
         $had = [];
         $used = [];
 
@@ -294,8 +273,29 @@ final class LeaguePuzzlePlannerTest extends TestCase
             }
         }
 
-        $try(0, $had, $used, 0);
+        return self::fewestLeftOutFrom($problem, 0, $had, $used, 0, $best);
+    }
 
-        return $best;
+    /**
+     * @param array<string, true> $had "team|puzzle"
+     * @param array<string, int> $used "night|puzzle"
+     */
+    private static function fewestLeftOutFrom(LeaguePuzzlePlanTask $problem, int $place, array $had, array $used, int $left, int $best): int
+    {
+        if ($left >= $best || $place === count($problem->open)) {
+            return min($left, $best);
+        }
+
+        ['team' => $team, 'night' => $night] = $problem->open[$place];
+
+        foreach ($problem->puzzles as $puzzle) {
+            $inUse = $used[$night . '|' . $puzzle] ?? 0;
+
+            if (!isset($had[$team . '|' . $puzzle]) && $inUse < $problem->copies[$night][$puzzle]) {
+                $best = self::fewestLeftOutFrom($problem, $place + 1, [...$had, $team . '|' . $puzzle => true], [...$used, $night . '|' . $puzzle => $inUse + 1], $left, $best);
+            }
+        }
+
+        return self::fewestLeftOutFrom($problem, $place + 1, $had, $used, $left + 1, $best);
     }
 }

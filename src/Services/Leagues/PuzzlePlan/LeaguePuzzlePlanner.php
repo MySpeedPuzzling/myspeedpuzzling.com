@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Services\Leagues\PuzzlePlan;
 
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
-use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanProblem;
+use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanTask;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
@@ -37,7 +37,7 @@ final class LeaguePuzzlePlanner
 
     /** @var list<array{team: int, night: int}> */
     private array $places = [];
-    /** @var list<int> puzzle of each place, -1 = none */
+    /** @var array<int, int> puzzle of each place, -1 = none */
     private array $puzzleOf = [];
     /** @var list<array<int, int>> team => puzzle => place, -1 = a fixed place holds it */
     private array $placeOfTeam = [];
@@ -54,12 +54,12 @@ final class LeaguePuzzlePlanner
     /**
      * @return array<string, array<string, string>> team => night => puzzle; an open place missing here found none
      */
-    public static function plan(LeaguePuzzlePlanProblem $problem, int $seed): array
+    public static function plan(LeaguePuzzlePlanTask $problem, int $seed): array
     {
         return new self($problem, $seed)->solve($problem);
     }
 
-    private function __construct(LeaguePuzzlePlanProblem $problem, int $seed)
+    private function __construct(LeaguePuzzlePlanTask $problem, int $seed)
     {
         $this->random = new Randomizer(new Xoshiro256StarStar($seed));
         $puzzleIndex = array_flip($problem->puzzles);
@@ -109,7 +109,7 @@ final class LeaguePuzzlePlanner
     /**
      * @return array<string, array<string, string>>
      */
-    private function solve(LeaguePuzzlePlanProblem $problem): array
+    private function solve(LeaguePuzzlePlanTask $problem): array
     {
         if ($this->puzzleCount > 0) {
             // Night after night, the teams of a night in a drawn order
@@ -205,7 +205,7 @@ final class LeaguePuzzlePlanner
         $queue = [$start];
         $end = null;
 
-        for ($head = 0; $end === null && $head < count($queue); $head++) {
+        for ($head = 0; $head < count($queue); $head++) {
             $team = $queue[$head];
             $elsewhere = $this->placeOfTeam[$team][$puzzle] ?? null;
 

@@ -1,0 +1,737 @@
+// A league's puzzle plan (templates/league_manage/puzzle_plan.html.twig, docs/features/leagues/puzzle-plan.md): white
+// cards with the soft shadow - what does not fit, the puzzles with their copies, the plan. A puzzle is its letter on its
+// own tint everywhere on the page. From md the whole season as a grid (the team column stays, the weeks scroll); on
+// phones the week bar shows one column and every place says its puzzle's name. Every class is `lpp-`.
+
+$lpp-ink: $gray-900;
+$lpp-muted: #5b616d;
+$lpp-line: $gray-300;
+$lpp-danger: #c22f45;
+$lpp-ok: #1d7a4f;
+$lpp-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 4px 14px rgba(43, 52, 69, .06);
+
+// Twelve quiet tints, neighbours in the alphabet far apart; the letter in the same hue at 4.5:1 or more
+$lpp-tints: (
+    1: (#fde4e1, #a1332a),
+    2: (#dcebfb, #1c5a9c),
+    3: (#dff3e4, #1f6b3f),
+    4: (#fdeecb, #7a5200),
+    5: (#eae2fa, #5c3ba8),
+    6: (#d6f1f1, #0f6468),
+    7: (#fbdfee, #9a2b68),
+    8: (#e9eecb, #55600f),
+    9: (#fde2cc, #8f4309),
+    10: (#dfe3f8, #3b479d),
+    11: (#e7e2dc, #5d4c3b),
+    12: (#d9eef9, #14607f),
+);
+
+@each $number, $pair in $lpp-tints {
+    .lpp-tint-#{$number} {
+        --lpp-tint: #{nth($pair, 1)};
+        --lpp-tint-ink: #{nth($pair, 2)};
+    }
+}
+
+.lpp turbo-frame {
+    display: block;
+}
+
+.lpp-intro {
+    max-width: 44rem;
+    margin-bottom: 1rem;
+    color: $lpp-muted;
+}
+
+.lpp-card {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border-radius: .75rem;
+    background: $white;
+    box-shadow: $lpp-shadow;
+
+    @include media-breakpoint-up(md) {
+        padding: 1.25rem;
+    }
+}
+
+.lpp-card-title,
+.lpp-status-title,
+.lpp-dialog-title {
+    margin: 0;
+    color: $lpp-ink;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.lpp-status-note {
+    margin: .125rem 0 0;
+    color: $lpp-muted;
+    font-size: .875rem;
+}
+
+.lpp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+// ---- What is missing before anything can be planned ----
+.lpp-todo {
+    display: grid;
+    gap: .625rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .625rem;
+        align-items: baseline;
+    }
+}
+
+// ---- The plan now ----
+.lpp-status,
+.lpp-nights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.5rem;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.lpp-status-main {
+    display: flex;
+    flex: 1 1 20rem;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.lpp-nights > div {
+    flex: 1 1 20rem;
+    min-width: 0;
+}
+
+.lpp-status-icon {
+    flex: none;
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+.lpp-status--fine .lpp-status-icon {
+    color: $lpp-ok;
+}
+
+.lpp-status--gap .lpp-status-icon {
+    color: #9a6200;
+}
+
+.lpp-status--conflict .lpp-status-icon {
+    color: $lpp-danger;
+}
+
+.lpp-issues {
+    display: grid;
+    gap: .25rem;
+    margin: .375rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: .9375rem;
+}
+
+// ---- Puzzles and copies ----
+.lpp-sets-head,
+.lpp-set-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.lpp-sets-head {
+    flex-wrap: nowrap;
+    margin-bottom: .875rem;
+
+    > div {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
+.lpp-set-head {
+    align-items: center;
+    margin-bottom: .25rem;
+}
+
+.lpp-set-name {
+    margin: .25rem 0 .5rem;
+    color: $lpp-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
+.lpp-legend {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .625rem 1.25rem;
+    margin: 0 0 .25rem;
+    padding: 0;
+    list-style: none;
+
+    @include media-breakpoint-up(sm) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include media-breakpoint-up(lg) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.lpp-legend-item,
+.lpp-set-row {
+    display: flex;
+    gap: .625rem;
+    align-items: center;
+    min-width: 0;
+}
+
+.lpp-set-row {
+    padding: .5rem 0;
+    border-top: 1px solid $lpp-line;
+}
+
+.lpp-letter {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0 .25rem;
+    border-radius: .5rem;
+    background: var(--lpp-tint);
+    color: var(--lpp-tint-ink);
+    font-size: .9375rem;
+    font-weight: 700;
+}
+
+.lpp-letter--small {
+    min-width: 1.375rem;
+    height: 1.25rem;
+    border-radius: .375rem;
+    font-size: .75rem;
+}
+
+.lpp-thumb {
+    flex: none;
+    border-radius: .375rem;
+    object-fit: cover;
+}
+
+.lpp-thumb--none {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: $gray-200;
+    color: $lpp-muted;
+}
+
+.lpp-puzzle-text {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.lpp-puzzle-name {
+    display: block;
+    overflow: hidden;
+    color: $lpp-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lpp-puzzle-more,
+.lpp-option-note {
+    display: block;
+    overflow: hidden;
+    color: $lpp-muted;
+    font-size: .8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lpp-copies {
+    flex: none;
+    color: $lpp-muted;
+    font-size: .875rem;
+    white-space: nowrap;
+}
+
+.lpp-mode {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    margin-bottom: .75rem;
+}
+
+.lpp-mode-choice {
+    display: inline-flex;
+    gap: .5rem;
+    align-items: center;
+    cursor: pointer;
+}
+
+.lpp-set + .lpp-set {
+    margin-top: 1rem;
+}
+
+.lpp-same {
+    display: inline-flex;
+    gap: .5rem;
+    align-items: center;
+    color: $lpp-muted;
+    font-size: .875rem;
+
+    input {
+        width: 4.25rem;
+    }
+}
+
+.lpp-stepper {
+    display: inline-flex;
+    flex: none;
+    gap: .25rem;
+    align-items: center;
+
+    input {
+        width: 3.25rem;
+        text-align: center;
+        -moz-appearance: textfield;
+
+        &::-webkit-outer-spin-button,
+        &::-webkit-inner-spin-button {
+            margin: 0;
+            -webkit-appearance: none;
+        }
+    }
+}
+
+.lpp-step {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid $lpp-line;
+    border-radius: .5rem;
+    background: $white;
+    color: $lpp-ink;
+    font-size: 1.125rem;
+    line-height: 1;
+
+    &:hover {
+        background: $gray-200;
+    }
+
+    &:disabled {
+        opacity: .4;
+    }
+}
+
+.lpp-sets .lpp-actions {
+    margin-top: .875rem;
+}
+
+// ---- The plan ----
+.lpp-weeks {
+    display: flex;
+    gap: .375rem;
+    margin: 0 -1rem .75rem;
+    padding: .25rem 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    @include media-breakpoint-up(md) {
+        display: none;
+    }
+}
+
+.lpp-week {
+    flex: none;
+    min-height: 2.5rem;
+    padding: .375rem .875rem;
+    border: 0;
+    border-radius: 2rem;
+    background: $gray-200;
+    color: $lpp-ink;
+    font-size: .9375rem;
+
+    &.is-active {
+        background: $lpp-ink;
+        color: $white;
+        font-weight: 600;
+    }
+}
+
+.lpp-block > .lpp-card-title {
+    margin-bottom: .5rem;
+}
+
+.lpp-scroll {
+    @include media-breakpoint-up(md) {
+        overflow-x: auto;
+    }
+}
+
+.lpp-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: $lpp-ink;
+
+    th,
+    td {
+        padding: .25rem .1875rem;
+        vertical-align: middle;
+    }
+
+    thead th {
+        padding-bottom: .5rem;
+        border-bottom: 1px solid $lpp-line;
+        color: $lpp-muted;
+        font-size: .8125rem;
+        font-weight: 600;
+        vertical-align: bottom;
+    }
+
+    tbody tr + tr > * {
+        border-top: 1px solid $gray-200;
+    }
+}
+
+.lpp-team {
+    font-size: .9375rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.lpp-week-name,
+.lpp-week-day {
+    display: block;
+}
+
+.lpp-week-day {
+    font-size: .75rem;
+    font-weight: 400;
+}
+
+.lpp-chip {
+    display: flex;
+    position: relative;
+    gap: .375rem;
+    align-items: center;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: .3125rem .4375rem;
+    border: 1px solid transparent;
+    border-radius: .5rem;
+    background: var(--lpp-tint);
+    color: var(--lpp-tint-ink);
+    text-align: left;
+}
+
+button.lpp-chip {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        border-color: var(--lpp-tint-ink);
+    }
+}
+
+.lpp-chip-letter {
+    font-weight: 700;
+}
+
+.lpp-chip-name {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    font-size: .875rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lpp-chip--open {
+    justify-content: center;
+    border: 1px dashed $gray-500;
+    background: none;
+    color: $lpp-muted;
+
+    &.is-played {
+        border-style: solid;
+        border-color: $lpp-line;
+    }
+}
+
+.lpp-chip.is-missed {
+    border: 1px dashed currentcolor;
+    background: $white;
+}
+
+.lpp-chip.has-conflict {
+    border: 1px solid $lpp-danger;
+    box-shadow: 0 0 0 1px $lpp-danger;
+}
+
+.lpp-mark {
+    flex: none;
+    margin-left: auto;
+    font-size: .75rem;
+    opacity: .85;
+}
+
+.lpp-mark--conflict {
+    color: $lpp-danger;
+    opacity: 1;
+}
+
+.lpp-none {
+    display: block;
+    color: $gray-500;
+    text-align: center;
+}
+
+.lpp-counts {
+    .lpp-counts-title {
+        padding-top: .875rem;
+        border-top: 1px solid $lpp-line;
+        color: $lpp-muted;
+        font-size: .8125rem;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .lpp-team {
+        color: $lpp-muted;
+        font-size: .8125rem;
+        font-weight: 400;
+    }
+
+    tr > * {
+        padding-top: .1875rem;
+        padding-bottom: .1875rem;
+    }
+
+    .lpp-cell {
+        text-align: center;
+    }
+}
+
+.lpp-count {
+    color: $lpp-muted;
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+
+    &.is-full {
+        color: $lpp-ink;
+        font-weight: 600;
+    }
+
+    &.is-over {
+        padding: .0625rem .375rem;
+        border-radius: 1rem;
+        background: $lpp-danger;
+        color: $white;
+        font-weight: 600;
+    }
+}
+
+.lpp-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    color: $lpp-muted;
+    font-size: .8125rem;
+    list-style: none;
+}
+
+.lpp-key-conflict {
+    color: $lpp-danger;
+}
+
+@include media-breakpoint-down(md) {
+    .lpp-table,
+    .lpp-table tbody,
+    .lpp-table thead {
+        display: block;
+    }
+
+    .lpp-table tr {
+        display: flex;
+        align-items: center;
+    }
+
+    .lpp-table tbody tr + tr {
+        border-top: 1px solid $gray-200;
+
+        > * {
+            border-top: 0;
+        }
+    }
+
+    .lpp-count-name {
+        overflow-wrap: anywhere;
+    }
+
+    .lpp-table .lpp-team {
+        flex: 1 1 42%;
+        min-width: 0;
+        padding-right: .625rem;
+    }
+
+    .lpp-table .lpp-cell {
+        display: none;
+        flex: 1 1 58%;
+        min-width: 0;
+
+        &.is-active {
+            display: block;
+        }
+    }
+
+    .lpp-counts-title {
+        flex: 1;
+    }
+
+    .lpp-chip {
+        min-height: 2.75rem;
+    }
+}
+
+@include media-breakpoint-up(md) {
+    .lpp-table .lpp-team {
+        position: sticky;
+        z-index: 1;
+        left: 0;
+        width: 12rem;
+        min-width: 9rem;
+        max-width: 14rem;
+        padding-right: .75rem;
+        background: $white;
+    }
+
+    .lpp-table .lpp-cell {
+        min-width: 5rem;
+        text-align: center;
+    }
+
+    // The letter and the picture say it; the name is in the title and the legend above
+    .lpp-chip-name {
+        display: none;
+    }
+
+    .lpp-chip {
+        justify-content: center;
+    }
+
+    .lpp-mark {
+        position: absolute;
+        right: .4375rem;
+    }
+
+    .lpp-count-name {
+        display: inline-block;
+        max-width: 8.5rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: bottom;
+        white-space: nowrap;
+    }
+}
+
+// ---- The picker and "Shuffle": a dialog, on phones a sheet from the bottom ----
+.lpp-dialog {
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: min(40rem, 85vh);
+    padding: 1.25rem;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: 0 12px 40px rgba(43, 52, 69, .25);
+    color: $lpp-ink;
+
+    &::backdrop {
+        background: rgba(43, 52, 69, .45);
+    }
+
+    p {
+        margin: .375rem 0 .75rem;
+    }
+
+    @include media-breakpoint-down(sm) {
+        width: 100vw;
+        max-width: 100vw;
+        margin: auto 0 0;
+        padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+        border-radius: 1rem 1rem 0 0;
+    }
+}
+
+.lpp-dialog-actions {
+    display: flex;
+    gap: .5rem;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+.lpp-picker-head {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.lpp-option {
+    display: flex;
+    gap: .625rem;
+    align-items: center;
+    width: 100%;
+    min-height: 3.25rem;
+    margin-bottom: .25rem;
+    padding: .375rem .5rem;
+    border: 1px solid transparent;
+    border-radius: .625rem;
+    background: $white;
+    color: $lpp-ink;
+    text-align: left;
+
+    &:hover,
+    &:focus-visible {
+        background: $gray-200;
+    }
+
+    &.is-had {
+        .lpp-letter,
+        .lpp-thumb {
+            opacity: .5;
+        }
+    }
+
+    &.is-current {
+        border-color: $lpp-ink;
+        background: $gray-100;
+    }
+}
+
+.lpp-option--none {
+    justify-content: center;
+    color: $lpp-muted;
+}

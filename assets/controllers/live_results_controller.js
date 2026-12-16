@@ -38,6 +38,7 @@ import { clearDraft, readDraft, readPrefs, writeDraft, writePrefs } from '../liv
 import { parseLiveEntryRoute } from '../live_entry_route.js';
 import { liveUrlOnceLive, loginUrlWithReturn, shellPlan, snapshotOfTag } from '../live_entry_shell.js';
 import { entryOfTag, tagPath } from '../live_entry_tag.js';
+import { plannedPuzzle } from '../planned_puzzles.js';
 import { choiceOf, describeChoice, missingChoice, pickFormat, piecesLimit, puzzleChips, saveFields, solveAllOrder, solvesAll, togglePick } from '../live_entry_puzzles.js';
 import { finishesWholeRound, finishFields, finishGate, splitFormat, splitRows, splitStep } from '../live_entry_splits.js';
 import { convertTyped, MISSING, openAfterPick, openFor, openOfRecord, opensUnfinished, pickUnfinished, piecesMode, timesUp, toggleOpen, typedPieces } from '../official_results_missing.js';
@@ -227,6 +228,8 @@ export default class extends Controller {
         // A pick round (toolkit C10): the open entry's puzzle choice (round puzzle ids, solving order); the find view's
         // "Puzzle missing" list on/off
         this.choice = [];
+        this.choicePlanned = false;
+        this.plannedPuzzles = {};
         // v2 C3: the choice shown is the pending proposal's, untouched by the judge (a push may update it)
         this.choiceFromProposal = false;
         this.missingOnly = false;
@@ -879,6 +882,7 @@ export default class extends Controller {
         if (Array.isArray(draft.choice)) {
             // The draft's choice wins over a proposal's (v2 C3)
             this.choice = choiceOf(pickFormat(this.round), draft.choice.map((roundPuzzleId) => ({ roundPuzzleId })));
+            this.choicePlanned = this.choicePlanned && this.choice.length > 0;
             this.choiceFromProposal = false;
         }
 
@@ -1077,6 +1081,7 @@ export default class extends Controller {
         this.competition = state.competition;
         this.round = state.round;
         this.rounds = Array.isArray(state.rounds) ? state.rounds : [];
+        this.plannedPuzzles = state.plannedPuzzles ?? {};
         this.stopwatch = state.round?.stopwatch ?? { status: null, startedAt: null, stoppedAt: null };
 
         // An answer without entries (`?entries=0`) keeps the ones the page has
@@ -2199,6 +2204,16 @@ export default class extends Controller {
             }
         }
 
+        // Somebody recorded the puzzle while the card still stood on the planned one: theirs is the fact
+        if (this.choicePlanned) {
+            const known = choiceOf(pickFormat(this.round), shownValue(entry, 'puzzles', items).value);
+
+            if (known.length > 0) {
+                this.choice = known;
+                this.choicePlanned = false;
+            }
+        }
+
         this.renderPuzzles(entry, items);
         this.renderSplits(entry, items);
         this.renderProposal(entry, items);
@@ -2671,10 +2686,11 @@ export default class extends Controller {
             const value = confirming ? this.pendingValue : shownValue(entry, 'result', items).value;
             const { fields, record } = saveFields(format, this.choice, value, entry, items, confirming ? this.notDone(value) : null);
             const missing = confirming && value && (Number.isInteger(value.seconds) || Number.isInteger(value.piecesPlaced)) && record === null;
+            const planned = plannedPuzzle(format, this.plannedPuzzles, entry.ref);
             const chips = puzzleChips(format, this.choice).map((chip) => `<button type="button" class="lr-chip${chip.order > 0 ? ' lr-chip-on' : ''}" data-action="live-results#pickPuzzle" data-id="${escapeHtml(chip.id)}" aria-pressed="${chip.order > 0}">
                     ${chip.order > 0 ? `<span class="lr-chip-order">${format.toSolve > 1 ? chip.order : '<i class="bi bi-check-lg" aria-hidden="true"></i>'}</span>` : ''}
                     ${chip.imageUrl ? `<img src="${escapeHtml(chip.imageUrl)}" alt="" width="48" height="48" loading="lazy">` : ''}
-                    <span class="lr-chip-text"><strong>${escapeHtml(chip.label)}</strong>${chip.name ? `<span class="lr-chip-name" title="${escapeHtml(chip.name)}">${escapeHtml(chip.name)}</span>` : ''}</span>
+                    <span class="lr-chip-text"><strong>${escapeHtml(chip.label)}</strong>${chip.name ? `<span class="lr-chip-name" title="${escapeHtml(chip.name)}">${escapeHtml(chip.name)}</span>` : ''}${chip.id === planned ? `<span class="lr-chip-planned" data-planned>${escapeHtml(this.t('puzzlePlanned'))}</span>` : ''}</span>
                     ${chip.hidden ? `<i class="bi bi-lock" title="${escapeHtml(this.t('puzzleHidden'))}" aria-label="${escapeHtml(this.t('puzzleHidden'))}"></i>` : ''}
                 </button>`).join('');
             const allSolved = solvesAll(format);
@@ -2682,7 +2698,9 @@ export default class extends Controller {
             // What the competitor's phone said (v2 C3)
             const note = proposalChoiceNote(format, this.choice, this.proposalsOn ? proposalOfEntry(this.proposals, entry.ref) : null, this.choiceFromProposal);
             // A solve-all block without a result: the order goes with the result (or a split) - no "Save order" alone
+            // The league's planned puzzle without a result is nothing to save yet - it goes with the result
             const canSaveChoice = !confirming && fields.some((field) => field.field === 'puzzles') && (record !== null || this.choice.length === 0)
+                && !(this.choicePlanned && (value === null || value === undefined))
                 && !(allSolved && (value === null || value === undefined));
 
             html = `<div class="small fw-medium mb-1${missing ? ' text-warning-emphasis' : ' text-muted'}">${escapeHtml(missing ? this.t('puzzlesMissingNote') : head)}</div>
@@ -3251,6 +3269,7 @@ export default class extends Controller {
         // ... completed from the pending proposal's puzzles (v2 C3) - shown only, Confirm or Save sends it
         this.choice = choiceOf(format, record);
         this.applyProposalChoice(entry, true);
+        this.startFromPlan(entry, record);
         this.showTimeForm();
 
         // A refused result opens with the refused value, ready to fix
@@ -3794,6 +3813,19 @@ export default class extends Controller {
         this.choiceFromProposal = next.fromProposal;
     }
 
+    /**
+     * Nothing recorded, waiting or proposed: the card starts from the puzzle the league's plan has for the entry
+     * (planned_puzzles.js) - shown as planned, one tap changes it, the result's Save records it.
+     */
+    startFromPlan(entry, record) {
+        const planned = this.choice.length === 0 && !(Array.isArray(record) && record.length > 0) ? plannedPuzzle(pickFormat(this.round), this.plannedPuzzles, entry.ref) : null;
+        this.choicePlanned = planned !== null;
+
+        if (planned !== null) {
+            this.choice = [planned];
+        }
+    }
+
     pickPuzzle(event) {
         const format = pickFormat(this.round);
         const entry = this.openRef !== null ? this.entry(this.openRef) : null;
@@ -3805,6 +3837,7 @@ export default class extends Controller {
         const before = this.choice;
         this.choice = togglePick(this.choice, event.currentTarget.dataset.id, format.toSolve);
         this.choiceFromProposal = false;
+        this.choicePlanned = false;
         this.openPuzzles = openAfterPick(before, this.choice, this.openPuzzles);
         this.proposalNeedsChoice = false;
 

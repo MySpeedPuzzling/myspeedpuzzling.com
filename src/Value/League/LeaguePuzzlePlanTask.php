@@ -9,7 +9,7 @@ namespace SpeedPuzzling\Web\Value\League;
  * night), the copies of every puzzle on every night with how many of them fixed places take already, and the puzzles
  * each team had or keeps. Plain ids - no entity, no clock, no reading.
  */
-final readonly class LeaguePuzzlePlanProblem
+final readonly class LeaguePuzzlePlanTask
 {
     /**
      * @param list<string> $puzzles in the set's order

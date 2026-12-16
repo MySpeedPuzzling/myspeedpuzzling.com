@@ -1,0 +1,121 @@
+{#
+    The plan: one table per division and evening, a row per team, a column per week. Every place of a night to come is a
+    button that opens the picker (one dialog per set, filled in by league_puzzle_plan_controller.js from the place's
+    data-*). On phones the week bar picks the one column that shows. Under the teams: how many copies of each puzzle are
+    on the tables. Variables: plan, blocks,
+    current_week_id, used_by_night, token, league_id, noun
+#}
+{% set many_weeks = plan.weeks|length > 1 %}
+
+<section class="lpp-plan" aria-label="{{ 'league_manage.tabs.puzzle_plan'|trans }}" data-league-puzzle-plan-target="plan" data-used="{{ used_by_night|json_encode }}" data-already="{{ 'league_manage.puzzle_plan.picker.already'|trans({'%week%': '%week%'}) }}" data-league-plan-grid>
+    {% if many_weeks %}
+        <div class="lpp-weeks" role="group" aria-label="{{ 'league_manage.tabs.weeks'|trans }}">
+            {% for week_id, week in plan.weeks %}
+                <button type="button" class="lpp-week{{ week_id == current_week_id ? ' is-active' }}" data-league-puzzle-plan-target="week" data-week="{{ week_id }}" data-action="league-puzzle-plan#showWeek" aria-pressed="{{ week_id == current_week_id ? 'true' : 'false' }}">{{ include('league_manage/puzzle_plan/_week_label.html.twig', {week: week}, with_context = false) }}</button>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% for block in blocks %}
+        {% set set = plan.sets[block.setKey] %}
+        {% set title = [block.divisionId ? plan.divisions[block.divisionId] : '', block.evening]|filter(part => part != '')|join(' · ') %}
+        <div class="lpp-card lpp-block" data-league-plan-block>
+            {% if title %}<h2 class="lpp-card-title">{{ title }}</h2>{% endif %}
+            <div class="lpp-scroll">
+                <table class="lpp-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="lpp-team">{{ ('league_manage.puzzle_plan.noun.' ~ noun)|trans }}</th>
+                            {% for week_id, week in plan.weeks %}
+                                {% set nights = block.nights[week_id] ?? [] %}
+                                <th scope="col" class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
+                                    <span class="lpp-week-name">{{ include('league_manage/puzzle_plan/_week_label.html.twig', {week: week}, with_context = false) }}</span>
+                                    {% if nights|length == 1 %}<span class="lpp-week-day">{{ nights[0].localStart|events_date('MMMd') }}</span>{% endif %}
+                                </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for team in block.teams %}
+                            <tr data-league-plan-team="{{ team.id }}">
+                                <th scope="row" class="lpp-team">{{ team.name }}</th>
+                                {% for week_id, week in plan.weeks %}
+                                    {% set cell = team.cells[week_id] ?? null %}
+                                    <td class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
+                                        {%- if cell is not null -%}
+                                            {{- include('league_manage/puzzle_plan/_cell.html.twig', {cell: cell, team: team, set: set, set_key: block.setKey, week: week}, with_context = false) -}}
+                                        {%- elseif week_id in team.unknownWeekIds -%}
+                                            <span class="lpp-none" title="{{ 'league_manage.puzzle_plan.cell.unknown'|trans }}">?</span>
+                                        {%- else -%}
+                                            <span class="lpp-none" title="{{ 'league_manage.puzzle_plan.cell.no_night'|trans }}">–</span>
+                                        {%- endif -%}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tbody class="lpp-counts" data-league-plan-counts>
+                        <tr><th scope="rowgroup" colspan="{{ plan.weeks|length + 1 }}" class="lpp-counts-title">{{ 'league_manage.puzzle_plan.on_the_tables'|trans }}</th></tr>
+                        {% for puzzle in set.puzzles %}
+                            <tr>
+                                <th scope="row" class="lpp-team"><span class="lpp-letter lpp-letter--small lpp-tint-{{ puzzle.colour }}">{{ puzzle.letter }}</span> <span class="lpp-count-name">{{ include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) }}</span></th>
+                                {% for week_id, week in plan.weeks %}
+                                    <td class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
+                                        {% for night in block.nights[week_id] ?? [] %}
+                                            {% set used = plan.used(night, block.setKey, puzzle.id) %}
+                                            <span class="lpp-count{{ used > puzzle.copies ? ' is-over' : (used == puzzle.copies ? ' is-full') }}">{{ used }}/{{ puzzle.copies }}</span>
+                                        {% endfor %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endfor %}
+
+    {# Only the marks the plan shows #}
+    {% set marks = [] %}
+    {% for team in plan.teams %}
+        {% for cell in team.cells %}
+            {% set marks = marks|merge([cell.conflicts is not empty ? 'conflict' : (cell.state.value in ['played', 'missed'] ? cell.state.value : (cell.byHand ? 'by_hand' : ''))]) %}
+        {% endfor %}
+    {% endfor %}
+    {% if marks|join is not empty %}
+        <ul class="lpp-key" data-league-plan-key>
+            {% for mark, icon in {played: 'bi-check-lg', missed: 'bi-arrow-repeat', by_hand: 'bi-pin-angle-fill', conflict: 'bi-exclamation-triangle-fill lpp-key-conflict'}|filter((icon, mark) => mark in marks) %}
+                <li><i class="bi {{ icon }}" aria-hidden="true"></i> {{ ('league_manage.puzzle_plan.key.' ~ mark)|trans }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {# One picker per set; the controller says whose place it is, marks what the team has on other nights and how many
+       copies are taken that night #}
+    {% for set_key, set in plan.sets %}
+        <dialog class="lpp-dialog lpp-picker" data-league-puzzle-plan-target="picker" data-set="{{ set_key }}" aria-labelledby="lpp-picker-{{ loop.index }}">
+            <form method="post" action="{{ path('league_puzzle_plan_place', {leagueId: league_id}) }}">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="team" value="">
+                <input type="hidden" name="night" value="">
+                <div class="lpp-picker-head">
+                    <h3 class="lpp-dialog-title" id="lpp-picker-{{ loop.index }}" data-role="title"></h3>
+                    <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="league-puzzle-plan#close"></button>
+                </div>
+                <p class="lpp-status-note" data-role="week"></p>
+                {% for puzzle in set.puzzles %}
+                    <button type="submit" name="puzzle" value="{{ puzzle.key }}" class="lpp-option" data-letter="{{ puzzle.letter }}" data-copies="{{ puzzle.copies }}">
+                        <span class="lpp-letter lpp-tint-{{ puzzle.colour }}">{{ puzzle.letter }}</span>
+                        {{ include('league_manage/puzzle_plan/_thumb.html.twig', {puzzle: puzzle, size: 40}, with_context = false) }}
+                        <span class="lpp-puzzle-text">
+                            <span class="lpp-puzzle-name">{{ include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) }}</span>
+                            <span class="lpp-option-note" data-role="note"></span>
+                        </span>
+                        <span class="lpp-count" data-role="count"></span>
+                    </button>
+                {% endfor %}
+                <button type="submit" name="puzzle" value="" class="lpp-option lpp-option--none" data-role="empty">{{ 'league_manage.puzzle_plan.picker.none'|trans }}</button>
+            </form>
+        </dialog>
+    {% endfor %}
+</section>

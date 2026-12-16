@@ -1,0 +1,31 @@
+{# One place of the plan. Variables: cell (LeaguePuzzlePlanCell), team, set (LeaguePuzzlePlanSet), set_key, week #}
+{%- set puzzle = cell.puzzleId ? set.puzzle(cell.puzzleId) : null -%}
+{%- set fact = cell.state.value == 'played' -%}
+{%- set week_label = include('league_manage/puzzle_plan/_week_label.html.twig', {week: week}, with_context = false) -%}
+{%- set puzzle_name = puzzle ? include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) : (fact ? 'league_manage.puzzle_plan.cell.played_unknown'|trans : 'league_manage.puzzle_plan.cell.open'|trans) -%}
+{%- set notes = [] -%}
+{%- for conflict in cell.conflicts -%}{%- set notes = notes|merge([('league_manage.puzzle_plan.cell.' ~ conflict.value)|trans]) -%}{%- endfor -%}
+{%- if fact -%}{%- set notes = notes|merge([(cell.madeUp ? 'league_manage.puzzle_plan.cell.made_up' : 'league_manage.puzzle_plan.cell.played')|trans]) -%}{%- endif -%}
+{%- if cell.state.value == 'missed' -%}{%- set notes = notes|merge(['league_manage.puzzle_plan.cell.missed'|trans]) -%}{%- endif -%}
+{%- if cell.byHand -%}{%- set notes = notes|merge(['league_manage.puzzle_plan.cell.by_hand'|trans]) -%}{%- endif -%}
+{%- set classes = 'lpp-chip' ~ (puzzle ? ' lpp-tint-' ~ puzzle.colour : ' lpp-chip--open') ~ (cell.conflicts is not empty ? ' has-conflict') ~ (fact ? ' is-played') ~ (cell.state.value == 'missed' ? ' is-missed') -%}
+{%- set label = ([team.name, week_label, (puzzle ? puzzle.letter ~ ' ' : '') ~ puzzle_name]|merge(notes))|join(', ') -%}
+{%- set inside -%}
+    {%- if puzzle -%}
+        {{- include('league_manage/puzzle_plan/_thumb.html.twig', {puzzle: puzzle, size: 26}, with_context = false) -}}
+        <span class="lpp-chip-letter">{{ puzzle.letter }}</span>
+    {%- else -%}
+        <span class="lpp-chip-letter">{{ fact ? '?' : '+' }}</span>
+    {%- endif -%}
+    <span class="lpp-chip-name">{{ puzzle_name }}</span>
+    {%- if cell.conflicts is not empty %}<i class="lpp-mark lpp-mark--conflict bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+    {%- elseif fact %}<i class="lpp-mark bi bi-check-lg" aria-hidden="true"></i>
+    {%- elseif cell.state.value == 'missed' %}<i class="lpp-mark bi bi-arrow-repeat" aria-hidden="true"></i>
+    {%- elseif cell.byHand %}<i class="lpp-mark bi bi-pin-angle-fill" aria-hidden="true"></i>
+    {%- endif -%}
+{%- endset -%}
+{%- if fact -%}
+    <span class="{{ classes }}" title="{{ ([puzzle_name]|merge(notes))|join(' · ') }}" data-letter="{{ puzzle ? puzzle.letter }}" data-week-label="{{ week_label }}" data-league-plan-cell="{{ cell.state.value }}"><span class="visually-hidden">{{ label }}</span>{{ inside }}</span>
+{%- else -%}
+    <button type="button" class="{{ classes }}" title="{{ ([puzzle_name]|merge(notes))|join(' · ') }}" aria-label="{{ label }}" aria-haspopup="dialog" data-action="league-puzzle-plan#pick" data-set="{{ set_key }}" data-team="{{ team.id }}" data-team-name="{{ team.name }}" data-night="{{ cell.roundId }}" data-week-label="{{ week_label }}" data-letter="{{ puzzle ? puzzle.letter }}" data-missed="{{ cell.state.value == 'missed' ? '1' }}" data-league-plan-cell="{{ cell.state.value }}"{% if cell.conflicts is not empty %} data-league-plan-conflict{% endif %}>{{ inside }}</button>
+{%- endif -%}

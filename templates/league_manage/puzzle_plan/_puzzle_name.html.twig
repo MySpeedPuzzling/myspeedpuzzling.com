@@ -1,0 +1,2 @@
+{#- A puzzle of the plan by name, a secret one by its letter. Variables: puzzle (LeaguePuzzlePlanPuzzle) -#}
+{{- puzzle.secret ? 'league_manage.puzzle_plan.secret'|trans({'%letter%': puzzle.letter}) : puzzle.name -}}

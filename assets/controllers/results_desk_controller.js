@@ -18,6 +18,7 @@ import {
 } from '../official_results_pending_changes.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { deskEntryFromQuery, deskRecordChips, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordChips, recordText } from '../official_results_desk_puzzles.js';
+import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
 import { convertTyped, MISSING, PLACED, typedPieces } from '../official_results_missing.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../official_results_finished_missing.js';
 import { tableLabels, tableText } from '../table_labels.js';
@@ -73,6 +74,7 @@ export default class extends Controller {
         this.pending = new PendingChanges();
         this.competition = this.stateValue.competition;
         this.round = this.stateValue.round;
+        this.plannedPuzzles = this.stateValue.plannedPuzzles ?? {};
         this.entries = new Map();
         this.rows = new Map();
         this.editor = null;
@@ -1095,13 +1097,15 @@ export default class extends Controller {
         const mode = shown === null ? (record === null ? 'time' : 'none') : (Number.isInteger(shown.seconds) ? 'time' : (Number.isInteger(shown.piecesPlaced) ? 'pieces' : (shown.didNotStart ? 'dns' : 'time')));
         const option = (key, label) => `<option value="${key}" ${key === mode ? 'selected' : ''}>${escapeHtml(label)}</option>`;
         const puzzles = puzzleOptions(format);
-        const rows = editorRows(format, record).map((row, index) => {
-            const choices = puzzles.map((puzzle) => `<option value="${escapeHtml(puzzle.id)}" ${puzzle.id === row.id ? 'selected' : ''}>${escapeHtml(puzzle.name !== null ? `${puzzle.label} - ${puzzle.name}` : puzzle.label)}</option>`).join('');
+        // A league night: an entry without a record starts from its planned puzzle (planned_puzzles.js)
+        const planned = plannedPuzzle(format, this.plannedPuzzles, entry.ref);
+        const rows = editorRows(format, recordOrPlanned(format, this.plannedPuzzles, entry.ref, record)).map((row, index) => {
+            const choices = puzzles.map((puzzle) => `<option value="${escapeHtml(puzzle.id)}" ${puzzle.id === row.id ? 'selected' : ''}>${escapeHtml(puzzle.name !== null ? `${puzzle.label} - ${puzzle.name}` : puzzle.label)}${puzzle.id === planned ? ` (${escapeHtml(this.t('puzzles_planned'))})` : ''}</option>`).join('');
             const position = index + 1;
 
             return `<li class="d-flex flex-wrap gap-1 align-items-center mb-1" data-puzzle-row>
                 <span class="small text-body-secondary results-desk-puzzle-position">${position}.</span>
-                <select class="form-select form-select-sm w-auto" data-row-puzzle ${index === 0 ? 'data-editor-input' : ''} aria-label="${escapeHtml(this.t('puzzles_row', { position }))}" data-action="change->results-desk#editorPreview">
+                <select class="form-select form-select-sm w-auto" data-row-puzzle ${planned !== null && record === null ? `data-planned="${escapeHtml(planned)}"` : ''} ${index === 0 ? 'data-editor-input' : ''} aria-label="${escapeHtml(this.t('puzzles_row', { position }))}" data-action="change->results-desk#editorPreview">
                     <option value="">${escapeHtml(this.t('puzzles_choose'))}</option>${choices}
                 </select>
                 <select class="form-select form-select-sm w-auto" data-row-status aria-label="${escapeHtml(this.t('puzzles_row_status', { position }))}" data-action="change->results-desk#editorPreview">
@@ -1219,7 +1223,9 @@ export default class extends Controller {
             return { error: typed.error };
         }
 
-        const outcome = editorOutcome(format, mode === 'missing' ? 'pieces' : mode, typed.rows);
+        // "No result" with the planned puzzle still there: nothing was chosen, so nothing is recorded
+        const untouched = mode === 'none' && form.querySelector('[data-row-puzzle][data-planned]')?.dataset.planned === typed.rows[0]?.id;
+        const outcome = editorOutcome(format, mode === 'missing' ? 'pieces' : mode, untouched ? [] : typed.rows);
 
         if (outcome.error !== null) {
             return { error: this.t(`puzzles_error_${outcome.error}`, { count: format.toSolve }) };
@@ -2018,6 +2024,7 @@ export default class extends Controller {
 
         if (answer.kind === 'ok') {
             this.replaceEntries(answer.data.entries ?? []);
+            this.plannedPuzzles = answer.data.plannedPuzzles ?? {};
             this.updateRound(answer.data.round);
             // A fresh token: the stream is renewed with it in its last minutes, or opened again if it is down
             this.events.update(answer.data.mercure ?? null);

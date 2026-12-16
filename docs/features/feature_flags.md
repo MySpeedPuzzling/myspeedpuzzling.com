@@ -708,6 +708,13 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 - **Preset:** `display=rs:fit:1920:1920` (no format pinned = WebP with alpha kept) in dev `compose.yml` and on lily (`apps/myspeedpuzzling/compose.yaml` `IMGPROXY_PRESETS`, applied 2026-11-17, lily.srv journal) - no manual step. A new preset name must reach imgproxy **before** the app names it (imgproxy refuses an unknown preset, every display picture breaks); roll back by setting `DISPLAY_IMAGE_PRESET=` (empty) in the web env
 - **Remove when:** never - it is configuration; empty is the safe fallback
 
+## Instagram story button of the apps (`INSTAGRAM_STORIES_APP_ID` = the switch, no flag)
+
+- **Feature:** the picture editor's button that opens Instagram's story editor with the photo and our label as two layers, in an app from 1.2.0 on a phone with Instagram (`docs/features/mobile-apps/share-studio.md` "Instagram stories")
+- **Switch:** a Meta App ID, which Instagram requires. Empty (`.env`) = no button and nothing of it in the page. Public, not a secret. Whether it is the app of the Facebook sign-in (`FACEBOOK_APP_ID`) or one of its own is Jan's decision, so the two settings are separate
+- **Gated files:** `templates/result_picture/editor.html.twig` (`tells_stories`); the shells take the number from the page, so switching needs no app release
+- **Remove when:** never - it is configuration. Emptying it is the kill switch
+
 ## Live video of online competitions (`LIVEKIT_*` = the switch, no flag)
 
 - **Feature:** live video of online rounds - puzzle cameras in the control room, the host's voice, the studio, spectators (`docs/features/online-competitions/README.md` §5.12, `contracts/phase-1b.md`)

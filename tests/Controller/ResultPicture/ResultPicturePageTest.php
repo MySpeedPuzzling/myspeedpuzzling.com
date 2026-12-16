@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -31,8 +32,37 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class ResultPicturePageTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string JOHNS_BEST = PuzzleSolvingTimeFixture::TIME_08;
     private const string PAIR = PuzzleSolvingTimeFixture::TIME_12;
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
+    }
+
+    /** docs/features/mobile-apps/share-studio.md: an app that takes pictures, and Meta's App ID without which Instagram refuses */
+    public function testInstagramsButtonNeedsANewAppAndTheAppId(): void
+    {
+        [$browser] = self::browserWithBoxes();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $editor = static fn (string $agent): Crawler => $browser->request('GET', '/en/result/' . self::JOHNS_BEST . '/picture', server: ['HTTP_USER_AGENT' => $agent]);
+        $new = NativeChromeTest::ios('share', 'image-actions', 'picture-share');
+        self::assertCount(0, $editor($new)->filter('[data-testid="result-picture-story"], [data-result-picture-story-app-value]'), 'no App ID set');
+        self::assertResponseIsSuccessful();
+
+        $this->overrideFeatureFlagEnvValue('INSTAGRAM_STORIES_APP_ID', '123');
+        $crawler = $editor($new);
+        self::assertSame('123', $crawler->filter('.rpe')->attr('data-result-picture-story-app-value'));
+        self::assertSame('Share to your Instagram story', $crawler->filter('[data-testid="result-picture-story"][hidden]')->attr('aria-label'), 'hidden until the app says that Instagram is there');
+
+        foreach ([NativeChromeTest::ios('share', 'image-actions'), NativeChromeTest::android('share', 'image-actions'), 'Mozilla/5.0'] as $agent) {
+            self::assertCount(0, $editor($agent)->filter('[data-testid="result-picture-story"], [data-result-picture-story-app-value]'), $agent);
+            self::assertResponseIsSuccessful();
+        }
+    }
 
     public function testTheEditorBringsThePicturesAndTheFactsReadyToDraw(): void
     {

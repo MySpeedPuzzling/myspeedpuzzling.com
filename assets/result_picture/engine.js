@@ -1937,6 +1937,8 @@ function addLabel(k, label) {
             if (label.corners?.includes(c.fmt)) c = { ...c, corners: true };
             if (label.whole) c = { ...c, room: [o.w * (s / (u.s || 1)), o.h * (s / (u.s || 1))] };
             photoGround(g, W, H, c);
+            // Instagram gets the label as a sticker of its own
+            if (c.withoutLabel) return null;
             const a = u.x == null ? calm(W, H, c, o.w * s, o.h * s) : u,
                 rot = u.rot ?? label.rot ?? 0;
             if (o.clear && c.shade !== false) {

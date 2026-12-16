@@ -53,6 +53,31 @@ export async function sendToNative(component, event, data = {}, onReply = null) 
 }
 
 /**
+ * A question to the shell: its first answer, or an error after `wait` ms of silence. The bridge library keeps every callback,
+ * and what it closes over, until the page is gone - here it is let go, so a picture sent in parts does not stay in memory.
+ */
+export async function askNative(component, event, data = {}, wait = 10000) {
+    if (!hasNativeBridgeComponent(component)) {
+        throw new Error(`The app has no ${component}`);
+    }
+
+    await import('@hotwired/hotwire-native-bridge');
+    const bridge = window.HotwireNative.web;
+    let id = null;
+    let timer;
+
+    try {
+        return await new Promise((resolve, reject) => {
+            timer = setTimeout(() => reject(new Error(`The app did not answer ${component} ${event}`)), wait);
+            id = bridge.send({ component, event, data: { ...data, metadata: { url: window.location.href } }, callback: (reply) => resolve(reply?.data ?? {}) });
+        });
+    } finally {
+        clearTimeout(timer);
+        bridge.removeCallbackFor?.(id);
+    }
+}
+
+/**
  * The shells' `share` downloads an image only from a path of the app's own site (never a URL a page hands over -
  * android ShareComponent.kt `ShareUrls.isSitePath`, ios ShareComponent.swift `downloadImage`), and a full URL there was
  * dropped without a word: the story card and the Puzzled card are built as absolute URLs (they are signed and fetched

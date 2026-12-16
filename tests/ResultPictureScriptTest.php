@@ -206,6 +206,59 @@ final class ResultPictureScriptTest extends TestCase
         self::assertSame(['a', 'b'], self::scenario('appShared')['sent']);
     }
 
+    /** docs/features/mobile-apps/share-studio.md: an app from 1.2.0 takes the picture itself, nothing is uploaded for it */
+    public function testANewerAppTakesThePictureItselfAndSaysWhatCameOfIt(): void
+    {
+        // What is said about the photos that join is the same as everywhere
+        $app = static fn (string $name): array => [
+            self::scenario('direct-' . $name)['asked'],
+            self::scenario('direct-' . $name)['photos'],
+            array_values(array_filter((array) self::scenario('direct-' . $name)['messages'], static fn (mixed $said): bool => !in_array($said, ['info: text together', 'success: kept 2', 'success: kept 1', 'success: text kept'], true))),
+            self::scenario('direct-' . $name)['busy'],
+        ];
+        $shared = [['share', [['image/jpeg', 'picture']]]];
+        $saved = [['save', [['image/jpeg', 'picture']]]];
+
+        self::assertSame([[], false], self::scenario('direct-completed')['open'], 'the window is open: nothing joins yet, the button is free');
+        self::assertSame([$shared, ['a', 'b'], [], false], $app('completed'));
+        self::assertSame([$shared, [], [], false], $app('cancelled'), 'they changed their mind: nothing joins, not a word');
+        self::assertSame(['[a+]', 'b+', '/mine!'], self::scenario('direct-cancelled')['shown'], 'the photos keep their ticks');
+        self::assertSame([$shared, [], [], false], $app('open'), 'a window open for a minute is still no answer');
+        self::assertSame([$shared, ['a', 'b'], [], false], $app('android'), 'Android never says: handed over counts');
+        self::assertSame([$shared, [], ['danger: failed'], false], $app('shareFailed'));
+        self::assertSame([$shared, [], ['danger: failed'], false], $app('silent'));
+        self::assertSame([$saved, ['a', 'b'], ['success: saved'], false], $app('saved'));
+        self::assertSame([$saved, [], ['danger: denied'], false], $app('denied'));
+        self::assertSame([$saved, [], ['danger: failed'], false], $app('unsupported'));
+        self::assertSame([['url' => '/address', 'fields' => ['_token', 'picture']]], self::scenario('direct-refused')['posts'], 'refused: the older way still works');
+        self::assertSame([['share', 'share']], self::scenario('direct-refused')['old']);
+        self::assertSame([[], ['a']], [self::scenario('direct-left')['asked'], self::scenario('direct-left')['photos']], 'left meanwhile: nothing opens over the next page, the photos join');
+        self::assertSame(['save' => false, 'story' => false], self::scenario('direct-cannotSave')['buttons']);
+
+        foreach (['completed', 'saved', 'android'] as $name) {
+            $posts = self::scenario('direct-' . $name)['posts'];
+            self::assertIsArray($posts);
+            self::assertNotContains('/address', array_column($posts, 'url'), $name);
+        }
+    }
+
+    public function testInstagramGetsThePhotoAndTheLabelAsTwoLayers(): void
+    {
+        $story = self::scenario('direct-story');
+        self::assertSame(['story' => true, 'post' => false, 'square' => false], $story['seen'], 'only a picture in the shape of a story');
+        self::assertSame([
+            ['story', [['image/jpeg', 'picture'], ['image/png', 'picture']]],
+            ['story', [['image/jpeg', 'picture']]],
+        ], $story['asked'], 'a style without a label goes as one picture');
+        self::assertSame('123', $story['appId']);
+
+        foreach (['storyNoApp', 'storyNoInstagram'] as $name) {
+            self::assertSame(['story' => false, 'post' => false, 'square' => false], self::scenario('direct-' . $name)['seen'], $name);
+        }
+
+        self::assertSame(['danger: failed'], self::scenario('direct-storyGone')['messages']);
+    }
+
     public function testANewPhotoJoinsTheResultBesideThePicture(): void
     {
         $kept = [['url' => '/keep', 'fields' => ['_token', 'photo_token', 'photo']]];

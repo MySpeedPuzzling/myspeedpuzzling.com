@@ -5,6 +5,7 @@
 
 import { createRequire, registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pictureShell } from './picture-share-shell.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -22,7 +23,7 @@ registerHooks({
 
         // The shell's bridge library: what is sent to it is kept, "save" is answered with `shellSays`, at once or when the test says so
         if (specifier === '@hotwired/hotwire-native-bridge') {
-            return stub('window.HotwireNative = { web: { send(message) { globalThis.sent.push(message); const reply = () => message.callback?.({ data: { result: globalThis.shellSays } }); if (globalThis.shellWaits) { globalThis.shellReplies = reply; } else { reply(); } } } };');
+            return stub('window.HotwireNative = { web: { send(message) { if (message.component === "picture-share") { globalThis.shell.receive(message); return "picture"; } globalThis.sent.push(message); const reply = () => message.callback?.({ data: { result: globalThis.shellSays } }); if (globalThis.shellWaits) { globalThis.shellReplies = reply; } else { reply(); } } } };');
         }
 
         return next(specifier, context);
@@ -31,7 +32,7 @@ registerHooks({
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'https://msp.test/en/result/1/picture', pretendToBeVisual: true });
 const w = dom.window;
-for (const key of ['Event', 'CustomEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'MutationObserver', 'KeyboardEvent', 'MouseEvent', 'FormData', 'File', 'Blob', 'localStorage', 'DOMException']) {
+for (const key of ['Event', 'CustomEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'MutationObserver', 'KeyboardEvent', 'MouseEvent', 'FormData', 'File', 'Blob', 'localStorage', 'DOMException', 'FileReader']) {
     globalThis[key] = w[key];
 }
 globalThis.window = w;
@@ -201,12 +202,12 @@ const markup = `${['story', 'post', 'square'].map((format) => target('format', '
     ${['styles', 'tones', 'photos', 'keep', 'edits', 'facts', 'place'].map((name) => target(name)).join('')}
     ${target('joins', 'button', 'hidden data-action="result-picture#showJoining"', '<span></span>')}
     <input data-result-picture-target="caption" data-action="focus->result-picture#startCaption input->result-picture#typeCaption"><input type="file" data-result-picture-target="file" data-action="change->result-picture#addPhotos" multiple>
-    ${target('main', 'button', 'data-action="result-picture#lead"', '<span data-share></span><span data-save></span>')}${target('save', 'button', 'data-action="result-picture#savePicture"')}${target('label', 'button', 'data-action="result-picture#saveLabel"')}</div>
+    ${target('main', 'button', 'data-action="result-picture#lead"', '<span data-share></span><span data-save></span>')}${target('save', 'button', 'data-action="result-picture#savePicture"')}${target('story', 'button', 'hidden data-action="result-picture#shareStory"')}${target('label', 'button', 'data-action="result-picture#saveLabel"')}</div>
     ${target('fallback', 'div', 'hidden')}${target('sheet', 'div', 'hidden', target('corners'))}`;
 
 const results = {};
-async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts = {}, native = [], touch = false, canKeep = true, answer = {}, share = null, noCanvas = false, noBlob = false, remembered = null, android = false }, act = async () => {}) {
-    Object.assign(globalThis, { messages: [], sent: [] });
+async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts = {}, native = [], touch = false, canKeep = true, answer = {}, share = null, noCanvas = false, noBlob = false, remembered = null, android = false, shell = null, storyApp = '' }, act = async () => {}) {
+    Object.assign(globalThis, { messages: [], sent: [], shell });
     Object.assign(w, { touch, noCanvas, noBlob, reported: 0 });
     timers = new Map();
     localStorage.clear();
@@ -248,7 +249,7 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     const element = w.document.createElement('section');
     element.className = 'rpe is-loading';
     element.innerHTML = markup;
-    const values = { facts: JSON.stringify({ ...FACTS, ...facts }), texts: JSON.stringify(TEXTS), box: box ?? '', photos: JSON.stringify(photos), logo: '/logo.png', 'max-photos': 5, 'can-keep': canKeep, 'photo-url': '/keep', 'share-url': '/address', token: 'token', title: 'My finish' };
+    const values = { facts: JSON.stringify({ ...FACTS, ...facts }), texts: JSON.stringify(TEXTS), box: box ?? '', photos: JSON.stringify(photos), logo: '/logo.png', 'max-photos': 5, 'can-keep': canKeep, 'photo-url': '/keep', 'share-url': '/address', token: 'token', title: 'My finish', 'story-app': storyApp };
     Object.entries(values).forEach(([key, value]) => element.setAttribute(`data-result-picture-${key}-value`, String(value)));
     element.dataset.controller = 'result-picture';
     w.document.body.replaceChildren(element);
@@ -568,6 +569,44 @@ for (const way of ['hidden', 'silent']) {
 globalThis.shellSays = 'saved';
 await scenario('appShared', { native: ['share', 'image-actions'], answer: address }, async ({ add, main, sentPhotos }) => { await add('a', 'b'); await main(); await settle(); return { sent: sentPhotos() }; });
 await scenario('appRefused', { native: ['share', 'image-actions'], answer: { '/address': { status: 503, body: { url: null } } } }, async ({ main }) => main());
+
+// An app from 1.2.0 takes the picture itself: no address, and the older ways are still in the same shell
+const NEW = ['share', 'image-actions', 'picture-share'];
+const direct = async (name, options, act) => {
+    const shell = pictureShell(options.says);
+    await scenario(`direct-${name}`, { native: NEW, shell, answer: address, ...options }, async (tools) => {
+        const value = await act?.(tools, shell);
+        await settle();
+
+        return { ...value, asked: shell.asked, photos: tools.sentPhotos(), busy: tools.part('main').disabled, buttons: { save: !tools.part('save').hidden, story: !tools.part('story').hidden } };
+    });
+};
+const shareWithPhotos = async ({ add, main }) => { await add('a', 'b'); await main(); await settle(); };
+await direct('completed', {}, async (tools, shell) => { await shareWithPhotos(tools); const open = [tools.sentPhotos(), tools.part('main').disabled]; shell.later[0](); await settle(); await settle(); return { open }; });
+await direct('cancelled', { says: { share: ['opened', 'cancelled'] } }, async (tools, shell) => { await shareWithPhotos(tools); shell.later[0](); await settle(); return { shown: tools.strip() }; });
+await direct('open', {}, async (tools) => { await shareWithPhotos(tools); await pass(60000); });
+await direct('android', { android: true, says: { share: ['opened'], tells: false } }, shareWithPhotos);
+await direct('shareFailed', { says: { share: ['failed'] } }, shareWithPhotos);
+await direct('silent', { says: { share: [null] } }, async ({ add, part }) => { await add('a'); part('main').click(); for (let i = 0; i < 6; i += 1) { await settle(); } await pass(10000); });
+for (const result of ['saved', 'denied', 'unsupported']) {
+    await direct(result, { says: { save: [result] } }, async ({ add, click }) => { await add('a', 'b'); await click('[data-result-picture-target="save"]'); await settle(); });
+}
+await direct('refused', { says: { picture: () => 'refused' } }, async ({ main }) => { await main(); return { old: globalThis.sent.map((message) => [message.component, message.event]) }; });
+await direct('cannotSave', { says: { can: { saves: false, stories: false } } }, () => {});
+await direct('left', {}, async ({ add, part, element }) => { await add('a'); part('main').click(); element.remove(); for (let i = 0; i < 12; i += 1) { await settle(); } });
+const formats = async ({ click, part }) => { const seen = {}; for (const format of ['story', 'post', 'square']) { await click(`button[value="${format}"]`); seen[format] = !part('story').hidden; } await click('button[value="story"]'); return { seen }; };
+await direct('story', { storyApp: '123' }, async (tools, shell) => {
+    const seen = await formats(tools);
+    await tools.click('[data-result-picture-target="story"]');
+    await tools.click('[data-style="full"], button[value="full"]');
+    await tools.click('[data-result-picture-target="story"]');
+
+    return { ...seen, appId: shell.appId };
+});
+await direct('storyNoApp', {}, formats);
+await direct('storyNoInstagram', { storyApp: '123', says: { can: { saves: true, stories: false } } }, formats);
+await direct('storyGone', { storyApp: '123', says: { story: ['unavailable'] } }, async (tools) => { await formats(tools); await tools.click('[data-result-picture-target="story"]'); });
+
 await scenario('noPictureMade', { noBlob: true }, async ({ main, part }) => { await main(); return { usable: part('main').disabled === false }; });
 
 // A new photo joins the result when the picture goes out - beside it, never in its way

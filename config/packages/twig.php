@@ -31,6 +31,8 @@ return App::config([
             'social_login' => '@' . SocialLoginSettings::class,
             // Meta app id for the fb:app_id Open Graph tag (empty = tag omitted)
             'facebook_app_id' => '%env(trim:string:FACEBOOK_APP_ID)%',
+            // "Instagram story" in the picture editor of the apps - see docs/features/feature_flags.md (empty = no button)
+            'instagram_stories_app_id' => '%env(trim:string:INSTAGRAM_STORIES_APP_ID)%',
             // The apps' native top bar layout (docs/features/mobile-apps/native-chrome.md "Top bar"): 1, 2 or 3,
             // default 1 - switching is an env change, no release (the shells draw whichever layout the page sends)
             'native_top_bar_variant' => '%nativeTopBarVariant%',

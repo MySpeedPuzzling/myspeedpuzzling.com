@@ -32,7 +32,7 @@ All on `picture-share`. Every message is answered **by its own id** - both libra
 |---|---|---|
 | `connect` | - | `{saves: bool, stories: bool}` - Android 9 cannot save; `stories` = Instagram can be opened |
 | `picture` | `{batch, index, count, type, part, parts, data}` - base64, one part of one picture | `{result: received}` or `{result: refused}` |
-| `share` | `{batch}` | `{result: opened}` at once, then `{result: completed}` or `{result: cancelled}` **on iOS only**; `failed` |
+| `share` | `{batch}` | `{result: opened, tells: bool}` at once; with `tells` (**iOS only**) `{result: completed}` or `{result: cancelled}` follows; `failed` |
 | `save` | `{batch}` | `{result: saved}`, `denied` (iOS), `unsupported` (Android 9) or `failed` |
 | `story` | `{batch, appId}` - the first picture is the background, the second (if any) the sticker | `{result: opened}`, `unavailable` or `failed` |
 

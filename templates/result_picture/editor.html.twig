@@ -8,6 +8,9 @@
    Variables: result (SolvedPuzzleDetail), facts (ResultPictureFacts), box (null|string), photos (list of addresses),
    max_photos, can_keep_photos. #}
 {% set hide_comparison_launcher = true %}
+{# "Instagram story" (docs/features/mobile-apps/share-studio.md): needs an app that hands pictures over and Meta's App ID; shown once
+   the app says that Instagram is there #}
+{% set tells_stories = native_bridge_component('picture-share') and instagram_stories_app_id is not empty %}
 {% set back_url = path('added_time_recap', {timeId: result.timeId}) %}
 {# How many photos join the result and who will see them: one sentence, so no language has to guess a plural #}
 {% set joins_key = result.photosPublic is same as(true) ? 'result_picture.photo.joins_public' : (result.players is not null ? 'result_picture.photo.joins_team' : 'result_picture.photo.joins') %}
@@ -88,6 +91,8 @@
 
     data-result-picture-photo-url-value="{{ path('result_picture_photo', {timeId: result.timeId}) }}"
     data-result-picture-token-value="{{ csrf_token('result_picture') }}"
+    {% if tells_stories %}data-result-picture-story-app-value="{{ instagram_stories_app_id }}"{% endif %}
+
     data-result-picture-title-value="{{ 'share_card.text'|trans({'%puzzle%': result.puzzleName}) }}"
     data-testid="result-picture-editor">
     <header class="rpe-head">
@@ -154,6 +159,7 @@
             <button type="button" class="rpe-joins" hidden data-result-picture-target="joins" data-action="result-picture#showJoining" data-testid="result-picture-joins"><i class="bi bi-images" aria-hidden="true"></i><span></span></button>
             <button type="button" class="btn btn-primary rpe-actions__main" data-result-picture-target="main" data-action="result-picture#lead" data-testid="result-picture-main"><span class="rpe-busy" aria-hidden="true"></span><span data-share><i class="bi bi-share" aria-hidden="true"></i>{{ 'share_card.share'|trans }}</span><span data-save hidden><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save'|trans }}</span></button>
             <button type="button" class="rpe-actions__small" hidden data-result-picture-target="save" data-action="result-picture#savePicture"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save_short'|trans }}</button>
+            {% if tells_stories %}<button type="button" class="rpe-actions__small" hidden aria-label="{{ 'result_picture.instagram'|trans }}" data-result-picture-target="story" data-action="result-picture#shareStory" data-testid="result-picture-story"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-instagram" aria-hidden="true"></i>{{ 'result_picture.format.story'|trans }}</button>{% endif %}
             <button type="button" class="rpe-actions__small" hidden data-result-picture-target="label" data-action="result-picture#saveLabel"><i class="bi bi-tag" aria-hidden="true"></i>{{ 'result_picture.label_only'|trans }}</button>
             <button type="button" class="rpe-actions__small" data-action="result-picture#copyText"><i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'result_picture.copy_text'|trans }}</button>
         </div>

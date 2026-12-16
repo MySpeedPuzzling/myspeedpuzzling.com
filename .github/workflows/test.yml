@@ -367,6 +367,8 @@ jobs:
                   # The runner is thrown away after the job; removing the builder
                   # only added 10-20s at the end of every build
                   cleanup: false
+                  # Same image as Docker Hub's, which turns the runners away at times
+                  driver-opts: image=public.ecr.aws/vend/moby/buildkit:buildx-stable-1
 
           -   name: Login to GHCR
               uses: docker/login-action@v4

@@ -7,7 +7,7 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
-## 1.1.1 - iOS 2026-12-16 (build 1425)
+## 1.1.1 - App Store 2026-12-16 (build 1425)
 
 iOS build 1425 was sent to Apple 2026-12-16 21:02 Prague, approved and released the same evening, together with the 8
 discount products ([in-app-discounts.md](in-app-discounts.md)). Merged later = not in it.

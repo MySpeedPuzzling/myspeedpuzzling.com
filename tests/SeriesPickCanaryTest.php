@@ -102,7 +102,7 @@ final class SeriesPickCanaryTest extends WebTestCase
         self::assertSame($series . ' – Jam No. 154', $names->byTimeId($this->automaticTimeId)['event']);
         self::assertSame(['event' => $series, 'round' => null], $names->byTimeId($this->seriesLevelTimeId));
 
-        foreach (['is_draft = true', 'is_draft = false, approved_at = NULL', 'approved_at = NOW(), rejected_at = NOW()'] as $hidden) {
+        foreach (['is_draft = true', 'is_draft = false, approved_at = NULL', "approved_at = '2026-01-01', rejected_at = '2026-01-02'"] as $hidden) {
             $connection->executeStatement("UPDATE competition_series SET {$hidden} WHERE id = :id", ['id' => $seriesId]);
 
             foreach ([$this->automaticTimeId, $this->seriesLevelTimeId] as $timeId) {

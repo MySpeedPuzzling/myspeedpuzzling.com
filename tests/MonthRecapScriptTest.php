@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * The month recap in a browser (docs/features/month-recap.md): it opens whatever pictures are missing, says only what the
+ * server sent, and every way out works on its own platform (tests/month-recap-harness.mjs runs the real scripts).
+ */
+final class MonthRecapScriptTest extends TestCase
+{
+    /** @var null|array<string, array<string, mixed>> */
+    private static null|array $results = null;
+
+    public function testEveryMonthOpensWithAReadySet(): void
+    {
+        $opened = self::scenario('months')['opened'];
+        self::assertSame(
+            [
+                'one' => ['cover', 'favourite', 'receipt'],
+                'oneWithPhoto' => ['cover', 'favourite', 'words'],
+                'two' => ['cover', 'favourite', 'receipt'],
+                'eight' => ['cover', 'numbers', 'favourite', 'tough'],
+                'noPicture' => ['cover', 'numbers'],
+            ],
+            is_array($opened) ? array_map(static fn (mixed $month): mixed => is_array($month) ? $month['pages'] : null, $opened) : null,
+        );
+
+        foreach ((array) $opened as $name => $month) {
+            self::assertIsArray($month);
+            self::assertSame([false, false, false, 0], [$month['loading'], $month['broken'], $month['fallback'], $month['reported']], (string) $name);
+        }
+    }
+
+    public function testNoPageHasAWordOfItsOwn(): void
+    {
+        self::assertSame([], self::scenario('everyPage')['strange'], 'a word the server did not send would be the same in every language');
+        self::assertGreaterThan(100, self::scenario('everyPage')['count']);
+    }
+
+    public function testAPictureThatDoesNotComeIsNoneOfItsBusiness(): void
+    {
+        $pictures = self::scenario('pictures');
+        self::assertIsArray($pictures['withoutOne']);
+        self::assertSame(['c0', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'], $pictures['withoutOne']['covers']);
+        self::assertSame(0, $pictures['withoutOne']['reported']);
+        self::assertSame(['c1', 'c7'], $pictures['tough'], 'the slowest for its pieces, of the pictures that came');
+        self::assertSame(['cover', 'numbers', 'favourite'], $pictures['relaxed'], 'one time is not a comparison');
+        self::assertSame([true, false], [$pictures['before'], $pictures['opened']]);
+        self::assertSame(8, $pictures['small'], 'each asked for once');
+        self::assertLessThan(8, $pictures['large'], 'the large ones only for the pages that show them large');
+
+        $broken = self::scenario('noCanvas');
+        self::assertSame([true, false, true, 1], [$broken['broken'], $broken['loading'], $broken['fallback'], $broken['reported']], 'a browser that can not draw is led to Statistics');
+    }
+
+    public function testEveryChangeIsObeyedAndTakenBack(): void
+    {
+        $changes = self::scenario('changes');
+        self::assertSame(['cover', 'numbers', 'moments', 'favourite', 'words'], $changes['set']);
+        self::assertSame(['c0', 'c1', 'c4'], $changes['pictures']);
+        self::assertNull($changes['undone']);
+        self::assertSame([true, 0], [$changes['words'], $changes['markup']], 'own words are drawn, never markup');
+        self::assertSame(['numbers', 'cover', 'moments', 'favourite', 'words'], $changes['moved']);
+        self::assertSame(['numbers', 'cover', 'receipt', 'moments', 'favourite', 'words'], $changes['added']);
+        self::assertSame(1, $changes['left'], 'one page stays');
+        self::assertContains('info: keepPage', (array) $changes['kept']);
+        self::assertSame(['cover', 'numbers', 'favourite', 'tough'], $changes['first']);
+        self::assertTrue($changes['nameGone']);
+        self::assertFalse(self::scenario('private')['name'], 'a private player\'s name only when they ask for it');
+    }
+
+    public function testEveryBrowserHasItsWayOut(): void
+    {
+        $files = ['myspeedpuzzling-2026-12-01-cover.jpg', 'myspeedpuzzling-2026-12-02-numbers.jpg', 'myspeedpuzzling-2026-12-03-favourite.jpg', 'myspeedpuzzling-2026-12-04-tough.jpg'];
+        $told = [['/shared', 'token']];
+        self::assertSame(['share 4', [$files], [], $told, []], self::out('phone', 'main', 'shared', 'downloads', 'posts', 'messages'));
+        self::assertSame([[], [], ['info: ready']], self::out('phoneTooLate', 'downloads', 'posts', 'messages'));
+        self::assertSame([[], [], []], self::out('phoneChangedTheirMind', 'downloads', 'posts', 'messages'));
+        self::assertSame(['save 4', [], ['myspeedpuzzling-2026-12.zip', $files[0]], $told], self::out('computer', 'main', 'shared', 'downloads', 'posts'));
+        self::assertSame([[], [], ['danger: failed']], self::out('noBlob', 'downloads', 'posts', 'messages'));
+
+        // One file any computer opens, the pages in their order
+        $zip = tempnam(sys_get_temp_dir(), 'month');
+        self::assertIsString($zip);
+        $content = self::scenario('computer')['zip'];
+        self::assertIsString($content);
+        file_put_contents($zip, base64_decode($content, true));
+        $archive = new \ZipArchive();
+        self::assertTrue($archive->open($zip, \ZipArchive::CHECKCONS));
+        self::assertSame($files, array_map($archive->getNameIndex(...), range(0, $archive->count() - 1)));
+        self::assertSame('picture', $archive->getFromIndex(3));
+        $archive->close();
+        unlink($zip);
+    }
+
+    public function testTheCardIsWholeWithoutItsLetters(): void
+    {
+        $card = self::scenario('card');
+        self::assertSame([true, true], $card['drawn']);
+        self::assertSame([true, false], $card['bare'], 'no picture at all: the letters in one colour');
+        self::assertSame([true, true, true], $card['without'], 'the lazy part did not come: the title and its link stay');
+        self::assertSame([true, [['/hidden', 'token']], ['info: hidden']], $card['hidden']);
+        self::assertFalse($card['notKept'], 'a × the server did not keep is not shown as kept');
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private static function out(string $name, string ...$keys): array
+    {
+        return array_values(array_map(static fn (string $key): mixed => self::scenario($name)[$key], $keys));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function scenario(string $name): array
+    {
+        if (self::$results === null) {
+            $node = new ExecutableFinder()->find('node');
+            self::assertNotNull($node, 'This test runs the real scripts in Node.js.');
+            $process = new Process([$node, __DIR__ . '/month-recap-harness.mjs'], timeout: 60);
+            $process->mustRun();
+            /** @var array<string, array<string, mixed>> $results */
+            $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+            self::$results = $results;
+        }
+
+        self::assertSame([], self::$results[$name]['failures'], $name);
+
+        return self::$results[$name];
+    }
+}

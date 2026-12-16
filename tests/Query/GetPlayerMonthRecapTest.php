@@ -60,6 +60,6 @@ final class GetPlayerMonthRecapTest extends KernelTestCase
 
         // A puzzle still secret is not told by the month it was solved in
         $database->executeStatement("UPDATE puzzle SET hide_until = '2999-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_01]);
-        self::assertCount(1, $query(PlayerFixture::PLAYER_REGULAR, $month)->solves);
+        self::assertCount(1, $query(PlayerFixture::PLAYER_REGULAR, clone $month)->solves);
     }
 }

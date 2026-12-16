@@ -888,6 +888,14 @@ Android's tile behind the selected tab is as faint (1.2:1, but a white bar and a
     both leave the visible tab blank (seen on the emulator).
   The add form and its handlers are unchanged. Shells without the properties (1.0.0) push the recap over the form, as
   before.
+  - **iOS: `add_form` is on the blank form only** (`blankPatternsFor`, 2026-12-16; Android keeps it on every add form). For
+    a form of one puzzle (`/en/puzzle-add/{id}`: search → puzzle → Add time inside the Add tab, or a result page's "the
+    same puzzle") `AddFlow.swift` called `clearAll` (which loads the root) and routed the form in the same moment. The
+    two loads collided, and that puzzle's form stayed as the tab's first screen: no Back, and a re-tap only scrolled,
+    because the URL counted as the root form - until the app was closed. Now the form is pushed like any page (Back leads
+    to where it was opened), and a first screen that is not the blank form starts the tab over on a re-tap. Served by the
+    website, so installed builds get it at their next start. The price: result → same puzzle → result stacks in the Add
+    tab. A proper sequence in the shell (push once the root has loaded) needs a new property name.
 
 ## WP17 - Haptics
 

@@ -46,6 +46,7 @@ import {
     finishCaption,
     GO_SHOWN_MS,
     goneSince,
+    isTeamRound,
     loadConsent,
     loadIntroSeen,
     loadProgress,
@@ -53,12 +54,14 @@ import {
     memoryStorage,
     nextDisplayChangeAt,
     nextPeriodicPhotoAt,
+    photosAgreed,
     PRACTICE_MINUTES,
     practiceAllowed,
     practiceStartAt,
     practiceState,
     readiness,
     readPieces,
+    recordingAllowed,
     RELOAD_DECIDE_WITHIN_MS,
     reloadReported,
     runKeyOf,
@@ -383,8 +386,26 @@ export default class extends Controller {
             saveConsent(this.storage, this.participantId, Date.now());
         }
 
+        if (isTeamRound(this.state)) {
+            this.progress.teamConsent = this.state.team.id;
+            // Recorded for this pair/team, whatever was agreed to for another one
+            this.progress.consentSent = false;
+            this.saveProgress();
+        }
+
+        this.clearConsentBox();
         this.ensureConsentRecorded();
         this.render();
+    }
+
+    /**
+     * Another round asks again for a pair/team - with a box nobody ticked for it yet
+     */
+    clearConsentBox() {
+        if (this.hasConsentBoxTarget && this.hasConsentButtonTarget) {
+            this.consentBoxTarget.checked = false;
+            this.consentButtonTarget.disabled = true;
+        }
     }
 
     /**
@@ -976,6 +997,7 @@ export default class extends Controller {
         this.frameBuffer.cancelAll();
         this.beeps.cancelCountdown();
         this.followStream();
+        this.clearConsentBox();
         this.ensureConsentRecorded();
         this.clearPieces();
     }
@@ -1025,7 +1047,7 @@ export default class extends Controller {
             delay = at - serverNow;
         } else if (this.state?.round?.heldForEnd === true) {
             // Held on the end of a round that is over (the time's up question still open) while another round is next:
-            // asked again often, so the page moves on once the end is answered or the next countdown begins
+            // asked again often, so the page moves on once the end is answered or the countdown of their next round begins
             delay = HELD_POLL_MS;
         } else if (!this.state?.round || !this.state?.entry) {
             delay = SLOW_POLL_MS;
@@ -1196,20 +1218,18 @@ export default class extends Controller {
 
     /**
      * Events and photos are recorded only for a participant who agreed, is entered in the round and is not an
-     * organiser's preview (`explicitRound`: for a round given by the item itself, e.g. a photo of an earlier round).
+     * organiser's preview (`ofTakenPhoto`: the report of an uploaded photo, with the round the photo is of).
      * With the simple timer (join-link.md §3.1) there are no photos to agree to - its read intro opens the way.
      */
-    mayRecord(explicitRound = false) {
-        if (this.preview || this.linkDead || !this.welcomeDone()) {
-            return false;
-        }
-
-        // A second screen watches - the camera phone records (photos this device took before still report their upload)
-        if (this.secondScreen && !explicitRound) {
-            return false;
-        }
-
-        return explicitRound || (Boolean(this.state?.round) && Boolean(this.state?.entry));
+    mayRecord(ofTakenPhoto = false) {
+        return recordingAllowed({
+            preview: this.preview,
+            linkDead: this.linkDead,
+            welcomeDone: this.welcomeDone(),
+            secondScreen: this.secondScreen,
+            state: this.state,
+            ofTakenPhoto,
+        });
     }
 
     /**
@@ -1281,7 +1301,7 @@ export default class extends Controller {
     }
 
     ensureConsentRecorded() {
-        if (this.consent && this.withCamera() && !this.progress.consentSent && this.mayRecord()) {
+        if (this.photosAgreed() && this.withCamera() && !this.progress.consentSent && this.mayRecord()) {
             this.record('consent.given', {});
             this.progress.consentSent = true;
             this.saveProgress();
@@ -1442,7 +1462,11 @@ export default class extends Controller {
      * The welcome is done: the photo consent with the camera, the intro's "Continue" with the simple timer
      */
     welcomeDone() {
-        return this.withCamera() ? this.consent : this.introSeen;
+        return this.withCamera() ? this.photosAgreed() : this.introSeen;
+    }
+
+    photosAgreed() {
+        return photosAgreed(this.state, this.consent, this.progress);
     }
 
     measure() {
@@ -2560,7 +2584,7 @@ export default class extends Controller {
             if (detectionLoadWanted({
                 hasParts: true,
                 state: this.state,
-                consent: this.consent,
+                consent: this.photosAgreed(),
                 preview: this.preview,
                 secondScreen: this.secondScreen,
                 linkDead: this.linkDead,

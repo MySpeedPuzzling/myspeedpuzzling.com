@@ -31,7 +31,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   learns it was taken over on its next beat. A state read with another round deletes it as well (roundIs(),
  *   ApiStateController) - the next beat counts for that round. Anything else (a round that starts being the current one for a page without a push, a removed
  *   participant) shows within TTL_SECONDS - for a page held on a round's open end (OnlineAccess::roundWithOpenEnd())
- *   within HELD_FOR_END_TTL_SECONDS: the next round's countdown must reach it in time.
+ *   within HELD_FOR_END_TTL_SECONDS: the countdown of their next round must reach it in time.
  * - per token, for GENERATION_TTL_SECONDS after a forget(): the link's cache generation (a random id). A lookup stores
  *   the generation it read before asking the database, and one stored under another generation is read again: a
  *   heartbeat that read the link while another device's `device.ready` was committing writes its (old) answer only
@@ -300,7 +300,7 @@ final readonly class OnlineAccessLight
             $access = $this->onlineAccess->forToken($token);
 
             // A page held on a round's open end (OnlineAccess::roundWithOpenEnd()) moves on as soon as the end is answered
-            // or the next round's countdown begins - its heartbeat must not wait TTL_SECONDS to name the next round
+            // or the countdown of their next round begins - its heartbeat must not wait TTL_SECONDS to name the next round
             if ($access->heldForEnd) {
                 $item->expiresAfter(self::HELD_FOR_END_TTL_SECONDS);
             }

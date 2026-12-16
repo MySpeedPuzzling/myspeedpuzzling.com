@@ -541,15 +541,16 @@ Found while writing the organiser's guide.
   time limit (the state check 1 s after `endsAtMs`), within a heartbeat for End now (the heartbeat's cached view names
   the new round). The puzzler then saw "You are not entered in this round" and was never asked their pieces, and the
   organiser had to confirm them as unfinished by hand.
-  - **When it holds.** No round is live, another round ended less than `END_HOLD_SECONDS` (15 min) ago, and the
+  - **When it holds.** No round the participant is entered in is live, another round ended less than `END_HOLD_SECONDS` (15 min) ago, and the
     participant's end there is open: entered (the team's captain row in a pair/team round), phone ready (`readyAt`), the
     round started, no counting Finished tap in the run (taps − undone − continued), no reported pieces, review still
     pending, no official result.
   - **What the page gets.** That round stays the page's round, and the state carries `round.heldForEnd: true` (only
     then, so every other state keeps its keys). The page asks the state again every 5 s (`HELD_POLL_MS`), and the
     heartbeat's cached view of a held link lives 5 s (`OnlineAccessLight::HELD_FOR_END_TTL_SECONDS`).
-  - **What releases it.** The pieces answer, a result the organiser enters, a Reset, the 15 minutes passing, or any
-    round's countdown or run. A live round always wins: the next start is never missed.
+  - **What releases it.** The pieces answer, a result the organiser enters, a Reset, the 15 minutes passing, or the
+    countdown or run of a round they are entered in: their next start is never missed. A live round of others (another
+    division) does not release it - there is no start for them to miss (changed 2026-12-16, until then any live round did).
   - **Cost.** A statement or three, only in that window.
   - Tests: `OnlineRoundEndHoldTest`, harness scenario "a round held on its open end".
 - **"Keep puzzling" is told to the server** (`finish.button.continued`, `{eventId}` of the tap). The tap stays as
@@ -638,15 +639,25 @@ round (`OnlineAccess`: live, else next, else the most recent) and used to follow
 - **The names follow.** The bar, the welcome screen (round, pair/team, its members) and "You are not entered in this round"
   are painted from the state (`compete_flow.js` `pageNames()`); they kept the round the page was loaded with. "Start timer"
   and the watch link follow too, the results link hides on another round, the pieces answer starts empty.
-  Still open: who confirmed the photo notice (or the intro) in a solo round goes straight to the checklist of a pairs
-  round, so the "you agree for everyone at your table" line is not shown to them.
+- **The photo notice is asked again for a pair/team round** (2026-12-16, camera rounds only). What a person agreed to for
+  themselves in a solo round does not count for their table: the welcome screen comes back once per pair/team round, with
+  "you agree for everyone at your table" and an unticked box (`compete_flow.js` `photosAgreed()`). The answer is kept
+  with the round's set-up on the device (`teamConsent`, the team's id), so a reload does not ask twice; somebody moved
+  to another pair in the round is asked for that table. The report of a photo already taken never waits for the welcome
+  (`recordingAllowed()`): a solo round's photo may finish uploading while the pairs round asks. Agreeing for a team covers the
+  person's own solo rounds. A device that was already ready in that round before this change is not asked mid-round. The
+  simple timer takes no photos and still asks nothing.
 - **Presence follows.** The heartbeat's cached view of a link (60 s) named the round before, so a phone that had moved was
   missing in the new round's control room for up to a minute and fetched its state with every beat. A state read with
   another round now drops that view (`OnlineAccessLight::roundIs()`).
 - **Limits.** A page that was open before another round got online timing follows that round only after its next state
-  fetch. Scheduling the next round releases a held "time's up" question (`isLive()` includes a scheduled start), now
-  within a second instead of five.
-- **Not changed.** With two rounds live at once the page shows the one that started first, also to somebody entered only in
-  the other. Without a live stream a page without an entry still asks once a minute.
-- Tests: `OnlineEventRoundsPushTest`, `OfficialResultsSubscriptionTest`, `tests/online-round-state-harness.mjs`
+  fetch. Scheduling the next round of theirs releases a held "time's up" question (`isLive()` includes a scheduled
+  start), now within a second instead of five.
+- **Two rounds live at once** (2026-12-16, Jan): the page shows the one the person is entered in, whichever started first -
+  a countdown of their own round beats a running round of others. Entered in both: the earlier start. Entered in neither:
+  the earlier start, with "You are not entered in this round". In a pair/team round, entered means in a pair/team. Not
+  changed: while a round of others runs and theirs has no start yet, the page is still on the running one, so they can
+  get ready only once their own round's countdown begins.
+- **Not changed.** Without a live stream a page without an entry still asks once a minute.
+- Tests: `OnlineAccessTest` and `OnlineRoundEndHoldTest` (which round), `OnlineEventRoundsPushTest`, `OfficialResultsSubscriptionTest`, `tests/online-round-state-harness.mjs`
   ("a push of another round…", "a fetch under way…", "the shown round ends…", "catching up…", "one stream while…").

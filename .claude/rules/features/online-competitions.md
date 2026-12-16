@@ -58,7 +58,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   result is still exactly what the automatic confirmation wrote (join-link.md "As built: round ends…").
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
   ends (End now or the time limit) keeps that round on their page while another round is next, until they answer the
-  pieces question, get a result, a Reset happens, 15 min pass, or any round goes live.
+  pieces question, get a result, a Reset happens, 15 min pass, or a round they are entered in goes live.
+  - Two rounds live at once: the one the person is entered in wins, then the earlier start (`OnlineAccess::firstEntered()`).
   - State: `round.heldForEnd: true`, only then.
   - Polling: the page polls the state every 5 s; the heartbeat's light cache for a held link lives 5 s.
   - Without this, round 2 (waiting) swallowed round 1's end ("You are not entered in this round").
@@ -74,7 +75,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   every phone at once…". "Back to …" on online timing pages = the breadcrumb's parent; every start button is green.
 - **Pairs and teams** (§3.3): a team competes on one phone - the **captain row** (`competition_team.online_captain_round_id`,
   `ClaimOnlineTeamCaptain` on a member's first events/media POST, per round) holds the team's entry; a new captain only
-  when there is none or the old one recorded nothing. The phone holder consents for the table (D8). State JSON `team`
+  when there is none or the old one recorded nothing. The phone holder consents for the table (D8) - asked once per
+  pair/team round, a solo consent does not count there (`compete_flow.js` `photosAgreed()`). State JSON `team`
   (`everyoneHasLink` false for a join-link team: its welcome text says this link is the team's only one).
 - **Join link** (§3.4, `competition.online_join_token`, organiser card on the Online timing page, `EnableOnlineJoin` /
   `DisableOnlineJoin` (deletes the token) / `RegenerateOnlineJoinLink` / `ChangeOnlineRoundJoining`): `/join/{token}` →

@@ -21155,6 +21155,11 @@ result_picture:
         letter: "Timbre-poste"
         timer: "Chronomètre"
         mosaic: "Toutes mes photos"
+    strip:
+        photo: "Sur ma photo"
+        box: "Sur la boîte"
+        whole: "Image entière"
+    tones: "Lettres et couleurs"
     colour:
         label: "Couleur"
         auto: "Automatique"
@@ -21198,9 +21203,7 @@ result_picture:
         soft: "Doux"
         mono: "Noir et blanc"
         cool: "Froid"
-        film: "Argentique"
         retro: "Rétro"
-        duo: "Corail"
     corners:
         title: "Redresser le puzzle"
         text: "Place les quatre points sur les coins du puzzle."

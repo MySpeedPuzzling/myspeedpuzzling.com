@@ -65,26 +65,63 @@ final class ResultPictureScriptTest extends TestCase
     }
 
     /**
-     * The newer styles (assets/result_picture/styles.js): the picture is never cut or written over, whatever its shape, and
-     * the time stays in one line, hours too
+     * Every style with a picture of every shape, with few facts, with all of them, without a time and with the longest texts
+     * there are: the picture is whole and never written over, nothing is cut, the time stays in one line, hours too, and the
+     * stopwatch lights its bars
      */
     public function testThePictureIsWholeAndTheTimeInOneLine(): void
     {
-        self::assertSame(['drawn' => 270, 'wrong' => []], self::scenario('places'));
+        self::assertSame(['drawn' => 1110, 'wrong' => []], self::scenario('places'));
     }
 
     public function testColourAndLettersBelongToTheStyleInHand(): void
     {
         $letters = self::scenario('letters');
         self::assertSame([['modern', 'auto'], ['tall', 'night'], ['auto'], ['tall', 'night']], [$letters['start'], $letters['chosen'], $letters['next'], $letters['undone']]);
-        self::assertSame(4, $letters['looks'], 'every filter shows the photo with it on');
+        self::assertSame(8, $letters['looks'], 'every filter shows the photo with it on');
+
+        // Drawn with what was chosen, the high letters only where they are large, and nothing left for the next picture
+        self::assertSame(['wrong' => [], 'leaks' => []], self::scenario('lettersDrawn'));
+    }
+
+    public function testEveryFilterChangesThePhotoItsOwnWay(): void
+    {
+        $seen = self::scenario('filters')['seen'];
+        self::assertIsArray($seen);
+        self::assertSame(['original', 'bright', 'warm', 'cool', 'vivid', 'soft', 'retro', 'mono'], array_keys($seen));
+        self::assertNull($seen['original']);
+        self::assertCount(8, array_unique($seen, SORT_REGULAR));
+    }
+
+    public function testTheStripSaysWhatEachGroupIsFor(): void
+    {
+        $strip = self::scenario('strip');
+        self::assertSame([
+            ['text photo', ['on_box', 'on_sticker', 'on_card', 'on_stamp', 'on_clear', 'on_bib', 'on_note', 'full']],
+            ['text whole', ['all', 'faster', 'mosaic', 'news', 'digits', 'timer', 'poster', 'letter', 'instant', 'box', 'both']],
+        ], $strip['own']);
+        self::assertSame(['text whole', 'text box'], $strip['box'], 'the box itself is shown whole first');
     }
 
     public function testThePhotosTogetherNeedMoreThanOne(): void
     {
         $photos = self::scenario('onePhoto');
         self::assertSame([false, true, 'mosaic'], [$photos['before'], $photos['after'], $photos['kept']]);
-        self::assertNotContains('mosaic', (array) self::scenario('brokenSecondPhoto')['styles']);
+
+        // They come only when the style is chosen, then all of them with the one filter, the photo in hand never the smallest
+        $gallery = self::scenario('gallery');
+        self::assertSame(0, $gallery['before']);
+        self::assertSame([['/mine.jpg', null], ['/mine-2.jpg', null], ['/mine-3.jpg', null]], $gallery['plain']);
+        self::assertIsArray($gallery['mono']);
+        self::assertSame(['/mine.jpg', '/mine-2.jpg', '/mine-3.jpg'], array_column($gallery['mono'], 0));
+        self::assertNotContains(null, array_column($gallery['mono'], 1));
+        self::assertCount(1, array_unique(array_column($gallery['mono'], 1), SORT_REGULAR));
+        self::assertSame([], self::scenario('chosenPhoto')['small']);
+
+        // Too few came: another style and a word about it
+        $broken = self::scenario('brokenSecondPhoto');
+        self::assertSame(['on_box', ['danger: text failed']], [$broken['style'], $broken['messages']]);
+        self::assertNotContains('mosaic', (array) $broken['styles']);
         self::assertNotContains('timer', (array) self::scenario('unfinished')['styles']);
     }
 

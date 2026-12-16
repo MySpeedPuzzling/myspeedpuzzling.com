@@ -21162,6 +21162,11 @@ result_picture:
         letter: "Sello postal"
         timer: "Cronómetro"
         mosaic: "Todas mis fotos"
+    strip:
+        photo: "En mi foto"
+        box: "En la caja"
+        whole: "Imágenes completas"
+    tones: "Letras y colores"
     colour:
         label: "Color"
         auto: "Automático"
@@ -21205,9 +21210,7 @@ result_picture:
         soft: "Suave"
         mono: "Blanco y negro"
         cool: "Fría"
-        film: "Película"
         retro: "Retro"
-        duo: "Coral"
     corners:
         title: "Enderezar el puzzle"
         text: "Pon los cuatro puntos en las esquinas del puzzle."

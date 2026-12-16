@@ -19,6 +19,7 @@
         news: 'result_picture.style.news'|trans, letter: 'result_picture.style.letter'|trans, timer: 'result_picture.style.timer'|trans,
         mosaic: 'result_picture.style.mosaic'|trans,
     },
+    strip: {photo: 'result_picture.strip.photo'|trans, box: 'result_picture.strip.box'|trans, whole: 'result_picture.strip.whole'|trans},
     colour: 'result_picture.colour.label'|trans,
     tones: {
         auto: 'result_picture.colour.auto'|trans, pale: 'result_picture.colour.pale'|trans, mid: 'result_picture.colour.mid'|trans,
@@ -32,8 +33,7 @@
     looks: {
         original: 'result_picture.look.original'|trans, bright: 'result_picture.look.bright'|trans, warm: 'result_picture.look.warm'|trans,
         cool: 'result_picture.look.cool'|trans, vivid: 'result_picture.look.vivid'|trans, soft: 'result_picture.look.soft'|trans,
-        film: 'result_picture.look.film'|trans, retro: 'result_picture.look.retro'|trans, mono: 'result_picture.look.mono'|trans,
-        duo: 'result_picture.look.duo'|trans,
+        retro: 'result_picture.look.retro'|trans, mono: 'result_picture.look.mono'|trans,
     },
     photo: {
         add: 'result_picture.photo.add'|trans, take: 'result_photos.take_photo'|trans, mine: 'result_picture.photo.mine'|trans, new: 'result_picture.photo.new'|trans,
@@ -63,8 +63,9 @@
 
 {% block page_stylesheets %}
     {# The heavy weights of the picture's big numbers: the files every page has, declared with their whole range (the
-       page's own Rubik stops at bold) - and the handwriting of two styles #}
-    {{ include('result_picture/_fonts.html.twig', {hand: true, tall: true}) }}
+       page's own Rubik stops at bold) - and the handwriting, the high
+       and the book letters: a browser gets a file only once something is written in it #}
+    {{ include('result_picture/_fonts.html.twig', {hand: true, tall: true, serif: true}) }}
 {% endblock %}
 
 {% block full_content %}
@@ -111,7 +112,7 @@
             </div>
             <div class="rpe-panel" id="rpe-panel-style" role="tabpanel" aria-labelledby="rpe-tab-style" data-panel="style" data-result-picture-target="panel">
                 <div class="rpe-rail" data-result-picture-target="styles"></div>
-                <div class="rpe-tones" data-result-picture-target="tones"></div>
+                <div class="rpe-tones" role="group" aria-label="{{ 'result_picture.tones'|trans }}" data-result-picture-target="tones"></div>
             </div>
             <div class="rpe-panel" id="rpe-panel-photo" role="tabpanel" aria-labelledby="rpe-tab-photo" data-panel="photo" hidden data-result-picture-target="panel">
                 <div class="rpe-rail" data-result-picture-target="photos"></div>

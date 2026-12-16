@@ -21153,12 +21153,17 @@ result_picture:
         box: "Puzzleschachtel"
         both: "Schachtel und meins"
         faster: "Immer schneller"
-        bib: "Start\u00ADnummer"
+        bib: "Startnr."
         sticker: "Sticker"
         news: "Titelseite"
         letter: "Briefmarke"
         timer: "Stoppuhr"
         mosaic: "Alle meine Fotos"
+    strip:
+        photo: "Auf meinem Foto"
+        box: "Auf der Schachtel"
+        whole: "Ganze Bilder"
+    tones: "Schrift und Farben"
     colour:
         label: "Farbe"
         auto: "Automatisch"
@@ -21202,9 +21207,7 @@ result_picture:
         soft: "Sanft"
         mono: "Schwarz-Weiß"
         cool: "Kühl"
-        film: "Film"
         retro: "Retro"
-        duo: "Koralle"
     corners:
         title: "Puzzle begradigen"
         text: "Setze die vier Punkte auf die Ecken des Puzzles."

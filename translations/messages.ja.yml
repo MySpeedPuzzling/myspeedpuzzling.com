@@ -21123,6 +21123,11 @@ result_picture:
         letter: "切手"
         timer: "ストップウォッチ"
         mosaic: "写真をまとめて"
+    strip:
+        photo: "自分の写真に"
+        box: "箱の絵に"
+        whole: "一枚の絵に"
+    tones: "文字と色"
     colour:
         label: "色"
         auto: "自動"
@@ -21166,9 +21171,7 @@ result_picture:
         soft: "やわらか"
         mono: "モノクロ"
         cool: "クール"
-        film: "フィルム"
         retro: "レトロ"
-        duo: "コーラル"
     corners:
         title: "パズルをまっすぐにする"
         text: "4つの点をパズルの角に合わせてください。"

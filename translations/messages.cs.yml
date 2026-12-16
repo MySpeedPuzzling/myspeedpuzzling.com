@@ -21158,6 +21158,11 @@ result_picture:
         letter: "Poštovní známka"
         timer: "Stopky"
         mosaic: "Všechny fotky"
+    strip:
+        photo: "Na mé fotce"
+        box: "Na krabici"
+        whole: "Celý obrázek"
+    tones: "Písmo a barvy"
     colour:
         label: "Barva"
         auto: "Automaticky"
@@ -21201,9 +21206,7 @@ result_picture:
         soft: "Jemná"
         mono: "Černobílá"
         cool: "Studená"
-        film: "Film"
         retro: "Retro"
-        duo: "Korálová"
     corners:
         title: "Narovnat puzzle"
         text: "Dej čtyři puntíky na rohy puzzle."

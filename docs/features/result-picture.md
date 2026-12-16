@@ -45,28 +45,40 @@ at 700. Names of controller methods: `context`, `element`, `data`, `scope` belon
 
 ## Styles
 
-Order in the strip: `LABELS` and `POSTERS` in the controller. On an own photo the labels come first, on the box the whole
-pictures. One tap gives a finished picture; letters and colour are one row under it, filters are under "Photo".
+Order in the strip: `LABELS` and `POSTERS` in the controller, in two groups with a heading each ("On my photo", "Whole
+picture"). On an own photo the labels come first, on the box the whole pictures. "Getting faster" stands early because it is
+there only for somebody who was faster than before. One tap gives a finished picture; letters and colour are one row under it,
+filters are under "Photo".
 
 | Added 2026-12-16 | What it is |
 |---|---|
-| Race number `on_bib` | a label like a runner's start number; the competition is its band, else "solved in" |
-| Sticker `on_sticker` | big letters with one white edge, also a good "Label only" |
-| Front page `news` | a newspaper: the time is the headline, the facts are its columns (texts `draw.news.*`; an unfinished puzzle is never called solved) |
-| Postage stamp `letter` | the picture as a stamp on an air-mail letter, the pieces in the postmark |
-| Stopwatch `timer` | the time on a seven-bar display drawn as paths, no font. Only with a time |
-| All my photos `mosaic` | every photo of the result whole, the box only when it is the one in hand. Offered from two photos; the others come after the first picture, at most 1000 px |
+| Sticker `on_sticker` | big letters with one white edge, at most two lines of small facts, also a good "Label only" |
+| Race number `on_bib` | a runner's start number: the competition in its band, else the player's name in large letters ("solved in" when the name is off). In Post and Square it starts small, in the corner with the most room |
+| Front page `news` | a newspaper: the time is the headline, the facts are its columns (texts `draw.news.*`; an unfinished puzzle is never called solved). Beside an upright photo in a square three facts, no text under 24 px |
+| Postage stamp `letter` | the picture as a stamp on an air-mail letter, the pieces in the postmark. No coral ground, its stripes are coral (`without`) |
+| Stopwatch `timer` | the time on a seven-bar display drawn as paths, no font, always coral. Only with a time |
+| All my photos `mosaic` | every photo of the result whole, all with the chosen filter, the photo in hand never the smallest; the box only when it is the one in hand. Offered from two photos. The others are fetched **only when this style is chosen**, at most 1000 px; the strip shows the puzzle's picture in their place until then, the saved file waits for them |
 
-- **The picture is drawn whole in every one of them**: the frame takes the picture's shape, text stands beside it. In a square
-  an upright picture gets the text at its side. The two labels start with the whole photo (`whole: true`) and the photo moves
-  up or aside as far as it can (`room`); on an upright photo in Post and Square they still lie on a corner of the puzzle.
-- **Letters** (`TYPES`): Rubik, high (Bebas Neue, the file the competition displays use), classic (the device's own serif),
-  handwriting. Only styles with `types: true`; `font()` without a family takes the letters in hand. The site's address is
-  always written in Rubik. Letters and colour belong to the style in hand, a new style starts with its own.
-- **Colours**: "another colour from the puzzle" (`second`) and paper (`sand`) beside the first ones.
+- **The picture starts whole in every style**, the older ones too: the frame takes the picture's shape or the rest is the same
+  picture blurred; the player may still zoom, drag or switch "Whole photo" off. Text stands beside it; in a square an upright
+  picture gets the text at its side (front page, stamp, stopwatch). The labels lie on the photo, which moves up or aside as
+  far as it can (`room`); on an upright photo in Post and Square they still cover a corner of it, and so does the seal of
+  "Puzzle box". A label is never higher than half of the picture.
+- **Long texts** (a team of four, an event of 45 characters) go on more lines, also inside a pill (`pills()`), then everything
+  gets smaller (`textBlock()`), and the picture keeps its third of the height. Where a style has room for a few lines only,
+  the last facts stay out (`within()`) and one that is too long ends with "…" (`shorten()`).
+- **Letters** (`TYPES`): Rubik, high (Bebas Neue, the file the competition displays use), classic ("Picture Serif"),
+  handwriting. Only styles with `types: true`. `font()` without a family takes the letters in hand, but high letters are only
+  for what is written with the family `HEAD`: the time and the puzzle's name. The site's address is always in Rubik. Letters
+  and colour belong to the style in hand, a new style starts with its own.
+- **"Picture Serif"** (`public/fonts/display/picture-serif-*.woff2`, 29 + 13 kB, the second only for č, ř, ő…): Libre
+  Baskerville under another name, because its licence (OFL, text beside the files) keeps the name for the unchanged font.
+  Only this editor declares it (`_fonts.html.twig`, `serif`); Japanese takes the device's own serif.
+- **Colours**: "another colour from the puzzle" (`second`) and paper (`sand`) beside the first ones. Of two navies that look
+  the same one is offered (`looksSame`).
 - **Filters** (`LOOKS`): no `ctx.filter` (Safari), only pixel arithmetic; `tint` mixes in colours of the dark, middle and light
-  parts (Film, Retro, Coral). The buttons show the player's own photo with the filter on.
-- Bebas Neue (14 kB) and the other photos are fetched after the first picture is drawn.
+  parts (Retro). The buttons show the player's own photo with the filter on.
+- The high and the classic letters are fetched after the first picture is drawn.
 
 ## The ways out
 
@@ -101,7 +113,9 @@ and date start switched off, except in "All my numbers".
 ## Tests
 
 `tests/Controller/ResultPicture/*` (who, facts, languages, prediction, uploads), `tests/ResultPictureScriptTest.php` (the real
-scripts in jsdom: every start, every style, every way out).
+scripts in jsdom: every start, every style, every way out; every style with five shapes of a picture and the longest texts:
+the picture whole, no text cut or over it, the stopwatch's bars lit, the chosen letters drawn and gone for the next picture,
+every filter another picture).
 
 ## Nothing waits for ever
 

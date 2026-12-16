@@ -21419,6 +21419,11 @@ result_picture:
         letter: "Postage stamp"
         timer: "Stopwatch"
         mosaic: "All my photos"
+    strip:
+        photo: "On my photo"
+        box: "On the box"
+        whole: "Whole picture"
+    tones: "Letters and colours"
     colour:
         label: "Colour"
         auto: "Automatic"
@@ -21462,9 +21467,7 @@ result_picture:
         soft: "Soft"
         mono: "Mono"
         cool: "Cool"
-        film: "Film"
         retro: "Retro"
-        duo: "Coral"
     corners:
         title: "Straighten the puzzle"
         text: "Put the four dots on the puzzle’s corners."

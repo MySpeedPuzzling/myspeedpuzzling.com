@@ -20,9 +20,9 @@ import { showToast } from './reactions_controller.js';
  */
 const REMEMBERED = 'msp-result-picture';
 const MEMORY = ['format', 'style', 'show', 'all', 'caption', 'view', 'label', 'edit', 'tone', 'type', 'whole', 'source'];
-// The order in the strip: what most people want first, the new and bold ones among them
-const LABELS = ['on_box', 'on_card', 'on_bib', 'on_sticker', 'on_clear', 'on_stamp', 'on_note'];
-const POSTERS = ['all', 'mosaic', 'poster', 'news', 'letter', 'timer', 'digits', 'instant', 'box', 'both', 'faster'];
+// The order in the strip: what most people want first. "faster" is there only for somebody who was faster than before
+const LABELS = ['on_box', 'on_sticker', 'on_card', 'on_stamp', 'on_clear', 'on_bib', 'on_note'];
+const POSTERS = ['all', 'faster', 'mosaic', 'news', 'digits', 'timer', 'poster', 'letter', 'instant', 'box', 'both'];
 const CORAL = '#fe696a';
 // Beside others a photo is never larger than this
 const SMALL_SIDE = 1000;
@@ -58,6 +58,7 @@ export default class extends Controller {
         this.pointers = new Map();
         this.pictures = new Map();
         this.small = new Map();
+        this.looked = new Map();
         this.stale = new Set();
         this.unreachable = new Set();
         this.keptBefore = this.photosValue.length;
@@ -84,6 +85,7 @@ export default class extends Controller {
         this.added.forEach((photo) => URL.revokeObjectURL(photo.url));
         this.pictures.clear();
         this.small.clear();
+        this.looked.clear();
         engine.forget();
     }
 
@@ -138,7 +140,6 @@ export default class extends Controller {
         }
 
         // What only some styles need comes after the first picture
-        this.loadGallery();
         engine.fonts(JSON.stringify(this.factsValue), FONTS).then(() => {
             if (this.alive && this.state) {
                 this.drawThumbnails();
@@ -147,21 +148,45 @@ export default class extends Controller {
         });
     }
 
-    /** All the photos of the result for the picture that shows them together, one after another and small */
+    /** The picture of all the photos needs them all - they come only when somebody chooses it */
     async loadGallery() {
-        const sources = this.sources();
-
-        if (sources.length < 2) {
+        if (this.state.style !== 'mosaic' || this.missing().length === 0) {
             return;
         }
 
+        this.element.classList.add('is-fetching');
+        this.fetching ??= this.fetchGallery().finally(() => { this.fetching = null; });
+        await this.fetching;
+
+        if (!this.alive) {
+            return;
+        }
+
+        this.element.classList.remove('is-fetching');
+
+        if (this.state.style !== 'mosaic') {
+            this.drawThumbnails(['mosaic']);
+
+            return;
+        }
+
+        if (this.usable('mosaic')) {
+            this.drawThumbnails(['mosaic']);
+            this.changed();
+
+            return;
+        }
+
+        // Too few of them came: another style, and the word why
+        this.toast(this.textsValue.photo.failed, 'danger');
+        this.refresh();
+    }
+
+    /** One after another, and small */
+    async fetchGallery() {
         let slow = false;
 
-        for (const source of sources) {
-            if (this.pictures.has(source) || this.small.has(source)) {
-                continue;
-            }
-
+        for (const source of this.missing()) {
             try {
                 if (slow) {
                     throw new Error('The connection is too slow for more photos');
@@ -174,45 +199,54 @@ export default class extends Controller {
                 }
 
                 this.small.set(source, picture);
-                this.unreachable.delete(source);
             } catch (error) {
                 slow ||= error?.name === 'TimeoutError';
                 this.unreachable.add(source);
             }
         }
+    }
 
-        if (!this.alive) {
-            return;
-        }
-
-        // Offered from the start, so nothing moves in the strip now - unless too few photos came
-        if (!this.usable('mosaic')) {
-            const gone = this.state.style === 'mosaic';
-            this.buildStyles();
-
-            if (gone) {
-                this.refresh();
-            }
-
-            return;
-        }
-
-        this.drawThumbnails(['mosaic']);
-
-        if (this.state.style === 'mosaic') {
-            this.changed();
-        }
+    missing() {
+        return this.sources().filter((source) => !this.pictures.has(source) && !this.small.has(source) && !this.unreachable.has(source));
     }
 
     sources() {
         return [...this.added.map((photo) => photo.url), ...this.photosValue];
     }
 
-    /** The photos of the result, the one in hand with its edits; the box only when it is the one in hand */
-    gallery(current) {
+    /**
+     * The photos of the result, the one in hand with its edits, the others with its filter; the box only when it is the one
+     * in hand. For the little picture in the strip the puzzle's picture stands where a photo has not come yet
+     */
+    gallery(current, standIns = false) {
         const box = this.state.source === 'box' ? [current] : [];
+        const others = this.sources().filter((source) => !this.unreachable.has(source)).map((source) => {
+            if (source === this.state.source) {
+                return current;
+            }
 
-        return [...box, ...this.sources().map((source) => (source === this.state.source ? current : this.pictures.get(source) ?? this.small.get(source)))].filter(Boolean).slice(0, 6);
+            const picture = this.pictures.get(source) ?? this.small.get(source);
+
+            return picture ? this.withLook(source, picture) : standIns && (this.box ?? current);
+        });
+        const all = [...box, ...others].filter(Boolean);
+
+        // The one in hand is always among them
+        return all.indexOf(current) < 6 ? all.slice(0, 6) : [current, ...all.filter((picture) => picture !== current)].slice(0, 6);
+    }
+
+    withLook(source, picture) {
+        const { look } = this.state.edit;
+
+        if (look === 'original') {
+            return picture;
+        }
+
+        if (this.looked.get(source)?.look !== look) {
+            this.looked.set(source, { look, picture: engine.look(picture, look, SMALL_SIDE) });
+        }
+
+        return this.looked.get(source).picture;
     }
 
     /** The first photo that can be had, else the editor starts with the box */
@@ -248,7 +282,7 @@ export default class extends Controller {
 
     // ---------- drawing
 
-    drawing(style = this.state.style, changes = {}) {
+    drawing(style = this.state.style, changes = {}, standIns = false) {
         const { edit } = this.state;
         const picture = engine.prepare(this.picture, { look: edit.look, turn: edit.turn, quad: edit.quad ? Object.assign([...edit.quad], { ratio: edit.ratio }) : null });
 
@@ -261,7 +295,7 @@ export default class extends Controller {
             picKey: this.state.source + JSON.stringify(edit),
             art: this.box,
             view: this.state.view,
-            more: this.gallery(picture),
+            more: engine.STYLES[style].needsMore ? this.gallery(picture, standIns) : [],
             tone: this.state.tone,
             type: this.state.type,
             whole: this.state.whole,
@@ -373,6 +407,7 @@ export default class extends Controller {
         this.captionTarget.value = this.state.caption;
         this.undoTarget.disabled = this.history.length === 0;
         this.changed();
+        this.loadGallery();
     }
 
     press(buttons, isPressed) {
@@ -399,24 +434,27 @@ export default class extends Controller {
         const labels = LABELS.filter((name) => this.usable(name));
         const posters = POSTERS.filter((name) => this.usable(name));
         // On an own photo the labels come first, on the box the posters
-        const groups = this.state.source === 'box' ? [['full', ...posters], labels] : [[...labels, 'full'], posters];
+        const { strip } = this.textsValue;
+        const groups = this.state.source === 'box' ? [[strip.whole, ['full', ...posters]], [strip.box, labels]] : [[strip.photo, [...labels, 'full']], [strip.whole, posters]];
 
-        if (!groups.flat().includes(this.state.style)) {
-            [[this.state.style]] = groups;
+        if (!groups.some(([, names]) => names.includes(this.state.style))) {
+            [[, [this.state.style]]] = groups;
         }
 
         // A thumbnail already drawn stays until its new one is ready
         const drawn = new Map([...this.stylesTarget.querySelectorAll('button')].map((button) => [button.value, button.querySelector('canvas')]));
 
-        rebuild(this.stylesTarget, ...groups.flatMap((names, index) => [
-            ...(index > 0 ? [node('span', { class: 'rpe-rail__line' })] : []),
-            ...names.map((name) => node(
+        rebuild(this.stylesTarget, ...groups.filter(([, names]) => names.length > 0).map(([title, names]) => node(
+            'div',
+            { class: 'rpe-strip', role: 'group', 'aria-label': title },
+            node('span', { class: 'rpe-strip__title', 'aria-hidden': 'true' }, title),
+            node('div', { class: 'rpe-strip__row' }, ...names.map((name) => node(
                 'button',
                 { type: 'button', class: 'rpe-thumb', value: name, 'data-action': 'result-picture#pickStyle', 'aria-pressed': String(name === this.state.style) },
                 drawn.get(name) ?? node('canvas', { width: 205, height: 273 }),
                 this.textsValue.styles[name],
-            )),
-        ]));
+            ))),
+        )));
         this.drawThumbnails();
     }
 
@@ -437,7 +475,7 @@ export default class extends Controller {
             const { tone, type } = button.value === this.state.style ? this.state : {};
 
             try {
-                engine.render(button.querySelector('canvas'), this.drawing(button.value, { fmt: 'post', ov: {}, view: {}, whole: undefined, tone, type, show }), 0.19);
+                engine.render(button.querySelector('canvas'), this.drawing(button.value, { fmt: 'post', ov: {}, view: {}, whole: undefined, tone, type, show }, true), 0.19);
             } catch {
                 button.remove();
             }
@@ -456,8 +494,16 @@ export default class extends Controller {
         const tones = style.tones !== true ? {} : style.overlay !== undefined
             ? { auto, night: '#1c2333', pale: colours.pale, mid: colours.mid, coral: CORAL }
             : { auto, pale: colours.pale, second, mid: colours.mid, deep: colours.deep, sand: '#f5eedf', white: '#fff', night: '#1c2333', coral: CORAL };
-        // One circle for one colour
-        const shown = Object.entries(tones).filter(([name, colour]) => name === 'auto' || name === this.state.tone || colour !== auto);
+        // One circle for one colour: the second of two that look the same stays away, unless it is the chosen one
+        const shown = Object.entries(tones).filter(([name]) => !style.without?.includes(name)).reduce((chosen, [name, colour]) => {
+            const same = chosen.findIndex(([, other]) => engine.looksSame(other, colour));
+
+            if (same > 0 && name === this.state.tone) {
+                chosen.splice(same, 1);
+            }
+
+            return same === -1 || name === this.state.tone ? [...chosen, [name, colour]] : chosen;
+        }, []);
 
         this.tonesTarget.hidden = style.tones !== true && style.types !== true;
         // The letters first: the colours are many and run on over the edge, where nobody would look for letters
@@ -527,7 +573,7 @@ export default class extends Controller {
             tools.push(button({ 'data-action': 'result-picture#toggleWhole' }, [icon('arrows-angle-expand'), this.textsValue.edit.whole], this.state.whole ?? engine.startsWhole(this.picture, this.state.format, this.state.style)));
         }
 
-        rebuild(this.editsTarget, ...tools, ...Object.entries(this.textsValue.looks).map(([name, text]) => button({ value: name, 'data-action': 'result-picture#pickLook' }, [this.lookPreview(name), text], edit.look === name)));
+        rebuild(this.editsTarget, ...tools, node('span', { class: 'rpe-tools__line' }), ...Object.entries(this.textsValue.looks).map(([name, text]) => button({ value: name, 'data-action': 'result-picture#pickLook' }, [this.lookPreview(name), text], edit.look === name)));
     }
 
     /** The player's own photo with the filter on, as small as a coin */
@@ -648,6 +694,7 @@ export default class extends Controller {
         this.hintTarget.hidden ||= !this.label();
         this.changed();
         this.flash();
+        this.loadGallery();
     }
 
     pickTone(event) {
@@ -826,7 +873,6 @@ export default class extends Controller {
         const url = URL.createObjectURL(photo);
         this.added.unshift({ url, file: photo, keep: hasRoom, kept: false, token: [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('') });
         await this.usePhoto(url);
-        this.loadGallery();
 
         if (this.canKeepValue && !hasRoom) {
             this.toast(this.textsValue.photo.full, 'info');
@@ -1249,6 +1295,8 @@ export default class extends Controller {
     }
 
     async makeFile() {
+        // Nobody sends a picture with half of the photos
+        await this.loadGallery();
         const { revision } = this;
 
         if (this.ready?.revision === revision) {

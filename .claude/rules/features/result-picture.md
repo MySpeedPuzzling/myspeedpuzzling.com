@@ -38,6 +38,9 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
 - The competition and its round (`GetResultEventName`) are named only while everybody may see the event; on from the start,
   each with its own switch. The stamp shows one fact, never the event's long name first.
 - A new style: draw it in `assets/result_picture/styles.js`, put it into `LABELS` or `POSTERS` (the controller), its name into
-  the template's `texts` and all 6 languages, and into the list of `results.places` in the harness. **The picture is whole in
-  it** (`place()`, never a fixed frame), no text lies on it, the time is one line; `ResultPictureScriptTest` measures that for
-  every shape of picture. Give `block()`/`fit()`/`font()` no family unless the style has letters of its own.
+  the template's `texts` and all 6 languages; `results.places` in the harness takes it by itself. **The picture starts whole in
+  every style** (a label has `whole: true`, a frame takes the picture's shape), no text lies on it, the time is one line;
+  `ResultPictureScriptTest` measures that for every shape of picture and the longest texts. Give `block()`/`fit()`/`font()` the
+  family `HEAD` for the time and the puzzle's name, none for the rest, another only where the style has letters of its own.
+- Long texts wrap or stay out, they are never squeezed over the edge: `pills()`, `within()`, `shorten()`.
+- The other photos of a result are fetched only when "All my photos" is chosen.

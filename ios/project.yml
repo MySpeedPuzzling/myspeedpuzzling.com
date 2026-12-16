@@ -23,7 +23,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     # The same number as Android (app/build.gradle.kts) and the newest heading of docs/features/mobile-apps/CHANGELOG.md
-    MARKETING_VERSION: "1.1.1"
+    MARKETING_VERSION: "1.2.0"
     CURRENT_PROJECT_VERSION: "1"
     # iPhone only. Here it covers the test bundles; the app and the widget repeat it in their own settings, because
     # XcodeGen's presets write "1,2" into every iOS target and a target's value wins over this one.

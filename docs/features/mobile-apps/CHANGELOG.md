@@ -7,7 +7,9 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
-## Next: 1.2.0
+## 1.2.0 - not sent yet
+
+Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this version.
 
 - A picture made in the editor ("Share your result") goes straight to the app: no upload, no waiting for an address, and it works on a
   slow line. On the iPhone the app knows whether it was really shared *(both)* - [share-studio.md](share-studio.md)
@@ -22,6 +24,7 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 iOS build 1425 was sent to Apple 2026-12-16 21:02 Prague, approved and released the same evening, together with the 8
 discount products ([in-app-discounts.md](in-app-discounts.md)). Merged later = not in it.
+iOS only: no Android build 1.1.1 was ever made, what is marked *(Android)* or *(both)* here reaches Android with 1.2.0.
 
 - A player's short link (`myspeedpuzzling.com/@code`) opens in the app *(Android)*; iOS gets the link shape from the server -
   [profile-link.md](../profile-link.md)

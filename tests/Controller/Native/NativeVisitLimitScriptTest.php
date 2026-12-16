@@ -120,6 +120,10 @@ final class NativeVisitLimitScriptTest extends TestCase
             self::assertSame([], $result['beacons'], $case);
             self::assertFalse($result['requests'][0]['aborted'], $case);
         }
+
+        // Android shows the next screen at once, there is no page left to keep
+        $android = $this->harness(['kind' => 'filter', 'answerAfter' => null, 'android' => true, ...$pages['typed text']]);
+        self::assertSame(['failed'], array_column($android['log'], 'event'));
     }
 
     public function testAFormIsNeverCutOff(): void

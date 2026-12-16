@@ -31,6 +31,8 @@ function report(win, visit) {
     }
 }
 
+const isAndroid = (win) => /Hotwire Native Android|Turbo Native Android|MySpeedPuzzling Android/.test(win.navigator.userAgent);
+
 /** Two addresses of the same page in the same state */
 function sameAddress(a, b) {
     return a.split('#')[0] === b.split('#')[0];
@@ -89,7 +91,8 @@ export function installNativeVisitLimit(Turbo, win = window) {
         }
 
         stop();
-        if (visit.isPageRefresh && holdsWork(doc)) {
+        // Android took the page off the screen with the tap: keeping it would be endless loading
+        if (visit.isPageRefresh && !isAndroid(win) && holdsWork(doc)) {
             return;
         }
         report(win, visit);

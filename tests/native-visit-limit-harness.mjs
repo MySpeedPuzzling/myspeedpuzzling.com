@@ -4,7 +4,7 @@
 // Turbo and virtual clock per scenario are explained in tests/native-page-cache-harness.mjs.
 //
 // Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'filter'|'filter-twice'|'refresh-of-filtered'|'refresh-address-put-back'|'with-response'|'form'|'superseded'|'at-once',
-//         hidden: [from, to] ms, wait: ms, extra: HTML on the first page, typed: text put into #typed, focus: id}
+//         hidden: [from, to] ms, wait: ms, extra: HTML on the first page, typed: text put into #typed, focus: id, android: bool}
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -70,6 +70,9 @@ async function run(input) {
     globalThis.window = w;
     globalThis.document = w.document;
 
+    if (input.android) {
+        Object.defineProperty(w.navigator, 'userAgent', { configurable: true, value: 'MySpeedPuzzling Android/1.1.0; Hotwire Native Android' });
+    }
     let visibility = 'visible';
     Object.defineProperty(w.document, 'visibilityState', { configurable: true, get: () => visibility });
 

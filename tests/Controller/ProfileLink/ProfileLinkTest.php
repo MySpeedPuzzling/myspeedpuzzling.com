@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\EditPlayerCode;
 use SpeedPuzzling\Web\Query\GetProfileCardFacts;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LinkPreviewBot;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -212,11 +213,12 @@ final class ProfileLinkTest extends WebTestCase
         $columns = $this->database()->fetchFirstColumn("SELECT column_name FROM information_schema.columns WHERE table_name = 'community_player_stats' AND is_nullable = 'NO' AND column_default IS NULL AND column_name NOT IN ('player_id', 'computed_at', 'monthly_solves', 'solved_total', 'pieces_total')");
         $names = array_map(static fn (mixed $column): string => is_string($column) ? $column : '', $columns);
         $this->database()->executeStatement(sprintf(
-            "INSERT INTO community_player_stats (player_id, computed_at, monthly_solves, solved_total, pieces_total, median500_seconds%s) VALUES (:id, NOW(), '[]', :puzzles, :pieces, :median%s)",
+            "INSERT INTO community_player_stats (player_id, computed_at, monthly_solves, solved_total, pieces_total, median500_seconds%s) VALUES (:id, %s, '[]', :puzzles, :pieces, :median%s)",
             implode('', array_map(static fn (string $name): string => ', ' . $name, $names)),
+            TestClock::SQL_NOW,
             str_repeat(', 0', count($names)),
         ), ['id' => $playerId, 'puzzles' => $puzzles, 'pieces' => $pieces, 'median' => $median]);
-        self::getContainer()->get('cache.app')->clear();
+        $this->forgetNumbers();
     }
 
     private function copySolves(string $templateId, string $playerId, int $count): void
@@ -228,7 +230,12 @@ final class ProfileLinkTest extends WebTestCase
             );
         }
 
-        self::getContainer()->get('cache.app')->clear();
+        $this->forgetNumbers();
+    }
+
+    private function forgetNumbers(): void
+    {
+        self::getContainer()->get('profile_card_numbers_cache')->clear();
     }
 
     private function facts(string $playerId): null|int

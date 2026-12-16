@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\ProfileCardFacts;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -17,6 +18,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 readonly final class GetProfileCardFacts
 {
     private const int NUMBERS_KEPT_SECONDS = 86400;
+    private const int NEWCOMER_KEPT_SECONDS = 600;
 
     public function __construct(
         private Connection $database,
@@ -62,8 +64,22 @@ readonly final class GetProfileCardFacts
             throw new PlayerNotFound();
         }
 
-        if ($player['is_private']) {
-            return ProfileCardFacts::ofPrivatePlayer($playerId, $player['code']);
+        return $this->facts($playerId, $player['is_private'], $player['code'], $player['name'], $player['country'], $player['avatar']);
+    }
+
+    /**
+     * The same facts for a page that has the player's row already - the profile page reads nothing more for its preview
+     */
+    public function ofProfile(PlayerProfile $player): ProfileCardFacts
+    {
+        // The player's own setting, never `isPrivate` ("hidden from this viewer")
+        return $this->facts($player->playerId, $player->isPrivateProfile, $player->code, $player->playerName, $player->country, $player->avatar);
+    }
+
+    private function facts(string $playerId, bool $isPrivate, string $code, null|string $name, null|string $country, null|string $avatar): ProfileCardFacts
+    {
+        if ($isPrivate) {
+            return ProfileCardFacts::ofPrivatePlayer($playerId, $code);
         }
 
         $numbers = $this->numbers($playerId);
@@ -71,10 +87,10 @@ readonly final class GetProfileCardFacts
         return new ProfileCardFacts(
             $playerId,
             false,
-            $player['code'],
-            $player['name'],
-            $player['country'],
-            $player['avatar'],
+            $code,
+            $name,
+            $country,
+            $avatar,
             $numbers['puzzles'],
             $numbers['pieces'],
             $numbers['median500'],
@@ -86,11 +102,10 @@ readonly final class GetProfileCardFacts
      */
     private function numbers(string $playerId): array
     {
-        return $this->profileCardNumbersCache->get('profile-card-numbers-' . $playerId, function (ItemInterface $item, bool &$save) use ($playerId): array {
-            $item->expiresAfter(self::NUMBERS_KEPT_SECONDS);
+        return $this->profileCardNumbersCache->get('profile-card-numbers-' . $playerId, function (ItemInterface $item) use ($playerId): array {
             $numbers = $this->readNumbers($playerId);
-            // "Just started puzzling" goes away with the first result, not a day after it
-            $save = $numbers['puzzles'] > 0;
+            // "Just started puzzling" goes away soon after the first result, not a day after it
+            $item->expiresAfter($numbers['puzzles'] > 0 ? self::NUMBERS_KEPT_SECONDS : self::NEWCOMER_KEPT_SECONDS);
 
             return $numbers;
         });

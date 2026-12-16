@@ -96,7 +96,7 @@ final class PlayerProfileController extends AbstractController
         $hiddenResults = $isOwnProfile && $loggedProfile->hasHiddenResults ? $this->getHiddenResults->forPlayer($player->playerId) : [];
 
         // The link preview (docs/features/profile-link.md): the player's own privacy setting, never the viewer's
-        $cardFacts = $this->getProfileCardFacts->byPlayerId($player->playerId);
+        $cardFacts = $this->getProfileCardFacts->ofProfile($player);
 
         return $this->render('player_profile.html.twig', [
             'link_description' => $this->profileLinkPreview->description($cardFacts, $request->getLocale()),

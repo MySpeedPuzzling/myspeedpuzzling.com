@@ -190,8 +190,13 @@ function straighten(img, q) {
         h = Math.max(D(P[0], P[3]), D(P[1], P[2]));
     // an angled shot squeezes the far side: restore the height with the ratio of the two widths
     const k = Math.max(D(P[0], P[1]), D(P[3], P[2])) / Math.min(D(P[0], P[1]), D(P[3], P[2]));
-    h *= Math.min(1.5, Math.sqrt(k)) * (q.ratio ? 1 : 1);
-    if (q.ratio) h = w / q.ratio;
+    h *= Math.min(1.5, Math.sqrt(k));
+    // The box knows the shape - also of a puzzle that lies sideways in the photo. Far from both: not this box's picture
+    if (q.ratio) {
+        const off = (r) => Math.abs(Math.log(w / h / r)),
+            r = off(q.ratio) <= off(1 / q.ratio) ? q.ratio : 1 / q.ratio;
+        if (off(r) < 0.5) h = w / r;
+    }
     const s = 1200 / Math.max(w, h);
     w = Math.round(w * s);
     h = Math.round(h * s);
@@ -275,6 +280,14 @@ function turn(img, n) {
     g.drawImage(img, -w / 2, -h / 2);
     return c;
 }
+// One canvas for what is drawn aside, again and again while a finger moves
+let aside = null;
+const scratch = (w, h) => {
+    aside ??= mk(1, 1);
+    aside.width = Math.round(w);
+    aside.height = Math.round(h);
+    return aside;
+};
 const prepared = new Map();
 function prepare(img, e = {}) {
     const key = (img.dataset?.id || img.src || '') + JSON.stringify([e.quad, e.quad?.ratio, e.turn, e.look]);
@@ -302,7 +315,24 @@ function brand(g, x, y, color, align = 'left', s = 1) {
     g.textAlign = 'left';
     g.fillText(t, X + L + 14 * s, y);
 }
-// what the player chose to show, as short facts
+const brandWidth = (g, s) => {
+    g.font = font(500, 32 * s);
+    return 66 * s + g.measureText('MySpeedPuzzling.com').width;
+};
+// The player's name beside the mark: a long one gets smaller, then shorter - it never runs into the mark
+function signed(g, text, x, y, width, size, markScale, weight = 600, fam = RUBIK) {
+    const max = width - brandWidth(g, markScale) - 28;
+    g.font = font(weight, fit(g, text, max, size, weight, fam, 20), fam);
+    let t = text;
+    while (t.length > 1 && g.measureText(t).width > max)
+        t =
+            [...t]
+                .slice(0, t.endsWith('\u2026') ? -2 : -1)
+                .join('')
+                .trimEnd() + '\u2026';
+    g.textAlign = 'left';
+    g.fillText(t, x, y);
+}
 // What the player chose to show, as short facts - the texts come ready from the server (ResultPictureFacts)
 const FACTS = ['first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date'];
 function facts(d, show) {
@@ -444,10 +474,9 @@ function textBlock(g, W, H, c, M, sB) {
             const p = who(c.d, c.show);
             brand(g, p ? W - M : M, foot, ink, p ? 'right' : 'left', 0.96);
             if (p) {
-                g.font = font(600, 36);
                 g.textAlign = 'left';
                 g.fillStyle = ink;
-                g.fillText(p, M, foot);
+                signed(g, p, M, foot, W - 2 * M, 36, 0.96);
             }
         },
     };
@@ -529,9 +558,8 @@ RS.poster = {
         }
         const p = who(c.d, c.show);
         if (p) {
-            g.font = font(600, 34);
             g.fillStyle = t.ink;
-            g.fillText(p, M, foot);
+            signed(g, p, M, foot, W - 2 * M, 34, 0.92);
         }
         brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.92);
     },
@@ -598,7 +626,7 @@ RS.digits = {
         const gap = 34,
             tot = L.reduce((a, b) => a + b.h, 0) + gap * (L.length - 1),
             k = Math.min(1, room / tot),
-            o = mk(W, H),
+            o = scratch(W, H),
             q = o.getContext('2d');
         let yy = top + (room - tot * k) / 2;
         q.textAlign = 'left';
@@ -632,8 +660,7 @@ RS.digits = {
         }
         const p = who(c.d, c.show);
         if (p) {
-            g.font = font(600, 36);
-            g.fillText(p, M, foot);
+            signed(g, p, M, foot, W - 2 * M, 36, 0.96);
         }
         brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.96);
     },
@@ -708,10 +735,9 @@ RS.instant = {
         const foot = H - (st ? sB + 4 : 52),
             p = who(c.d, c.show);
         if (p) {
-            g.font = font(600, 34);
             g.fillStyle = t.ink;
             g.textAlign = 'left';
-            g.fillText(p, 72, foot);
+            signed(g, p, 72, foot, W - 144, 34, 0.94);
         }
         brand(g, p ? W - 72 : W / 2, foot, t.ink, p ? 'right' : 'center', 0.94);
     },
@@ -979,8 +1005,7 @@ RS.faster = {
         const p = who(c.d, c.show);
         if (p) {
             g.fillStyle = t.ink;
-            g.font = font(600, 34);
-            g.fillText(p, M, foot);
+            signed(g, p, M, foot, W - 2 * M, 34, 0.94);
         }
         brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.94);
     },
@@ -994,7 +1019,9 @@ const OT = {
     coral: { bg: CORAL, ink: '#2a1015', pill: 'rgba(255,255,255,.45)' },
 };
 const otone = (c) =>
-    c.tone === 'pale' ? { bg: palette(c.art || c.pic).pale, ink: palette(c.art || c.pic).deep, pill: '#fff' } : OT[c.tone] || OT.white;
+    c.tone === 'pale'
+        ? { bg: palette(c.art || c.pic).pale, ink: palette(c.art || c.pic).deep, pill: '#fff' }
+        : OT[c.tone] || OT.white;
 const lines = (g, b, x, y, w) => {
     g.font = font(w, b.size);
     b.lines.forEach((l, i) => g.fillText(l, x, y + b.size * 0.8 + i * b.lh));
@@ -1003,10 +1030,9 @@ const lines = (g, b, x, y, w) => {
 const foot2 = (g, c, x, w, y, ink) => {
     const p = who(c.d, c.show);
     if (p) {
-        g.font = font(600, 32);
         g.fillStyle = ink;
         g.textAlign = 'left';
-        g.fillText(p, x, y);
+        signed(g, p, x, y, w, 32, 0.88);
     }
     brand(g, p ? x + w : x, y, ink, p ? 'right' : 'left', 0.88);
 };
@@ -1300,8 +1326,7 @@ const OV = {
                     const p = who(c.d, c.show);
                     if (p) {
                         g.fillStyle = '#28303f';
-                        g.font = font(700, 46, HAND);
-                        g.fillText(p, P, h - 36);
+                        signed(g, p, P, h - 36, w - 2 * P, 46, 0.8, 700, HAND);
                     }
                     brand(g, p ? w - P : P, h - 38, INK, p ? 'right' : 'left', 0.8);
                 },
@@ -1593,10 +1618,9 @@ RS.all = {
         }
         const p = who(d, s);
         if (p) {
-            g.font = font(600, 36);
             g.fillStyle = t.ink;
             g.textAlign = 'left';
-            g.fillText(p, M, foot);
+            signed(g, p, M, foot, W - 2 * M, 36, 0.96);
         }
         brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.96);
     },
@@ -1617,11 +1641,18 @@ function render(canvas, o, scale = 1) {
 }
 // Before the first drawing: a canvas never swaps a font in by itself. Only the parts of a font the texts need are fetched
 const fonts = (text) =>
-    Promise.all(
-        ['400 40px "Rubik Picture"', '700 40px "Caveat"'].map((f) =>
-            document.fonts.load(f, `${text} 0123456789:.,#`).catch(() => 0),
+    Promise.race([
+        Promise.all(
+            ['400 40px "Rubik Picture"', '700 40px "Caveat"'].map((f) =>
+                document.fonts.load(f, `${text} 0123456789:.,#`).catch(() => 0),
+            ),
         ),
-    );
+        // A font that does not come: drawn with another one rather than never
+        new Promise((resolve) => {
+            setTimeout(resolve, FONT_WAIT);
+        }),
+    ]);
+const FONT_WAIT = 4000;
 // Big enough for every size of the picture, small enough for the memory a phone gives a page
 const MAX_SIDE = 1600;
 // A picture that does not come must not keep the editor waiting
@@ -1653,6 +1684,7 @@ const load = (src) =>
 const forget = () => {
     prepared.clear();
     placeCache.clear();
+    if (aside) aside.width = 0;
 };
 
 export { FORMATS, RS as STYLES, size, sticker, render, prepare, palette, fonts, load, setLogo, forget, fmt };

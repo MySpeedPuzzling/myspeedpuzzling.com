@@ -21094,7 +21094,7 @@ result_picture:
     tab:
         style: "Styl"
         photo: "Fotka"
-        label: "Štítek"
+        label: "Údaje"
     style:
         card: "Štítek"
         with_box: "S krabicí"
@@ -21147,6 +21147,7 @@ result_picture:
     corners:
         title: "Narovnat puzzle"
         text: "Dej čtyři puntíky na rohy puzzle."
+        failed: "Dej každý puntík na jiný roh puzzle"
         keep: "Nechat, jak byla"
     fact:
         time: "Čas"
@@ -21167,8 +21168,9 @@ result_picture:
     save: "Uložit obrázek"
     save_short: "Uložit"
     label_only: "Jen štítek"
-    copy_text: "Text"
+    copy_text: "Zkopírovat text"
     text_copied: "Text je zkopírovaný, vlož ho pod příspěvek"
+    downloaded: "Obrázek se stahuje"
     ready: "Obrázek je připravený, klepni na Sdílet ještě jednou"
     fallback: "Editor se tentokrát nepovedlo otevřít. Kartičku s výsledkem ale sdílet můžeš."
     draw:

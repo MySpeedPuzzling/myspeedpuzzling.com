@@ -41,7 +41,7 @@ const icon = (name) => node('i', { class: `bi bi-${name}`, 'aria-hidden': 'true'
 export default class extends Controller {
     static targets = [
         'stage', 'canvas', 'guide', 'hint', 'undo', 'format', 'tab', 'panel', 'styles', 'tones', 'photos', 'keep', 'edits',
-        'facts', 'locked', 'lockedText', 'caption', 'place', 'file', 'sheet', 'corners', 'main', 'save', 'label', 'fallback', 'work',
+        'facts', 'locked', 'lockedText', 'caption', 'place', 'file', 'camera', 'sheet', 'corners', 'main', 'save', 'label', 'fallback', 'work',
     ];
 
     static values = {
@@ -70,6 +70,8 @@ export default class extends Controller {
         this.native = hasNativeBridgeComponent('share');
         this.nativeImage = hasNativeBridgeComponent('image-actions');
         this.sharesFiles = !this.native && this.canShareFiles();
+        // Chrome's photo picker on Android has no camera (docs/features/result-photos.md "Camera on Android")
+        this.camera = this.hasCameraTarget && /Android/i.test(navigator.userAgent);
         this.showActions();
 
         try {
@@ -90,12 +92,11 @@ export default class extends Controller {
     }
 
     async open() {
-        const texts = [...Object.values(this.factsValue.facts), this.factsValue.puzzle, this.factsValue.brand, this.factsValue.player].join('');
         const [logo, box, source] = await Promise.all([
             engine.load(this.logoValue).catch(() => null),
             this.boxValue ? engine.load(this.boxValue).catch(() => null) : null,
             this.firstPhoto(),
-            engine.fonts(texts),
+            engine.fonts(JSON.stringify(this.factsValue)),
         ]);
 
         if (!this.alive) {
@@ -222,11 +223,12 @@ export default class extends Controller {
         try {
             this.placed = engine.render(this.canvasTarget, this.drawing(), Math.min(1, scale * Math.min(2, window.devicePixelRatio || 1))) || null;
         } catch (error) {
-            this.giveUp(error);
+            this.recover(error);
 
             return;
         }
 
+        this.drawn = this.snapshot();
         this.placeTarget.hidden = this.placed === null;
         this.guideTarget.hidden = this.placed === null;
 
@@ -242,6 +244,24 @@ export default class extends Controller {
                 transform: `rotate(${this.placed.rot}rad)`,
             });
         }
+    }
+
+    /** A change that cannot be drawn is taken back - only an editor that never drew anything gives up */
+    recover(error) {
+        const { drawn } = this;
+        this.drawn = null;
+
+        if (!drawn) {
+            this.giveUp(error);
+
+            return;
+        }
+
+        window.reportError?.(error);
+        Object.assign(this.state, drawn);
+        this.picture = (drawn.source === 'box' ? this.box : this.pictures.get(drawn.source)) ?? this.picture;
+        this.toast(this.textsValue.failed, 'danger');
+        this.refresh();
     }
 
     /** Whatever changed the picture: the file made for sharing is an old one */
@@ -279,6 +299,17 @@ export default class extends Controller {
         this.changed();
     }
 
+    /** New buttons in place of the old ones - whoever goes by the keyboard stays where they were */
+    rebuild(target, ...nodes) {
+        const focused = target.contains(document.activeElement) ? document.activeElement : null;
+        const same = (button) => button.value === focused.value && button.dataset.action === focused.dataset.action;
+        target.replaceChildren(...nodes);
+
+        if (focused) {
+            [...target.querySelectorAll('button')].find(same)?.focus({ preventScroll: true });
+        }
+    }
+
     press(buttons, isPressed) {
         buttons.forEach((button) => button.setAttribute('aria-pressed', String(isPressed(button))));
     }
@@ -309,7 +340,7 @@ export default class extends Controller {
             [[this.state.style]] = groups;
         }
 
-        this.stylesTarget.replaceChildren(...groups.flatMap((names, index) => [
+        this.rebuild(this.stylesTarget, ...groups.flatMap((names, index) => [
             ...(index > 0 ? [node('span', { class: 'rpe-rail__line' })] : []),
             ...names.map((name) => node(
                 'button',
@@ -353,7 +384,7 @@ export default class extends Controller {
             : { auto: `linear-gradient(135deg, ${colours.pale} 50%, ${colours.deep} 50%)`, pale: colours.pale, mid: colours.mid, deep: colours.deep, white: '#fff', night: '#1c2333', coral: '#fe696a' };
 
         this.tonesTarget.hidden = style.tones !== true;
-        this.tonesTarget.replaceChildren(this.textsValue.colour, ...Object.entries(tones).map(([name, colour]) => node('button', {
+        this.rebuild(this.tonesTarget, this.textsValue.colour, ...Object.entries(tones).map(([name, colour]) => node('button', {
             type: 'button',
             class: 'rpe-tone',
             value: name,
@@ -373,8 +404,9 @@ export default class extends Controller {
             text,
         );
 
-        this.photosTarget.replaceChildren(
+        this.rebuild(this.photosTarget,
             node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#choosePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('plus-lg')), this.textsValue.photo.add),
+            ...(this.camera ? [node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#takePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('camera')), this.textsValue.photo.take)] : []),
             ...this.added.map((photo) => tile(photo.url, photo.url, this.textsValue.photo.new)),
             ...this.photosValue.map((url) => tile(url, url, this.textsValue.photo.mine)),
             ...(this.box !== null ? [tile('box', this.boxValue, this.textsValue.photo.box)] : []),
@@ -386,7 +418,7 @@ export default class extends Controller {
         if (current) {
             const toggle = node('button', { type: 'button', class: 'rpe-chip', 'aria-pressed': String(current.keep), 'data-action': 'result-picture#toggleKeep' }, node('i', { class: 'rpe-chip__check' }), this.textsValue.photo.keep);
             toggle.disabled = current.kept === true;
-            this.keepTarget.replaceChildren(toggle, node('span', {}, current.kept ? this.textsValue.photo.kept : current.keep ? this.textsValue.photo.keepNote : this.textsValue.photo.onlyHere));
+            this.rebuild(this.keepTarget, toggle, node('span', {}, current.kept ? this.textsValue.photo.kept : current.keep ? this.textsValue.photo.keepNote : this.textsValue.photo.onlyHere));
         }
     }
 
@@ -408,7 +440,7 @@ export default class extends Controller {
             tools.push(button({ 'data-action': 'result-picture#toggleWhole' }, [icon('arrows-angle-expand'), this.textsValue.edit.whole], this.state.whole ?? coversLittle));
         }
 
-        this.editsTarget.replaceChildren(...tools, ...Object.entries(this.textsValue.looks).map(([name, text]) => button({ value: name, 'data-action': 'result-picture#pickLook' }, [text], edit.look === name)));
+        this.rebuild(this.editsTarget, ...tools, ...Object.entries(this.textsValue.looks).map(([name, text]) => button({ value: name, 'data-action': 'result-picture#pickLook' }, [text], edit.look === name)));
     }
 
     buildFacts() {
@@ -429,7 +461,7 @@ export default class extends Controller {
         };
         const show = this.shown();
 
-        this.factsTarget.replaceChildren(...Object.entries(values).filter(([, value]) => value !== null && value !== undefined).map(([name, value]) => node(
+        this.rebuild(this.factsTarget, ...Object.entries(values).filter(([, value]) => value !== null && value !== undefined).map(([name, value]) => node(
             'button',
             { type: 'button', class: 'rpe-chip', value: name, 'aria-pressed': String(Boolean(show[name])), 'data-action': 'result-picture#toggleFact' },
             node('i', { class: 'rpe-chip__check' }),
@@ -444,9 +476,13 @@ export default class extends Controller {
 
     // ---------- what the player does
 
+    snapshot() {
+        return Object.fromEntries(MEMORY.map((key) => [key, copy(this.state[key])]));
+    }
+
     /** The state before a change, for Undo */
     remember() {
-        this.history.push(Object.fromEntries(MEMORY.map((key) => [key, copy(this.state[key])])));
+        this.history.push(this.snapshot());
         this.history = this.history.slice(-60);
         this.undoTarget.disabled = false;
     }
@@ -458,6 +494,7 @@ export default class extends Controller {
             return;
         }
 
+        this.captionStarted = false;
         const source = this.state.source;
         Object.assign(this.state, before);
 
@@ -510,7 +547,6 @@ export default class extends Controller {
         this.buildFacts();
         this.drawThumbnails();
         this.changed();
-        this.factsTarget.querySelector(`button[value="${event.currentTarget.value}"]`)?.focus({ preventScroll: true });
     }
 
     showLocked() {
@@ -533,7 +569,15 @@ export default class extends Controller {
         }
 
         this.state.caption = this.captionTarget.value.trim();
-        this.later('caption', 250, () => this.drawThumbnails());
+        this.later('caption', 250, async () => {
+            this.drawThumbnails();
+            // Letters no other text had
+            await engine.fonts(this.state.caption);
+
+            if (this.alive) {
+                this.changed();
+            }
+        });
         this.changed();
     }
 
@@ -576,20 +620,29 @@ export default class extends Controller {
     }
 
     async usePhoto(source) {
+        // The last one asked for wins, however late an earlier one comes
+        const asked = this.asked = (this.asked ?? 0) + 1;
         let picture;
+        this.element.classList.add('is-fetching');
 
         try {
             picture = await this.pictureOf(source);
         } catch {
+            if (asked !== this.asked) {
+                return;
+            }
+
+            this.element.classList.remove('is-fetching');
             this.toast(this.textsValue.photo.failed, 'danger');
 
             return;
         }
 
-        if (!this.alive) {
+        if (!this.alive || asked !== this.asked) {
             return;
         }
 
+        this.element.classList.remove('is-fetching');
         this.remember();
         this.picture = picture;
         const keepsStyle = source === 'box' ? !this.label() : this.label();
@@ -609,21 +662,28 @@ export default class extends Controller {
         this.fileTarget.click();
     }
 
-    async addPhoto() {
-        const file = this.fileTarget.files?.[0];
+    takePhoto() {
+        this.cameraTarget.click();
+    }
+
+    async addPhoto(event) {
+        const input = event.currentTarget;
+        const file = input.files?.[0];
 
         if (!file) {
             return;
         }
 
         let photo;
+        this.element.classList.add('is-fetching');
 
         try {
             // Always drawn again: smaller, upright, and without where and when it was taken
             photo = await compressImage(file);
-            this.fileTarget.value = '';
+            input.value = '';
         } catch {
-            this.fileTarget.value = '';
+            input.value = '';
+            this.element.classList.remove('is-fetching');
             this.toast(this.textsValue.photo.failed, 'danger');
 
             return;
@@ -671,7 +731,7 @@ export default class extends Controller {
         body.append('photo', photo.file, 'photo.jpg');
 
         try {
-            const response = await fetch(this.photoUrlValue, { method: 'POST', body, credentials: 'same-origin' });
+            const response = await fetch(this.photoUrlValue, { method: 'POST', body, credentials: 'same-origin', signal: AbortSignal.timeout?.(90000) });
             photo.kept = response.ok;
             this.toast(response.ok ? this.textsValue.photo.kept : this.textsValue.photo.notKept, response.ok ? 'success' : 'danger');
         } catch {
@@ -715,6 +775,7 @@ export default class extends Controller {
     openCorners() {
         const [width, height] = engine.size(this.picture);
         this.sheetTarget.hidden = false;
+        this.workTarget.inert = true;
         const scale = Math.min(Math.min(this.sheetTarget.clientWidth - 76, 420) / width, Math.min(this.sheetTarget.clientHeight - 260, 420) / height);
         const [w, h] = [width * scale, height * scale];
         this.quad = copy(this.state.edit.quad) ?? [[0.14, 0.16], [0.86, 0.16], [0.86, 0.84], [0.14, 0.84]];
@@ -775,6 +836,8 @@ export default class extends Controller {
 
     closeCorners() {
         this.sheetTarget.hidden = true;
+        this.workTarget.inert = false;
+        this.editsTarget.querySelector('button')?.focus({ preventScroll: true });
     }
 
     closeCornersOutside(event) {
@@ -784,9 +847,27 @@ export default class extends Controller {
     }
 
     straighten() {
+        if (!this.cornersHold()) {
+            this.toast(this.textsValue.edit.cornersFailed, 'danger');
+
+            return;
+        }
+
         this.closeCorners();
         const [width, height] = this.box === null ? [0, 1] : engine.size(this.box);
         this.edit({ quad: this.quad, ratio: width > 0 ? width / height : undefined });
+    }
+
+    /** Four corners of something: in their order, none on a line with the others */
+    cornersHold() {
+        const turns = this.quad.map(([x, y], index) => {
+            const [bx, by] = this.quad[(index + 1) % 4];
+            const [cx, cy] = this.quad[(index + 2) % 4];
+
+            return (bx - x) * (cy - by) - (by - y) * (cx - bx);
+        });
+
+        return turns.every((turn) => turn > 0.004);
     }
 
     keepCrooked() {
@@ -817,8 +898,17 @@ export default class extends Controller {
         return { x: this.placed.x, y: this.placed.y, s: this.placed.s, rot: this.placed.rot };
     }
 
+    /** The label stays where it is while the photo moves under it */
+    pinLabel() {
+        if (this.placed && this.state.label.x === undefined) {
+            this.state.label = this.placedLabel();
+        }
+    }
+
+    /** In pixels: the picture is higher than wide, its shares would bend every turn */
     fingers() {
-        const [a, b] = [...this.pointers.values()];
+        const { width, height } = this.canvasTarget.getBoundingClientRect();
+        const [a, b] = [...this.pointers.values()].map(([x, y]) => [x * width, y * height]);
 
         return { distance: Math.hypot(a[0] - b[0], a[1] - b[1]), angle: Math.atan2(b[1] - a[1], b[0] - a[0]) };
     }
@@ -828,7 +918,7 @@ export default class extends Controller {
             return;
         }
 
-        this.canvasTarget.setPointerCapture(event.pointerId);
+        this.stageTarget.setPointerCapture(event.pointerId);
         this.pointers.set(event.pointerId, this.at(event));
         this.hintTarget.hidden = true;
 
@@ -872,6 +962,7 @@ export default class extends Controller {
             if (grab.onLabel) {
                 this.state.label = { ...grab.label, s: clamp((grab.label.s * distance) / grab.distance, LABEL_SIZE.min, LABEL_SIZE.max), rot: grab.label.rot + angle - grab.angle };
             } else {
+                this.pinLabel();
                 this.state.view = { ...grab.view, zoom: clamp((grab.view.zoom * distance) / grab.distance, 1, 4) };
             }
         } else {
@@ -884,11 +975,7 @@ export default class extends Controller {
                 this.stageTarget.classList.toggle('is-centred-x', this.state.label.x === 0.5);
                 this.stageTarget.classList.toggle('is-centred-y', this.state.label.y === 0.5);
             } else {
-                // The label stays where it is while the photo moves under it
-                if (this.placed && this.state.label.x === undefined) {
-                    this.state.label = this.placedLabel();
-                }
-
+                this.pinLabel();
                 this.state.view = { ...grab.view, x: clamp(grab.view.x + dx * 3.2, -1, 1), y: clamp(grab.view.y + dy * 3.2, -1, 1) };
             }
         }
@@ -911,6 +998,13 @@ export default class extends Controller {
         }
 
         if (!this.tap.moved && event.type === 'pointerup') {
+            // Beside the picture: nothing was meant
+            if (this.grab.point.some((share) => share < 0 || share > 1)) {
+                this.grab = null;
+
+                return;
+            }
+
             this.showTab(this.grab.onLabel || !this.label() ? 'label' : 'photo');
             this.flash(this.grab.onLabel ? 1600 : 0);
         } else {
@@ -928,11 +1022,24 @@ export default class extends Controller {
         }
 
         event.preventDefault();
+
+        if (event.deltaY === 0) {
+            return;
+        }
+
+        // One turn of the wheel is one step back
+        if (!this.wheeling) {
+            this.remember();
+        }
+
+        this.wheeling = true;
+        this.later('wheel', 400, () => { this.wheeling = false; });
         const closer = event.deltaY < 0;
 
         if (this.onLabel(this.at(event), 0)) {
             this.state.label = { ...this.placedLabel(), s: clamp(this.placed.s * (closer ? 1.04 : 0.96), LABEL_SIZE.min, LABEL_SIZE.max) };
         } else {
+            this.pinLabel();
             this.state.view = { x: 0, y: 0, zoom: 1, ...this.state.view };
             this.state.view.zoom = clamp(this.state.view.zoom * (closer ? 1.05 : 0.95), 1, 4);
         }
@@ -961,6 +1068,7 @@ export default class extends Controller {
     /** The round corner: size and tilt in one move, also with a mouse */
     holdCorner(event) {
         event.preventDefault();
+        event.stopPropagation();
         const handle = event.currentTarget;
         const box = this.canvasTarget.getBoundingClientRect();
         const [cx, cy] = [box.left + this.placed.x * box.width, box.top + this.placed.y * box.height];
@@ -1002,7 +1110,9 @@ export default class extends Controller {
         this.mainTarget.dataset.does = shares ? 'share' : 'save';
         this.mainTarget.querySelector('[data-share]').hidden = !shares;
         this.mainTarget.querySelector('[data-save]').hidden = shares;
-        this.saveTarget.hidden = !shares || (this.native && !this.nativeImage);
+        // Safari keeps a download among the files, not the photos: there "Save Image" is in the share window
+        const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        this.saveTarget.hidden = !shares || (this.native ? !this.nativeImage : isApple);
         this.labelTarget.hidden = shares;
     }
 
@@ -1048,7 +1158,7 @@ export default class extends Controller {
         const body = new FormData();
         body.append('_token', this.tokenValue);
         body.append('picture', await this.makeFile(), 'picture.jpg');
-        const response = await fetch(this.shareUrlValue, { method: 'POST', body, credentials: 'same-origin' });
+        const response = await fetch(this.shareUrlValue, { method: 'POST', body, credentials: 'same-origin', signal: AbortSignal.timeout?.(30000) });
         const { url } = response.ok ? await response.json() : { url: null };
 
         if (!url) {
@@ -1124,7 +1234,7 @@ export default class extends Controller {
                 }
             } else {
                 this.download(await this.makeFile());
-                this.toast(this.textsValue.saved);
+                this.toast(this.textsValue.downloaded);
             }
 
             this.keepPhoto();
@@ -1136,7 +1246,7 @@ export default class extends Controller {
         return this.busy(this.labelTarget, async () => {
             const canvas = engine.sticker(this.drawing(), engine.STYLES[this.state.style].overlay ?? 'card');
             this.download(new File([await this.blobOf(canvas, 'image/png')], 'myspeedpuzzling-label.png', { type: 'image/png' }));
-            this.toast(this.textsValue.saved);
+            this.toast(this.textsValue.downloaded);
         });
     }
 

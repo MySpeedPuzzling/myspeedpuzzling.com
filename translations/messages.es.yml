@@ -21098,7 +21098,7 @@ result_picture:
     tab:
         style: "Estilo"
         photo: "Foto"
-        label: "Etiqueta"
+        label: "Datos"
     style:
         card: "Etiqueta"
         with_box: "Con la caja"
@@ -21151,6 +21151,7 @@ result_picture:
     corners:
         title: "Enderezar el puzzle"
         text: "Pon los cuatro puntos en las esquinas del puzzle."
+        failed: "Pon cada punto en una esquina distinta del puzzle"
         keep: "Dejar como estaba"
     fact:
         time: "Tiempo"
@@ -21171,8 +21172,9 @@ result_picture:
     save: "Guardar imagen"
     save_short: "Guardar"
     label_only: "Solo etiqueta"
-    copy_text: "Texto"
+    copy_text: "Copiar texto"
     text_copied: "Texto copiado, pégalo en tu publicación"
+    downloaded: "Descarga iniciada"
     ready: "Tu imagen está lista, toca Compartir otra vez"
     fallback: "El editor no se pudo abrir esta vez. Aun así puedes compartir la tarjeta de tu resultado."
     draw:

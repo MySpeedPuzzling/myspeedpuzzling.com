@@ -21355,7 +21355,7 @@ result_picture:
     tab:
         style: "Style"
         photo: "Photo"
-        label: "Label"
+        label: "Facts"
     style:
         card: "Label"
         with_box: "With the box"
@@ -21408,6 +21408,7 @@ result_picture:
     corners:
         title: "Straighten the puzzle"
         text: "Put the four dots on the puzzle’s corners."
+        failed: "Put each dot on another corner of the puzzle"
         keep: "Keep as it was"
     fact:
         time: "Time"
@@ -21428,8 +21429,9 @@ result_picture:
     save: "Save picture"
     save_short: "Save"
     label_only: "Label only"
-    copy_text: "Text"
+    copy_text: "Copy text"
     text_copied: "Text copied, paste it under your post"
+    downloaded: "Download started"
     ready: "Your picture is ready, tap Share once more"
     fallback: "The editor could not open this time. You can still share your result card."
     draw:

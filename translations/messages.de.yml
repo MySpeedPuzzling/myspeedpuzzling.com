@@ -21095,7 +21095,7 @@ result_picture:
     tab:
         style: "Stil"
         photo: "Foto"
-        label: "Etikett"
+        label: "Angaben"
     style:
         card: "Etikett"
         with_box: "Mit Schachtel"
@@ -21148,6 +21148,7 @@ result_picture:
     corners:
         title: "Puzzle begradigen"
         text: "Setze die vier Punkte auf die Ecken des Puzzles."
+        failed: "Setze jeden Punkt auf eine andere Ecke des Puzzles"
         keep: "So lassen"
     fact:
         time: "Zeit"
@@ -21168,8 +21169,9 @@ result_picture:
     save: "Bild speichern"
     save_short: "Speichern"
     label_only: "Nur Etikett"
-    copy_text: "Text"
+    copy_text: "Text kopieren"
     text_copied: "Text kopiert, füge ihn unter deinem Beitrag ein"
+    downloaded: "Download gestartet"
     ready: "Dein Bild ist fertig, tippe noch einmal auf Teilen"
     fallback: "Der Editor ließ sich gerade nicht öffnen. Deine Ergebniskarte kannst du trotzdem teilen."
     draw:

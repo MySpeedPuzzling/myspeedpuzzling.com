@@ -59,7 +59,7 @@ final class ResultPictureScriptTest extends TestCase
 
     public function testEveryPlatformHasItsWayOut(): void
     {
-        self::assertSame(['save', ['myspeedpuzzling-story.jpg'], ['success: saved']], self::out('computer', 'downloads'));
+        self::assertSame(['save', ['myspeedpuzzling-story.jpg'], ['success: downloaded']], self::out('computer', 'downloads'));
         self::assertSame(['share', ['myspeedpuzzling-story.jpg'], []], self::out('phone', 'shared'));
         self::assertSame(['share', ['myspeedpuzzling-story.jpg'], ['info: ready']], self::out('phoneTooLate', 'shared'));
 
@@ -79,7 +79,7 @@ final class ResultPictureScriptTest extends TestCase
         self::assertTrue(self::scenario('added')['note'], 'the player is told before');
         self::assertSame($kept, self::scenario('added')['posts'], 'once, however often the picture is saved');
         self::assertSame($kept, self::scenario('addedOffline')['posts']);
-        self::assertSame(['success: saved', 'danger: text notKept'], self::scenario('addedOffline')['messages'], 'the picture is saved all the same');
+        self::assertSame(['success: downloaded', 'danger: text notKept'], self::scenario('addedOffline')['messages'], 'the picture is saved all the same');
 
         foreach (['addedNotKept', 'addedFull', 'addedNotMine', 'phoneClosed'] as $name) {
             self::assertSame([], self::scenario($name)['posts'], $name);

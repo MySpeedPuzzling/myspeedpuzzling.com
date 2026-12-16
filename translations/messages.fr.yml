@@ -21091,7 +21091,7 @@ result_picture:
     tab:
         style: "Style"
         photo: "Photo"
-        label: "Étiquette"
+        label: "Infos"
     style:
         card: "Étiquette"
         with_box: "Avec la boîte"
@@ -21144,6 +21144,7 @@ result_picture:
     corners:
         title: "Redresser le puzzle"
         text: "Place les quatre points sur les coins du puzzle."
+        failed: "Place chaque point sur un coin différent du puzzle"
         keep: "Laisser comme avant"
     fact:
         time: "Temps"
@@ -21164,8 +21165,9 @@ result_picture:
     save: "Enregistrer l’image"
     save_short: "Enregistrer"
     label_only: "Étiquette seule"
-    copy_text: "Texte"
+    copy_text: "Copier le texte"
     text_copied: "Texte copié, colle-le sous ta publication"
+    downloaded: "Téléchargement lancé"
     ready: "Ton image est prête, touche Partager encore une fois"
     fallback: "L’éditeur n’a pas pu s’ouvrir cette fois. Tu peux quand même partager la carte de ton résultat."
     draw:

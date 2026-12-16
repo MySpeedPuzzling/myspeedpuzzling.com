@@ -28,7 +28,7 @@
         vivid: 'result_picture.look.vivid'|trans, soft: 'result_picture.look.soft'|trans, mono: 'result_picture.look.mono'|trans,
     },
     photo: {
-        add: 'result_picture.photo.add'|trans, mine: 'result_picture.photo.mine'|trans, new: 'result_picture.photo.new'|trans,
+        add: 'result_picture.photo.add'|trans, take: 'result_photos.take_photo'|trans, mine: 'result_picture.photo.mine'|trans, new: 'result_picture.photo.new'|trans,
         box: 'result_picture.photo.box'|trans, keep: 'result_picture.photo.keep'|trans,
         keepNote: (result.photosPublic is same as(true) ? 'result_picture.photo.keep_note_public' : (result.players is not null ? 'result_picture.photo.keep_note_team' : 'result_picture.photo.keep_note'))|trans,
         kept: 'result_picture.photo.kept'|trans, notKept: 'result_picture.photo.not_kept'|trans,
@@ -37,7 +37,7 @@
     },
     edit: {
         straighten: 'result_picture.edit.straighten'|trans, turn: 'result_picture.edit.turn'|trans, whole: 'result_picture.edit.whole'|trans,
-        corner: 'result_picture.edit.corner'|trans,
+        corner: 'result_picture.edit.corner'|trans, cornersFailed: 'result_picture.corners.failed'|trans,
     },
     facts: {
         time: 'result_picture.fact.time'|trans, puzzle: 'result_picture.fact.puzzle'|trans, pieces: 'result_picture.fact.pieces'|trans,
@@ -46,7 +46,7 @@
         prediction: 'result_picture.fact.prediction'|trans, date: 'result_picture.fact.date'|trans, name: 'result_picture.fact.name'|trans,
     },
     saved: 'share_card.image_saved'|trans, denied: 'share_card.save_denied'|trans, failed: 'share_card.action_failed'|trans,
-    ready: 'result_picture.ready'|trans, textCopied: 'result_picture.text_copied'|trans, close: 'forms.close'|trans,
+    ready: 'result_picture.ready'|trans, downloaded: 'result_picture.downloaded'|trans, textCopied: 'result_picture.text_copied'|trans, close: 'forms.close'|trans,
 } %}
 
 {% block title %}{{ 'result_picture.title'|trans }}{% endblock %}
@@ -90,9 +90,11 @@
 
     <div class="rpe-work" data-result-picture-target="work">
         <span class="rpe-wait spinner-border" role="status"><span class="visually-hidden">{{ 'result_picture.loading'|trans }}</span></span>
-        <div class="rpe-stage" data-result-picture-target="stage">
+        {# By CSS alone: also there when the script itself never came #}
+        <a class="rpe-late" href="{{ path('result_social_share', {timeId: result.timeId}) }}">{{ 'result_page.share'|trans }}</a>
+        <div class="rpe-stage" data-result-picture-target="stage" data-action="pointerdown->result-picture#grabAt pointermove->result-picture#move pointerup->result-picture#release pointercancel->result-picture#release">
             <canvas class="rpe-canvas" tabindex="0" role="img" aria-label="{{ 'result_picture.preview'|trans({'%puzzle%': result.puzzleName}) }}" data-result-picture-target="canvas"
-                data-action="pointerdown->result-picture#grabAt pointermove->result-picture#move pointerup->result-picture#release pointercancel->result-picture#release wheel->result-picture#zoom keydown->result-picture#nudge"></canvas>
+                data-action="wheel->result-picture#zoom keydown->result-picture#nudge"></canvas>
             <div class="rpe-guide" hidden data-result-picture-target="guide"><span class="rpe-guide__corner" data-action="pointerdown->result-picture#holdCorner"></span></div>
             <p class="rpe-hint" hidden data-result-picture-target="hint">{{ 'result_picture.hint'|trans }}</p>
         </div>
@@ -111,7 +113,12 @@
                 <div class="rpe-rail" data-result-picture-target="photos"></div>
                 <div class="rpe-keep" hidden data-result-picture-target="keep"></div>
                 <div class="rpe-tools" data-result-picture-target="edits"></div>
-                <input type="file" accept="image/*" hidden aria-label="{{ 'result_picture.photo.add'|trans }}" data-result-picture-target="file" data-action="change->result-picture#addPhoto">
+                {# Android (docs/features/result-photos.md "Camera on Android"): Chrome's picker has no camera, so it gets a tile of
+                   its own; in the app `accept` would offer a camera that fails without a word #}
+                {% if is_web() or (is_android() and native_bridge_component('photo-camera')) %}
+                    <input type="file" accept="image/*" capture="environment" hidden aria-label="{{ 'result_photos.take_photo'|trans }}" data-result-picture-target="camera" data-action="change->result-picture#addPhoto">
+                {% endif %}
+                <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} hidden aria-label="{{ 'result_picture.photo.add'|trans }}" data-result-picture-target="file" data-action="change->result-picture#addPhoto">
             </div>
             <div class="rpe-panel" id="rpe-panel-label" role="tabpanel" aria-labelledby="rpe-tab-label" data-panel="label" hidden data-result-picture-target="panel">
                 <div class="rpe-facts" data-result-picture-target="facts"></div>

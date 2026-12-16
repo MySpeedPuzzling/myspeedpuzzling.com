@@ -21059,7 +21059,7 @@ result_picture:
     tab:
         style: "スタイル"
         photo: "写真"
-        label: "ラベル"
+        label: "内容"
     style:
         card: "ラベル"
         with_box: "箱と一緒に"
@@ -21112,6 +21112,7 @@ result_picture:
     corners:
         title: "パズルをまっすぐにする"
         text: "4つの点をパズルの角に合わせてください。"
+        failed: "点をそれぞれ別の角に合わせてください"
         keep: "そのままにする"
     fact:
         time: "タイム"
@@ -21132,8 +21133,9 @@ result_picture:
     save: "画像を保存"
     save_short: "保存"
     label_only: "ラベルだけ"
-    copy_text: "テキスト"
+    copy_text: "文をコピー"
     text_copied: "テキストをコピーしました。投稿に貼り付けてください"
+    downloaded: "ダウンロードを開始しました"
     ready: "画像の準備ができました。もう一度シェアをタップしてください"
     fallback: "エディターを開けませんでした。結果カードはシェアできます。"
     draw:

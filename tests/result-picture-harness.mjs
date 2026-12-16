@@ -136,7 +136,7 @@ const TEXTS = {
     colour: 'Colour', tones: names(['auto', 'pale', 'mid', 'deep', 'white', 'night', 'coral']), looks: names(['original', 'bright', 'warm', 'vivid', 'soft', 'mono']),
     photo: names(['add', 'mine', 'new', 'box', 'keep', 'keepNote', 'kept', 'notKept', 'onlyHere', 'full', 'failed']), edit: names(['straighten', 'turn', 'whole', 'corner']),
     facts: names(['time', 'puzzle', 'pieces', 'brand', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date', 'name']),
-    saved: 'saved', denied: 'denied', failed: 'failed', ready: 'ready', textCopied: 'text copied', close: 'close',
+    saved: 'saved', downloaded: 'downloaded', denied: 'denied', failed: 'failed', ready: 'ready', textCopied: 'text copied', close: 'close',
 };
 const target = (name, tag = 'div', rest = '', inside = '') => `<${tag} data-result-picture-target="${name}" ${rest}>${inside}</${tag}>`;
 const markup = `${['story', 'post', 'square'].map((format) => target('format', 'button', `value="${format}" data-action="result-picture#pickFormat"`)).join('')}

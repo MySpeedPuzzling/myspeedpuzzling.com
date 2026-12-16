@@ -116,6 +116,9 @@
     overflow: hidden;
     place-items: center;
     position: relative;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
 
     &.is-centred-x::before,
     &.is-centred-y::after {
@@ -162,6 +165,34 @@
     }
 }
 
+// Nothing after 15 s: the way to the share sheet, without any script
+.rpe-late {
+    display: none;
+    left: 0;
+    position: absolute;
+    right: 0;
+    text-align: center;
+    top: 50%;
+    z-index: 3;
+
+    .rpe.is-loading & {
+        animation: rpe-appear .3s 15s both;
+        display: block;
+    }
+}
+
+@keyframes rpe-appear {
+    from {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+.rpe.is-fetching .rpe-wait {
+    animation: spinner-border .75s linear infinite, rpe-late 0s .4s both;
+    display: block;
+}
+
 @keyframes rpe-late {
     from {
         opacity: 0;
@@ -173,9 +204,6 @@
     box-shadow: 0 12px 34px -10px rgba(20, 26, 40, .5);
     cursor: grab;
     display: block;
-    touch-action: none;
-    -webkit-user-select: none;
-    user-select: none;
 
     &:active {
         cursor: grabbing;
@@ -511,6 +539,7 @@
         display: grid;
         gap: 1px;
         justify-items: center;
+        max-width: 5rem;
         min-height: 3.125rem;
         min-width: 3.25rem;
         padding: .125rem .25rem;
@@ -730,7 +759,8 @@ body:has(.rpe) .toast-container {
 }
 
 // A phone held sideways, a small window: the picture first, the controls beside it
-@media (max-height: 480px) and (max-width: 859.98px) {
+// (an upright phone with its keyboard open is as low, but narrow)
+@media (max-height: 480px) and (min-width: 480px) and (max-width: 859.98px) {
     .rpe-work {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);

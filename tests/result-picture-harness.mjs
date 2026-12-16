@@ -790,14 +790,16 @@ const signed = (d, changes = {}) => Object.fromEntries(Object.keys(engine.STYLES
     const pic = shape(900, 1200);
     engine.render(canvas, { style, fmt: 'story', d: { ...PROUD, ...d }, show: { ...few, ...changes }, pic, picKey: style, art: pic, view: {}, caption: '', ov: {}, more: [pic, shape(1200, 900)] });
 
-    return [style, { address: notes.words.some(({ text }) => text.startsWith('/@')), words: notes.words.map(({ text }) => text) }];
+    return [style, { address: /\/@./.test(notes.words.map(({ text }) => text).join('')), words: notes.words.map(({ text }) => text) }];
 }));
 const without = (pictures) => Object.keys(pictures).filter((style) => !pictures[style].address);
 const longName = signed({ player: LONG.player, address: LONG.address });
 results.address = {
     missing: without(signed({})),
-    nameOff: Object.values(signed({}, { name: false })).filter(({ address, words }) => address || words.some((text) => /anna/i.test(text))).length,
+    nameOff: Object.values(signed({}, { name: false })).filter(({ address, words }) => address || /anna/i.test(words.join(' '))).length,
     noShortLink: Object.values(signed({ address: null })).filter(({ address }) => address).length,
+    // Round the stamp's edge: a puzzle's long name leaves no room for it
+    stamp: { full: signed({ puzzle: LONG.puzzle }).on_stamp.address, overlap: !signed({ puzzle: LONG.puzzle }).on_stamp.words.join('').includes('MySpeedPuzzling.com') },
     besideALongName: ['full', 'poster', 'instant', 'on_card'].filter((style) => longName[style].address),
 };
 

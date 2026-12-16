@@ -156,7 +156,7 @@ readonly final class ResultPictureFacts
             'piecesWord' => $this->text('pieces_word', ['%count%' => $result->piecesCount]),
             'player' => $name,
             // Drawn only together with the name (engine.js, addressOf()): a code says who it is just as well
-            'address' => ProfileLinkUrl::fits($viewer->code) ? '/@' . strtolower($viewer->code) : null,
+            'address' => ProfileLinkUrl::path($viewer->code),
             'private' => $viewer->isPrivateProfile,
             'solvedBy' => $this->text('solved_by', ['%name%' => $name]),
             'seconds' => $time,

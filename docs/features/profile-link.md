@@ -42,7 +42,9 @@ use existing indexes at production size (`custom_player_search_trgm`; `player_co
 `ProfileLinkUrl::drawn()` = the address without its scheme, null for a code the short link does not take (the picture then
 stays as it was). A code says who somebody is as well as a name does, so it is never on a picture that hides the name.
 - "Share your result" (drawn in the browser): `/@code` behind the site's name, only while the player's name is switched on
-  (`addressOf()` in `engine.js`). A name that would get too small beside it keeps the plain site; the round stamp has no room.
+  (`addressOf()` in `engine.js`). A name that would get too small beside it keeps the plain site; so does the round stamp when the puzzle's name is long.
+- The month recap's pages: the same foot, so the same rule (`signature()`).
+- The level card: a public player's address. Its file is kept under the name and address it shows - a code can change hands.
 - The result's story card and square picture: a public player's address; a private player's cards stay without it.
 - Puzzled 2026: both cards, instead of `· #CODE`. Where `#CODE` stands in place of the name, the site alone.
 

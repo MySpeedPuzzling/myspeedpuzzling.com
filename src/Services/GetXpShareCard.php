@@ -11,6 +11,7 @@ use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetXpProfile;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
@@ -41,9 +42,16 @@ readonly final class GetXpShareCard
         // follows the player's own setting, never who is looking - a private player's card carries the code, not the
         // name. The separate path keeps a copy rendered while the profile was public from being served.
         $isPrivateProfile = $player->isPrivateProfile;
+        $playerName = $isPrivateProfile
+            ? PlayerDisplayName::code($player->code)
+            : PlayerDisplayName::of($player->playerName, $player->code);
+        // A private player's card keeps the code it has instead of the name, without the way to the profile
+        $signature = ($isPrivateProfile ? null : ProfileLinkUrl::drawn($player->code)) ?? sprintf('#%s on MySpeedPuzzling.com', $player->code);
+        // Kept under what it says: a code can go to somebody else, so a card with the old address must not stay
+        $version = substr(hash('xxh128', json_encode([$playerName, $signature], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)), 0, 16);
         $path = $isPrivateProfile
-            ? "players/{$playerId}/xp-card-{$variant}-lv{$xpProfile->level}-hidden.png"
-            : "players/{$playerId}/xp-card-{$variant}-lv{$xpProfile->level}.png";
+            ? "players/{$playerId}/xp-card-{$variant}-lv{$xpProfile->level}-{$version}-hidden.png"
+            : "players/{$playerId}/xp-card-{$variant}-lv{$xpProfile->level}-{$version}.png";
 
         if (
             $this->filesystem->fileExists($path)
@@ -55,13 +63,9 @@ readonly final class GetXpShareCard
         $size = self::SIZE;
         $centerX = (int) ($size / 2);
 
-        $playerName = $isPrivateProfile
-            ? PlayerDisplayName::code($player->code)
-            : PlayerDisplayName::of($player->playerName, $player->code);
         $headline = $variant === 'level-up'
             ? sprintf('reached Level %d!', $xpProfile->level)
             : sprintf('is Level %d on the puzzle journey!', $xpProfile->level);
-        $signature = sprintf('#%s on MySpeedPuzzling.com', $player->code);
 
         $image = $this->imageManager->decode((string) file_get_contents(__DIR__ . '/../../public/img/xp/share-card-background-800.png'))
             ->cover($size, $size)

@@ -36,6 +36,7 @@ final class MonthRecapFactsTest extends KernelTestCase
             self::assertSame([$month, $title, $word, $eight], [$facts['month'], $facts['title'], $facts['word'], $facts['stats']['puzzles']['line']], $locale);
             self::assertSame($one, $this->factsOf(self::recap(1), $locale)['stats']['puzzles']['line'], $locale);
             self::assertCount(7, array_filter($facts['calendar']['weekdays']), $locale);
+            self::assertSame('/@player1', $facts['address'], $locale);
             // Neither a key nor a placeholder left in a picture
             self::assertDoesNotMatchRegularExpression('/month_recap\.|result_picture\.|statistics\.page|%[a-z_]+%/', json_encode($facts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $locale);
         }
@@ -70,7 +71,7 @@ final class MonthRecapFactsTest extends KernelTestCase
     }
 
     /**
-     * @return array{covers: list<array{small: string, large: string, ratio: null|float, solve: int}>, month: string, title: string, word: string, stats: array<string, array{name: string, value: string, label: string, line: string}>, calendar: array{offset: int, days: int, weekdays: list<string>}, moments: list<array{big: string, text: string, solve: int, time: bool}>, ...}
+     * @return array{address: null|string, covers: list<array{small: string, large: string, ratio: null|float, solve: int}>, month: string, title: string, word: string, stats: array<string, array{name: string, value: string, label: string, line: string}>, calendar: array{offset: int, days: int, weekdays: list<string>}, moments: list<array{big: string, text: string, solve: int, time: bool}>, ...}
      */
     private function factsOf(MonthRecap $recap, string $locale): array
     {

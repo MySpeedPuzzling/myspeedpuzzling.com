@@ -10,6 +10,11 @@ return App::config([
             'default_redis_provider' => '%env(REDIS_CACHE_DSN)%',
             'app' => 'cache.adapter.redis',
             'pools' => [
+                // The numbers on a profile link's preview card (GetProfileCardFacts): a day per player, so a card is
+                // drawn once a day however many results are added
+                'profile_card_numbers_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // The site search's folds of the public event and organization texts (SiteSearchFolds): one entry per exact
                 // list of texts, a day - folding them on every keystroke cost ~35 µs a text
                 'site_search_folds_cache' => [

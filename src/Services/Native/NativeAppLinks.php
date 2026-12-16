@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Native;
 
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Value\AccountDeletionToken;
 use SpeedPuzzling\Web\Value\PasswordResetToken;
 use Symfony\Component\Routing\RouterInterface;
@@ -30,6 +31,8 @@ final readonly class NativeAppLinks
         'puzzle_detail' => 'puzzles',
         'puzzle_result_detail' => 'puzzles',
         'player_profile' => 'community',
+        // A player's short link /@code: 302 to the profile (docs/features/profile-link.md)
+        'profile_link' => 'community',
         // The e-mailed sign-in link: opened in the app it signs the app in (the GET only renders a self-submitting form)
         'sign_in_link_check' => 'profile',
         // The e-mailed address confirmation (registration, a changed e-mail): the token proves the mailbox, the page
@@ -53,11 +56,14 @@ final readonly class NativeAppLinks
         'confirm_account_deletion' => ['token' => AccountDeletionToken::LENGTH],
     ];
 
+    /** The route whose parameter is a player's code (ProfileLinkUrl): one shape per length, `{code:3}` … `{code:8}` */
+    private const string CODE_ROUTE = 'profile_link';
+
     /** Every other path parameter of a linked route is an id - a UUID in the URL. */
     private const string ID = '{id}';
 
     /** A token parameter in a path template: `{hex:<length>}` */
-    private const string TOKEN_PLACEHOLDER = '/\{hex:(\d+)\}/';
+    private const string TOKEN_PLACEHOLDER = '/\{(?:hex|code):(\d+)\}/';
 
     private const string ID_GLOB = '????????-????-????-????-????????????';
 
@@ -85,6 +91,14 @@ final readonly class NativeAppLinks
             $canonical = is_string($canonical) ? $canonical : $name;
 
             if (!array_key_exists($canonical, self::ROUTES)) {
+                continue;
+            }
+
+            if ($canonical === self::CODE_ROUTE) {
+                for ($length = ProfileLinkUrl::CODE_MIN_LENGTH; $length <= ProfileLinkUrl::CODE_MAX_LENGTH; $length++) {
+                    $templates[str_replace('{code}', '{code:' . $length . '}', $route->getPath())] = $canonical;
+                }
+
                 continue;
             }
 
@@ -161,8 +175,8 @@ final readonly class NativeAppLinks
             foreach (self::variants($template) as $path) {
                 $escaped = (string) preg_replace('/[.\\\\+*?\[\]^$(){}|]/', '\\\\$0', $path);
                 $regex = (string) preg_replace_callback(
-                    '/\\\\\{hex:(\d+)\\\\\}/',
-                    static fn (array $match): string => '[0-9a-f]{' . $match[1] . '}',
+                    '/\\\\\{(hex|code):(\d+)\\\\\}/',
+                    static fn (array $match): string => ($match[1] === 'hex' ? '[0-9a-f]{' : '[0-9A-Za-z]{') . $match[2] . '}',
                     str_replace(preg_quote(self::ID, '/'), self::ID_REGEX, $escaped),
                 );
                 $patterns[] = '^' . $regex . '(?:\?.*)?$';
@@ -178,7 +192,7 @@ final readonly class NativeAppLinks
     private static function variants(string $template): array
     {
         $encoded = implode('/', array_map(
-            static fn (string $segment): string => str_starts_with($segment, '{') ? $segment : rawurlencode($segment),
+            static fn (string $segment): string => str_starts_with($segment, '{') || str_starts_with($segment, '@{') ? $segment : rawurlencode($segment),
             explode('/', $template),
         ));
 

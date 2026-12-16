@@ -18,6 +18,11 @@
                 {{ include('player/_share_profile_button.html.twig', {class: 'dropdown-item', label: 'player_header.share_profile'|trans}) }}
             </li>
             <li>
+                <a class="dropdown-item" href="{{ path('profile_qr_code', {playerId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
+                    <i class="bi bi-qr-code me-1" aria-hidden="true"></i> {{ 'qr_code.button'|trans }}
+                </a>
+            </li>
+            <li>
                 <a class="dropdown-item" href="{{ path('edit_profile') }}">
                     <i class="ci-edit me-1" aria-hidden="true"></i> {{ 'menu.edit_profile'|trans }}
                 </a>
@@ -108,6 +113,11 @@
             {% endif %}
             <li>
                 {{ include('player/_share_profile_button.html.twig', {class: 'dropdown-item', label: 'player_header.share_profile'|trans}) }}
+            </li>
+            <li>
+                <a class="dropdown-item" href="{{ path('profile_qr_code', {playerId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
+                    <i class="bi bi-qr-code me-1" aria-hidden="true"></i> {{ 'qr_code.button'|trans }}
+                </a>
             </li>
             {% if logged_user.profile is not null %}
                 <li><hr class="dropdown-divider"></li>

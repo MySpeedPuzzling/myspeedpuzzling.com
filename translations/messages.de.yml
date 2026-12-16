@@ -2685,7 +2685,7 @@ badges:
         "short": "Filter für Schwierigkeit und Zeit"
       "player_code":
         "title": "Dein eigener Spielercode"
-        "text": "Wähle einen Code, den sich Freunde merken können, statt eines zufälligen."
+        "text": "Wähle einen Code, den sich Freunde merken können. Er ist auch dein Profil-Link: myspeedpuzzling.com/@deincode."
         "short": "Wähle deinen eigenen"
       "private_profile":
         "title": "Privates Profil"
@@ -21427,3 +21427,13 @@ month_recap:
             relax:
                 name: "Ohne Uhr"
                 label: "ohne Uhr"
+
+# docs/features/profile-link.md
+profile_link:
+    puzzles: "Puzzle|Puzzles"
+    pieces: "Teil|Teile"
+    median: "Median 500 Teile"
+    newcomer: "Hat gerade mit dem Puzzeln begonnen"
+    private: "Dieses Profil ist privat"
+    qr_hint: "Scanne ihn, um das Profil zu öffnen."
+    your_link: "Dein Profil-Link, kurz genug zum Weitersagen:"

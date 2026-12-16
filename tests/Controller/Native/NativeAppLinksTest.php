@@ -26,6 +26,8 @@ final class NativeAppLinksTest extends WebTestCase
 {
     private const string ROOT = __DIR__ . '/../../..';
 
+    private const string SAMPLE_CODE = 'simonka';
+
     private const string SAMPLE_ID = '018f0d2c-6a4e-7b3c-9d2e-1f2a3b4c5d6e';
 
     /** The shape of an e-mailed password reset token (PasswordResetToken: 64 lower-case hex characters) */
@@ -111,8 +113,8 @@ final class NativeAppLinksTest extends WebTestCase
                 $attributeRoutes[] = $canonical;
             }
 
-            // Every parameter filled with an id, then with a token: either shape may be what a link pattern takes
-            foreach ([self::SAMPLE_ID, self::SAMPLE_TOKEN] as $value) {
+            // Every parameter filled with an id, with a token, with a player's code: any shape may be what a link pattern takes
+            foreach ([self::SAMPLE_ID, self::SAMPLE_TOKEN, self::SAMPLE_CODE] as $value) {
                 $sample = (string) preg_replace('/\{[^}]+\}/', $value, $route->getPath());
                 $encoded = implode('/', array_map(
                     static fn (string $segment): string => $segment === $value ? $segment : rawurlencode($segment),
@@ -217,6 +219,8 @@ final class NativeAppLinksTest extends WebTestCase
         self::assertSame('puzzles', $tabOf('/vysledek/' . self::SAMPLE_ID . '?return=/en/hub'));
         self::assertSame('community', $tabOf('/ja/プレイヤー-プロフィール/' . self::SAMPLE_ID));
         self::assertSame('community', $tabOf('/ja/' . rawurlencode('プレイヤー-プロフィール') . '/' . self::SAMPLE_ID));
+        self::assertSame('community', $tabOf('/@' . self::SAMPLE_CODE));
+        self::assertNull($tabOf('/' . self::SAMPLE_CODE));
         self::assertSame('profile', $tabOf('/login-link/check?user=a&expires=1&hash=b'));
         self::assertSame('profile', $tabOf('/verify-email?token=abc.def'));
         self::assertSame('profile', $tabOf('/password-reset/' . self::SAMPLE_TOKEN));

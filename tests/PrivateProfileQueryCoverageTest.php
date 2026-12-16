@@ -62,6 +62,7 @@ final class PrivateProfileQueryCoverageTest extends TestCase
         'Query/GetPuzzledPublicPage.php' => 'The Puzzled public page\'s gate (docs/features/puzzled-2026.md "The public page"): the OWNER\'s raw setting decides whether their opt-in needs the confirmed warning - no name, no viewer-relative masking; returns an id and two flags.',
         'Query/GetYearRecap.php' => 'public_page_open for the owner\'s own share step: the OWNER\'s raw setting decides whether their opt-in needs the confirmed warning (the same rule as GetPuzzledPublicPage); co-puzzlers are masked through PrivateProfileAccess.',
         'Query/GetPlayerProfile.php' => 'byUserId() is the signed-in player\'s own profile (its comparison line-up avatars are masked in PlayerProfile against the revealed ids of that same row); byId() also reports the raw setting as is_private_profile. Masking uses the service.',
+        'Query/GetProfileCardFacts.php' => 'A profile link\'s preview card and description (docs/features/profile-link.md): the same bytes for whoever asks, so the OWNER\'s raw setting decides - a private player\'s carry no name, photo or number.',
         'Query/GetPlayerRatingRanking.php' => self::GLOBAL_RANKING,
         'Query/GetPlayersDirectory.php' => 'Players page list: public profiles only, for everybody - nobody is ranked differently for different viewers.',
         'Query/GetMostActivePeople.php' => 'Community page list (Most active per period): public profiles only, for everybody - nobody is ranked differently for different viewers.',

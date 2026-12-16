@@ -9,6 +9,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 ## 1.1.1 - not sent yet
 
+- A player's short link (`myspeedpuzzling.com/@code`) opens in the app *(Android)*; iOS gets the link shape from the server -
+  [profile-link.md](../profile-link.md)
 - A tap on Me from another tab always opens the Me menu, not the page you left there; only a form with something not saved
   stays. The other tabs keep their place *(both)* - [native-chrome.md](native-chrome.md) "Me always opens the menu"
 - For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back with the first

@@ -44,6 +44,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
 
     /** Layout => why no app WebView ever visits it (so it has no snapshot to show) */
     public const array NOT_VISITED_IN_THE_APPS = [
+        'profile_link/preview.html.twig' => 'a page of meta tags for apps that only preview a /@code link; people and the apps are redirected to the profile',
         'asset-recovery.html.twig' => 'no Turbo; opens in the system browser (NativePathConfiguration::EXTERNAL_ROUTES)',
         'print_round_tables.html.twig' => 'print sheet without Turbo; opens in the system browser',
         'live_results/name_tags.html.twig' => 'print sheet without Turbo; opens in the system browser',

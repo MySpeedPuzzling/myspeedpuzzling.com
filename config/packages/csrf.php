@@ -126,6 +126,8 @@ return App::config([
                 'result_social',
                 // The picture editor (docs/features/result-picture.md): open for as long as somebody plays with a picture
                 'result_picture',
+                // The month recap (docs/features/month-recap.md): its editor, and the × of its card on Home
+                'month_recap',
                 // Comments on results (docs/features/home-feed/phase-4-comments.md)
                 'result_comments',
                 // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md)

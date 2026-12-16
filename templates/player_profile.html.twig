@@ -66,7 +66,11 @@
     {% endif %}
 
     {# Puzzled 2026, the year-in-review story: on the player's OWN profile only, for whom the gate lets in (docs/features/puzzled-2026.md) #}
-    {% if is_own_profile and puzzled_entry_shown() %}
+    {% set recap_card = is_own_profile ? month_recap_card() : null %}
+    {% if recap_card is not null %}
+        {# The finished month goes first, for ten days (docs/features/month-recap.md "The card") #}
+        {{ include('month_recap/_card.html.twig', {card: recap_card, placement: 'profile'}) }}
+    {% elseif is_own_profile and puzzled_entry_shown() %}
         {{ include('puzzled/_entry_card.html.twig', {placement: 'profile'}) }}
     {% endif %}
 

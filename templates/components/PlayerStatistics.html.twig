@@ -150,6 +150,23 @@
         </div>
     </div>
 
+    {# The owner's finished month as pictures to share (docs/features/month-recap.md) - also where the card about it comes back #}
+    {% if this.isOwner and period.kind == 'month' %}
+        {% set recap_month = month_recap_link(period.from) %}
+        {% if recap_month is not null %}
+            <div class="pstats-recap">
+                <a class="pstats-recap__link" href="{{ path('month_recap', {month: recap_month}) }}" data-testid="month-recap-link"><i class="bi bi-images" aria-hidden="true"></i>{{ 'month_recap.from_statistics'|trans }}</a>
+                {% if month_recap_left_in_peace() %}
+                    <form class="pstats-recap__off" method="post" action="{{ path('show_month_recap_cards_again') }}" data-testid="month-card-off">
+                        {{ 'month_recap.off.text'|trans }}
+                        <input type="hidden" name="_token" value="{{ csrf_token('month_recap') }}">
+                        <button type="submit" class="btn btn-link btn-sm p-0">{{ 'month_recap.off.again'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% endif %}
+
     {# --- Scope chips and the filters --------------------------------------------------------------------------- #}
     {# The chips follow the types the period has before any filter, so a filter matching nothing keeps them in place #}
     {% set counts = report.scopeCounts %}

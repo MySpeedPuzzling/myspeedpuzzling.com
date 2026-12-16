@@ -56,8 +56,8 @@ async function run(scenario) {
     const cache = {
         match: lookup,
         put: (request) => { log.cacheWrites.push(urlOf(request)); return Promise.resolve(); },
-        keys: () => Promise.resolve([]),
-        delete: () => Promise.resolve(true),
+        keys: () => Promise.resolve((scenario.stored || []).map((stored) => ({ url: new URL(stored, ORIGIN).href }))),
+        delete: (request) => { activation.dropped.push(new URL(urlOf(request)).pathname); return Promise.resolve(true); },
         addAll: () => Promise.resolve(),
     };
 
@@ -95,7 +95,7 @@ async function run(scenario) {
             return Promise.resolve(new Response('FRESH', { headers }));
         },
     };
-    const activation = { preloadEnabled: 0, claimed: false };
+    const activation = { preloadEnabled: 0, claimed: false, dropped: [] };
 
     sandbox.self = {
         location: { origin: ORIGIN },

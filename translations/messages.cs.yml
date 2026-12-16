@@ -21201,3 +21201,152 @@ result_picture:
         history:
             title: "o %time% rychleji"
             line: "než napoprvé, po %count% složení|než napoprvé, po %count% složeních|než napoprvé, po %count% složeních"
+
+month_recap:
+    back: "Zpět na statistiky"
+    preview: "Stránky tvého měsíce. Šipkami se mezi nimi přesouváš."
+    page_of: "Stránka %page% z %pages%"
+    tab:
+        sets: "Hotové sady"
+        design: "Vzhled"
+        page: "Stránka"
+        pages: "Pořadí"
+    set:
+        letters: "Velká písmena"
+        story: "Celý příběh"
+        album: "Fotoalbum"
+        show: "Výstava"
+        one: "Jen jedna stránka"
+    look:
+        clean: "Čistý"
+        scrap: "Deník"
+        gallery: "Výstava"
+        big: "Velká písmena"
+    flow:
+        clean: "Puzzle podél spodku"
+        scrap: "Fotky na šňůře"
+        gallery: "Obrazy na zdi"
+        big: "Měsíc přes všechny stránky"
+    colour:
+        label: "Barva"
+        covers: "Z mých puzzle"
+        light: "Světlá"
+        night: "Noční"
+        coral: "Korálová"
+        winter: "Zimní"
+    times: "Moje časy"
+    surprise: "Překvap mě"
+    page:
+        cover: "Titulka"
+        numbers: "Čísla"
+        moments: "Nej okamžiky"
+        favourite: "Moje oblíbené"
+        tough: "To dalo zabrat"
+        photos: "Fotky"
+        wall: "Všechna puzzle"
+        calendar: "Kalendář"
+        receipt: "Účtenka"
+        words: "Vlastní slova"
+    statistics: "Statistiky"
+    statistics_hint: "nejvýš %count%, v pořadí, jak je vybereš"
+    pictures: "Obrázky"
+    choose: "Vybrat"
+    words: "Text"
+    add_title: "Přidej nadpis"
+    note:
+        moments: "Vybereme nejlepší okamžiky měsíce: nejrychlejší čas, první pokusy, největší puzzle, nejnabitější den."
+        calendar: "Tvoje puzzle v dnech, kdy vznikla."
+        receipt: "Všechna puzzle měsíce na účtence. „Moje časy“ ve Vzhledu přepíná mezi časy a počtem dílků."
+    add_page: "Přidat stránku"
+    earlier: "Dopředu"
+    later: "Dozadu"
+    remove: "Odebrat"
+    full: "Deset stránek na jeden příspěvek stačí"
+    keep_page: "Jedna stránka musí zůstat"
+    keep_one: "Aspoň jedna musí zůstat"
+    fits: "Na tuhle stránku se vejde %count%|Na tuhle stránku se vejdou %count%|Na tuhle stránku se jich vejde %count%"
+    picker:
+        one: "Vyber obrázek"
+        many: "Vyber obrázky"
+        mine: "Moje fotky"
+        covers: "Obrázky puzzle"
+        use: "Použít %count% obrázek|Použít %count% obrázky|Použít %count% obrázků"
+    share: "Sdílet %count% stránku|Sdílet %count% stránky|Sdílet %count% stránek"
+    save: "Uložit %count% stránku|Uložit %count% stránky|Uložit %count% stránek"
+    save_this: "Tuhle stránku"
+    loading: "Načítám obrázky…"
+    ready: "Stránky jsou připravené, klepni na Sdílet ještě jednou"
+    fallback: "Obrázky se tentokrát nepovedlo otevřít. Všechna čísla najdeš ve statistikách."
+    card:
+        title: "Tvůj měsíc je hotový: %month%"
+        hide: "Skrýt tuhle kartu"
+        hidden: "Skryto. Měsíc najdeš kdykoli ve statistikách."
+    from_statistics: "Udělej si z měsíce obrázky ke sdílení"
+    off:
+        text: "Karta o hotovém měsíci se už neukazuje, protože byla třikrát po sobě skrytá."
+        again: "Zase ji ukazovat"
+        done: "Karta se zase ukáže po každém hotovém měsíci."
+    draw:
+        in_puzzles: "v puzzle"
+        numbers: "V číslech"
+        moments: "Nejlepší okamžiky"
+        favourite: "Moje oblíbené"
+        mine: "Moje puzzle"
+        tough: "Tohle dalo zabrat"
+        next: "%month_capital%, už se těším!"
+        receipt:
+            title: "PUZZLE ÚČTENKA"
+            puzzler: "Skládá: %name%"
+            puzzles: "PUZZLE"
+            pieces: "DÍLKY"
+            refunds: "Ztracené dílky nevracíme."
+            thanks: "Děkujeme za skládání!"
+        line: "%value% %label%"
+        post: "%title% v puzzle: %puzzles%, %pieces%."
+        moment:
+            fastest: "Nejrychlejší pětistovka měsíce, %puzzle%"
+            firsts: "Poprvé na mém stole"
+            bests: "Rychleji než kdy dřív: %puzzle%"
+            biggest: "To největší, %puzzle%"
+            busiest: "%count% za jeden den"
+        stat:
+            puzzles:
+                name: "Puzzle"
+                label: "hotové puzzle|hotová puzzle|hotových puzzle"
+                line: "%number% puzzle"
+            pieces:
+                name: "Dílky"
+                label: "položený dílek|položené dílky|položených dílků"
+            hours:
+                name: "Čas"
+                label: "u stolu"
+            days:
+                name: "Dny s puzzle"
+                label: "den s puzzle|dny s puzzle|dní s puzzle"
+            streak:
+                name: "Nejdelší série"
+                label: "den v řadě|dny v řadě|dní v řadě"
+            firsts:
+                name: "První pokusy"
+                label: "první pokus|první pokusy|prvních pokusů"
+            bests:
+                name: "Osobní rekordy"
+                label: "osobní rekord|osobní rekordy|osobních rekordů"
+            fastest:
+                name: "Nejrychlejší 500"
+                label: "nejrychlejších 500 dílků"
+            biggest:
+                name: "Největší puzzle"
+                label: "dílek, moje největší|dílky, moje největší|dílků, moje největší"
+            busiest:
+                name: "Nejnabitější den"
+                label: "puzzle za jeden den"
+            brands:
+                name: "Značky"
+                label: "značka|různé značky|různých značek"
+            people:
+                name: "S přáteli"
+                label: "puzzle s přáteli"
+            relax:
+                name: "Bez stopek"
+                label: "bez stopek"

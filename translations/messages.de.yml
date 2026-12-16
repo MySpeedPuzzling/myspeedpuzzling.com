@@ -21202,3 +21202,152 @@ result_picture:
         history:
             title: "%time% schneller"
             line: "als beim ersten Mal, nach %count% Runde|als beim ersten Mal, nach %count% Runden"
+
+month_recap:
+    back: "Zurück zu den Statistiken"
+    preview: "Die Seiten deines Monats. Mit den Pfeiltasten wechselst du zwischen ihnen."
+    page_of: "Seite %page% von %pages%"
+    tab:
+        sets: "Fertige Sets"
+        design: "Design"
+        page: "Seite"
+        pages: "Reihenfolge"
+    set:
+        letters: "Große Buchstaben"
+        story: "Die ganze Geschichte"
+        album: "Fotoalbum"
+        show: "Ausstellung"
+        one: "Nur eine Seite"
+    look:
+        clean: "Klar"
+        scrap: "Tagebuch"
+        gallery: "Ausstellung"
+        big: "Große Buchstaben"
+    flow:
+        clean: "Puzzles am unteren Rand"
+        scrap: "Fotos an der Schnur"
+        gallery: "Bilder an der Wand"
+        big: "Der Monat über alle Seiten"
+    colour:
+        label: "Farbe"
+        covers: "Aus meinen Puzzles"
+        light: "Hell"
+        night: "Nacht"
+        coral: "Koralle"
+        winter: "Winter"
+    times: "Meine Zeiten"
+    surprise: "Überrasch mich"
+    page:
+        cover: "Titelseite"
+        numbers: "Zahlen"
+        moments: "Schönste Momente"
+        favourite: "Mein Liebling"
+        tough: "Harte Nuss"
+        photos: "Fotos"
+        wall: "Alle meine Puzzles"
+        calendar: "Kalender"
+        receipt: "Kassenbon"
+        words: "Eigene Worte"
+    statistics: "Statistiken"
+    statistics_hint: "bis zu %count%, in der Reihenfolge, wie du sie antippst"
+    pictures: "Bilder"
+    choose: "Auswählen"
+    words: "Text"
+    add_title: "Titel hinzufügen"
+    note:
+        moments: "Wir suchen die schönsten Momente deines Monats aus: die schnellste Zeit, erste Versuche, das größte Puzzle, den vollsten Tag."
+        calendar: "Deine Puzzles an den Tagen, an denen sie fertig wurden."
+        receipt: "Alle Puzzles des Monats auf einem Kassenbon. „Meine Zeiten“ unter Design wechselt zwischen Zeiten und Teilen."
+    add_page: "Seite hinzufügen"
+    earlier: "Nach vorn"
+    later: "Nach hinten"
+    remove: "Entfernen"
+    full: "Zehn Seiten reichen für einen Beitrag"
+    keep_page: "Eine Seite muss bleiben"
+    keep_one: "Mindestens eine muss bleiben"
+    fits: "Auf diese Seite passt %count%|Auf diese Seite passen %count%"
+    picker:
+        one: "Wähle ein Bild"
+        many: "Wähle Bilder"
+        mine: "Meine Fotos"
+        covers: "Bilder der Puzzles"
+        use: "%count% Bild verwenden|%count% Bilder verwenden"
+    share: "%count% Seite teilen|%count% Seiten teilen"
+    save: "%count% Seite speichern|%count% Seiten speichern"
+    save_this: "Diese Seite"
+    loading: "Bilder laden…"
+    ready: "Deine Seiten sind fertig, tippe noch einmal auf Teilen"
+    fallback: "Die Bilder ließen sich gerade nicht öffnen. Alle Zahlen findest du in den Statistiken."
+    card:
+        title: "Dein %month% ist fertig"
+        hide: "Diese Karte ausblenden"
+        hidden: "Ausgeblendet. Den Monat findest du jederzeit in den Statistiken."
+    from_statistics: "Mach aus diesem Monat Bilder zum Teilen"
+    off:
+        text: "Die Karte zu deinem fertigen Monat bleibt weg, weil du sie dreimal hintereinander ausgeblendet hast."
+        again: "Wieder anzeigen"
+        done: "Die Karte erscheint wieder nach jedem fertigen Monat."
+    draw:
+        in_puzzles: "in Puzzles"
+        numbers: "In Zahlen"
+        moments: "Schönste Momente"
+        favourite: "Mein Liebling"
+        mine: "Mein Puzzle"
+        tough: "Die harte Nuss"
+        next: "Bis bald im %month%!"
+        receipt:
+            title: "PUZZLE-KASSENBON"
+            puzzler: "Puzzelt: %name%"
+            puzzles: "PUZZLES"
+            pieces: "TEILE"
+            refunds: "Kein Umtausch verlorener Teile."
+            thanks: "Danke fürs Puzzeln!"
+        line: "%value% %label%"
+        post: "%title% in Puzzles: %puzzles%, %pieces%."
+        moment:
+            fastest: "Schnellste 500 des Monats, %puzzle%"
+            firsts: "Puzzles, die ich noch nie gelegt hatte"
+            bests: "Schneller als je zuvor: %puzzle%"
+            biggest: "Das größte, %puzzle%"
+            busiest: "%count% an einem Tag"
+        stat:
+            puzzles:
+                name: "Puzzles"
+                label: "fertiges Puzzle|fertige Puzzles"
+                line: "%number% Puzzle|%number% Puzzles"
+            pieces:
+                name: "Teile"
+                label: "gelegtes Teil|gelegte Teile"
+            hours:
+                name: "Zeit"
+                label: "am Tisch"
+            days:
+                name: "Puzzletage"
+                label: "Puzzletag|Puzzletage"
+            streak:
+                name: "Längste Serie"
+                label: "Tag in Folge|Tage in Folge"
+            firsts:
+                name: "Erste Versuche"
+                label: "erster Versuch|erste Versuche"
+            bests:
+                name: "Bestzeiten"
+                label: "persönliche Bestzeit|persönliche Bestzeiten"
+            fastest:
+                name: "Schnellste 500"
+                label: "schnellste 500 Teile"
+            biggest:
+                name: "Größtes Puzzle"
+                label: "Teil, mein größtes|Teile, mein größtes"
+            busiest:
+                name: "Vollster Tag"
+                label: "Puzzle an einem Tag|Puzzles an einem Tag"
+            brands:
+                name: "Marken"
+                label: "Marke|verschiedene Marken"
+            people:
+                name: "Mit Freunden"
+                label: "Puzzle mit Freunden|Puzzles mit Freunden"
+            relax:
+                name: "Ohne Uhr"
+                label: "ohne Uhr"

@@ -15,6 +15,15 @@ that would otherwise be forgotten. Newest section on top.
   photo and the label as two layers, several pictures at once
 - [ ] Walk it on a real iPhone and a real Android phone, in the browser and in the app
 
+## Month recap (docs/features/month-recap.md)
+
+- [ ] 1 January 2027: look at Home with the card (Sentry, the share of the card's answers), and again on the 11th
+- [ ] Jan decides: a notification "Your month is ready" (and an e-mail) - nothing is built
+- [ ] The apps: the card, the link in Statistics and the editor are web only until the shells share several pictures at once
+  (App 1.2.0, the picture editor's list above)
+- [ ] A result without a finish date (2 % in November 2026) counts by its saved day here and in Puzzled, but not in Statistics
+- [ ] Walk it on a real iPhone and a real Android phone: Instagram with several pictures from the share window
+
 ## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
 
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Our prediction ≈ 50 %)? The methodology page says so.

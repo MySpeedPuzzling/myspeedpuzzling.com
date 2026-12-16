@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
@@ -12,6 +13,7 @@ use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\ModerationAction;
+use SpeedPuzzling\Web\Entity\MonthRecapCard;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\UserAccount;
@@ -19,6 +21,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
 use SpeedPuzzling\Web\Message\DeletePlayer;
+use SpeedPuzzling\Web\Message\HideMonthRecapCard;
 use SpeedPuzzling\Web\Message\RecordPhotoStashEntry;
 use SpeedPuzzling\Web\Query\GetModerationActions;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -61,10 +64,13 @@ final class DeletePlayerHandlerTest extends KernelTestCase
 
     public function testDeletesPlayerRowAndCascadesPersonalData(): void
     {
+        $this->messageBus->dispatch(new HideMonthRecapCard(PlayerFixture::PLAYER_REGULAR, new DateTimeImmutable('2026-12-01')));
+
         $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
         $this->entityManager->clear();
 
         self::assertNull($this->entityManager->find(Player::class, PlayerFixture::PLAYER_REGULAR));
+        self::assertSame([], $this->entityManager->getRepository(MonthRecapCard::class)->findAll());
     }
 
     public function testDeletesUserAccountAndItsAuditTrail(): void

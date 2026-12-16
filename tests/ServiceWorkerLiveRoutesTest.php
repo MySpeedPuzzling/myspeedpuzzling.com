@@ -42,6 +42,20 @@ final class ServiceWorkerLiveRoutesTest extends KernelTestCase
         }
     }
 
+    /**
+     * The pictures only their owner may see (ServiceWorkerBehaviourTest) are told by their address: a route that moves has
+     * to move in the worker too
+     */
+    public function testThePrivatePicturesOfTheRouterAreKnownToTheWorker(): void
+    {
+        self::assertSame(1, preg_match('~const PRIVATE_PICTURE = (/.+/);~', (string) file_get_contents(__DIR__ . '/../public/service-worker.js'), $pattern));
+
+        foreach (self::LOCALES as $locale) {
+            self::assertMatchesRegularExpression($pattern[1], $this->router()->generate('month_recap_picture', ['_locale' => $locale, 'size' => 'small', 'key' => str_repeat('a', 40)]));
+            self::assertMatchesRegularExpression($pattern[1], $this->router()->generate('result_picture_source', ['_locale' => $locale, 'timeId' => self::SAMPLE_ID, 'key' => '0123456789abcdef']));
+        }
+    }
+
     public function testTheCopysOwnUrlsAreNoLiveEntryPath(): void
     {
         $router = $this->router();

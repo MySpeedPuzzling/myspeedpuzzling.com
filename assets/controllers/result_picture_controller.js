@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
+import { blobOf, canShareFiles, download, icon, isAppleTouch, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
 import { showToast } from './reactions_controller.js';
 
@@ -21,22 +22,6 @@ const MEMORY = ['format', 'style', 'show', 'all', 'caption', 'view', 'label', 'e
 const LABEL_SIZE = { min: 0.45, max: 1.35 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
-
-const node = (tag, attributes = {}, ...children) => {
-    const element = document.createElement(tag);
-
-    for (const [name, value] of Object.entries(attributes)) {
-        if (value !== null && value !== undefined && value !== false) {
-            element.setAttribute(name, value === true ? '' : value);
-        }
-    }
-
-    element.append(...children);
-
-    return element;
-};
-
-const icon = (name) => node('i', { class: `bi bi-${name}`, 'aria-hidden': 'true' });
 
 export default class extends Controller {
     static targets = [
@@ -69,7 +54,7 @@ export default class extends Controller {
         this.timers = new Map();
         this.native = hasNativeBridgeComponent('share');
         this.nativeImage = hasNativeBridgeComponent('image-actions');
-        this.sharesFiles = !this.native && this.canShareFiles();
+        this.sharesFiles = !this.native && canShareFiles();
         // Chrome's photo picker on Android has no camera (docs/features/result-photos.md "Camera on Android")
         this.camera = this.hasCameraTarget && /Android/i.test(navigator.userAgent);
         this.showActions();
@@ -299,17 +284,6 @@ export default class extends Controller {
         this.changed();
     }
 
-    /** New buttons in place of the old ones - whoever goes by the keyboard stays where they were */
-    rebuild(target, ...nodes) {
-        const focused = target.contains(document.activeElement) ? document.activeElement : null;
-        const same = (button) => button.value === focused.value && button.dataset.action === focused.dataset.action;
-        target.replaceChildren(...nodes);
-
-        if (focused) {
-            [...target.querySelectorAll('button')].find(same)?.focus({ preventScroll: true });
-        }
-    }
-
     press(buttons, isPressed) {
         buttons.forEach((button) => button.setAttribute('aria-pressed', String(isPressed(button))));
     }
@@ -340,7 +314,7 @@ export default class extends Controller {
             [[this.state.style]] = groups;
         }
 
-        this.rebuild(this.stylesTarget, ...groups.flatMap((names, index) => [
+        rebuild(this.stylesTarget, ...groups.flatMap((names, index) => [
             ...(index > 0 ? [node('span', { class: 'rpe-rail__line' })] : []),
             ...names.map((name) => node(
                 'button',
@@ -384,7 +358,7 @@ export default class extends Controller {
             : { auto: `linear-gradient(135deg, ${colours.pale} 50%, ${colours.deep} 50%)`, pale: colours.pale, mid: colours.mid, deep: colours.deep, white: '#fff', night: '#1c2333', coral: '#fe696a' };
 
         this.tonesTarget.hidden = style.tones !== true;
-        this.rebuild(this.tonesTarget, this.textsValue.colour, ...Object.entries(tones).map(([name, colour]) => node('button', {
+        rebuild(this.tonesTarget, this.textsValue.colour, ...Object.entries(tones).map(([name, colour]) => node('button', {
             type: 'button',
             class: 'rpe-tone',
             value: name,
@@ -404,7 +378,7 @@ export default class extends Controller {
             text,
         );
 
-        this.rebuild(this.photosTarget,
+        rebuild(this.photosTarget,
             node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#choosePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('plus-lg')), this.textsValue.photo.add),
             ...(this.camera ? [node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#takePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('camera')), this.textsValue.photo.take)] : []),
             ...this.added.map((photo) => tile(photo.url, photo.url, this.textsValue.photo.new)),
@@ -418,7 +392,7 @@ export default class extends Controller {
         if (current) {
             const toggle = node('button', { type: 'button', class: 'rpe-chip', 'aria-pressed': String(current.keep), 'data-action': 'result-picture#toggleKeep' }, node('i', { class: 'rpe-chip__check' }), this.textsValue.photo.keep);
             toggle.disabled = current.kept === true;
-            this.rebuild(this.keepTarget, toggle, node('span', {}, current.kept ? this.textsValue.photo.kept : current.keep ? this.textsValue.photo.keepNote : this.textsValue.photo.onlyHere));
+            rebuild(this.keepTarget, toggle, node('span', {}, current.kept ? this.textsValue.photo.kept : current.keep ? this.textsValue.photo.keepNote : this.textsValue.photo.onlyHere));
         }
     }
 
@@ -440,7 +414,7 @@ export default class extends Controller {
             tools.push(button({ 'data-action': 'result-picture#toggleWhole' }, [icon('arrows-angle-expand'), this.textsValue.edit.whole], this.state.whole ?? coversLittle));
         }
 
-        this.rebuild(this.editsTarget, ...tools, ...Object.entries(this.textsValue.looks).map(([name, text]) => button({ value: name, 'data-action': 'result-picture#pickLook' }, [text], edit.look === name)));
+        rebuild(this.editsTarget, ...tools, ...Object.entries(this.textsValue.looks).map(([name, text]) => button({ value: name, 'data-action': 'result-picture#pickLook' }, [text], edit.look === name)));
     }
 
     buildFacts() {
@@ -461,7 +435,7 @@ export default class extends Controller {
         };
         const show = this.shown();
 
-        this.rebuild(this.factsTarget, ...Object.entries(values).filter(([, value]) => value !== null && value !== undefined).map(([name, value]) => node(
+        rebuild(this.factsTarget, ...Object.entries(values).filter(([, value]) => value !== null && value !== undefined).map(([name, value]) => node(
             'button',
             { type: 'button', class: 'rpe-chip', value: name, 'aria-pressed': String(Boolean(show[name])), 'data-action': 'result-picture#toggleFact' },
             node('i', { class: 'rpe-chip__check' }),
@@ -1110,20 +1084,12 @@ export default class extends Controller {
         this.mainTarget.dataset.does = shares ? 'share' : 'save';
         this.mainTarget.querySelector('[data-share]').hidden = !shares;
         this.mainTarget.querySelector('[data-save]').hidden = shares;
-        // Safari keeps a download among the files, not the photos: there "Save Image" is in the share window
-        const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-        this.saveTarget.hidden = !shares || (this.native ? !this.nativeImage : isApple);
+        this.saveTarget.hidden = !shares || (this.native ? !this.nativeImage : isAppleTouch());
         this.labelTarget.hidden = shares;
     }
 
     lead() {
         return this.mainTarget.dataset.does === 'share' ? this.share() : this.savePicture();
-    }
-
-    blobOf(canvas, type) {
-        return new Promise((resolve, reject) => {
-            canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The picture could not be made'))), type, 0.92);
-        });
     }
 
     async makeFile() {
@@ -1135,7 +1101,7 @@ export default class extends Controller {
 
         const canvas = document.createElement('canvas');
         engine.render(canvas, this.drawing(), 1);
-        const blob = await this.blobOf(canvas, 'image/jpeg');
+        const blob = await blobOf(canvas, 'image/jpeg');
         // Phones give a page little canvas memory
         canvas.width = 0;
         const file = new File([blob], `myspeedpuzzling-${this.state.format}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
@@ -1233,7 +1199,7 @@ export default class extends Controller {
                     throw new Error('The app does not save');
                 }
             } else {
-                this.download(await this.makeFile());
+                download(await this.makeFile());
                 this.toast(this.textsValue.downloaded);
             }
 
@@ -1245,18 +1211,9 @@ export default class extends Controller {
     saveLabel() {
         return this.busy(this.labelTarget, async () => {
             const canvas = engine.sticker(this.drawing(), engine.STYLES[this.state.style].overlay ?? 'card');
-            this.download(new File([await this.blobOf(canvas, 'image/png')], 'myspeedpuzzling-label.png', { type: 'image/png' }));
+            download(new File([await blobOf(canvas, 'image/png')], 'myspeedpuzzling-label.png', { type: 'image/png' }));
             this.toast(this.textsValue.downloaded);
         });
-    }
-
-    download(file) {
-        const url = URL.createObjectURL(file);
-        const link = node('a', { href: url, download: file.name, 'data-turbo': 'false' });
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
 
     async copyText() {
@@ -1274,17 +1231,6 @@ export default class extends Controller {
             this.toast(this.textsValue.textCopied);
         } catch {
             this.toast(this.textsValue.failed, 'danger');
-        }
-    }
-
-    canShareFiles() {
-        try {
-            // A computer's share window leads nowhere near Instagram: there the picture is saved
-            return window.matchMedia('(pointer: coarse)').matches
-                && typeof navigator.canShare === 'function'
-                && navigator.canShare({ files: [new File([''], 'picture.jpg', { type: 'image/jpeg' })] });
-        } catch {
-            return false;
         }
     }
 

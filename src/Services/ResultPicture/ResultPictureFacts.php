@@ -213,7 +213,8 @@ readonly final class ResultPictureFacts
     /** Everybody by name, or only how many they were when one of them may not be named to the world */
     private function peopleOf(SolvedPuzzleDetail $result, null|ResultStoryFacts $public, PlayerProfile $viewer, string $name, int $people): string
     {
-        $names = [$name, ...($public->withNames ?? [])];
+        // A private player's own name is only ever the "My name" they switch on themself, never part of this line
+        $names = [...($viewer->isPrivateProfile ? [] : [$name]), ...($public->withNames ?? [])];
 
         // Whoever saved the result is left to the caller by GetResultStoryFacts
         if ($public !== null && $result->playerId !== $viewer->playerId && $this->getPlayerProfile->byId($result->playerId)->isPrivateProfile === false) {

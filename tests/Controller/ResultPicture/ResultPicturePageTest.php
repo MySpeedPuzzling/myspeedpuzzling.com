@@ -174,7 +174,10 @@ final class ResultPicturePageTest extends WebTestCase
 
         // A private player's own name is theirs to switch on
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        self::assertTrue(self::facts($browser->request('GET', '/en/result/' . self::PAIR . '/picture'))['private']);
+        $facts = self::facts($browser->request('GET', '/en/result/' . self::PAIR . '/picture'));
+        self::assertTrue($facts['private']);
+        self::assertIsArray($facts['facts']);
+        self::assertSame('Team of 2', $facts['facts']['team'] ?? null);
     }
 
     /**

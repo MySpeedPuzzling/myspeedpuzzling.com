@@ -26,7 +26,7 @@ your result" and opens the share sheet.
    my result" are only for whoever may edit the result (`isEditableBy`).
 7. The picture goes to the world, so it says what the world may know: a teammate is named only without a private profile (also
    the one who saved the result), else "Team of 2"; the place is the public one of the share card, imported event results
-   included; a private player's own name starts switched off; while a puzzle's picture is kept secret there is no editor.
+   included; a private player's own name starts switched off and is never in the team line; while a puzzle's picture is kept secret there is no editor.
 
 ## Parts
 
@@ -74,3 +74,12 @@ and date start switched off, except in "All my numbers".
 
 `tests/Controller/ResultPicture/*` (who, facts, languages, prediction, uploads), `tests/ResultPictureScriptTest.php` (the real
 scripts in jsdom: every start, every style, every way out).
+
+## Nothing waits for ever
+
+- A picture gets 12 s, a font 4 s (then another font draws), an upload 90 s. After 15 s of nothing, CSS alone shows the link
+  to the share sheet - also when the script never came.
+- A change that cannot be drawn is taken back with a message; only an editor that never drew anything gives up.
+- Android: "Take photo" is a tile of its own (`result-photos.md` "Camera on Android").
+- iPhone browsers show no Save: a download would end in Files, and "Save Image" is in the share window.
+- There is no switch: turning the editor off means going back to `result_social_share` in `_hero.html.twig`.

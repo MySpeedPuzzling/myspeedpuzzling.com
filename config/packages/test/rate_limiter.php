@@ -92,6 +92,12 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '24 hours',
             ],
+            // The picture editor's uploads, per player: out of reach however often the tests run within an hour
+            'result_picture' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 hour',
+            ],
             // Puzzle Q&A: out of reach for the fixture players (PuzzleQaLimitsTest swaps in in-memory limiters of production's shape)
             'puzzle_question_per_player' => [
                 'policy' => 'sliding_window',

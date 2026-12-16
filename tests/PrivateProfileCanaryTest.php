@@ -539,6 +539,39 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The picture editor (docs/features/result-picture.md) of her pair: what it draws goes to the world, so her teammate
+     * gets "Team of 2", never her name - strangers get no editor at all
+     */
+    public function testThePictureOfHerPairNamesHerToNobody(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE puzzle SET image = 'tests/box.jpg'");
+        $url = '/en/result/' . PuzzleSolvingTimeFixture::TIME_12 . '/picture';
+        $partners = $connection->fetchFirstColumn(
+            "SELECT member ->> 'player_id' FROM puzzle_solving_time, json_array_elements(team -> 'puzzlers') member WHERE id = :id AND member ->> 'player_id' IS NOT NULL
+             UNION SELECT player_id::text FROM puzzle_solving_time WHERE id = :id",
+            ['id' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+        $partners = array_values(array_diff(array_filter($partners, 'is_string'), [PlayerFixture::PLAYER_PRIVATE]));
+        self::assertNotSame([], $partners);
+
+        foreach ($partners as $partner) {
+            TestingLogin::asPlayer($browser, $partner);
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString(self::OWNER_NAME, $crawler->filter('.rpe')->outerHtml());
+            self::assertStringContainsString('Team of 2', $crawler->filter('.rpe')->outerHtml());
+        }
+
+        foreach (array_diff(self::STRANGERS, $partners) as $strangerId) {
+            TestingLogin::asPlayer($browser, $strangerId);
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(404);
+        }
+    }
+
+    /**
      * Result photos (docs/features/result-photos.md §4): her pair partner switched "Show to others" on for their pair's
      * photos - a result with a member masked for the viewer shows none of them, so a stranger gets neither the photos
      * (the stored paths) nor her id on the result detail and her partner's pair results; the friend sees the photos

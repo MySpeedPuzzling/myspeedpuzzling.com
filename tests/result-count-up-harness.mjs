@@ -8,9 +8,10 @@ const { JSDOM } = createRequire(import.meta.url)('jsdom');
 const script = readFileSync(0, 'utf8');
 const clock = (time) => time.split(':').join('<i>:</i>');
 
-function page(time, seconds, { reduced = false, frames = true } = {}) {
+function page(time, seconds, { reduced = false, frames = true, app = false } = {}) {
     const dom = new JSDOM('<!DOCTYPE html><body></body>', { runScripts: 'outside-only' });
     const w = dom.window;
+    if (app) Object.defineProperty(w.navigator, 'userAgent', { value: 'MySpeedPuzzling iOS; Hotwire Native iOS' });
     let queue = [];
     const timers = [];
     w.matchMedia = () => ({ matches: reduced });
@@ -74,6 +75,15 @@ const left = page('28:20', 1700);
 [0, 400].forEach(left.at);
 left.w.document.dispatchEvent(new left.w.Event('turbo:before-cache'));
 result.left = [left.text(), left.at(800)];
+
+// The app's loading screen goes with turbo:load; without one it runs all the same
+const loaded = page('28:20', 1700, { app: true });
+result.app = [loaded.at(0), loaded.at(1200)];
+loaded.w.document.dispatchEvent(new loaded.w.Event('turbo:load'));
+result.app.push(loaded.at(2000), loaded.at(3200), loaded.at(4500));
+const silent = page('28:20', 1700, { app: true });
+silent.timeOut();
+result.appSilent = [silent.at(0), silent.at(2500)];
 
 console.log(JSON.stringify(result));
 process.exit(0);

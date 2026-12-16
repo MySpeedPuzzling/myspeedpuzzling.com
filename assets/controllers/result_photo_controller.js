@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
+import { onPhotoJoined } from '../result_picture/joined.js';
 import { showToast } from './reactions_controller.js';
 
 const keyOf = (file) => [file.name, file.size, file.lastModified].join('|');
@@ -32,28 +33,78 @@ export default class extends Controller {
         if (this.hasTakeTarget && /Android/i.test(navigator.userAgent)) {
             this.takeTarget.hidden = false;
         }
+
+        // Added in the picture editor over this page
+        this.stopWaiting = onPhotoJoined(this.urlValue, () => this.refresh());
     }
 
     disconnect() {
         this.alive = false;
+        this.stopWaiting?.();
+    }
+
+    /**
+     * Only this part of the page, never a visit: the page stays where the player scrolled it and whatever is open over it stays
+     * open. The time is simply there (a script in a fetched page does not run), and any failure leaves the page as it is.
+     */
+    async refresh() {
+        // One more joined while this is on its way: fetched again instead
+        let newer = false;
+        this.stopWaiting = onPhotoJoined(this.urlValue, () => { newer = true; });
+        window.Turbo?.cache?.clear();
+
+        try {
+            const response = await fetch(window.location.href, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+            const fresh = response.ok && !response.redirected
+                ? new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-testid="result-hero"]') : null;
+            const photo = fresh?.querySelector('.rp-picture__image')?.src;
+
+            if (photo) {
+                // Loaded first, so nothing blinks
+                const image = new Image();
+                image.src = photo;
+                await Promise.race([image.decode(), new Promise((resolve) => { setTimeout(resolve, 5000); })]).catch(() => {});
+            }
+
+            if (newer && this.alive) {
+                await this.refresh();
+
+                return;
+            }
+
+            // Its own photo picker is open or a photo on its way: not under the player's hands
+            if (fresh && this.alive && !this.sending && !this.picking) {
+                fresh.dataset.resultHeroCelebrateValue = 'false';
+                this.element.replaceWith(document.adoptNode(fresh));
+            }
+        } catch {
+            // The photo is there on the next visit
+        }
     }
 
     choose(event) {
         event.preventDefault();
 
         if (!this.sending) {
-            this.fileTarget.click();
+            this.pick(this.fileTarget);
         }
+    }
+
+    pick(input) {
+        this.picking = true;
+        input.addEventListener('cancel', () => { this.picking = false; }, { once: true });
+        input.click();
     }
 
     take() {
         if (!this.sending) {
-            this.cameraTarget.click();
+            this.pick(this.cameraTarget);
         }
     }
 
     async add(event) {
         const input = event.currentTarget;
+        this.picking = false;
         const chosen = [...(input.files ?? [])].filter((file) => !this.joined.has(keyOf(file)));
         const files = chosen.slice(0, this.roomValue);
 

@@ -76,7 +76,7 @@
     </div>
 
         {% if viewer_took_part %}
-            {% set opens_editor = picture is not null and is_web() and not solved_puzzle.puzzleImageHidden %}
+            {% set opens_editor = picture is not null and (is_web() or native_bridge_component('share')) and not solved_puzzle.puzzleImageHidden %}
             <div class="rp-share{{ opens_editor ? ' has-prints' }}" data-testid="result-share-entry">
                 {% if opens_editor %}
                     <a class="rp-prints" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" tabindex="-1" aria-hidden="true">
@@ -86,8 +86,8 @@
                     </a>
                 {% endif %}
                 <div class="rp-share__buttons">
-                {# The apps get the editor once their path configuration opens it full screen (docs/features/result-picture.md
-                   "On each platform") - a pushed screen would go back while a finger moves the label #}
+                {# The apps open the editor full screen (NativePathConfiguration::FULL_SCREEN_STORY_ROUTES, docs/features/
+                   result-picture.md "On each platform") and share through their shell #}
                 {% if opens_editor %}
                     <a class="btn btn-primary rp-share__main" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" data-testid="result-picture-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
                 {% else %}

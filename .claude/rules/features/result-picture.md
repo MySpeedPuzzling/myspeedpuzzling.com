@@ -5,6 +5,8 @@ paths:
   - "src/Message/AddPhotoToResult.php"
   - "src/MessageHandler/AddPhotoToResultHandler.php"
   - "src/Message/AppendResultPhoto.php"
+  - "src/Message/KeepSharedPicture.php"
+  - "src/MessageHandler/KeepSharedPictureHandler.php"
   - "src/MessageHandler/AppendResultPhotoHandler.php"
   - "templates/result_picture/**"
   - "assets/result_picture/**"
@@ -26,8 +28,9 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
   `ResultPictureFacts` (`result_picture.draw.*`) or the template's `texts`, in 6 languages. Data goes into `textContent` or
   the canvas, never into `innerHTML`.
 - Pictures are loaded from `result_picture_source` (this site) - never from the image host: the canvas would be locked.
-- The installed apps share only a path of this site without cookies: the signed 30-minute address they need is on branch
-  `share-maker-apps`, with the full-screen rule. The script's side is here and tested.
+- The installed apps share only a path of this site without cookies: the finished picture goes to `result_picture_share` and
+  comes back from a signed 30-minute address (`SharedPictures`, only a redrawn JPEG/PNG 1080 wide; the address ends in
+  `.jpg`/`.png`).
 - A new photo joins the result through `AddPhotoToResult` → `AppendResultPhoto` (append only, at most
   `ResultPhoto::MAX_PHOTOS`) **after** the picture is out. Never use `ArrangeResultPhotos` for it: it deletes what is not in
   its list.
@@ -35,11 +38,13 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
   as many as the result still holds, one always; a tick on the tile (its own button) = joins the result, every ticked photo is sent, one by one in
   the order picked. The style never changes by itself. The line over the button (`tellJoining()`) says how many join and who sees
   them; Undo takes the ticks off; saved and gone to another page = the rest is still sent. In the apps the photos join only when the
-  shell answers `save` with `saved`; `share` gets no answer, there they join once the picture was handed over.
+  shell answers `save` with `saved`; left before the answer, or none for 30 s = handed over; `share` gets no answer, there they
+  join once the picture was handed over.
 - Words never lie on the puzzle: `emptyFoot()` counts only what is surely the table (seen on both sides, one straight edge, wood by its one-way grain); not
   sure = nothing is covered. Its made-up photos are `SCENES` in the harness.
-- `result_picture` is in `QUIET_ROUTES` (no announcement windows). Linked on the web only until it is in
-  `FULL_SCREEN_STORY_ROUTES` with both bundled path configurations (after iOS 1.1.0 is approved).
+- `result_picture` is in `QUIET_ROUTES` (no announcement windows). The apps open it full screen
+  (`FULL_SCREEN_STORY_ROUTES` and both bundled path configurations) and only with the `share` bridge. A photo that
+  joined tells the result page under it (`assets/result_picture/joined.js`).
 - Names and places go to the world: the place is the public one (`GetResultStoryFacts`), a private teammate - also the one who
   saved the result - is never named, a private player's own name starts switched off.
 - The competition and its round (`GetResultEventName`) are named only while everybody may see the event; on from the start,

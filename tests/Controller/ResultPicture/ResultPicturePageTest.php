@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -45,10 +46,18 @@ final class ResultPicturePageTest extends WebTestCase
         $open = $result->filter('[data-testid="result-picture-open"]');
         self::assertSame('Share your result', trim($open->text()));
 
-        // The apps wait for their full-screen window: today's share button until then
+        // An app that cannot share a picture keeps the share sheet
         $app = $browser->request('GET', '/en/time-added/' . self::JOHNS_BEST, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
         self::assertCount(0, $app->filter('[data-testid="result-picture-open"]'));
         self::assertCount(1, $app->filter('[data-testid="result-share-entry"] [data-testid="result-share-open"]'));
+        foreach ([NativeChromeTest::ios('share', 'image-actions'), NativeChromeTest::android('share', 'image-actions')] as $shell) {
+            $app = $browser->request('GET', '/en/time-added/' . self::JOHNS_BEST, server: ['HTTP_USER_AGENT' => $shell]);
+            self::assertCount(0, $app->filter('[data-testid="result-share-open"]'));
+            $editor = $browser->request('GET', (string) $app->filter('[data-testid="result-picture-open"]')->attr('href'), server: ['HTTP_USER_AGENT' => $shell]);
+            self::assertResponseIsSuccessful();
+            self::assertSame('/en/result/' . self::JOHNS_BEST . '/picture/share', $editor->filter('.rpe')->attr('data-result-picture-share-url-value'));
+            self::assertCount(1, $editor->filter('.rpe[data-native-prevent-pull-to-refresh]'));
+        }
 
         $crawler = $browser->request('GET', (string) $open->attr('href'), server: ['HTTP_USER_AGENT' => 'Mozilla/5.0']);
         self::assertResponseIsSuccessful();

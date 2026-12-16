@@ -26,7 +26,7 @@ final class ResultPageScriptTest extends TestCase
 
         self::assertSame([], $output['failures']);
         self::assertSame(['adding'], $output['busy']);
-        self::assertSame(6, $output['cleared'], 'the pages Turbo keeps would show the result without the photo');
+        self::assertSame(11, $output['cleared'], 'six photos added here, five rounds for the editor: the pages Turbo keeps would show the result without the photo');
         self::assertSame([
             'fine' => ['stays' => true, 'sent' => ['a', 'b'], 'tokens' => 2, 'picture' => 'blob:a', 'button' => 'more', 'toast' => ['added', 'success']],
             // Room for one more, and its own photo stays on top
@@ -37,6 +37,13 @@ final class ResultPageScriptTest extends TestCase
             'broken' => ['stays' => true, 'sent' => [], 'tokens' => 0, 'picture' => 'old.jpg', 'button' => 'add', 'toast' => ['unreadable', 'danger']],
             'mixed' => ['stays' => true, 'sent' => ['b'], 'tokens' => 1, 'picture' => 'blob:b', 'button' => 'more', 'toast' => ['1/2 partial', 'danger']],
             'some' => ['sent' => ['a', 'b', 'c', 'b'], 'tokens' => 3, 'toasts' => [['2/3 partial', 'danger'], ['added', 'success']]],
+            'joinedInEditor' => [
+                'another' => 0, 'hidden' => 0,
+                'seen' => [['fetch'], 'old.jpg'], 'failed' => 'old.jpg',
+                'picking' => 'old.jpg',
+                'twice' => [2, 'new.jpg'],
+                'swapped' => ['new.jpg', 'more', false],
+            ],
         ], $output['result']);
     }
 
@@ -66,6 +73,8 @@ final class ResultPageScriptTest extends TestCase
             'label' => ['28:20', null, null],
             'translated' => '28:20',
             'left' => ['28:20', '28:20'],
+            'app' => ['00:00', '00:00', '00:00', '24:20', '28:20'],
+            'appSilent' => ['00:00', '28:20'],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 

@@ -75,7 +75,7 @@
 {% endblock %}
 
 {% block full_content %}
-<section class="rpe is-loading{{ is_native_app() ? ' rpe--app' }}"
+<section class="rpe is-loading{{ is_native_app() ? ' rpe--app' }}"{# An Android app started before the full-screen rule: a drag down would load the page again #}{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %}
     data-controller="result-picture"
     data-result-picture-facts-value="{{ facts|json_encode }}"
     data-result-picture-texts-value="{{ texts|json_encode }}"
@@ -84,6 +84,8 @@
     data-result-picture-logo-value="{{ asset('img/speedpuzzling-logo-mini.png') }}"
     data-result-picture-max-photos-value="{{ max_photos }}"
     data-result-picture-can-keep-value="{{ can_keep_photos ? 'true' : 'false' }}"
+    {% if is_native_app() %}data-result-picture-share-url-value="{{ path('result_picture_share', {timeId: result.timeId}) }}"{% endif %}
+
     data-result-picture-photo-url-value="{{ path('result_picture_photo', {timeId: result.timeId}) }}"
     data-result-picture-token-value="{{ csrf_token('result_picture') }}"
     data-result-picture-title-value="{{ 'share_card.text'|trans({'%puzzle%': result.puzzleName}) }}"

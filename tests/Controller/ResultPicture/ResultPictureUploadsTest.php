@@ -9,6 +9,7 @@ use League\Flysystem\Filesystem;
 use SpeedPuzzling\Web\Message\AppendResultPhoto;
 use SpeedPuzzling\Web\Message\ArrangeResultPhotos;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Services\ResultPicture\SharedPictures;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -19,13 +20,61 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * A new photo from the picture editor joins the result (docs/features/result-picture.md) - added at the end, never instead
- * of another, and only by whoever may edit the result.
+ * What the picture editor sends (docs/features/result-picture.md): a finished picture the app takes back from a short-lived
+ * address, and a new photo that joins the result - added at the end, never instead of another, only by whoever may edit it.
  */
 final class ResultPictureUploadsTest extends WebTestCase
 {
     private const string RESULT = PuzzleSolvingTimeFixture::TIME_08;
     private const string EDITOR = '/en/result/' . self::RESULT . '/picture';
+
+    public function testAPictureGetsAnAddressForTheAppThatEnds(): void
+    {
+        $browser = $this->browser();
+
+        self::assertSame(['url' => null], $this->send($browser, '/share', ['picture' => self::file(self::picture(1080, 1080))], token: 'forged'));
+        self::assertResponseStatusCodeSame(403);
+
+        // Only a picture of the editor's own shape: no page, no other size
+        foreach (['<html><script>alert(1)</script></html>', self::picture(1079, 1080), self::picture(1080, 1921), "\xFF\xD8\xFFbroken"] as $content) {
+            self::assertSame(['url' => null], $this->send($browser, '/share', ['picture' => self::file($content)]));
+            self::assertResponseStatusCodeSame(422);
+        }
+
+        // What hides behind the picture does not come along
+        $answer = $this->send($browser, '/share', ['picture' => self::file(self::picture(1080, 1920) . '<?php secret();')]);
+        self::assertResponseIsSuccessful();
+        $url = $answer['url'] ?? null;
+        self::assertIsString($url);
+        self::assertMatchesRegularExpression('#^/shared-picture/[0-9a-f]{32}/\d{10}/[0-9a-f]{32}\.jpg$#', $url, 'a path of this site, as the installed apps want it');
+
+        // The apps fetch it without any sign-in
+        $browser->getCookieJar()->clear();
+        $browser->request('HEAD', $url);
+        self::assertResponseIsSuccessful('the editor asks so before it hands the same picture over again');
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSame('image/jpeg', $browser->getResponse()->headers->get('Content-Type'));
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('secret', $content);
+        self::assertSame([1080, 1920], array_slice((array) getimagesizefromstring($content), 0, 2));
+
+        // A longer life, another picture, another ending: not without our signature
+        [, , $token, $expires, $end] = explode('/', $url);
+        foreach ([[$token, (string) ((int) $expires + 3600), $end], [strrev($token), $expires, $end], [$token, $expires, str_replace('.jpg', '.png', $end)]] as $parts) {
+            $browser->request('GET', '/shared-picture/' . implode('/', $parts));
+            self::assertResponseStatusCodeSame(404);
+        }
+
+        // Over: the signature is right, the time is not
+        $pictures = $browser->getContainer()->get(SharedPictures::class);
+        $sign = new \ReflectionMethod($pictures, 'sign');
+        $past = (string) ((int) $expires - SharedPictures::LIFETIME_SECONDS - 1);
+        $signature = $sign->invoke($pictures, $token, $past, 'jpg');
+        self::assertIsString($signature);
+        self::assertNull($pictures->read($token, $past, $signature, 'jpg'));
+    }
 
     public function testANewPhotoJoinsTheResultUpToFive(): void
     {
@@ -118,6 +167,8 @@ final class ResultPictureUploadsTest extends WebTestCase
         $add = static fn() => $browser->request('POST', self::EDITOR . '/photo', ['_token' => 'csrf-token', 'photo_token' => str_repeat('a', 32)], ['photo' => self::file(self::picture(60, 40))], ['HTTP_ORIGIN' => 'http://localhost']);
 
         $add();
+        self::assertResponseStatusCodeSame(404);
+        $browser->request('POST', self::EDITOR . '/share', ['_token' => 'csrf-token'], ['picture' => self::file(self::picture(1080, 1080))], ['HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseStatusCodeSame(404);
 
         // An event's own result: its player makes a picture of it, its photos are not theirs to change

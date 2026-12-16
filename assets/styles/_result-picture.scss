@@ -54,6 +54,11 @@
     }
 }
 
+// The three buttons of Android's navigation bar (result_picture_controller.js clearSystemBar)
+.rpe.is-over-bar {
+    padding-bottom: 3rem;
+}
+
 // The shell's own close is in its bar
 .rpe--app .rpe-formats {
     grid-column: 2;

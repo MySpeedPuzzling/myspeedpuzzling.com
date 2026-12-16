@@ -642,7 +642,11 @@ and answers none). Now it ends in the error screen with Try again.
 - **iOS after a failed visit**: Hotwire asks for the page itself (`LoadLimit.check`, 8 s instead of 30 s) and loads it once
   more. Kept on purpose: when only the web view's connection is dead, the page comes by itself (not one that needs sign-in:
   the check has no session, is redirected, and the error screen shows at once).
-- **Measured** (iOS 26.1 simulator): the start ~21 s, a page from a link 36-38 s.
+- **Measured**: iOS 26.1 simulator the start ~21 s, a page from a link 36-38 s; iOS 27.2 up to ~40 s and 40-54 s: iOS sends
+  an unanswered request again (up to three in all), and on 27 each one starts the 15 s again.
+- **The app's own limit** (1.1.1, `AnswerClock`): 16 s without an answer to a first page, however often iOS asks, then the
+  load fails as timed out. Only seconds with the app open; a redirect starts them again, the first byte of the page ends them.
+  With it 16 s and 36-38 s on both. The request's own limit stays for a page that stops coming in.
 - **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
   error screen comes after about 42 s.
 - **The first page on Android** (`FirstPageLimit.kt`, 1.1.0): its WebView has no limit of its own. 16 s without an answer, or
@@ -714,6 +718,10 @@ found on the next return from outside the app. 1.0.0 and the first 1.1.0 build (
   fix and show their page with it; tabs opened before load again by Hotwire itself. The ☰ sheet opened again after its
   process ended shows its page too (walked with the fix only). `EndedTabsWalkTests` with `ios/ci/end_web_processes.sh`; `EndedPageTests` pins
   the gap in `Session.reload()`. CI has no site and skips the walk: run it after a change here or a Hotwire update.
+- **A tap on the top bar meanwhile** (1.1.1): the bar's buttons stay while the ended page loads again, but there is no page
+  to answer them - a tap on ☰ was lost. `NavButtonComponent` keeps the last one (`WaitingTap`) and makes it when the next
+  page connects: within 30 s and only with the page still in front, also when
+  the first try ended in the error screen and the page then came by itself. Not for a reload of a living page, which answers itself.
 - **Android** has no such hole (emulator, the same three cases): Hotwire replaces every tab's session when the renderer is
   gone, opened or not.
 - **Not covered**: a process that ends while a hidden tab's cold load still runs (after the launch, a tab starting over) -
@@ -1477,6 +1485,12 @@ Considered and not done:
   the visit starts and pushes at once (iOS `Navigator.route`, Android the navigation component); holding the push would
   mean rewriting that hand-over in both shells, and the tap would show nothing at all for the request's length.
 - **Skeleton screens**: later (Jan).
+
+**A filter changed on a page (iOS, 1.1.1).** Turbo marks a visit that replaces the same path with another query as a page
+refresh, and Hotwire iOS 1.3.1 starts no loading state for one (`Session.visitDidStart`). The app has opened a new screen for
+it, though, so it stayed plain white until the list came or failed. `LoadingState.screenAppeared` starts the usual loading
+state, the logo after 0.8 s, when a screen appears that never had a page and nothing loads on it yet. Walk:
+`NoEndlessLoadingTests.testAFilterOnThePage`.
 
 ## Android tab preload (no blip step 5, 2026-12-05)
 

@@ -243,6 +243,18 @@ enum CrashReporting {
         SentrySDK.capture(event: event)
     }
 
+    /// A loaded page in front has nothing in it or does not answer (EmptyPage.swift)
+    static func reportEmptyPage(path: String, kind: EmptyPage.Kind, loadedAgain: Bool) {
+        guard isRunning else { return }
+        breadcrumb("watchdog", "page stays empty \(path)", data: ["path": path, "kind": kind.rawValue], level: .warning)
+
+        let event = Event(level: .warning)
+        event.message = SentryMessage(formatted: "Page stays empty")
+        event.fingerprint = ["page-stays-empty", kind.rawValue]
+        event.tags = ["screen.path": path, "empty.kind": kind.rawValue, "empty.loaded_again": loadedAgain ? "yes" : "no"]
+        SentrySDK.capture(event: event)
+    }
+
     // MARK: Self test (never in a shipped build)
 
     /// `-MSPSentrySelfTest crash` on the launch command (simctl/Xcode) crashes the app 5 s after launch - its report is

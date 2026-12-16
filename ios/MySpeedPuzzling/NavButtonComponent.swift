@@ -19,6 +19,40 @@ final class NavButtonComponent: BridgeComponent {
     /// What this component put into the bar (or adopted from NavBarPrefill)
     private var shown: NavBarItems?
     private var badgeObserver: NSObjectProtocol?
+    /// A button tapped while there was no page to answer: iOS had ended it and the next one was not there yet
+    private var waitingTap: WaitingTap?
+
+    /// Opens what was tapped once the page can answer - while the player still waits for it, and only when the page has
+    /// that button (also a pre-filled one, NavBarPrefill)
+    struct WaitingTap {
+        static let patience: TimeInterval = 30
+        let id: String
+        let at: Date
+        /// Where it was tapped: its screen may have left the stack by the time the page answers
+        weak var stack: UINavigationController?
+
+        func replays(now: Date, inFront: Bool, buttons: [Button]) -> Bool {
+            inFront && now.timeIntervalSince(at) <= Self.patience && buttons.contains { $0.id == id }
+        }
+    }
+
+    /// A kept tap whose page was gone before it could answer: a redirected address is replaced by a second screen right
+    /// after the first one connects (RedirectAfterTransition) - that one makes the tap
+    struct PassedOnTap {
+        static let patience: TimeInterval = 3
+        let tap: WaitingTap
+        let at: Date
+
+        func takes(_ other: UINavigationController?, now: Date) -> Bool {
+            tap.stack != nil && tap.stack === other && !isOver(now: now)
+        }
+
+        func isOver(now: Date) -> Bool {
+            now.timeIntervalSince(at) > Self.patience
+        }
+    }
+
+    @MainActor private static var passedOn: PassedOnTap?
 
     deinit {
         if let badgeObserver {
@@ -59,12 +93,35 @@ final class NavButtonComponent: BridgeComponent {
         let visible = NavBarPrefill.visibleButtons(data.buttons, atTabRoot: atTabRoot)
         let title = data.title ?? viewController.title ?? item.title
 
+        // The page answers from here on: a tap made while there was none (its process had ended) is made now
+        let page = viewController as? MspWebViewController
+        (page?.visitableView.webView as? MspWebView)?.pageAnswers()
+        var waiting = waitingTap
+        waitingTap = nil
+        defer {
+            if let waiting {
+                if viewController.navigationController == nil {
+                    Self.passedOn = PassedOnTap(tap: waiting, at: Date())
+                } else if waiting.replays(now: Date(), inFront: page?.isInFront == true, buttons: visible) {
+                    make(waiting)
+                }
+            }
+        }
+
         // The items put in ahead of the page (NavBarPrefill) become this component's
-        var pendingTap: String?
         if shown == nil, let prefilled = (viewController as? MspWebViewController)?.takeNavBarPrefill() {
             shown = prefilled
-            pendingTap = prefilled.pendingTap
-            prefilled.pendingTap = nil
+            waiting = prefilled.waitingTap ?? waiting
+            prefilled.waitingTap = nil
+        }
+
+        if let passed = Self.passedOn {
+            if passed.takes(viewController.navigationController, now: Date()) {
+                waiting = waiting ?? passed.tap
+                Self.passedOn = nil
+            } else if passed.isOver(now: Date()) {
+                Self.passedOn = nil
+            }
         }
 
         // The bar shows these buttons already (a pre-fill, or the page connecting again on Back): keep every item - no
@@ -74,9 +131,6 @@ final class NavButtonComponent: BridgeComponent {
             shown.onTap = { [weak self] button in self?.tapped(button) }
             shown.showBadges()
             observeBadges()
-            if let pendingTap, visible.contains(where: { $0.id == pendingTap }) {
-                tapped(pendingTap)
-            }
             return
         }
 
@@ -104,7 +158,20 @@ final class NavButtonComponent: BridgeComponent {
             NavBarItems.switchTab(tab, from: viewController)
             return
         }
+        if let page = delegate?.destination as? MspWebViewController, (page.visitableView.webView as? MspWebView)?.awaitsPage == true {
+            waitingTap = WaitingTap(id: button.id, at: Date(), stack: page.navigationController)
+            return
+        }
         tapped(button.id)
+    }
+
+    @MainActor private func make(_ tap: WaitingTap) {
+        Task { @MainActor in
+            let made = (try? await reply(to: "connect", with: Tap(id: tap.id))) ?? false
+            if !made {
+                Self.passedOn = PassedOnTap(tap: tap, at: Date())
+            }
+        }
     }
 
     private func tapped(_ id: String) {

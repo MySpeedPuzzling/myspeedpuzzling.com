@@ -31,7 +31,7 @@ final class NoEndlessLoadingTests: XCTestCase {
 
     func testAPageOpenedFromALink() {
         openTheEventsWhileNothingAnswers()
-        assertTheErrorScreen(within: 60)
+        assertTheErrorScreen(within: 45)
         // The server answers again: the page loads by itself, at the next quiet check at the latest
         tell("up")
         XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")
@@ -40,9 +40,90 @@ final class NoEndlessLoadingTests: XCTestCase {
         XCTAssertTrue(events.waitForExistence(timeout: 20), "Back shows Community")
     }
 
+    /// The same page at another address: Turbo calls it a refresh, the app opens it as a new screen
+    func testAFilterOnThePage() {
+        app.launch()
+        assertAPage()
+        app.tabBars.buttons["Community"].tap()
+        let list = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH 'Browse all puzzlers'")).firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 40))
+        sleep(6)
+        list.tap()
+        let solo = app.webViews.links["Solo"].firstMatch
+        XCTAssertTrue(solo.waitForExistence(timeout: 40))
+        sleep(2)
+        tell("hang")
+        solo.tap()
+        sleep(6)
+        keepScreenshot("filter")
+        XCTAssertFalse(solo.exists, "a new screen, the old page is gone")
+        XCTAssertTrue(app.staticTexts["This is taking longer than usual"].waitForExistence(timeout: 8), "the loading logo, then the hint")
+        assertTheErrorScreen(within: 45)
+        tell("up")
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 45), "the page loads by itself")
+        XCTAssertTrue(solo.waitForExistence(timeout: 20))
+    }
+
+    /// A loaded page with nothing in it (EmptyPage.swift) is loaded again by itself
+    func testAnEmptyPageComesBack() {
+        openTheEvents(while: "empty")
+        sleep(4)
+        XCTAssertEqual(tell("empties"), "1")
+        keepScreenshot("empty")
+        tell("up")
+        assertAPage()
+    }
+
+    /// The first page of a start: it counts as loaded before its pictures are there
+    func testAnEmptyFirstPageComesBack() {
+        tell("empty")
+        app.launch()
+        for _ in 0..<40 where tell("empties") == "0" { usleep(250_000) }
+        XCTAssertNotEqual(tell("empties"), "0", "the first page came empty")
+        sleep(1)
+        tell("up")
+        assertAPage()
+    }
+
+    /// The server keeps sending an empty page: loaded again once, never in a loop, not after another app either
+    func testAPageThatStaysEmptyIsLoadedAgainOnce() {
+        openTheEvents(while: "empty")
+        sleep(25)
+        XCTAssertEqual(tell("empties"), "2")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        sleep(12)
+        XCTAssertEqual(tell("empties"), "2")
+        tell("up")
+        back()
+        XCTAssertTrue(events.waitForExistence(timeout: 20))
+        events.tap()
+        XCTAssertTrue(backButton.waitForExistence(timeout: 10))
+        assertAPage()
+    }
+
+    /// ☰ tapped before the page is there, and the page comes with other buttons than the ones it was tapped among
+    func testATapBeforeAPageWithOtherButtons() {
+        assertATapIsKept(whenThePageComes: "otherbar")
+    }
+
+    func testATapBeforeThePage() {
+        assertATapIsKept(whenThePageComes: "up")
+    }
+
+    private func assertATapIsKept(whenThePageComes answer: String) {
+        openTheEventsWhileNothingAnswers()
+        sleep(2)
+        app.navigationBars.buttons["More"].firstMatch.tap()
+        sleep(1)
+        tell(answer)
+        XCTAssertTrue(app.webViews.staticTexts["Explore"].firstMatch.waitForExistence(timeout: 20), "the menu opens with the page")
+    }
+
     func testBackFromTheErrorScreen() {
         openTheEventsWhileNothingAnswers()
-        assertTheErrorScreen(within: 60)
+        assertTheErrorScreen(within: 45)
         tell("up")
         back()
         XCTAssertTrue(events.waitForExistence(timeout: 20), "Back shows Community")
@@ -126,7 +207,7 @@ final class NoEndlessLoadingTests: XCTestCase {
     func testTheReasonIsThePage() {
         tell("stuck")
         app.launch()
-        assertTheReason("page", within: 60)
+        assertTheReason("page", within: 70)
         XCTAssertTrue(app.buttons["Contact support"].firstMatch.exists)
         sleep(20)
         XCTAssertTrue(reason("page").exists, "no endless loop")
@@ -169,13 +250,28 @@ final class NoEndlessLoadingTests: XCTestCase {
         assertAPage()
     }
 
+    /// The other error screens scroll too: here too many requests, the longest one
+    func testTheOtherErrorScreensAtTheLargestText() {
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        assertAPage()
+        openTheEvents(while: "limited", launch: false)
+        let support = app.buttons["Contact support"].firstMatch
+        XCTAssertTrue(support.waitForExistence(timeout: 20))
+        keepScreenshot("limited-large")
+        XCTAssertFalse(support.isHittable, "longer than the screen, or this walk shows nothing")
+        for _ in 0..<6 where !support.isHittable { app.swipeUp() }
+        XCTAssertTrue(support.isHittable, "reached by scrolling")
+        keepScreenshot("limited-large-scrolled")
+    }
+
     // MARK: - Steps
 
     private func reason(_ name: String) -> XCUIElement {
         app.staticTexts.matching(identifier: "error-reason-\(name)").firstMatch
     }
 
-    private func assertTheReason(_ name: String, within seconds: TimeInterval = 40, line: UInt = #line) {
+    private func assertTheReason(_ name: String, within seconds: TimeInterval = 45, line: UInt = #line) {
         XCTAssertTrue(reason(name).waitForExistence(timeout: seconds), "the reason: \(name)", line: line)
         keepScreenshot("reason-\(name)")
     }
@@ -203,13 +299,19 @@ final class NoEndlessLoadingTests: XCTestCase {
     }
 
     private func openTheEventsWhileNothingAnswers() {
-        app.launch()
+        openTheEvents(while: "hang")
+    }
+
+    private func openTheEvents(while state: String, launch: Bool = true) {
+        if launch { app.launch() }
         assertAPage()
         app.tabBars.buttons["Community"].tap()
         XCTAssertTrue(events.waitForExistence(timeout: 40))
         // The other tabs load in the background first
         sleep(6)
-        tell("hang")
+        // At the largest text it is below the screen
+        for _ in 0..<4 where !events.isHittable { app.swipeUp() }
+        tell(state)
         events.tap()
     }
 

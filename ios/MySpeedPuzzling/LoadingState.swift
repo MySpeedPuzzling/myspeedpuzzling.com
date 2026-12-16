@@ -100,7 +100,7 @@ final class LoadingState {
     /// Hotwire took the loading screen down (hideVisitableActivityIndicator): the render comes right after it, or an error
     private var loadingEnding = false
     /// A page was rendered on this screen and the web view is still here
-    private var pageOnScreen = false
+    private(set) var pageOnScreen = false
     /// The current load started over a blank cover (Hotwire's empty screenshot), so its page fades in
     private var loadOnBlank: Bool?
     private var hasShownPage = false
@@ -141,6 +141,13 @@ final class LoadingState {
         }
         pendingLogo = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.logoDelay, execute: work)
+    }
+
+    /// The screen is shown and no page was ever here: a filter changed on a page opens a new screen, and Hotwire starts no
+    /// loading state for it (it takes the visit for a refresh of the page on screen) - it stayed plain white
+    func screenAppeared() {
+        guard !hasShownPage, logoStartedAt == nil, pendingLogo == nil else { return }
+        loadingStarted()
     }
 
     /// Hotwire takes the loading screen down - right before it reports the render (then `pageRendered` takes the logo

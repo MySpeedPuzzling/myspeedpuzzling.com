@@ -7,9 +7,26 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
-## 1.1.0 - App Store: in review since 2026-12-16 (build 1386)
+## 1.1.1 - not sent yet
 
-Sent to Apple 2026-12-16 02:01 Prague; it goes live by itself after the approval. Build 1366 was sent 2026-12-15 20:23 and
+- For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back with the first
+  version of January *(iOS)* - [tools/store-assets/README.md](../../../tools/store-assets/README.md) "The Santa hat"
+- A tap on ☰, Search or another button of the top bar while the page loads again after iOS ended it is no longer lost: it
+  opens once the page is there *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
+- When the server does not answer, the error screen comes on iOS 27 as soon as on iOS 26: after about 20 seconds at the
+  start instead of 40, about 40 seconds for a page opened from a link instead of up to 60 *(iOS)* -
+  [native-chrome.md](native-chrome.md) "No endless loading"
+- A filter changed on a page shows the loading logo while the list loads, not a plain white screen *(iOS)* -
+  [native-chrome.md](native-chrome.md) "Loading state and instant scroll"
+- At the largest text sizes every error screen scrolls, so its text is never cut off *(iOS)*
+- A tap on ☰, Search or another button of the top bar before the page is there is kept also when the page comes with
+  other buttons or its address leads to another one; nothing opens any more when you went elsewhere meanwhile, or after 30 seconds *(iOS)*
+- A loaded page with nothing in it is reported to us and loaded again by itself *(iOS)* -
+  [crash-reporting.md](crash-reporting.md) "Page stays empty"
+
+## 1.1.0 - App Store 2026-12-16 (build 1386)
+
+Sent to Apple 2026-12-16 02:01 Prague, approved and live the same day. Build 1366 was sent 2026-12-15 20:23 and
 taken back the same evening, before the review began, to get the fixes for blank tabs, endless loading, the error reasons and
 the app's language in (Jan). It was 1.0.1 until the quick-add widget
 came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).

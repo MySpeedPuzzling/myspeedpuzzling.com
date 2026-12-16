@@ -36,10 +36,27 @@ final class NavigationDelegateProxy: NSObject, WKNavigationDelegate {
     /// Weak, as WebKit holds a navigation delegate
     private(set) weak var target: WKNavigationDelegate?
     private let onTerminate: (WKWebView) -> Void
+    private let onAnswer: (Answer) -> Void
 
-    init(target: WKNavigationDelegate, onTerminate: @escaping (WKWebView) -> Void) {
+    enum Answer {
+        case redirect, page
+    }
+
+    init(target: WKNavigationDelegate, onAnswer: @escaping (Answer) -> Void = { _ in }, onTerminate: @escaping (WKWebView) -> Void) {
         self.target = target
+        self.onAnswer = onAnswer
         self.onTerminate = onTerminate
+    }
+
+    // The server answered (LoadLimit.swift AnswerClock): heard, then passed on
+    func webView(_ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!) {
+        onAnswer(.redirect)
+        target?.webView?(webView, didReceiveServerRedirectForProvisionalNavigation: navigation)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        onAnswer(.page)
+        target?.webView?(webView, didCommit: navigation)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

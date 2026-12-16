@@ -46,4 +46,8 @@
     <string name="image_menu_copied">Bild kopiert</string>
     <string name="image_menu_saved">Bild unter „Bilder“ gespeichert</string>
     <string name="image_menu_failed">Das Bild konnte nicht geladen werden</string>
+
+    <!-- The top bar's ← and ✕ for a screen reader -->
+    <string name="nav_back">Zurück</string>
+    <string name="nav_close">Schließen</string>
 </resources>

@@ -14,8 +14,8 @@ taken back the same evening, before the review began, to get the fixes for blank
 the app's language in (Jan). It was 1.0.1 until the quick-add widget
 came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
 
-iOS: build 1386 (2026-12-16, everything below). Android: closed test build 1462 (2026-12-15) - without the app's language and
-the discounted memberships, they come with the next test build.
+iOS: build 1386 (2026-12-16, everything below). Android: closed test build 1473 (2026-12-16), without the
+three fixes marked "next test build".
 
 - The tab labels, the native screens, the quick actions and the home-screen widgets follow the language chosen in the app's
   menu instead of the phone's *(both)* - [native-chrome.md](native-chrome.md) "Choosing the language"
@@ -46,6 +46,11 @@ the discounted memberships, they come with the next test build.
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)
 - The bundled path configuration knows the "Add existing events" form of a series *(both)*
+- Bars at the bottom of a page (filters, selection, the chat's field) sit right on the tab bar, no empty strip under them
+  any more; next test build *(Android)* - [android-quality.md](android-quality.md)
+- Back closes an open window of the page also after leaving the app and coming back; it left the page under the window; next
+  test build *(Android)*
+- The Back arrow and the ✕ of sheets have a name for screen readers; next test build *(Android)*
 - The app icon on the phone shows the logo; it was an empty light square since the first build *(Android)*
 - The logo on the launch screen is sharp, no longer blurry on Android 12 and newer *(Android)*
 - Store page: the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese, new subtitles and keywords *(iOS;

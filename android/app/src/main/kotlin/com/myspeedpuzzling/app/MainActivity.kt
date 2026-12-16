@@ -59,7 +59,7 @@ class MainActivity : HotwireActivity() {
         ProfileTabAvatar.forget()
         TabBarStyle.apply(findViewById(R.id.bottom_nav))
         findViewById<View>(R.id.root).applyDefaultImeWindowInsets()
-        SideInsets.applyToNavigatorHosts(findViewById(R.id.root))
+        SideInsets.applyToNavigatorHosts(findViewById(R.id.root), tabBar = findViewById(R.id.bottom_nav))
 
         bottomNavigationController = HotwireBottomNavigationController(
             activity = this,

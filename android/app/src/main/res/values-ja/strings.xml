@@ -46,4 +46,8 @@
     <string name="image_menu_copied">画像をコピーしました</string>
     <string name="image_menu_saved">画像を「Pictures」に保存しました</string>
     <string name="image_menu_failed">画像を読み込めませんでした</string>
+
+    <!-- The top bar's ← and ✕ for a screen reader -->
+    <string name="nav_back">戻る</string>
+    <string name="nav_close">閉じる</string>
 </resources>

@@ -7,7 +7,7 @@ export default class extends Controller {
     update(event) {
         const code = event.target.value.trim().toLowerCase();
 
-        if (/^[0-9a-z]{3,8}$/.test(code)) {
+        if (this.hasCodeTarget && /^[0-9a-z]{3,8}$/.test(code)) {
             this.codeTarget.textContent = `@${code}`;
         }
     }

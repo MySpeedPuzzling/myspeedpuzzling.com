@@ -287,15 +287,37 @@ final class MspWebView: WKWebView {
         awaitsPage = false
     }
 
+    let answerClock = AnswerClock()
+
     @discardableResult
     override func load(_ request: URLRequest) -> WKNavigation? {
         hasEnded = false
-        return super.load(LoadLimit.limited(request))
+        let navigation = super.load(LoadLimit.limited(request))
+        // Only where somebody takes the failure (Hotwire's cold boot). Its session's delegate does not: a new window's address
+        // loaded over the page in use is cancelled there, and giving up later would stop that page's own requests.
+        if navigationProxy?.target?.responds(to: #selector(WKNavigationDelegate.webView(_:didFailProvisionalNavigation:withError:))) == true {
+            answerClock.start { [weak self] in self?.giveUp(navigation) }
+        }
+        return navigation
+    }
+
+    /// Nothing answered: fails as the request's own timeout would
+    private func giveUp(_ navigation: WKNavigation?) {
+        guard let hotwire = navigationDelegate else { return }
+        hotwire.webView?(self, didFailProvisionalNavigation: navigation, withError: URLError(.timedOut))
+        // Unless that started the next load already
+        if !answerClock.isRunning { super.stopLoading() }
+    }
+
+    override func stopLoading() {
+        answerClock.stop()
+        super.stopLoading()
     }
 
     @discardableResult
     override func loadHTMLString(_ string: String, baseURL: URL?) -> WKNavigation? {
         hasEnded = false
+        answerClock.stop()
         return super.loadHTMLString(string, baseURL: baseURL)
     }
 
@@ -304,12 +326,19 @@ final class MspWebView: WKWebView {
     override var navigationDelegate: WKNavigationDelegate? {
         get { navigationProxy?.target }
         set {
+            // Hotwire changes it when a load starts, is done or failed
+            answerClock.stop()
             guard let newValue else {
                 navigationProxy = nil
                 super.navigationDelegate = nil
                 return
             }
-            let proxy = NavigationDelegateProxy(target: newValue) { webView in
+            let onAnswer: (NavigationDelegateProxy.Answer) -> Void = { [weak self] answer in
+                MainActor.assumeIsolated {
+                    answer == .redirect ? self?.answerClock.answeredWithARedirect() : self?.answerClock.stop()
+                }
+            }
+            let proxy = NavigationDelegateProxy(target: newValue, onAnswer: onAnswer) { webView in
                 // WebKit calls its navigation delegate on the main thread
                 MainActor.assumeIsolated {
                     (webView as? MspWebView)?.hasEnded = true

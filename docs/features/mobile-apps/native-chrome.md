@@ -643,7 +643,10 @@ and answers none). Now it ends in the error screen with Try again.
   more. Kept on purpose: when only the web view's connection is dead, the page comes by itself (not one that needs sign-in:
   the check has no session, is redirected, and the error screen shows at once).
 - **Measured**: iOS 26.1 simulator the start ~21 s, a page from a link 36-38 s; iOS 27.2 up to ~40 s and 40-54 s: iOS sends
-  an unanswered request again (up to three in all), and on 27 each one starts the 15 s again. A limit of our own: docs/TODO.md.
+  an unanswered request again (up to three in all), and on 27 each one starts the 15 s again.
+- **The app's own limit** (1.1.1, `AnswerClock`): 16 s without an answer to a first page, however often iOS asks, then the
+  load fails as timed out. Only seconds with the app open; a redirect starts them again, the first byte of the page ends them.
+  With it 16 s and 36-38 s on both. The request's own limit stays for a page that stops coming in.
 - **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
   error screen comes after about 42 s.
 - **The first page on Android** (`FirstPageLimit.kt`, 1.1.0): its WebView has no limit of its own. 16 s without an answer, or

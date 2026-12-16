@@ -11,6 +11,9 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 - A tap on ☰, Search or another button of the top bar while the page loads again after iOS ended it is no longer lost: it
   opens once the page is there *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
+- When the server does not answer, the error screen comes on iOS 27 as soon as on iOS 26: after about 20 seconds at the
+  start instead of 40, about 40 seconds for a page opened from a link instead of up to 60 *(iOS)* -
+  [native-chrome.md](native-chrome.md) "No endless loading"
 
 ## 1.1.0 - App Store: in review since 2026-12-16 (build 1386)
 

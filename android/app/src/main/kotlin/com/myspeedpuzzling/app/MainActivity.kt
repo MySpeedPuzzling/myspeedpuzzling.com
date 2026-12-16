@@ -77,6 +77,7 @@ class MainActivity : HotwireActivity() {
             // A tab showing "No connection" tries again when shown while the phone is online (ConnectionReturn)
             if (!retryFailedPreload(tab.configuration.name)) retryWhenOnline(tab, selected = true)
             if (isFrontPageTracked()) FrontPage.update(this)
+            emptyPage.shown("tab")
         }
         // Replaces Hotwire's own reselect listener (it clears the tab): AddFlow.reselect - back to the root, else the page's
         // re-tap link or the top (F9, F11)
@@ -165,6 +166,7 @@ class MainActivity : HotwireActivity() {
     override fun onResume() {
         super.onResume()
         FrontPage.update(this)
+        emptyPage.shown("app")
         // Purchases that completed while the app was away (H row G24) - kept for the paywall's next `connect`;
         // Play's declined-payment messages once per process (H row G26)
         storeBilling?.let { billing ->
@@ -177,6 +179,7 @@ class MainActivity : HotwireActivity() {
 
     override fun onPause() {
         FrontPage.clear()
+        emptyPage.stop()
         super.onPause()
     }
 
@@ -673,7 +676,16 @@ class MainActivity : HotwireActivity() {
     /** A page rendered (MspWebFragment): one in the tab in front starts / resumes the tab preload */
     fun pageRendered(navigator: dev.hotwire.navigation.navigator.Navigator) {
         if (!isFrontNavigator(navigator)) return
+        emptyPage.shown("visit")
         preloadPlan.onFrontRendered()?.let { schedulePreload(it) }
+    }
+
+    // A loaded page that still shows only white (EmptyPage)
+    private val emptyPage by lazy {
+        EmptyPage.Watch(this) { by ->
+            if (!::bottomNavigationController.isInitialized) return@Watch null
+            (delegate.currentNavigator?.currentDestination as? MspWebFragment)?.shownPage(by)
+        }
     }
 
     private fun schedulePreload(delayMs: Long) {

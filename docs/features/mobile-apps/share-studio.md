@@ -103,7 +103,9 @@ goes as two layers, a whole picture as the background alone.
 - The same buttons in the same place as before; the share window, the question for Photos and Instagram are the system's own.
 - The recap opens like the picture editor: over the whole screen, with the shell's way out (`FULL_SCREEN_STORY_ROUTES`), no
   second Back. Its Save puts all the pages into Photos, in their order.
-- After a month is shared the card is gone from the page under the editor too, without a reload.
+- After a month is shared the card is gone from the page under the editor too, without a reload. On Android only after Save (or the
+  ×): an open share window may have been closed again, so it counts as nothing. Photos added in the result editor do join there once
+  the picture is handed over, as before - a photo is never lost.
 
 ## Walked (2026-12-16, iPhone simulator with iOS 27, Android 16 emulator, made-up data)
 

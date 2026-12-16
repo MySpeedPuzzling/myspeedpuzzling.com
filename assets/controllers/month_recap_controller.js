@@ -1151,11 +1151,11 @@ export default class extends Controller {
             const files = await this.currentFiles();
 
             if (this.app) {
-                await this.handOver('share', files, ({ result, tells }, done) => {
+                await this.handOver('share', files, ({ result }, done) => {
                     done();
 
-                    // Android opens the share window and never learns the rest; iOS tells once it is closed
-                    if (result === 'completed' || (result === 'opened' && tells !== true)) {
+                    // iOS tells once the window is closed. Android never does: an open window is not a shared month, the card stays
+                    if (result === 'completed') {
                         this.tellShared();
                     } else if (result !== 'opened' && result !== 'cancelled') {
                         this.toast(this.textsValue.failed, 'danger');

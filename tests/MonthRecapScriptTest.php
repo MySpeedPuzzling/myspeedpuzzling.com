@@ -186,7 +186,7 @@ final class MonthRecapScriptTest extends TestCase
         self::assertSame([0, false], self::scenario('app-completed')['open'], 'the window is open: nothing is known yet, the button is free');
         self::assertSame([$shared, $told, [], true, false], $app('completed'));
         self::assertSame([$shared, [], [], false, false], $app('cancelled'), 'they changed their mind: the card stays, not a word');
-        self::assertSame([$shared, $told, [], true, false], $app('android'), 'Android never says: handed over counts');
+        self::assertSame([$shared, [], [], false, false], $app('android'), 'Android never says what came of it: the card stays, not a word');
         self::assertSame([$shared, [], ['danger: failed'], false, false], $app('failed'));
         self::assertSame([$shared, [], ['danger: failed'], false, false], $app('silent'));
         self::assertSame([[], [], ['danger: failed'], false, false], $app('refused'));

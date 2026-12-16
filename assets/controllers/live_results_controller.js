@@ -2302,7 +2302,7 @@ export default class extends Controller {
             const own = shownValue(entry, 'result', items).item !== null;
             const by = !own && entry.enteredBy ? [this.whoName(entry.enteredBy), this.timeOfDay(entry.enteredAt)].filter(Boolean).join(' · ') : '';
             const value = (label, text) => `<span><span class="lr-replace-label">${escapeHtml(this.t(label))}</span><strong class="lr-replace-value">${escapeHtml(text || this.t('clearResult'))}</strong></span>`;
-            html = `${value('savedNow', this.describeSaved(replaced.from))}<i class="bi bi-arrow-right" aria-hidden="true"></i>${value('newResult', this.describeSaved(replaced.to))}${by !== '' ? `<span class="lr-replace-by">${escapeHtml(by)}</span>` : ''}`;
+            html = `${value('savedNow', this.describeSaved(replaced.from))}<i class="bi bi-arrow-right" aria-hidden="true"></i>${value('newResult', replaced.cleared ? '' : this.describeSaved(replaced.to))}${by !== '' ? `<span class="lr-replace-by">${escapeHtml(by)}</span>` : ''}`;
         }
 
         this.setHtml(this.replaceBoxTarget, html);

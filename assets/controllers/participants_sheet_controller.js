@@ -212,7 +212,6 @@ export default class extends Controller {
     }
 
     disconnect() {
-        this.closeReplaceQuestions();
         this.tabsScrolledTo = undefined;
         this.mountToken++;
 
@@ -229,6 +228,8 @@ export default class extends Controller {
         this.view?.destroy();
         this.view = null;
         this.personEditor = null;
+        // After the open edits: one over a published result asks - on a page that is gone nothing is replaced
+        this.closeReplaceQuestions();
         this.live?.close();
         this.queue?.destroy();
         this.cleanups?.forEach((cleanup) => cleanup());

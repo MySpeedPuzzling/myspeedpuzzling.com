@@ -456,6 +456,22 @@ export default function (test) {
         assert.equal(question(), null);
     }));
 
+    test('leaving with an open edit over a published result replaces nothing and asks nothing on the next page', page({ state: withResults(true) }, async ({ controller, stop }) => {
+        const results = controller.queue.results(ROUND_SOLO);
+        const commit = controller.commitOpenEdits.bind(controller);
+        let asked = null;
+        controller.commitOpenEdits = () => {
+            commit();
+            asked ??= controller.act(times([0]));
+        };
+        await stop();
+        await tick(5);
+        assert.equal(asked.asking, true);
+        assert.equal(controller.replaceQuestions.size, 0);
+        assert.equal(question(), null);
+        assert.equal(results.value('participant_round:e-0', 'result', { seconds: 3600 }).seconds, 3600);
+    }));
+
     test('a question still open keeps the page; disconnecting drops it and replaces nothing', page({ state: withResults(true) }, async ({ controller, stop }) => {
         controller.act(times([0]));
         const leaving = new window.Event('beforeunload', { cancelable: true });

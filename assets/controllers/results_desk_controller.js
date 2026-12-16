@@ -1219,6 +1219,14 @@ export default class extends Controller {
             return;
         }
 
+        const entry = this.entries.get(this.editor.ref);
+
+        if (entry === undefined || !this.asksBeforeReplacing({ result: this.shown(entry, RESULT), puzzles: null }, undefined, () => this.clearRecordNow())) {
+            this.clearRecordNow();
+        }
+    }
+
+    clearRecordNow() {
         const ref = this.editor.ref;
 
         if (this.entries.has(ref)) {
@@ -1475,7 +1483,7 @@ export default class extends Controller {
             return;
         }
 
-        if (!confirmed && this.asksBeforeReplacing(outcome.value, outcome.missing)) {
+        if (!confirmed && this.asksBeforeReplacing(outcome.value, outcome.missing, () => this.saveEditorNow(true))) {
             return;
         }
 
@@ -1486,9 +1494,10 @@ export default class extends Controller {
      * Nobody replaces a saved result by accident (official_results_replace.js, results-desk.md "Replacing a saved
      * result"): while the round's results are published every replaced or cleared one is asked about; before that only
      * the first one of a round that was mostly filled when the desk opened. "Go back" leaves the editor open as typed.
-     * "Keep mine" over somebody else's value never comes here - it is that answer already.
+     * "Keep mine" over somebody else's value never comes here - it is that answer already. Guards the editor's Save and
+     * "Clear the per-puzzle record"; `perform` runs after "Replace".
      */
-    asksBeforeReplacing(value, missing) {
+    asksBeforeReplacing(value, missing, perform) {
         const { ref, field, pick } = this.editor;
         const entry = this.entries.get(ref);
         const published = this.round.resultsPublished === true;
@@ -1529,7 +1538,7 @@ export default class extends Controller {
 
             if (answer === 'replace') {
                 this.replaceConfirmed = true;
-                this.saveEditorNow(true);
+                perform();
             } else if (document.activeElement === document.body) {
                 // (The dialog gives the focus back by itself - unless a live update redrew the row under it)
                 this.editorForm()?.querySelector('[data-editor-input]')?.focus();

@@ -115,7 +115,7 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
   editor - the per-puzzle editor on a `pick` round - once the page's state is there, scrolled into view. An invalid or
   unknown ref, or a row hidden by a search the browser restored, is ignored.
 - **Replacing a saved result** (live-results.md "Replacing a saved result"): `asksBeforeReplacing()` before the editor's Save
-  - on a published round every time a saved result is replaced or cleared, before publishing only the first time on a round
+  and "Clear the per-puzzle record" - on a published round every time a saved result is replaced or cleared, before publishing only the first time on a round
   that was mostly filled when the desk opened. "Go back" leaves the editor open as typed; "Keep mine" over somebody else's
   value is the answer already.
 

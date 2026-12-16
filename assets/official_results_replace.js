@@ -192,7 +192,8 @@ export function replaceQuestion(texts, { replaced, roundName, published, existin
         lines: replaced.slice(0, SHOWN_LINES).map((entry) => ({
             name: nameOf(entry),
             from: describe(entry.from, entry) || texts.t('no_result'),
-            to: describe(entry.to, entry) || texts.t('no_result'),
+            // (A cleared result may leave its puzzle choice: still "no result")
+            to: (entry.cleared ? '' : describe(entry.to, entry)) || texts.t('no_result'),
         })),
         more: count > SHOWN_LINES ? texts.t('more', {}, count - SHOWN_LINES) : '',
         back: texts.t('back'),

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Native\NativeSnapshotPolicy;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -104,6 +105,24 @@ final class NativeLanguageTest extends WebTestCase
         // A tab still on a page of the language before asks in the background
         $browser->request('GET', '/en/events', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
 
+        self::assertSame('cs', $this->savedLocale());
+    }
+
+    /**
+     * The shells' HTTP libraries ask for a page again when its load was interrupted: with the player's cookies, without the
+     * app's user agent. Seen on Android after a sign-in: the tabs start over, and the language of an old address was saved.
+     */
+    #[TestWith(['okhttp/5.3.2'])]
+    #[TestWith(['MySpeedPuzzling/1386 CFNetwork/3860.200.71 Darwin/25.1.0'])]
+    public function testTheShellsOwnHttpClientNeverChoosesALanguage(string $client): void
+    {
+        $browser = $this->app(NativeChromeTest::android('button', 'auth-state', 'top-bar', 'nav-drawer'));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->choose($browser, 'cs');
+
+        $browser->request('GET', '/en/events', server: ['HTTP_USER_AGENT' => $client, 'HTTP_ACCEPT' => '*/*']);
+
+        self::assertResponseIsSuccessful();
         self::assertSame('cs', $this->savedLocale());
     }
 

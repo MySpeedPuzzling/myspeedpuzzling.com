@@ -118,6 +118,6 @@ final readonly class PlayerActivitySubscriber implements EventSubscriberInterfac
     private static function isFetchedByAnApp(Request $request): bool
     {
         return str_starts_with($request->getPathInfo(), '/native/')
-            || preg_match('~okhttp/|CFNetwork/|Dalvik/~', (string) $request->headers->get('User-Agent', '')) === 1;
+            || PlatformDetector::isAppHttpClient($request);
     }
 }

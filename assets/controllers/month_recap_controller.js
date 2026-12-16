@@ -122,6 +122,13 @@ export default class extends Controller {
                 return picture ? (big && picture.large_image) || picture.small_image || picture.stand : null;
             },
             solve: (ref) => controller.pictures.get(ref)?.solve,
+            /** The slowest for its pieces, once there are two times to compare */
+            get tough() {
+                const pace = (ref) => controller.factsValue.solves[this.solve(ref)].pace;
+                const timed = controller.covers.filter((ref) => pace(ref));
+
+                return timed.length > 1 ? timed.reduce((a, b) => (pace(b) > pace(a) ? b : a)) : null;
+            },
             coverOfSolve: (index) => controller.covers.find((ref) => controller.pictures.get(ref).solve === index),
         };
     }

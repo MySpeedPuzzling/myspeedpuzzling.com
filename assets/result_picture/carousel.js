@@ -603,7 +603,7 @@ const PAGES = {
     tough: {
         pictures: 1, max: 1,
         text: (f) => f.words.tough,
-        when: (f, lib) => lib.covers.length > 2,
+        when: (f, lib) => lib.covers.length > 2 && lib.tough !== null,
         draw(g, b, t, c) {
             onePicture(g, b, t, c, this.text(c.facts));
         },
@@ -819,7 +819,12 @@ function picturesOf(page, lib) {
         return page.pictures.filter((ref) => lib.picture(ref));
     }
 
-    const start = { favourite: 3, tough: lib.covers.length > 6 ? 6 : 2, photos: 1 }[page.type] ?? 0,
+    // Its words say something about the puzzle: never any other
+    if (page.type === 'tough' && lib.tough) {
+        return [lib.tough];
+    }
+
+    const start = { favourite: 3, photos: 1 }[page.type] ?? 0,
         covers = lib.covers.map((_, k) => lib.covers[(k + start) % lib.covers.length]);
 
     return (page.type === 'photos' || page.type === 'favourite' ? [...lib.photos, ...covers] : covers).slice(0, pictures);
@@ -829,7 +834,7 @@ function picturesOf(page, lib) {
 const showsBig = (page) => (PAGES[page.type].pictures ?? 0) > 0;
 
 /**
- * Draws one page of a set. `lib`: covers and photos (lists of refs that can be had), picture(ref, big), solve(ref) (index in
+ * Draws one page of a set. `lib`: covers and photos (lists of refs that can be had), tough (the ref of the slowest for its pieces, or null), picture(ref, big), solve(ref) (index in
  * facts.solves), coverOfSolve(index) (a ref), colours (the picture the colours come from, or null).
  */
 function renderPage(canvas, set, i, facts, lib, scale = 1) {

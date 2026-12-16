@@ -44,7 +44,7 @@ readonly final class MonthRecapFacts
     /**
      * @return array{
      *     month: string, title: string, word: string, player: string, private: bool,
-     *     solves: list<array{puzzle: string, brand: null|string, pieces: string, seconds: null|int, day: null|int}>,
+     *     solves: list<array{puzzle: string, brand: null|string, pieces: string, seconds: null|int, pace: null|float, day: null|int}>,
      *     covers: list<Picture>, photos: list<Picture>,
      *     calendar: array{offset: int, days: int, weekdays: list<string>},
      *     stats: array<string, Stat>,
@@ -84,6 +84,8 @@ readonly final class MonthRecapFacts
                 'brand' => $solve->brand,
                 'pieces' => $this->pieces($solve->pieces, $locale),
                 'seconds' => $solve->seconds,
+                // Seconds a piece: which one "fought back" is the script's to say, among the pictures that came
+                'pace' => $solve->seconds === null ? null : round($solve->seconds / max(1, $solve->pieces), 3),
                 'day' => $solve->day,
             ], $recap->solves),
             'covers' => $covers,

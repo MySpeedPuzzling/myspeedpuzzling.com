@@ -66,7 +66,7 @@
     <div class="rpe-work" data-month-recap-target="work">
         <span class="rpe-wait spinner-border" role="status"><span class="visually-hidden">{{ 'result_picture.loading'|trans }}</span></span>
         {# By CSS alone: also there when the script itself never came #}
-        <a class="rpe-late" href="{{ back_url }}">{{ 'month_recap.back'|trans }}</a>
+        <a class="rpe-late web-back" href="{{ back_url }}">{{ 'month_recap.back'|trans }}</a>
         <div class="rpe-stage mre-stage">
             <div class="mre-strip" tabindex="0" role="group" aria-label="{{ 'month_recap.preview'|trans }}" data-month-recap-target="strip" data-action="scroll->month-recap#scrolled keydown->month-recap#step"></div>
             <div class="mre-dots" role="status" data-month-recap-target="dots"></div>
@@ -93,7 +93,7 @@
     {# A browser that cannot draw: every number of the month is in Statistics #}
     <div class="rpe-fallback" hidden data-month-recap-target="fallback" data-testid="month-recap-fallback">
         <p>{{ 'month_recap.fallback'|trans }}</p>
-        <a class="btn btn-primary" href="{{ back_url }}">{{ 'month_recap.back'|trans }}</a>
+        <a class="btn btn-primary web-back" href="{{ back_url }}">{{ 'month_recap.back'|trans }}</a>
     </div>
 
     <div class="rpe-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="mre-sheet-title" data-month-recap-target="sheet" data-action="click->month-recap#closeSheetOutside keydown.esc->month-recap#closeSheet">

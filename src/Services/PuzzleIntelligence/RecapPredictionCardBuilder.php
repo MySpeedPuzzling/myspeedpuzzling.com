@@ -89,7 +89,6 @@ readonly final class RecapPredictionCardBuilder
             textSet: $textSet,
             headlineKey: $texts['headline'] ?? null,
             messageKey: $texts['message'] ?? null,
-            // A first try for the prediction, yet the player has an unboxed time here: "first try" would be wrong
             timeText: $this->timeFormatter->plainTime($timeSeconds),
             rangeText: PredictionWindowFormatter::unbroken($this->windowFormatter->range($window, PredictionWindowFormatter::inMinutes($zones))),
             bar: $this->zoneBarFactory->create($zones, $timeSeconds),

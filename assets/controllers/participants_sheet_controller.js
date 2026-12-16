@@ -921,12 +921,11 @@ export default class extends Controller {
 
     /** A saved result in words: "1:24:00", on a `pick` round with its puzzles: "1:24:00 · B". */
     describeResult({ result = null, puzzles = null }, roundId) {
-        const t = (key) => this.texts.round.t(key);
         const format = roundPickFormat(this.model, roundId);
         const text = resultText(result, this.model.round(roundId)?.piecesCount ?? null, {
-            piecesPlaced: t('result_pieces_placed'),
-            piecesPlacedOf: t('result_pieces_placed_of'),
-            didNotStart: t('result_did_not_start'),
+            piecesPlaced: this.texts.round.t('result_pieces_placed'),
+            piecesPlacedOf: this.texts.round.t('result_pieces_placed_of'),
+            didNotStart: this.texts.round.t('result_did_not_start'),
         });
 
         return [text, format === null ? '' : recordChips(format, puzzles).map((chip) => chip.label).join(' + ')].filter(Boolean).join(' · ');

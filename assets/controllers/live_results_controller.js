@@ -19,7 +19,6 @@ import {
     rowsOf,
     keepWithheldPlayers,
     preferredRound,
-    sameValue,
     savedMeanwhile,
     searchEntries,
     shownFromOf,
@@ -30,7 +29,7 @@ import {
 import { detectLoop, nativeReadsQr, openQrCamera, parseCompetitionTagUrl, qrReader } from '../official_results_scan.js';
 import { resumesAfterSave, ScanSession } from '../live_entry_scan_session.js';
 import { prepareOfflineCopy } from '../live_entry_offline_ready.js';
-import { EntriesValidator, fillLink, landingOf, linkNavigation, pageSettings, resolveLanding, roundOptions, stateUrl, UUID_PLACEHOLDER, urlWithoutLanding } from '../live_entry_page.js';
+import { EntriesValidator, fillLink, landingOf, linkNavigation, pageSettings, resolveLanding, roundDay, roundOptions, stateUrl, UUID_PLACEHOLDER, urlWithoutLanding } from '../live_entry_page.js';
 import { createServerClock, formatCountdown, monotonicNow, startedAtMs, stopwatchStatusAt } from '../round_stopwatch_clock.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { devicePlayerOf, forgetDraftsExcept, samePlayer } from '../live_entry_device.js';
@@ -46,6 +45,9 @@ import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPi
 import { myTablesOf, parseTables, recentMine, splitMine, storableText, todo, withMyTables } from '../live_entry_my_tables.js';
 import { labelRanges, tableLabels, tableText } from '../table_labels.js';
 import { pausedTable, pauseStillValid, TABLE_PAUSE_MS } from '../live_entry_table_pause.js';
+import { mostlyFilled, otherRound, replacedEntries, replaceQuestion, ReplaceTexts, RESULT_FIELDS, saveQuestion } from '../official_results_replace.js';
+import { openReplaceDialog } from '../replace_results_dialog.js';
+import { entryOfCarry, isOwnRecentSave, rememberOwnSave, takeCarry, writeCarry } from '../live_entry_replace.js';
 import { ageOf, applyOutcome, choiceAfterProposal, confirmFields, decisionOnDevice, mergeProposals, proposalAlternative, proposalChoiceLabels, proposalChoiceNote, proposalChoiceUntouched, proposalNotes, proposalOfEntry, proposalPanel, proposalValue, proposerName, rejectionChange, waitingNote, waitingProposals } from '../live_entry_proposals.js';
 
 /**
@@ -89,6 +91,10 @@ const STOPWATCH_TRUSTED_MS = 10000;
 const LEAVE_CONFIRMED_MS = 3000;
 // The page runs on its offline copy: the state is asked for this often (and at once when the device is back online)
 const OFFLINE_COPY_RETRY_MS = 5000;
+// "Still to enter": a round of up to this many entries lists every one; a bigger one this many, then "Show all"
+const OPEN_ALL_UNDER = 40;
+const OPEN_LIMIT_EMPTY = 30;
+const OPEN_LIMIT = 10;
 const CHANNEL = 'msp-official-results';
 const ROUND_KEY = 'msp.liveResults.round.';
 
@@ -138,12 +144,12 @@ function isNativeApp() {
 
 export default class extends Controller {
     static targets = [
-        'roundSelect', 'organiserLink', 'addTitle', 'addNameLabel', 'addMembersField', 'addTableField', 'addNote', 'addPeopleTitle', 'pill', 'pillText', 'stopwatch', 'tables', 'banner',
+        'roundSelect', 'roundName', 'roundChevron', 'roundLine', 'roundFacts', 'roundPublished', 'replacedCount', 'organiserLink', 'addTitle', 'addNameLabel', 'addMembersField', 'addTableField', 'addNote', 'addPeopleTitle', 'pill', 'pillText', 'stopwatch', 'tables', 'banner',
         'bannerBelow', 'findView', 'findInput', 'keyboardToggle', 'findNotice', 'readiness', 'matches', 'addButton', 'recentBlock', 'recent', 'recentTitle', 'missingButton', 'proposalsButton',
-        'myTablesRow', 'myTablesChip', 'todoBlock', 'todoTitle', 'todoList', 'recentMore', 'myTablesInput', 'myTablesError',
+        'myTablesRow', 'myTablesChip', 'todoBlock', 'todoTitle', 'todoList', 'todoMore', 'nobody', 'nobodyText', 'recentMore', 'myTablesInput', 'myTablesError',
         'entryView', 'entryTable', 'entryName', 'entryMembers', 'entryNow', 'entryProblems', 'puzzles', 'splits', 'proposal',
         'timeForm', 'timeInput', 'timeParsed', 'piecesForm', 'piecesInput', 'piecesParsed', 'piecesSwitch', 'piecesRows', 'piecesLabel', 'finishedNow', 'finishedNowClock', 'clearButton',
-        'confirmView', 'confirmResult', 'confirmNote', 'saveButton', 'autoOpenToggle', 'missingToggle', 'missingField', 'missingInput', 'missingHint',
+        'confirmView', 'confirmResult', 'confirmNote', 'replaceBox', 'saveButton', 'autoOpenToggle', 'missingToggle', 'missingField', 'missingInput', 'missingHint',
         'addView', 'addForm', 'addName', 'addMembers', 'addTable', 'addError', 'addSuggestions', 'addSuggestionList', 'addPeople', 'addPeopleList',
         'toast', 'toastText', 'toastUndo', 'sheet', 'sheetBody', 'scanner', 'video', 'scanHint', 'scanRetry', 'scanButton', 'scanAfterSaveToggle',
     ];
@@ -165,6 +171,7 @@ export default class extends Controller {
         notice: String,
         messages: Object,
         plurals: Object,
+        replaceTexts: Object,
         shell: Boolean,
     };
 
@@ -223,6 +230,16 @@ export default class extends Controller {
         // v2 C3: the choice shown is the pending proposal's, untouched by the judge (a push may update it)
         this.choiceFromProposal = false;
         this.missingOnly = false;
+        // Replacing saved results (live-results.md "Replacing a saved result"): whether the round was mostly filled when
+        // the page opened, the round-level question answered in this page session (null | 'saved' | 'published'), the
+        // entries replaced since (ref => the Save that did it, for Undo), the open question
+        this.filledAtOpen = false;
+        this.replaceConfirmed = null;
+        this.replacedSaves = new Map();
+        this.replaceDialog = null;
+        this.replaceTexts = new ReplaceTexts(this.replaceTextsValue);
+        // "Still to enter" shows every entry after a tap on "Show all"
+        this.openAll = false;
         // My tables on this phone (judge-speed J3): this event's {text, on, ranges} or null, read once per event; Recent
         // of every table after a tap on "+ N at other tables" (until a card opens)
         this.myTablesFor = undefined;
@@ -563,6 +580,7 @@ export default class extends Controller {
         }
 
         this.cleanUrl();
+        this.filledAtOpen = mostlyFilled({ total: this.serverEntries.size, withResult: [...this.serverEntries.values()].filter((entry) => entry.result !== null && entry.result !== undefined).length });
         this.setupOutbox();
 
         if (typeof BroadcastChannel !== 'undefined') {
@@ -586,6 +604,8 @@ export default class extends Controller {
         if (this.landing === null && this.view === 'find') {
             this.restoreDraft();
         }
+
+        this.takeCarriedResult();
 
         if (this.noticeValue !== '') {
             this.notice(this.noticeValue, 'warning');
@@ -957,6 +977,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.replaceDialog?.close();
         this.unbindTimeEntry?.();
         clearTimeout(this.loadTimer);
         clearInterval(this.clockTimer);
@@ -1028,7 +1049,10 @@ export default class extends Controller {
         }
 
         try {
-            return date.toLocaleTimeString(this.localeValue || undefined, { hour: 'numeric', minute: '2-digit' });
+            const time = date.toLocaleTimeString(this.localeValue || undefined, { hour: 'numeric', minute: '2-digit' });
+
+            // A result of another day says so ("Thu 10 Dec, 22:20") - last week's is never taken for tonight's
+            return date.toDateString() === new Date().toDateString() ? time : `${roundDay(iso, this.localeValue, Date.now())}, ${time}`;
         } catch (e) {
             return date.toISOString().slice(11, 16);
         }
@@ -1096,7 +1120,7 @@ export default class extends Controller {
      */
     applySettings() {
         const settings = this.settings;
-        const key = JSON.stringify([settings, this.rounds.map((round) => [round.id, round.name, round.stopwatch?.status ?? null])]);
+        const key = JSON.stringify([settings, this.rounds.map((round) => [round.id, round.name, round.startsAt ?? null, round.stopwatch?.status ?? null, round.resultsPublished === true, round.entries?.withResult ?? 0, round.entries?.total ?? 0])]);
 
         if (this.settingsKey === key) {
             return;
@@ -1114,22 +1138,35 @@ export default class extends Controller {
         }
 
         // The round picker: every round of the event, this one selected
-        const options = roundOptions(this.rounds, this.roundIdValue, this.t('stopwatchRunning'));
+        const options = roundOptions(this.rounds, this.roundIdValue, this.t('stopwatchRunning'), (round) => [
+            roundDay(round.startsAt, this.localeValue, Date.now()),
+            round.entries ? `${round.entries.withResult}/${round.entries.total}` : '',
+            round.resultsPublished === true ? this.t('roundPublished') : '',
+        ]);
 
         if (options.length > 0) {
             const select = this.roundSelectTarget;
-            select.replaceChildren(...options.map((option) => {
-                const element = document.createElement('option');
-                element.value = option.value;
-                element.textContent = option.label;
-                element.selected = option.selected;
 
-                return element;
-            }));
+            if (options.map((option) => option.value).join() === [...select.options].map((option) => option.value).join()) {
+                // The same rounds with newer counts: only the words, an open picker stays open
+                options.forEach((option, index) => this.setText(select.options[index], option.label));
+            } else {
+                select.replaceChildren(...options.map((option) => {
+                    const element = document.createElement('option');
+                    element.value = option.value;
+                    element.textContent = option.label;
+                    element.selected = option.selected;
+
+                    return element;
+                }));
+            }
+
             select.disabled = false;
+            this.roundChevronTarget.hidden = options.length < 2;
         }
 
         if (settings.roundName !== '') {
+            this.setText(this.roundNameTarget, settings.roundName);
             document.title = this.t('pageTitle', { '%round%': settings.roundName });
         }
 
@@ -1646,6 +1683,20 @@ export default class extends Controller {
         return items;
     }
 
+    /**
+     * enqueueGroup() of a result typed, confirmed or chosen on the card - remembered as this device's own, and counted
+     * when it replaced a saved one.
+     */
+    enqueueSave(entry, fields) {
+        const items = this.outbox.all();
+        const before = this.changesOf(entry, fields, items);
+        const own = this.ownRecent(entry, items);
+        const saved = this.enqueueGroup(entry, fields);
+        this.savedOver(entry, before, own, saved);
+
+        return saved;
+    }
+
     async retryAll() {
         this.stateBlocked = null;
         this.accountAsked = false;
@@ -1740,6 +1791,8 @@ export default class extends Controller {
             this.pillTextTarget.textContent = text;
         }
 
+        this.renderRoundLine();
+
         if (this.usesTables() && this.round?.entries) {
             const tables = this.t('tables', { '%assigned%': this.round.entries.withTableNumber, '%total%': this.round.entries.total });
             this.tablesTarget.hidden = false;
@@ -1750,6 +1803,28 @@ export default class extends Controller {
             this.tablesTarget.hidden = true;
             this.readinessTarget.hidden = true;
         }
+    }
+
+    /**
+     * Which round this is: its day, how many results are in (this device's unsent ones too), whether they are public -
+     * and, once the round-level question was answered, how many saved results were replaced since.
+     */
+    renderRoundLine() {
+        this.roundLineTarget.hidden = !this.round || !this.ready;
+
+        if (this.roundLineTarget.hidden) {
+            return;
+        }
+
+        const entries = this.allEntries();
+        const byEntry = outboxByEntry(this.outbox ? this.outbox.all() : []);
+        const done = entries.filter((entry) => (shownValue(entry, 'result', byEntry.get(entry.ref) ?? []).value ?? null) !== null).length;
+        const published = this.round.resultsPublished === true;
+
+        this.setText(this.roundFactsTarget, [roundDay(this.round.startsAt, this.localeValue, Date.now()), this.t('roundEntered', { '%done%': done, '%total%': entries.length })].filter((part) => part !== '').join(' · '));
+        this.setText(this.roundPublishedTarget, this.t(published ? 'roundPublished' : 'roundNotPublished'));
+        this.roundPublishedTarget.dataset.published = published ? '1' : '0';
+        this.setText(this.replacedCountTarget, this.replacedSaves.size > 0 ? this.replaceTexts.t(published ? 'count_published' : 'count_saved', {}, this.replacedSaves.size) : '');
     }
 
     renderBanner() {
@@ -1902,36 +1977,55 @@ export default class extends Controller {
         this.recentTitleTarget.hidden = this.missingOnly || this.proposalsOnly;
         this.recentMoreTarget.hidden = true;
 
-        // To do at my tables: no result shown yet, table order - the next table on top after every Save
-        const todoOn = ranges !== null && !this.missingOnly && !this.proposalsOnly;
-        this.todoBlockTarget.hidden = !todoOn;
+        // Still to enter: no result shown yet, table order - the next table on top after every Save. Of my tables while
+        // they are on, else of the whole round, so a night without results shows who is in it
+        const todoOn = !typed && !this.missingOnly && !this.proposalsOnly;
+        const total = this.allEntries().length;
+        this.nobodyTarget.hidden = !todoOn || total > 0 || !this.ready;
+        this.todoMoreTarget.hidden = true;
+        let openCount = 0;
 
-        if (todoOn) {
+        if (todoOn && ranges !== null) {
             const open = todo(this.allEntries(), ranges, byEntry);
             this.setText(this.todoTitleTarget, this.t('myTablesTodo', { '%count%': open.count }));
-            this.todoListTarget.innerHTML = open.count > 0
+            this.setHtml(this.todoListTarget, open.count > 0
                 ? rowsOf(open.entries.map((entry) => ({ entry })), byEntry).map((row) => this.rowHtml(row)).join('')
-                : `<p class="text-muted small mb-0">${escapeHtml(this.t('myTablesTodoEmpty'))}</p>`;
+                : `<p class="text-muted small mb-0">${escapeHtml(this.t('myTablesTodoEmpty'))}</p>`);
+        } else if (todoOn) {
+            const all = this.openAll || total <= OPEN_ALL_UNDER;
+            const open = todo(this.allEntries(), null, byEntry, Infinity);
+            const shown = all ? open.entries : open.entries.slice(0, open.count === total ? OPEN_LIMIT_EMPTY : OPEN_LIMIT);
+            openCount = open.count;
+            this.setText(this.todoTitleTarget, this.t('openTitle', { '%count%': open.count }));
+            this.setHtml(this.todoListTarget, rowsOf(shown.map((entry) => ({ entry })), byEntry).map((row) => this.rowHtml(row)).join(''));
+            this.todoMoreTarget.hidden = shown.length === open.count;
+            this.setText(this.todoMoreTarget, this.t('openShowAll', { '%count%': open.count }));
+        }
+
+        this.todoBlockTarget.hidden = !todoOn || (ranges === null && openCount === 0);
+
+        if (!this.nobodyTarget.hidden) {
+            this.setText(this.nobodyTextTarget, this.t('openNobody', { '%round%': this.settings.roundName }));
         }
 
         if (this.proposalsOnly) {
             const now = this.serverNow();
             this.matchesTarget.innerHTML = '';
             // Never hidden by My tables (D-4): mine first, then every other table
-            this.recentTarget.innerHTML = this.mineFirstHtml(waiting, ranges, ({ proposal, entry }) => this.rowHtml({
+            this.setHtml(this.recentTarget, this.mineFirstHtml(waiting, ranges, ({ proposal, entry }) => this.rowHtml({
                 entry,
                 exact: false,
                 result: { value: proposalValue(proposal) },
                 sync: '',
                 note: [this.age(proposal.receivedAtMs, now), proposalChoiceLabels(pickFormat(this.round), proposal), waitingNote(proposal) ? this.t(waitingNote(proposal)) : null].filter(Boolean).join(' · '),
-            }));
+            })));
 
             return;
         }
 
         if (this.missingOnly) {
             this.matchesTarget.innerHTML = '';
-            this.recentTarget.innerHTML = this.mineFirstHtml(rowsOf(missing.map((entry) => ({ entry })), byEntry), ranges, (row) => this.rowHtml(row));
+            this.setHtml(this.recentTarget, this.mineFirstHtml(rowsOf(missing.map((entry) => ({ entry })), byEntry), ranges, (row) => this.rowHtml(row)));
 
             return;
         }
@@ -1940,9 +2034,9 @@ export default class extends Controller {
             // Recent of my tables, the other tables' ones counted - one tap shows them all
             const { mine: recent, others } = recentMine(this.allEntries(), items.filter((item) => item.roundId === this.roundIdValue), ranges);
             this.matchesTarget.innerHTML = '';
-            this.recentTarget.innerHTML = recent.length > 0
+            this.setHtml(this.recentTarget, recent.length > 0
                 ? rowsOf(recent.map(({ entry }) => ({ entry })), byEntry).map((row) => this.rowHtml(row)).join('')
-                : (others === 0 ? `<p class="text-muted small mb-0">${escapeHtml(this.t('recentEmpty'))}</p>` : '');
+                : (others === 0 ? `<p class="text-muted small mb-0">${escapeHtml(this.t('recentEmpty'))}</p>` : ''));
             this.recentMoreTarget.hidden = others === 0;
             this.setText(this.recentMoreTarget, this.plural('otherTables', others));
 
@@ -1957,9 +2051,28 @@ export default class extends Controller {
                 : `<p class="text-muted text-center my-3 mb-0">${escapeHtml(this.t('matchesNone'))}</p>`;
         } else {
             this.matchesTarget.innerHTML = '';
-            this.recentTarget.innerHTML = rows.length > 0
+            // Nothing entered yet: the entries themselves are the list, no empty "Recent entries" under them
+            const instead = rows.length === 0 && (openCount > 0 || !this.nobodyTarget.hidden);
+            this.recentTitleTarget.hidden = instead;
+            this.setHtml(this.recentTarget, rows.length > 0
                 ? rows.map((row) => this.rowHtml(row)).join('')
-                : `<p class="text-muted small mb-0">${escapeHtml(this.t('recentEmpty'))}</p>`;
+                : (instead ? '' : `<p class="text-muted small mb-0">${escapeHtml(this.t('recentEmpty'))}</p>`));
+        }
+    }
+
+    showAllOpen() {
+        this.openAll = true;
+        this.renderFind();
+        this.todoListTarget.querySelectorAll('.lr-row')[OPEN_LIMIT]?.focus({ preventScroll: true });
+    }
+
+    // A list written again only when it changed - the row somebody is on keeps its focus through a live update
+    setHtml(element, html) {
+        this.writtenHtml ??= new WeakMap();
+
+        if (this.writtenHtml.get(element) !== html || (html !== '' && element.childElementCount === 0)) {
+            this.writtenHtml.set(element, html);
+            element.innerHTML = html;
         }
     }
 
@@ -2089,6 +2202,7 @@ export default class extends Controller {
         this.renderPuzzles(entry, items);
         this.renderSplits(entry, items);
         this.renderProposal(entry, items);
+        this.renderReplacing(entry, items);
 
         this.checkMeanwhile(entry, items);
     }
@@ -2117,11 +2231,11 @@ export default class extends Controller {
         }
 
         this.shownFrom = shownFromOf(server);
-        const shown = shownValue(entry, 'result', items);
-        const same = sameValue(shown.value, this.pendingValue) && this.missingChange(entry) === null;
+        const same = this.saveOf(entry, items).fields.length === 0;
         this.confirmNoteTarget.textContent = same ? this.t('same') : this.meanwhileNote(entry);
         this.confirmNoteTarget.className = `small mb-3 ${same ? 'text-muted' : 'text-warning-emphasis fw-medium'}`;
-        this.setSaveLabel(same ? null : this.t('replaceSaved', { '%result%': this.describe(shown.value, this.shownMissing(entry, items)) }));
+        // The note says whose it is - the box under the result has old → new, Save says "Replace …"
+        this.renderReplacing(entry, items);
         this.renderConfirmResult();
         this.confirmShownAt = performance.now();
         this.savePointerAt = null;
@@ -2145,6 +2259,186 @@ export default class extends Controller {
         button.innerHTML = text === null ? button.dataset.saveHtml : `<i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>${escapeHtml(text)}`;
         button.classList.toggle('btn-success', text === null);
         button.classList.toggle('btn-warning', text !== null);
+    }
+
+    // ---- Replacing a saved result (official_results_replace.js, live-results.md "Replacing a saved result") ----
+
+    /**
+     * The fields of a Save with what each replaces: the values the card shows now (this device's unsent one, else the
+     * server's) - and the fields that stay, so the question can name the whole result.
+     */
+    changesOf(entry, fields, items) {
+        return RESULT_FIELDS.map((field) => {
+            const from = shownValue(entry, field, items).value ?? null;
+            const change = fields.filter((candidate) => candidate.field === field).pop();
+
+            return { roundId: this.roundIdValue, ref: entry.ref, field, from, to: change === undefined ? from : change.to };
+        });
+    }
+
+    /**
+     * A saved result as text: "1:24:00 · B", "" for none.
+     */
+    describeSaved({ result = null, puzzles = null, missing_pieces: missing = null }) {
+        return [
+            result === null ? '' : this.describe(result, missingOf(missing)),
+            pickFormat(this.round) !== null && Array.isArray(puzzles) && puzzles.length > 0 ? describeChoice(pickFormat(this.round), puzzles) : '',
+        ].filter((part) => part !== '').join(' · ');
+    }
+
+    /**
+     * The confirm step over a saved result: old → new with the puzzle, who saved the old one, and a Save that says
+     * "Replace 1:24:00". A plain Save otherwise.
+     */
+    renderReplacing(entry, items = this.outbox?.all() ?? []) {
+        if (this.view !== 'confirm') {
+            return;
+        }
+
+        const replaced = replacedEntries(this.changesOf(entry, this.saveOf(entry, items).fields, items))[0] ?? null;
+        let html = '';
+
+        if (replaced !== null) {
+            const own = shownValue(entry, 'result', items).item !== null;
+            const by = !own && entry.enteredBy ? [this.whoName(entry.enteredBy), this.timeOfDay(entry.enteredAt)].filter(Boolean).join(' · ') : '';
+            const value = (label, text) => `<span><span class="lr-replace-label">${escapeHtml(this.t(label))}</span><strong class="lr-replace-value">${escapeHtml(text || this.t('clearResult'))}</strong></span>`;
+            html = `${value('savedNow', this.describeSaved(replaced.from))}<i class="bi bi-arrow-right" aria-hidden="true"></i>${value('newResult', replaced.cleared ? '' : this.describeSaved(replaced.to))}${by !== '' ? `<span class="lr-replace-by">${escapeHtml(by)}</span>` : ''}`;
+        }
+
+        this.setHtml(this.replaceBoxTarget, html);
+        this.replaceBoxTarget.hidden = html === '';
+        // Without a reading of "pieces missing" the count of the old result stays out of its short name
+        const label = replaced === null ? null : this.t(replaced.cleared ? 'removeSaved' : 'replaceSaved', { '%result%': this.describeSaved({ ...replaced.from, puzzles: replaced.hadResult ? null : replaced.from.puzzles, missing_pieces: null }) });
+
+        if (this.saveLabel !== label) {
+            this.saveLabel = label;
+            this.setSaveLabel(label);
+        }
+    }
+
+    /**
+     * Before any Save of the card: goes on at once, or asks the round-level question first (saveQuestion()) and goes on
+     * only with "Replace". `again` runs the same Save from its start - with what is typed and saved by then.
+     *
+     * @param {{seconds?: number, piecesPlaced?: number}|null} carry  what "Enter into <round> instead" may take along
+     * @returns {boolean} go on with the Save
+     */
+    mayReplace(entry, fields, again, carry = null) {
+        const items = this.outbox.all();
+        const replaced = replacedEntries(this.changesOf(entry, fields, items));
+        const published = this.round?.resultsPublished === true;
+        const own = this.ownRecent(entry, items);
+
+        if (saveQuestion({ replaced, published, filledAtOpen: this.filledAtOpen, confirmed: this.replaceConfirmed, own }) !== 'round') {
+            return true;
+        }
+
+        if (this.replaceDialog !== null) {
+            return false;
+        }
+
+        const offline = navigator.onLine === false || this.offlineCopyAt !== null;
+        // (Another round's page may have no copy on this device - offered only while it can load)
+        const other = offline ? null : otherRound(this.rounds, this.roundIdValue, this.serverNow());
+        const seen = this.questionSeen();
+        this.replaceDialog = openReplaceDialog(replaceQuestion(this.replaceTexts, {
+            replaced,
+            roundName: this.settings.roundName,
+            published,
+            existing: this.allEntries().filter((candidate) => (candidate.result ?? null) !== null).length,
+            describe: (values) => this.describeSaved(values),
+            nameOf: () => entry.displayName ?? entry.name ?? '',
+            other,
+        }));
+        this.replaceDialog.result.then((answer) => {
+            this.replaceDialog = null;
+
+            if (!this.isConnected() || this.openRef !== entry.ref) {
+                return;
+            }
+
+            if (answer === 'other') {
+                this.enterElsewhere(other, entry, carry);
+            } else if (answer === 'replace' && seen === this.questionSeen()) {
+                this.replaceConfirmed = published ? 'published' : 'saved';
+                again();
+            } else if (this.view === 'confirm') {
+                // Go back - or the saved value changed while the question was open: the card shows the new one first
+                this.saveButtonTarget.focus({ preventScroll: true });
+            }
+        });
+
+        return false;
+    }
+
+    // What the question was asked about: the view, the server's values the card shows, the proposal on it
+    questionSeen() {
+        return JSON.stringify([this.view, this.openRef !== null ? shownFromOf(this.serverEntries.get(this.openRef)) : null, this.proposalKey, this.round?.resultsPublished === true]);
+    }
+
+    // The value the card shows is this device's own of moments ago (or still unsent)
+    ownRecent(entry, items) {
+        const result = shownValue(entry, 'result', items);
+
+        return result.item?.state === 'pending'
+            || isOwnRecentSave(webStorage('sessionStorage'), entry.ref, { result: result.value, puzzles: shownValue(entry, 'puzzles', items).value }, Date.now());
+    }
+
+    /**
+     * After a Save went to the outbox: remembered as this device's own, and counted once the round-level question was
+     * answered ("3 published results replaced") - a correction of an own value moments ago is not.
+     *
+     * @param {object[]} before  changesOf() taken before the Save
+     */
+    savedOver(entry, before, own, saved) {
+        const to = Object.fromEntries(before.map((change) => [change.field, change.to]));
+        rememberOwnSave(webStorage('sessionStorage'), entry.ref, to, Date.now());
+
+        if (this.replaceConfirmed !== null && !own && !this.replacedSaves.has(entry.ref) && replacedEntries(before).some((replaced) => replaced.hadResult)) {
+            this.replacedSaves.set(entry.ref, saved);
+        }
+    }
+
+    /**
+     * "Enter into <round> instead": the round's own page, with the typed result for the same people filled in there.
+     */
+    enterElsewhere(round, entry, carry) {
+        writeCarry(webStorage('sessionStorage'), round.id, entry, carry, Date.now());
+        this.forgetDraft();
+        this.goToRound(round.id);
+    }
+
+    /**
+     * Opened by "Enter into <round> instead": the same people's card with the typed result filled in, not saved - or,
+     * when it cannot be filled in, a note to type it.
+     */
+    takeCarriedResult() {
+        const carry = takeCarry(webStorage('sessionStorage'), this.roundIdValue, Date.now());
+
+        if (carry === null || this.view !== 'find') {
+            return;
+        }
+
+        const entry = entryOfCarry(this.allEntries(), carry);
+
+        if (entry === null || (shownValue(entry, 'result', this.outbox?.all() ?? []).value ?? null) !== null) {
+            this.notice(this.replaceTexts.t('not_carried', { round: this.settings.roundName }), 'info');
+
+            return;
+        }
+
+        this.openEntry(entry.ref);
+
+        if (Number.isInteger(carry.value.seconds)) {
+            this.showTimeForm();
+            setTimeEntry(this.timeInputTarget, formatTimeEntry(carry.value.seconds));
+            this.timeTyped();
+        } else if (Number.isInteger(carry.value.piecesPlaced) && pickFormat(this.round) === null) {
+            this.didNotFinish();
+            this.piecesPref = 'placed';
+            this.piecesInputTarget.value = String(carry.value.piecesPlaced);
+            this.piecesTyped();
+        }
     }
 
     /**
@@ -2266,16 +2560,23 @@ export default class extends Controller {
     confirmProposal(event) {
         const tappedAt = event?.detail > 0 && this.proposalPointerAt !== null ? this.proposalPointerAt : performance.now();
         this.proposalPointerAt = null;
-        const entry = this.openRef !== null ? this.entry(this.openRef) : null;
-        const proposal = this.openProposal(event?.currentTarget?.dataset?.id ?? null);
 
-        if (this.view !== 'entry' || entry === null || proposal === null || !confirmTapAllowed(this.proposalShownAt, tappedAt)) {
+        if (confirmTapAllowed(this.proposalShownAt, tappedAt)) {
+            this.recordProposal(event?.currentTarget?.dataset?.id ?? null, event?.currentTarget?.dataset?.use ?? null);
+        }
+    }
+
+    recordProposal(id, use) {
+        const entry = this.openRef !== null ? this.entry(this.openRef) : null;
+        const proposal = this.openProposal(id);
+
+        if (this.view !== 'entry' || entry === null || proposal === null) {
             return;
         }
 
         const format = pickFormat(this.round);
         // The tap's time - or the judge's explicit "Use received" on a time to check (T2)
-        const value = proposalValue(proposal, event?.currentTarget?.dataset?.use ?? null);
+        const value = proposalValue(proposal, use);
         const { fields, record, needsChoice } = confirmFields(format, this.choice, value, entry, this.outbox.all(), proposal.id);
 
         if (needsChoice) {
@@ -2286,7 +2587,11 @@ export default class extends Controller {
             return;
         }
 
-        const saved = this.enqueueGroup(entry, fields);
+        if (!this.mayReplace(entry, fields, () => this.recordProposal(id, use))) {
+            return;
+        }
+
+        const saved = this.enqueueSave(entry, fields);
         const choice = format !== null && Array.isArray(record) && record.length > 0 ? ` · ${describeChoice(format, record)}` : '';
 
         if (navigator.vibrate) {
@@ -2851,6 +3156,10 @@ export default class extends Controller {
             return;
         }
 
+        this.goToRound(roundId);
+    }
+
+    goToRound(roundId) {
         storageSet(ROUND_KEY + (this.settings.competitionId ?? ''), JSON.stringify({ roundId, at: Date.now() }));
         // Another live entry page: it sends this device's unsent changes too
         this.confirmLeaving();
@@ -3028,6 +3337,7 @@ export default class extends Controller {
     }
 
     showFind({ focus = true } = {}) {
+        this.replaceDialog?.close();
         this.closeOverlays({ keepHistory: true });
         // Saved, undone or left: nothing to bring back after a reload
         this.forgetDraft();
@@ -3086,6 +3396,15 @@ export default class extends Controller {
     handlePopState() {
         if (this.leavingHistoryEntry) {
             this.leavingHistoryEntry = false;
+
+            return;
+        }
+
+        if (this.replaceDialog !== null && this.historyEntry) {
+            // The phone's Back answers the question with "Go back" - the card stays
+            this.replaceDialog.close();
+            this.historyEntry = false;
+            this.claimHistory();
 
             return;
         }
@@ -3529,7 +3848,11 @@ export default class extends Controller {
             return;
         }
 
-        const saved = this.enqueueGroup(entry, withShownFrom(fields, this.shownFrom));
+        if (!this.mayReplace(entry, fields, () => this.saveChoice())) {
+            return;
+        }
+
+        const saved = this.enqueueSave(entry, withShownFrom(fields, this.shownFrom));
         this.showToast(this.t('toastSaved', { '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describeField('puzzles', record) }), saved);
         this.afterSave(entry.ref);
     }
@@ -3692,6 +4015,10 @@ export default class extends Controller {
             return;
         }
 
+        if (!step.finishes && !this.mayReplace(entry, [{ field: 'puzzles', to: step.record }], () => this.recordSplit(id, seconds, tappedAt))) {
+            return;
+        }
+
         this.splitNote = null;
         this.splitEditing = null;
         this.choice = step.choice;
@@ -3704,7 +4031,7 @@ export default class extends Controller {
             return;
         }
 
-        const saved = this.enqueueGroup(entry, withShownFrom([{ field: 'puzzles', to: step.record }], this.shownFrom));
+        const saved = this.enqueueSave(entry, withShownFrom([{ field: 'puzzles', to: step.record }], this.shownFrom));
 
         // The card shows this record now - it is the next change's `from`
         if (this.shownFrom) {
@@ -3747,12 +4074,10 @@ export default class extends Controller {
         // The confirm step's note names what Save replaces - that is its `from`; a restored step keeps the one it was
         // opened with, so a value saved meanwhile elsewhere comes back as "Saved meanwhile" or a conflict
         this.shownFrom = shownFrom ?? shownFromOf(this.serverEntries.get(entry.ref));
-        this.setSaveLabel(null);
         this.pendingValue = value;
         this.prepareMissing(entry, value);
         this.pendingFinishedNow = finishedNow;
         this.pendingTappedAt = finishedNow ? tappedAt : null;
-        const shown = shownValue(entry, 'result', this.outbox.all());
 
         this.renderConfirmResult();
 
@@ -3768,17 +4093,12 @@ export default class extends Controller {
             note = `${note} · ${this.t('finishedNowTappedAt', { '%time%': this.clockTime(tappedAt) })}`;
         }
 
-        if (sameValue(shown.value, value) && this.missingChange(entry) === null) {
+        if (this.saveOf(entry).fields.length === 0) {
             note = this.t('same');
-        } else if (shown.value !== null && shown.value !== undefined) {
-            const replaces = shown.item === null && entry.enteredBy
-                ? this.t('replacesBy', { '%result%': this.describe(shown.value), '%name%': this.whoName(entry.enteredBy), '%time%': this.timeOfDay(entry.enteredAt) })
-                : this.t('replaces', { '%result%': this.describe(shown.value) });
-            note = note !== '' ? `${note} · ${replaces}` : replaces;
         }
 
         this.confirmNoteTarget.textContent = note;
-        this.confirmNoteTarget.className = `small mb-3 ${shown.value !== null && shown.value !== undefined && !sameValue(shown.value, value) ? 'text-warning-emphasis fw-medium' : 'text-muted'}`;
+        this.confirmNoteTarget.className = 'small mb-3 text-muted';
         this.showView('confirm');
         // A pick round's chips say on the confirm step whether the choice goes along (toolkit C10)
         this.renderEntryInfo();
@@ -3824,6 +4144,12 @@ export default class extends Controller {
         this.missingInputTarget.classList.toggle('is-invalid', parsed.error === true);
         this.setText(this.missingHintTarget, parsed.error ? this.t('finishedMissingInvalid') : this.t('finishedMissingHint'));
         this.renderConfirmResult();
+
+        const entry = this.openRef !== null ? this.entry(this.openRef) : null;
+
+        if (entry !== null) {
+            this.renderReplacing(entry);
+        }
     }
 
     missingEnter(event) {
@@ -3888,19 +4214,6 @@ export default class extends Controller {
             return;
         }
 
-        const value = this.pendingValue;
-        // The result, and on a pick round the puzzle record that fits it - one group (toolkit C10, A rule 7)
-        const format = pickFormat(this.round);
-        let { fields, record } = saveFields(format, this.choice, value, entry, this.outbox.all(), this.notDone(value));
-        // Puzzles finished one by one (real events W5): the last split is the time
-        ({ fields, record } = finishFields(splitFormat(this.round), fields, record, value, shownValue(entry, 'puzzles', this.outbox.all()).value));
-        // Change on a proposal (toolkit C9): the judge's value confirms it - the result carries the proposal
-        const editing = this.proposalEditing !== null ? this.openProposal(this.proposalEditing) : null;
-
-        if (editing !== null) {
-            fields = [...fields.filter((field) => field.field !== 'result'), { field: 'result', to: value, proposalId: editing.id }];
-        }
-
         // Finished with pieces missing (toolkit T6): a count typed that does not read stops the Save
         if (this.pendingMissing === false) {
             this.missingInputTarget.focus();
@@ -3908,12 +4221,38 @@ export default class extends Controller {
             return;
         }
 
+        this.saveConfirmed(entry);
+    }
+
+    /**
+     * What a Save of the confirm step sends: the result, and on a pick round the puzzle record that fits it - one group
+     * (toolkit C10, A rule 7); the confirm step shows what it replaces from the same fields.
+     *
+     * @returns {{fields: object[], record: object[]|null|undefined}}
+     */
+    saveOf(entry, items = this.outbox.all()) {
+        const value = this.pendingValue;
+        let { fields, record } = saveFields(pickFormat(this.round), this.choice, value, entry, items, this.notDone(value));
+        // Puzzles finished one by one (real events W5): the last split is the time
+        ({ fields, record } = finishFields(splitFormat(this.round), fields, record, value, shownValue(entry, 'puzzles', items).value));
+        // Change on a proposal (toolkit C9): the judge's value confirms it - the result carries the proposal
+        const editing = this.proposalEditing !== null ? this.openProposal(this.proposalEditing) : null;
+
+        if (editing !== null) {
+            fields = [...fields.filter((field) => field.field !== 'result'), { field: 'result', to: value, proposalId: editing.id }];
+        }
+
         const missing = this.missingChange(entry);
 
-        if (missing !== null) {
-            // After the result - the server checks the entry is finished at that point of the group
-            fields = [...fields, missing];
-        }
+        // After the result - the server checks the entry is finished at that point of the group
+        return { fields: missing !== null ? [...fields, missing] : fields, record };
+    }
+
+    saveConfirmed(entry) {
+        const value = this.pendingValue;
+        const format = pickFormat(this.round);
+        const { record, ...save } = this.saveOf(entry);
+        let { fields } = save;
 
         if (fields.length === 0) {
             this.showToast(this.t('toastNothing'), null);
@@ -3922,12 +4261,19 @@ export default class extends Controller {
             return;
         }
 
+        // A typed result may go along to the round it belongs to - never the stopwatch's, a choice or "did not start"
+        const typed = !this.pendingFinishedNow && (Number.isInteger(value?.seconds) || (Number.isInteger(value?.piecesPlaced) && format === null)) ? value : null;
+
+        if (!this.mayReplace(entry, fields, () => this.saveConfirmed(this.entry(entry.ref) ?? entry), typed)) {
+            return;
+        }
+
         // Every change carries what the card showed as its `from` (D7) - the server's three-way check answers a conflict
         // for a value saved elsewhere that this card never showed
         fields = withShownFrom(fields, this.shownFrom);
 
         // Every change of the Save goes to Undo - a group already sent is no longer on the device to be found by its id
-        const item = this.enqueueGroup(entry, fields);
+        const item = this.enqueueSave(entry, fields);
         const choice = format !== null && Array.isArray(record) && record.length > 0 ? ` · ${describeChoice(format, record)}` : '';
 
         if (navigator.vibrate) {
@@ -3964,6 +4310,12 @@ export default class extends Controller {
 
         if (item === null) {
             return;
+        }
+
+        for (const [ref, saved] of this.replacedSaves) {
+            if (saved === item) {
+                this.replacedSaves.delete(ref);
+            }
         }
 
         await this.outbox.undo(item);

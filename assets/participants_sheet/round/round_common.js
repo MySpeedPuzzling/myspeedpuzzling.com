@@ -11,6 +11,8 @@
  */
 
 import { withMissing } from '../../official_results_finished_missing.js';
+import { replacedEntries } from '../../official_results_replace.js';
+import { replaceSummary } from '../../replace_results_dialog.js';
 import { escapeHtml } from '../sheet_grid.js';
 import { IN, OUT, cleanTeamName, hasOfficialData, nameKey, parsePlace, roundTableLookup, roundTableText } from '../sheet_model.js';
 import { keepMineInEditor, openEditor, savedMeanwhile } from '../../official_results_pending_changes.js';
@@ -1477,7 +1479,12 @@ export async function previewResults(view, plan, entries) {
     add(plan.counts.unreadable, 'count_unreadable', 'danger');
     add(plan.counts.ambiguous, 'count_to_choose', 'warning');
 
+    // What the paste would replace, said once here - confirming the preview confirms it (a name picked below that replaces
+    // one more is asked about by act())
+    const replaced = replacedEntries(chosenResultChanges(view.roundId, plan, entries, { choices: {}, ticks: {} }));
+
     const dialog = view.context.preview({
+        summary: replaced.length > 0 ? replaceSummary(view.context.replaceQuestion(replaced)) : null,
         title: t('paste_results_title'),
         intro: t(plan.byTable ? 'paste_results_intro_tables' : 'paste_results_intro'),
         counts,
@@ -1507,7 +1514,7 @@ export async function previewResults(view, plan, entries) {
         changes.splice(changes.length - created.results.length);
     }
 
-    if (changes.length > 0 && view.context.act(officialEdits(changes, { key: 'paste' })).performed) {
+    if (changes.length > 0 && view.context.act(officialEdits(changes, { key: 'paste' }), { confirmed: replacedEntries(changes).length <= replaced.length }).performed) {
         view.context.announce(tc('pasted_results', changes.length));
     }
 }

@@ -793,6 +793,14 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The MSP Rating ladder's "Show more" / gap row are the same pattern (Tempo 2026-12: p50 174-231 ms, p90 0.5-1.2 s):
   the same append-only answer would fit (`MspRatingLadder`, `GetPlayerRatingRanking::window()`)
 
+## Replacing saved results (`docs/features/competitions-management/live-results.md` "Replacing a saved result", 2026-12-16)
+- [ ] Online competitions review: confirming a video over an official result the reviewer was shown replaces it without old → new
+      (a result entered meanwhile is already refused as a conflict) - add the summary to the confirm step
+- [ ] `PUT /internal-api/rounds/{id}/results` (admin tool) overwrites without saying how many published results it replaces -
+      answer a `replaced` count, or ask for a confirm flag on a published round
+- [ ] The live entry's question and "Enter into … instead" were walked in desktop Chrome and its phone emulation only - look at
+      them once in the iOS and Android apps
+
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`

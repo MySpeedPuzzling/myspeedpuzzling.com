@@ -86,7 +86,13 @@ final class LiveResultsPageTest extends WebTestCase
         }
         self::assertCount(0, $root->filter('[data-live-results-target="roundSelect"] option[value]:not([value=""])'));
         // The organiser tools are there for everybody, hidden until the state says the reader is an organiser
-        self::assertCount(2, $root->filter('[data-live-results-target="organiserLink"][hidden]'));
+        self::assertCount(3, $root->filter('[data-live-results-target="organiserLink"][hidden]'));
+        // Which round this is, who has no result yet and the box of a replaced result: empty until the state comes
+        self::assertSame('Loading the round…', trim($root->filter('h1[data-live-results-target="roundName"]')->text()));
+        self::assertCount(1, $root->filter('[data-live-results-target="roundLine"][hidden]'));
+        self::assertCount(1, $root->filter('[data-live-results-target="nobody"][hidden]'));
+        self::assertCount(1, $root->filter('[data-live-results-target="replaceBox"][hidden]'));
+        self::assertStringContainsString('Enter into %round% instead', (string) $root->attr('data-live-results-replace-texts-value'));
         self::assertCount(1, $root->filter('[data-live-results-target="readiness"][hidden]'));
         self::assertCount(1, $root->filter('[data-live-results-target="addTableField"][hidden]'));
 

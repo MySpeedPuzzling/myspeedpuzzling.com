@@ -36,7 +36,7 @@ export async function mount(viewName, { state = smallState(), roundId = ROUND_PA
     const create = (await modules[viewName]()).default;
     const model = new SheetModel(state, { now: () => 0 });
     const pendings = new Map();
-    const log = { acted: [], announced: [], notified: [], previews: [], tables: [], undo: [] };
+    const log = { acted: [], confirmed: [], announced: [], notified: [], previews: [], tables: [], undo: [] };
     const root = document.getElementById('root');
     const context = {
         root,
@@ -74,8 +74,9 @@ export async function mount(viewName, { state = smallState(), roundId = ROUND_PA
         locale: 'en',
         urls: {},
         csrfToken: 'x',
-        act(action) {
+        act(action, options = {}) {
             log.acted.push(action);
+            log.confirmed.push(options.confirmed === true);
 
             if (action.groups.length === 0 && (action.results ?? []).length === 0) {
                 return { performed: false, errors: action.errors };
@@ -89,6 +90,8 @@ export async function mount(viewName, { state = smallState(), roundId = ROUND_PA
 
             return { performed: true, errors: action.errors };
         },
+        // The words themselves: tests/results-replace-harness.mjs
+        replaceQuestion: (replaced) => ({ round: 'Round', note: 'public', what: `replaces ${replaced.length}`, lines: replaced.map((entry) => ({ name: entry.ref, from: String(entry.from.result.seconds), to: String(entry.to.result.seconds) })), more: '' }),
         announce: (text) => log.announced.push(text),
         switchTab() {},
         openPersonEditor: async () => false,
@@ -280,6 +283,27 @@ export default function (test) {
         assert.deepEqual(log.acted, []);
         assert.equal(log.notified.at(-1).text, 'paste_nothing');
         view.destroy();
+    });
+
+    test('a results paste over saved results says what it replaces in its preview - confirming it is the answer', async () => {
+        const { view, root, log } = await mount('solo', { roundId: ROUND_SOLO });
+        view.paste({ row: '__new', col: 'name' }, [['Kim Example', '1:10:00'], ['Pat Sample', '58:12']]);
+        await tick();
+        const summary = dialogOf(root).querySelector('[data-preview-summary]');
+        assert.equal(summary.hidden, false);
+        assert.match(summary.textContent, /Roundpublicreplaces 1.*3600.*4200/);
+        dialogOf(root).querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+        await tick();
+        assert.equal(log.acted.length, 1);
+        assert.deepEqual(log.confirmed, [true]);
+        view.destroy();
+
+        // Nothing saved yet: no summary
+        const first = await mount('solo', { roundId: ROUND_SOLO });
+        first.view.paste({ row: '__new', col: 'name' }, [['Pat Sample', '58:12']]);
+        await tick();
+        assert.equal(dialogOf(first.root).querySelector('[data-preview-summary]').hidden, true);
+        first.view.destroy();
     });
 
     test('t6 / D-M2: a filter never traps - the button and "Show all" stay at 0, the row being fixed stays until the filter changes', async () => {

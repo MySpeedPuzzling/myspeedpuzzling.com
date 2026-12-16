@@ -39,6 +39,7 @@ export class PreviewDialog {
      * @param {string} options.title
      * @param {string} [options.intro]
      * @param {Array<{text: string, tone?: string}>} [options.counts]
+     * @param {Element|null} [options.summary]     shown above the lines (what would be replaced)
      * @param {Array<object>} [options.lines]
      * @param {boolean} [options.loading]
      * @param {string} [options.confirmLabel]
@@ -75,6 +76,7 @@ export class PreviewDialog {
                 <div class="sheet-preview-body">
                     <p class="sheet-preview-intro" data-preview-intro></p>
                     <p class="sheet-preview-counts fw-semibold" data-preview-counts></p>
+                    <div class="sheet-preview-summary mb-3" data-preview-summary></div>
                     <div class="sheet-preview-loading" data-preview-loading role="status"></div>
                     <ul class="sheet-preview-lines list-unstyled" data-preview-lines></ul>
                 </div>
@@ -126,7 +128,7 @@ export class PreviewDialog {
     }
 
     render() {
-        const { title, intro, counts, lines, loading, confirmLabel, message } = this.options;
+        const { title, intro, counts, summary, lines, loading, confirmLabel, message } = this.options;
         const dialog = this.dialog;
         dialog.querySelector(`#${this.id}-title`).textContent = title ?? '';
 
@@ -137,6 +139,10 @@ export class PreviewDialog {
         const countsElement = dialog.querySelector('[data-preview-counts]');
         countsElement.innerHTML = (counts ?? []).map((count) => `<span class="sheet-preview-count${count.tone ? ` text-${escapeHtml(count.tone)}-emphasis` : ''}">${escapeHtml(count.text)}</span>`).join('<span class="text-body-secondary"> · </span>');
         countsElement.hidden = loading || (counts ?? []).length === 0;
+
+        const summaryElement = dialog.querySelector('[data-preview-summary]');
+        summaryElement.replaceChildren(...(summary ? [summary] : []));
+        summaryElement.hidden = !summary;
 
         const loadingElement = dialog.querySelector('[data-preview-loading]');
         loadingElement.hidden = !loading;

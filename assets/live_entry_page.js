@@ -130,16 +130,37 @@ export function pageSettings(state) {
 }
 
 /**
- * The round picker's options: every round of the event, the page's round selected, a running stopwatch named.
+ * The round picker's options: every round of the event, the page's round selected, a running stopwatch named - with
+ * what `factsOf(round)` says about it (its day, how many results it has).
  *
  * @returns {Array<{value: string, label: string, selected: boolean}>}
  */
-export function roundOptions(rounds, currentRoundId, runningLabel) {
+export function roundOptions(rounds, currentRoundId, runningLabel, factsOf = () => []) {
     return (Array.isArray(rounds) ? rounds : []).map((round) => ({
         value: round.id,
-        label: round.stopwatch?.status === 'running' ? `${round.name} · ${runningLabel}` : String(round.name ?? ''),
+        label: [String(round.name ?? ''), ...factsOf(round), round.stopwatch?.status === 'running' ? runningLabel : ''].filter((part) => part !== '').join(' · '),
         selected: round.id === currentRoundId,
     }));
+}
+
+/**
+ * A round's day as the header and the picker show it ("Tue 1 Dec", another year's with the year), in the device's time
+ * zone; '' when unknown. English reads day first (en-GB) like the site's event pages.
+ */
+export function roundDay(startsAt, locale, now) {
+    const at = new Date(startsAt ?? '');
+
+    if (Number.isNaN(at.getTime())) {
+        return '';
+    }
+
+    const year = at.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' };
+
+    try {
+        return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : (locale || undefined), { weekday: 'short', day: 'numeric', month: 'short', ...year }).format(at);
+    } catch (e) {
+        return at.toISOString().slice(0, 10);
+    }
 }
 
 /**

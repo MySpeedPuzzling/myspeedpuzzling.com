@@ -153,6 +153,9 @@
 // Participants spreadsheet (docs/features/competitions-management/participants-spreadsheet.md)
 @import "participants_sheet/sheet";
 
+// The question before saved results are replaced: live entry, results desk, participants sheet (live-results.md)
+@import "replace-results-dialog";
+
 // The moderators' time verification queue (docs/features/suspicious-time-review.md)
 @import "time-verification";
 

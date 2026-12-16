@@ -62,13 +62,16 @@ use Symfony\Component\Process\Process;
  *   round's order (solveAllOrder(), "Order solved" / "Save order"); budget 240.5 KB / 66 KB gzip. 2026-11-24 (SPWS fast
  *   time entry, toolkit/fast-time-entry.md): 239.3 → 244.8 KB / 65.8 → 67.6 KB gzip - typed times fill from the right
  *   and a tapped part is fixed on its own (time_entry.js 4.7 KB: the mask, the part edit, the reading with its precise
- *   errors, the delegated listeners; the time in words); budget 245.5 KB / 68 KB gzip;
+ *   errors, the delegated listeners; the time in words); budget 245.5 KB / 68 KB gzip. 2026-12-16 (replacing saved
+ *   results, live-results.md "Replacing a saved result"): 244.8 → 260.1 KB / 67.6 → 72.5 KB gzip - old → new on the
+ *   confirm step, the round-level question and its dialog (official_results_replace.js, replace_results_dialog.js,
+ *   live_entry_replace.js), the round's line, "Still to enter"; budget 262 KB / 73 KB gzip;
  * - one file of its own: `live_entry` shares no split chunk with `app`, so the site's pages keep their script tags.
  */
 final class LiveEntryBundleTest extends TestCase
 {
-    private const int MINIFIED_BUDGET_BYTES = 245_500;
-    private const int GZIP_BUDGET_BYTES = 68_000;
+    private const int MINIFIED_BUDGET_BYTES = 262_000;
+    private const int GZIP_BUDGET_BYTES = 73_000;
     private const string ENTRYPOINTS = __DIR__ . '/../public/build/entrypoints.json';
 
     /** @var null|array{modules: list<string>, packages: list<string>, dynamicImports: list<string>, minifiedBytes: int, gzipBytes: int} */

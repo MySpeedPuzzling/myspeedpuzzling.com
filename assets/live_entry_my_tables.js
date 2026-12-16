@@ -116,8 +116,8 @@ export function splitMine(rows, ranges) {
 }
 
 /**
- * My tables' entries with no result shown (shownValue(): this device's latest unsent value wins over the server's) -
- * in table order, at most `limit`; `count` = all of them.
+ * My tables' entries (`ranges` null: the round's) with no result shown (shownValue(): this device's latest unsent value
+ * wins over the server's) - in table order, then by name, at most `limit`; `count` = all of them.
  *
  * @param {Map<string, object[]>} byEntry outbox items per entry ref (outboxByEntry())
  */
@@ -125,7 +125,7 @@ export function todo(entries, ranges, byEntry, limit = 30) {
     const open = [];
 
     for (const entry of entries) {
-        if (!isMine(ranges, entry.tableNumber)) {
+        if (ranges !== null && !isMine(ranges, entry.tableNumber)) {
             continue;
         }
 
@@ -136,7 +136,9 @@ export function todo(entries, ranges, byEntry, limit = 30) {
         }
     }
 
-    open.sort((a, b) => a.tableNumber - b.tableNumber || (a.ref < b.ref ? -1 : (a.ref > b.ref ? 1 : 0)));
+    const table = (entry) => (Number.isInteger(entry.tableNumber) ? entry.tableNumber : Infinity);
+    const name = (entry) => entry.displayName ?? entry.name ?? '';
+    open.sort((a, b) => (table(a) === table(b) ? 0 : table(a) - table(b)) || name(a).localeCompare(name(b)) || (a.ref < b.ref ? -1 : (a.ref > b.ref ? 1 : 0)));
 
     return { entries: open.slice(0, limit), count: open.length };
 }

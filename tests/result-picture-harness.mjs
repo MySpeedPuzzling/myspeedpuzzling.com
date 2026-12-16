@@ -20,9 +20,9 @@ registerHooks({
             return stub('export const showToast = (message, type) => globalThis.messages.push(`${type}: ${message}`);');
         }
 
-        // The shell's bridge library: what is sent to it is kept, "save" is answered at once
+        // The shell's bridge library: what is sent to it is kept, "save" is answered with `shellSays`, at once or when the test says so
         if (specifier === '@hotwired/hotwire-native-bridge') {
-            return stub('window.HotwireNative = { web: { send(message) { globalThis.sent.push(message); message.callback?.({ data: { result: "saved" } }); } } };');
+            return stub('window.HotwireNative = { web: { send(message) { globalThis.sent.push(message); const reply = () => message.callback?.({ data: { result: globalThis.shellSays } }); if (globalThis.shellWaits) { globalThis.shellReplies = reply; } else { reply(); } } } };');
         }
 
         return next(specifier, context);
@@ -82,7 +82,18 @@ const scene = (colour) => (n) => {
 const busy = (x, y) => [(x * 37 + y * 91) % 200, (x * 53 + y * 17) % 200, (x * 11 + y * 71) % 200];
 const onTable = (table, { left = 0.06, right = 0.94, end = () => 0.7 } = {}) => scene((u, v, x, y) => (u > left && u < right && v > 0.08 && v < end(u) ? busy(x, y) : table(x, y, v)));
 const grey = (x, y, v) => [150 + v * 12, 165 + v * 12, 172 + v * 12];
+// Wood: lines of the grain one way, through the whole photo and so also beside the puzzle; darker towards one side
+const wood = (along) => (x, y) => {
+    const line = along ? y : x;
+    const tone = (Math.sin(line * 0.9) + Math.sin(line * 2.3 + 1)) * 7 + (line % 23 === 0 ? -16 : 0) - x * 0.08 + ((x * 7 + y * 13) % 5);
+
+    return [168 + tone, 120 + tone, 78 + tone];
+};
 const SCENES = {
+    wood: onTable(wood(true), { end: (u) => 0.69 + u * 0.02 }),
+    woodTurned: onTable(wood(false)),
+    // The same boards, but cut into pieces: a puzzle that fills the photo
+    woodInPieces: onTable((x, y) => wood(true)(x, y).map((v) => v - (x % 8 === 0 || y % 8 === 0 ? 14 : 0))),
     table: onTable(grey),
     crookedTable: onTable(grey, { end: (u) => 0.68 + u * 0.03 }),
     // Cuts of a puzzle: a thin line every few pixels
@@ -147,8 +158,9 @@ w.Image = class {
         this.height = this.naturalHeight = 600;
 
         if (answers || !address.includes('late')) {
-            setImmediate(() => { open -= 1; });
-            setImmediate(() => (address.includes('broken') ? this.onerror?.(new w.Event('error')) : this.onload?.()));
+            const answer = (run, ticks = address.includes('slower') ? 400 : address.includes('slow') ? 60 : 0) => setImmediate(() => (ticks > 0 ? answer(run, ticks - 1) : run()));
+            answer(() => { open -= 1; });
+            answer(() => (address.includes('broken') ? this.onerror?.(new w.Event('error')) : this.onload?.()));
         }
     }
 
@@ -177,7 +189,7 @@ const names = (keys) => Object.fromEntries(keys.map((key) => [key, `text ${key}`
 const TEXTS = {
     styles: names(['on_card', 'on_box', 'on_clear', 'on_stamp', 'on_note', 'full', 'all', 'poster', 'digits', 'instant', 'box', 'both', 'faster', 'on_bib', 'on_sticker', 'news', 'letter', 'timer', 'mosaic']),
     strip: names(['photo', 'box', 'whole']), colour: 'Colour', tones: names(['auto', 'pale', 'second', 'mid', 'deep', 'sand', 'white', 'night', 'coral']), types: names(['modern', 'tall', 'serif', 'hand']), looks: names(['original', 'bright', 'warm', 'cool', 'vivid', 'soft', 'retro', 'mono']),
-    photo: names(['add', 'mine', 'new', 'box', 'keep', 'keepNote', 'kept', 'notKept', 'onlyHere', 'full', 'failed', 'keepNoteMany', 'keptAll', 'notKeptSome', 'failedSome', 'leftOut', 'onlyFirst', 'together']), edit: names(['straighten', 'turn', 'whole', 'corner']),
+    photo: { ...names(['add', 'mine', 'new', 'box', 'keep', 'kept', 'notKept', 'onlyHere', 'full', 'failed', 'notKeptSome', 'failedSome', 'leftOut', 'onlyFirst', 'together']), joins: [1, 2, 3, 4, 5].map((count) => `joins ${count}`), keptMany: [1, 2, 3, 4, 5].map((count) => `kept ${count}`) }, edit: names(['straighten', 'turn', 'whole', 'corner']),
     facts: names(['time', 'puzzle', 'pieces', 'brand', 'event', 'round', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date', 'name']),
     saved: 'saved', downloaded: 'downloaded', denied: 'denied', failed: 'failed', ready: 'ready', textCopied: 'text copied', close: 'close',
 };
@@ -187,6 +199,7 @@ const markup = `${['story', 'post', 'square'].map((format) => target('format', '
     <div data-result-picture-target="work">${target('stage', 'div', '', target('canvas', 'canvas') + target('guide', 'div', 'hidden') + target('hint', 'p', 'hidden'))}
     ${['style', 'photo', 'label'].map((tab) => target('tab', 'button', `value="${tab}"`) + target('panel', 'div', `data-panel="${tab}"`)).join('')}
     ${['styles', 'tones', 'photos', 'keep', 'edits', 'facts', 'place'].map((name) => target(name)).join('')}
+    ${target('joins', 'button', 'hidden data-action="result-picture#showJoining"', '<span></span>')}
     <input data-result-picture-target="caption" data-action="focus->result-picture#startCaption input->result-picture#typeCaption"><input type="file" data-result-picture-target="file" data-action="change->result-picture#addPhotos" multiple>
     ${target('main', 'button', 'data-action="result-picture#lead"', '<span data-share></span><span data-save></span>')}${target('save', 'button', 'data-action="result-picture#savePicture"')}${target('label', 'button', 'data-action="result-picture#saveLabel"')}</div>
     ${target('fallback', 'div', 'hidden')}${target('sheet', 'div', 'hidden', target('corners'))}`;
@@ -235,6 +248,8 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     await settle();
     await pass(5000);
 
+    // Kept for the time after the page was left
+    const editor = app.getControllerForElementAndIdentifier(element, 'result-picture');
     const $ = (selector) => element.querySelector(selector);
     const part = (key) => $(`[data-result-picture-target="${key}"]`);
     const tools = {
@@ -249,17 +264,21 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
             tools.pick(...(names.length > 0 ? names : ['photo']));
             await settle(); await pass(600);
         },
-        // The photos in the strip as they were picked, those that join the result with a tick, the one in hand in brackets
-        strip: () => [...part('photos').querySelectorAll('button')].filter(({ value }) => value.startsWith('blob:')).map((button) => {
-            const name = `${button.value.replace(/^blob:\d+-|\.jpg$/g, '')}${button.querySelector('.rpe-thumb__tick') ? '+' : ''}`;
+        // The photos in the strip as they were picked: + joins the result, - does not, ! is in it, the one in hand in brackets
+        strip: () => [...part('photos').querySelectorAll('button.rpe-thumb')].filter(({ value }) => /^(blob:|\/)/.test(value)).map((button) => {
+            const tick = button.parentElement.querySelector('.rpe-tick');
+            const sign = button.parentElement.querySelector('.is-kept') ? '!' : { true: '+', false: '-' }[tick?.getAttribute('aria-pressed')] ?? '';
+            const name = `${button.value.replace(/^blob:\d+-|\.jpg$/g, '')}${sign}`;
 
             return button.getAttribute('aria-pressed') === 'true' ? `[${name}]` : name;
         }),
+        joins: () => (part('joins').hidden ? null : part('joins').textContent),
+        tick: async (name) => { part('photos').querySelector(`.rpe-tick[value$="-${name}.jpg"]`).click(); await settle(); },
         // What was sent, by the names
         sentPhotos: () => {
-            const { added } = app.getControllerForElementAndIdentifier(element, 'result-picture');
+            const { added } = editor;
 
-            return tokens.map((token) => added.find((photo) => photo.token === token)?.file.name.replace('.jpg', ''));
+            return tokens.filter(Boolean).map((token) => added.find((photo) => photo.token === token)?.file.name.replace('.jpg', ''));
         },
         mostSending: () => mostSending,
         words: () => [...(part('canvas').words ?? [])],
@@ -460,34 +479,62 @@ await scenario('computer', {}, async ({ main }) => main());
 await scenario('phone', { touch: true, share: async () => {} }, async ({ main }) => main());
 await scenario('phoneClosed', { touch: true, share: abort }, async ({ add, main }) => { await add(); await main(); });
 await scenario('phoneTooLate', { touch: true, share: async () => { throw Object.assign(new Error('late'), { name: 'NotAllowedError' }); } }, async ({ main }) => main());
+globalThis.shellSays = 'saved';
 await scenario('app', { native: ['share', 'image-actions'], answer: address }, async ({ main, click }) => { await main(); await main(); await click('[data-result-picture-target="save"]'); });
+for (const result of ['saved', 'denied', 'failed']) {
+    globalThis.shellSays = result;
+    await scenario(`app-${result}`, { native: ['share', 'image-actions'], answer: address }, async ({ add, click, strip, sentPhotos }) => { await add('a', 'b'); await click('[data-result-picture-target="save"]'); await settle(); return { sent: sentPhotos(), shown: strip() }; });
+    // Gone before the app answers
+    globalThis.shellWaits = true;
+    await scenario(`appLeft-${result}`, { native: ['share', 'image-actions'], answer: address }, async ({ pick, part, element, sentPhotos }) => {
+        pick('a', 'slower-b', 'slower-c');
+        await settle(); await settle();
+        part('save').click();
+        for (let i = 0; i < 6; i += 1) { await settle(); }
+        element.remove();
+        const opened = () => asked.filter((from) => from.startsWith('blob:') && from.includes('slower')).length;
+        const before = { sent: sentPhotos(), opened: opened() };
+        globalThis.shellReplies();
+        for (let i = 0; i < 90; i += 1) { await settle(); }
+        await pass(600);
+
+        return { before: before.sent, stillToCome: before.opened < 2, sent: sentPhotos(), openedAfter: opened() - before.opened };
+    });
+    globalThis.shellWaits = false;
+}
+globalThis.shellSays = 'saved';
+await scenario('appShared', { native: ['share', 'image-actions'], answer: address }, async ({ add, main, sentPhotos }) => { await add('a', 'b'); await main(); await settle(); return { sent: sentPhotos() }; });
 await scenario('appRefused', { native: ['share', 'image-actions'], answer: { '/address': { status: 503, body: { url: null } } } }, async ({ main }) => main());
 await scenario('noPictureMade', { noBlob: true }, async ({ main, part }) => { await main(); return { usable: part('main').disabled === false }; });
 
 // A new photo joins the result when the picture goes out - beside it, never in its way
-await scenario('added', {}, async ({ add, main, part }) => { await add(); const note = !part('keep').hidden; await main(); await main(); return { note }; });
+await scenario('added', {}, async ({ add, main, joins }) => { await add(); const note = joins(); await main(); await main(); return { note }; });
 await scenario('addedNotKept', {}, async ({ add, main, click }) => { await add(); await click('[data-result-picture-target="keep"] button'); await main(); });
 await scenario('addedOffline', { answer: { '/keep': 'offline' } }, async ({ add, main }) => { await add(); await main(); });
 await scenario('addedFull', { photos: ['/1.jpg', '/2.jpg', '/3.jpg', '/4.jpg', '/5.jpg'] }, async ({ add, main }) => { await add(); await main(); });
-await scenario('addedNotMine', { canKeep: false }, async ({ add, main, part }) => { await add(); await main(); return { note: !part('keep').hidden }; });
+await scenario('addedNotMine', { canKeep: false }, async ({ add, main, joins }) => { await add(); await main(); return { note: joins() }; });
 
 // Several at once: one after another, the first one in hand, the rest behind it
-await scenario('several', {}, async ({ add, main, strip, part, sentPhotos, mostSending, element }) => {
+const tapPhoto = (name) => `[data-result-picture-target="photos"] .rpe-thumb[value$="${name}.jpg"]`;
+await scenario('several', {}, async ({ add, pick, strip, joins, part, sentPhotos, mostSending, element }) => {
     const before = element.querySelector('[data-result-picture-target="styles"] [aria-pressed="true"]').value;
     [open, mostOpen] = [0, 0];
-    await add('a', 'b', 'c');
+    pick('a', 'b', 'c');
+    const atOnce = joins();
+    await settle(); await settle(); await settle(); await pass(600);
     const opened = mostOpen;
-    const [shown, note, hint] = [strip(), part('keep').textContent, [...globalThis.messages]];
+    const [shown, told, beside, hint] = [strip(), joins(), part('keep').textContent, [...globalThis.messages]];
+    const ticks = [...part('photos').querySelectorAll('.rpe-tick')].map((tick) => tick.getAttribute('aria-label'));
     // Tapped twice, the second time while the first photos are still on their way
     part('main').click(); await settle(); part('main').click();
     await settle(); await settle(); await settle(); await settle(); await pass(600);
 
-    return { shown, opened, note, hint, sent: sentPhotos(), mostSending: mostSending(), sameStyle: before === element.querySelector('[data-result-picture-target="styles"] [aria-pressed="true"]').value, after: [part('keep').textContent, part('photos').querySelectorAll('.is-kept').length] };
+    return { atOnce, shown, told, beside, hint, ticks, opened, sent: sentPhotos(), mostSending: mostSending(), sameStyle: before === element.querySelector('[data-result-picture-target="styles"] [aria-pressed="true"]').value, after: [strip(), joins(), part('keep').textContent] };
 });
-await scenario('severalTooMany', { photos: ['/1.jpg', '/2.jpg', '/3.jpg'] }, async ({ add, main, strip, sentPhotos }) => { await add('broken', 'b', 'broken-too', 'd', 'e', 'f'); const shown = strip(); await main(); await main(); return { shown, sent: sentPhotos() }; });
-await scenario('severalFull', { photos: ['/1.jpg', '/2.jpg', '/3.jpg', '/4.jpg', '/5.jpg'] }, async ({ add, main, strip }) => { await add('a', 'b', 'c'); await main(); return { shown: strip() }; });
-await scenario('severalNotMine', { canKeep: false }, async ({ add, main, strip, part }) => { await add('a', 'b', 'c', 'd', 'e', 'f'); await main(); return { shown: strip(), note: !part('keep').hidden }; });
-await scenario('severalBroken', {}, async ({ add, strip, element }) => { await add('broken', 'broken-too'); return { shown: strip(), waits: element.classList.contains('is-fetching') }; });
+await scenario('severalTooMany', { photos: ['/1.jpg', '/2.jpg', '/3.jpg'] }, async ({ pick, main, strip, joins, sentPhotos }) => { pick('broken', 'b', 'broken-too', 'd', 'e', 'f'); const atOnce = joins(); await settle(); await settle(); await settle(); await pass(600); const shown = strip(); await main(); await main(); return { atOnce, shown, sent: sentPhotos() }; });
+await scenario('severalFull', { photos: ['/1.jpg', '/2.jpg', '/3.jpg', '/4.jpg', '/5.jpg'] }, async ({ pick, main, strip, joins }) => { pick('a', 'b', 'c'); const atOnce = joins(); await settle(); await settle(); await pass(600); await main(); return { shown: strip(), told: [atOnce, joins()] }; });
+await scenario('severalNotMine', { canKeep: false }, async ({ add, main, strip, joins, part }) => { await add('a', 'b', 'c', 'd', 'e', 'f'); await settle(); await main(); return { shown: strip(), told: joins(), note: !part('keep').hidden }; });
+await scenario('severalBroken', {}, async ({ add, strip, joins, element }) => { await add('broken', 'broken-too'); return { shown: strip(), told: joins(), waits: element.classList.contains('is-fetching') }; });
 await scenario('severalOneFails', { answer: { '/keep': [{}, 'offline', {}] } }, async ({ add, main, sentPhotos }) => {
     await add('a', 'b', 'c'); await main(); await main(); await main();
     const first = [...globalThis.messages];
@@ -496,24 +543,67 @@ await scenario('severalOneFails', { answer: { '/keep': [{}, 'offline', {}] } }, 
     return { sent: sentPhotos(), first };
 });
 await scenario('severalOneRefused', { answer: { '/keep': [{}, { status: 422 }, { status: 503 }, {}] } }, async ({ add, main, strip, sentPhotos }) => { await add('a', 'b', 'c'); for (let i = 0; i < 5; i += 1) { await main(); } return { shown: strip(), sent: sentPhotos() }; });
-await scenario('severalChoice', { photos: ['/1.jpg', '/2.jpg'] }, async ({ add, main, strip, click, part, sentPhotos }) => {
+await scenario('severalChoice', { photos: ['/1.jpg', '/2.jpg'] }, async ({ add, main, strip, click, part, joins, tick, sentPhotos }) => {
     await add('a', 'b', 'c');
-    await click('[data-result-picture-target="photos"] button[value$="-b.jpg"]');
-    await click('[data-result-picture-target="keep"] button');
-    const off = [strip(), part('keep').textContent];
+    // On the tile itself: the photo in hand stays in hand
+    await tick('b');
+    const off = [strip(), joins(), part('keep').textContent];
+    await click(tapPhoto('b'));
+    const inHand = part('keep').textContent;
     // A fourth takes the place, so there is none for the second any more
     await add('d');
-    await click('[data-result-picture-target="photos"] button[value$="-b.jpg"]');
-    await click('[data-result-picture-target="keep"] button');
+    await tick('b');
     const full = strip();
-    await click('[data-result-picture-target="photos"] button[value="/1.jpg"]');
-    const words = part('keep').textContent;
+    // The switch beside the photo in hand does the same
+    await click('[data-result-picture-target="keep"] button');
+    await click(tapPhoto('/1'));
+    const told = [strip(), joins(), part('keep').hidden];
+    part('joins').click();
+    const opens = part('panel') && part('photos') && [...w.document.querySelectorAll('[data-result-picture-target="tab"]')].find((tab) => tab.getAttribute('aria-selected') === 'true').value;
     await main(); await main(); await main();
 
-    return { off, full, words, sent: sentPhotos() };
+    return { off, inHand, full, told, opens, sent: sentPhotos() };
 });
+// Taken back: the photos of that step stay in the strip, but out of the result - also those that were still coming
+await scenario('severalUndone', {}, async ({ add, main, strip, joins, click, tick }) => {
+    await add('a', 'b');
+    await click('[data-result-picture-target="undo"]');
+    const undone = [strip(), joins()];
+    await main(); await main();
+    // Wanted after all
+    await tick('a');
+
+    return { undone, after: strip() };
+});
+await scenario('undoneWhileComing', {}, async ({ pick, part, main, strip, joins }) => {
+    pick('a', 'slow-b');
+    for (let i = 0; i < 5000 && part('undo').disabled; i += 1) { await new Promise((resolve) => { setImmediate(resolve); }); }
+    const before = [strip(), joins()];
+    part('undo').click();
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+    await pass(600); await main();
+
+    return { before, after: [strip(), joins()] };
+});
+await scenario('undoneAfterSaving', {}, async ({ add, main, click, strip }) => { await add('a'); await main(); await main(); await click('[data-result-picture-target="undo"]'); return { shown: strip() }; });
 // Saved and picked again before the first ones are ready
 await scenario('severalInAHurry', {}, async ({ pick, part, strip, sentPhotos }) => { pick('a', 'b'); pick('c'); part('main').click(); for (let i = 0; i < 8; i += 1) { await settle(); } await pass(600); return { shown: strip(), sent: sentPhotos() }; });
+// Gone from the page while the photos are still being made smaller
+const leave = async ({ pick, part, element, sentPhotos }, save) => {
+    const opened = () => asked.filter((from) => from.startsWith('blob:') && from.includes('slow')).length;
+    pick('a', 'slow-b', 'slow-broken', 'slow-d');
+    for (let i = 0; i < 5000 && opened() === 0; i += 1) { await new Promise((resolve) => { setImmediate(resolve); }); }
+    if (save) { part('main').click(); await settle(); }
+    element.remove();
+    await settle();
+    const page = element.innerHTML;
+    for (let i = 0; i < 40; i += 1) { await settle(); }
+    await pass(600);
+
+    return { sent: sentPhotos(), untouched: element.innerHTML === page, opened: opened() };
+};
+await scenario('leftAfterSaving', {}, (tools) => leave(tools, true));
+await scenario('leftWithoutSaving', {}, (tools) => leave(tools, false));
 await scenario('severalTogether', { photos: ['/mine.jpg', '/mine-2.jpg'] }, async ({ add, click, part }) => {
     await click('[data-result-picture-target="styles"] button[value="mosaic"]');
     await add('a', 'b');

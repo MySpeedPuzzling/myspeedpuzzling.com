@@ -159,51 +159,127 @@ function emptyFoot(img) {
     emptyCache.set(img, part);
     return part;
 }
-// `d` are the pixels of a photo drawn as a square of n x n
+// `d` are the pixels of a photo drawn as a square of n x n. A table is seldom one colour: wood has its grain, also beside the
+// puzzle, and the light changes across it. So each column is compared with the table below it, as finely as the grain allows
 function tableUnder(d, n) {
-    const apart = (x, y, x2, y2) => {
-            const [a, b] = [(y * n + x) * 4, (y2 * n + x2) * 4];
-            return Math.max(Math.abs(d[a] - d[b]), Math.abs(d[a + 1] - d[b + 1]), Math.abs(d[a + 2] - d[b + 2]));
-        },
-        calmRow = (y) => {
-            let loud = 0;
-            for (let x = 1; x < n; x++) {
-                const step = Math.max(apart(x, y, x - 1, y), apart(x, y, x, y - 1));
-                if (step > 14) return false;
-                if (step > 6) loud++;
-            }
-            return loud <= n * 0.03;
-        };
-    let edge = n - 1;
-    while (edge > 0 && calmRow(edge)) edge--;
-    const foot = n - 1 - edge;
-    if (edge === 0 || foot < n * 0.04) return 0;
-    // In glaring white and in black the cuts of a puzzle cannot be seen
-    let light = 0;
-    for (let i = (edge + 1) * n * 4; i < d.length; i += 4) light += (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / (foot * n);
-    if (light < 40 || light > 236) return 0;
-    // Where every column leaves the table: the lowest row that has another colour
-    const low = Math.min(n - 1, edge + 2),
-        high = Math.max(0, edge - Math.round(n * 0.08)),
+    const soft = softened(d, n),
+        at = (x, y) => (y * n + x) * 3,
+        start = n - 2,
+        stay = Math.round(n * 0.04),
+        limit = Math.max(15, Math.min(34, grain(soft, n, Math.round(n * 0.9), start) * 3.2)),
+        // Where every column leaves the table for good; a line of the grain is soon over
         ends = Array.from({ length: n }, (_, x) => {
-            for (let y = edge + 1; y >= high; y--) if (apart(x, y, x, low) > 16) return y;
+            const table = [0, 1, 2].map((k) => (soft[at(x, start) + k] + soft[at(x, start - 3) + k] + soft[at(x, start - 6) + k]) / 3);
+            let since = 0;
+            for (let y = start - 1; y > n * 0.4; y--) {
+                const i = at(x, y),
+                    far = Math.max(...[0, 1, 2].map((k) => Math.abs(soft[i + k] - table[k])));
+                since = far > limit ? since + 1 : 0;
+                if (since >= stay) return y + stay - 1;
+                if (far <= limit) for (let k = 0; k < 3; k++) table[k] += (soft[i + k] - table[k]) * 0.08;
+            }
             return null;
         }),
-        first = ends.findIndex((y) => y !== null),
-        last = ends.findLastIndex((y) => y !== null),
-        side = n * 0.015;
-    if (first < side || n - 1 - last < side || last - first < n * 0.45) return 0;
+        line = straightLine(ends, n);
+    if (!line) return 0;
+    const { first, last, slope, base } = line,
+        lowest = Math.ceil(Math.max(base + slope * first, base + slope * last));
+    // The table on both sides of the puzzle, and enough of it below
+    if (first < n * 0.012 || n - 1 - last < n * 0.012 || n - lowest < n * 0.05) return 0;
+    if ([first * 0.35, last + (n - 1 - last) * 0.65].some((x) => ends[Math.round(x)] !== null && ends[Math.round(x)] > lowest - n * 0.2)) return 0;
+    if (cutBothWays(d, n, first, last, lowest + 4)) return 0;
+    return Math.min(0.34, (n - 2 - lowestEdge(d, n, line, lowest)) / n);
+}
+const lightAt = (d, i) => 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+// Every pixel with the two around it on each side: the noise of a camera goes, the edge of a puzzle stays
+function softened(d, n) {
+    const blur = (from, size, step, lineOf) => {
+        const to = new Float32Array(n * n * 3);
+        for (let a = 0; a < n; a++)
+            for (let b = 0; b < n; b++)
+                for (let k = 0; k < 3; k++) {
+                    let [sum, of] = [0, 0];
+                    for (let c = Math.max(0, b - 2); c <= Math.min(n - 1, b + 2); c++, of++) sum += from[(a * lineOf + c * step) * size + k];
+                    to[(a * lineOf + b * step) * 3 + k] = sum / of;
+                }
+        return to;
+    };
+    return blur(blur(d, 4, 1, n), 3, n, 1);
+}
+// How much a column of the table itself goes up and down
+function grain(soft, n, from, to) {
+    let sum = 0;
+    for (let x = 0; x < n; x++) {
+        const column = Array.from({ length: to - from + 1 }, (_, i) => soft[((from + i) * n + x) * 3 + 1]),
+            mean = column.reduce((a, b) => a + b) / column.length;
+        sum += column.reduce((a, b) => a + (b - mean) ** 2, 0) / column.length;
+    }
+    return Math.sqrt(sum / n);
+}
+// The one line most columns end on: the lower edge of a puzzle, at least half the photo wide
+function straightLine(ends, n) {
     const points = ends.map((y, x) => [x, y]).filter(([, y]) => y !== null);
-    if (points.length < (last - first + 1) * 0.94) return 0;
-    const mean = (i) => points.reduce((sum, point) => sum + point[i], 0) / points.length,
-        [mx, my] = [mean(0), mean(1)],
-        slope = points.reduce((sum, [x, y]) => sum + (x - mx) * (y - my), 0) / points.reduce((sum, [x]) => sum + (x - mx) ** 2, 0),
-        straight = points.filter(([x, y]) => Math.abs(y - my - slope * (x - mx)) <= 1.5).length;
-    if (straight < points.length * 0.94) return 0;
-    // And the table goes on beside the puzzle
-    for (const x of [Math.floor(first / 2), Math.ceil((last + n - 1) / 2)])
-        for (let y = edge; y > edge - n * 0.2; y--) if (y < 0 || apart(x, y, x, low) > 26) return 0;
-    return Math.min(0.34, (foot - 1) / n);
+    let best = null;
+    for (let i = 0; i < points.length; i += 5)
+        for (let j = points.length - 1; j > i && points[j][0] - points[i][0] >= n * 0.4; j -= 5) {
+            const [[x1, y1], [x2, y2]] = [points[i], points[j]],
+                slope = (y2 - y1) / (x2 - x1),
+                base = y1 - slope * x1;
+            if (Math.abs(slope) > 0.09) continue;
+            const on = points.filter(([x, y]) => Math.abs(y - base - slope * x) <= 2);
+            if (on.length > (best?.on.length ?? 0)) best = { slope, base, on };
+        }
+    if (!best) return null;
+    const [first, last] = [best.on[0][0], best.on.at(-1)[0]];
+    return last - first >= n * 0.5 && best.on.length >= (last - first) * 0.8 ? { ...best, first, last } : null;
+}
+// The pieces of a puzzle are cut both ways, the grain of wood goes one way. A foot with both is a puzzle filling the photo;
+// on a calm one a little grain across is allowed
+function cutBothWays(d, n, first, last, from) {
+    const rough = (line) => line.slice(1, -1).reduce((sum, v, i) => sum + Math.abs(v - (line[i] + line[i + 2]) / 2), 0) / (line.length - 2),
+        rows = new Array(n - 1 - from).fill(0),
+        columns = new Array(last - first + 1).fill(0);
+    rows.forEach((_, y) => columns.forEach((__, x) => {
+        const v = lightAt(d, (from + y) * n + first + x);
+        rows[y] += v / columns.length;
+        columns[x] += v / rows.length;
+    }));
+    const [less, more] = [rough(rows), rough(columns)].sort((a, b) => a - b);
+    // In glaring white and in black the cuts cannot be seen, unless the grain of the table can
+    const light = rows.reduce((sum, v) => sum + v, 0) / rows.length;
+    if ((light < 40 || light > 236) && more < 0.22) return true;
+    return less > 0.2 && less > more * 0.57 || less > 0.34 && (less > 0.55 || !calmFoot(d, n));
+}
+// The lowest fifth in squares of 4 x 4: no step between two of them
+function calmFoot(d, n) {
+    const m = n / 4,
+        cell = (x, y, k) => {
+            let sum = 0;
+            for (let i = 0; i < 16; i++) sum += d[((y * 4 + (i >> 2)) * n + x * 4 + (i & 3)) * 4 + k] / 16;
+            return sum;
+        };
+    for (let y = Math.ceil(m * 0.8); y < m; y++)
+        for (let x = 1; x < m; x++)
+            for (let k = 0; k < 3; k++) if (Math.max(Math.abs(cell(x, y, k) - cell(x - 1, y, k)), Math.abs(cell(x, y, k) - cell(x, y - 1, k))) > 12) return false;
+    return true;
+}
+// A puzzle can end in the colour of its table, then the line found is inside it. Its true edge is as long as the puzzle and
+// does not go on in the table beside it
+function lowestEdge(d, n, { first, last, slope }, lowest) {
+    const along = (y, from, to) => {
+            let [sum, of] = [0, 0];
+            for (let x = from; x <= to; x++, of++) sum += lightAt(d, Math.max(0, Math.min(n - 1, Math.round(y + slope * (x - (first + last) / 2)))) * n + x);
+            return sum / of;
+        },
+        rows = Array.from({ length: Math.max(0, n - 6 - lowest) }, (_, i) => lowest + 3 + i),
+        under = rows.map((y) => along(y, first + 3, last - 3)),
+        beside = rows.map((y) => (along(y, 0, Math.max(1, first - 3)) + along(y, Math.min(n - 2, last + 3), n - 1)) / 2),
+        step = (l, i) => Math.abs((l[i - 2] + l[i - 1] - l[i + 1] - l[i + 2]) / 2) + Math.abs(l[i] - (l[i - 2] + l[i + 2]) / 2);
+    let end = lowest;
+    // A line of the grain may lie a little higher or lower beside the puzzle
+    const near = (i) => Math.max(...[-2, -1, 0, 1, 2].map((by) => step(beside, Math.max(2, Math.min(rows.length - 3, i + by)))));
+    for (let i = 2; i < rows.length - 2; i++) if (step(under, i) - near(i) * 1.2 > 7) end = rows[i] + 2 + Math.ceil((Math.abs(slope) * (last - first)) / 2);
+    return end;
 }
 
 // the picture's own colours

@@ -16,7 +16,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk it on a real iPhone and a real Android phone, in the browser and in the app - also several photos picked at once
   (iPhone Safari, Android Chrome, later the Android app's own chooser)
 - [ ] Look at "Full picture" with real photos in a story: how often a table counts as one (`emptyFoot()` was tuned on drawn
-  pictures only; wood with a strong grain does not count)
+  puzzles laid on free wood textures, about 6 in 10 count; rough boards do not)
 
 ## Month recap (docs/features/month-recap.md)
 

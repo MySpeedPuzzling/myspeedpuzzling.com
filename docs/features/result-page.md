@@ -2,7 +2,7 @@
 
 Design approved by Jan on 2026-12-16. Route `added_time_recap`, `templates/added_time_recap.html.twig` +
 `templates/result_page/`. It is the page most often photographed and shared, so its first phone screen works as a
-screenshot: picture, time, warm words, puzzle, up to three facts, "Create your picture" (`docs/features/result-picture.md`).
+screenshot: picture, time, warm words, puzzle, up to three facts, "Share your result" (`docs/features/result-picture.md`).
 
 ## Rules
 
@@ -51,6 +51,21 @@ Left out on purpose (2026-12-16): the drawn square (now in the share sheet), and
 this solve is not the player's best, the place is on the board only, which a stranger does not get. The share ("top
 14.7 %") moved to the board.
 
+## The list of tries (Jan 2026-12-16: the buttons and the rating waited below 25 tries)
+
+Last on a phone, after what to do next, the rating and the month; on a wide screen under the first column. The chart of all
+tries stands first, then at most three lines: this try, the one before it and the fastest. More than four tries: the others
+come with "Show all 25 tries" (Bootstrap collapse, all of them are in the page).
+
+## "Add your photo" without leaving the page (Jan 2026-12-16)
+
+The button opens the phone's own picker right there (`result_photo_controller.js`): several photos at once, made smaller in
+the browser, sent one by one through the picture editor's upload (`result_picture_photo`, `AddPhotoToResult`: same checks,
+at most five, a photo sent twice is stored once). The first one takes the place of the box on top at once, the message says
+who sees it. With photos already there the button says "Add more photos"; at five it goes. Taking photos away, their order and
+who sees them stay in the edit form - which the button still opens where the script does not run. On Android Chrome's
+picker has no camera, so a second button takes a photo.
+
 ## Motion
 
 Right after a save the last piece drops into the box picture: once per result (local storage), only when the picture is
@@ -61,6 +76,7 @@ there within 1.2 s, never over the player's own photo, never with reduced motion
 `ResultPageTest`, `RecapHeroBuilderTest`, `RecapBoardBuilderTest`, `GetPlayerMonthSoFarTest`, `ResultPageScriptTest`,
 `AddedTimeRecapControllerTest`, `RecapProgressCardTest`.
 
-## Next
+## The button
 
-The button opens today's share sheet ("Share your result"). With the picture maker it becomes "Create your picture".
+"Share your result" opens the picture editor (Jan 2026-12-16: players did not understand "Create your picture"); in the
+apps, and while a puzzle's picture is a secret, the share sheet.

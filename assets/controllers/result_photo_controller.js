@@ -1,0 +1,183 @@
+import { Controller } from '@hotwired/stimulus';
+import { compressImage } from '../image_compression.js';
+import { showToast } from './reactions_controller.js';
+
+const keyOf = (file) => [file.name, file.size, file.lastModified].join('|');
+
+/**
+ * "Add your photo" on the result page (templates/result_page/_hero.html.twig, docs/features/result-page.md): the phone's
+ * own picker opens right there, the photo is on the page at once and joins the result behind it. The button is a link to
+ * the edit form, so without this script the photo is added there as before.
+ */
+export default class extends Controller {
+    static targets = ['button', 'label', 'file', 'camera', 'take', 'picture'];
+
+    static values = {
+        url: String,
+        token: String,
+        // Photos the result can still take
+        room: Number,
+        // It had one already when the page was made
+        hasPhoto: Boolean,
+        texts: Object,
+    };
+
+    connect() {
+        this.alive = true;
+        // Photos of this page by file: one that joined is not sent again, one that may have keeps its token
+        this.joined = new Set();
+        this.tokens = new Map();
+
+        // Chrome's picker on Android has no camera (docs/features/result-photos.md "Camera on Android")
+        if (this.hasTakeTarget && /Android/i.test(navigator.userAgent)) {
+            this.takeTarget.hidden = false;
+        }
+    }
+
+    disconnect() {
+        this.alive = false;
+    }
+
+    choose(event) {
+        event.preventDefault();
+
+        if (!this.sending) {
+            this.fileTarget.click();
+        }
+    }
+
+    take() {
+        if (!this.sending) {
+            this.cameraTarget.click();
+        }
+    }
+
+    async add(event) {
+        const input = event.currentTarget;
+        const chosen = [...(input.files ?? [])].filter((file) => !this.joined.has(keyOf(file)));
+        const files = chosen.slice(0, this.roomValue);
+
+        if (files.length === 0 || this.sending) {
+            input.value = '';
+
+            return;
+        }
+
+        this.busy(true);
+        let added = 0;
+        let problem = null;
+
+        for (const file of files) {
+            let photo;
+
+            try {
+                // Drawn again: smaller, upright, and without where and when it was taken
+                photo = await compressImage(file);
+            } catch {
+                problem = this.textsValue.unreadable;
+                continue;
+            }
+
+            if (await this.send(photo, this.tokenOf(file))) {
+                added += 1;
+                this.joined.add(keyOf(file));
+                this.show(photo);
+            } else {
+                problem = this.textsValue.failed;
+            }
+        }
+
+        input.value = '';
+
+        if (added > 0) {
+            // Pages kept by Turbo still show the result without it
+            window.Turbo?.cache?.clear();
+        }
+
+        if (this.alive) {
+            this.roomValue -= added;
+            this.busy(false);
+        } else if (problem === null) {
+            return;
+        }
+
+        const counted = (text) => text.replace('%added%', added).replace('%count%', chosen.length);
+
+        if (problem !== null) {
+            showToast(added > 0 ? counted(this.textsValue.partial) : problem, 'danger', this.textsValue.close);
+        } else if (files.length < chosen.length) {
+            showToast(counted(this.textsValue.full), 'info', this.textsValue.close);
+        } else {
+            showToast(this.textsValue.added, 'success', this.textsValue.close);
+        }
+    }
+
+    /** The token tells the server that a photo whose answer was lost is the same one, also when it is chosen again */
+    tokenOf(file) {
+        const key = keyOf(file);
+
+        if (!this.tokens.has(key)) {
+            this.tokens.set(key, [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join(''));
+        }
+
+        return this.tokens.get(key);
+    }
+
+    /** Twice at most */
+    async send(photo, token) {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            const body = new FormData();
+            body.append('_token', this.tokenValue);
+            body.append('photo_token', token);
+            body.append('photo', photo, 'photo.jpg');
+
+            try {
+                const response = await fetch(this.urlValue, { method: 'POST', body, credentials: 'same-origin', signal: AbortSignal.timeout?.(90000) });
+
+                if (response.ok) {
+                    return true;
+                }
+
+                if (response.status < 500) {
+                    return false;
+                }
+            } catch {
+                // The connection went - once more
+            }
+        }
+
+        return false;
+    }
+
+    /** The result's first photo takes the place of the puzzle's box, as it will on the next visit */
+    show(photo) {
+        if (!this.alive || this.hasPhotoValue || !this.hasPictureTarget) {
+            return;
+        }
+
+        this.hasPhotoValue = true;
+        const image = document.createElement('img');
+        image.className = 'rp-picture__image';
+        image.alt = this.textsValue.alt;
+        image.src = URL.createObjectURL(photo);
+        this.pictureTarget.querySelectorAll('.rp-picture__image, .rp-piece').forEach((old) => old.remove());
+        this.pictureTarget.prepend(image);
+        this.pictureTarget.classList.remove('is-empty');
+    }
+
+    busy(sending) {
+        this.sending = sending;
+        this.buttonTarget.classList.toggle('is-busy', sending);
+        this.buttonTarget.setAttribute('aria-busy', String(sending));
+        this.labelTarget.textContent = sending ? this.textsValue.adding : (this.hasPhotoValue ? this.textsValue.more : this.textsValue.first);
+
+        if (this.hasTakeTarget) {
+            this.takeTarget.disabled = sending;
+        }
+
+        if (!sending && this.roomValue <= 0) {
+            this.buttonTarget.hidden = true;
+            this.hasTakeTarget && (this.takeTarget.hidden = true);
+        }
+    }
+}

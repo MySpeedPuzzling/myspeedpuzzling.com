@@ -199,7 +199,8 @@ verdict, D6). The daily `group` / `group_baseline` rows stay the evaluation's si
     (others: the locked teaser); a member of the line-up (`isOwnedBy()`) or an admin: the full card - the outcome against
     the shown window (rough: against the estimate, within a minute = on it, the wider range in a
     dashed box + the rough note, no bar), the basis line from what the line-up shares, and "Your next try together" (the forward
-    path now, 1 statement; rough = the wider range in a dashed chip); anybody else: the prediction with a neutral headline
+    path now, 1 statement; rough = the wider range in a dashed chip; on the zones bar when it is the only range of the card,
+    Jan 2026-12-16); anybody else: the prediction with a neutral headline
     (`recap_prediction.other.*` / `group.rough_other.*`), nothing at all when a member is private to the viewer
     (`PrivateProfileAccess` in `GetPlayerSolvedPuzzles::byTimeId()`) or out of the rankings. The viewer's own
     "predictions off" switch decides (D8), never a partner's. No "Why?" sheet. Plain HTML/CSS - the same in the web and

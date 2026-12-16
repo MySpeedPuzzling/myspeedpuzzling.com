@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Value\TimePredictionSource;
 use DateTimeImmutable;
 use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
@@ -22,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * "Create your picture" (docs/features/result-picture.md): whose result it is, and what the server puts into the editor -
+ * "Share your result" (docs/features/result-picture.md): whose result it is, and what the server puts into the editor -
  * every text ready in the player's language, the pictures from this site's own address, the members' prediction only for
  * members.
  */
@@ -41,7 +42,7 @@ final class ResultPicturePageTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $result = $browser->request('GET', '/en/time-added/' . self::JOHNS_BEST);
         $open = $result->filter('[data-testid="result-picture-open"]');
-        self::assertSame('Create your picture', trim($open->text()));
+        self::assertSame('Share your result', trim($open->text()));
 
         // The apps wait for their full-screen window: today's share button until then
         $app = $browser->request('GET', '/en/time-added/' . self::JOHNS_BEST, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
@@ -99,6 +100,32 @@ final class ResultPicturePageTest extends WebTestCase
                 self::assertResponseStatusCodeSame(404);
             }
         }
+    }
+
+    /**
+     * The picture leaves the site: an event nobody else may see yet is not on it
+     */
+    public function testTheCompetitionAndItsRoundAreNamedWhileEverybodyMaySeeThem(): void
+    {
+        [$browser, $connection] = self::browserWithBoxes();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $address = '/en/result/' . PuzzleSolvingTimeFixture::TIME_19 . '/picture';
+        $factsNow = static function () use ($browser, $address): array {
+            $facts = self::facts($browser->request('GET', $address))['facts'];
+            self::assertIsArray($facts);
+
+            return array_intersect_key($facts, ['event' => true, 'round' => true]);
+        };
+        $competition = ['id' => CompetitionFixture::COMPETITION_WJPC_2024];
+        $name = $connection->fetchOne('SELECT name FROM competition WHERE id = :id', $competition);
+
+        self::assertSame(['event' => $name, 'round' => 'Final Round'], $factsNow());
+
+        $connection->executeStatement('UPDATE puzzle_solving_time SET competition_round_id = NULL WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_19]);
+        self::assertSame(['event' => $name], $factsNow());
+
+        $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', $competition);
+        self::assertSame([], $factsNow());
     }
 
     public function testAGuestGetsNothing(): void

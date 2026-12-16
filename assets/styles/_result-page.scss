@@ -233,6 +233,11 @@
   }
 }
 
+.rp-share__photo.is-busy {
+  opacity: .65;
+  pointer-events: none;
+}
+
 .rp-share__main {
   box-shadow: 0 .6rem 1.4rem -.5rem rgba($primary, .7);
 }
@@ -246,7 +251,10 @@
 
   @media (min-width: 992px) {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 2.5rem;
+    grid-template-rows: auto 1fr;
+    gap: 1.25rem 2.5rem;
+
+    > :nth-child(2) { grid-row: 1 / span 2; grid-column: 2; }
   }
 }
 
@@ -396,6 +404,17 @@
 }
 
 .rp-next__wide { grid-column: 1 / -1; }
+
+// An odd button never stands beside an empty place
+.rp-next__item:nth-child(odd):last-child,
+.rp-next__item:nth-child(odd):has(+ .rp-next__wide) { grid-column: 1 / -1; }
+
+.recap-tries-more {
+  min-height: 2.75rem;
+
+  &.collapsed .recap-tries-more__fewer,
+  &:not(.collapsed) .recap-tries-more__all { display: none; }
+}
 
 .rp-month {
   display: flex;

@@ -1,4 +1,4 @@
-<div class="card shadow-sm mb-3 border-0">
+<div class="card shadow-sm mb-3 border-0" data-testid="recap-history">
     <div class="card-body">
         <h6 class="card-title mb-3">
             <i class="bi bi-clock-history me-1"></i>
@@ -41,20 +41,34 @@
 
                 {% set prev_times = {} %}
                 {% set prev = null %}
+                {% set before_current = null %}
+                {% set before = null %}
                 {% for result in timed_history %}
+                    {% if result.timeId == solved_puzzle.timeId %}{% set before_current = before %}{% endif %}
+                    {% set before = result.timeId %}
                     {% set prev_times = prev_times|merge({(result.timeId): prev}) %}
                     {% set prev = result.time %}
                 {% endfor %}
+
+                {# The whole story at a glance; the list below it is short #}
+                <div class="mb-3">
+                    <twig:Chart:PlayerPuzzleTimesChart :results="timed_history" bare="true" />
+                </div>
+
+                {# Many tries: this one, the one before it and the fastest - the others wait behind a button, so that the card
+                   is as tall for 25 tries as for three #}
+                {% set is_long = timed_history|length > 4 %}
 
                 <div class="attempts-history-list">
                     {% for result in timed_history|reverse %}
                         {% set is_current = (result.timeId == solved_puzzle.timeId) %}
                         {% set is_best = (result.time == best_time) %}
                         {% set previous_time = prev_times[result.timeId] %}
+                        {% set is_before_current = before_current is not null and result.timeId == before_current %}
                         {% set showPrevDelta = previous_time is not null %}
                         {% set showBestDelta = not is_best %}
 
-                        <div class="attempts-history-entry fs-sm {% if not loop.first %}border-top pt-2 mt-2{% endif %}{% if is_current %} fw-medium{% endif %}">
+                        <div class="attempts-history-entry fs-sm {% if not loop.first %}border-top pt-2 mt-2{% endif %}{% if is_current %} fw-medium{% endif %}{% if is_long and not (is_current or is_before_current or is_best) %} recap-try-more collapse{% endif %}">
                             <div class="d-flex justify-content-between align-items-center">
                                 <span>
                                     <i class="bi bi-calendar3 text-muted me-1"></i>
@@ -103,10 +117,11 @@
                     {% endfor %}
                 </div>
 
-                {% if timed_history|length > 1 %}
-                    <div class="mt-3">
-                        <twig:Chart:PlayerPuzzleTimesChart :results="timed_history" bare="true" />
-                    </div>
+                {% if is_long %}
+                    <button type="button" class="recap-tries-more btn btn-outline-secondary w-100 mt-3 collapsed" data-bs-toggle="collapse" data-bs-target=".recap-try-more" aria-expanded="false" data-testid="recap-history-more">
+                        <span class="recap-tries-more__all">{{ 'added_time_recap.history.show_all'|trans({'%count%': timed_history|length}) }}</span>
+                        <span class="recap-tries-more__fewer">{{ 'added_time_recap.history.show_fewer'|trans }}</span>
+                    </button>
                 {% endif %}
             {% endif %}
         {% else %}

@@ -2519,6 +2519,8 @@ badges:
     "new_personal_best": "Nejrychlejší na tomto puzzle!"
     distance_from_best: "%time% od tvého nejrychlejšího času na tomto puzzle"
     "current_solve": "aktuální"
+    "show_all": "Zobrazit všech %count% pokusů"
+    "show_fewer": "Zobrazit méně"
   "insights":
     "title": "Statistiky puzzle"
     "difficulty": "Obtížnost"
@@ -20989,6 +20991,15 @@ result_page:
     faster_by: "o %time% rychleji"
     share: "Sdílet výsledek"
     add_photo: "Přidat fotku"
+    photo:
+        more: "Přidat další fotky"
+        adding: "Přidávám tvou fotku…"
+        added: "Přidáno k výsledku. Vidíš to jen ty."
+        added_team: "Přidáno k výsledku. Vidíte to jen ty a tvoji spoluhráči."
+        added_public: "Přidáno k výsledku. Vidí to i ostatní, stejně jako tvoje další fotky u něj."
+        partial: "Přidáno %added% z %count%. Zbývající prosím vyber znovu."
+        full: "Přidáno %added% z %count%. Víc než %max% fotek se k výsledku nevejde."
+        failed: "Fotku se nepodařilo přidat. Zkus to prosím znovu."
     say:
         unfinished:
             headline: "Každý dílek se počítá"
@@ -21080,7 +21091,6 @@ result_page:
 
 result_picture:
     title: "Tvůj obrázek"
-    open: "Vytvoř si obrázek"
     back: "Zpět k výsledku"
     loading: "Připravuji tvoje obrázky"
     undo: "Vrátit změnu"
@@ -21150,6 +21160,8 @@ result_picture:
         failed: "Dej každý puntík na jiný roh puzzle"
         keep: "Nechat, jak byla"
     fact:
+        event: "Soutěž"
+        round: "Kolo"
         time: "Čas"
         puzzle: "Název puzzle"
         pieces: "Dílky"
@@ -21187,9 +21199,11 @@ result_picture:
             best: "Osobní rekord"
             first_ever: "Úplně první čas"
             place: "%rank%. z %total%"
-            pace: "dílky za minutu: %ppm%"
+            pace: "%ppm% PPM"
             prediction: "Předpověď %range%"
         tile:
+            event: "Soutěž"
+            round: "kolo"
             first: "poprvé v ruce"
             best: "o %time% rychleji než minule"
             team: "{2}Dvojice|{3,4}Tým, %count% lidé|]-Inf,Inf[Tým, %count% lidí"

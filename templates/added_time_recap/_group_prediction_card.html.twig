@@ -71,19 +71,27 @@
     {% endif %}
 
     {% if card.nextTry is not null %}
-        <div class="recap-prediction__next" data-testid="recap-group-prediction-next">
+        {# The only range on the card is drawn on its zones, as everywhere; under the result's own bar a small box is enough #}
+        {% set next_on_zones = not card.nextTry.rough and (predicted is null or predicted.rough) %}
+        <div class="recap-prediction__next{{ next_on_zones ? ' recap-prediction__next--zones' }}" data-testid="recap-group-prediction-next">
             <span class="recap-prediction__next-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
             <span class="recap-prediction__next-text">
                 <span class="recap-prediction__next-label">{{ (g ~ '.next_try.label')|trans }}</span>
-                <span class="recap-prediction__next-sub">
-                    {%- if not card.nextTry.rough -%}
-                        {{ 'recap_prediction.next_try.likely'|trans }}
-                    {%- else -%}
-                        {{ (g ~ '.next_try.rough')|trans }}
-                    {%- endif -%}
-                </span>
+                {% if not next_on_zones %}
+                    <span class="recap-prediction__next-sub">
+                        {%- if not card.nextTry.rough -%}
+                            {{ 'recap_prediction.next_try.likely'|trans }}
+                        {%- else -%}
+                            {{ (g ~ '.next_try.rough')|trans }}
+                        {%- endif -%}
+                    </span>
+                {% endif %}
             </span>
+            {% if next_on_zones %}
+                {{ include('insights/estimate/_zones.html.twig', {window: card.nextTry.window, range80: card.nextTry.range80}, with_context = false) }}
+            {% else %}
             <span class="recap-prediction__next-time range-chip range-chip--large{{ card.nextTry.rough ? ' range-chip--rough' }}">{{ card.nextTryRangeText }}{% if card.nextTry.rough %}<span class="visually-hidden"> ?</span>{% endif %}</span>
+            {% endif %}
         </div>
     {% endif %}
 </div>

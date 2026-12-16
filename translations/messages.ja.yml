@@ -2750,6 +2750,8 @@ badges:
     "new_personal_best": "このパズルの最速タイム更新！"
     "distance_from_best": "このパズルの最速タイムまであと%time%"
     "current_solve": "今回"
+    "show_all": "全%count%回を表示"
+    "show_fewer": "閉じる"
   "insights":
     "title": "パズルインサイト"
     "difficulty": "難易度"
@@ -20954,6 +20956,15 @@ result_page:
     faster_by: "%time% 短縮"
     share: "結果をシェア"
     add_photo: "写真を追加"
+    photo:
+        more: "写真をさらに追加"
+        adding: "写真を追加しています…"
+        added: "結果に追加しました。あなただけが見られます。"
+        added_team: "結果に追加しました。あなたとチームメイトだけが見られます。"
+        added_public: "結果に追加しました。ほかの写真と同じように、みんなにも表示されます。"
+        partial: "%count%枚中%added%枚を追加しました。残りをもう一度選んでください。"
+        full: "%count%枚中%added%枚を追加しました。1つの結果に追加できる写真は%max%枚までです。"
+        failed: "写真を追加できませんでした。もう一度お試しください。"
     say:
         unfinished:
             headline: "どのピースも大切な一歩"
@@ -21045,7 +21056,6 @@ result_page:
 
 result_picture:
     title: "画像を作る"
-    open: "画像を作る"
     back: "結果に戻る"
     loading: "画像を準備しています"
     undo: "元に戻す"
@@ -21115,6 +21125,8 @@ result_picture:
         failed: "点をそれぞれ別の角に合わせてください"
         keep: "そのままにする"
     fact:
+        event: "大会"
+        round: "ラウンド"
         time: "タイム"
         puzzle: "パズル名"
         pieces: "ピース数"
@@ -21155,6 +21167,8 @@ result_picture:
             pace: "1分あたり%ppm%ピース"
             prediction: "予測 %range%"
         tile:
+            event: "大会"
+            round: "ラウンド"
             first: "はじめてのパズル"
             best: "前回より%time%短縮"
             team: "%count%人チーム"

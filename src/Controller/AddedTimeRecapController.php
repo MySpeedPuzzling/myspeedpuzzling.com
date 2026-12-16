@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use SpeedPuzzling\Web\Entity\ResultPhoto;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerDuplicateCases;
@@ -32,6 +33,7 @@ use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Value\RecapProgress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -68,6 +70,8 @@ final class AddedTimeRecapController extends AbstractController
         readonly private CountPlayerSolves $countPlayerSolves,
         readonly private HasUsedAppSince $hasUsedAppSince,
         readonly private RecapHeroBuilder $recapHeroBuilder,
+        #[Autowire(param: 'resultPhotos')]
+        readonly private bool $resultPhotos,
     ) {
     }
 
@@ -218,6 +222,8 @@ final class AddedTimeRecapController extends AbstractController
             'picture' => $picture,
             'picture_is_photo' => $picture !== null && $picture === $solvingPuzzle->finishedPuzzlePhoto,
             'can_edit' => $cardForEditor,
+            // "Add your photo" keeps it through the picture editor's upload
+            'max_photos' => $this->resultPhotos ? ResultPhoto::MAX_PHOTOS : 0,
             'hero' => $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $predictionCard, $puzzleHistory, $solvingPuzzle->isOwnedBy($viewer?->playerId)),
             'puzzle_difficulty' => $puzzleDifficulty,
             'time_prediction' => $timePrediction,

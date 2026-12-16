@@ -2996,6 +2996,8 @@ added_time_recap:
         new_personal_best: "New fastest on this puzzle!"
         distance_from_best: "%time% from your fastest on this puzzle"
         current_solve: "current"
+        show_all: "Show all %count% tries"
+        show_fewer: "Show fewer"
     insights:
         title: "Puzzle Insights"
         difficulty: "Difficulty"
@@ -21249,6 +21251,15 @@ result_page:
     faster_by: "%time% faster"
     share: "Share your result"
     add_photo: "Add your photo"
+    photo:
+        more: "Add more photos"
+        adding: "Adding your photo…"
+        added: "Added to your result. Only you see it."
+        added_team: "Added to your result. Only you and your teammates see it."
+        added_public: "Added to your result. Others see it too, like your other photos there."
+        partial: "%added% of %count% added. Please choose the others again."
+        full: "%added% of %count% added. A result has room for %max% photos."
+        failed: "The photo could not be added. Please try again."
     say:
         unfinished:
             headline: "Every piece counts"
@@ -21310,7 +21321,7 @@ result_page:
             label: "on this puzzle"
         pace:
             value: "%ppm%"
-            label: "pieces a minute"
+            label: "pieces per minute"
         pieces_left:
             value: "%count%"
             label: "piece to go|pieces to go"
@@ -21341,7 +21352,6 @@ result_page:
 # The picture editor (docs/features/result-picture.md); `draw.*` is written into the picture itself
 result_picture:
     title: "Your picture"
-    open: "Create your picture"
     back: "Back to your result"
     loading: "Getting your pictures ready"
     undo: "Undo"
@@ -21411,6 +21421,8 @@ result_picture:
         failed: "Put each dot on another corner of the puzzle"
         keep: "Keep as it was"
     fact:
+        event: "Competition"
+        round: "Round"
         time: "Time"
         puzzle: "Puzzle name"
         pieces: "Pieces"
@@ -21448,16 +21460,18 @@ result_picture:
             best: "Personal best"
             first_ever: "First ever time"
             place: "#%rank% of %total%"
-            pace: "%ppm% pieces a minute"
+            pace: "%ppm% PPM"
             prediction: "Predicted %range%"
         tile:
+            event: "Competition"
+            round: "round"
             first: "never seen before"
             best: "%time% faster than last time"
             team: "Team of %count%"
             first_ever: "First time"
             first_ever_line: "the first on the board"
             place: "of %count% puzzler|of %count% puzzlers"
-            pace: "pieces a minute"
+            pace: "pieces per minute"
             prediction: "our prediction"
         history:
             title: "%time% faster"

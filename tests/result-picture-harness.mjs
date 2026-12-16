@@ -126,7 +126,7 @@ app.register('result-picture', (await import('../assets/controllers/result_pictu
 const FACTS = {
     puzzle: 'Old Harbour', brand: 'Ravensburger', pieces: '500', piecesLine: '500 pieces', piecesWord: 'pieces', player: 'Anna',
     solvedBy: 'Solved by Anna', seconds: 1700, unfinished: null, stampTop: 'solved in', best: true,
-    facts: { best: 'Personal best', rank: '#4 of 60', ppm: '17.6 pieces a minute' }, tiles: { best: ['Personal best', '3:20 faster'], rank: ['#4', 'of 60'], ppm: ['17.6', 'a minute'] },
+    facts: { best: 'Personal best', rank: '#4 of 60', ppm: '17.6 PPM' }, tiles: { best: ['Personal best', '3:20 faster'], rank: ['#4', 'of 60'], ppm: ['17.6', 'a minute'] },
     history: [{ label: '1/10', seconds: 2200 }, { label: '4/10', seconds: 1700 }], historyTitle: '8:20 faster', historyLine: '2 solves in',
     words: { done: 'Done!', box: 'The box', mine: 'My table' }, predictionLocked: false,
 };
@@ -135,7 +135,7 @@ const TEXTS = {
     styles: names(['on_card', 'on_box', 'on_clear', 'on_stamp', 'on_note', 'full', 'all', 'poster', 'digits', 'instant', 'box', 'both', 'faster']),
     colour: 'Colour', tones: names(['auto', 'pale', 'mid', 'deep', 'white', 'night', 'coral']), looks: names(['original', 'bright', 'warm', 'vivid', 'soft', 'mono']),
     photo: names(['add', 'mine', 'new', 'box', 'keep', 'keepNote', 'kept', 'notKept', 'onlyHere', 'full', 'failed']), edit: names(['straighten', 'turn', 'whole', 'corner']),
-    facts: names(['time', 'puzzle', 'pieces', 'brand', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date', 'name']),
+    facts: names(['time', 'puzzle', 'pieces', 'brand', 'event', 'round', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date', 'name']),
     saved: 'saved', downloaded: 'downloaded', denied: 'denied', failed: 'failed', ready: 'ready', textCopied: 'text copied', close: 'close',
 };
 const target = (name, tag = 'div', rest = '', inside = '') => `<${tag} data-result-picture-target="${name}" ${rest}>${inside}</${tag}>`;
@@ -242,6 +242,21 @@ await scenario('everyStyle', {}, async ({ $, click, part, words }) => {
     }
 
     return { drawn };
+});
+// The longest names there are: every style has a place for them, and for what the player is proud of
+await scenario('competition', { facts: { facts: { ...FACTS.facts, event: 'World Jigsaw Puzzle Championship 2026', round: 'Individual Semifinal B' }, tiles: { ...FACTS.tiles, event: ['Competition', 'World Jigsaw Puzzle Championship 2026'], round: ['Individual Semifinal B', 'round'] } } }, async ({ click, part, words }) => {
+    const said = () => words().join(' ').replace(/\s+/g, ' ');
+    const drawn = {};
+
+    for (const name of [...element('styles', part)]) {
+        await click(`[data-result-picture-target="styles"] button[value="${name}"]`);
+        drawn[name] = ['World Jigsaw Puzzle Championship 2026', 'Individual Semifinal B', 'Personal best'].filter((text) => said().includes(text)).length;
+    }
+
+    await click('[data-result-picture-target="styles"] button[value="on_card"]');
+    await click('[data-result-picture-target="facts"] button[value="event"]');
+
+    return { drawn, without: said().includes('Championship') };
 });
 function element(name, part) { return [...part(name).querySelectorAll('button')].map((button) => button.value); }
 

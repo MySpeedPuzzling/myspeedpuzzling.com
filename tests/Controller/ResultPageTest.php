@@ -197,6 +197,34 @@ final class ResultPageTest extends WebTestCase
         self::assertStringNotContainsString('Jane Smith', (string) $browser->getResponse()->getContent());
     }
 
+    /**
+     * The picker opens on the page (result_photo_controller.js); without the script the button opens the edit form
+     */
+    public function testAPhotoIsAddedRightOnThePageWhileThereIsRoom(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $hero = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_08)->filter('[data-testid="result-hero"]');
+        self::assertResponseIsSuccessful();
+
+        $button = $hero->filter('[data-testid="result-photo-add"]');
+        self::assertSame('Add your photo', trim($button->text()));
+        self::assertStringContainsString(PuzzleSolvingTimeFixture::TIME_08, (string) $button->attr('href'));
+        self::assertSame('/en/result/' . PuzzleSolvingTimeFixture::TIME_08 . '/picture/photo', $hero->attr('data-result-photo-url-value'));
+        self::assertSame('5', $hero->attr('data-result-photo-room-value'));
+        self::assertStringContainsString('Only you see it', (string) $hero->attr('data-result-photo-texts-value'));
+
+        $this->database($browser)->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'own.jpg' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_08]);
+        $hero = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_08)->filter('[data-testid="result-hero"]');
+        self::assertSame('Add more photos', trim($hero->filter('[data-testid="result-photo-add"]')->text()));
+        self::assertSame('4', $hero->attr('data-result-photo-room-value'));
+
+        // Somebody else's result
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $html = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_08)->filter('[data-testid="result-hero"]')->outerHtml();
+        self::assertStringNotContainsString('result-photo', $html);
+    }
+
     private function database(KernelBrowser $browser): Connection
     {
         return $browser->getContainer()->get(Connection::class);

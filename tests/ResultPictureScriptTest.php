@@ -51,6 +51,12 @@ final class ResultPictureScriptTest extends TestCase
         self::assertCount(13, $drawn);
         self::assertNotContains(false, $drawn);
 
+        // The stamp has room for one fact: what the player is proud of, not the event. "faster" compares two times, no facts
+        $competition = self::scenario('competition');
+        self::assertIsArray($competition['drawn']);
+        self::assertSame(['on_stamp' => 1, 'faster' => 0], array_filter($competition['drawn'], static fn(mixed $said): bool => $said !== 3));
+        self::assertFalse($competition['without'], 'switched off');
+
         $facts = self::scenario('factsAndUndo');
         self::assertSame([true, false, true, false, true], [$facts['before'], $facts['without'], $facts['after'], $facts['rememberedName'], $facts['undoIsOver']]);
         self::assertSame([false, 'square'], [self::scenario('rememberedChoice')['name'], self::scenario('rememberedChoice')['format']]);

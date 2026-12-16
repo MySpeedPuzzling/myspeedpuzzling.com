@@ -399,6 +399,8 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   at thumbnail size; Japanese "約N" with the label "計測時間"); under an hour
   minutes; none at
   all: puzzling days. A personality **without an icon file** gets the puzzle icon.
+- **The site's line** ends with the player's short address (`myspeedpuzzling.com/@code`, `PuzzledCardRenderer::siteLine()`,
+  `docs/features/profile-link.md`); where `#CODE` stands in place of the name, the site alone.
 - **Names** follow the owner's own choices, never the viewer's: a private profile's card carries `#CODE` - unless
   the owner opened the public page past the private-profile warning (`YearRecap::$publicPageOpen`, Jan 2026-12-09:
   the page shows the name anyway), then the name; turned off, `#CODE` again. Texts shrink to fit, a name is then

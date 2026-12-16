@@ -9,6 +9,7 @@ use ImagickDraw;
 use ImagickPixel;
 use SpeedPuzzling\Web\Results\ResultSocial\ResultStoryFacts;
 use SpeedPuzzling\Web\Services\ImageMetadata;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardFonts;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\ResultImageJpeg;
@@ -31,7 +32,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 readonly final class ResultStoryCardRenderer
 {
     // Bump when the card is drawn differently - every kept card is drawn again
-    public const int VERSION = 3;
+    public const int VERSION = 4;
 
     public const int WIDTH = 1080;
     public const int HEIGHT = 1920;
@@ -72,7 +73,7 @@ readonly final class ResultStoryCardRenderer
         $left = self::MARGIN;
         $maxWidth = self::WIDTH - 2 * self::MARGIN;
 
-        $this->footer($card, $layout['footer']);
+        $this->footer($card, $layout['footer'], $facts->address ?? ProfileLinkUrl::SITE);
         $this->player($card, $facts, $locale, $left, $layout['player'], $maxWidth, $avatar);
         $this->drawPills($card, $layout['pills'], $left, $layout['pillsTop'], $maxWidth);
 
@@ -293,7 +294,7 @@ readonly final class ResultStoryCardRenderer
         $shade->clear();
     }
 
-    private function footer(Imagick $card, int $baseline): void
+    private function footer(Imagick $card, int $baseline, string $address): void
     {
         $mascot = new Imagick(self::MASCOT);
         // Scaled only - the hand-made mascot as it is
@@ -310,7 +311,7 @@ readonly final class ResultStoryCardRenderer
         $logo->clear();
 
         PuzzledCardFonts::annotate($card, 'MySpeedPuzzling', PuzzledCardFonts::BOLD, 36, '#ffffff', $logoX + $logoWidth + 16, $baseline - 30);
-        PuzzledCardFonts::annotate($card, 'myspeedpuzzling.com', PuzzledCardFonts::REGULAR, 30, 'rgba(255,255,255,0.8)', $logoX + $logoWidth + 16, $baseline + 8);
+        PuzzledCardFonts::annotate($card, $address, PuzzledCardFonts::REGULAR, 30, 'rgba(255,255,255,0.8)', $logoX + $logoWidth + 16, $baseline + 8);
     }
 
     private function player(Imagick $card, ResultStoryFacts $facts, string $locale, int $left, int $baseline, int $maxWidth, null|string $avatar): void

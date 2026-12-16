@@ -97,7 +97,7 @@ readonly final class GetProfileCard
 
         return $this->renderer->draw(
             $facts->displayName(),
-            'myspeedpuzzling.com/',
+            ProfileLinkUrl::SITE . '/',
             '@' . strtolower($facts->code),
             $facts->country,
             $avatar === false ? null : $avatar,

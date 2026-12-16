@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import android.webkit.CookieManager
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.LocaleListCompat
@@ -25,6 +26,9 @@ object AppLanguage {
      */
     fun accept(language: String?) {
         val next = next(language, AppCompatDelegate.getApplicationLocales()[0]?.language, phoneRegion()) ?: return
+        // The website keeps the choice in a cookie: on disk now, or an app killed right after would come back in the old
+        // language. flush() writes to disk: off the main thread
+        Thread { CookieManager.getInstance().flush() }.start()
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(next))
     }
 

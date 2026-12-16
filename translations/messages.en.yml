@@ -3037,10 +3037,6 @@ recap_progress:
         title: "You earned an achievement with this time."
         text: "Become a member to find out which."
         button: "Become a member"
-    place:
-        title: "#%rank% of %total% on this puzzle"
-        first_solver: "You are the first to solve this puzzle"
-        fastest: "The fastest time on this puzzle"
     competition:
         rating: "MSP Rating %rating% · #%rank% of %total%"
         rating_progress: "MSP Rating: %first% of %first_needed% first tries, %solves% of %solves_needed% puzzles"
@@ -21241,3 +21237,103 @@ start_time_hint:
     night: "Starting at %time% in the early hours? Times are in 24-hour format and in %zone%. For %hour12% PM, enter %afternoon%."
     help_touch: "Time zone: %zone%"
     night_touch: "Starting at %hour12% AM, in the early hours? Times are in %zone%. For an afternoon start, choose %hour12% PM."
+
+# The page after a saved result (templates/added_time_recap.html.twig, docs/features/result-page.md). Never a word that
+# calls a time slow or a place low.
+result_page:
+    stamp: "MySpeedPuzzling"
+    pieces: "%count% piece|%count% pieces"
+    placed_of: "of %count% pieces"
+    your_photo: "Your photo of the finished puzzle"
+    tries: "Solved %count%×"
+    faster_by: "%time% faster"
+    share: "Share your result"
+    add_photo: "Add your photo"
+    say:
+        unfinished:
+            headline: "Every piece counts"
+            line: "The rest will wait for you."
+        other:
+            headline: "Puzzle done!"
+        # Somebody else's
+        other_unfinished:
+            headline: "Every piece counts"
+        # Unfinished in the limit, finished afterwards
+        finished_later:
+            headline: "Every piece found its place!"
+            line: "The last ones just took their time."
+        relax:
+            headline: "Puzzle done!"
+            line: "No clock, just pieces. The best kind of evening."
+        team:
+            headline: "What a team!"
+            line: "Many hands, one table."
+        pair:
+            headline: "Nicely done, you two!"
+            line: "Four hands, one table."
+        personal_best:
+            headline: "New personal best!"
+            line: "Past you wants a rematch."
+        first_ever:
+            headline: "You start the board!"
+            line: "The first solo time on this puzzle’s board."
+        faster:
+            headline: "Faster than last time!"
+            line: "It is starting to know you."
+        again:
+            headline: "Done once more!"
+            line: "Old friends are nice to meet again."
+        first_try:
+            headline: "First try, done!"
+            line: "Nice to meet you, puzzle."
+        done:
+            headline: "Puzzle done!"
+            line: "Every piece found its place."
+    fact:
+        prediction:
+            value: "%range%"
+            label: "our prediction"
+        faster_than_first:
+            value: "%time% faster"
+            label: "than your first try"
+        first_ever:
+            value: "First"
+            label: "on the board"
+        took_longer:
+            value: "%count% puzzlers"
+            label: "took longer"
+        place:
+            value: "#%rank% of %total%"
+            label: "on this puzzle"
+        board:
+            value: "%count% puzzlers"
+            label: "on this puzzle"
+        pace:
+            value: "%ppm%"
+            label: "pieces a minute"
+        pieces_left:
+            value: "%count%"
+            label: "piece to go|pieces to go"
+    next:
+        label: "What next"
+        add: "Add another result"
+        again: "Solved it again"
+        all: "All results"
+        edit: "Edit this result"
+    board:
+        place: "#%rank% of %total% on this puzzle"
+        took_longer: "%count% puzzler took longer than you|%count% puzzlers took longer than you"
+        with_others: "On the board with %count% other puzzler|On the board with %count% others"
+        first: "The board starts with you"
+        first_text: "The first solo time on this puzzle’s board."
+        best_time: "Your best time here is %time%."
+        next_place: "The next place is only %time% away."
+        chart: "%total% times on this puzzle, yours is %time%"
+        column: "%from% to %to%: %count% puzzler|%from% to %to%: %count% puzzlers"
+        people: "You and the people you follow"
+        you: "You"
+        all: "All %count% results"
+        loading: "Loading the times on this puzzle"
+    month:
+        solves: "%count% puzzle|%count% puzzles"
+        pieces: "in %month%, %count% pieces"

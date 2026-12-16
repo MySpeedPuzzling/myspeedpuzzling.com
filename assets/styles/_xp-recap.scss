@@ -5,51 +5,6 @@
 // templates/added_time_recap/_*.html.twig. Imported after the last-piece reveal: the achievement stage reuses it.
 // Motion runs once, only when recap_celebration_controller.js adds .is-celebrating; reduced motion = static.
 
-// Phones: card, share image, prediction + history. From md up the share image takes the right column.
-.recap-layout {
-  display: grid;
-  grid-template-areas: "card" "share" "more";
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
-
-  @media (min-width: 768px) {
-    grid-template-areas: "card share" "more share";
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    column-gap: 1.5rem;
-  }
-
-  @media (min-width: 992px) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-}
-
-.recap-layout-card {
-  grid-area: card;
-}
-
-// An unfinished result's panel (pieces placed, the later total) comes first - its own cell, never under the progress card
-.recap-layout-unfinished {
-  grid-template-areas: "unfinished" "card" "share" "more";
-
-  @media (min-width: 768px) {
-    grid-template-areas: "unfinished share" "card share" "more share";
-  }
-}
-
-.recap-layout-unfinished-card {
-  grid-area: unfinished;
-}
-
-.recap-layout-share {
-  grid-area: share;
-}
-
-.recap-layout-more {
-  grid-area: more;
-}
-
-
 // ------------------------------------------------------------------ the card
 
 .recap-card {

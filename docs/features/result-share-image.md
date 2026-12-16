@@ -13,7 +13,8 @@ box. The version (`ResultImageVersion`) hashes the picture drawn, so both varian
 
 Not an og:image anywhere. Three consumers, all the player's own:
 
-1. the recap page after adding / editing a time (`added_time_recap.html.twig`, `<img src>`) - the first request draws it;
+1. the result's share sheet (until 2026-12-16 also the recap page itself, which now shows the picture directly -
+   `docs/features/result-page.md`) - the first request draws it;
 2. the Share button there and in the ☰ menu of the own results (`share_image_controller.js` fetches it and hands the
    file to `navigator.share`);
 3. the service worker, which answers the recap `<img>` stale-while-revalidate (and never stores a `no-store` answer,
@@ -55,8 +56,7 @@ from Intervention's layout, the outline is one native stroke instead of Interven
 
 Sentry spans of op `result_image` show the steps of a drawn card: `photo read`, `draw`, `encode`.
 
-On the recap page the card sits in a fixed square with a shimmer until it arrives (`result_card_frame_controller.js`).
-The shimmer is behind the card, so it needs no script to end.
+The recap page no longer shows the card (2026-12-16, `docs/features/result-page.md`): the share sheet does.
 
 `GetResultImageTest::testTheCardShowsWhatWasDrawn` compares the card with a reference
 (`tests/fixtures/result-image/time06.jpg`, regenerate command in the test) - the guard for any change to the drawing.

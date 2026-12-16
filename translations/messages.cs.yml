@@ -2559,10 +2559,6 @@ recap_progress:
         title: "Tenhle čas ti vynesl úspěch."
         text: "Staň se členem a zjisti, který to je."
         button: "Staň se členem"
-    place:
-        title: "#%rank% z %total% na tomto puzzle"
-        first_solver: "Jsi první, kdo tohle puzzle složil"
-        fastest: "Nejrychlejší čas na tomto puzzle"
     competition:
         rating: "MSP Rating %rating% · #%rank% z %total%"
         rating_progress: "MSP Rating: %first% z %first_needed% prvních pokusů, %solves% z %solves_needed% puzzlí"
@@ -20982,3 +20978,102 @@ start_time_hint:
     night: "Začátek %time% – opravdu v noci? Časy se zadávají ve 24hodinovém formátu, časové pásmo: %zone%. Začátek odpoledne by byl %afternoon%."
     help_touch: "Časové pásmo: %zone%"
     night_touch: "Začátek %time% – opravdu v noci? Čas platí v pásmu: %zone%. Začátek odpoledne by byl %afternoon%."
+
+# The page after a saved result (docs/features/result-page.md)
+result_page:
+    stamp: "MySpeedPuzzling"
+    pieces: "%count% dílek|%count% dílky|%count% dílků"
+    placed_of: "z %count% dílků"
+    your_photo: "Tvoje fotka složených puzzlí"
+    tries: "Složeno %count%×"
+    faster_by: "o %time% rychleji"
+    share: "Sdílet výsledek"
+    add_photo: "Přidat fotku"
+    say:
+        unfinished:
+            headline: "Každý dílek se počítá"
+            line: "Zbytek na tebe počká."
+        other:
+            headline: "Puzzle složené!"
+        # Somebody else's
+        other_unfinished:
+            headline: "Každý dílek se počítá"
+        # Unfinished in the limit, finished afterwards
+        finished_later:
+            headline: "Každý dílek našel své místo!"
+            line: "Ty poslední si jen daly na čas."
+        relax:
+            headline: "Puzzle složené!"
+            line: "Bez stopek, jen dílky. Ten nejlepší večer."
+        team:
+            headline: "To je tým!"
+            line: "Spousta rukou, jeden stůl."
+        pair:
+            headline: "Paráda, dvojko!"
+            line: "Čtyři ruce, jeden stůl."
+        personal_best:
+            headline: "Nový osobní rekord!"
+            line: "Tvoje minulé já chce odvetu."
+        first_ever:
+            headline: "Žebříček začíná tebou!"
+            line: "První sólo čas v žebříčku těchto puzzlí."
+        faster:
+            headline: "Rychleji než minule!"
+            line: "Už si na tebe zvykají."
+        again:
+            headline: "A máš je znovu!"
+            line: "Staré známé vždycky potěší."
+        first_try:
+            headline: "Napoprvé a hotovo!"
+            line: "Těší mě, puzzle."
+        done:
+            headline: "Puzzle složené!"
+            line: "Každý dílek našel své místo."
+    fact:
+        prediction:
+            value: "%range%"
+            label: "naše předpověď"
+        faster_than_first:
+            value: "o %time% rychleji"
+            label: "než napoprvé"
+        first_ever:
+            value: "První"
+            label: "v žebříčku"
+        took_longer:
+            value: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
+            label: "skládal déle|skládali déle|skládalo déle"
+        place:
+            value: "%rank%. z %total%"
+            label: "na těchto puzzlích"
+        board:
+            value: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
+            label: "na těchto puzzlích"
+        pace:
+            value: "%ppm%"
+            label: "dílků za minutu"
+        pieces_left:
+            value: "%count%"
+            label: "dílek zbývá|dílky zbývají|dílků zbývá"
+    next:
+        label: "Co dál"
+        add: "Přidat další výsledek"
+        again: "Složeno znovu"
+        all: "Všechny výsledky"
+        edit: "Upravit výsledek"
+    board:
+        place: "%rank%. z %total% na těchto puzzlích"
+        took_longer: "%count% puzzler skládal déle než ty|%count% puzzleři skládali déle než ty|%count% puzzlerů skládalo déle než ty"
+        with_others: "V žebříčku s %count% dalším puzzlerem|V žebříčku s %count% dalšími puzzlery|V žebříčku s %count% dalšími puzzlery"
+        first: "Žebříček začíná tebou"
+        first_text: "První sólo čas v žebříčku těchto puzzlí."
+        best_time: "Tvůj nejlepší čas je tu %time%."
+        next_place: "Další místo je vzdálené jen %time%."
+        chart: "Časy na těchto puzzlích: %total%, tvůj je %time%"
+        column: "%from% až %to%: %count% puzzler|%from% až %to%: %count% puzzleři|%from% až %to%: %count% puzzlerů"
+        people: "Ty a lidé, které sleduješ"
+        you: "Ty"
+        all: "Všechny výsledky (%count%)"
+        loading: "Načítáme časy na těchto puzzlích"
+    month:
+        solves: "%count% puzzle|%count% puzzle|%count% puzzlí"
+        pieces: "%month%, %count% dílků"

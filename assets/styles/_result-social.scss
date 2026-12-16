@@ -710,11 +710,3 @@ a.rx-count-link {
         white-space: nowrap;
     }
 }
-
-// The recap's Share link under the card (the story card)
-.recap-story-share .rx-share-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    font-weight: $font-weight-medium;
-}

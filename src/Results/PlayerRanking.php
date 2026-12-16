@@ -17,6 +17,8 @@ readonly final class PlayerRanking
         public int $time,
         public null|string $puzzleImage,
         public null|float $puzzleImageRatio,
+        // Players with a longer best time than this one - of GetRanking::ofPuzzleForPlayer() only, null elsewhere
+        public null|int $slowerPlayers = null,
     ) {
     }
 
@@ -32,6 +34,7 @@ readonly final class PlayerRanking
      *     puzzle_image: null|string,
      *     puzzle_image_ratio: null|string,
      *     manufacturer_name: string,
+     *     slower_players?: int,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -47,6 +50,7 @@ readonly final class PlayerRanking
             time: $row['time'],
             puzzleImage: $row['puzzle_image'],
             puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+            slowerPlayers: $row['slower_players'] ?? null,
         );
     }
 }

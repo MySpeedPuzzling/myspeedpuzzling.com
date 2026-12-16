@@ -10755,10 +10755,6 @@ recap_progress:
         title: "Conseguiste un logro con este tiempo."
         text: "Hazte miembro para descubrir cuál."
         button: "Hazte miembro"
-    place:
-        title: "#%rank% de %total% en este puzzle"
-        first_solver: "Eres la primera persona en resolver este puzzle"
-        fastest: "El tiempo más rápido en este puzzle"
     competition:
         rating: "MSP Rating %rating% · #%rank% de %total%"
         rating_progress: "MSP Rating: %first% de %first_needed% primeros intentos, %solves% de %solves_needed% puzzles"
@@ -20986,3 +20982,102 @@ start_time_hint:
     night: "¿Empieza a las %time% de la madrugada? Las horas van en formato de 24 horas, zona horaria: %zone%. Para las %hour12% de la tarde, escribe %afternoon%."
     help_touch: "Zona horaria: %zone%"
     night_touch: "¿Empieza a las %time% de la madrugada? La hora es de esta zona horaria: %zone%. Para empezar por la tarde, elige las %hour12% p. m. (%afternoon%)."
+
+# The page after a saved result (docs/features/result-page.md)
+result_page:
+    stamp: "MySpeedPuzzling"
+    pieces: "%count% pieza|%count% piezas"
+    placed_of: "de %count% piezas"
+    your_photo: "Tu foto del puzzle terminado"
+    tries: "Resuelto %count%×"
+    faster_by: "%time% más rápido"
+    share: "Compartir resultado"
+    add_photo: "Añadir foto"
+    say:
+        unfinished:
+            headline: "Cada pieza cuenta"
+            line: "Lo que falta te espera."
+        other:
+            headline: "¡Puzzle terminado!"
+        # Somebody else's
+        other_unfinished:
+            headline: "Cada pieza cuenta"
+        # Unfinished in the limit, finished afterwards
+        finished_later:
+            headline: "¡Cada pieza encontró su sitio!"
+            line: "Las últimas solo se tomaron su tiempo."
+        relax:
+            headline: "¡Puzzle terminado!"
+            line: "Sin reloj, solo piezas. La mejor tarde posible."
+        team:
+            headline: "¡Vaya equipo!"
+            line: "Muchas manos, una mesa."
+        pair:
+            headline: "¡Bien hecho, pareja!"
+            line: "Cuatro manos, una mesa."
+        personal_best:
+            headline: "¡Nuevo récord personal!"
+            line: "Tu yo del pasado quiere la revancha."
+        first_ever:
+            headline: "¡La tabla empieza contigo!"
+            line: "El primer tiempo individual en la tabla de este puzzle."
+        faster:
+            headline: "¡Más rápido que la última vez!"
+            line: "Ya os vais conociendo."
+        again:
+            headline: "¡Hecho una vez más!"
+            line: "Siempre gusta ver a viejos amigos."
+        first_try:
+            headline: "¡A la primera!"
+            line: "Un placer, puzzle."
+        done:
+            headline: "¡Puzzle terminado!"
+            line: "Cada pieza encontró su sitio."
+    fact:
+        prediction:
+            value: "%range%"
+            label: "nuestra predicción"
+        faster_than_first:
+            value: "%time% menos"
+            label: "que la primera vez"
+        first_ever:
+            value: "Primer tiempo"
+            label: "en la tabla"
+        took_longer:
+            value: "%count% puzzlers"
+            label: "tardaron más"
+        place:
+            value: "#%rank% de %total%"
+            label: "en este puzzle"
+        board:
+            value: "%count% puzzlers"
+            label: "en este puzzle"
+        pace:
+            value: "%ppm%"
+            label: "piezas por minuto"
+        pieces_left:
+            value: "%count%"
+            label: "pieza restante|piezas restantes"
+    next:
+        label: "Y ahora qué"
+        add: "Añadir otro resultado"
+        again: "Resuelto otra vez"
+        all: "Todos los resultados"
+        edit: "Editar resultado"
+    board:
+        place: "#%rank% de %total% en este puzzle"
+        took_longer: "%count% puzzler tardó más que tú|%count% puzzlers tardaron más que tú"
+        with_others: "En la tabla con %count% puzzler más|En la tabla con %count% puzzlers más"
+        first: "La tabla empieza contigo"
+        first_text: "El primer tiempo individual en la tabla de este puzzle."
+        best_time: "Tu mejor tiempo aquí es %time%."
+        next_place: "El siguiente puesto está a solo %time%."
+        chart: "%total% tiempos en este puzzle, el tuyo es %time%"
+        column: "De %from% a %to%: %count% puzzler|De %from% a %to%: %count% puzzlers"
+        people: "Tú y la gente que sigues"
+        you: "Tú"
+        all: "Los %count% resultados"
+        loading: "Cargando los tiempos de este puzzle"
+    month:
+        solves: "%count% puzzle|%count% puzzles"
+        pieces: "en %month%, %count% piezas"

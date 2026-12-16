@@ -33,6 +33,15 @@ readonly final class PuzzlingTimeFormatter
     }
 
     /**
+     * shortTime() the way people say it, without a leading zero: "8:12", "2:14:55" - inside sentences and large type,
+     * never in a column of times
+     */
+    public function plainTime(int $interval): string
+    {
+        return (string) preg_replace('/^0(?=\d)/', '', $this->shortTime($interval));
+    }
+
+    /**
      * Gap behind a faster time, in the leaderboard's own format without the empty hours: "+00:07", "+12:05", "+01:02:05"
      */
     public function gapTime(int $interval): string

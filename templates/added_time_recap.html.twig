@@ -1,9 +1,15 @@
 {% extends 'base.html.twig' %}{# the apps: no Compare pill over these lists (R4-13) #}{% set hide_comparison_launcher = is_native_app() %}
 
+{#
+    The page after a saved result (docs/features/result-page.md). Its first screen - picture, time, words, three facts,
+    Share - is complete in the first answer and needs no picture and no script; the puzzle's board and the player's month
+    are frames loaded after it. Nothing here may keep a saved result from being seen.
+#}
 {% block title %}{{ 'added_time_recap.meta.title'|trans }}{% endblock %}
 
 {% block content %}
-    <h1 class="h2">{{ 'added_time_recap.title'|trans }}</h1>
+    {% set viewer_is_owner = viewer_player_id is not null and solved_puzzle.playerId == viewer_player_id %}
+    {% set viewer_took_part = viewer_player_id is not null and solved_puzzle.isOwnedBy(viewer_player_id) %}
 
     {% if duplicates is not empty %}
         <div class="mt-3" data-testid="recap-duplicates">
@@ -14,98 +20,23 @@
         </div>
     {% endif %}
 
-    <div class="recap-actions my-4">
-        <div class="btn-group btn-group-sm">
-            <a rel="nofollow" href="{{ path('puzzle_add') }}" class="btn btn-primary pe-2"><i class="ci-add"></i> {{ 'added_time_recap.add_time'|trans }}</a>
-            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="visually-hidden">{{ 'forms.toggle_dropdown'|trans }}</span>
-            </button>
-            <ul class="dropdown-menu shadow-custom">
-                <li><a class="dropdown-item" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: solved_puzzle.puzzleId}) }}">{{ 'added_time_recap.the_same_puzzle'|trans }}</a></li>
-            </ul>
-        </div>
+    {{ include('result_page/_hero.html.twig') }}
 
-        <a href="{{ path('puzzle_detail', {'puzzleId': solved_puzzle.puzzleId}) }}" class="btn btn-sm btn-primary">{{ 'added_time_recap.puzzle_detail'|trans }}</a>
+    <div class="rp-columns">
+        <div class="rp-column">
+            {{ include('result_page/_unfinished.html.twig') }}
 
-        <twig:AddToCollectionCta puzzleId="{{ solved_puzzle.puzzleId }}" />
-    </div>
+            {% if is_timed_solo and viewer_is_owner and not player.rankingOptedOut and ranking is not null %}
+                <turbo-frame id="result-board" class="rp-frame" src="{{ path('result_page_board', {timeId: solved_puzzle.timeId}) }}" target="_top" data-controller="optional-frame" data-testid="result-board-frame">
+                    <div class="rp-placeholder" role="status"><span class="visually-hidden">{{ 'result_page.board.loading'|trans }}</span></div>
+                </turbo-frame>
+            {% endif %}
 
-    {#
-        Mobile first: the progress card right under the actions, then the share image, then prediction and history.
-        From md up the share image sits in the right column next to both (.recap-layout grid areas).
-    #}
-    <div class="recap-layout{{ solved_puzzle.isUnfinished ? ' recap-layout-unfinished' }}">
-        {# XP and achievements only while the progression is visible to the viewer (xp-system, launch ready or admin) #}
-        {% set progression_visible = xp_system_visible() %}
-        {% set has_competition_row = is_timed_solo and not player.rankingOptedOut and (has_rating or has_skill_tier) %}
-        {% if progression_visible or ranking is not null or has_competition_row %}
-            <section class="recap-card recap-layout-card" aria-label="{{ 'recap_progress.title'|trans }}">
-                {% if progression_visible %}
-                    <twig:XpRecapCelebration solvingTimeId="{{ solved_puzzle.timeId }}" :celebrate="celebrate" />
-                {% endif %}
-                {{ include('added_time_recap/_place_row.html.twig') }}
-                {{ include('added_time_recap/_competition_row.html.twig') }}
-            </section>
-        {% endif %}
-
-        {# An unfinished result (docs/features/competitions-management/unfinished-results-plan.md "Read side - tier 3"):
-           what they placed before the time ran out, what was left, the later total, and the round's results #}
-        {% if solved_puzzle.isUnfinished %}
-            <section class="recap-card recap-card-content recap-layout-unfinished-card text-center" data-testid="recap-unfinished">
-                <p class="text-muted small mb-1"><i class="bi bi-hourglass-bottom me-1" aria-hidden="true"></i>{{ 'unfinished_result.title'|trans }}</p>
-                <p class="h3 mb-1 tabular-nums">{{ 'unfinished_result.recap_pieces'|trans({'%placed%': solved_puzzle.piecesPlaced|plain_number, '%total%': solved_puzzle.piecesCount|plain_number}) }}</p>
-                <p class="text-muted mb-2">{{ 'unfinished_result.pieces_left'|trans({'%count%': (solved_puzzle.piecesCount - solved_puzzle.piecesPlaced)|plain_number}) }}</p>
-                {% if solved_puzzle.finishedLaterSeconds is not null %}
-                    <p class="mb-2">{{ 'unfinished_result.finished_later'|trans({'%time%': solved_puzzle.finishedLaterSeconds|puzzlingTime}) }}</p>
-                {% endif %}
-                {% if solved_puzzle.finishedLaterSeconds is null and solved_puzzle.timeLimitSeconds is not null %}
-                    {#- In place of a later total: when it would have been finished at the pace within the limit (no PPM
-                        here - the recap shows none for a finished time either) -#}
-                    <p class="small text-muted mb-2" data-testid="recap-unfinished-estimate">{{ include('_unfinished_result_estimate.html.twig', {placed: solved_puzzle.piecesPlaced, total: solved_puzzle.piecesCount, limit_seconds: solved_puzzle.timeLimitSeconds}) }}</p>
-                {% endif %}
-                {% if solved_puzzle.roundSlug is not null and solved_puzzle.roundCompetitionSlug is not null %}
-                    <p class="small text-muted mb-2">{{ solved_puzzle.roundName }}</p>
-                    <a class="btn btn-sm btn-outline-primary"
-                       href="{{ solved_puzzle.roundSeriesSlug is not null
-                           ? path('edition_round_results', {seriesSlug: solved_puzzle.roundSeriesSlug, editionSlug: solved_puzzle.roundCompetitionSlug, roundSlug: solved_puzzle.roundSlug})
-                           : path('event_round_results', {slug: solved_puzzle.roundCompetitionSlug, roundSlug: solved_puzzle.roundSlug}) }}"
-                    >{{ 'unfinished_result.see_round_results'|trans }}</a>
-                {% endif %}
-            </section>
-        {% endif %}
-
-        <div class="recap-layout-share text-center">
-            <div class="time-result-recap d-inline-block">
-                {# The card is drawn when it is first asked for: a fixed square with a shimmer until it arrives #}
-                <div class="result-card-frame is-loading" data-controller="result-card-frame">
-                    <img
-                        class="result-card-image"
-                        width="800"
-                        height="800"
-                        src="{{ path('result_image', {'timeId': solved_puzzle.timeId, 'v': result_image_version, 'e': result_image_editor_key}) }}"
-                        alt=""
-                        data-result-card-frame-target="image"
-                        data-action="load->result-card-frame#settle error->result-card-frame#settle"
-                    >
-                </div>
-                {#- Share (phase-3-reactions-share.md "The share sheet", Jan 2026-12-11): right after the save is when people
-                    share - a link under the card opens the share sheet (Square · Story, Share, Copy image, Save image, Copy
-                    link); the 800×800 card and the add-result form are untouched. The result's own people only (its
-                    tracker, a pair/team member); the sheet offers the story card only where it may -#}
-                {% if solved_puzzle.isOwnedBy(viewer_player_id) %}
-                    <div class="recap-story-share mt-1">
-                        {{ include('result_social/_share_button.html.twig', {time_id: solved_puzzle.timeId, variant: 'link'}) }}
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-
-        {% if is_timed_solo %}
-            <div class="recap-layout-more">
+            {% if is_timed_solo %}
                 {{ include('added_time_recap/_performance_summary.html.twig') }}
 
                 {# Why it went the way it did: the player's own Insights (docs/features/insights/page.md) #}
-                {% if logged_user.profile is not null and logged_user.profile.playerId == player.playerId %}
+                {% if viewer_is_owner %}
                     <p class="recap-see-why small mb-3">
                         <a href="{{ insights_see_why_url() }}" data-testid="recap-see-why">
                             <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}
@@ -113,19 +44,38 @@
                     </p>
                 {% endif %}
 
-                {% if not player.rankingOptedOut %}
+                {# Earlier tries only (the words on top already say that this was the first), and only for the player and an
+                   admin: somebody else's earlier times are not "your history" - least of all a private player's #}
+                {% if (viewer_is_owner or is_granted('ADMIN_ACCESS')) and not player.rankingOptedOut and puzzle_history|filter(result => result.time is not null)|length > 1 %}
                     {{ include('added_time_recap/_history.html.twig') }}
                 {% endif %}
-            </div>
-        {% endif %}
-
-        {# A pair/team result: what was predicted for it + the next try together (D6, docs/features/pair-team-predictions/README.md) #}
-        {% if is_timed_group ?? false %}
-            <div class="recap-layout-more">
+            {% elseif is_timed_group ?? false %}
+                {# A pair/team result: what was predicted for it + the next try together (D6, docs/features/pair-team-predictions/README.md) #}
                 {{ include('added_time_recap/_group_prediction_summary.html.twig') }}
-            </div>
-        {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="rp-column">
+            {{ include('result_page/_next.html.twig') }}
+
+            {# XP and achievements only while the progression is visible to the viewer (xp-system, launch ready or admin) #}
+            {% set progression_visible = xp_system_visible() %}
+            {% set has_competition_row = is_timed_solo and not player.rankingOptedOut and (has_rating or has_skill_tier) %}
+            {% if progression_visible or has_competition_row %}
+                <section class="recap-card" aria-label="{{ 'recap_progress.title'|trans }}">
+                    {% if progression_visible %}
+                        <twig:XpRecapCelebration solvingTimeId="{{ solved_puzzle.timeId }}" :celebrate="celebrate" />
+                    {% endif %}
+                    {{ include('added_time_recap/_competition_row.html.twig') }}
+                </section>
+            {% endif %}
+
+            {% if viewer_took_part and (solved_puzzle.finishedAt ?? solved_puzzle.trackedAt) is not null and solved_puzzle.datePrecision.value != 'year' %}
+                <turbo-frame id="result-month" class="rp-frame" src="{{ path('result_page_month', {timeId: solved_puzzle.timeId}) }}" loading="lazy" target="_top" data-controller="optional-frame" data-testid="result-month-frame"></turbo-frame>
+            {% endif %}
+        </div>
     </div>
+
     {%~ if is_native_app() and native_bridge_component('haptic') %}
         {# The apps' haptic tap for the saved time (native_haptic_controller.js, docs/features/mobile-apps/native-chrome.md WP17) #}
         <div hidden data-controller="native-haptic" data-native-haptic-kind-value="success"></div>

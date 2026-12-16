@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\Recap;
+
+use DateTimeImmutable;
+use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Results\PuzzleSolver;
+use SpeedPuzzling\Web\Results\RecapBoardPerson;
+use SpeedPuzzling\Web\Services\Recap\RecapBoardBuilder;
+
+final class RecapBoardBuilderTest extends TestCase
+{
+    public function testThePlaceCountsOneBestTimePerPlayerAndNobodyPrivate(): void
+    {
+        $board = RecapBoardBuilder::build([
+            self::time('fast', 1000),
+            self::time('fast', 900),
+            self::time('hidden', 950, private: true),
+            self::time('zero', 0),
+            self::time('me', 1500),
+            self::time('me', 1300),
+            self::time('slow', 2000),
+        ], 'me', ['fast', 'hidden', 'nobody']);
+
+        self::assertNotNull($board);
+        self::assertSame([2, 3, 1300, 1, 400], [$board->rank, $board->total, $board->seconds, $board->slowerPlayers, $board->secondsToNextPlace]);
+        self::assertSame(['fast', 'me'], array_map(static fn (RecapBoardPerson $person): string => $person->playerId, $board->people));
+        self::assertSame([], $board->columns, 'Three players are a list, not a chart');
+    }
+
+    public function testAPrivatePlayerStillHasTheirOwnPlace(): void
+    {
+        $board = RecapBoardBuilder::build([self::time('me', 1300, private: true)], 'me', []);
+
+        self::assertNotNull($board);
+        self::assertTrue($board->isFirstEver());
+        self::assertNull($board->secondsToNextPlace);
+    }
+
+    public function testTiesShareThePlace(): void
+    {
+        $board = RecapBoardBuilder::build([self::time('a', 900), self::time('b', 1300), self::time('me', 1300)], 'me', []);
+
+        self::assertNotNull($board);
+        self::assertSame([2, 0], [$board->rank, $board->slowerPlayers]);
+    }
+
+    public function testEveryPlayerIsInExactlyOneColumn(): void
+    {
+        foreach ([5, 38, 401] as $players) {
+            foreach ([0, 1] as $spread) {
+                $times = [self::time('me', 1000 + 20 * $spread)];
+
+                for ($i = 1; $i < $players; $i++) {
+                    $times[] = self::time('p' . $i, 1000 + $i * 37 * $spread);
+                }
+
+                $board = RecapBoardBuilder::build($times, 'me', []);
+
+                self::assertNotNull($board);
+                self::assertSame($players, array_sum(array_map(static fn ($column): int => $column->players, $board->columns)));
+                self::assertCount(1, array_filter($board->columns, static fn ($column): bool => $column->hasPlayer));
+                self::assertLessThanOrEqual(RecapBoardBuilder::MAX_COLUMNS, count($board->columns));
+            }
+        }
+    }
+
+    public function testOnlyTheClosestFollowedPeopleAreListed(): void
+    {
+        $times = [self::time('me', 5000)];
+        $followed = [];
+
+        for ($i = 1; $i <= 20; $i++) {
+            $times[] = self::time('p' . $i, 5000 + $i * 100);
+            $followed[] = 'p' . $i;
+        }
+
+        $board = RecapBoardBuilder::build($times, 'me', $followed);
+
+        self::assertNotNull($board);
+        self::assertCount(RecapBoardBuilder::MAX_PEOPLE, $board->people);
+        self::assertSame(['me', 'p1', 'p2'], array_slice(array_map(static fn (RecapBoardPerson $person): string => $person->playerId, $board->people), 0, 3));
+    }
+
+    public function testNoBoardWithoutATimeOfThePlayer(): void
+    {
+        self::assertNull(RecapBoardBuilder::build([self::time('a', 900)], 'me', []));
+    }
+
+    private static function time(string $playerId, int $seconds, bool $private = false): PuzzleSolver
+    {
+        return new PuzzleSolver(
+            timeId: 'time-' . $playerId . '-' . $seconds,
+            puzzleId: 'puzzle',
+            playerId: $playerId,
+            playerName: $playerId,
+            playerCode: $playerId,
+            playerCountry: null,
+            time: $seconds,
+            finishedAt: null,
+            trackedAt: new DateTimeImmutable('2026-12-16 10:00:00'),
+            firstAttempt: false,
+            unboxed: false,
+            isPrivate: $private,
+            competitionId: null,
+            competitionShortcut: null,
+            competitionName: null,
+            competitionSlug: null,
+        );
+    }
+}

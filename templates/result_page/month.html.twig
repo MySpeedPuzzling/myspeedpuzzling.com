@@ -1,0 +1,9 @@
+{# The player's month so far (RecapMonthController) - a frame of the result page #}
+<turbo-frame id="result-month" class="rp-frame" target="_top">
+    {% if month.solves > 0 %}
+        <a class="rp-box rp-month" rel="nofollow" href="{{ path('player_statistics', {playerId: player_id}) }}" data-testid="result-month">
+            <span><b>{{ 'result_page.month.solves'|trans({'%count%': month.solves}) }}</b>{{ 'result_page.month.pieces'|trans({'%month%': month.month|format_date(pattern: 'LLLL'), '%count%': month.pieces|plain_number}) }}</span>
+            <span class="rp-month__pile" aria-hidden="true">{% for picture in month.pictures %}<img src="{{ picture|thumbnail('puzzle_small') }}" alt="" loading="lazy" decoding="async">{% endfor %}</span>
+        </a>
+    {% endif %}
+</turbo-frame>

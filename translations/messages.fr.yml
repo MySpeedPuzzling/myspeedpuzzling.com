@@ -2552,10 +2552,6 @@ competition_referees:
     "title": "Vous avez obtenu un succès avec ce temps."
     "text": "Devenez membre pour découvrir lequel."
     "button": "Devenir membre"
-  "place":
-    "title": "#%rank% sur %total% sur ce puzzle"
-    "first_solver": "Vous êtes le premier à résoudre ce puzzle"
-    "fastest": "Le temps le plus rapide sur ce puzzle"
   "competition":
     "rating": "MSP Rating %rating% · #%rank% sur %total%"
     "rating_progress": "MSP Rating : %first% premières tentatives sur %first_needed%, %solves% puzzles sur %solves_needed%"
@@ -20979,3 +20975,102 @@ start_time_hint:
     night: "Début à %time% en pleine nuit ? Les heures sont au format 24 heures, fuseau horaire : %zone%. Pour un début l’après-midi, saisissez %afternoon%."
     help_touch: "Fuseau horaire : %zone%"
     night_touch: "Début à %time% en pleine nuit ? L’heure est celle de ce fuseau : %zone%. Pour un début l’après-midi, choisissez %afternoon%."
+
+# The page after a saved result (docs/features/result-page.md)
+result_page:
+    stamp: "MySpeedPuzzling"
+    pieces: "%count% pièce|%count% pièces"
+    placed_of: "sur %count% pièces"
+    your_photo: "Ta photo du puzzle terminé"
+    tries: "Fait %count%×"
+    faster_by: "%time% de moins"
+    share: "Partager le résultat"
+    add_photo: "Ajouter une photo"
+    say:
+        unfinished:
+            headline: "Chaque pièce compte"
+            line: "Le reste t’attendra."
+        other:
+            headline: "Puzzle terminé !"
+        # Somebody else's
+        other_unfinished:
+            headline: "Chaque pièce compte"
+        # Unfinished in the limit, finished afterwards
+        finished_later:
+            headline: "Chaque pièce a trouvé sa place !"
+            line: "Les dernières ont juste pris leur temps."
+        relax:
+            headline: "Puzzle terminé !"
+            line: "Pas de chrono, juste des pièces. La soirée idéale."
+        team:
+            headline: "Quelle équipe !"
+            line: "Plein de mains, une table."
+        pair:
+            headline: "Bravo à vous deux !"
+            line: "Quatre mains, une table."
+        personal_best:
+            headline: "Nouveau record personnel !"
+            line: "Ton ancien toi veut sa revanche."
+        first_ever:
+            headline: "Le classement commence avec toi !"
+            line: "Le premier temps en solo au classement de ce puzzle."
+        faster:
+            headline: "Plus rapide que la dernière fois !"
+            line: "Vous commencez à vous connaître."
+        again:
+            headline: "Encore une fois terminé !"
+            line: "On revoit toujours ses vieux amis avec plaisir."
+        first_try:
+            headline: "Du premier coup !"
+            line: "Un plaisir de te connaître, puzzle."
+        done:
+            headline: "Puzzle terminé !"
+            line: "Chaque pièce a trouvé sa place."
+    fact:
+        prediction:
+            value: "%range%"
+            label: "notre prédiction"
+        faster_than_first:
+            value: "%time% de moins"
+            label: "que la première fois"
+        first_ever:
+            value: "Premier temps"
+            label: "au classement"
+        took_longer:
+            value: "%count% puzzleurs"
+            label: "ont mis plus de temps"
+        place:
+            value: "#%rank% sur %total%"
+            label: "sur ce puzzle"
+        board:
+            value: "%count% puzzleurs"
+            label: "sur ce puzzle"
+        pace:
+            value: "%ppm%"
+            label: "pièces par minute"
+        pieces_left:
+            value: "%count%"
+            label: "pièce restante|pièces restantes"
+    next:
+        label: "Et maintenant"
+        add: "Ajouter un résultat"
+        again: "Refait encore une fois"
+        all: "Tous les résultats"
+        edit: "Modifier ce résultat"
+    board:
+        place: "#%rank% sur %total% sur ce puzzle"
+        took_longer: "%count% puzzleur a mis plus de temps que toi|%count% puzzleurs ont mis plus de temps que toi"
+        with_others: "Au classement avec %count% autre puzzleur|Au classement avec %count% autres puzzleurs"
+        first: "Le classement commence avec toi"
+        first_text: "Le premier temps en solo au classement de ce puzzle."
+        best_time: "Ton meilleur temps ici est %time%."
+        next_place: "La place suivante n’est qu’à %time%."
+        chart: "%total% temps sur ce puzzle, le tien est %time%"
+        column: "De %from% à %to% : %count% puzzleur|De %from% à %to% : %count% puzzleurs"
+        people: "Toi et les personnes que tu suis"
+        you: "Toi"
+        all: "Les %count% résultats"
+        loading: "Chargement des temps sur ce puzzle"
+    month:
+        solves: "%count% puzzle|%count% puzzles"
+        pieces: "en %month%, %count% pièces"

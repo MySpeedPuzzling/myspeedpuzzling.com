@@ -3086,4 +3086,31 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::OWNER, $entry, 'The unread mark carries her id.');
         self::assertStringNotContainsStringIgnoringCase('player2', $entry, 'The unread mark carries her code.');
     }
+
+    /**
+     * The result page (docs/features/result-page.md): the people of a pair she is in, and the board of a puzzle she solved
+     * for a viewer who follows her - without her name or id for anybody she did not allow
+     */
+    public function testTheResultPageNamesHerNeitherInAPairNorOnTheBoard(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE player SET favorite_players = :people WHERE id = :id',
+            ['people' => json_encode([self::OWNER]), 'id' => PlayerFixture::PLAYER_REGULAR],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $pair = new Crawler($this->get($browser, '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_12));
+        self::assertCount(2, $pair->filter('[data-testid="result-people"] .lb-player'), 'No canary: the pair is not listed.');
+
+        foreach (
+            [
+                $pair->filter('[data-testid="result-people"]')->outerHtml(),
+                $this->get($browser, '/en/result/' . PuzzleSolvingTimeFixture::TIME_01 . '/board'),
+            ] as $html
+        ) {
+            self::assertStringNotContainsString(self::OWNER_NAME, $html);
+            self::assertStringNotContainsString(self::OWNER, $html);
+        }
+    }
 }

@@ -1,5 +1,5 @@
 // More styles of the result picture (docs/features/result-picture.md "Styles"), drawn with the hand of engine.js and added
-// to its list: two labels over the photo and five whole pictures. Only the picture editor loads them. As in the engine
+// to its list: two labels over the photo and four whole pictures. Only the picture editor loads them. As in the engine
 // there are no words here, and every picture is drawn whole: its frame takes its shape, never the other way round.
 import {
     CORAL, FACTS, HAND, INK, NAVY, OT, RUBIK, SAFE, SERIF, STYLES, TALL, addLabel, block, brand, contain, cover, facts, fit, font, foot2, mainText, mg,
@@ -145,8 +145,8 @@ addLabel('sticker', {
             small = said.length ? block(g, said.join(' · '), iw, 38, 600, 3) : null,
             own = c.caption && block(g, c.caption, iw, 46, 600, 2),
             rows = [];
-        let y = 34 + ts * 0.74;
-        rows.push({ text: T, size: ts, weight: 900, y, fill: t.fill, edge: 46 });
+        let y = 46 + ts * 0.74;
+        rows.push({ text: T, size: ts, weight: 900, y, fill: t.fill, edge: 62 });
         y += 30;
         const add = (b, weight, gap) => {
             if (!b) return;
@@ -186,7 +186,8 @@ addLabel('sticker', {
                     g.fill();
                     // No slits between two lines: filled as far as both of them reach
                     if (!shaded) {
-                        g.fillRect((w - widths[0] * 0.9) / 2, rows[0].y - ts * 0.6, widths[0] * 0.9, ts * 0.5);
+                        rr(g, (w - widths[0] * 0.8) / 2, rows[0].y - ts * 0.48, widths[0] * 0.8, ts * 0.44, 20);
+                        g.fill();
                         rows.forEach((row, i) => {
                             const reach = Math.min(widths[i], widths[i + 1] ?? wide - 60) + 24;
                             const from = row.y - row.size * 0.3;

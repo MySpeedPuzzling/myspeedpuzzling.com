@@ -34,7 +34,7 @@ your result" and opens the share sheet.
 |---|---|
 | Page, styles | `templates/result_picture/editor.html.twig`, `assets/styles/_result-picture.scss` |
 | Controls | `assets/controllers/result_picture_controller.js` |
-| Drawing | `assets/result_picture/engine.js`: the first 8 whole pictures (`STYLES`) and 5 labels over a photo (`overlay`); `assets/result_picture/styles.js`: 5 whole pictures and 2 labels more, see "Styles" (only the picture editor loads it, the month recap does not); colours from the puzzle's picture (`palette`); the label's calm place (`calm`); straightening by four corners. "Big time" (`digits`) keeps the time in one line, hours too, the picture going on under it, on a ground chosen by what is behind the digits |
+| Drawing | `assets/result_picture/engine.js`: the first 8 whole pictures (`STYLES`) and 5 labels over a photo (`overlay`); `assets/result_picture/styles.js`: 4 whole pictures and 2 labels more, see "Styles" (only the picture editor loads it, the month recap does not); colours from the puzzle's picture (`palette`); the label's calm place (`calm`); straightening by four corners. "Big time" (`digits`) keeps the time in one line, hours too, the picture going on under it, on a ground chosen by what is behind the digits |
 | Texts and numbers | `src/Services/ResultPicture/ResultPictureFacts.php` |
 | Pictures | `result_picture_source` - from this site's own address: a canvas with a picture of another host cannot be saved, and the image host's CDN answers without the header that would allow it |
 | New photo | `result_picture_photo` → `AddPhotoToResult` (checks, stores, outside a transaction) → `AppendResultPhoto` (cover or the next of 5, never instead of another; sent twice = there once) |
@@ -59,7 +59,7 @@ pictures. One tap gives a finished picture; letters and colour are one row under
 
 - **The picture is drawn whole in every one of them**: the frame takes the picture's shape, text stands beside it. In a square
   an upright picture gets the text at its side. The two labels start with the whole photo (`whole: true`) and the photo moves
-  up or aside to make room for them (`room`).
+  up or aside as far as it can (`room`); on an upright photo in Post and Square they still lie on a corner of the puzzle.
 - **Letters** (`TYPES`): Rubik, high (Bebas Neue, the file the competition displays use), classic (the device's own serif),
   handwriting. Only styles with `types: true`; `font()` without a family takes the letters in hand. The site's address is
   always written in Rubik. Letters and colour belong to the style in hand, a new style starts with its own.

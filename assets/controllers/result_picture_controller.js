@@ -59,6 +59,7 @@ export default class extends Controller {
         this.pictures = new Map();
         this.small = new Map();
         this.stale = new Set();
+        this.unreachable = new Set();
         this.keptBefore = this.photosValue.length;
         this.timers = new Map();
         this.native = hasNativeBridgeComponent('share');
@@ -154,30 +155,52 @@ export default class extends Controller {
             return;
         }
 
+        let slow = false;
+
         for (const source of sources) {
-            if (!this.pictures.has(source) && !this.small.has(source)) {
-                try {
-                    const picture = await engine.load(source, SMALL_SIDE);
+            if (this.pictures.has(source) || this.small.has(source)) {
+                continue;
+            }
 
-                    if (!this.alive) {
-                        return;
-                    }
-
-                    this.small.set(source, picture);
-                } catch (error) {
-                    if (error?.name === 'TimeoutError') {
-                        break;
-                    }
+            try {
+                if (slow) {
+                    throw new Error('The connection is too slow for more photos');
                 }
+
+                const picture = await engine.load(source, SMALL_SIDE);
+
+                if (!this.alive) {
+                    return;
+                }
+
+                this.small.set(source, picture);
+                this.unreachable.delete(source);
+            } catch (error) {
+                slow ||= error?.name === 'TimeoutError';
+                this.unreachable.add(source);
             }
         }
 
-        if (this.alive) {
+        if (!this.alive) {
+            return;
+        }
+
+        // Offered from the start, so nothing moves in the strip now - unless too few photos came
+        if (!this.usable('mosaic')) {
+            const gone = this.state.style === 'mosaic';
             this.buildStyles();
 
-            if (this.state.style === 'mosaic') {
-                this.changed();
+            if (gone) {
+                this.refresh();
             }
+
+            return;
+        }
+
+        this.drawThumbnails(['mosaic']);
+
+        if (this.state.style === 'mosaic') {
+            this.changed();
         }
     }
 
@@ -366,7 +389,7 @@ export default class extends Controller {
         return !(
             (style.needsHistory && this.factsValue.history.length < 2)
             || (style.needsPhoto && (this.state.source === 'box' || this.box === null))
-            || (style.needsMore && this.gallery(this.picture).length < 2)
+            || (style.needsMore && this.sources().filter((source) => !this.unreachable.has(source)).length + (this.state.source === 'box' ? 1 : 0) < 2)
             || (style.needsTime && !this.factsValue.seconds)
             || (name === 'on_box' && this.box === null)
         );
@@ -382,12 +405,15 @@ export default class extends Controller {
             [[this.state.style]] = groups;
         }
 
+        // A thumbnail already drawn stays until its new one is ready
+        const drawn = new Map([...this.stylesTarget.querySelectorAll('button')].map((button) => [button.value, button.querySelector('canvas')]));
+
         rebuild(this.stylesTarget, ...groups.flatMap((names, index) => [
             ...(index > 0 ? [node('span', { class: 'rpe-rail__line' })] : []),
             ...names.map((name) => node(
                 'button',
                 { type: 'button', class: 'rpe-thumb', value: name, 'data-action': 'result-picture#pickStyle', 'aria-pressed': String(name === this.state.style) },
-                node('canvas', { width: 205, height: 273 }),
+                drawn.get(name) ?? node('canvas', { width: 205, height: 273 }),
                 this.textsValue.styles[name],
             )),
         ]));
@@ -510,13 +536,18 @@ export default class extends Controller {
         const coin = node('canvas', { class: 'rpe-chip__look', width: side, height: side, 'aria-hidden': 'true' });
         const [width, height] = engine.size(this.picture);
         const part = Math.min(width, height) * 0.7;
-        coin.getContext('2d').drawImage(this.picture, (width - part) / 2, (height - part) / 2, part, part, 0, 0, side, side);
+        const g = coin.getContext('2d');
+        g.save();
+        g.translate(side / 2, side / 2);
+        g.rotate((this.state.edit.turn * Math.PI) / 2);
+        g.drawImage(this.picture, (width - part) / 2, (height - part) / 2, part, part, -side / 2, -side / 2, side, side);
+        g.restore();
 
         try {
             const seen = engine.look(coin, name);
 
             if (seen !== coin) {
-                coin.getContext('2d').drawImage(seen, 0, 0);
+                g.drawImage(seen, 0, 0);
             }
         } catch {
             // The word alone says it too

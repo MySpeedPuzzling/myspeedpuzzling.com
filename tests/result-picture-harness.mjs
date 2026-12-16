@@ -393,7 +393,7 @@ for (const style of ['on_bib', 'on_sticker', 'news', 'letter', 'timer', 'mosaic'
             for (const [seconds, show] of [[43473, { ...all, event: false, round: false, rank: false, ppm: false, date: false }], [43473, all], [null, all]]) {
                 const pic = shape(width, height);
                 const { notes, canvas } = paper();
-                const facts = { ...FACTS, seconds, facts: { ...FACTS.facts, event: 'World Jigsaw Puzzle Championship 2026', round: 'Semifinal B', date: '14 Dec 2026' }, tiles: { ...FACTS.tiles, event: ['Competition', 'World Jigsaw Puzzle Championship 2026'], round: ['Semifinal B', 'round'] } };
+                const facts = { ...FACTS, seconds, facts: { ...FACTS.facts, event: 'The Grand Harbour Jigsaw Puzzle Weekend 2026', round: 'Semifinal B', date: '14 Dec 2026' }, tiles: { ...FACTS.tiles, event: ['Competition', 'The Grand Harbour Jigsaw Puzzle Weekend 2026'], round: ['Semifinal B', 'round'] } };
                 const name = `${style} ${fmt} ${width}x${height} ${seconds ?? 'no time'}${show.event ? ' with everything' : ''}`;
                 const { FORMATS: { [fmt]: [W, H] } } = engine;
                 engine.render(canvas, { style, fmt, d: facts, show, pic, picKey: name, art: pic, view: {}, caption: '', ov: {}, more: [pic, shape(1200, 900), shape(700, 1000)] });

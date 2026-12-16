@@ -461,6 +461,24 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter($record));
     }
 
+    public function testATimeWaitingForVerificationIsNoBestInTheHistory(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        self::copyTime42($database, 1, ['seconds_to_solve' => 999999]);
+        $history = static fn (): Crawler => $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42)->filter('[data-testid="recap-history"]');
+        self::assertStringContainsString('New fastest', $history()->text());
+
+        $database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_42]);
+        $waiting = $history();
+        self::assertStringNotContainsString('New fastest', $waiting->text());
+        self::assertCount(2, $waiting->filter('.attempts-history-entry'), 'both are still listed');
+        self::assertCount(0, $waiting->filter('.text-success'), 'and not compared');
+    }
+
     public function testManyTriesAreAShortListAfterTheButtons(): void
     {
         $browser = self::createClient();
@@ -627,10 +645,14 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         self::storePrediction($browser, new TimePredictionResult(7300, 6900, 7700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 8000), 3);
-        self::moveTime42To($owner);
 
         /** @var Connection $database */
         $database = self::getContainer()->get(Connection::class);
+        // A size with MSP Rating and skill tiers
+        $database->executeStatement('UPDATE puzzle SET pieces_count = 500 WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id)', ['id' => PuzzleSolvingTimeFixture::TIME_42]);
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+        self::assertCount(1, $crawler->filter('[data-testid="recap-competition"]'), 'No canary: the row must be there for the player');
+        self::moveTime42To($owner);
 
         if ($flag !== null) {
             $database->executeStatement("UPDATE player SET {$flag} = true WHERE id = :id", ['id' => $owner]);
@@ -640,6 +662,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         if ($browser->getResponse()->isSuccessful()) {
             self::assertCount(0, $crawler->filter('[data-testid^="recap-prediction"]'));
+            self::assertCount(0, $crawler->filter('[data-testid^="recap-competition"]'), 'MSP Rating and skill tier');
             self::assertStringNotContainsString('2:13:20', (string) $browser->getResponse()->getContent());
         } else {
             $this->assertResponseStatusCodeSame(404);

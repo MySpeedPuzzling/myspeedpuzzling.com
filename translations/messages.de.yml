@@ -12234,7 +12234,7 @@ insights:
         rough_team: "Für euer Team"
         rough_label: "Unsere grobe Schätzung"
         rough_why:
-            puzzle: "Eine grobe Schätzung · wie schwer ein Puzzle ist, lernen wir aus Solozeiten, und hier gibt es noch zu wenige"
+            puzzle: "Eine grobe Schätzung · wie schwer ein Puzzle ist, lernen wir aus ersten Solo-Versuchen, und hier gibt es noch zu wenige"
             together: "Eine grobe Schätzung · es gibt noch zu wenige gemeinsame Ergebnisse"
             other: "Eine grobe Schätzung"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
@@ -20283,7 +20283,7 @@ recap_prediction:
             pair_other: "Unsere Vorhersage · dieses Paar"
             team_other: "Unsere Vorhersage · dieses Team"
         rough_why:
-            puzzle: "Nur eine grobe Schätzung: Wie schwer ein Puzzle ist, lernen wir aus Solozeiten, und hier gab es zu wenige."
+            puzzle: "Nur eine grobe Schätzung: Wie schwer ein Puzzle ist, lernen wir aus ersten Solo-Versuchen, und hier gab es zu wenige."
             together: "Nur eine grobe Schätzung: Es gab noch zu wenige gemeinsame Ergebnisse."
             other: "Nur eine grobe Schätzung."
         rough_guest:

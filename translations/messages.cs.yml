@@ -12232,7 +12232,7 @@ insights:
         rough_team: "Pro váš tým"
         rough_label: "Náš hrubý odhad"
         rough_why:
-            puzzle: "Hrubý odhad · obtížnost puzzle poznáváme ze sólových časů a tady jich je zatím málo"
+            puzzle: "Hrubý odhad · obtížnost puzzle poznáváme z prvních sólo pokusů a tady jich je zatím málo"
             together: "Hrubý odhad · společných výsledků je zatím málo"
             other: "Hrubý odhad"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
@@ -20282,7 +20282,7 @@ recap_prediction:
             pair_other: "Naše předpověď · tato dvojice"
             team_other: "Naše předpověď · tento tým"
         rough_why:
-            puzzle: "Jen hrubý tip: obtížnost puzzle poznáváme ze sólových časů a tady jich bylo málo."
+            puzzle: "Jen hrubý tip: obtížnost puzzle poznáváme z prvních sólo pokusů a tady jich bylo málo."
             together: "Jen hrubý tip: společných výsledků bylo zatím málo."
             other: "Jen hrubý tip."
         rough_guest:

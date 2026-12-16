@@ -12229,7 +12229,7 @@ insights:
         rough_team: "Pour votre équipe"
         rough_label: "Notre estimation approximative"
         rough_why:
-            puzzle: "Une estimation approximative · la difficulté d’un puzzle se mesure avec les temps en solo, et il y en a encore trop peu ici"
+            puzzle: "Une estimation approximative · la difficulté d’un puzzle se mesure avec les premiers essais en solo, et il y en a encore trop peu ici"
             together: "Une estimation approximative · il y a encore trop peu de résultats ensemble"
             other: "Une estimation approximative"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
@@ -20279,7 +20279,7 @@ recap_prediction:
             pair_other: "Notre prédiction · ce duo"
             team_other: "Notre prédiction · cette équipe"
         rough_why:
-            puzzle: "Juste une estimation approximative : la difficulté d’un puzzle se mesure avec les temps en solo, et il y en avait trop peu ici."
+            puzzle: "Juste une estimation approximative : la difficulté d’un puzzle se mesure avec les premiers essais en solo, et il y en avait trop peu ici."
             together: "Juste une estimation approximative : il y avait trop peu de résultats ensemble."
             other: "Juste une estimation approximative."
         rough_guest:

@@ -7,6 +7,8 @@
 
         {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
             {% set timed_history = puzzle_history|filter(r => r.time is not null) %}
+            {# A time waiting for verification is compared with nothing: no best, no difference #}
+            {% set is_waiting = timed_history|filter(r => r.suspicious and r.timeId == solved_puzzle.timeId) is not empty %}
 
             {% if timed_history|length <= 1 %}
                 <p class="text-muted mb-0">
@@ -15,7 +17,7 @@
                 </p>
             {% else %}
                 {% set best_time = null %}
-                {% for result in timed_history %}
+                {% for result in timed_history|filter(r => not r.suspicious) %}
                     {% if best_time is null or result.time < best_time %}
                         {% set best_time = result.time %}
                     {% endif %}
@@ -25,7 +27,7 @@
                     without a time (relax, unfinished) is never a personal best and has no distance to one -#}
                 {% set is_new_pb = solved_puzzle.time is not null and solved_puzzle.time == best_time %}
 
-                {% if solved_puzzle.time is null %}
+                {% if solved_puzzle.time is null or is_waiting %}
                     {# Nothing to compare #}
                 {% elseif is_new_pb %}
                     <div class="alert alert-success d-flex align-items-center py-2 mb-3">
@@ -47,7 +49,7 @@
                     {% if result.timeId == solved_puzzle.timeId %}{% set before_current = before %}{% endif %}
                     {% set before = result.timeId %}
                     {% set prev_times = prev_times|merge({(result.timeId): prev}) %}
-                    {% set prev = result.time %}
+                    {% if not result.suspicious %}{% set prev = result.time %}{% endif %}
                 {% endfor %}
 
                 {# The whole story at a glance; the list below it is short #}
@@ -62,11 +64,11 @@
                 <div class="attempts-history-list">
                     {% for result in timed_history|reverse %}
                         {% set is_current = (result.timeId == solved_puzzle.timeId) %}
-                        {% set is_best = (result.time == best_time) %}
+                        {% set is_best = not result.suspicious and result.time == best_time %}
                         {% set previous_time = prev_times[result.timeId] %}
                         {% set is_before_current = before_current is not null and result.timeId == before_current %}
-                        {% set showPrevDelta = previous_time is not null %}
-                        {% set showBestDelta = not is_best %}
+                        {% set showPrevDelta = previous_time is not null and not result.suspicious %}
+                        {% set showBestDelta = not is_best and not result.suspicious %}
 
                         <div class="attempts-history-entry fs-sm {% if not loop.first %}border-top pt-2 mt-2{% endif %}{% if is_current %} fw-medium{% endif %}{% if is_long and not (is_current or is_before_current or is_best) %} recap-try-more collapse{% endif %}">
                             <div class="d-flex justify-content-between align-items-center">

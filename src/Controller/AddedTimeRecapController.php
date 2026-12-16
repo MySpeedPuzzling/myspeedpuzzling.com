@@ -138,6 +138,13 @@ final class AddedTimeRecapController extends AbstractController
         $viewerIsOwner = $viewer !== null && $viewer->playerId === $solvingPuzzle->playerId;
         $fullPredictionCard = $viewerIsOwner || $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         $predictionHidden = !$fullPredictionCard && ($player->isPrivate || $player->rankingOptedOut);
+
+        // The same people see nothing of where the player stands (MSP Rating, skill tier)
+        if ($predictionHidden) {
+            $hasRating = false;
+            $hasSkillTier = false;
+        }
+
         $predictionCard = $timePrediction !== null && $viewerIsMember && !$predictionHidden
             ? $this->recapPredictionCards->forSolve($solvingPuzzle, $timePrediction, full: $fullPredictionCard, withNextTry: $viewerIsOwner)
             : null;

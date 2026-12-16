@@ -173,6 +173,22 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
     }
 
     /**
+     * The frozen row alone knows that the puzzle was the reason (its window bucket) - and the count is on the card once
+     */
+    public function testAWellKnownPairOnAPuzzleNobodyTriedAlone(): void
+    {
+        $browser = self::createClient();
+        $timeId = $this->addPairWithAStoredRoughPrediction(['#player1'], 'first|e10+|u0|none|2|firm', 211);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $card = $browser->request('GET', '/en/time-added/' . $timeId)->filter('[data-testid="recap-group-prediction"]');
+        self::assertSame('puzzle', $card->filter('[data-rough-reason]')->attr('data-rough-reason'));
+        self::assertSame('Only a rough guess: we learn how hard a puzzle is from people’s first solo tries, and this one had too few.', trim($card->filter('[data-rough-reason]')->text()));
+        self::assertSame('Puzzle number 212 together!', trim($card->filter('[data-testid="recap-group-prediction-good-news"]')->text()));
+        self::assertStringNotContainsString('211', $card->text());
+    }
+
+    /**
      * The only range of a card is drawn on its zones; a rough one has none, and under the result's own bar a box is enough
      */
     public function testTheNextTryAloneIsDrawnOnItsZones(): void
@@ -206,7 +222,7 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
      *
      * @param list<string> $groupPlayers
      */
-    private function addPairWithAStoredRoughPrediction(array $groupPlayers): string
+    private function addPairWithAStoredRoughPrediction(array $groupPlayers, string $bucket = 'rough', int $together = 0): string
     {
         $container = self::getContainer();
         $timeId = Uuid::uuid7();
@@ -232,8 +248,8 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         $database->executeStatement('DELETE FROM solving_time_prediction WHERE time_id = :time AND predictor = :p', ['time' => $timeId->toString(), 'p' => PredictorKind::GroupShown->value]);
         $database->executeStatement(
             "INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high, difficulty_source, window_bucket, rough, basis, results_together, fingerprint, computed_at)
-            VALUES (gen_uuid_v7(), :time, :p, 2, 'live', true, 'statistical', 2400, 2000, 2900, 1700, 3400, 'solves', 'rough', true, 'members', 0, 'test', TIMESTAMP '2026-10-01 12:00:00')",
-            ['time' => $timeId->toString(), 'p' => PredictorKind::GroupShown->value],
+            VALUES (gen_uuid_v7(), :time, :p, 2, 'live', true, 'statistical', 2400, 2000, 2900, 1700, 3400, 'solves', :bucket, true, :basis, :together, 'test', TIMESTAMP '2026-10-01 12:00:00')",
+            ['time' => $timeId->toString(), 'p' => PredictorKind::GroupShown->value, 'bucket' => $bucket, 'basis' => $together > 0 ? 'together' : 'members', 'together' => $together],
         );
 
         return $timeId->toString();

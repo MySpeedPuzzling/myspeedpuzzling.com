@@ -12481,7 +12481,7 @@ insights:
         rough_team: "For your team"
         rough_label: "Our rough guess"
         rough_why:
-            puzzle: "A rough estimate · we learn how hard a puzzle is from solo times, and this one has too few so far"
+            puzzle: "A rough estimate · we learn how hard a puzzle is from people’s first solo tries, and this one has too few so far"
             together: "A rough estimate · too few results together so far"
             other: "A rough estimate"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
@@ -20541,7 +20541,7 @@ recap_prediction:
             pair_other: "Our prediction · this pair"
             team_other: "Our prediction · this team"
         rough_why:
-            puzzle: "Only a rough guess: we learn how hard a puzzle is from solo times, and this one had too few."
+            puzzle: "Only a rough guess: we learn how hard a puzzle is from people’s first solo tries, and this one had too few."
             together: "Only a rough guess: there were too few results together."
             other: "Only a rough guess."
         rough_guest:

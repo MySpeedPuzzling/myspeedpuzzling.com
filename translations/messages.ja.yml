@@ -12225,7 +12225,7 @@ insights:
         rough_team: "チームの予想"
         rough_label: "おおまかな予想"
         rough_why:
-            puzzle: "おおまかな予想 · パズルの難しさは1人でのタイムから判断していますが、このパズルの記録はまだ少なめです"
+            puzzle: "おおまかな予想 · パズルの難しさは1人での初挑戦のタイムから判断していますが、このパズルではまだ少なめです"
             together: "おおまかな予想 · 一緒の記録がまだ少なめです"
             other: "おおまかな予想"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
@@ -20247,7 +20247,7 @@ recap_prediction:
             pair_other: "私たちの予測 · このペア"
             team_other: "私たちの予測 · このチーム"
         rough_why:
-            puzzle: "おおまかな予想です：パズルの難しさは1人でのタイムから判断していますが、このパズルの記録はまだ少なめでした。"
+            puzzle: "おおまかな予想です：パズルの難しさは1人での初挑戦のタイムから判断していますが、このパズルではまだ少なめでした。"
             together: "おおまかな予想です：一緒の記録がまだ少なめでした。"
             other: "おおまかな予想です。"
         rough_guest:

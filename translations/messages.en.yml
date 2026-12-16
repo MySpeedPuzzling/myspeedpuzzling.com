@@ -21379,7 +21379,7 @@ result_page:
     unfinished:
         squares: "Every square is a piece"
         big_squares: "Every square is %count% pieces"
-        open: "The open ones are still in the box."
+        left: "%count% piece was still in the box.|%count% pieces were still in the box."
         estimate: "At this pace about %low%–%high% h"
 
 # The picture editor (docs/features/result-picture.md); `draw.*` is written into the picture itself

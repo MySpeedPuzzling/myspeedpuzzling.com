@@ -21116,7 +21116,7 @@ result_page:
     unfinished:
         squares: "Chaque carré est une pièce"
         big_squares: "Chaque carré vaut %count% pièces"
-        open: "Les vides sont encore dans la boîte."
+        left: "Il restait %count% pièce dans la boîte.|Il restait %count% pièces dans la boîte."
         estimate: "À ce rythme, environ %low%–%high% h"
 
 result_picture:

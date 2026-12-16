@@ -97,7 +97,7 @@ Cards have a thin outline and a visible shadow (`%rp-card`): white on white fade
 - **Where you stand**: MSP Rating on a scale and the skill tier as seven stairs, 500 pieces only, members only. "Top 24 %" is
   said in the upper half only.
 - **One lock**, not three: without membership one teaser names the prediction, the tries and the rating.
-- **Unfinished**: every square a piece (`_squares.html.twig`, above 1,000 pieces a square is more of them).
+- **Unfinished**: how many pieces were left, every square a piece (`_squares.html.twig`, above 1,000 pieces a square is more of them).
 
 Not taken from the drawing, on purpose: the name badge on the picture and the picture cut to the width (Jan 2026-12-16), a
 larger time on phones (Jan), "+50 XP" on the first screen (XP is counted a moment after the save: the level tile shows it), faces standing in the chart (the list under it names the same people), the place in the round of an unfinished

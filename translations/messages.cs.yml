@@ -21119,7 +21119,7 @@ result_page:
     unfinished:
         squares: "Každý čtvereček je dílek"
         big_squares: "Každý čtvereček je %count% dílek|Každý čtvereček jsou %count% dílky|Každý čtvereček je %count% dílků"
-        open: "Prázdné jsou ještě v krabici."
+        left: "V krabici zbýval %count% dílek.|V krabici zbývaly %count% dílky.|V krabici zbývalo %count% dílků."
         estimate: "Tímhle tempem asi %low%–%high% h"
 
 result_picture:

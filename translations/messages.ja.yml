@@ -21084,7 +21084,7 @@ result_page:
     unfinished:
         squares: "四角1つが1ピース"
         big_squares: "四角1つが%count%ピース"
-        open: "空いている分はまだ箱の中です。"
+        left: "箱に残っていたのは%count%ピースです。"
         estimate: "このペースなら約%low%〜%high%"
 
 result_picture:

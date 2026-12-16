@@ -4,7 +4,7 @@
     {% set per_square = (solved_puzzle.piecesCount / 1000)|round(0, 'ceil') %}
     <section class="rp-section" data-testid="recap-unfinished">
         <h2 class="rp-section__title">{{ per_square == 1 ? 'result_page.unfinished.squares'|trans : 'result_page.unfinished.big_squares'|trans({'%count%': per_square}) }}</h2>
-        <p class="rp-section__text">{{ 'result_page.unfinished.open'|trans }}</p>
+        <p class="rp-section__text">{{ 'result_page.unfinished.left'|trans({'%count%': solved_puzzle.piecesCount - solved_puzzle.piecesPlaced}) }}</p>
         <div class="rp-box">
         {{ include('result_page/_squares.html.twig', {squares: (solved_puzzle.piecesCount / per_square)|round(0, 'ceil'), placed: (solved_puzzle.piecesPlaced / per_square)|round(0, 'floor')}, with_context = false) }}
         {% if solved_puzzle.finishedLaterSeconds is not null %}

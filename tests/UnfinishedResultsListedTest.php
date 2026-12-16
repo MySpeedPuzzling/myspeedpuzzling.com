@@ -104,7 +104,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         self::assertStringContainsString('data-testid="recap-unfinished"', $content);
         self::assertStringContainsString('Every square is a piece', $content);
         self::assertStringContainsString('479 of 500 pieces', strip_tags($content));
-        self::assertMatchesRegularExpression('/21\s*pieces to go/', strip_tags($content));
+        self::assertStringContainsString('21 pieces were still in the box.', $content);
         self::assertStringContainsString('finished in 01:48:12', $content);
         self::assertStringContainsString('See round results', $content);
         self::assertStringContainsString('/results/' . $round->slug, $content);

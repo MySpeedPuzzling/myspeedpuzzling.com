@@ -21120,7 +21120,7 @@ result_page:
     unfinished:
         squares: "Jedes Quadrat ist ein Teil"
         big_squares: "Jedes Quadrat steht für %count% Teile"
-        open: "Die offenen liegen noch in der Schachtel."
+        left: "%count% Teil lag noch in der Schachtel.|%count% Teile lagen noch in der Schachtel."
         estimate: "In diesem Tempo etwa %low%–%high% h"
 
 result_picture:

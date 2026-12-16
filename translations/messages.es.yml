@@ -21123,7 +21123,7 @@ result_page:
     unfinished:
         squares: "Cada cuadrado es una pieza"
         big_squares: "Cada cuadrado son %count% piezas"
-        open: "Los abiertos siguen en la caja."
+        left: "Quedaba %count% pieza en la caja.|Quedaban %count% piezas en la caja."
         estimate: "A este ritmo, unas %low%–%high% h"
 
 result_picture:

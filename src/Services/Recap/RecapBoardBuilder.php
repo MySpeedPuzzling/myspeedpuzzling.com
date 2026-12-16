@@ -62,7 +62,7 @@ final class RecapBoardBuilder
      *
      * @param array<PuzzleSolver|PuzzleSolversGroup> $groups
      */
-    public static function buildForGroup(array $groups, string $timeId): null|RecapBoard
+    public static function buildForGroup(array $groups, string $timeId, string $playerId): null|RecapBoard
     {
         /** @var array<string, int> $best */
         $best = [];
@@ -70,6 +70,11 @@ final class RecapBoardBuilder
 
         foreach ($groups as $group) {
             if (!$group instanceof PuzzleSolversGroup || $group->time === null || $group->time <= 0) {
+                continue;
+            }
+
+            // Left out on the puzzle's page too (PuzzlesSorter::filterOutPrivateProfiles()): everybody in it is private
+            if (self::isHiddenGroup($group, $playerId)) {
                 continue;
             }
 
@@ -82,6 +87,17 @@ final class RecapBoardBuilder
         }
 
         return $own === null ? null : self::board(array_values($best), $best[$own], []);
+    }
+
+    private static function isHiddenGroup(PuzzleSolversGroup $group, string $playerId): bool
+    {
+        foreach ($group->players as $player) {
+            if (!$player->isPrivate || $player->playerId === $playerId) {
+                return false;
+            }
+        }
+
+        return $group->players !== [];
     }
 
     /**

@@ -163,6 +163,9 @@ export default class extends Controller {
         this.pictureTarget.querySelectorAll('.rp-picture__image, .rp-piece').forEach((old) => old.remove());
         this.pictureTarget.prepend(image);
         this.pictureTarget.classList.remove('is-empty');
+        // The box's shape is not the photo's
+        this.pictureTarget.style.removeProperty('--ratio');
+        this.element.classList.remove('is-wide');
         // The glow and the small previews of the picture to share
         this.element.classList.remove('is-plain');
         this.element.querySelectorAll('[data-result-hero-target="copy"]').forEach((copy) => { copy.src = image.src; });

@@ -21127,7 +21127,7 @@ result_page:
         took_longer: "%count% puzzler skládal déle než ty|%count% puzzleři skládali déle než ty|%count% puzzlerů skládalo déle než ty"
         with_others: "V žebříčku s %count% dalším puzzlerem|V žebříčku s %count% dalšími puzzlery|V žebříčku s %count% dalšími puzzlery"
         first: "Žebříček začíná tebou"
-        first_text: "První sólo čas v žebříčku těchto puzzlí."
+        first_text: "Další puzzler už se bude mít na co dívat."
         best_time: "Tvůj nejlepší čas je tu %time%."
         next_place: "Další místo je vzdálené jen %time%."
         chart: "Časy na těchto puzzlích: %total%, tvůj je %time%"

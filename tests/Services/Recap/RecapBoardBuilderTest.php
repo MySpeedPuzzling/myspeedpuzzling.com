@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
 use SpeedPuzzling\Web\Results\RecapBoardColumn;
 use SpeedPuzzling\Web\Results\RecapBoardPerson;
 use SpeedPuzzling\Web\Services\Recap\RecapBoardBuilder;
+use SpeedPuzzling\Web\Value\Puzzler;
 
 final class RecapBoardBuilderTest extends TestCase
 {
@@ -59,19 +60,26 @@ final class RecapBoardBuilderTest extends TestCase
             self::group('no-team-1', null, 1300),
             self::group('no-team-2', null, 1400),
             self::group('relax', 'team-c', null),
-        ], 'own-now');
+            self::group('all-private', 'team-p', 800, [true, true]),
+            self::group('one-private', 'team-q', 1500, [true, false]),
+        ], 'own-now', 'me');
 
         self::assertNotNull($board);
-        self::assertSame([2, 4, 1100, 200], [$board->rank, $board->total, $board->seconds, $board->secondsToNextPlace]);
+        self::assertSame([2, 5, 1100, 200], [$board->rank, $board->total, $board->seconds, $board->secondsToNextPlace]);
         self::assertSame([], $board->people);
 
         // Waiting for verification, so not among them
-        self::assertNull(RecapBoardBuilder::buildForGroup([self::group('a1', 'team-a', 1000)], 'own-now'));
+        self::assertNull(RecapBoardBuilder::buildForGroup([self::group('a1', 'team-a', 1000)], 'own-now', 'me'));
     }
 
-    private static function group(string $timeId, null|string $teamId, null|int $time): PuzzleSolversGroup
+    /**
+     * @param list<bool> $private one person each
+     */
+    private static function group(string $timeId, null|string $teamId, null|int $time, array $private = [false, false]): PuzzleSolversGroup
     {
-        return new PuzzleSolversGroup($timeId, null, $teamId, $time, [], null, new DateTimeImmutable('2026-12-01'), true, false, null, null, null, null);
+        $players = array_map(static fn (bool $isPrivate, int $index): Puzzler => new Puzzler($timeId . '-' . $index, null, null, null, $isPrivate), $private, array_keys($private));
+
+        return new PuzzleSolversGroup($timeId, null, $teamId, $time, $players, null, new DateTimeImmutable('2026-12-01'), true, false, null, null, null, null);
     }
 
     public function testTheSmallPictureHasEverybodyInExactlyOneColumn(): void

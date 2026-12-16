@@ -117,7 +117,8 @@ readonly final class RecapHeroBuilder
             $isRepeat && !$solve->firstAttempt => 'again',
             // The time that took longest is told by its patience, never by its place
             $isPlacedTime && $ranking->totalPlayers >= RecapFieldBuilder::FROM_PLAYERS && $ranking->rank === $ranking->totalPlayers => 'last',
-            $solve->firstAttempt => 'first_try',
+            // Called the first one beside earlier times: neither a first meeting nor a reunion
+            $solve->firstAttempt && !$isRepeat => 'first_try',
             default => 'done',
         };
     }
@@ -185,12 +186,14 @@ readonly final class RecapHeroBuilder
      *
      * @return list<RecapHeroFact>
      */
-    public static function monthFacts(PlayerMonthSoFar $month, string $timeId): array
+    public static function monthFacts(PlayerMonthSoFar $month, string $timeId, bool $isNewcomer = false): array
     {
         $facts = [];
 
         // "5th puzzle" is the month's newest one only
-        if ($month->newestTimeId === $timeId) {
+        if ($isNewcomer) {
+            // "Puzzle no. 1" says it
+        } elseif ($month->newestTimeId === $timeId) {
             $facts[] = new RecapHeroFact('month', ['%count%' => $month->solves], [min($month->solves, 7)]);
         } elseif ($month->solves > 0) {
             $facts[] = new RecapHeroFact('month_solves', ['%count%' => $month->solves], [min($month->solves, 7)]);

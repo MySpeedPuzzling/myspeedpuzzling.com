@@ -203,7 +203,7 @@ final class RecapHeroBuilderTest extends TestCase
     {
         $hero = $this->build(['firstAttempt' => true], [10, 100, 3600], [3000], true);
 
-        self::assertSame(['first_try', 1], [$hero->say, $hero->tries]);
+        self::assertSame(['done', 1], [$hero->say, $hero->tries]);
     }
 
     public function testTheMonthFillsARowThatHasLittleToSay(): void
@@ -211,6 +211,8 @@ final class RecapHeroBuilderTest extends TestCase
         $month = new PlayerMonthSoFar(new DateTimeImmutable('2026-12-01'), 5, 3000, ['a.jpg'], 'this');
         self::assertSame(['month', 'month_pieces'], array_map(static fn ($fact): string => $fact->kind, RecapHeroBuilder::monthFacts($month, 'this')));
         self::assertSame(['month_solves', 'month_pieces'], array_map(static fn ($fact): string => $fact->kind, RecapHeroBuilder::monthFacts($month, 'an older one')));
+
+        self::assertSame(['month_pieces'], array_map(static fn ($fact): string => $fact->kind, RecapHeroBuilder::monthFacts($month, 'this', isNewcomer: true)));
 
         $hero = $this->build([], [10, 100, 3600], [5000, 4000], true);
         self::assertFalse($hero->hasRoomForFacts());

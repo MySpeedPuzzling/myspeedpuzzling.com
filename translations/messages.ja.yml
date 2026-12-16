@@ -21092,7 +21092,7 @@ result_page:
         took_longer: "%count%人より速いタイムです"
         with_others: "ほか%count%人と並んでランキング入り"
         first: "ランキングはあなたから始まります"
-        first_text: "このパズルのランキングで最初のソロ記録です。"
+        first_text: "次の人には目安のタイムができました。"
         best_time: "このパズルでの自己ベストは%time%です。"
         next_place: "次の順位まであと%time%です。"
         chart: "このパズルの記録%total%件、あなたは%time%"
@@ -21114,7 +21114,7 @@ result_page:
         saved: "前回から縮めた時間"
     stand:
         title: "あなたの現在地"
-        title_other: "MSPレーティングとスキル"
+        title_other: "MSP Ratingとスキル"
         rating: "MSP Rating"
         rank: "%total%人中%rank%位"
         soon: "もうすぐ"

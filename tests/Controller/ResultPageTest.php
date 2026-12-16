@@ -160,6 +160,22 @@ final class ResultPageTest extends WebTestCase
         }
     }
 
+    public function testTheFirstResultIsSaidToBeTheFirstOnlyWhenNothingElseIsKnown(): void
+    {
+        $browser = self::createClient();
+        $database = $this->database($browser);
+        $database->executeStatement('DELETE FROM puzzle_solving_time WHERE id <> :pair AND (player_id = :id OR team::text LIKE :member)', ['pair' => PuzzleSolvingTimeFixture::TIME_12, 'id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'member' => '%' . PlayerFixture::PLAYER_WITH_FAVORITES . '%']);
+        $database->executeStatement('UPDATE puzzle_solving_time SET player_id = :id, first_attempt = true WHERE id = :time', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'time' => PuzzleSolvingTimeFixture::TIME_08]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        $say = static fn (): null|string => $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_08)->filter('h1')->attr('data-say');
+        self::assertSame('first_result', $say());
+
+        // A pair's result saved by the other one
+        $database->executeStatement("UPDATE puzzle_solving_time SET team = jsonb_set(team::jsonb, '{puzzlers}', (team::jsonb -> 'puzzlers') || jsonb_build_array(jsonb_build_object('player_id', :id::text, 'player_name', null)))::json WHERE id = :pair", ['id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'pair' => PuzzleSolvingTimeFixture::TIME_12]);
+        self::assertNotSame('first_result', $say());
+    }
+
     public function testWhoKeepsOutOfTheRankingsGetsNoBoard(): void
     {
         $browser = self::createClient();

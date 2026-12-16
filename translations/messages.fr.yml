@@ -21124,7 +21124,7 @@ result_page:
         took_longer: "%count% puzzleur a mis plus de temps que toi|%count% puzzleurs ont mis plus de temps que toi"
         with_others: "Au classement avec %count% autre puzzleur|Au classement avec %count% autres puzzleurs"
         first: "Le classement commence avec toi"
-        first_text: "Le premier temps en solo au classement de ce puzzle."
+        first_text: "La prochaine personne aura un temps à regarder."
         best_time: "Ton meilleur temps ici est %time%."
         next_place: "La place suivante n’est qu’à %time%."
         chart: "%total% temps sur ce puzzle, le tien est %time%"

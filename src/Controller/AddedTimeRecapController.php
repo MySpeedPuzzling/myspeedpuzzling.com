@@ -218,14 +218,14 @@ final class AddedTimeRecapController extends AbstractController
         $celebrate = $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now());
 
         $viewerTookPart = $solvingPuzzle->isOwnedBy($viewer?->playerId);
-        $isNewcomer = $viewer !== null && $viewerIsOwner && $solvingPuzzle->players === null && count($puzzleHistory) < 2 && !$this->countPlayerSolves->hasAtLeast($viewer->playerId, 2);
+        $isNewcomer = $viewer !== null && $viewerIsOwner && $solvingPuzzle->players === null && count($puzzleHistory) < 2 && !$this->countPlayerSolves->hasAnotherResult($viewer->playerId, $solvingPuzzle->timeId);
         $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $predictionCard ?? $groupPredictionCard, $puzzleHistory, $viewerTookPart, $isNewcomer);
         $solvedOn = $solvingPuzzle->finishedAt ?? $solvingPuzzle->trackedAt;
 
         if ($hero->hasRoomForFacts() && $viewerTookPart && $viewer !== null && $solvedOn !== null && $solvingPuzzle->datePrecision !== DatePrecision::Year) {
             // Only filling a row: the saved result is shown without it too
             try {
-                $hero = $hero->withMoreFacts(RecapHeroBuilder::monthFacts(($this->getPlayerMonthSoFar)($viewer->playerId, $solvedOn), $solvingPuzzle->timeId));
+                $hero = $hero->withMoreFacts(RecapHeroBuilder::monthFacts(($this->getPlayerMonthSoFar)($viewer->playerId, $solvedOn), $solvingPuzzle->timeId, $isNewcomer));
             } catch (DatabaseException $e) {
                 $this->logger->warning('Result page: the month could not be read', ['exception' => $e]);
             }

@@ -21387,7 +21387,7 @@ result_page:
         took_longer: "%count% puzzler took longer than you|%count% puzzlers took longer than you"
         with_others: "On the board with %count% other puzzler|On the board with %count% others"
         first: "The board starts with you"
-        first_text: "The first solo time on this puzzle’s board."
+        first_text: "The next puzzler will have a time to look at."
         best_time: "Your best time here is %time%."
         next_place: "The next place is only %time% away."
         chart: "%total% times on this puzzle, yours is %time%"

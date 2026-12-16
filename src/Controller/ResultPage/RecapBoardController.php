@@ -16,8 +16,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * The puzzle's times around the player's own, on the result page (docs/features/result-page.md): a frame the page loads
- * after itself, so neither a slow nor a failing board ever keeps the result away. For the player of a solo time only;
- * everybody else 404s - the page does not render the frame for them either.
+ * after itself, so neither a slow nor a failing board ever keeps the result away. For whoever took
+ * part in a time (solo, pair, team); everybody else 404s - the page does not render the frame for them either.
  */
 final class RecapBoardController extends AbstractController
 {
@@ -68,8 +68,8 @@ final class RecapBoardController extends AbstractController
                     $viewer->playerId,
                     array_values($viewer->favoritePlayers),
                 ),
-                $people > 2 => RecapBoardBuilder::buildForGroup($this->getPuzzleSolvers->teamByPuzzleId($solve->puzzleId), $solve->timeId),
-                default => RecapBoardBuilder::buildForGroup($this->getPuzzleSolvers->duoByPuzzleId($solve->puzzleId), $solve->timeId),
+                $people > 2 => RecapBoardBuilder::buildForGroup($this->getPuzzleSolvers->teamByPuzzleId($solve->puzzleId), $solve->timeId, $viewer->playerId),
+                default => RecapBoardBuilder::buildForGroup($this->getPuzzleSolvers->duoByPuzzleId($solve->puzzleId), $solve->timeId, $viewer->playerId),
             },
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');

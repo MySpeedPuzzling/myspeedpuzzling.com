@@ -54,7 +54,7 @@
             {% if not tries_lead %}{{ board }}{% endif %}
 
             {# In the card for whoever has one; the player's own Insights are there for everybody #}
-            {% if is_timed_solo and viewer_is_owner and not (prediction_card.full ?? false) %}
+            {% if viewer_is_member and is_timed_solo and viewer_is_owner and not (prediction_card.full ?? false) %}
                 <p class="recap-see-why small mb-0"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}</a></p>
             {% endif %}
         </div>
@@ -83,6 +83,9 @@
             {# What members see here, named once and last: a saved result comes before any offer #}
             {% if not viewer_is_member and (is_timed_solo or (is_timed_group ?? false)) %}
                 {{ include('added_time_recap/_prediction_locked.html.twig') }}
+                {% if is_timed_solo and viewer_is_owner %}
+                    <p class="recap-see-why small mb-0"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}</a></p>
+                {% endif %}
             {% endif %}
         </div>
     </div>

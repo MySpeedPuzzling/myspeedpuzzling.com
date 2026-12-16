@@ -15,7 +15,7 @@ the app's language in (Jan). It was 1.0.1 until the quick-add widget
 came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
 
 iOS: build 1386 (2026-12-16, everything below). Android: closed test build 1473 (2026-12-16), without the
-three fixes marked "next test build".
+four fixes marked "next test build".
 
 - The tab labels, the native screens, the quick actions and the home-screen widgets follow the language chosen in the app's
   menu instead of the phone's *(both)* - [native-chrome.md](native-chrome.md) "Choosing the language"
@@ -40,7 +40,7 @@ three fixes marked "next test build".
   screen with Try again, after about 20 and 40 seconds instead of one and more than three minutes
   (iOS 27 repeats the request itself: up to about 40 and 60 seconds) *(iOS)* - [native-chrome.md](native-chrome.md) "No endless loading"
 - No more endless loading at the start: when the server does not answer, the loading logo ends in the error screen with Try
-  again after about 17 seconds instead of more than three minutes *(Android)* - [native-chrome.md](native-chrome.md)
+  again after about 17 seconds instead of more than three minutes *(Android, next test build)* - [native-chrome.md](native-chrome.md)
   "No endless loading"
 - When a page does not load, the app says why as far as it can tell - the phone is offline, nothing gets through the
   connection, our server does not answer or has trouble, or the page itself got stuck - and what helps. It keeps checking and loads the

@@ -88,9 +88,10 @@ export default class extends Controller {
         const height = image.naturalHeight * scale;
         const x = image.offsetLeft + (image.clientWidth - width) / 2;
         const y = image.offsetTop + (image.clientHeight - height) / 2;
-        const side = Math.round(Math.min(width, 520) * .2);
+        // A whole portrait picture is narrow on a phone (about 110 px): the piece stays big enough to be seen falling
+        const side = Math.max(34, Math.round(Math.min(width, 520) * .2));
 
-        if (side < 40 || height < side * 1.8) {
+        if (width < side * 2.7 || height < side * 1.8) {
             return null;
         }
 

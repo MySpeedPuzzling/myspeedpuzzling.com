@@ -15,7 +15,7 @@ the app's language in (Jan). It was 1.0.1 until the quick-add widget
 came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
 
 iOS: build 1386 (2026-12-16, everything below). Android: closed test build 1473 (2026-12-16), without the
-four fixes marked "next test build".
+changes marked "next test build".
 
 - The tab labels, the native screens, the quick actions and the home-screen widgets follow the language chosen in the app's
   menu instead of the phone's *(both)* - [native-chrome.md](native-chrome.md) "Choosing the language"
@@ -44,8 +44,9 @@ four fixes marked "next test build".
   "No endless loading"
 - When a page does not load, the app says why as far as it can tell - the phone is offline, nothing gets through the
   connection, our server does not answer or has trouble, or the page itself got stuck - and what helps. It keeps checking and loads the
-  page by itself once it can; a long wait says "This is taking longer than usual" *(iOS)* -
+  page by itself once it can; a long wait says "This is taking longer than usual" *(iOS; Android in the next test build)* -
   [native-chrome.md](native-chrome.md) "The reason on the error screen"
+- "Try again" shows the loading logo while it tries; before, nothing on the screen changed *(Android, next test build)*
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)
 - The bundled path configuration knows the "Add existing events" form of a series *(both)*

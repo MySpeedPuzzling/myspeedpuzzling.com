@@ -42,6 +42,9 @@ object ShellTrail {
     fun visitFailed(tab: String, location: String, kind: String, status: Int?) =
         add { visit("visit failed", tab, location, "kind" to kind, "status" to status).apply { level = SentryLevel.WARNING } }
 
+    /** What the error screen told the player (LoadReason) */
+    fun loadReason(reason: String) = add { crumb("app.error-screen", "reason $reason") }
+
     fun tabSelected(tab: String) = add { crumb("app.tab", "tab selected", "tab" to tab) }
 
     fun tabStartedOver(tab: String, inFront: Boolean) = add { crumb("app.tab", "tab started over", "tab" to tab, "in_front" to inFront) }

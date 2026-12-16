@@ -31,6 +31,7 @@ import dev.hotwire.core.turbo.nav.PresentationContext
 import dev.hotwire.core.turbo.visit.VisitAction
 import dev.hotwire.core.turbo.webview.HotwireWebChromeClient
 import dev.hotwire.core.turbo.webview.HotwireWebView
+import dev.hotwire.navigation.destinations.HotwireDestination
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebBottomSheetFragment
 import dev.hotwire.navigation.fragments.HotwireWebFragment
@@ -47,9 +48,10 @@ interface ShowsErrorScreen {
 }
 
 /** What a web screen's error screen shows and whether a try of its own runs (ConnectionReturn) */
-private class ErrorScreenState {
+class ErrorScreenState {
     private var kind: ErrorKind? = null
     private var retrying = false
+    private var onTry: (() -> Unit)? = null
 
     fun failed(error: VisitError) {
         kind = ErrorKind.of(error)
@@ -59,6 +61,7 @@ private class ErrorScreenState {
     fun rendered() {
         kind = null
         retrying = false
+        onTry = null
     }
 
     fun retry(showsError: Boolean, online: Boolean, refresh: () -> Unit): Boolean {
@@ -68,9 +71,22 @@ private class ErrorScreenState {
     }
 
     /** The error screen's own "Try again" counts as the running try too */
-    fun tryAgain(refresh: () -> Unit) {
+    private fun tryAgain(refresh: () -> Unit) {
         retrying = true
+        onTry?.invoke()
         refresh()
+    }
+
+    /** What the error screen needs to know of [page] */
+    fun host(page: HotwireDestination, refresh: () -> Unit): ErrorScreenHost {
+        val shown = { page.fragment.isResumed && (page.fragment.activity as? MainActivity)?.isFrontNavigator(page.navigator) == true }
+        return ErrorScreenHost(
+            isInFront = { shown() && page.navigator.currentDestination === page },
+            isShown = shown,
+            isTrying = { retrying },
+            onTry = { onTry = it },
+            retry = { tryAgain(refresh) }
+        )
     }
 }
 
@@ -235,7 +251,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     private var failedLocation: String? = null
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation) { errorState.tryAgain { refresh(displayProgress = true) } }
+        ErrorScreen.create(layoutInflater, error, failedLocation, errorState.host(this) { refresh(displayProgress = true) })
 
     private val errorState = ErrorScreenState()
 
@@ -453,7 +469,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     private var failedLocation: String? = null
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation) { errorState.tryAgain { refresh(displayProgress = true) } }
+        ErrorScreen.create(layoutInflater, error, failedLocation, errorState.host(this) { refresh(displayProgress = true) })
 
     private val errorState = ErrorScreenState()
 

@@ -1,13 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The error screen of a page that did not load (ErrorScreen.kt) -->
 <!-- Its own background on purpose (it covers the WebView), so the window's is overdrawn -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="Overdraw"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:colorBackground"
+    android:background="?android:colorBackground">
+
+<!-- Scrolls at large text sizes; nested, so that a pull down scrolls back before it refreshes -->
+<androidx.core.widget.NestedScrollView
+    android:id="@+id/msp_error_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:id="@+id/msp_error_content"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="32dp">
@@ -19,6 +31,16 @@
         android:importantForAccessibility="no"
         android:src="@drawable/ic_error_warning"
         app:tint="@color/msp_primary" />
+
+    <!-- While the shell checks whether the site's protection answered instead of the page (BlockCheck.kt),
+         or finds out why nothing answered (LoadReason.kt) -->
+    <ProgressBar
+        android:id="@+id/msp_error_progress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/msp_blocked_checking"
+        android:indeterminateTint="@color/msp_primary"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/msp_error_title"
@@ -36,15 +58,6 @@
         android:gravity="center_horizontal"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?android:textColorSecondary" />
-
-    <!-- While the shell checks whether the site's protection answered instead of the page (BlockCheck.kt) -->
-    <ProgressBar
-        android:id="@+id/msp_error_progress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:contentDescription="@string/msp_blocked_checking"
-        android:indeterminateTint="@color/msp_primary"
-        android:visibility="gone" />
 
     <!-- Blocked by a check a person can pass: Verify first, Try again second -->
     <com.google.android.material.button.MaterialButton
@@ -81,3 +94,7 @@
         android:visibility="gone" />
 
 </LinearLayout>
+
+</androidx.core.widget.NestedScrollView>
+
+</FrameLayout>

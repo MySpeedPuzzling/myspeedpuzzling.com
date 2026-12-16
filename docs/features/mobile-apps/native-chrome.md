@@ -643,7 +643,7 @@ and answers none). Now it ends in the error screen with Try again.
   the check has no session, is redirected, and the error screen shows at once).
 - **Measured** (iOS 26.1 simulator): the start ~21 s, a page from a link 36-38 s.
 - **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
-  error screen comes after about 42 s, with the text "No connection".
+  error screen comes after about 42 s.
 - **The first page on Android** (`FirstPageLimit.kt`, 1.1.0): its WebView has no limit of its own. 16 s without an answer, or
   40 s without progress once the page comes in, end the load as Hotwire ends a failed one. Every load from the start has
   it, Try again included; only time with the app open counts. A web view that never showed a page has no address and
@@ -655,7 +655,7 @@ and answers none). Now it ends in the error screen with Try again.
   through `ios/ci/deploy_probe_proxy.py` (CI has no site and skips them): the start, a link, a late answer, Back, a form sent
   once.
 
-## The reason on the error screen (2026-12-16, iOS)
+## The reason on the error screen (2026-12-16)
 
 Jan: "transparency and honesty" - the player learns what is wrong and what helps, in kind words, never blamed, and the app
 never claims more than it knows. Only for failures without an answer (`ErrorKind` offline / timeout); a 404, a refusal, a
@@ -684,11 +684,16 @@ under a sheet waits until the sheet is gone.
 - A Wi-Fi's sign-in page cannot answer for Cloudflare or Apple over https, so it is never "our side".
 - Checks while the screen is shown and the app active: after 15, 30, then every 60 s, each ±20 % so that phones do not ask
   all at once; offline every 5 s. Try again is always there, offline too: iOS can be wrong about the network.
-- Under the loading logo after 8 s: "This is taking longer than usual" (`LoadingState.slowHintDelay`).
+- Under the loading logo after 8 s: "This is taking longer than usual" (`LoadingState.slowHintDelay`, `PageLoading.SLOW_HINT_DELAY_MS`).
 - Tests: `LoadReasonTests`; walks `NoEndlessLoadingTests.testTheReasonIs…` (the proxy's `hang` / `stuck`; `MSPProbeNoInternet`
   / `MSPProbeNoCloudflare` / `MSPProbeOffline` cut the simulator off, debug builds only). Not walked: a page that fails under a
   sheet (the menu does not open while a page loads, so a walk cannot make one).
-- **Not yet**: Android (its error screen says "No connection" for a server that does not answer).
+- **Android** (`LoadReason.kt`, the same texts, pinned by `LoadReasonTest`): instead of Apple's page it asks the address
+  Android itself uses (`connectivitycheck.gstatic.com/generate_204`, over https). It checks only in the open app with the
+  page's tab in front. Hotwire leaves the error screen up while a try runs, so "Try again" looked dead for up to 17 s: a try
+  now shows the loading logo (`ErrorScreen.showLoading`), for every kind of error. Walked on the emulator: the five reasons
+  server, trouble, page, connection (a broken private DNS) and offline, loading by itself, Try again, double text size. Not
+  walked: unclear, a sheet, the search screen.
 
 ## A page iOS ended (the blank white tabs, 2026-12-15)
 

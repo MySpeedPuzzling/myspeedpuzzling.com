@@ -55,7 +55,16 @@ Measured in both shells (debug builds, the bridge's own logging off):
 
 | | iOS simulator | Android emulator |
 |---|---|---|
-| _filled in from the first working build_ | | |
+| One picture, 420 KB (a result as a story) | 26-33 ms | 34-59 ms |
+| 5 pages of 330 KB (a month) | 125 ms | 134 ms |
+| 10 pages of 1 MB | 0.6 s | 1.0 s |
+| - the same in parts of 96 KB / 1.5 MB | 0.9 s / 0.5 s | 1.0 s / 0.7 s |
+| 10 pages of 4 MB (the limit) | 2.6 s | 2.9 s |
+| One picture over the limit (9 MB) | refused | refused |
+| Memory of the app, during the whole test | 419 → 441 MB | 161 → 211 MB |
+
+Parts of 384 KB stay: bigger ones win tenths of a second nobody sees and hold the page up for longer (a 131 ms frame on iOS instead of
+70 ms), smaller ones are no faster. A computer is faster than a phone - real phones are still to be timed (docs/TODO.md).
 
 ## What the shell accepts
 
@@ -95,6 +104,17 @@ goes as two layers, a whole picture as the background alone.
 - The recap opens like the picture editor: over the whole screen, with the shell's way out (`FULL_SCREEN_STORY_ROUTES`), no
   second Back. Its Save puts all the pages into Photos, in their order.
 - After a month is shared the card is gone from the page under the editor too, without a reload.
+
+## Walked (2026-12-16, iPhone simulator with iOS 27, Android 16 emulator, made-up data)
+
+- New apps: one picture and several shared and saved, the order kept in Photos; iOS: the share closed, finished, Photos refused and
+  allowed; both with the server switched off; the card, the editor and the link in Statistics.
+- 1.1.1 on the new pages, both platforms: shares and saves through the temporary address as before, no card, a month's address
+  leads to Statistics.
+- Instagram cannot be installed there. A small receiver of our own in its place got both layers: the button shows only while it is
+  installed. **The real Instagram is not tried** - it needs the App ID and a phone.
+- Found and fixed on the way: the Puzzled card that takes the month card's place after a share came in the month card's colours
+  (the apps' page refresh keeps `class` and `style` of an element it matches) - both cards have an id of their own.
 
 ## Release notes - for whoever merges
 

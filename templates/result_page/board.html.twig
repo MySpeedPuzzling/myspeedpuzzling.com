@@ -9,6 +9,7 @@
                 {%- else -%}{{ 'result_page.board.with_others'|trans({'%count%': board.total - 1}) }}{%- endif -%}
             </h2>
             <p class="rp-section__text">
+                {%- if board.isUpperHalf and not board.isFirstEver %}{% set share = rank_share(board.rank, board.total) %}{% if share is not null %}{{ include('_rank_share.html.twig', {share: share}) }} {% endif %}{% endif %}
                 {%- if board.isFirstEver %}{{ 'result_page.board.first_text'|trans }}{% endif %}
                 {%- if solve.time != board.seconds %}{{ 'result_page.board.best_time'|trans({'%time%': board.seconds|plainTime}) }} {% endif %}
                 {%- if board.secondsToNextPlace is not null and board.secondsToNextPlace <= 120 %}{{ 'result_page.board.next_place'|trans({'%time%': board.secondsToNextPlace|plainTime}) }}{% endif -%}

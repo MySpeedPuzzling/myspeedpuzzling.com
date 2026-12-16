@@ -20,9 +20,12 @@ screenshot: picture, time, warm words, puzzle, up to three facts, Share.
   box (`ResultCardPhoto::pathFor()`). No picture = a soft colour.
 - **Time**: `|plainTime` (2:28:50). On phones about four fifths of the width at its longest (Jan: "slightly reduce").
 - **Words** (`result_page.say.<say>`), the first that is true: unfinished, somebody else's, no time, pair / team, personal
-  best, first time on the puzzle by anybody, faster than last time, solved again, first try, done.
+  best, alone on the board, faster than last time, solved again, first try, done.
 - **Facts**, at most three: our prediction (members) or how much faster than the first try; the place; pieces a minute per
   person. The place is the player's *best* time on the puzzle, so it stands here only when this solve is that best.
+- A personal best beats every other time of the player on the puzzle, also one with a later date. Players with the same
+  time are never counted as slower. An unfinished result's pace is `UnfinishedPace` (within the limit).
+- Of a player hidden from the viewer, or out of the rankings, a stranger sees neither the day nor the pills.
 - A time that still needs verification is compared with nothing.
 - `SolvedPuzzleDetail::$players` are the **others** of a pair or team, never whoever saved the result: people = 1 + count.
 
@@ -43,6 +46,10 @@ rule (`YearRecapPersonResults`) and leaves out held back pictures.
 Everybody: picture, time, words, place, pace, personal best and by how much, the board, the month, the level. Members also:
 the prediction, all tries side by side, MSP Rating and skill tier. No lock on the first screen. The list of tries is only
 for the player and an admin (until 2026-12-16 any member opening somebody's result saw it as "Your history").
+
+Left out on purpose (2026-12-16): the drawn square (now in the share sheet), and the place row of the progress card. When
+this solve is not the player's best, the place is on the board only, which a stranger does not get. The share ("top
+14.7 %") moved to the board.
 
 ## Motion
 

@@ -2919,4 +2919,30 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::BLOCKED, $entry->outerHtml());
         self::assertSame('Comments, 1', $entry->attr('aria-label'));
     }
+
+    /**
+     * The result page's board names the people the viewer follows (docs/features/result-page.md) - a follow kept from
+     * before the block must not bring the blocked player back
+     */
+    public function testBlockedPlayerIsNotOnTheBoardOfTheResultPage(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET favorite_players = :people WHERE id = :id', ['people' => json_encode([self::BLOCKED]), 'id' => self::BLOCKER]);
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $board = '/en/result/' . PuzzleSolvingTimeFixture::TIME_04 . '/board';
+
+        $browser->request('GET', $board);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the followed player is not on the board.');
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        $browser->request('GET', $board);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString(self::BLOCKED, (string) $browser->getResponse()->getContent());
+    }
 }

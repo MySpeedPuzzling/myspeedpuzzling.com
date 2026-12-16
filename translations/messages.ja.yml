@@ -20960,7 +20960,13 @@ result_page:
             line: "続きはいつでも待っています。"
         other:
             headline: "パズル完成！"
-            line: ""
+        # Somebody else's
+        other_unfinished:
+            headline: "どのピースも大切な一歩"
+        # Unfinished in the limit, finished afterwards
+        finished_later:
+            headline: "すべてのピースが収まりました！"
+            line: "最後のピースは少しのんびり屋でした。"
         relax:
             headline: "パズル完成！"
             line: "時計なしで、ピースだけ。最高のひととき。"
@@ -20974,8 +20980,8 @@ result_page:
             headline: "自己ベスト更新！"
             line: "過去の自分が再戦を望んでいます。"
         first_ever:
-            headline: "あなたが一番乗り！"
-            line: "このパズルの記録はまだありませんでした。"
+            headline: "ランキングはあなたから！"
+            line: "このパズルのランキングで最初のソロ記録です。"
         faster:
             headline: "前回より速い！"
             line: "パズルともすっかり顔なじみ。"
@@ -20996,8 +21002,8 @@ result_page:
             value: "%time% 短縮"
             label: "初回と比べて"
         first_ever:
-            value: "初の記録"
-            label: "このパズルで"
+            value: "最初の記録"
+            label: "ランキング"
         took_longer:
             value: "%count%人"
             label: "より速いタイム"
@@ -21024,7 +21030,7 @@ result_page:
         took_longer: "%count%人より速いタイムです"
         with_others: "ほか%count%人と並んでランキング入り"
         first: "ランキングはあなたから始まります"
-        first_text: "MySpeedPuzzlingでこのパズルの記録はまだありませんでした。"
+        first_text: "このパズルのランキングで最初のソロ記録です。"
         best_time: "このパズルでの自己ベストは%time%です。"
         next_place: "次の順位まであと%time%です。"
         chart: "このパズルの記録%total%件、あなたは%time%"

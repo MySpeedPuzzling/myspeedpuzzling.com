@@ -56,7 +56,11 @@ final class RecapHeroBuilderTest extends TestCase
         yield 'a pair' => [['players' => $pair], null, [], true, 'pair', ['pace']];
         yield 'a team' => [['players' => [...$pair, self::puzzler()]], null, [], true, 'team', ['pace']];
         yield 'no time' => [['time' => null], null, [], true, 'relax', []];
-        yield 'unfinished' => [['time' => null, 'piecesPlaced' => 450, 'secondsSpent' => 3600], null, [], true, 'unfinished', ['pieces_left', 'pace']];
+        yield 'unfinished' => [['time' => null, 'piecesPlaced' => 450, 'timeLimitSeconds' => 3600], null, [], true, 'unfinished', ['pieces_left', 'pace']];
+        yield 'unfinished, no limit known' => [['time' => null, 'piecesPlaced' => 450], null, [], true, 'unfinished', ['pieces_left']];
+        yield 'finished after the limit' => [['time' => null, 'piecesPlaced' => 450, 'finishedLaterSeconds' => 4000], null, [], true, 'finished_later', ['pieces_left']];
+        yield 'unfinished, somebody else looks' => [['time' => null, 'piecesPlaced' => 450], null, [], false, 'other_unfinished', ['pieces_left']];
+        yield 'alone on the board with another time (this one waits for verification)' => [[], [1, 1, 3000], [], true, 'done', ['pace']];
     }
 
     public function testThePaceIsPerPersonAndTheNumbersAreTheResults(): void
@@ -67,6 +71,25 @@ final class RecapHeroBuilderTest extends TestCase
 
         $pair = $this->build(['players' => [self::puzzler()]], null, [], true)->facts;
         self::assertSame(['%ppm%' => '4.2'], $pair[0]->parameters);
+
+        // Placed within the hour - the later total does not slow it down
+        $unfinished = $this->build(['time' => null, 'piecesPlaced' => 479, 'timeLimitSeconds' => 3600, 'secondsSpent' => 4500, 'finishedLaterSeconds' => 4500], null, [], true)->facts;
+        self::assertSame(['%ppm%' => '8'], $unfinished[1]->parameters);
+    }
+
+    public function testPlayersWithTheSameTimeAreNotCountedAsSlower(): void
+    {
+        // Three share the last place of six
+        $facts = $this->build([], [4, 6, 3600], [], true, slower: 0)->facts;
+
+        self::assertSame('board', $facts[0]->kind);
+    }
+
+    public function testAnOlderResultAddedLaterIsNoPersonalBestWhenABetterTimeFollowed(): void
+    {
+        $hero = $this->build([], [10, 100, 2400], [4000], true, later: [2400]);
+
+        self::assertSame('faster', $hero->say);
     }
 
     public function testATimeWaitingForVerificationIsComparedWithNothing(): void
@@ -81,19 +104,20 @@ final class RecapHeroBuilderTest extends TestCase
      * @param array<string, mixed> $solve
      * @param null|array{int, int, int} $ranking
      * @param list<int> $earlier
+     * @param list<int> $later
      */
-    private function build(array $solve, null|array $ranking, array $earlier, bool $isOwn, bool $suspicious = false): RecapHero
+    private function build(array $solve, null|array $ranking, array $earlier, bool $isOwn, bool $suspicious = false, null|int $slower = null, array $later = []): RecapHero
     {
         $detail = self::with(SolvedPuzzleDetail::class, [
             'timeId' => 'this', 'time' => 3600, 'piecesCount' => 500, 'players' => null, 'firstAttempt' => false,
-            'piecesPlaced' => null, 'secondsSpent' => null, ...$solve,
+            'piecesPlaced' => null, 'secondsSpent' => null, 'timeLimitSeconds' => null, 'finishedLaterSeconds' => null, ...$solve,
         ]);
         $history = [];
 
-        foreach ([...$earlier, $detail->time] as $index => $time) {
+        foreach ([...$earlier, $detail->time, ...$later] as $index => $time) {
             $isThis = $index === count($earlier);
             $history[] = self::with(SolvedPuzzle::class, [
-                'timeId' => $isThis ? 'this' : 'earlier-' . $index,
+                'timeId' => $isThis ? 'this' : 'other-' . $index,
                 'time' => $time,
                 'suspicious' => $isThis && $suspicious,
             ]);
@@ -101,7 +125,7 @@ final class RecapHeroBuilderTest extends TestCase
 
         return (new RecapHeroBuilder(new PuzzlingTimeFormatter()))->build(
             $detail,
-            $ranking === null ? null : self::with(PlayerRanking::class, ['rank' => $ranking[0], 'totalPlayers' => $ranking[1], 'time' => $ranking[2]]),
+            $ranking === null ? null : self::with(PlayerRanking::class, ['rank' => $ranking[0], 'totalPlayers' => $ranking[1], 'time' => $ranking[2], 'slowerPlayers' => $slower ?? $ranking[1] - $ranking[0]]),
             null,
             $history,
             $isOwn,

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\SolvingTime;
+use SpeedPuzzling\Web\Value\UnfinishedPace;
 
 /**
  * What the result page says first (docs/features/result-page.md "The first screen"). The warmest true thing leads; a
@@ -37,9 +38,9 @@ readonly final class RecapHeroBuilder
         array $history,
         bool $isOwn,
     ): RecapHero {
-        $earlier = $isOwn ? self::earlierTimes($solve, $history) : [];
+        [$earlier, $later] = $isOwn ? self::otherTimes($solve, $history) : [[], []];
         $last = $earlier === [] ? null : $earlier[array_key_last($earlier)];
-        $personalBest = $solve->time !== null && $earlier !== [] && $solve->time < min($earlier);
+        $personalBest = $solve->time !== null && $earlier !== [] && $solve->time < min([...$earlier, ...$later]);
         $fasterThanLast = $last !== null && $solve->time !== null && $solve->time < $last ? $last - $solve->time : null;
 
         return new RecapHero(
@@ -52,24 +53,32 @@ readonly final class RecapHeroBuilder
 
     /**
      * @param array<SolvedPuzzle> $history
-     * @return list<int>
+     * @return array{list<int>, list<int>} the player's times before this solve and after it (one added with an older date)
      */
-    private static function earlierTimes(SolvedPuzzleDetail $solve, array $history): array
+    private static function otherTimes(SolvedPuzzleDetail $solve, array $history): array
     {
         $earlier = [];
+        $later = [];
+        $found = false;
 
         foreach ($history as $result) {
             if ($result->timeId === $solve->timeId) {
                 // A time that still needs verification is compared with nothing
-                return $result->suspicious ? [] : $earlier;
-            }
+                if ($result->suspicious) {
+                    return [[], []];
+                }
 
-            if ($result->time !== null && !$result->suspicious) {
-                $earlier[] = $result->time;
+                $found = true;
+            } elseif ($result->time !== null && !$result->suspicious) {
+                if ($found) {
+                    $later[] = $result->time;
+                } else {
+                    $earlier[] = $result->time;
+                }
             }
         }
 
-        return [];
+        return $found ? [$earlier, $later] : [[], []];
     }
 
     private static function say(
@@ -81,12 +90,16 @@ readonly final class RecapHeroBuilder
         bool $isOwn,
     ): string {
         return match (true) {
-            $solve->piecesPlaced !== null => 'unfinished',
+            $solve->piecesPlaced !== null => match (true) {
+                !$isOwn => 'other_unfinished',
+                $solve->finishedLaterSeconds !== null => 'finished_later',
+                default => 'unfinished',
+            },
             !$isOwn => 'other',
             $solve->time === null => 'relax',
             $solve->players !== null => self::people($solve) > 2 ? 'team' : 'pair',
             $personalBest => 'personal_best',
-            $ranking !== null && $ranking->totalPlayers === 1 && !$isRepeat => 'first_ever',
+            $ranking !== null && $ranking->totalPlayers === 1 && $ranking->time === $solve->time && !$isRepeat => 'first_ever',
             $fasterThanLast => 'faster',
             $isRepeat => 'again',
             $solve->firstAttempt => 'first_try',
@@ -109,8 +122,11 @@ readonly final class RecapHeroBuilder
         if ($solve->piecesPlaced !== null) {
             $facts[] = new RecapHeroFact('pieces_left', ['%count%' => max(0, $solve->piecesCount - $solve->piecesPlaced)]);
 
-            if ($solve->secondsSpent !== null && $solve->secondsSpent > 0) {
-                $facts[] = self::pace($solve->piecesPlaced, $solve->secondsSpent, self::people($solve));
+            // Placed within the limit: over the limit, never over the later total
+            $pace = UnfinishedPace::ppm($solve->piecesPlaced, $solve->timeLimitSeconds, self::people($solve));
+
+            if ($pace !== null) {
+                $facts[] = self::pace($pace);
             }
 
             return $facts;
@@ -128,7 +144,7 @@ readonly final class RecapHeroBuilder
 
         // The place is the player's best time on the puzzle: said here only where this solve is that best
         if ($ranking !== null && $ranking->time === $solve->time) {
-            $slower = $ranking->totalPlayers - $ranking->rank;
+            $slower = $ranking->slowerPlayers ?? 0;
 
             $facts[] = match (true) {
                 $ranking->totalPlayers === 1 => new RecapHeroFact('first_ever'),
@@ -138,7 +154,7 @@ readonly final class RecapHeroBuilder
             };
         }
 
-        $facts[] = self::pace($solve->piecesCount, $solve->time, self::people($solve));
+        $facts[] = self::pace((new SolvingTime($solve->time))->calculatePpm($solve->piecesCount, self::people($solve)));
 
         return array_slice($facts, 0, RecapHero::MAX_FACTS);
     }
@@ -150,8 +166,8 @@ readonly final class RecapHeroBuilder
     }
 
     /** Per person in a pair or team, as everywhere on the site */
-    private static function pace(int $pieces, int $seconds, int $people): RecapHeroFact
+    private static function pace(float $ppm): RecapHeroFact
     {
-        return new RecapHeroFact('pace', ['%ppm%' => (string) round((new SolvingTime($seconds))->calculatePpm($pieces, $people), 1)]);
+        return new RecapHeroFact('pace', ['%ppm%' => (string) round($ppm, 1)]);
     }
 }

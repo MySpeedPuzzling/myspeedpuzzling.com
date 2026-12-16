@@ -32,7 +32,12 @@
   -webkit-mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .55) 82%, transparent);
   mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .55) 82%, transparent);
 
-  &.is-empty { --rp-height: 6rem; }
+  // No picture: only room for the tags
+  &.is-empty {
+    --rp-height: 6rem;
+
+    .rp-stamp { display: none; }
+  }
 
   @media (min-width: 576px) {
     border-radius: $border-radius-xl $border-radius-xl 0 0;
@@ -256,8 +261,8 @@
 .rp-frame {
   display: block;
 
-  // Nothing came (no solve in the month): no empty gap
-  &:not([busy]):not([loading="lazy"]):empty { display: none; }
+  // Nothing came (no solve in the month, `complete` is Turbo's): no empty gap
+  &[complete]:not(:has(*)) { display: none; }
 }
 
 // As tall as a usual board, so what is below does not jump

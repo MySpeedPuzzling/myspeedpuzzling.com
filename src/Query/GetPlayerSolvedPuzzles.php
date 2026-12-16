@@ -277,6 +277,8 @@ SELECT
                     'player_code', p.code,
                     'player_country', p.country,
                     'is_private', {$this->privateProfileAccess->sqlIsPrivate('p')},
+                    'player_avatar', CASE WHEN {$this->privateProfileAccess->sqlIsPrivate('p')} THEN NULL ELSE p.avatar END,
+                    'anonymous_slot', player_elem.player ->> 'anonymous_slot',
                     -- The recap's pair/team prediction shows nothing to others of a line-up with a member out of the rankings
                     'ranking_opted_out', COALESCE(p.ranking_opted_out, false)
                 ) ORDER BY player_elem.ordinality

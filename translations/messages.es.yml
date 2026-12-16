@@ -20999,7 +20999,13 @@ result_page:
             line: "Lo que falta te espera."
         other:
             headline: "¡Puzzle terminado!"
-            line: ""
+        # Somebody else's
+        other_unfinished:
+            headline: "Cada pieza cuenta"
+        # Unfinished in the limit, finished afterwards
+        finished_later:
+            headline: "¡Cada pieza encontró su sitio!"
+            line: "Las últimas solo se tomaron su tiempo."
         relax:
             headline: "¡Puzzle terminado!"
             line: "Sin reloj, solo piezas. La mejor tarde posible."
@@ -21013,8 +21019,8 @@ result_page:
             headline: "¡Nuevo récord personal!"
             line: "Tu yo del pasado quiere la revancha."
         first_ever:
-            headline: "¡Tu tiempo es el primero!"
-            line: "Nadie tenía un tiempo en este puzzle."
+            headline: "¡La tabla empieza contigo!"
+            line: "El primer tiempo individual en la tabla de este puzzle."
         faster:
             headline: "¡Más rápido que la última vez!"
             line: "Ya os vais conociendo."
@@ -21036,7 +21042,7 @@ result_page:
             label: "que la primera vez"
         first_ever:
             value: "Primer tiempo"
-            label: "en este puzzle"
+            label: "en la tabla"
         took_longer:
             value: "%count% puzzlers"
             label: "tardaron más"
@@ -21051,7 +21057,7 @@ result_page:
             label: "piezas por minuto"
         pieces_left:
             value: "%count%"
-            label: "piezas restantes"
+            label: "pieza restante|piezas restantes"
     next:
         label: "Y ahora qué"
         add: "Añadir otro resultado"
@@ -21063,7 +21069,7 @@ result_page:
         took_longer: "%count% puzzler tardó más que tú|%count% puzzlers tardaron más que tú"
         with_others: "En la tabla con %count% puzzler más|En la tabla con %count% puzzlers más"
         first: "La tabla empieza contigo"
-        first_text: "Nadie en MySpeedPuzzling tenía un tiempo aquí."
+        first_text: "El primer tiempo individual en la tabla de este puzzle."
         best_time: "Tu mejor tiempo aquí es %time%."
         next_place: "El siguiente puesto está a solo %time%."
         chart: "%total% tiempos en este puzzle, el tuyo es %time%"

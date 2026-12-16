@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\UnfinishedResultSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -18,6 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class ResultPageTest extends WebTestCase
 {
+    use UnfinishedResultSeeding;
+
     private const string PAGE = '/en/time-added/';
 
     public function testTheFirstScreenIsCompleteInTheFirstAnswerAndTheRestComesLater(): void
@@ -34,8 +37,12 @@ final class ResultPageTest extends WebTestCase
         self::assertSame('3:20 faster', $crawler->filter('[data-testid="result-faster"]')->text());
         self::assertGreaterThanOrEqual(2, $crawler->filter('[data-testid="result-facts"] li')->count());
         self::assertCount(1, $crawler->filter('[data-testid="result-share-entry"] [data-testid="result-share-open"]'));
-        // Edit, and "Add your photo" while the result has none
-        self::assertGreaterThanOrEqual(1, $crawler->filter('.rp-next a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"]')->count());
+        // Editing it, or adding a photo there, leads back here
+        $edits = $crawler->filter('.rp-hero a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"][href*="edit"], .rp-next a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"]');
+        self::assertGreaterThanOrEqual(1, $edits->count());
+        foreach ($edits->each(static fn($link): string => (string) $link->attr('href')) as $href) {
+            self::assertStringContainsString('context=time-recap', $href);
+        }
 
         // A picture that fails is put away, and nothing waits for the old drawn square
         self::assertCount(0, $crawler->filter('img[src*="/result-image/"]'));
@@ -80,8 +87,50 @@ final class ResultPageTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_46_RELAX_NO_FINISHED_AT);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="result-time"]'));
-        self::assertCount(1, $crawler->filter('h1'));
+        self::assertCount(0, $crawler->filter('[data-testid="result-time"], [data-testid="result-facts"]'));
+        self::assertSame('relax', $crawler->filter('h1')->attr('data-say'));
+    }
+
+    public function testResultsThatAreNotAPlainTimeHaveTheirPageToo(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $database = $this->database($browser);
+
+        // Unfinished, the rest done later: the pace within the limit, not over the later total
+        $unfinished = $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_05, 479, finishedLaterSeconds: 4500, timeLimitSeconds: 3600)->id->toString();
+        $crawler = $browser->request('GET', self::PAGE . $unfinished);
+        self::assertResponseIsSuccessful();
+        self::assertSame('479 of 500 pieces', $crawler->filter('[data-testid="result-time"]')->text());
+        self::assertSame('finished_later', $crawler->filter('h1')->attr('data-say'));
+        self::assertStringStartsWith('8', $crawler->filter('[data-fact="pace"]')->text());
+
+        // Known only to its year: no month to count it in
+        $database->executeStatement("UPDATE puzzle_solving_time SET finished_at_precision = 'year' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_01]);
+        $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_01);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#result-month'));
+        $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_01 . '/month');
+        self::assertResponseStatusCodeSame(404);
+
+        // Waiting for verification, with the puzzle's picture held back
+        $database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true, finished_puzzle_photo = NULL WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_08]);
+        $database->executeStatement("UPDATE puzzle SET image = 'held-back.jpg', hide_image_until = '2999-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_02]);
+        $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_08);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('held-back', (string) $browser->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('[data-testid="result-faster"], [data-fact="place"]'));
+
+        // An event's team with one person claimed: the others are a number, never people without a name
+        $slot = static fn(int $number): array => ['player_id' => null, 'player_name' => null, 'player_country' => null, 'is_private' => false, 'anonymous_slot' => 'a:018d0000-0000-0000-0000-00000000000' . $number];
+        $database->executeStatement('UPDATE puzzle_solving_time SET team = :team WHERE id = :id', [
+            'id' => PuzzleSolvingTimeFixture::TIME_41,
+            'team' => json_encode(['team_id' => null, 'puzzlers' => [['player_id' => PlayerFixture::PLAYER_REGULAR, 'player_name' => null], $slot(1), $slot(2), $slot(3)]]),
+        ]);
+        $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_41);
+        self::assertResponseIsSuccessful();
+        self::assertSame('team', $crawler->filter('h1')->attr('data-say'));
+        self::assertCount(1, $crawler->filter('[data-testid="result-people"] .lb-avatar'));
     }
 
     public function testSomebodyElsesResultIsToldNeutrallyWithoutItsPartsAndButtons(): void
@@ -130,6 +179,22 @@ final class ResultPageTest extends WebTestCase
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $crawler->filter('.rp-people-list')->text());
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $html, 'a private player is never named, not even by an id');
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $html, 'nobody the viewer does not follow');
+    }
+
+    /**
+     * Anybody signed in can open the page of any result: of a player they may not see it tells neither the day nor how
+     */
+    public function testAHiddenPlayersResultTellsAStrangerNoDetails(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_02);
+        self::assertResponseIsSuccessful();
+
+        self::assertCount(0, $crawler->filter('.rp-tags *'));
+        self::assertDoesNotMatchRegularExpression('/\d{4}/', $crawler->filter('.rp-meta')->text());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString('Jane Smith', (string) $browser->getResponse()->getContent());
     }
 
     private function database(KernelBrowser $browser): Connection

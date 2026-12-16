@@ -18,7 +18,10 @@ that would otherwise be forgotten. Newest section on top.
   ever holds workers (docs/features/photo-uploads/README.md)
 - [ ] App 1.2.0: hand the picture to the shells straight from the page (no temporary address), Instagram stories with the
   photo and the label as two layers, several pictures at once
-- [ ] Walk it on a real iPhone and a real Android phone, in the browser and in the app
+- [ ] Walk it on a real iPhone and a real Android phone, in the browser and in the app - also several photos picked at once
+  (iPhone Safari, Android Chrome, later the Android app's own chooser)
+- [ ] Look at "Full picture" with real photos in a story: how often a table counts as one (`emptyFoot()` was tuned on drawn
+  puzzles laid on free wood textures, about 6 in 10 count; rough boards do not)
 
 ## Month recap (docs/features/month-recap.md)
 

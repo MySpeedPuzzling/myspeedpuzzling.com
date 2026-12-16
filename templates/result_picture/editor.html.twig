@@ -9,6 +9,8 @@
    max_photos, can_keep_photos. #}
 {% set hide_comparison_launcher = true %}
 {% set back_url = path('added_time_recap', {timeId: result.timeId}) %}
+{# How many photos join the result and who will see them: one sentence, so no language has to guess a plural #}
+{% set joins_key = result.photosPublic is same as(true) ? 'result_picture.photo.joins_public' : (result.players is not null ? 'result_picture.photo.joins_team' : 'result_picture.photo.joins') %}
 {% set texts = {
     styles: {
         on_card: 'result_picture.style.card'|trans, on_box: 'result_picture.style.with_box'|trans, on_clear: 'result_picture.style.clear'|trans,
@@ -38,7 +40,11 @@
     photo: {
         add: 'result_picture.photo.add'|trans, take: 'result_photos.take_photo'|trans, mine: 'result_picture.photo.mine'|trans, new: 'result_picture.photo.new'|trans,
         box: 'result_picture.photo.box'|trans, keep: 'result_picture.photo.keep'|trans,
-        keepNote: (result.photosPublic is same as(true) ? 'result_picture.photo.keep_note_public' : (result.players is not null ? 'result_picture.photo.keep_note_team' : 'result_picture.photo.keep_note'))|trans,
+        joins: (1..max_photos)|map(n => joins_key|trans({'%count%': n})), keptMany: (1..max_photos)|map(n => 'result_picture.photo.kept_many'|trans({'%count%': n})),
+        notKeptSome: 'result_picture.photo.not_kept_some'|trans,
+        failedSome: 'result_picture.photo.failed_some'|trans, leftOut: 'result_picture.photo.left_out'|trans({'%count%': max_photos}),
+        onlyFirst: 'result_picture.photo.only_first'|trans({'%count%': max_photos}),
+        together: 'result_picture.photo.together'|trans({'%style%': 'result_picture.style.mosaic'|trans}),
         kept: 'result_picture.photo.kept'|trans, notKept: 'result_picture.photo.not_kept'|trans,
         onlyHere: 'result_picture.photo.only_here'|trans, full: 'result_picture.photo.full'|trans({'%count%': max_photos}),
         failed: 'result_picture.photo.failed'|trans,
@@ -115,15 +121,15 @@
                 <div class="rpe-tones" role="group" aria-label="{{ 'result_picture.tones'|trans }}" data-result-picture-target="tones"></div>
             </div>
             <div class="rpe-panel" id="rpe-panel-photo" role="tabpanel" aria-labelledby="rpe-tab-photo" data-panel="photo" hidden data-result-picture-target="panel">
-                <div class="rpe-rail" data-result-picture-target="photos"></div>
+                <div class="rpe-rail rpe-rail--photos" data-result-picture-target="photos"></div>
                 <div class="rpe-keep" hidden data-result-picture-target="keep"></div>
                 <div class="rpe-tools" data-result-picture-target="edits"></div>
                 {# Android (docs/features/result-photos.md "Camera on Android"): Chrome's picker has no camera, so it gets a tile of
                    its own; in the app `accept` would offer a camera that fails without a word #}
                 {% if is_web() or (is_android() and native_bridge_component('photo-camera')) %}
-                    <input type="file" accept="image/*" capture="environment" hidden aria-label="{{ 'result_photos.take_photo'|trans }}" data-result-picture-target="camera" data-action="change->result-picture#addPhoto">
+                    <input type="file" accept="image/*" capture="environment" hidden aria-label="{{ 'result_photos.take_photo'|trans }}" data-result-picture-target="camera" data-action="change->result-picture#addPhotos">
                 {% endif %}
-                <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} hidden aria-label="{{ 'result_picture.photo.add'|trans }}" data-result-picture-target="file" data-action="change->result-picture#addPhoto">
+                <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} multiple hidden aria-label="{{ 'result_picture.photo.add'|trans }}" data-result-picture-target="file" data-action="change->result-picture#addPhotos">
             </div>
             <div class="rpe-panel" id="rpe-panel-label" role="tabpanel" aria-labelledby="rpe-tab-label" data-panel="label" hidden data-result-picture-target="panel">
                 <div class="rpe-facts" data-result-picture-target="facts"></div>
@@ -143,6 +149,7 @@
 
         {# Both words are there from the start, the script shows the one this browser or app can do #}
         <div class="rpe-actions">
+            <button type="button" class="rpe-joins" hidden data-result-picture-target="joins" data-action="result-picture#showJoining" data-testid="result-picture-joins"><i class="bi bi-images" aria-hidden="true"></i><span></span></button>
             <button type="button" class="btn btn-primary rpe-actions__main" data-result-picture-target="main" data-action="result-picture#lead" data-testid="result-picture-main"><span class="rpe-busy" aria-hidden="true"></span><span data-share><i class="bi bi-share" aria-hidden="true"></i>{{ 'share_card.share'|trans }}</span><span data-save hidden><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save'|trans }}</span></button>
             <button type="button" class="rpe-actions__small" hidden data-result-picture-target="save" data-action="result-picture#savePicture"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save_short'|trans }}</button>
             <button type="button" class="rpe-actions__small" hidden data-result-picture-target="label" data-action="result-picture#saveLabel"><i class="bi bi-tag" aria-hidden="true"></i>{{ 'result_picture.label_only'|trans }}</button>

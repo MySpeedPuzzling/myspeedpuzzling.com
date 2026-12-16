@@ -20,9 +20,9 @@ registerHooks({
             return stub('export const showToast = (message, type) => globalThis.messages.push(`${type}: ${message}`);');
         }
 
-        // The shell's bridge library: what is sent to it is kept, "save" is answered at once
+        // The shell's bridge library: what is sent to it is kept, "save" is answered with `shellSays`, at once or when the test says so
         if (specifier === '@hotwired/hotwire-native-bridge') {
-            return stub('window.HotwireNative = { web: { send(message) { globalThis.sent.push(message); message.callback?.({ data: { result: "saved" } }); } } };');
+            return stub('window.HotwireNative = { web: { send(message) { globalThis.sent.push(message); const reply = () => message.callback?.({ data: { result: globalThis.shellSays } }); if (globalThis.shellWaits) { globalThis.shellReplies = reply; } else { reply(); } } } };');
         }
 
         return next(specifier, context);
@@ -40,7 +40,8 @@ w.matchMedia = () => ({ matches: w.touch === true });
 globalThis.matchMedia = w.matchMedia;
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 globalThis.Path2D = class { moveTo() {} lineTo() {} bezierCurveTo() {} closePath() {} };
-globalThis.URL.createObjectURL = () => 'blob:new-photo';
+let objects = 0;
+globalThis.URL.createObjectURL = (file) => `blob:${++objects}-${file?.name ?? ''}`;
 globalThis.URL.revokeObjectURL = () => {};
 w.document.fonts = { load: () => Promise.resolve([]) };
 w.Element.prototype.scrollIntoView = () => {};
@@ -68,6 +69,44 @@ const pass = async (time) => {
     }
 };
 
+// ---------- made-up photos with a calm foot, as pixels: a table, and puzzles that only look like one
+const scene = (colour) => (n) => {
+    const data = new Uint8ClampedArray(n * n * 4).fill(255);
+    for (let y = 0; y < n; y += 1) {
+        for (let x = 0; x < n; x += 1) { data.set(colour(x / n, y / n, x, y), (y * n + x) * 4); }
+    }
+
+    return { width: n, height: n, data };
+};
+// Something of every colour, then the foot
+const busy = (x, y) => [(x * 37 + y * 91) % 200, (x * 53 + y * 17) % 200, (x * 11 + y * 71) % 200];
+const onTable = (table, { left = 0.06, right = 0.94, end = () => 0.7 } = {}) => scene((u, v, x, y) => (u > left && u < right && v > 0.08 && v < end(u) ? busy(x, y) : table(x, y, v)));
+const grey = (x, y, v) => [150 + v * 12, 165 + v * 12, 172 + v * 12];
+// Wood: lines of the grain one way, through the whole photo and so also beside the puzzle; darker towards one side
+const wood = (along) => (x, y) => {
+    const line = along ? y : x;
+    const tone = (Math.sin(line * 0.9) + Math.sin(line * 2.3 + 1)) * 7 + (line % 23 === 0 ? -16 : 0) - x * 0.08 + ((x * 7 + y * 13) % 5);
+
+    return [168 + tone, 120 + tone, 78 + tone];
+};
+const SCENES = {
+    wood: onTable(wood(true), { end: (u) => 0.69 + u * 0.02 }),
+    woodTurned: onTable(wood(false)),
+    // The same boards, but cut into pieces: a puzzle that fills the photo
+    woodInPieces: onTable((x, y) => wood(true)(x, y).map((v) => v - (x % 8 === 0 || y % 8 === 0 ? 14 : 0))),
+    table: onTable(grey),
+    crookedTable: onTable(grey, { end: (u) => 0.68 + u * 0.03 }),
+    // Cuts of a puzzle: a thin line every few pixels
+    snow: scene((u, v, x, y) => (v < 0.66 ? busy(x, y) : [222 - (x % 7 === 0 || y % 7 === 0 ? 9 : 0), 228 - (x % 7 === 0 || y % 7 === 0 ? 9 : 0), 235])),
+    smoothSnow: scene((u, v, x, y) => (v < 0.66 ? busy(x, y) : [222, 228, 235])),
+    sea: scene((u, v, x, y) => (v < 0.64 ? busy(x, y) : [40, 120 - v * 12, 160])),
+    night: onTable(() => [14, 18, 30]),
+    glare: onTable(() => [250, 250, 250]),
+    hills: onTable(grey, { end: (u) => 0.66 + Math.sin(u * 14) * 0.03 }),
+    toTheSide: onTable(grey, { left: 0, right: 0.94 }),
+    framed: onTable((x, y) => (x % 8 === 0 || y % 8 === 0 ? [217, 207, 183] : [226, 216, 192])),
+};
+
 // ---------- a canvas that remembers its words
 // On any canvas, also one drawn aside first
 const written = [];
@@ -89,7 +128,7 @@ w.HTMLCanvasElement.prototype.getContext = function () {
             canvas: this,
             fillText: (text) => { words.push(String(text)); written.push(String(text)); },
             measureText: (text) => ({ width: letterWidth(text, own.font), actualBoundingBoxAscent: 20, actualBoundingBoxDescent: 4, actualBoundingBoxLeft: 0, actualBoundingBoxRight: letterWidth(text, own.font) }),
-            getImageData: (x, y, width, height) => pixels(width, height),
+            getImageData: (x, y, width, height) => SCENES[this.address]?.(width) ?? pixels(width, height),
             createImageData: pixels,
             createLinearGradient: () => ({ addColorStop() {} }),
             createRadialGradient: () => ({ addColorStop() {} }),
@@ -109,15 +148,19 @@ w.HTMLCanvasElement.prototype.toBlob = function (done, type) { done(w.noBlob ? n
 const asked = [];
 // Late ones answer after all
 let answers = false;
+let [open, mostOpen] = [0, 0];
 w.Image = class {
     set src(address) {
         asked.push(address);
         this.address = address;
+        mostOpen = Math.max(mostOpen, open += 1);
         this.width = this.naturalWidth = 800;
         this.height = this.naturalHeight = 600;
 
         if (answers || !address.includes('late')) {
-            setImmediate(() => (address.includes('broken') ? this.onerror?.(new w.Event('error')) : this.onload?.()));
+            const answer = (run, ticks = address.includes('slower') ? 400 : address.includes('slow') ? 60 : 0) => setImmediate(() => (ticks > 0 ? answer(run, ticks - 1) : run()));
+            answer(() => { open -= 1; });
+            answer(() => (address.includes('broken') ? this.onerror?.(new w.Event('error')) : this.onload?.()));
         }
     }
 
@@ -146,7 +189,7 @@ const names = (keys) => Object.fromEntries(keys.map((key) => [key, `text ${key}`
 const TEXTS = {
     styles: names(['on_card', 'on_box', 'on_clear', 'on_stamp', 'on_note', 'full', 'all', 'poster', 'digits', 'instant', 'box', 'both', 'faster', 'on_bib', 'on_sticker', 'news', 'letter', 'timer', 'mosaic']),
     strip: names(['photo', 'box', 'whole']), colour: 'Colour', tones: names(['auto', 'pale', 'second', 'mid', 'deep', 'sand', 'white', 'night', 'coral']), types: names(['modern', 'tall', 'serif', 'hand']), looks: names(['original', 'bright', 'warm', 'cool', 'vivid', 'soft', 'retro', 'mono']),
-    photo: names(['add', 'mine', 'new', 'box', 'keep', 'keepNote', 'kept', 'notKept', 'onlyHere', 'full', 'failed']), edit: names(['straighten', 'turn', 'whole', 'corner']),
+    photo: { ...names(['add', 'mine', 'new', 'box', 'keep', 'kept', 'notKept', 'onlyHere', 'full', 'failed', 'notKeptSome', 'failedSome', 'leftOut', 'onlyFirst', 'together']), joins: [1, 2, 3, 4, 5].map((count) => `joins ${count}`), keptMany: [1, 2, 3, 4, 5].map((count) => `kept ${count}`) }, edit: names(['straighten', 'turn', 'whole', 'corner']),
     facts: names(['time', 'puzzle', 'pieces', 'brand', 'event', 'round', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date', 'name']),
     saved: 'saved', downloaded: 'downloaded', denied: 'denied', failed: 'failed', ready: 'ready', textCopied: 'text copied', close: 'close',
 };
@@ -156,7 +199,8 @@ const markup = `${['story', 'post', 'square'].map((format) => target('format', '
     <div data-result-picture-target="work">${target('stage', 'div', '', target('canvas', 'canvas') + target('guide', 'div', 'hidden') + target('hint', 'p', 'hidden'))}
     ${['style', 'photo', 'label'].map((tab) => target('tab', 'button', `value="${tab}"`) + target('panel', 'div', `data-panel="${tab}"`)).join('')}
     ${['styles', 'tones', 'photos', 'keep', 'edits', 'facts', 'place'].map((name) => target(name)).join('')}
-    <input data-result-picture-target="caption" data-action="focus->result-picture#startCaption input->result-picture#typeCaption"><input type="file" data-result-picture-target="file" data-action="change->result-picture#addPhoto">
+    ${target('joins', 'button', 'hidden data-action="result-picture#showJoining"', '<span></span>')}
+    <input data-result-picture-target="caption" data-action="focus->result-picture#startCaption input->result-picture#typeCaption"><input type="file" data-result-picture-target="file" data-action="change->result-picture#addPhotos" multiple>
     ${target('main', 'button', 'data-action="result-picture#lead"', '<span data-share></span><span data-save></span>')}${target('save', 'button', 'data-action="result-picture#savePicture"')}${target('label', 'button', 'data-action="result-picture#saveLabel"')}</div>
     ${target('fallback', 'div', 'hidden')}${target('sheet', 'div', 'hidden', target('corners'))}`;
 
@@ -172,9 +216,16 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     const shared = [];
     const downloads = [];
     w.HTMLAnchorElement.prototype.click = function () { downloads.push(this.download); };
+    const tokens = [];
+    let [sending, mostSending] = [0, 0];
     globalThis.fetch = async (url, options) => {
         posts.push({ url, fields: [...options.body.keys()] });
-        const given = answer[url] ?? {};
+        tokens.push(options.body.get('photo_token'));
+        // Some answers depend on how many were asked for before
+        const given = (Array.isArray(answer[url]) ? answer[url][posts.length - 1] : answer[url]) ?? {};
+        mostSending = Math.max(mostSending, sending += 1);
+        for (let tick = 0; tick < 8; tick += 1) { await new Promise((resolve) => { setImmediate(resolve); }); }
+        sending -= 1;
 
         if (given === 'offline') { throw new TypeError('offline'); }
 
@@ -197,17 +248,39 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     await settle();
     await pass(5000);
 
+    // Kept for the time after the page was left
+    const editor = app.getControllerForElementAndIdentifier(element, 'result-picture');
     const $ = (selector) => element.querySelector(selector);
     const part = (key) => $(`[data-result-picture-target="${key}"]`);
     const tools = {
         element, $, part,
         click: async (selector) => { $(selector).click(); await settle(); await pass(600); },
         main: async () => { part('main').click(); await settle(); await pass(600); },
-        add: async () => {
-            Object.defineProperty(part('file'), 'files', { configurable: true, value: [new w.File(['x'], 'photo.jpg', { type: 'image/jpeg' })] });
+        pick: (...names) => {
+            Object.defineProperty(part('file'), 'files', { configurable: true, value: names.map((name) => new w.File(['x'], `${name}.jpg`, { type: 'image/jpeg' })) });
             part('file').dispatchEvent(new w.Event('change', { bubbles: true }));
+        },
+        add: async (...names) => {
+            tools.pick(...(names.length > 0 ? names : ['photo']));
             await settle(); await pass(600);
         },
+        // The photos in the strip as they were picked: + joins the result, - does not, ! is in it, the one in hand in brackets
+        strip: () => [...part('photos').querySelectorAll('button.rpe-thumb')].filter(({ value }) => /^(blob:|\/)/.test(value)).map((button) => {
+            const tick = button.parentElement.querySelector('.rpe-tick');
+            const sign = button.parentElement.querySelector('.is-kept') ? '!' : { true: '+', false: '-' }[tick?.getAttribute('aria-pressed')] ?? '';
+            const name = `${button.value.replace(/^blob:\d+-|\.jpg$/g, '')}${sign}`;
+
+            return button.getAttribute('aria-pressed') === 'true' ? `[${name}]` : name;
+        }),
+        joins: () => (part('joins').hidden ? null : part('joins').textContent),
+        tick: async (name) => { part('photos').querySelector(`.rpe-tick[value$="-${name}.jpg"]`).click(); await settle(); },
+        // What was sent, by the names
+        sentPhotos: () => {
+            const { added } = editor;
+
+            return tokens.filter(Boolean).map((token) => added.find((photo) => photo.token === token)?.file.name.replace('.jpg', ''));
+        },
+        mostSending: () => mostSending,
         words: () => [...(part('canvas').words ?? [])],
     };
     const extra = await act(tools);
@@ -406,16 +479,137 @@ await scenario('computer', {}, async ({ main }) => main());
 await scenario('phone', { touch: true, share: async () => {} }, async ({ main }) => main());
 await scenario('phoneClosed', { touch: true, share: abort }, async ({ add, main }) => { await add(); await main(); });
 await scenario('phoneTooLate', { touch: true, share: async () => { throw Object.assign(new Error('late'), { name: 'NotAllowedError' }); } }, async ({ main }) => main());
+globalThis.shellSays = 'saved';
 await scenario('app', { native: ['share', 'image-actions'], answer: address }, async ({ main, click }) => { await main(); await main(); await click('[data-result-picture-target="save"]'); });
+for (const result of ['saved', 'denied', 'failed']) {
+    globalThis.shellSays = result;
+    await scenario(`app-${result}`, { native: ['share', 'image-actions'], answer: address }, async ({ add, click, strip, sentPhotos }) => { await add('a', 'b'); await click('[data-result-picture-target="save"]'); await settle(); return { sent: sentPhotos(), shown: strip() }; });
+    // Gone before the app answers
+    globalThis.shellWaits = true;
+    await scenario(`appLeft-${result}`, { native: ['share', 'image-actions'], answer: address }, async ({ pick, part, element, sentPhotos }) => {
+        pick('a', 'slower-b', 'slower-c');
+        await settle(); await settle();
+        part('save').click();
+        for (let i = 0; i < 6; i += 1) { await settle(); }
+        element.remove();
+        const opened = () => asked.filter((from) => from.startsWith('blob:') && from.includes('slower')).length;
+        const before = { sent: sentPhotos(), opened: opened() };
+        globalThis.shellReplies();
+        for (let i = 0; i < 90; i += 1) { await settle(); }
+        await pass(600);
+
+        return { before: before.sent, stillToCome: before.opened < 2, sent: sentPhotos(), openedAfter: opened() - before.opened };
+    });
+    globalThis.shellWaits = false;
+}
+globalThis.shellSays = 'saved';
+await scenario('appShared', { native: ['share', 'image-actions'], answer: address }, async ({ add, main, sentPhotos }) => { await add('a', 'b'); await main(); await settle(); return { sent: sentPhotos() }; });
 await scenario('appRefused', { native: ['share', 'image-actions'], answer: { '/address': { status: 503, body: { url: null } } } }, async ({ main }) => main());
 await scenario('noPictureMade', { noBlob: true }, async ({ main, part }) => { await main(); return { usable: part('main').disabled === false }; });
 
 // A new photo joins the result when the picture goes out - beside it, never in its way
-await scenario('added', {}, async ({ add, main, part }) => { await add(); const note = !part('keep').hidden; await main(); await main(); return { note }; });
+await scenario('added', {}, async ({ add, main, joins }) => { await add(); const note = joins(); await main(); await main(); return { note }; });
 await scenario('addedNotKept', {}, async ({ add, main, click }) => { await add(); await click('[data-result-picture-target="keep"] button'); await main(); });
 await scenario('addedOffline', { answer: { '/keep': 'offline' } }, async ({ add, main }) => { await add(); await main(); });
 await scenario('addedFull', { photos: ['/1.jpg', '/2.jpg', '/3.jpg', '/4.jpg', '/5.jpg'] }, async ({ add, main }) => { await add(); await main(); });
-await scenario('addedNotMine', { canKeep: false }, async ({ add, main, part }) => { await add(); await main(); return { note: !part('keep').hidden }; });
+await scenario('addedNotMine', { canKeep: false }, async ({ add, main, joins }) => { await add(); await main(); return { note: joins() }; });
+
+// Several at once: one after another, the first one in hand, the rest behind it
+const tapPhoto = (name) => `[data-result-picture-target="photos"] .rpe-thumb[value$="${name}.jpg"]`;
+await scenario('several', {}, async ({ add, pick, strip, joins, part, sentPhotos, mostSending, element }) => {
+    const before = element.querySelector('[data-result-picture-target="styles"] [aria-pressed="true"]').value;
+    [open, mostOpen] = [0, 0];
+    pick('a', 'b', 'c');
+    const atOnce = joins();
+    await settle(); await settle(); await settle(); await pass(600);
+    const opened = mostOpen;
+    const [shown, told, beside, hint] = [strip(), joins(), part('keep').textContent, [...globalThis.messages]];
+    const ticks = [...part('photos').querySelectorAll('.rpe-tick')].map((tick) => tick.getAttribute('aria-label'));
+    // Tapped twice, the second time while the first photos are still on their way
+    part('main').click(); await settle(); part('main').click();
+    await settle(); await settle(); await settle(); await settle(); await pass(600);
+
+    return { atOnce, shown, told, beside, hint, ticks, opened, sent: sentPhotos(), mostSending: mostSending(), sameStyle: before === element.querySelector('[data-result-picture-target="styles"] [aria-pressed="true"]').value, after: [strip(), joins(), part('keep').textContent] };
+});
+await scenario('severalTooMany', { photos: ['/1.jpg', '/2.jpg', '/3.jpg'] }, async ({ pick, main, strip, joins, sentPhotos }) => { pick('broken', 'b', 'broken-too', 'd', 'e', 'f'); const atOnce = joins(); await settle(); await settle(); await settle(); await pass(600); const shown = strip(); await main(); await main(); return { atOnce, shown, sent: sentPhotos() }; });
+await scenario('severalFull', { photos: ['/1.jpg', '/2.jpg', '/3.jpg', '/4.jpg', '/5.jpg'] }, async ({ pick, main, strip, joins }) => { pick('a', 'b', 'c'); const atOnce = joins(); await settle(); await settle(); await pass(600); await main(); return { shown: strip(), told: [atOnce, joins()] }; });
+await scenario('severalNotMine', { canKeep: false }, async ({ add, main, strip, joins, part }) => { await add('a', 'b', 'c', 'd', 'e', 'f'); await settle(); await main(); return { shown: strip(), told: joins(), note: !part('keep').hidden }; });
+await scenario('severalBroken', {}, async ({ add, strip, joins, element }) => { await add('broken', 'broken-too'); return { shown: strip(), told: joins(), waits: element.classList.contains('is-fetching') }; });
+await scenario('severalOneFails', { answer: { '/keep': [{}, 'offline', {}] } }, async ({ add, main, sentPhotos }) => {
+    await add('a', 'b', 'c'); await main(); await main(); await main();
+    const first = [...globalThis.messages];
+    await main(); await main();
+
+    return { sent: sentPhotos(), first };
+});
+await scenario('severalOneRefused', { answer: { '/keep': [{}, { status: 422 }, { status: 503 }, {}] } }, async ({ add, main, strip, sentPhotos }) => { await add('a', 'b', 'c'); for (let i = 0; i < 5; i += 1) { await main(); } return { shown: strip(), sent: sentPhotos() }; });
+await scenario('severalChoice', { photos: ['/1.jpg', '/2.jpg'] }, async ({ add, main, strip, click, part, joins, tick, sentPhotos }) => {
+    await add('a', 'b', 'c');
+    // On the tile itself: the photo in hand stays in hand
+    await tick('b');
+    const off = [strip(), joins(), part('keep').textContent];
+    await click(tapPhoto('b'));
+    const inHand = part('keep').textContent;
+    // A fourth takes the place, so there is none for the second any more
+    await add('d');
+    await tick('b');
+    const full = strip();
+    // The switch beside the photo in hand does the same
+    await click('[data-result-picture-target="keep"] button');
+    await click(tapPhoto('/1'));
+    const told = [strip(), joins(), part('keep').hidden];
+    part('joins').click();
+    const opens = part('panel') && part('photos') && [...w.document.querySelectorAll('[data-result-picture-target="tab"]')].find((tab) => tab.getAttribute('aria-selected') === 'true').value;
+    await main(); await main(); await main();
+
+    return { off, inHand, full, told, opens, sent: sentPhotos() };
+});
+// Taken back: the photos of that step stay in the strip, but out of the result - also those that were still coming
+await scenario('severalUndone', {}, async ({ add, main, strip, joins, click, tick }) => {
+    await add('a', 'b');
+    await click('[data-result-picture-target="undo"]');
+    const undone = [strip(), joins()];
+    await main(); await main();
+    // Wanted after all
+    await tick('a');
+
+    return { undone, after: strip() };
+});
+await scenario('undoneWhileComing', {}, async ({ pick, part, main, strip, joins }) => {
+    pick('a', 'slow-b');
+    for (let i = 0; i < 5000 && part('undo').disabled; i += 1) { await new Promise((resolve) => { setImmediate(resolve); }); }
+    const before = [strip(), joins()];
+    part('undo').click();
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+    await pass(600); await main();
+
+    return { before, after: [strip(), joins()] };
+});
+await scenario('undoneAfterSaving', {}, async ({ add, main, click, strip }) => { await add('a'); await main(); await main(); await click('[data-result-picture-target="undo"]'); return { shown: strip() }; });
+// Saved and picked again before the first ones are ready
+await scenario('severalInAHurry', {}, async ({ pick, part, strip, sentPhotos }) => { pick('a', 'b'); pick('c'); part('main').click(); for (let i = 0; i < 8; i += 1) { await settle(); } await pass(600); return { shown: strip(), sent: sentPhotos() }; });
+// Gone from the page while the photos are still being made smaller
+const leave = async ({ pick, part, element, sentPhotos }, save) => {
+    const opened = () => asked.filter((from) => from.startsWith('blob:') && from.includes('slow')).length;
+    pick('a', 'slow-b', 'slow-broken', 'slow-d');
+    for (let i = 0; i < 5000 && opened() === 0; i += 1) { await new Promise((resolve) => { setImmediate(resolve); }); }
+    if (save) { part('main').click(); await settle(); }
+    element.remove();
+    await settle();
+    const page = element.innerHTML;
+    for (let i = 0; i < 40; i += 1) { await settle(); }
+    await pass(600);
+
+    return { sent: sentPhotos(), untouched: element.innerHTML === page, opened: opened() };
+};
+await scenario('leftAfterSaving', {}, (tools) => leave(tools, true));
+await scenario('leftWithoutSaving', {}, (tools) => leave(tools, false));
+await scenario('severalTogether', { photos: ['/mine.jpg', '/mine-2.jpg'] }, async ({ add, click, part }) => {
+    await click('[data-result-picture-target="styles"] button[value="mosaic"]');
+    await add('a', 'b');
+
+    return { drawn: (part('canvas').pictures ?? []).map(({ address: from }) => String(from).replace(/^blob:\d+-/, '')).filter((from) => /mine|^[ab]\./.test(from)) };
+});
 
 // ---------- where things land: every style with every shape of a picture, the longest time and texts, and no time
 // A canvas that keeps its transformation and its clip, and notes where pictures and words come to lie
@@ -440,6 +634,8 @@ const paper = () => {
     };
     const by = ([a, b, c, d, e, f]) => { const m = state.m; state.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
     const letters = (text) => letterWidth(text, state.font);
+    // Japanese characters are as high as their size, figures are not
+    const rises = (text) => (/[\u3040-\u9fff]/.test(text) ? 0.95 : 0.7) * (letters('a') / 0.55);
     const own = {
         save: () => kept.push({ ...state }),
         restore: () => { state = kept.pop(); },
@@ -454,12 +650,12 @@ const paper = () => {
         rect: (...at) => { path ??= box(...at); },
         roundRect: (...at) => { path ??= box(...at); },
         clip: () => { state.clip = path; },
-        measureText: (text) => ({ width: letters(text), actualBoundingBoxAscent: 20, actualBoundingBoxDescent: 4, actualBoundingBoxLeft: 0, actualBoundingBoxRight: letters(text) }),
+        measureText: (text) => ({ width: letters(text), actualBoundingBoxAscent: rises(text), actualBoundingBoxDescent: 4, actualBoundingBoxLeft: 0, actualBoundingBoxRight: letters(text) }),
         drawImage: (image, ...at) => { if (image.isPicture) notes.pictures.push({ image, at: box(...at), clip: state.clip }); },
         fillText: (text, x, y) => {
             const size = letters('a') / 0.55;
             const width = letters(text);
-            notes.words.push({ text: String(text), size, font: state.font, at: box(x - { left: 0, center: width / 2, right: width }[state.textAlign], y - size * 0.7, width, size * 0.7) });
+            notes.words.push({ text: String(text), size, font: state.font, at: box(x - { left: 0, center: width / 2, right: width }[state.textAlign], y - rises(text), width, rises(text)) });
         },
         createLinearGradient: () => ({ addColorStop() {} }),
         createRadialGradient: () => ({ addColorStop() {} }),
@@ -511,8 +707,7 @@ for (const style of Object.keys(engine.STYLES)) {
                 // 12:04:33 is 2 + 5 + 6 + 4 + 5 + 5 bars, drawn twice for its glow (the dots are no bars)
                 if (style === 'timer' && notes.lit < (seconds === null ? 0 : 54)) { wrong.push(`${name}: the stopwatch shows ${notes.lit} bars`); }
 
-                // "Full picture" as wide as a story may have words on the empty table under the puzzle, at most a third of the photo
-                const ground = notes.pictures.filter(whole).map(({ at: [x, y, x2, y2] }) => (style === 'full' && fmt === 'story' ? [x, y, x2, y + (y2 - y) * 0.65] : [x, y, x2, y2]));
+                const ground = notes.pictures.filter(whole).map(({ at }) => at);
 
                 for (const { text, at, size } of notes.words) {
                     if (!within(at, [0, 0, W, H], 4)) { wrong.push(`${name}: "${text}" is cut`); }
@@ -525,6 +720,26 @@ for (const style of Object.keys(engine.STYLES)) {
     }
 }
 results.places = { drawn, wrong };
+
+// ---------- "Full picture": words lie on a table, never on a puzzle that is as calm as one
+const photoOf = (address, width = 900, height = 1200) => Object.assign(shape(width, height), { address });
+const full = (pic, fmt, changes = {}) => {
+    const { notes, canvas } = paper();
+    engine.render(canvas, { style: 'full', fmt, d: { ...PROUD, seconds: 1700 }, show: few, pic, picKey: `full ${pic.address}`, art: pic, view: {}, caption: '', ov: {}, more: [], ...changes });
+
+    return { at: notes.pictures.filter(({ image }) => image === pic).at(-1).at, top: Math.min(...notes.words.map(({ at }) => at[1])), words: notes.words };
+};
+results.calmFoot = Object.fromEntries(Object.keys(SCENES).map((name) => {
+    const { at: [x, y, x2, y2], top } = full(photoOf(name), 'story');
+
+    return [name, { wide: Math.round(x2 - x) === 1080, covered: Math.max(0, Math.round(((y2 - top) / (y2 - y)) * 100) / 100) }];
+}));
+// An upright photo in a post: beside the words, larger than above them (561 px high there). Told at length too
+const besideInPost = [few, all].map((show) => { const { at: [x, y, x2, y2], words } = full(photoOf('snow'), 'post', { show }); return { high: Math.round(y2 - y), beside: words.every(({ at }) => at[0] >= x2), least: Math.min(...words.map(({ size }) => size)) >= 20 }; });
+// A very high photo in a square, no time, in Japanese, in every kind of letters: nothing begins above the photo
+const JA = { ...FACTS, puzzle: '夕暮れの古い港', seconds: null, words: { ...FACTS.words, done: '完成' } };
+const underTheTop = ['modern', 'tall', 'serif', 'hand'].map((type) => { const { at, top } = full(photoOf('sea', 500, 1500), 'square', { type, d: JA }); return top >= at[1] - 0.5; });
+results.upright = { besideInPost, underTheTop };
 
 // ---------- the letters: the chosen ones are drawn, the high ones never for small texts, and the next picture starts anew
 const family = { tall: 'Bebas Neue', serif: 'Picture Serif', hand: 'Caveat' };

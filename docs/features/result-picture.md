@@ -65,8 +65,17 @@ filters are under "Photo".
   the photo, which moves up or aside as far as it can (`room`). They are as large as in a story where the puzzle stays free
   and smaller where it would not; on an upright photo in Post and Square they still cover a corner. Never higher than half
   of the picture.
-- **The empty table** (`emptyFoot()`): the rows at the foot of a photo in which nothing stands out, a third at most. "Full
-  picture" is as wide as a story when only this part comes to lie under the writing, else a smaller photo above it.
+- **"Full picture" in a post**: an upright photo stands beside the writing, as in a square, when it is larger there than above
+  it and the writing is not small (`column()` says how much it had to shrink, `k`).
+- **The empty table** (`emptyFoot()`): how much of a photo's foot is only the table, a third at most. Snow, the sea and a night
+  sky are as calm as a table, so it counts only when the table is seen on both sides of the puzzle too and the puzzle ends in
+  one straight edge. **Wood** is the most common table: each column of the photo is compared with the table below it, as finely
+  as the grain allows, and a thin line is passed over. What tells boards from a puzzle that fills the photo: the pieces are cut
+  both ways, the grain goes one way (`cutBothWays()`). White and black, where no cuts can be seen, do not count, nor does wood
+  as rough across as along. Measured on 54 photo-like pictures with free wood textures at a time (a drawn puzzle laid on them,
+  turned a little, uneven light, shadow, noise): about 6 in 10 are large, about 2 in 10 were before. Known to go wrong: a puzzle
+  that fills the photo and shows a straight-edged picture on smooth boards. "Full picture" is as wide as a story when only this part comes to lie under the
+  writing - it melts into the ground there, no edge behind the words - else a smaller photo stands above the writing.
 - **"Big time"**: the digits are filled with the upper part of the picture, large and mostly soft, with a light edge.
 - **Long texts** (a team of four, an event of 45 characters) go on more lines, also inside a pill (`pills()`), then everything
   gets smaller (`textBlock()`), and the picture keeps its third of the height. Where a style has room for a few lines only,
@@ -83,6 +92,37 @@ filters are under "Photo".
 - **Filters** (`LOOKS`): no `ctx.filter` (Safari), only pixel arithmetic; `tint` mixes in colours of the dark, middle and light
   parts (Retro). The buttons show the player's own photo with the filter on.
 - The high and the classic letters are fetched after the first picture is drawn.
+
+## Several photos at once
+
+"Add photo" takes more than one (`multiple`; "Take photo" stays one). As built:
+
+- **One after another**: a photo is made smaller before the next one is opened, a phone has no memory for five. The first that
+  is ready is the photo in hand, the others come behind it in the order they were picked, each with its place in the strip
+  already there. Photos picked meanwhile wait for their turn.
+- **As many as the result holds** (5 with those it has): of a larger pick the first ones that can be opened, the rest stays out
+  and is said once. With no place left one photo still comes, only for the picture. A result whose photos are not the player's
+  to change (an event's own) takes 5 for the picture alone.
+- **The choice** stays with each photo: a tick on its tile says that it joins the result, "Keep with my result" switches it for
+  the photo in hand. The tick is a button of its own (44 px, mostly outside the photo): it switches its photo and leaves the one
+  in hand alone; an empty circle = only for the picture. What is in the result already carries a small green mark.
+  **Every ticked photo joins**, also when another one or the box is in hand.
+- **Told before it happens**: over the button, from every tab, one line says how many photos join and who sees them
+  (`tellJoining()`, `result_picture.photo.joins*`, a whole sentence per number and kind of privacy; it wraps, it is never cut
+  off). Photos still being made smaller count as picked. A tap opens the Photo tab. Nothing ticked = no line.
+- **Undo** of an added photo takes the ticks of everything that came with it, also of photos still coming. The tiles stay. What
+  the result has already stays in it.
+- **In the apps** "Save" is answered by the shell: the photos join only when it says `saved`, not on `denied` or `failed` (they
+  keep their ticks for the next try). "Share" gets no answer, so there they join once the picture was handed over to the app.
+- **Saved, then gone** to another page of the site: the rest is made smaller and sent all the same, the page that is gone is not
+  touched. Not saved = the rest is dropped. The word at the end names the number that was really saved (`kept_many`).
+- **After the picture is out** they are sent one by one, the first picked first (it may become the cover). One that fails stops no
+  other, one word at the end says how it went, and the next saving sends only what is missing (one the
+  server refused, 422, loses its tick instead). Saved twice = sent once. The
+  server takes two requests at the same moment one after the other (`SerializedByLock`), so a sixth photo never comes in.
+- Two or more added: the toast names "All my photos". The style never changes by itself.
+- The shells: Hotwire Native Android 1.4.1 passes `multiple` on (`BrowseFilesDelegate`: `EXTRA_ALLOW_MULTIPLE`, answer from
+  `ClipData`), iOS does it in WebKit. Where it is ignored, one photo comes. Read in the library, not walked on a phone.
 
 ## The ways out
 

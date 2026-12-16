@@ -739,7 +739,7 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $facts
+     * @param array<mixed> $facts
      */
     private static function field(array $facts, string $key, string $field): mixed
     {

@@ -60,18 +60,11 @@ struct ErrorScreen: ErrorPresentableView {
                 ProgressView()
                     .accessibilityLabel(AppLanguage.text("blocked.checking"))
             case .plain:
-                plain
+                scrolling { plain }
             case .reason(let reason):
-                // Large text sizes need more than a screen: it scrolls, and stays in the middle while it fits
-                GeometryReader { screen in
-                    ScrollView {
-                        reasonView(reason)
-                            .frame(maxWidth: .infinity, minHeight: screen.size.height)
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                }
+                scrolling { reasonView(reason) }
             case .blocked(let report):
-                blocked(report)
+                scrolling { blocked(report) }
             }
         }
         .padding(32)
@@ -89,6 +82,17 @@ struct ErrorScreen: ErrorPresentableView {
             Button(AppLanguage.text("blocked.mail_failed.ok"), role: .cancel) {}
         } message: {
             Text(String(format: AppLanguage.text("blocked.mail_failed.message"), SupportMail.address))
+        }
+    }
+
+    /// Large text sizes need more than a screen: it scrolls, and stays in the middle while it fits
+    private func scrolling(@ViewBuilder _ content: () -> some View) -> some View {
+        let content = content()
+        return GeometryReader { screen in
+            ScrollView {
+                content.frame(maxWidth: .infinity, minHeight: screen.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
 

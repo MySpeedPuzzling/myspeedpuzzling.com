@@ -30,7 +30,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Discounted products per store (STORE_BILLING_DISCOUNTS_IOS / _ANDROID, percentages separated by commas, default none):
  * what the paywall offers a player with a percentage voucher - display only, StoreDiscountAuthorization decides who gets
- * a discounted membership whatever is listed here.
+ * a discounted membership whatever is listed here. STORE_BILLING_DISCOUNTS_PREVIEW_PLAYERS (player ids separated by
+ * commas) sees every discount before that: the account App Review signs in with, and our own test purchases.
  *
  * Nothing sells while LEGAL_TEXTS_V2 is off (review S5): the paywall links the Terms, and only the drafts carry the
  * in-app subscription section - the texts in force describe Stripe. The reconcile warns when a selling switch is on
@@ -55,6 +56,9 @@ final readonly class StoreBillingSettings
         /** @var array<null|string> */
         #[Autowire('%env(csv:STORE_BILLING_DISCOUNTS_ANDROID)%')]
         private array $discountsAndroid = [],
+        /** @var array<null|string> */
+        #[Autowire('%env(csv:STORE_BILLING_DISCOUNTS_PREVIEW_PLAYERS)%')]
+        private array $discountsPreviewPlayers = [],
     ) {
     }
 
@@ -75,6 +79,18 @@ final readonly class StoreBillingSettings
             array_map(static fn (null|string $percent): int => (int) trim((string) $percent), $configured),
             static fn (int $percent): bool => $percent >= 1 && $percent <= 99,
         ));
+    }
+
+    /**
+     * Whether this player sees discounted products before a store sells them to everybody. Still only with a voucher.
+     */
+    public function previewsDiscounts(string $playerId): bool
+    {
+        return in_array(
+            strtolower($playerId),
+            array_map(static fn (null|string $id): string => strtolower(trim((string) $id)), $this->discountsPreviewPlayers),
+            true,
+        );
     }
 
     /**

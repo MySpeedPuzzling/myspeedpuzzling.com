@@ -289,6 +289,8 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 - **Off (empty):** the paywall says that the discount cannot be used in the app and sells the standard products.
 - **Display only:** `StoreDiscountAuthorization` decides who gets a discounted membership, whatever is listed here.
 - **Turn on** a percentage only once that store's products of it can be bought.
+- **Preview:** `STORE_BILLING_DISCOUNTS_PREVIEW_PLAYERS` (player ids separated by commas, default empty) sees every discount
+  before that, still only with a voucher of it: the App Review account and our own test purchases. Empty it afterwards.
 - **Removal:** a permanent setting.
 
 ## In-app store billing: the free trial in the apps (`STORE_BILLING_OFFER_TRIAL`)

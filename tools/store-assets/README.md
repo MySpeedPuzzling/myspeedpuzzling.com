@@ -41,6 +41,17 @@ $PY -B tools/store-assets/icon/build_icons.py --install <id>          # the chos
 `out/play-icon-512.png`. Dry run against a copy: `STORE_ASSETS_ROOT=/tmp/copy $PY ... --install <id>`.
 Android foreground: 108 dp layer, the mark sits well inside the 66 dp safe circle; monochrome = Android 13+ themed icon.
 
+### The Santa hat (iOS, Christmas 2026)
+
+The same icon with a hat drawn over the unchanged logo, approved by Jan on 2026-12-16 for iOS 1.1.1. Android keeps the normal
+icon, hence `--ios-only`. Apple changes the App Store icon only with a new version and its review, and a player who does not
+update keeps the icon of the installed version.
+
+```sh
+$PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only --santa   # the hat on
+$PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only           # the normal icon back
+```
+
 ## Launch / splash screen - `icon/build_splash.py`
 
 The exact logo centred on a calm ground (light: a soft tint, never a full colour flash before the white web

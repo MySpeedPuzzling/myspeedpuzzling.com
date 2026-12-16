@@ -10,8 +10,8 @@ import UIKit
 /// - `prefill`: a new screen of that stack (MspWebViewController.viewWillAppear, before the push animates) gets them -
 ///   the logo only on a tab's first screen, never the avatar / search layouts of older pages, never on a sheet;
 /// - the page's `connect` adopts the pre-filled items when its buttons are the same (`sameBar`: counts aside - the
-///   badges redraw from NavBadgeStore), else replaces them; a tap made before `connect` is replayed then (a `tab`
-///   button - the logo - works at once, natively);
+///   badges redraw from NavBadgeStore), else replaces them; a tap made before `connect` is replayed then, either way, when
+///   the page has that button (a `tab` button - the logo - works at once, natively);
 /// - an error screen, or a page that sends no `connect` within 1.5 s of its render, drops them; a sign-in/out forgets
 ///   every stack's list (Sign in vs Messages and Bell).
 ///
@@ -57,7 +57,7 @@ enum NavBarPrefill {
                 NavBarItems.switchTab(tab, from: viewController)
             } else {
                 // Replayed by the component once the page connects
-                items?.pendingTap = button.id
+                items?.waitingTap = NavButtonComponent.WaitingTap(id: button.id, at: Date(), stack: viewController?.navigationController)
             }
         }
         items.install(on: viewController.navigationItem)
@@ -132,7 +132,7 @@ final class NavBarItems {
 
     var onTap: (NavButtonComponent.Button) -> Void = { _ in }
     /// A pre-filled button tapped before the page connected
-    var pendingTap: String?
+    var waitingTap: NavButtonComponent.WaitingTap?
 
     /// `data.buttons` must already be the visible ones (NavBarPrefill.visibleButtons); `title` names the empty middle
     /// for VoiceOver (nil until the page connects)

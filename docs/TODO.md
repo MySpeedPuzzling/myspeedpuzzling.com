@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## iOS icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
+
+- [ ] 1.1.1 not approved by about 2026-12-23: take the hat out again before it goes live.
+- [ ] First days of January 2027: the normal icon back (`build_icons.py --install prism --ios-only`) and a new iOS version sent to Apple, also when nothing else is ready.
+
 ## Result picture editor (docs/features/result-picture.md)
 
 - [ ] As soon as Apple approves iOS 1.1.0: the editor in the apps - `result_picture` into `FULL_SCREEN_STORY_ROUTES` with the
@@ -2087,7 +2092,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded
-      again when there is nothing in it (Android). Open: read the first `Page stays empty` reports, the blank page on Android is unexplained.
+      again when there is nothing in it (Android, iOS from 1.1.1). Open: read the first `Page stays empty` reports, the blank page on Android is unexplained.
       Promised to Allison (MSP #670, follow-up F321).
 - [ ] iPhone app: the page in front first when all tabs load again after a long break - after 1.1.0 is out and measured on a
       real iPhone ([performance.md](features/mobile-apps/performance.md) "iOS: the tab in front after a long break").

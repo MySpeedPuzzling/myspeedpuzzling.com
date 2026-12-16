@@ -104,7 +104,29 @@ final class NavBarPrefillTests: XCTestCase {
 
         let search = try XCTUnwrap(pushed.navigationItem.rightBarButtonItems?.last)
         search.primaryAction?.performWithSender(nil, target: nil)
-        XCTAssertEqual(items.pendingTap, "search")
+        XCTAssertEqual(items.waitingTap?.id, "search")
+    }
+
+    /// Tapped while iOS had ended the page: opened with the next page, unless the player gave up or went elsewhere
+    func testATapOnAnEndedPageIsMadeWhenThePageIsBack() {
+        let now = Date()
+        let tap = NavButtonComponent.WaitingTap(id: "menu", at: now)
+        let buttons = [icon("search"), icon("menu")]
+        XCTAssertTrue(tap.replays(now: now.addingTimeInterval(8), inFront: true, buttons: buttons))
+        XCTAssertFalse(tap.replays(now: now.addingTimeInterval(31), inFront: true, buttons: buttons))
+        XCTAssertFalse(tap.replays(now: now.addingTimeInterval(8), inFront: false, buttons: buttons))
+        XCTAssertFalse(tap.replays(now: now.addingTimeInterval(8), inFront: true, buttons: [icon("search")]))
+    }
+
+    /// The page that should make a kept tap was replaced by the one its address redirects to
+    func testAKeptTapIsPassedOnOnlyWithinItsStackAndAtOnce() {
+        let now = Date()
+        let stack = UINavigationController()
+        let passed = NavButtonComponent.PassedOnTap(tap: .init(id: "menu", at: now, stack: stack), at: now)
+        XCTAssertTrue(passed.takes(stack, now: now.addingTimeInterval(1)))
+        XCTAssertFalse(passed.takes(stack, now: now.addingTimeInterval(4)))
+        XCTAssertFalse(passed.takes(UINavigationController(), now: now))
+        XCTAssertFalse(passed.takes(nil, now: now))
     }
 
     func testSheetsScreensWithItemsAndOtherAccountsAreNotPrefilled() {

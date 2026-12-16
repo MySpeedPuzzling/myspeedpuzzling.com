@@ -39,6 +39,19 @@ final class MspWebViewController: HotwireWebViewController {
         load: { [weak self] in self?.loadLostPage() }
     )
 
+    /// A page that counts as loaded and has nothing in it (EmptyPage.swift)
+    private lazy var emptyPage = EmptyPageWatch(
+        page: { [weak self] in
+            guard let self, UIApplication.shared.applicationState == .active, self.isInFront, self.loading.pageOnScreen, !ErrorScreen.isShown(on: self),
+                  let webView = self.visitableView.webView as? MspWebView, !webView.hasEnded, !webView.isLoading else { return nil }
+            return (webView, self.currentVisitableURL)
+        },
+        loadAgain: { [weak self] in
+            guard let self, let session = RevealedPage.session(of: self) else { return }
+            session.visit(self, reload: true)
+        }
+    )
+
     override func viewDidLoad() {
         super.viewDidLoad()
         loading.install(in: visitableView)
@@ -92,8 +105,11 @@ final class MspWebViewController: HotwireWebViewController {
             CrashReporting.breadcrumb("sheet", "sheet opened \(DiagnosticsScrubber.pathTemplate(of: initialVisitableURL))")
         }
         stuckWatch.screenAppeared()
+        // Not behind the error screen (back from another tab or a sheet)
+        if !ErrorScreen.isShown(on: self) { loading.screenAppeared() }
         lostPage.check()
         loadEndedPage()
+        emptyPage.appeared()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -104,6 +120,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        emptyPage.disappeared()
         stuckWatch.screenDisappeared()
         if sheetClosing {
             sheetClosing = false
@@ -227,6 +244,7 @@ final class MspWebViewController: HotwireWebViewController {
         NotificationCenter.default.post(name: Self.didRender, object: self)
         stuckWatch.finish()
         lostPage.rendered()
+        emptyPage.shown()
         CrashReporting.visit("rendered", url: currentVisitableURL)
 
         // A page without the `button` component (no `connect` coming) keeps no buttons it cannot answer
@@ -273,7 +291,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     /// In front for the stuck-screen watchdog: in the window, the top of its stack, and that stack is the one shown - a
     /// tab's stack with nothing presented over the tab bar, or the presented stack on top (StuckScreen.swift)
-    private var isInFront: Bool {
+    var isInFront: Bool {
         guard isViewLoaded, view.window != nil, let stack = navigationController, stack.topViewController === self,
               var top = view.window?.rootViewController else { return false }
         while let presented = top.presentedViewController, !presented.isBeingDismissed {

@@ -5,7 +5,9 @@ answers (BackAfterDeployTests, NoEndlessLoadingTests).
 Every HTML page gets one more `data-turbo-track="reload"` element with a version, as a deploy changes the names of the
 build's files; `/en/import` always has a version of its own, like a page with files of its own. `POST /__probe/deploy` raises the version, `/__probe/down` drops every connection until `/__probe/up`.
 `/__probe/hang` takes every request and answers none until `/__probe/up` (late, if the app still waits), `/__probe/stuck` does
-the same but for the health address, `/__probe/trouble` answers that one 503; `/__probe/posts` is
+the same but for the health address, `/__probe/trouble` answers that one 503; `/__probe/empty` gives every page an empty
+body until `/__probe/up`, `/__probe/empties` is how many it gave; `/__probe/otherbar` answers again, with another icon among the
+top bar's buttons, `/__probe/limited` answers pages 429; `/__probe/posts` is
 the number of POSTs of forms since the last hang.
 
 With a third argument - this checkout's `assets/native_visit_limit.js` - the pages run that file too, for a site whose
@@ -16,6 +18,7 @@ built files do not have it yet.
 and build the app with `MSP_BASE_URL = http:/$()/localhost:8123` (ios/Config/Local.xcconfig).
 """
 import http.client
+import re
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,7 +31,7 @@ if len(sys.argv) > 3:
         SCRIPT = ('<script type="module">if (!window.mspProbeLimit) { window.mspProbeLimit = true;\n'
                   + file.read().replace("export ", "") + "\ninstallNativeVisitLimit(window.Turbo, window); }</script>")
 HOP_BY_HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-encoding", "upgrade"}
-state = {"version": 1, "down": False, "hang": False, "stuck": False, "trouble": False, "posts": 0}
+state = {"version": 1, "down": False, "hang": False, "stuck": False, "trouble": False, "posts": 0, "empty": False, "empties": 0, "otherbar": False, "limited": False}
 
 
 class Probe(BaseHTTPRequestHandler):
@@ -41,14 +44,19 @@ class Probe(BaseHTTPRequestHandler):
                 state["version"] += 1
             elif action in ("down", "up"):
                 state["down"] = action == "down"
-                state["hang"] = state["stuck"] = state["trouble"] = False
+                state["hang"] = state["stuck"] = state["trouble"] = state["empty"] = state["otherbar"] = state["limited"] = False
             elif action in ("hang", "stuck", "trouble"):
                 state["hang"] = True
                 state["stuck"] = action == "stuck"
                 state["trouble"] = action == "trouble"
                 state["posts"] = 0
-            elif action == "posts":
-                return self.answer(200, [("Content-Type", "text/plain")], str(state["posts"]).encode())
+            elif action in ("otherbar", "limited"):
+                state["hang"] = False
+                state[action] = True
+            elif action == "empty":
+                state["empty"], state["empties"] = True, 0
+            elif action in ("posts", "empties"):
+                return self.answer(200, [("Content-Type", "text/plain")], str(state[action]).encode())
             return self.answer(200, [("Content-Type", "text/plain")], f"{state}".encode())
         if self.command == "POST" and not self.path.startswith("/native/"):
             state["posts"] += 1
@@ -69,12 +77,23 @@ class Probe(BaseHTTPRequestHandler):
         site.request(self.command, self.path, body or None, headers)
         response = site.getresponse()
         content = response.read()
+        empty = False
         if (response.getheader("Content-Type") or "").startswith("text/html"):
             own = "own-" if self.path.startswith("/en/import") else ""
             tracked = f'<meta name="deploy-probe" content="{own}{state["version"]}" data-turbo-track="reload">'
+            if state["otherbar"]:
+                content = content.replace(b'data-ios-image="magnifyingglass"', b'data-ios-image="magnifyingglass.circle"')
+            if state["limited"]:
+                return self.answer(429, [("Content-Type", "text/html")], b"<html><body>Limited</body></html>")
+            empty = state["empty"] and response.status == 200
+            if empty:
+                content = re.sub(rb"(<body[^>]*>).*</body>", rb"\1</body>", content, flags=re.S)
             content = content.replace(b"</head>", tracked.encode() + SCRIPT.encode() + b"</head>", 1)
             print(f"v{state['version']} {response.status} {self.command} {self.path}", flush=True)
         self.answer(response.status, [(k, v) for k, v in response.getheaders() if k.lower() not in HOP_BY_HOP], content)
+        # Only what arrived: iOS asks again by itself when a connection drops
+        if empty:
+            state["empties"] += 1
 
     def answer(self, status, headers, content):
         self.send_response_only(status)

@@ -827,6 +827,13 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       logged time; trial starts jumping well above the pre-change weekly rate without a matching rise in
       registrations. Otherwise, after the month: close this section and note "no abuse seen" in the free-trial doc
 
+## Apps - a page load repeated by the shell uses up a flash message (`docs/features/mobile-apps/native-chrome.md` "Choosing the language", 2026-12-16)
+
+- [ ] Hotwire Android repeats an interrupted page load with its own HTTP client (`PlatformDetector::isAppHttpClient()`),
+  and that copy consumes the session's flash messages: a warning after a save, or the new personal access token on the
+  edit-profile page, would never be seen. Found by reading, not seen happening. Needs one central solution (keep the flash
+  bag for such a request), not a check per template.
+
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
 - [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):

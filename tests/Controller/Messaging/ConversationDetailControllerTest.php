@@ -34,8 +34,8 @@ final class ConversationDetailControllerTest extends WebTestCase
     }
 
     /**
-     * A prefetch (Sec-Purpose / X-Sec-Purpose / Purpose: prefetch) shows the conversation without marking its messages
-     * read - only opening it does
+     * A prefetch (Sec-Purpose / X-Sec-Purpose / Purpose: prefetch) or an app's HTTP client repeating an interrupted load
+     * shows the conversation without marking its messages read - only opening it does
      */
     public function testAPrefetchMarksNoMessageRead(): void
     {
@@ -50,10 +50,13 @@ final class ConversationDetailControllerTest extends WebTestCase
         $unread = $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN);
         self::assertGreaterThan(0, $unread, 'The conversation needs a message to the reader');
 
-        foreach (['HTTP_SEC_PURPOSE' => 'prefetch;prerender', 'HTTP_X_SEC_PURPOSE' => 'prefetch', 'HTTP_PURPOSE' => 'prefetch', 'HTTP_X_PURPOSE' => 'preview'] as $header => $value) {
-            $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, server: [$header => $value]);
-            $this->assertResponseIsSuccessful();
-            self::assertSame($unread, $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN), $header);
+        foreach (['HTTP_SEC_PURPOSE' => 'prefetch;prerender', 'HTTP_X_SEC_PURPOSE' => 'prefetch', 'HTTP_PURPOSE' => 'prefetch', 'HTTP_X_PURPOSE' => 'preview', 'HTTP_USER_AGENT' => 'okhttp/5.3.2'] as $header => $value) {
+            // "Write a message" to a player one already talks to shows the same conversation
+            foreach (['/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, '/en/messages/new/' . PlayerFixture::PLAYER_REGULAR] as $page) {
+                $browser->request('GET', $page, server: [$header => $value]);
+                $this->assertResponseIsSuccessful();
+                self::assertSame($unread, $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN), $page . ' ' . $header);
+            }
         }
 
         $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED);

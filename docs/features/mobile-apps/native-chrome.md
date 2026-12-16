@@ -543,7 +543,8 @@ old one again. A guest's choice was stored only in localStorage, which no start 
   address again with OkHttp (`okhttp/5…`, the player's cookies, no app user agent). It was taken for the web and saved the
   old address's language - seen after a sign-in, when the tabs start over
   (not every time: it depends on the timing). `PlatformDetector::isAppHttpClient()` knows
-  these requests (iOS' too, not seen doing it); the language, the daily activity and the one-time announcement modals skip them.
+  these requests (iOS' too, not seen doing it); the language, the daily activity, the one-time announcement modals and the read marks of
+  messages and notifications (`PrefetchRequest`) skip them. Still open: a flash message can be used up by one (docs/TODO.md).
 - **One language per app**: `NativeLanguageRedirectSubscriber` redirects a whole page asked for in another language than
   the chosen one (`NativeLanguage::chosen()`: profile, then cookie) to the same page in the chosen one - stale tabs, Back,
   pull-to-refresh, links from elsewhere. Frames, Live Components and scripts' requests are answered as asked. A guest who

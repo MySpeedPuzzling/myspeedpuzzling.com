@@ -28,9 +28,11 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
   [native-chrome.md](native-chrome.md) "The add flow"
 - A loaded page with nothing in it is reported to us and loaded again by itself *(iOS)* -
   [crash-reporting.md](crash-reporting.md) "Page stays empty"
-- The bundled path configuration knows the picture editor ("Share your result"); the installed apps get the rule from the
-  server, so it needs no new version. Merged after the iOS 1.1.1 build was started from 046ed0157 *(both)* -
-  [result-picture.md](../result-picture.md)
+- "Search puzzles" (long press on the app icon) opens the puzzles with the tab bar again, not in a full-screen window without
+  it. The server's rules fix it in every installed version; the copy inside the app follows with the next build *(both)* -
+  [links-and-quick-actions.md](links-and-quick-actions.md) "Guard"
+- The picture editor ("Share your result") opens full screen. The server's rules bring it to every installed version; the copy
+  inside the app follows with the next build *(both)* - [result-picture.md](../result-picture.md)
 
 ## 1.1.0 - App Store 2026-12-16 (build 1386)
 

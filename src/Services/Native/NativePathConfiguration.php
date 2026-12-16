@@ -684,9 +684,12 @@ final readonly class NativePathConfiguration
             $pattern .= '/';
 
             foreach (preg_split('/(\{[^}]+\})/', $segment, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
-                $pattern .= str_starts_with($part, '{')
-                    ? '[^/?]+'
-                    : self::escape($encoded ? rawurlencode($part) : $part);
+                $pattern .= match (true) {
+                    // Only our languages: `/native/{_locale}/search` must not catch `/native/shortcut/search`
+                    $part === '{_locale}' && $route->hasRequirement('_locale') => '(?:' . $route->getRequirement('_locale') . ')',
+                    str_starts_with($part, '{') => '[^/?]+',
+                    default => self::escape($encoded ? rawurlencode($part) : $part),
+                };
             }
         }
 

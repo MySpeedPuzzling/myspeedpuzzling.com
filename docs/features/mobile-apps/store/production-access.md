@@ -1,12 +1,14 @@
 # Google Play: applying for production access
 
-Prepared 2026-12-14 (store texts and pictures: updating-listings.md). On 15 December (21:15 Prague) the Console counted 12 testers for
-13 days in a row, so the button should open on **16 December 2026**. Jan's OK to apply as soon as it does: 2026-12-15. Nobody may be removed from the tester list before that. Then: Play Console →
-Dashboard → *Apply for production*. Google answers by e-mail, usually within 7 days. Access is only a permission: nothing is published by it.
-The release follows as soon as access is granted and Jan says so (iOS is out since 2026-12-14, no joint launch day any more). Keep the closed test running until the answer arrives.
+**Applied 2026-12-16 at 20:38 Prague** (Jan's OK: 2026-12-15), with the answers below word for word; the Console shows "Máme vaši
+žádost o produkční přístup". Google answers the account owner by e-mail, usually within 7 days. Access is only a permission: nothing is
+published by it. The Android release follows when access is granted **and** Jan says so. Until the answer arrives keep the closed test
+running and remove nobody from the tester list. If Google refuses, its e-mail says what is missing; the answers here are the starting point
+for the next application.
 
 The form asks the questions below ([Play Console help](https://support.google.com/googleplay/android-developer/answer/14151465)); the wording may
-differ. Every answer is under 300 characters, in case the fields are short. Refresh the numbers on the day (activity by day: `/admin/apps`).
+differ. Every answer is under 300 characters, in case the fields are short.
+The tester numbers are those of 2026-12-16 (activity by day: `/admin/apps`).
 
 ## 1. The closed test
 

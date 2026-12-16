@@ -5,7 +5,7 @@ The record of progress. Decisions and phases: [README.md](README.md).
 ## Road to launch (reconciled 2026-12-07 - read this first)
 
 **iOS is out: released on the App Store 2026-12-14** (1.0, build 1340, 174 countries), Android follows alone once Google
-grants production access (asked for about 2026-12-17) - Jan, the same evening: waiting for a joint launch would cost
+grants production access (asked for 2026-12-16 20:38, Google answers Jan by e-mail, usually within 7 days) - Jan, the same evening: waiting for a joint launch would cost
 players. Done with it: website links for iPhones (`APP_PUBLIC_SINCE_IOS`), Apple's Production test notification,
 Streamlined Purchasing off, `store:reconcile` for both stores, the Google Play store page uploaded and in Google's review.
 **1.1.0 is live since 2026-12-16** (build 1386, with the fixes of the evening before; 1.0.1 never went out), **1.1.1 follows at once** (fixes + the Santa hat icon, Jan the same day) - the widgets Quick add and My puzzling, the clearer tab bar, the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese and the store's rating window
@@ -72,7 +72,7 @@ testers for **14 days** before production access). iOS: TestFlight external test
 2026-12-07; was ~Jan 4-5). App Store readiness audit 2026-12-07 (PR #642): README "Pre-submission checklist" with the
 submission-day order - its plist / privacy-manifest fixes need a new iOS build from main. Demo accounts:
 `app-review-expired@…` in Sign-In Information (the paywall and the purchase test), `app-review@…` (member) with its
-password typed at the end of the Notes. Play: apply for production access once the 14 days are met (~Dec 16-24), Google review up to ~7 days.
+password typed at the end of the Notes. Play: production access applied for 2026-12-16 20:38, Google review up to ~7 days.
 **Play account: the merchant payment method must be verified (test deposit) and approved before 2027-01-01**, or
 Google removes the developer profile and all apps (red banner in the Play Console, seen 2026-12-07). Launch Tue
 2027-01-12 (or earlier if both stores are approved).

@@ -3,6 +3,7 @@ package com.myspeedpuzzling.app
 import android.animation.ValueAnimator
 import android.app.Dialog
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -176,12 +177,25 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         stuck.armed()
         // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)
         appBar?.let { TopBarLift.rest(it) }
+        nameBack()
         // The tab's last known actions until this page sends its own (R2-2)
         toolbarForNavigation()?.let { toolbar ->
             NavBarPrefill.show(toolbar, navigator.configuration.name, navigator.isAtStartDestination()) { tab ->
                 (activity as? MainActivity)?.selectTabNamed(tab)
             }
         }
+    }
+
+    /** Hotwire's ← (or ✕ of a modal screen) has no name for TalkBack. A tab's first screen names its own icon */
+    private fun nameBack() {
+        if (navigator.isAtStartDestination()) return
+        toolbarForNavigation()?.navigationContentDescription = getString(if (isModal) R.string.nav_close else R.string.nav_back)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The language may have changed (AppLanguage)
+        if (view != null) nameBack()
     }
 
     override fun onWebViewAttached(webView: HotwireWebView) {

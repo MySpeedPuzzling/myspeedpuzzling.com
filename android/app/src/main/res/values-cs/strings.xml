@@ -46,4 +46,8 @@
     <string name="image_menu_copied">Obrázek zkopírován</string>
     <string name="image_menu_saved">Obrázek uložen do Obrázků</string>
     <string name="image_menu_failed">Obrázek se nepodařilo načíst</string>
+
+    <!-- The top bar's ← and ✕ for a screen reader -->
+    <string name="nav_back">Zpět</string>
+    <string name="nav_close">Zavřít</string>
 </resources>

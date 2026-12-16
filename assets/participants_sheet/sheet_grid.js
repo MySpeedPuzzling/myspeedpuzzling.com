@@ -93,6 +93,7 @@ export function markerHtml(marker) {
  * @property {'text'|'list'|'checkbox'|'readonly'|'action'} kind
  * @property {number} [width]          px
  * @property {string} [headerHtml]     trusted header content instead of the label
+ * @property {string} [title]          what the column means - the header's tooltip instead of "select the column"
  * @property {'panel'} [space]         Space opens the row's panel (the person editor) instead of typing a space
  * @property {boolean|'exact'} [autoHighlight] list columns: the first suggestion is highlighted (Enter picks it) -
  *                                   default true; false = never (free text: Enter keeps what was typed); 'exact' = only
@@ -253,7 +254,7 @@ export class SheetGrid {
         const width = this.columns.reduce((sum, column) => sum + (Number(column.width) || 0), 0);
         this.table.style.width = this.columns.every((column) => Number(column.width) > 0) ? `${width}px` : '';
         this.colgroup.innerHTML = this.columns.map((column) => `<col${column.width ? ` style="width:${Number(column.width)}px"` : ''}>`).join('');
-        this.thead.innerHTML = `<tr aria-rowindex="1">${this.columns.map((column, index) => `<th scope="col" data-c="${index}" title="${escapeHtml(this.texts.t('grid_select_column', { column: column.label }))}">${column.headerHtml ?? escapeHtml(column.label)}</th>`).join('')}</tr>`;
+        this.thead.innerHTML = `<tr aria-rowindex="1">${this.columns.map((column, index) => `<th scope="col" data-c="${index}" title="${escapeHtml(column.title ?? this.texts.t('grid_select_column', { column: column.label }))}">${column.headerHtml ?? escapeHtml(column.label)}</th>`).join('')}</tr>`;
     }
 
     renderBody() {

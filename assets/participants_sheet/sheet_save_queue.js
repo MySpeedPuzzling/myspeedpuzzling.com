@@ -283,10 +283,22 @@ export class SheetSaveQueue {
      * officialResultsRequest() (never retried: the dialog says it could not check and offers to try again).
      */
     preview(groups) {
-        const promise = this.urgentItem({ kind: 'preview', groups });
+        return this.ask(this.urls.changes, () => ({ dryRun: true, groups: wireGroups(groups) }));
+    }
+
+    /**
+     * Whom copying a round's people to the other rounds would add (`{roundId, participantIds?}` -> the plan of
+     * PreviewRoundPeopleCopyController) - a question like preview(): after every save before it, never retried.
+     */
+    previewCopiedPeople(body) {
+        return this.ask(this.urls.copyPeople, () => body);
+    }
+
+    ask(url, body) {
+        const promise = this.urgentItem({ kind: 'preview', url, body });
         const item = this.items[this.items.length - 1];
 
-        if (item?.kind === 'preview' && item.groups === groups) {
+        if (item?.kind === 'preview' && item.body === body) {
             // Behind a save that is being retried (offline, a server error) the dialog would say "Checking…" forever
             item.timer = this.schedule(() => {
                 item.timer = null;
@@ -933,9 +945,9 @@ export class SheetSaveQueue {
         this.cancel(item.timer);
         item.timer = null;
 
-        const answer = await this.request(this.urls.changes, {
+        const answer = await this.request(item.url, {
             method: 'POST',
-            body: { dryRun: true, groups: wireGroups(item.groups) },
+            body: item.body(),
             csrfToken: this.csrfToken,
         });
 

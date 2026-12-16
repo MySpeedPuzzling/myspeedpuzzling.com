@@ -155,6 +155,20 @@ export default function (test) {
         assert.equal(recordCellText(model, ROUND_TEAMS, 'team:t-flat', pending, { pieces: '%placed% pcs' }), 'C');
     });
 
+    test('one puzzle each: the cell and its popover show the puzzle alone - its time is the result next to it', () => {
+        const state = pickState();
+        state.rounds = state.rounds.map((round) => (round.id === ROUND_TEAMS ? { ...round, puzzleFormat: { ...FORMAT, toSolve: 1 } } : round));
+        state.teams = state.teams.map((team) => (team.id === 't-flat' ? { ...team, result: { seconds: 3734 }, puzzles: [{ roundPuzzleId: A, done: true, atSeconds: 3734 }] } : team));
+        state.teams = state.teams.map((team) => (team.id === 't-edge' ? { ...team, result: { piecesPlaced: 312 }, puzzles: [{ roundPuzzleId: B, done: false, piecesPlaced: 312 }] } : team));
+        const model = new SheetModel(state, { now: () => 0 });
+
+        assert.equal(recordCellText(model, ROUND_TEAMS, 'team:t-flat', new PendingChanges(), { pieces: '%placed% pcs' }), 'A Lighthouse');
+        assert.equal(recordCellText(model, ROUND_TEAMS, 'team:t-edge', new PendingChanges(), { pieces: '%placed% pcs' }), 'B');
+        const html = sheetPuzzlesPopoverHtml(sheetPuzzlesPopover(model, ROUND_TEAMS, 'team:t-flat', new PendingChanges()), { none: 'None', done: 'Finished', pieces: '', piecesOnly: '', ownTime: 'own %time%', editOnDesk: 'Edit', newTab: '' });
+        assert.match(html, /Lighthouse/);
+        assert.doesNotMatch(html, /1:02:14|Finished/);
+    });
+
     test('live updates carry `puzzles` on pick rounds only; a solo pick round entry by its place id', () => {
         const state = pickState();
         state.rounds = state.rounds.map((round) => (round.id === ROUND_SOLO ? { ...round, puzzleFormat: FORMAT } : round));

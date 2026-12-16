@@ -53,12 +53,17 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
 16 Jan read as if entered on the 16th).
 
 - **Divisions** (shared-puzzles-and-divisions.md D2, a round that uses divisions only): a "Division" column after the
-  rank, the rank cell "3 · S 1" (overall rank, then the division's short label - else its name - and the rank within it,
+  rank, the rank cell "S 1 · 3 overall" (the division's short label - else its name - and the rank within it, then the
+  overall rank: `rankParts()`, the same form as the participants sheet since 2026-12-16;
   `rankEntries()` computes `divisionRank` in the browser like `OfficialResultsRanking::rankWithin()`), chips All / each
   division / No division above the table (a client filter), and "N without a division" in the counts line. The page
   renders the column and the texts only for a round that has divisions when it loads (divisions added while it is open
   show after a reload). Entries are put into a division on the event's divisions page / the internal API - the desk
   has no Division editor yet (v2, `docs/TODO.md`); walk-ins recorded at the desk get none.
+- **Qualified on a league night** (2026-12-16): the column, its filter option and "N qualified" are left out while nobody
+  is marked in a round that is a night of a league (the round state's `leagueNight`, `RoundIsLeagueNight` - not a round
+  an advancement step starts from); "Pre-select: Top N" stays and brings them back with the first mark. The header's title
+  says what the mark is for.
 - **Swap two tables**: a table number held by another entry comes back refused (`table_number_taken`) with "Table 6 is
   Ben's · Swap them": the holder gets this entry's old number and both changes go in **one** request - the server
   checks the numbers after the whole set, so 5 ↔ 6 works (one at a time it never could).

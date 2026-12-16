@@ -59,6 +59,9 @@ readonly final class RoundResultsOverview implements \JsonSerializable
         public array $divisions = [],
         // The names of the round's table numbers (table-labels-and-plates.md) - the JSON's `tableLabels`, absent while null
         public null|TableLabels $tableLabels = null,
+        // A night of a league nobody advances from (RoundIsLeagueNight): the desk leaves "Qualified" out while nobody is
+        // marked - the JSON's `leagueNight`, absent otherwise
+        public bool $isLeagueNight = false,
     ) {
     }
 
@@ -126,6 +129,11 @@ readonly final class RoundResultsOverview implements \JsonSerializable
         // Only on a round with table labels - every other answer is unchanged (RoundResultsStateGoldenTest)
         if ($this->tableLabels !== null) {
             $json['tableLabels'] = $this->tableLabels->labels;
+        }
+
+        // Only on a night of a league - every other answer is unchanged (RoundResultsStateGoldenTest)
+        if ($this->isLeagueNight) {
+            $json['leagueNight'] = true;
         }
 
         return $json;

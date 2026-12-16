@@ -73,6 +73,16 @@ export default function (test) {
         toasts.destroy();
     });
 
+    test('a message with something to decide says how long it stays', async () => {
+        const { toasts, time } = await setup();
+        toasts.show('Add Jo to the other rounds too?', { kind: 'info', duration: 20000 });
+        await time.advance(19000);
+        assert.equal(toasts.shown().length, 1);
+        await time.advance(1100);
+        assert.equal(toasts.shown().length, 0);
+        toasts.destroy();
+    });
+
     test('close button, Esc in a toast (the focus goes back where it came from), an action runs and closes', async () => {
         const { toasts, region, returned } = await setup();
         let shown = 0;

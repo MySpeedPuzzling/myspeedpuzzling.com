@@ -40,13 +40,15 @@ export function puzzleOptions(format) {
 
 /**
  * A record's items as chips, in solving order: label, name (only when out), finished + its cumulative split and own
- * time, or the pieces of a puzzle not finished.
+ * time, or the pieces of a puzzle not finished. A round of one puzzle each (K = 1): the puzzle alone - its time and its
+ * pieces are the entry's result, shown right next to it (`single`).
  *
  * @returns {{id: string, label: string, name: string|null, done: boolean, atSeconds: number|null, duration: number|null, piecesPlaced: number|null}[]}
  */
 export function recordChips(format, value) {
     const items = record(value) ?? [];
     const options = new Map(puzzleOptions(format).map((option) => [option.id, option]));
+    const single = format?.toSolve === 1 && items.length === 1;
 
     return items.map((item, index) => {
         const option = options.get(key(item.roundPuzzleId));
@@ -57,6 +59,7 @@ export function recordChips(format, value) {
             id: key(item.roundPuzzleId),
             label: option?.label ?? '?',
             name: option?.name ?? null,
+            ...(single ? { single } : {}),
             done: item.done === true,
             atSeconds: at,
             duration: at !== null && Number.isInteger(previous) ? at - previous : null,
@@ -80,6 +83,10 @@ export function deskRecordChips(format, value, texts) {
         const own = chip.done && toSolve >= 2 && index > 0 && chip.duration !== null ? chip.duration : null;
         const parts = [chip.name !== null ? `${chip.label} ${chip.name}` : chip.label];
 
+        if (chip.single) {
+            return { ...chip, own, title: parts[0] };
+        }
+
         if (chip.done) {
             parts.push(chip.atSeconds !== null ? `✓ ${formatResultTime(chip.atSeconds)}` : '✓');
         } else if (chip.piecesPlaced !== null) {
@@ -95,12 +102,17 @@ export function deskRecordChips(format, value, texts) {
 }
 
 /**
- * The record in one line - "B ✓ 0:41:10 · A 312 pcs" (labels only - a sheet cell and a conflict line). Empty = none.
+ * The record in one line - "B ✓ 0:41:10 · A 312 pcs" (labels only - a sheet cell and a conflict line), "B Lighthouse" in
+ * a round of one puzzle each. Empty = none.
  *
  * @param {{pieces: string}} texts `pieces` with %placed%
  */
 export function recordText(format, value, texts) {
     return recordChips(format, value).map((chip) => {
+        if (chip.single) {
+            return chip.name !== null ? `${chip.label} ${chip.name}` : chip.label;
+        }
+
         if (chip.done) {
             return chip.atSeconds !== null ? `${chip.label} ✓ ${formatResultTime(chip.atSeconds)}` : `${chip.label} ✓`;
         }

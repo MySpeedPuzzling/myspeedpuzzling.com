@@ -1376,6 +1376,77 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /internal-api/rounds/{roundId}/copy-people:
+    post:
+      summary: Add the people of a round's pairs/teams to the same pairs/teams of other rounds
+      operationId: copyRoundPeople
+      description: |
+        "Copy people to other rounds" of the participants sheet. Only adds missing people -
+        nobody is moved or removed, no result, table, division or name changes. What is not
+        clear is skipped with a reason. Idempotent. `409` when the event changed meanwhile.
+      parameters:
+        - $ref: "#/components/parameters/RoundId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roundIds, dryRun]
+              properties:
+                roundIds:
+                  type: array
+                  minItems: 1
+                  description: Rounds of the same event and category to add the people in
+                  items: { type: string, format: uuid }
+                dryRun: { type: boolean, description: true = only answer what would happen }
+      responses:
+        "200":
+          description: Who was (dry run - would be) added where, and who was skipped
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dryRun: { type: boolean }
+                  competitionId: { type: string, format: uuid }
+                  roundId: { type: string, format: uuid }
+                  addedCount: { type: integer }
+                  skippedCount: { type: integer }
+                  rounds:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        roundId: { type: string, format: uuid }
+                        name: { type: string }
+                        added:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              participantId: { type: string, format: uuid }
+                              name: { type: string }
+                              teamId: { type: string, format: uuid }
+                              team: { type: string }
+                              wasInRound: { type: boolean }
+                              teamHasResult: { type: boolean }
+                        skipped:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              reason: { type: string, enum: [not_there, people_apart, same_name, two_match, in_another_team, full, not_enough_places, other_league_team, not_saved] }
+                              message: { type: string }
+                              team: { type: string }
+                              sourceTeamId: { type: string, format: uuid }
+                              teamId: { type: [string, "null"], format: uuid }
+                              people:
+                                type: array
+                                items: { type: object, properties: { participantId: { type: string, format: uuid }, name: { type: string } } }
+                              other: { type: [string, "null"] }
+
   /internal-api/competitions/{competitionId}/participants:
     post:
       summary: Add people to a competition and enter them into rounds

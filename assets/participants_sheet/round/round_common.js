@@ -29,7 +29,6 @@ import {
     resultKind,
     resultPreview,
     resultText,
-    roundRanks,
     sameValue,
     swapAsResults,
     swapAssignments,
@@ -39,6 +38,8 @@ import {
 import { SKIP, chosenResultChanges, newTeamsOfResults } from '../round_paste.js';
 import { recordCellText, sheetPuzzlesPopover, sheetPuzzlesPopoverHtml } from '../sheet_puzzles.js';
 import { tableText } from '../../table_labels.js';
+import { divisionOf, roundDivisions } from '../sheet_divisions.js';
+import { rankEntries, rankParts } from '../../official_results_ranking.js';
 
 export { roundTableLookup, roundTableText };
 
@@ -201,10 +202,11 @@ export function whereInRound(model, personId, roundId, texts) {
 // ---------------------------------------------------------------- sizes (O7)
 
 /**
- * The size cell: `2/2`, `⚠ 1/2 - incomplete`, `⚠ 3/2 - a pair has 2 people` / `- a team of this round has 4`,
- * `No members listed`, plus `· same name as Table 2` / `· same name as the pair with Kim Example`.
+ * The size cell: `2/2`, `⚠ Partner missing` (a pair) / `⚠ 1 of 4 people` (a team) with what to do in `hint`,
+ * `⚠ 3/2 - a pair has 2 people` / `- a team of this round has 4`, `No members listed`, plus `· same name as Table 2` /
+ * `· same name as the pair with Kim Example`.
  *
- * @returns {{text: string, warn: boolean, status: string, sameAs: string}}
+ * @returns {{text: string, hint: string, warn: boolean, status: string, sameAs: string}}
  */
 export function sizeInfo(model, teamId, texts) {
     const team = model.team(teamId);
@@ -212,11 +214,13 @@ export function sizeInfo(model, teamId, texts) {
     const size = model.sizeStatus(teamId);
     const duo = round?.category === 'duo';
     let text;
+    let hint = '';
     let warn = false;
 
     switch (size.status) {
         case 'incomplete':
-            text = texts.t('size_incomplete', { count: size.count, expected: size.expected });
+            text = duo ? texts.t('size_incomplete_pair') : texts.t('size_incomplete_team', { count: size.count, expected: size.expected });
+            hint = duo ? texts.t('size_incomplete_pair_hint') : texts.t('size_incomplete_team_hint', { missing: size.expected - size.count });
             warn = true;
             break;
         case 'too_many':
@@ -247,7 +251,7 @@ export function sizeInfo(model, teamId, texts) {
         }
     }
 
-    return { text, warn, status: size.status, sameAs };
+    return { text, hint, warn, status: size.status, sameAs };
 }
 
 // ---------------------------------------------------------------- order of rows
@@ -485,6 +489,8 @@ export function roundEntries(model, roundId, pending, texts = null) {
     const round = model.round(roundId);
     const entries = [];
     const shown = (ref, field, value) => (ref !== null && pending ? pending.value(ref, field, value) : value);
+    // Only in a round that uses divisions: the one the page shows (unsaved changes too), null = none
+    const division = (id) => (roundDivisions(model, roundId).length > 0 ? { division: divisionOf(model, roundId, id) } : {});
 
     if (round === null) {
         return entries;
@@ -516,6 +522,7 @@ export function roundEntries(model, roundId, pending, texts = null) {
                 serverQualified: place.qualified === true,
                 enteredBy: place.enteredBy,
                 enteredAt: place.enteredAt,
+                ...division(place.division),
             });
         }
 
@@ -543,6 +550,7 @@ export function roundEntries(model, roundId, pending, texts = null) {
             serverQualified: team.qualified === true,
             enteredBy: team.enteredBy,
             enteredAt: team.enteredAt,
+            ...division(team.division),
         });
     }
 
@@ -554,6 +562,28 @@ function playerCodes(people) {
     return people.map((person) => person.player?.code).filter((code) => typeof code === 'string' && code !== '').map((code) => code.toLowerCase());
 }
 
+/**
+ * The Qualified column makes sense: always, except on a night of a league (nobody advances from it) while nobody is
+ * marked - a mark, saved or not, is never hidden.
+ */
+export function qualifiedShown(model, roundId, entriesOf) {
+    return model.round(roundId)?.leagueNight !== true || entriesOf().some((entry) => entry.qualified || entry.serverQualified);
+}
+
+/** The Rank column's width: room for "Comp 12 · 18 overall" in a round with divisions, `plain` in any other. */
+export function rankWidth(model, roundId, texts, plain) {
+    const labels = roundDivisions(model, roundId).map((division) => (division.shortName ?? division.name).length);
+
+    if (labels.length === 0) {
+        return plain;
+    }
+
+    // Japanese characters are about two Latin ones wide
+    const overall = texts.t('rank_overall', { rank: 88 }).replace(/[^\u0000-\u024f]/g, '__').length;
+
+    return 78 + 9 * Math.min(14, Math.max(...labels)) + 7 * overall;
+}
+
 /** How many entries of the round are marked qualified, as the page shows them (BR6). */
 export function qualifiedCount(entries) {
     return entries.filter((entry) => entry.qualified).length;
@@ -561,14 +591,21 @@ export function qualifiedCount(entries) {
 
 /**
  * Ids of the round's rows by rank (BR6 "Sort by rank"): ranked entries first, ties and the unranked in `fallback`
- * order (table, then name). `idOf(entry)` = the row key of an entry.
+ * order (table, then name). A round with divisions (`divisions` in its order): division by division, each by its own
+ * ranks with its unranked last, entries without a division at the end. `idOf(entry)` = the row key of an entry.
  */
-export function rankOrder(entries, fallback, idOf) {
-    const ranks = roundRanks(entries);
+export function rankOrder(entries, fallback, idOf, divisions = []) {
     const position = new Map(fallback.map((id, index) => [id, index]));
-    const rows = entries.map((entry) => ({ id: idOf(entry), rank: ranks.get(entry.id) ?? null }));
+    const block = new Map(divisions.map((division, index) => [division.id, index]));
+    const rows = rankEntries(entries).map((entry) => ({
+        id: idOf(entry),
+        block: entry.division ? (block.get(entry.division.id) ?? divisions.length) : divisions.length,
+        // Within a division the ranks of everybody give the division's order
+        rank: entry.rank,
+    }));
 
-    return rows.sort((a, b) => (a.rank === null) - (b.rank === null)
+    return rows.sort((a, b) => a.block - b.block
+        || (a.rank === null) - (b.rank === null)
         || (a.rank ?? 0) - (b.rank ?? 0)
         || (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0)).map((row) => row.id);
 }
@@ -1042,6 +1079,7 @@ export class RoundResultsCells {
      * a double click or the icon open its popover (v2 C5 - puzzlesDialog()): the cell is an action of the grid.
      */
     puzzlesCell(ref) {
+        // Cut short in a narrow column: the whole text is its title
         const text = recordCellText(this.model, this.roundId, ref, ref === null ? null : this.pending(), { pieces: this.t('result_pieces_placed') });
 
         if (ref === null) {
@@ -1051,7 +1089,7 @@ export class RoundResultsCells {
         const title = this.t('puzzles_popover_title');
         const open = `<span class="sheet-puzzles-open" data-puzzles-open title="${escapeHtml(title)}" aria-hidden="true"><i class="bi bi-list-ol"></i></span>`;
 
-        return { text, html: `${open}<span class="sheet-puzzles-text">${escapeHtml(text)}</span>`, copy: text, kind: 'action', className: 'sheet-col-puzzles' };
+        return { text, html: `${open}<span class="sheet-puzzles-text" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`, copy: text, kind: 'action', className: 'sheet-col-puzzles' };
     }
 
     /** The options of the Puzzles cell's read-only popover (RoundDialog) for an entry - `name` = who it is. */
@@ -1094,20 +1132,32 @@ export class RoundResultsCells {
         };
     }
 
+    /** `rank` = what roundRankCells() says: "3", in a round with divisions "Dev 1 · 3 overall" like on the results desk. */
     rankCell(ref, rank, value, server) {
-        if (rank === null || rank === undefined) {
+        const parts = rankParts(rank);
+
+        if (parts === null) {
             return { text: '', readonly: true, className: 'sheet-col-rank' };
         }
 
         const unsaved = ref !== null && !sameValue(value, server);
+        const overall = parts.overall !== null ? `<span class="sheet-muted">${parts.main !== null ? '· ' : ''}${escapeHtml(this.t('rank_overall', { rank: parts.overall }))}</span>` : '';
 
         return {
-            text: String(rank),
-            html: unsaved ? `${rank} <span class="sheet-muted">${escapeHtml(this.t('rank_unsaved'))}</span>` : String(rank),
-            copy: String(rank),
+            text: this.rankText(rank),
+            html: [parts.main !== null ? escapeHtml(parts.main) : '', overall, unsaved ? `<span class="sheet-muted">${escapeHtml(this.t('rank_unsaved'))}</span>` : ''].filter(Boolean).join(' '),
+            // The division has a column of its own - a spreadsheet gets the number
+            copy: String(rank.divisionRank ?? rank.rank),
             readonly: true,
             className: 'sheet-col-rank',
         };
+    }
+
+    /** The rank in one line, '' for none (the phone's cards). */
+    rankText(rank) {
+        const parts = rankParts(rank);
+
+        return parts === null ? '' : [parts.main, parts.overall !== null ? this.t('rank_overall', { rank: parts.overall }) : null].filter(Boolean).join(' · ');
     }
 
     qualifiedCell(ref, server, label, { readonly = false } = {}) {

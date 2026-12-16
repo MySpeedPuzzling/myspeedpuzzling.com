@@ -6,7 +6,7 @@ import { OfficialResultsEvents } from '../official_results_events.js';
 import { formatResultTime } from '../official_results_time.js';
 import { formatDeskMoment } from '../official_results_desk_moment.js';
 import { bindTimeEntry, formatTimeEntry, readTimeEntry } from '../time_entry.js';
-import { rankEntries } from '../official_results_ranking.js';
+import { rankEntries, rankParts } from '../official_results_ranking.js';
 import { bestOfEachCountry, overallForRound, qualificationDiff, topN } from '../official_results_qualification.js';
 import {
     PendingChanges,
@@ -54,7 +54,7 @@ export default class extends Controller {
     static targets = [
         'tbody', 'tableColumn', 'syncPill', 'banner', 'conflictBar', 'counts', 'readiness', 'publication', 'search',
         'filter', 'emptyState', 'helperModal', 'helperBody', 'helperSummary', 'helperApply', 'publishModal',
-        'publishModalTitle', 'publishModalBody', 'publishConfirm', 'revealMissed', 'divisionColumn', 'divisionFilter',
+        'publishModalTitle', 'publishModalBody', 'publishConfirm', 'revealMissed', 'divisionColumn', 'divisionFilter', 'qualifiedColumn',
     ];
 
     static values = {
@@ -254,7 +254,7 @@ export default class extends Controller {
 
             // Keys the overview carries only while they apply - gone = not any more: a missed stopwatch reveal
             // (competition toolkit G3), the round's divisions (shared-puzzles-and-divisions.md D2)
-            for (const key of ['stopwatchRevealMissed', 'divisions']) {
+            for (const key of ['stopwatchRevealMissed', 'divisions', 'leagueNight']) {
                 if (!(key in overview)) {
                     delete round[key];
                 }
@@ -420,6 +420,7 @@ export default class extends Controller {
             column.classList.toggle('d-sm-table-cell', this.usesDivisions());
         });
         this.renderDivisionFilter();
+        this.renderQualifiedColumn();
 
         const visible = this.visibleEntries();
         const visibleRefs = new Set(visible.map((entry) => entry.ref));
@@ -499,7 +500,7 @@ export default class extends Controller {
         const name = entry.displayName ?? '';
         const cells = [];
 
-        cells.push(`<td class="text-end fw-semibold text-nowrap">${entry.rank ?? (entry.result?.didNotStart ? '<span class="text-body-secondary">–</span>' : '')}${this.divisionRankHtml(entry)}</td>`);
+        cells.push(`<td class="text-end fw-semibold text-nowrap">${this.rankHtml(entry)}</td>`);
 
         // Phone width (real events L5): the Division column is hidden below sm - the chip goes under the entrant's name
         const divisionChip = this.usesDivisions() && entry.division ? `<span class="badge text-bg-light border fw-normal">${escapeHtml(entry.division.name)}</span>` : '';
@@ -533,7 +534,7 @@ export default class extends Controller {
             ${entered !== '' ? `<div class="d-md-none small text-body-secondary mt-1">${entered}</div>` : ''}
         </td>`);
         cells.push(`<td class="small text-body-secondary d-none d-md-table-cell">${entered}</td>`);
-        cells.push(`<td class="text-center">
+        cells.push(`<td class="text-center" data-qualified-cell${this.showsQualified() ? '' : ' hidden'}>
             <label class="results-desk-check d-inline-flex align-items-center justify-content-center">
                 <input type="checkbox" class="form-check-input m-0" data-action="change->results-desk#toggleQualified" data-ref="${ref}" data-focus-key="qualified:${ref}" ${entry.qualified ? 'checked' : ''} aria-label="${escapeHtml(this.t('qualified_label', { name }))}">
             </label>
@@ -543,15 +544,51 @@ export default class extends Controller {
         return cells.join('');
     }
 
-    /** "3 · S 1": the rank within the entry's division under the overall one (shared-puzzles-and-divisions.md D2). */
-    divisionRankHtml(entry) {
-        if (!this.usesDivisions() || !entry.division || !Number.isInteger(entry.divisionRank)) {
-            return '';
+    /**
+     * The rank - in a round with divisions the one within the entry's division first, the overall one after it
+     * ("Dev 1 · 3 overall"), written like in the participants sheet (rankParts()).
+     */
+    rankHtml(entry) {
+        const parts = rankParts(this.usesDivisions() ? { ...entry, division: entry.division ?? null } : { rank: entry.rank });
+
+        if (parts === null) {
+            return entry.result?.didNotStart ? '<span class="text-body-secondary">–</span>' : '';
         }
 
-        const label = entry.division.shortName ?? entry.division.name;
+        const main = parts.main === null ? '' : (parts.overall === null ? parts.main : `<span data-division-rank title="${escapeHtml(this.t('division_rank', { division: entry.division.name, rank: entry.divisionRank }))}">${escapeHtml(parts.main)}</span>`);
 
-        return ` <span class="small fw-normal text-body-secondary" data-division-rank title="${escapeHtml(this.t('division_rank', { division: entry.division.name, rank: entry.divisionRank }))}"><span class="d-none d-sm-inline">· </span><br class="d-sm-none">${escapeHtml(label)} ${entry.divisionRank}</span>`;
+        if (parts.overall === null) {
+            return main;
+        }
+
+        return `${main}<span class="small fw-normal text-body-secondary" data-overall-rank>${main === '' ? '' : '<span class="d-none d-sm-inline"> · </span><br class="d-sm-none">'}${escapeHtml(this.t('rank_overall', { rank: parts.overall }))}</span>`;
+    }
+
+    /**
+     * "Qualified" has something to say: always, but on a night of a league (`leagueNight` - nobody advances from it) only
+     * once somebody is marked - a mark, saved or not, is never hidden. The helpers ("Mark top N") stay the way in.
+     */
+    showsQualified() {
+        return this.round.leagueNight !== true || [...this.entries.values()].some((entry) => entry.qualified === true || this.shown(entry, QUALIFIED) === true);
+    }
+
+    renderQualifiedColumn() {
+        const shows = this.showsQualified();
+
+        if (this.hasQualifiedColumnTarget) {
+            this.qualifiedColumnTarget.hidden = !shows;
+        }
+
+        const option = this.hasFilterTarget ? this.filterTarget.querySelector('option[value="qualified"]') : null;
+
+        if (option !== null) {
+            option.hidden = !shows;
+            option.disabled = !shows;
+
+            if (!shows && this.filterTarget.value === 'qualified') {
+                this.filterTarget.value = 'all';
+            }
+        }
     }
 
     /**
@@ -798,7 +835,9 @@ export default class extends Controller {
             let state = '';
             let own = '';
 
-            if (chip.done) {
+            if (chip.single) {
+                // One puzzle each: its time is the result above
+            } else if (chip.done) {
                 state = `<span class="text-nowrap"><i class="bi bi-check-lg text-success" aria-hidden="true"></i><span class="visually-hidden">${escapeHtml(this.t('puzzles_status_done'))}</span>${chip.atSeconds !== null ? ` ${escapeHtml(formatResultTime(chip.atSeconds))}` : ''}</span>`;
 
                 // Its own time next to the split (real events W4) - K ≥ 2, not the first (its own time is its split)
@@ -840,7 +879,7 @@ export default class extends Controller {
             this.countsTarget.textContent = [
                 this.tc('count_entries', total),
                 this.tc('count_results', withResult),
-                this.tc('count_qualified', qualified),
+                ...(this.showsQualified() ? [this.tc('count_qualified', qualified)] : []),
                 // A round with divisions: entries without one have the overall rank only
                 ...(withoutDivision > 0 ? [this.tc('count_without_division', withoutDivision)] : []),
             ].join(' · ');

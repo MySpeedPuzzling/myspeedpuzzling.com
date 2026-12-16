@@ -10,7 +10,8 @@
  * - `anchor` (wide screens only): the newest toast points at that cell (`{row, col}` - the controller finds it in the
  *   page's grids) or element - right under it, above when there is no room. It goes back to the stack when the
  *   organiser moves on (the focus moves, a click elsewhere) or the cell scrolls out of view.
- * - Errors and warnings stay TOAST_DURATIONS ms (~8 s), information ~4 s - the time stands still while the pointer is on
+ * - Errors and warnings stay TOAST_DURATIONS ms (~8 s), information ~4 s (`duration` = another time, an offer with a
+ *   button to think about) - the time stands still while the pointer is on
  *   the toast or the focus in it. A close button; Esc in a toast closes it (the focus goes back where it came from).
  *   The same message again replaces the one shown (its time starts again).
  * - `actions`: `[{label, run}]` buttons ("Show", "Try again") - a click runs it and closes the toast.
@@ -89,9 +90,9 @@ export class SheetToasts {
      * Shows a message. Returns `{id, dismiss()}`.
      *
      * @param {string} text
-     * @param {{kind?: 'error'|'warning'|'info', anchor?: object|Element|null, actions?: Array<{label: string, run: function(): void}>}} [options]
+     * @param {{kind?: 'error'|'warning'|'info', anchor?: object|Element|null, actions?: Array<{label: string, run: function(): void}>, duration?: number}} [options]
      */
-    show(text, { kind = 'info', anchor = null, actions = [] } = {}) {
+    show(text, { kind = 'info', anchor = null, actions = [], duration = null } = {}) {
         const level = KINDS.has(kind) ? kind : 'info';
         const message = String(text ?? '');
 
@@ -117,7 +118,7 @@ export class SheetToasts {
             actions: actions ?? [],
             anchor: null,
             timer: null,
-            remaining: TOAST_DURATIONS[level],
+            remaining: duration ?? TOAST_DURATIONS[level],
             startedAt: 0,
             hovered: false,
             focused: false,

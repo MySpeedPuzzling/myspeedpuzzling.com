@@ -193,6 +193,7 @@
              division_all: 'results_desk.divisions.all'|trans,
              division_none: 'results_desk.divisions.none'|trans,
              division_rank: 'results_desk.divisions.rank_title'|trans,
+             rank_overall: 'round_results.division.overall'|trans,
              count_without_division: browser_translation('results_desk.divisions.without'),
          } : {})|merge(advancement_steps|default([]) is not empty ? {
              step_overall_loading: 'advancement_step.banner.overall_loading'|trans,
@@ -402,7 +403,7 @@
                         <th scope="col" class="d-none d-sm-table-cell">{{ 'results_desk.table.country'|trans }}</th>
                         <th scope="col">{{ 'results_desk.table.result'|trans }}</th>
                         <th scope="col" class="d-none d-md-table-cell">{{ 'results_desk.table.entered'|trans }}</th>
-                        <th scope="col" class="text-center">{{ 'official_results.qualified'|trans }}</th>
+                        <th scope="col" class="text-center" data-results-desk-target="qualifiedColumn" title="{{ 'official_results.qualified_hint'|trans }}">{{ 'official_results.qualified'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody data-results-desk-target="tbody"></tbody>

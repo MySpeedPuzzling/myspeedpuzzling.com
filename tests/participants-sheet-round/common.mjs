@@ -8,6 +8,7 @@ import {
     CREATE,
     newPersonLine,
     qualifiedCount,
+    qualifiedShown,
     rankOrder,
     roundTableLookup,
     roundTableText,
@@ -31,7 +32,7 @@ import {
 } from '../../assets/participants_sheet/round/round_common.js';
 import { ROUND_PAIRS, ROUND_SOLO, ROUND_TEAMS, person, place, smallState, team } from '../participants-sheet-core/fixture.mjs';
 
-/** Texts that show the key and its parameters - "size_incomplete:1|2". */
+/** Texts that show the key and its parameters - "size_incomplete_team:1|2". */
 const texts = {
     t: (key, params = {}) => [key, Object.values(params).join('|')].filter(Boolean).join(':'),
     tc: (key, count, params = {}) => [key, [count, ...Object.values(params)].join('|')].join(':'),
@@ -256,6 +257,43 @@ export default function (test) {
         assert.equal(qualifiedCount(shown), 2);
         // Nobody ranked: the fallback order
         assert.deepEqual(rankOrder(roundEntries(m, ROUND_PAIRS, null), ['t-empty', 't-corners', 't-corners2'], (entry) => entry.id), ['t-empty', 't-corners', 't-corners2']);
+    });
+
+    test('an incomplete pair misses its partner, an incomplete team says how many it has - with what to do', () => {
+        const state = smallState();
+        state.places = state.places.filter((entry) => !['e-pat-pairs', 'e-t1', 'e-t2'].includes(entry.id));
+        state.rounds = state.rounds.map((round) => (round.id === ROUND_TEAMS ? { ...round, teamSize: 4 } : round));
+        const m = model(state);
+        assert.deepEqual([sizeInfo(m, 't-corners', texts).text, sizeInfo(m, 't-corners', texts).hint], ['size_incomplete_pair', 'size_incomplete_pair_hint']);
+        assert.deepEqual([sizeInfo(m, 't-edge', texts).text, sizeInfo(m, 't-edge', texts).hint], ['size_incomplete_team:1|4', 'size_incomplete_team_hint:3']);
+    });
+
+    test('Qualified on a league night: left out until somebody is marked, saved or not', () => {
+        const state = smallState();
+        state.rounds = state.rounds.map((round) => (round.id === ROUND_TEAMS ? { ...round, leagueNight: true } : round));
+        const m = model(state);
+        const pending = new PendingChanges();
+        const shown = (roundId = ROUND_TEAMS) => qualifiedShown(m, roundId, () => roundEntries(m, roundId, pending));
+        assert.equal(shown(), false);
+        assert.equal(shown(ROUND_PAIRS), true);
+        pending.set('team:t-flat', 'qualified', true, false);
+        assert.equal(shown(), true);
+        pending.discard('team:t-flat', 'qualified');
+        m.mergeEntries([{ ref: 'team:t-edge', tableNumber: null, result: null, qualified: true, enteredAt: null, enteredBy: null }]);
+        assert.equal(shown(), true);
+        pending.set('team:t-edge', 'qualified', false, true);
+        assert.equal(shown(), true, 'a mark being taken away stays until that is saved');
+    });
+
+    test('Sort by rank with divisions: one after the other in the event\'s order, entries without one last', () => {
+        const entries = [
+            { id: 'a', division: { id: 'd2', name: 'Two' }, result: { seconds: 100 } },
+            { id: 'b', division: null, result: { seconds: 50 } },
+            { id: 'c', division: { id: 'd1', name: 'One' }, result: null },
+            { id: 'd', division: { id: 'd1', name: 'One' }, result: { seconds: 300 } },
+            { id: 'e', division: { id: 'd1', name: 'One' }, result: { seconds: 200 } },
+        ];
+        assert.deepEqual(rankOrder(entries, ['a', 'b', 'c', 'd', 'e'], (entry) => entry.id, [{ id: 'd1' }, { id: 'd2' }]), ['e', 'd', 'c', 'a', 'b']);
     });
 
     test('D-m5: taking a whole pair out of the round is one group and its undo gives the table number back', () => {

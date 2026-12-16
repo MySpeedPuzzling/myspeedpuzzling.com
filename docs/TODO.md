@@ -2122,6 +2122,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] The import confirm, the check-in page and self join/leave do not publish the sheet's live topic - open sheets
       catch up within 30 s (version check); publish from them if organisers notice.
 
+- [ ] Typing partners into pairs that exist already: Enter after the second person goes to the new row at the bottom (made
+      for entering new pairs). When the next pair below misses somebody too, going there would suit an imported list of
+      captains better - the next name typed then never becomes a new pair by accident.
+- [ ] "Copy people to other rounds" works within one event; a league whose nights are separate events cannot use it yet.
+
 ## Managed registration (`docs/features/competitions-management/registration.md`)
 
 - [x] Registration status / paid / checked-in as optional columns of the participants spreadsheet's People tab

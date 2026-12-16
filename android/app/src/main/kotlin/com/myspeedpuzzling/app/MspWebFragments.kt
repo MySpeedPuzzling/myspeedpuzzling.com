@@ -177,6 +177,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         stuck.armed()
         // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)
         appBar?.let { TopBarLift.rest(it) }
+        // Once: while a sheet or the drawer is open over it, a tab's first screen does not count as one
+        hasBack = !navigator.isAtStartDestination()
         nameBack()
         // The tab's last known actions until this page sends its own (R2-2)
         toolbarForNavigation()?.let { toolbar ->
@@ -186,9 +188,11 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         }
     }
 
+    private var hasBack = false
+
     /** Hotwire's ← (or ✕ of a modal screen) has no name for TalkBack. A tab's first screen names its own icon */
     private fun nameBack() {
-        if (navigator.isAtStartDestination()) return
+        if (!hasBack) return
         toolbarForNavigation()?.navigationContentDescription = getString(if (isModal) R.string.nav_close else R.string.nav_back)
     }
 
@@ -361,6 +365,8 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         ShellTrail.sheet(opened = true, tab = navigator.configuration.name, location = location)
+        // Hotwire's ✕ has no name for TalkBack
+        toolbarForNavigation()?.navigationContentDescription = getString(R.string.nav_close)
         // Too little room with the keyboard up (a phone in landscape): the top bar steps aside until it goes down
         val appBar = view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar) ?: return
         val handle = view.findViewById<View>(R.id.msp_sheet_handle)

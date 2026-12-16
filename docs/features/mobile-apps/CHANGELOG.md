@@ -50,7 +50,7 @@ three fixes marked "next test build".
   any more; next test build *(Android)* - [android-quality.md](android-quality.md)
 - Back closes an open window of the page also after leaving the app and coming back; it left the page under the window; next
   test build *(Android)*
-- The Back arrow in the top bar has a name for screen readers; next test build *(Android)*
+- The Back arrow and the ✕ of sheets have a name for screen readers; next test build *(Android)*
 - The app icon on the phone shows the logo; it was an empty light square since the first build *(Android)*
 - The logo on the launch screen is sharp, no longer blurry on Android 12 and newer *(Android)*
 - Store page: the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese, new subtitles and keywords *(iOS;

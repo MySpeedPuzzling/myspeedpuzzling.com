@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Recap;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Results\PlayerMonthSoFar;
 use SpeedPuzzling\Web\Results\PlayerRanking;
+use SpeedPuzzling\Web\Results\PredictionZoneBar;
 use SpeedPuzzling\Web\Results\RecapHero;
+use SpeedPuzzling\Web\Results\RecapPredictionCard;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
+use SpeedPuzzling\Web\Value\PredictionZone;
 use SpeedPuzzling\Web\Value\Puzzler;
+use SpeedPuzzling\Web\Value\RecapTextSet;
 
 /**
  * Results and rankings have dozens of fields this class never reads: only those it reads are set.
@@ -47,7 +53,7 @@ final class RecapHeroBuilderTest extends TestCase
 
         yield 'first try in the upper half' => [['firstAttempt' => true], [10, 100, 3600], [], true, 'first_try', ['place', 'pace']];
         yield 'a place in the lower half is the players behind' => [['firstAttempt' => true], [80, 100, 3600], [], true, 'first_try', ['took_longer', 'pace']];
-        yield 'the last one: nothing about the place' => [[], [100, 100, 3600], [], true, 'done', ['board', 'pace']];
+        yield 'the last one: nothing about the place' => [[], [100, 100, 3600], [], true, 'last', ['board', 'pace']];
         yield 'the first time ever' => [['firstAttempt' => true], [1, 1, 3600], [], true, 'first_ever', ['first_ever', 'pace']];
         yield 'a personal best' => [[], [10, 100, 3600], [5000, 4000], true, 'personal_best', ['faster_than_first', 'place', 'pace'], 400];
         yield 'faster than last time, no best: the place is of another time' => [[], [10, 100, 3000], [3000, 4000], true, 'faster', ['pace'], 400];
@@ -106,7 +112,7 @@ final class RecapHeroBuilderTest extends TestCase
      * @param list<int> $earlier
      * @param list<int> $later
      */
-    private function build(array $solve, null|array $ranking, array $earlier, bool $isOwn, bool $suspicious = false, null|int $slower = null, array $later = []): RecapHero
+    private function build(array $solve, null|array $ranking, array $earlier, bool $isOwn, bool $suspicious = false, null|int $slower = null, array $later = [], null|RecapPredictionCard $prediction = null, bool $isNewcomer = false): RecapHero
     {
         $detail = self::with(SolvedPuzzleDetail::class, [
             'timeId' => 'this', 'time' => 3600, 'piecesCount' => 500, 'players' => null, 'firstAttempt' => false,
@@ -125,11 +131,92 @@ final class RecapHeroBuilderTest extends TestCase
 
         return (new RecapHeroBuilder(new PuzzlingTimeFormatter()))->build(
             $detail,
-            $ranking === null ? null : self::with(PlayerRanking::class, ['rank' => $ranking[0], 'totalPlayers' => $ranking[1], 'time' => $ranking[2], 'slowerPlayers' => $slower ?? $ranking[1] - $ranking[0]]),
-            null,
+            $ranking === null ? null : self::with(PlayerRanking::class, ['rank' => $ranking[0], 'totalPlayers' => $ranking[1], 'time' => $ranking[2], 'slowerPlayers' => $slower ?? $ranking[1] - $ranking[0], 'boardTimes' => self::board($ranking)]),
+            $prediction,
             $history,
             $isOwn,
+            $isNewcomer,
         );
+    }
+
+    /**
+     * @param array{int, int, int} $ranking
+     * @return list<int>
+     */
+    private static function board(array $ranking): array
+    {
+        [$rank, $total, $own] = $ranking;
+
+        return array_map(static fn (int $place): int => $own + ($place - $rank) * 10, range(1, $total));
+    }
+
+    public function testThePlaceBringsItsSmallPicture(): void
+    {
+        [$faster, $place, $pace] = $this->build([], [10, 100, 3600], [5000, 4000], true)->facts;
+        self::assertSame([5000, 3600], $faster->numbers);
+        self::assertSame([8.3], $pace->numbers);
+
+        // Which column is the player's, then everybody in fourteen columns
+        self::assertCount(15, $place->numbers);
+        self::assertSame(100, array_sum(array_slice($place->numbers, 1)));
+        self::assertSame(1, $place->numbers[0], 'the tenth of a hundred stands in the second column');
+
+        // Four are drawn one by one
+        self::assertSame([1, 4], $this->build([], [2, 4, 3600], [], true)->facts[0]->numbers);
+    }
+
+    #[DataProvider('provideZones')]
+    public function testThePredictionSaysWhereTheTimeLanded(PredictionZone $zone, bool $backDated, string $kind, bool $full = true): void
+    {
+        $bar = self::with(PredictionZoneBar::class, ['range' => '53–58 min']);
+        $card = self::with(RecapPredictionCard::class, ['zone' => $zone, 'backDated' => $backDated, 'textSet' => RecapTextSet::Wow, 'full' => $full, 'bar' => $bar, 'rangeText' => '53 min – 58 min']);
+        $fact = $this->build([], null, [], true, prediction: $card)->facts[0];
+
+        self::assertSame([$kind, ['%range%' => '53–58 min']], [$fact->kind, $fact->parameters]);
+    }
+
+    /**
+     * @return iterable<string, array{0: PredictionZone, 1: bool, 2: string, 3?: bool}>
+     */
+    public static function provideZones(): iterable
+    {
+        yield 'wow' => [PredictionZone::Wow, false, 'prediction_wow'];
+        yield 'great' => [PredictionZone::Great, false, 'prediction_great'];
+        yield 'pace' => [PredictionZone::Pace, false, 'prediction_pace'];
+        yield 'longer: no word about it' => [PredictionZone::Long, false, 'prediction'];
+        yield 'somebody else looks: the range only' => [PredictionZone::Great, false, 'prediction', false];
+        yield 'added later: no verdict' => [PredictionZone::Wow, true, 'prediction'];
+    }
+
+    public function testSmallBoardsTheLastOneAndTheFirstResultHaveTheirOwnWords(): void
+    {
+        self::assertSame('two_of_you', $this->build(['firstAttempt' => true], [2, 2, 3600], [], true)->say);
+        self::assertSame('last', $this->build(['firstAttempt' => true], [5, 5, 3600], [], true)->say);
+        self::assertSame('first_try', $this->build(['firstAttempt' => true], [4, 4, 3600], [], true)->say, 'four are no crowd to be last of');
+
+        $newcomer = $this->build(['firstAttempt' => true], [5, 5, 3600], [], true, isNewcomer: true);
+        self::assertSame('first_result', $newcomer->say);
+        self::assertSame(['newcomer', 'pace'], array_map(static fn ($fact): string => $fact->kind, $newcomer->facts));
+    }
+
+    public function testAResultSaidToBeTheFirstTryIsNotCountedAsARepeat(): void
+    {
+        $hero = $this->build(['firstAttempt' => true], [10, 100, 3600], [3000], true);
+
+        self::assertSame(['done', 1], [$hero->say, $hero->tries]);
+    }
+
+    public function testTheMonthFillsARowThatHasLittleToSay(): void
+    {
+        $month = new PlayerMonthSoFar(new DateTimeImmutable('2026-12-01'), 5, 3000, ['a.jpg'], 'this');
+        self::assertSame(['month', 'month_pieces'], array_map(static fn ($fact): string => $fact->kind, RecapHeroBuilder::monthFacts($month, 'this')));
+        self::assertSame(['month_solves', 'month_pieces'], array_map(static fn ($fact): string => $fact->kind, RecapHeroBuilder::monthFacts($month, 'an older one')));
+
+        self::assertSame(['month_pieces'], array_map(static fn ($fact): string => $fact->kind, RecapHeroBuilder::monthFacts($month, 'this', isNewcomer: true)));
+
+        $hero = $this->build([], [10, 100, 3600], [5000, 4000], true);
+        self::assertFalse($hero->hasRoomForFacts());
+        self::assertCount(RecapHero::MAX_FACTS, $hero->withMoreFacts(RecapHeroBuilder::monthFacts($month, 'this'))->facts);
     }
 
     private static function puzzler(): Puzzler

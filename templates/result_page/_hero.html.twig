@@ -7,8 +7,10 @@
 {% set show_details = viewer_took_part or not (player.isPrivate or player.rankingOptedOut) %}
 {% set animate = celebrate and viewer_took_part and not picture_is_photo and picture is not null and not solved_puzzle.isUnfinished %}
 {% set photo_count = solved_puzzle.finishedPuzzlePhoto is null ? 0 : 1 + solved_puzzle.extraPhotos|length %}
+{#- A wide box has room for Share under it, beside the time (from lg up) -#}
+{% set is_wide = picture is not null and not picture_is_photo and (solved_puzzle.puzzleImageRatio ?? 1) > 1.15 %}
 {% set adds_photos = can_edit and not solved_puzzle.importedFromEvent and photo_count < max_photos %}
-<section class="rp-hero" data-controller="result-hero{{ adds_photos ? ' result-photo' }}" data-result-hero-celebrate-value="{{ animate ? 'true' : 'false' }}" data-result-hero-time-id-value="{{ solved_puzzle.timeId }}" data-testid="result-hero"{% if adds_photos %}
+<section class="rp-hero{{ is_wide ? ' is-wide' }}" data-controller="result-hero{{ adds_photos ? ' result-photo' }}" data-result-hero-celebrate-value="{{ animate ? 'true' : 'false' }}" data-result-hero-time-id-value="{{ solved_puzzle.timeId }}" data-testid="result-hero"{% if adds_photos %}
 
     data-result-photo-url-value="{{ path('result_picture_photo', {timeId: solved_puzzle.timeId}) }}"
     data-result-photo-token-value="{{ csrf_token('result_picture') }}"
@@ -20,16 +22,18 @@
         partial: 'result_page.photo.partial'|trans, full: 'result_page.photo.full'|trans({'%max%': max_photos}),
         failed: 'result_page.photo.failed'|trans, unreadable: 'result_picture.photo.failed'|trans, alt: 'result_page.your_photo'|trans, close: 'forms.close'|trans,
     }|json_encode }}"{% endif %}>
-    <div class="rp-picture{{ picture is null ? ' is-empty' }}" data-result-hero-target="picture"{{ adds_photos ? ' data-result-photo-target="picture"'|raw }}>
+    {# The picture's own colours behind the whole first screen - the same file, blurred #}
+    {% if picture is not null %}<div class="rp-glow" aria-hidden="true"><img src="{{ picture|thumbnail('puzzle_large') }}" alt="" decoding="async" data-result-hero-target="copy"></div>{% endif %}
+    <div class="rp-picture{{ picture is null ? ' is-empty' }}"{% if is_wide %} style="--ratio: {{ solved_puzzle.puzzleImageRatio|round(3) }}"{% endif %} data-result-hero-target="picture"{{ adds_photos ? ' data-result-photo-target="picture"'|raw }}>
         {% if picture is not null %}
-            {# The whole picture is always seen (Jan 2026-12-16): a blurred copy of it, the same file, fills what it leaves free #}
-            <img class="rp-picture__backdrop" src="{{ picture|thumbnail('puzzle_large') }}" alt="" aria-hidden="true" decoding="async" data-result-hero-target="backdrop">
             <img class="rp-picture__image" src="{{ picture|thumbnail('puzzle_large') }}" alt="{{ picture_is_photo ? 'result_page.your_photo'|trans : solved_puzzle.puzzleName }}" decoding="async" fetchpriority="high" data-result-hero-target="image" data-action="error->result-hero#withoutPicture">
         {% endif %}
         <div class="rp-tags">
             {% if show_details %}
             {% if solved_puzzle.firstAttempt and not solved_puzzle.isUnfinished %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif %}
             {% if solved_puzzle.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif %}
+            {% if solved_puzzle.time is null and not solved_puzzle.isUnfinished %}{{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}{% endif %}
+            {% if solved_puzzle.players is not null %}{% set people = solved_puzzle.players|length + 1 %}{{ include('_result_pill.html.twig', {kind: 'team', label: people == 2 ? 'ladder.duo'|trans : 'puzzling_team.team_of'|trans({'%count%': people})}, with_context = false) }}{% endif %}
             {% endif %}
             {% if hero.tries > 1 %}<span class="rp-tag"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ 'result_page.tries'|trans({'%count%': hero.tries}) }}</span>{% endif %}
             {% if hero.fasterThanLastTry is not null %}<span class="rp-tag rp-tag--faster" data-testid="result-faster"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'result_page.faster_by'|trans({'%time%': hero.fasterThanLastTry|plainTime}) }}</span>{% endif %}
@@ -38,37 +42,71 @@
 
     <div class="rp-finish">
         {% if time_text is not null %}
-            <p class="rp-time tabular-nums{{ time_text|length > 5 ? ' is-long' }}" data-testid="result-time">{{ time_text }}{% if solved_puzzle.isUnfinished %} <small>{{ 'result_page.placed_of'|trans({'%count%': solved_puzzle.piecesCount|plain_number}) }}</small>{% endif %}</p>
+            {# Its width in em (Rubik bold), so that it fills the column on a wide screen without being measured #}
+            {% set narrow = time_text|split('')|filter(sign => sign == ':')|length %}
+            <p class="rp-time tabular-nums{{ solved_puzzle.isUnfinished ? ' is-pieces' }}" data-testid="result-time" style="--em: {{ ((time_text|length - narrow) * 0.61 + narrow * 0.3)|round(2) }}"{% if animate and hero.say == 'personal_best' %} data-before="{{ (solved_puzzle.time + hero.fasterThanLastTry)|plainTime }}"{% endif %}>{% for part in time_text|split(':') %}{% if not loop.first %}<i>:</i>{% endif %}{{ part }}{% endfor %}{% if solved_puzzle.isUnfinished %} <small>{{ 'result_page.placed_of'|trans({'%count%': solved_puzzle.piecesCount|plain_number}) }}{% if solved_puzzle.timeLimitSeconds is not null and solved_puzzle.timeLimitSeconds > 0 and solved_puzzle.timeLimitSeconds % 60 == 0 %} <span>{{ 'result_page.placed_within'|trans({'%count%': solved_puzzle.timeLimitSeconds // 60}) }}</span>{% endif %}</small>{% endif %}</p>
+        {% else %}
+            {# No time: the words stand where it would (about .58 em a letter, a whole em in Japanese) #}
+            {% set headline = ('result_page.say.' ~ hero.say ~ '.headline')|trans %}
+            <h1 class="rp-time rp-time--words" data-say="{{ hero.say }}" style="--em: {{ (headline|length * (app.request.locale == 'ja' ? 1 : 0.58))|round(2) }}">{{ headline }}</h1>
         {% endif %}
-        <h1 class="rp-headline{{ time_text is null ? ' is-big' }}" data-say="{{ hero.say }}">{{ ('result_page.say.' ~ hero.say ~ '.headline')|trans }}</h1>
-        {% if not (hero.say starts with 'other') %}<p class="rp-line">{{ ('result_page.say.' ~ hero.say ~ '.line')|trans }}</p>{% endif %}
-
-        <p class="rp-name"><a href="{{ path('puzzle_detail', {puzzleId: solved_puzzle.puzzleId}) }}">{{ solved_puzzle.puzzleName }}</a></p>
-        <p class="rp-meta">
-            {{- solved_puzzle.manufacturerName }}, {{ 'result_page.pieces'|trans({'%count%': solved_puzzle.piecesCount}) -}}
-            {%- if show_details and solved_puzzle.finishedAt is not null %}, {{ result_date(solved_puzzle.finishedAt, solved_puzzle.datePrecision) }}{% endif -%}
-        </p>
-        {% if solved_puzzle.players is not null %}
-            <div class="rp-people" data-testid="result-people">
-                {# `players` are the others: whoever saved the result comes first #}
-                {% for puzzler in [{playerId: player.playerId, playerName: player.playerName, playerCode: player.code, playerCountry: player.country, playerAvatar: player.avatar, isPrivate: player.isPrivate}]|merge(solved_puzzle.players|filter(p => p.anonymousSlot is null)) %}{{ include('_leaderboard_player.html.twig', {player: puzzler, small: true, show_tier: false}) }}{% endfor %}
-                {{ include('_anonymous_puzzlers.html.twig', {players: solved_puzzle.players}, with_context = false) }}
+        <div class="rp-text">
+            <div>
+                {% if time_text is not null %}<h1 class="rp-headline" data-say="{{ hero.say }}">{{ ('result_page.say.' ~ hero.say ~ '.headline')|trans }}</h1>{% endif %}
+                {% if not (hero.say starts with 'other') %}<p class="rp-line">{{ ('result_page.say.' ~ hero.say ~ '.line')|trans }}</p>{% endif %}
             </div>
-        {% endif %}
+            <div>
+                <p class="rp-name"><a href="{{ path('puzzle_detail', {puzzleId: solved_puzzle.puzzleId}) }}">{{ solved_puzzle.puzzleName }}</a></p>
+                <p class="rp-meta">
+                    {{- solved_puzzle.manufacturerName }}, {{ 'result_page.pieces'|trans({'%count%': solved_puzzle.piecesCount}) -}}
+                    {%- if show_details and solved_puzzle.finishedAt is not null %}, {{ result_date(solved_puzzle.finishedAt, solved_puzzle.datePrecision, 'medium') }}{% endif -%}
+                </p>
+                {% if show_details and solved_puzzle.roundCompetitionName is not null %}<p class="rp-meta" data-testid="result-event">{{ solved_puzzle.roundCompetitionName }}{% if solved_puzzle.roundName is not empty %}, {{ solved_puzzle.roundName }}{% endif %}</p>{% endif %}
+                {% if solved_puzzle.players is not null %}
+                    <div class="rp-people" data-testid="result-people">
+                        {# `players` are the others: whoever saved the result comes first #}
+                        {% for puzzler in [{playerId: player.playerId, playerName: player.playerName, playerCode: player.code, playerCountry: player.country, playerAvatar: player.avatar, isPrivate: player.isPrivate}]|merge(solved_puzzle.players|filter(p => p.anonymousSlot is null)) %}{{ include('_leaderboard_player.html.twig', {player: puzzler, small: true, show_tier: false}) }}{% endfor %}
+                        {{ include('_anonymous_puzzlers.html.twig', {players: solved_puzzle.players}, with_context = false) }}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
 
         {% if hero.facts is not empty %}
             <ul class="rp-facts" data-testid="result-facts">
                 {% for fact in hero.facts %}
-                    <li data-fact="{{ fact.kind }}"><b class="tabular-nums">{{ ('result_page.fact.' ~ fact.kind ~ '.value')|trans(fact.parameters) }}</b><span>{{ ('result_page.fact.' ~ fact.kind ~ '.label')|trans(fact.parameters) }}</span></li>
+                    {% set words = fact.kind starts with 'month'
+                        ? {'%count%': fact.parameters['%count%']|plain_number, '%nth%': fact.parameters['%count%']|format_number({}, 'ordinal'), '%month%': solved_on|date_modify('first day of this month noon')|format_date(pattern: 'LLLL')}
+                        : fact.parameters %}
+                    <li data-fact="{{ fact.kind }}">
+                        {{- include('result_page/_fact_picture.html.twig', {kind: fact.kind, numbers: fact.numbers, bar: prediction_card.bar ?? group_prediction_card.predicted.bar ?? null}, with_context = false) -}}
+                        <b class="tabular-nums">{{ ('result_page.fact.' ~ fact.kind ~ '.value')|trans(words) }}</b>
+                        {%- if fact.kind == 'pace' -%}
+                            <span class="d-none d-sm-block">{{ 'result_page.fact.pace.label'|trans }}</span><abbr class="d-sm-none" title="{{ 'result_page.fact.pace.label'|trans }}">{{ 'result_page.fact.pace.short'|trans }}</abbr>
+                        {%- else -%}
+                            <span>{{ ('result_page.fact.' ~ fact.kind ~ '.label')|trans(words) }}</span>
+                        {%- endif -%}
+                    </li>
                 {% endfor %}
             </ul>
         {% endif %}
 
+    </div>
+
         {% if viewer_took_part %}
-            <div class="rp-share" data-testid="result-share-entry">
+            {% set opens_editor = picture is not null and is_web() and not solved_puzzle.puzzleImageHidden %}
+            <div class="rp-share{{ opens_editor ? ' has-prints' }}" data-testid="result-share-entry">
+                {% if opens_editor %}
+                    <a class="rp-prints" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" tabindex="-1" aria-hidden="true">
+                        {% for format in ['story', 'post'] %}
+                            {{ include('result_page/_print.html.twig', {format: format, picture: picture, is_photo: picture_is_photo, time_text: time_text ?? 'result_picture.draw.done'|trans, name: solved_puzzle.puzzleName, meta: solved_puzzle.manufacturerName ~ ', ' ~ 'result_page.pieces'|trans({'%count%': solved_puzzle.piecesCount})}, with_context = false) }}
+                        {% endfor %}
+                    </a>
+                {% endif %}
+                <div class="rp-share__buttons">
                 {# The apps get the editor once their path configuration opens it full screen (docs/features/result-picture.md
                    "On each platform") - a pushed screen would go back while a finger moves the label #}
-                {% if picture is not null and is_web() and not solved_puzzle.puzzleImageHidden %}
+                {% if opens_editor %}
                     <a class="btn btn-primary rp-share__main" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" data-testid="result-picture-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
                 {% else %}
                     {# Also while the puzzle's picture is a secret #}
@@ -84,7 +122,8 @@
                     {% endif %}
                     <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} multiple hidden aria-label="{{ 'result_page.add_photo'|trans }}" data-result-photo-target="file" data-action="change->result-photo#add">
                 {% endif %}
+                {% if opens_editor and picture_is_photo %}<p class="rp-share__hint"><b>{{ 'result_page.share_hint.title'|trans }}</b> {{ 'result_page.share_hint.text'|trans }}</p>{% endif %}
+                </div>
             </div>
         {% endif %}
-    </div>
 </section>

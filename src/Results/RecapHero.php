@@ -26,4 +26,17 @@ readonly final class RecapHero
         public int $tries,
     ) {
     }
+
+    public function hasRoomForFacts(): bool
+    {
+        return count($this->facts) < self::MAX_FACTS;
+    }
+
+    /**
+     * @param list<RecapHeroFact> $facts
+     */
+    public function withMoreFacts(array $facts): self
+    {
+        return new self($this->say, array_slice([...$this->facts, ...$facts], 0, self::MAX_FACTS), $this->fasterThanLastTry, $this->tries);
+    }
 }

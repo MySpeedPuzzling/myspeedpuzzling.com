@@ -157,15 +157,19 @@ export default class extends Controller {
 
         this.hasPhotoValue = true;
         const image = document.createElement('img');
-        const backdrop = document.createElement('img');
         image.className = 'rp-picture__image';
         image.alt = this.textsValue.alt;
-        backdrop.className = 'rp-picture__backdrop';
-        backdrop.alt = '';
-        image.src = backdrop.src = URL.createObjectURL(photo);
-        this.pictureTarget.querySelectorAll('.rp-picture__image, .rp-picture__backdrop, .rp-piece').forEach((old) => old.remove());
-        this.pictureTarget.prepend(backdrop, image);
+        image.src = URL.createObjectURL(photo);
+        this.pictureTarget.querySelectorAll('.rp-picture__image, .rp-piece').forEach((old) => old.remove());
+        this.pictureTarget.prepend(image);
         this.pictureTarget.classList.remove('is-empty');
+        // The box's shape is not the photo's
+        this.pictureTarget.style.removeProperty('--ratio');
+        this.element.classList.remove('is-wide');
+        // The glow and the small previews of the picture to share
+        this.element.classList.remove('is-plain');
+        this.element.querySelectorAll('[data-result-hero-target="copy"]').forEach((copy) => { copy.src = image.src; });
+        this.element.querySelectorAll('.rp-print').forEach((print) => print.classList.add('is-photo'));
     }
 
     busy(sending) {

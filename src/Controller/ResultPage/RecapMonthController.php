@@ -56,6 +56,7 @@ final class RecapMonthController extends AbstractController
         $response = $this->render('result_page/month.html.twig', [
             'month' => ($this->getPlayerMonthSoFar)($viewer->playerId, $solvedOn),
             'player_id' => $viewer->playerId,
+            'time_id' => $solve->timeId,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Robots-Tag', 'noindex');

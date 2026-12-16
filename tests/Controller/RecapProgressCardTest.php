@@ -47,7 +47,7 @@ final class RecapProgressCardTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_03);
 
         self::assertResponseIsSuccessful();
-        $card = $crawler->filter('section.recap-card');
+        $card = $crawler->filter('section.rp-tiles');
         self::assertCount(1, $card);
 
         $level = $card->filter('[data-testid="recap-level"]');
@@ -64,8 +64,9 @@ final class RecapProgressCardTest extends WebTestCase
         self::assertCount(0, $card->filter('[data-testid="recap-place"]'));
 
         // 500 pieces has a rating and a skill tier; the countdown starts from PlayerSkillCalculator::MINIMUM_QUALIFYING_PUZZLES
-        $competition = $card->filter('[data-testid="recap-competition"]');
-        self::assertStringContainsString('MSP Rating: ', $competition->text());
+        $competition = $crawler->filter('[data-testid="recap-competition"]');
+        self::assertStringContainsString('MSP Rating', $competition->text());
+        self::assertStringContainsString('of 50 puzzles', $competition->text());
         self::assertStringContainsString('10 more qualifying puzzles to your skill tier', $competition->text());
 
         // Counted - nothing polls any more, and the old blocks are gone
@@ -89,7 +90,7 @@ final class RecapProgressCardTest extends WebTestCase
         // Every registered member of a pair sees their own XP, not the tracker's
         self::assertStringContainsString('+7 XP', $crawler->filter('[data-testid="recap-level"]')->text());
         self::assertCount(0, $crawler->filter('[data-testid="recap-place"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="recap-competition"], [data-testid="recap-competition-locked"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="recap-competition"]'));
     }
 
     public function testCountingPollsWithBackoffAndGivesUpWithoutHangingForever(): void
@@ -100,7 +101,7 @@ final class RecapProgressCardTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_03);
 
         self::assertSame('delay(1200)|checkProgress', $crawler->filter('[data-poll]')->attr('data-poll'));
-        self::assertStringContainsString('Counting your XP', $crawler->filter('section.recap-card')->text());
+        self::assertStringContainsString('Counting your XP', $crawler->filter('section.rp-tiles')->text());
 
         $component = $this->createLiveComponent('XpRecapCelebration', ['solvingTimeId' => PuzzleSolvingTimeFixture::TIME_03], $browser);
         $component->setRouteLocale('en');
@@ -149,7 +150,7 @@ final class RecapProgressCardTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $this->assertSettlesOnce($crawler);
-        self::assertStringContainsString('Counting your XP', $crawler->filter('section.recap-card')->text());
+        self::assertStringContainsString('Counting your XP', $crawler->filter('section.rp-tiles')->text());
     }
 
     public function testAFinishedStopwatchRedirectsWithoutSettling(): void
@@ -199,7 +200,7 @@ final class RecapProgressCardTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-poll]'));
-        self::assertStringNotContainsString('Counting your XP', $crawler->filter('section.recap-card')->text());
+        self::assertStringNotContainsString('Counting your XP', $crawler->filter('section.rp-tiles')->text());
         self::assertMatchesRegularExpression('/\+\d+ XP/', $crawler->filter('[data-testid="recap-level"]')->text());
         self::assertGreaterThan(0, $this->xpLinesOf($timeId));
     }
@@ -388,7 +389,7 @@ final class RecapProgressCardTest extends WebTestCase
         self::assertSame('3', $level->attr('data-recap-celebration-to-value'));
         // Not a milestone level: no sheet, never a full-screen overlay
         self::assertCount(0, $crawler->filter('[data-testid="recap-milestone-sheet"]'));
-        self::assertStringContainsString('Level 3!', $crawler->filter('section.recap-card [aria-live="polite"]')->text());
+        self::assertStringContainsString('Level 3!', $crawler->filter('section.rp-tiles [aria-live="polite"]')->text());
     }
 
     public function testMilestoneLevelGetsABottomSheetTheBrowserOpensOnce(): void
@@ -419,7 +420,7 @@ final class RecapProgressCardTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_03);
 
-        $reveal = $crawler->filter('section.recap-card [data-testid="recap-achievement-reveal"]');
+        $reveal = $crawler->filter('section.rp-tiles [data-testid="recap-achievement-reveal"]');
         self::assertCount(1, $reveal);
         self::assertStringContainsString('is-big', (string) $reveal->attr('class'));
         $stage = $reveal->filter('button.lpr-stage');
@@ -457,8 +458,10 @@ final class RecapProgressCardTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="recap-achievements"], img.badge-art'));
         self::assertCount(0, $crawler->filter('.recap-achievement-name'));
 
-        // Rating and skill tier: one locked line, no blurred mock in hard-coded English
-        self::assertCount(1, $crawler->filter('[data-testid="recap-competition-locked"]'));
+        // Prediction, tries, rating and skill tier: one lock names them all
+        self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-locked"]'));
+        self::assertStringContainsString('MSP Rating', $crawler->filter('[data-testid="recap-prediction-locked"]')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="recap-history"]'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-competition"]'));
         self::assertStringNotContainsString('Top 18% of players', $crawler->text());
     }
@@ -495,7 +498,7 @@ final class RecapProgressCardTest extends WebTestCase
 
         // The tracking recap has no place: no card at all
         $crawler = $browser->request('GET', '/en/tracking-added/' . PuzzleSolvingTimeFixture::TIME_46_RELAX_NO_FINISHED_AT);
-        self::assertCount(0, $crawler->filter('section.recap-card'));
+        self::assertCount(0, $crawler->filter('section.rp-tiles'));
     }
 
     public function testTrackingRecapIsQuietAndShowsTheCardAfterTheActions(): void

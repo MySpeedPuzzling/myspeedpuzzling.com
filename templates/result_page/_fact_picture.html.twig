@@ -1,0 +1,42 @@
+{#
+    The small picture over a fact of the first screen (docs/features/result-page.md), drawn from numbers the page has
+    anyway. 84 x 20, the colours in _result-page.scss. Inputs: kind, numbers (RecapHeroFact), bar (null|PredictionZoneBar)
+#}
+{%- set own = numbers[0]|default(0) -%}
+{%- set body -%}
+    {%- if kind starts with 'prediction' and bar is not null -%}
+        {%- set x = (bar.box.left * 0.84)|round(1) -%}{%- set end = (bar.box.end * 0.84)|round(1) -%}
+        {%- for segment in bar.segments|filter(s => s.zone.value != 'pace') -%}
+            <rect class="is-{{ segment.zone.value }}" x="{{ (segment.left * 0.84)|round(1) }}" y="6" width="{{ max(0, segment.width * 0.84 - 1)|round(1) }}" height="8" rx="2"/>
+        {%- endfor -%}
+        <rect class="is-box" x="{{ x }}" y="2.5" width="{{ end - x }}" height="15" rx="7.5"/>
+        {%- if bar.dot is not null -%}<circle class="is-own" cx="{{ max(4, min(80, bar.dot * 0.84))|round(1) }}" cy="10" r="4.4"/>{%- endif -%}
+    {%- elseif kind == 'faster_than_first' -%}
+        <rect y="2" width="84" height="6.6" rx="2.4"/><rect class="is-own" y="11.4" width="{{ (84 * numbers[1] / numbers[0])|round(1) }}" height="6.6" rx="2.4"/>
+    {%- elseif kind == 'pace' -%}
+        {%- set shown = min(own, 22) -%}{%- set count = shown|round(0, 'ceil') -%}{%- set two = count > 8 -%}
+        {%- set per = two ? (count / 2)|round(0, 'ceil') : 8 -%}{%- set side = two ? 6 : 8 -%}{%- set step = side + 1.9 -%}
+        {%- for i in 0..max(0, count - 1) -%}
+            {%- set left = ((i % per) * step)|round(1) -%}{%- set top = two ? (i // per) * 8 + 3 : 6 -%}
+            <rect class="is-rest" x="{{ left }}" y="{{ top }}" width="{{ side }}" height="{{ side }}" rx="1.8"/><rect class="is-piece" x="{{ left }}" y="{{ top }}" width="{{ (side * min(1, shown - i))|round(1) }}" height="{{ side }}" rx="1.8"/>
+        {%- endfor -%}
+    {%- elseif kind in ['month', 'month_solves', 'newcomer'] -%}
+        {%- for i in 1..own -%}<rect class="{{ kind != 'month_solves' and i == own ? 'is-own' : 'is-piece' }}" x="{{ (i - 1) * 12 }}" y="4" width="10" height="12" rx="2.4"/>{%- endfor -%}
+    {%- elseif kind == 'month_pieces' -%}
+        {%- for height in [5, 8, 11, 14, 19] -%}<rect{{ loop.last ? ' class="is-own"'|raw }} x="{{ loop.index0 * 14 }}" y="{{ 20 - height }}" width="11" height="{{ height }}" rx="2"/>{%- endfor -%}
+    {%- elseif kind == 'pieces_left' -%}
+        <rect class="is-rest" y="6" width="84" height="8" rx="4"/><rect class="is-own" y="6" width="{{ (84 * min(1, numbers[0] / numbers[1]))|round(1) }}" height="8" rx="4"/>
+    {%- elseif numbers|length == 2 -%}
+        {#- A few people and the free places after them -#}
+        {%- for i in 0..5 -%}<circle{{ i == own ? ' class="is-own"'|raw : (i >= numbers[1] ? ' class="is-seat"'|raw) }} cx="{{ i * 15 + 6 }}" cy="10" r="{{ i == own ? 6 : 4.6 }}"/>{%- endfor -%}
+    {%- elseif numbers|length > 2 -%}
+        {%- set most = max(numbers|slice(1)) -%}
+        {%- for players in numbers|slice(1) -%}
+            {%- set height = max(2, players / most * 20)|round(1) -%}
+            <rect{{ loop.index0 == own ? ' class="is-own"'|raw }} x="{{ loop.index0 * 6 }}" y="{{ 20 - height }}" width="4.4" height="{{ height }}" rx="1.6"/>
+        {%- endfor -%}
+    {%- endif -%}
+{%- endset -%}
+{%- if body|trim is not empty -%}
+    <svg class="rp-fact-picture" viewBox="0 0 84 20" preserveAspectRatio="xMinYMid meet" aria-hidden="true">{{ body }}</svg>
+{%- endif -%}

@@ -69,6 +69,7 @@ readonly final class SolvedPuzzleDetail
         public array $extraPhotos = [],
         // "Show to others" as the player who added it decided (result_media) - null: never decided (private)
         public null|bool $photosPublic = null,
+        public null|string $roundCompetitionName = null,
     ) {
     }
 
@@ -111,6 +112,7 @@ readonly final class SolvedPuzzleDetail
      *     round_id?: null|string,
      *     extra_photos?: null|string,
      *     photos_public?: null|bool,
+     *     round_competition_name?: null|string,
      *  } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -158,6 +160,7 @@ readonly final class SolvedPuzzleDetail
             timeLimitTyped: ($row['time_limit_typed'] ?? false) === true,
             extraPhotos: ResultPhotoPaths::fromJson($row['extra_photos'] ?? null),
             photosPublic: $row['photos_public'] ?? null,
+            roundCompetitionName: $row['round_competition_name'] ?? null,
         );
     }
 

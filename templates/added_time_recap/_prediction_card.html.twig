@@ -106,4 +106,8 @@
             <span class="recap-prediction__next-time range-chip range-chip--large">{{ card.nextTryRangeText }}</span>
         </div>
     {% endif %}
+    {% if card.full and viewer_is_owner ?? false %}
+        {# Why it went the way it did: the player's own Insights (docs/features/insights/page.md) #}
+        <p class="recap-see-why small mb-0 mt-3"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}</a></p>
+    {% endif %}
 </div>

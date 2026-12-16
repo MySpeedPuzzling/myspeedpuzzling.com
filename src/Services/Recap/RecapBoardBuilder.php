@@ -18,10 +18,8 @@ use SpeedPuzzling\Web\Results\RecapBoardPerson;
  */
 final class RecapBoardBuilder
 {
-    /** Below this many players a chart says less than the plain list */
-    public const int CHART_FROM_PLAYERS = 5;
-
-    public const int MAX_COLUMNS = 24;
+    /** The small picture over the place at the top of the page */
+    public const int COLUMNS = 14;
 
     /** The slowest few times would squeeze everybody else together: they share the last column */
     private const float CHART_SHARE = 0.96;
@@ -51,8 +49,63 @@ final class RecapBoardBuilder
             return null;
         }
 
-        $own = $best[$playerId]->time;
-        $times = array_values(array_map(static fn (PuzzleSolver $solver): int => $solver->time, $best));
+        return self::board(
+            array_values(array_map(static fn (PuzzleSolver $solver): int => $solver->time, $best)),
+            $best[$playerId]->time,
+            self::people($best, $playerId, $followedPlayerIds),
+        );
+    }
+
+    /**
+     * The same for a pair or a team among all pairs or teams of the puzzle: one best time per saved team, a line-up
+     * without one stands for itself. Nobody is named - a time is all there is to see.
+     *
+     * @param array<PuzzleSolver|PuzzleSolversGroup> $groups
+     */
+    public static function buildForGroup(array $groups, string $timeId, string $playerId): null|RecapBoard
+    {
+        /** @var array<string, int> $best */
+        $best = [];
+        $own = null;
+
+        foreach ($groups as $group) {
+            if (!$group instanceof PuzzleSolversGroup || $group->time === null || $group->time <= 0) {
+                continue;
+            }
+
+            // Left out on the puzzle's page too (PuzzlesSorter::filterOutPrivateProfiles()): everybody in it is private
+            if (self::isHiddenGroup($group, $playerId)) {
+                continue;
+            }
+
+            $key = $group->teamId ?? $group->timeId;
+            $best[$key] = min($best[$key] ?? $group->time, $group->time);
+
+            if ($group->timeId === $timeId) {
+                $own = $key;
+            }
+        }
+
+        return $own === null ? null : self::board(array_values($best), $best[$own], []);
+    }
+
+    private static function isHiddenGroup(PuzzleSolversGroup $group, string $playerId): bool
+    {
+        foreach ($group->players as $player) {
+            if (!$player->isPrivate || $player->playerId === $playerId) {
+                return false;
+            }
+        }
+
+        return $group->players !== [];
+    }
+
+    /**
+     * @param non-empty-list<int> $times
+     * @param list<RecapBoardPerson> $people
+     */
+    private static function board(array $times, int $own, array $people): RecapBoard
+    {
         sort($times);
         $faster = array_filter($times, static fn (int $time): bool => $time < $own);
 
@@ -62,8 +115,8 @@ final class RecapBoardBuilder
             seconds: $own,
             slowerPlayers: count(array_filter($times, static fn (int $time): bool => $time > $own)),
             secondsToNextPlace: $faster === [] ? null : $own - max($faster),
-            columns: self::columns($times, $own),
-            people: self::people($best, $playerId, $followedPlayerIds),
+            field: RecapFieldBuilder::build($times, $own),
+            people: $people,
         );
     }
 
@@ -71,17 +124,17 @@ final class RecapBoardBuilder
      * @param list<int> $times ascending
      * @return list<RecapBoardColumn>
      */
-    private static function columns(array $times, int $own): array
+    public static function columns(array $times, int $own): array
     {
         $total = count($times);
 
-        if ($total < self::CHART_FROM_PLAYERS) {
+        if ($total < RecapFieldBuilder::FROM_PLAYERS) {
             return [];
         }
 
         $from = $times[0];
         $to = max($times[(int) floor(($total - 1) * self::CHART_SHARE)], $from + 1);
-        $count = max(8, min(self::MAX_COLUMNS, (int) ceil(sqrt($total) * 2)));
+        $count = self::COLUMNS;
         $width = ($to - $from) / $count;
         $column = static fn (int $time): int => min($count - 1, (int) floor(($time - $from) / $width));
         $players = array_fill(0, $count, 0);

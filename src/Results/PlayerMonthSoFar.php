@@ -19,6 +19,8 @@ readonly final class PlayerMonthSoFar
         public int $solves,
         public int $pieces,
         public array $pictures,
+        // The month's newest solve, with a picture or without: it is the one `solves` counts up to
+        public null|string $newestTimeId = null,
     ) {
     }
 }

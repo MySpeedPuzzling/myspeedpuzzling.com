@@ -11,10 +11,12 @@ readonly final class RecapHeroFact
 {
     /**
      * @param array<string, int|string> $parameters
+     * @param list<float|int> $numbers what its small picture draws (templates/result_page/_fact_picture.html.twig)
      */
     public function __construct(
         public string $kind,
         public array $parameters = [],
+        public array $numbers = [],
     ) {
     }
 }

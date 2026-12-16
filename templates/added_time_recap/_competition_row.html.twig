@@ -1,53 +1,45 @@
 {#
-    MSP Rating and skill tier in the recap's progress card - only for piece counts that have them
-    (PuzzleIntelligenceRecalculator::RATING_PIECES_COUNTS / SKILL_PIECES_COUNTS, 500 today). Members see their values,
-    free players one locked line.
+    "Where you stand": MSP Rating and skill tier - only for piece counts that have them (PuzzleIntelligenceRecalculator::
+    RATING_PIECES_COUNTS / SKILL_PIECES_COUNTS, 500 today) and for members; everybody else has them named in the one
+    teaser of the page (_prediction_locked.html.twig)
 #}
-{% if is_timed_solo and not player.rankingOptedOut and (has_rating or has_skill_tier) %}
-    {% if viewer_is_member %}
-        <a class="recap-row" href="{{ path('msp_rating_ladder') }}" data-testid="recap-competition">
-            <span class="recap-row-icon recap-icon-competition" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
-            <span class="recap-row-body">
-                {% if has_rating %}
-                    <span class="recap-row-title">
-                        {%- if rating is not null -%}
-                            {{ 'recap_progress.competition.rating'|trans({'%rating%': (rating.elo_rating * 1000)|round, '%rank%': rating.rank, '%total%': rating.total}) }}
-                        {%- else -%}
-                            {{ 'recap_progress.competition.rating_progress'|trans({
-                                '%first%': rating_progress.first_attempts ?? 0,
-                                '%first_needed%': constant('SpeedPuzzling\\Web\\Services\\PuzzleIntelligence\\MspRatingCalculator::MINIMUM_FIRST_ATTEMPTS'),
-                                '%solves%': rating_progress.total_solves ?? 0,
-                                '%solves_needed%': constant('SpeedPuzzling\\Web\\Services\\PuzzleIntelligence\\MspRatingCalculator::MINIMUM_TOTAL_SOLVES'),
-                            }) }}
-                        {%- endif -%}
-                    </span>
-                {% endif %}
-                {% if has_skill_tier %}
-                    <span class="recap-row-sub">
-                        {%- if player_skill is not null -%}
-                            {{ 'recap_progress.competition.skill'|trans({
-                                '%tier%': ('puzzle_intelligence.skill.tiers.' ~ player_skill.skillTier.name|lower)|trans,
-                                '%percent%': (100 - player_skill.skillPercentile)|round,
-                            }) }}
-                        {%- elseif (skill_qualifying_count ?? 0) >= skill_minimum -%}
-                            {# Enough puzzles - the tier is computed every 15 minutes #}
-                            {{ 'recap_progress.competition.skill_soon'|trans }}
-                        {%- else -%}
-                            {{ 'recap_progress.competition.skill_progress'|trans({'%count%': skill_minimum - (skill_qualifying_count ?? 0)}) }}
-                        {%- endif -%}
-                    </span>
+{% set rating_class = 'SpeedPuzzling\\Web\\Services\\PuzzleIntelligence\\MspRatingCalculator' %}
+<section class="rp-section" data-testid="recap-competition">
+    <h2 class="rp-section__title">{{ (viewer_is_owner ? 'result_page.stand.title' : 'result_page.stand.title_other')|trans }}</h2>
+    <a class="rp-box rp-stand" href="{{ path('msp_rating_ladder') }}">
+        {% if has_rating %}
+            <span class="rp-stand__one">
+                <span>{{ 'result_page.stand.rating'|trans }}</span>
+                {% if rating is not null %}
+                    <b class="tabular-nums">{{ (rating.elo_rating * 1000)|round }}</b>
+                    <span class="rp-scale" aria-hidden="true"><i style="left: {{ (rating.total > 1 ? 100 - (rating.rank - 1) / (rating.total - 1) * 100 : 100)|round(1) }}%"></i></span>
+                    <span>{{ 'result_page.stand.rank'|trans({'%rank%': rating.rank, '%total%': rating.total|plain_number}) }}</span>
+                {% else %}
+                    {% set first_needed = constant(rating_class ~ '::MINIMUM_FIRST_ATTEMPTS') %}{% set solves_needed = constant(rating_class ~ '::MINIMUM_TOTAL_SOLVES') %}
+                    {% set first = rating_progress.first_attempts ?? 0 %}{% set solves = rating_progress.total_solves ?? 0 %}
+                    <b>{{ 'result_page.stand.soon'|trans }}</b>
+                    <span class="rp-scale rp-scale--progress" aria-hidden="true"><i style="width: {{ (min(1, first / first_needed) * 50 + min(1, solves / solves_needed) * 50)|round(1) }}%"></i></span>
+                    <span>{{ 'result_page.stand.rating_progress'|trans({'%first%': first, '%first_needed%': first_needed, '%solves%': solves, '%solves_needed%': solves_needed}) }}</span>
                 {% endif %}
             </span>
-            <i class="ci-arrow-right recap-row-chevron" aria-hidden="true"></i>
-        </a>
-    {% else %}
-        <button type="button" class="recap-row recap-row-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="recap-competition-locked">
-            <span class="recap-row-icon recap-icon-competition" aria-hidden="true"><i class="ci-locked"></i></span>
-            <span class="recap-row-body">
-                <span class="recap-row-title">{{ 'recap_progress.competition.locked_title'|trans }}</span>
-                <span class="recap-row-sub">{{ 'recap_progress.competition.locked_text'|trans({'%pieces%': solved_puzzle.piecesCount}) }}</span>
+        {% endif %}
+        {% if has_skill_tier %}
+            {% set tier = player_skill is not null ? player_skill.skillTier.value : 0 %}
+            <span class="rp-stand__one">
+                <span>{{ 'result_page.stand.skill'|trans({'%pieces%': solved_puzzle.piecesCount}) }}</span>
+                <b>{{ player_skill is not null ? ('puzzle_intelligence.skill.tiers.' ~ player_skill.skillTier.name|lower)|trans : 'result_page.stand.soon'|trans }}</b>
+                <span class="rp-stairs" aria-hidden="true">{% for step in 1..7 %}<i{{ step == tier ? ' class="is-on"'|raw : (step < tier ? ' class="is-done"'|raw) }}></i>{% endfor %}</span>
+                <span>
+                    {%- if player_skill is not null -%}
+                        {{ 'result_page.stand.top'|trans({'%percent%': max(1, (100 - player_skill.skillPercentile)|round)}) }}
+                    {%- elseif (skill_qualifying_count ?? 0) >= skill_minimum -%}
+                        {# Enough puzzles - the tier is computed every 15 minutes #}
+                        {{ 'recap_progress.competition.skill_soon'|trans }}
+                    {%- else -%}
+                        {{ 'recap_progress.competition.skill_progress'|trans({'%count%': skill_minimum - (skill_qualifying_count ?? 0)}) }}
+                    {%- endif -%}
+                </span>
             </span>
-            <i class="ci-arrow-right recap-row-chevron" aria-hidden="true"></i>
-        </button>
-    {% endif %}
-{% endif %}
+        {% endif %}
+    </a>
+</section>

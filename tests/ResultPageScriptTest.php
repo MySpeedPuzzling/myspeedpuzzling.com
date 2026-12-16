@@ -51,11 +51,11 @@ final class ResultPageScriptTest extends TestCase
         $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame([], $result['failures']);
-        self::assertSame(5, $result['timesShown']);
+        self::assertSame(6, $result['timesShown']);
 
-        // The piece and its hole: over a picture that is there, once per result
-        self::assertSame(['good' => 2, 'again' => 0, 'broken' => 0, 'undecodable' => 0, 'late' => 0], $result['landing']);
-        self::assertSame(['good' => 0, 'again' => 0, 'broken' => 0, 'undecodable' => 0, 'late' => 0], $result['afterwards'], 'nothing stays over the picture');
+        // The piece and its hole: over a picture that is there, once per result - a whole portrait one on a phone is 110 px wide
+        self::assertSame(['good' => 2, 'again' => 0, 'broken' => 0, 'undecodable' => 0, 'late' => 0, 'narrow' => 2], $result['landing']);
+        self::assertSame(['good' => 0, 'again' => 0, 'broken' => 0, 'undecodable' => 0, 'late' => 0, 'narrow' => 0], $result['afterwards'], 'nothing stays over the picture');
         self::assertTrue($result['brokenPictureHidden']);
 
         self::assertSame(['missing' => true, 'offline' => true, 'fine' => false], $result['hidden']);

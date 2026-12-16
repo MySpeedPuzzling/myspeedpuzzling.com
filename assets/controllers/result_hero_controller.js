@@ -13,7 +13,7 @@ const LANDING_MS = 1300;
  * picture that fails leaves a soft colour in its place.
  */
 export default class extends Controller {
-    static targets = ['picture', 'image', 'backdrop'];
+    static targets = ['picture', 'image', 'copy'];
 
     static values = {
         celebrate: Boolean,
@@ -48,7 +48,7 @@ export default class extends Controller {
     withoutPicture() {
         this.pictureTarget.classList.add('is-empty');
         this.imageTarget.hidden = true;
-        this.backdropTargets.forEach((backdrop) => { backdrop.hidden = true; });
+        this.element.classList.add('is-plain');
     }
 
     async land() {
@@ -88,9 +88,10 @@ export default class extends Controller {
         const height = image.naturalHeight * scale;
         const x = image.offsetLeft + (image.clientWidth - width) / 2;
         const y = image.offsetTop + (image.clientHeight - height) / 2;
-        const side = Math.round(Math.min(width, 520) * .2);
+        // A whole portrait picture is narrow on a phone (about 110 px): the piece stays big enough to be seen falling
+        const side = Math.max(34, Math.round(Math.min(width, 520) * .2));
 
-        if (side < 40 || height < side * 1.8) {
+        if (width < side * 2.7 || height < side * 1.8) {
             return null;
         }
 

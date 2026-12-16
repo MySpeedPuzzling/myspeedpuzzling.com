@@ -1,0 +1,14 @@
+{#
+    What "Share your result" makes, beside the button: the picture with the time on a label - plain HTML in the size of a
+    stamp (docs/features/result-page.md). Inputs: format ('story' | 'post'), picture, is_photo, time_text, name, meta
+#}
+<span class="rp-print rp-print--{{ format }}{{ is_photo ? ' is-photo' }}">
+    <img class="rp-print__back" src="{{ picture|thumbnail('puzzle_large') }}" alt="" decoding="async" data-result-hero-target="copy">
+    <img class="rp-print__picture" src="{{ picture|thumbnail('puzzle_large') }}" alt="" decoding="async" data-result-hero-target="copy">
+    <span class="rp-print__label">
+        <b class="tabular-nums{{ time_text|length > 5 ? ' is-long' }}">{{ time_text }}</b>
+        <span>{{ name }}</span>
+        <small>{{ meta }}</small>
+        <img src="{{ asset('img/speedpuzzling-logo-mini.png') }}" alt="" width="16" height="16">
+    </span>
+</span>

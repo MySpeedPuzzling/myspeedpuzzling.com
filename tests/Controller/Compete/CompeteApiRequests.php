@@ -86,6 +86,7 @@ trait CompeteApiRequests
         }
 
         $cache->delete(OnlineAccessLight::ROUND_HASH_KEY_PREFIX . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
     private static function nowMs(): int

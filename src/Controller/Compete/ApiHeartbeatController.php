@@ -18,15 +18,16 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * A participant's phone's heartbeat, every 15 s (docs/features/online-competitions/README.md §5.3, §5.6):
+ * A participant's phone's heartbeat, every 3 s until the round starts, every 15 s then (docs/features/online-competitions/README.md §5.3, §5.6):
  * - the beat goes to the presence of their current round (OnlinePresence, redis-state) when they are entered in it -
  *   as the participant's presence only from the device holding the entry (or any while none holds it): another
  *   device's beat (a second phone, a laptop that never agreed to the photos) is kept apart, never over it;
- * - the answer `{serverNowMs, stateHash, settingsHash, roundId, takenOverBy}` is a clock sample, the hint to fetch the
+ * - the answer `{serverNowMs, stateHash, settingsHash, roundId, takenOverBy, clock}` is a clock sample, the hint to fetch the
  *   state again (the round clock's hash, the hash of the round's online timing settings the phone uses or the round
  *   itself differ from what the phone holds - neither hash has the round id, so it is sent too; `settingsHash`:
  *   OnlineParticipantSettings, so an organiser's change reaches a phone even when the push after the save did not),
- *   and `takenOverBy` = the device holding the entry when it is another one (the last to send `device.ready`).
+ *   the round's `clock` itself (the stopwatch push's fields: a phone whose live stream delivers nothing counts down
+ *   from this answer, start-precision.md), and `takenOverBy` = the device holding the entry when it is another one (the last to send `device.ready`).
  *
  * While live video is available (LiveKitSettings) the answer also carries `studioInviteId` - the participant's
  * invitation to the studio that waits for their answer, or null (contract phase-1b.md §4): a data message the phone
@@ -98,6 +99,7 @@ final class ApiHeartbeatController extends AbstractController
             'settingsHash' => $hashes['settingsHash'] ?? null,
             'roundId' => $access->roundId,
             'takenOverBy' => $takenOverBy,
+            'clock' => $hashes['clock'] ?? null,
         ];
 
         if ($this->liveKitSettings->isAvailable()) {

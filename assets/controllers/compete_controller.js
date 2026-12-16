@@ -7,7 +7,7 @@ import {
     countdownDigit,
     deriveView,
     formatClock,
-    HEARTBEAT_WITHOUT_STREAM_MS,
+    HEARTBEAT_TIMEOUT_MS,
     heartbeatEveryMs,
     isLiveClock,
     needsNewerState,
@@ -17,6 +17,7 @@ import {
     readClock,
     resultSeconds,
     sameTopics,
+    waitsForStart,
 } from '../online/round_state.js';
 import { puzzleCard } from '../online/round_puzzle.js';
 import { StateCatchUp } from '../online/state_catch_up.js';
@@ -106,10 +107,11 @@ import { chooseTranslation } from '../translation_choice.js';
  *   (compete_video_page.js plans by the state), time's up asks by the newest measure, finish detection switches between
  *   `shadow` and `on` before GO (the organiser can't change it after) and `off` stops the detector - a page without the
  *   detection parts offers a reload instead (compete_detection_basics.js reloadForDetection());
- * - heartbeat every 15 s: device, camera, clock quality, visibility, outbox counts; `takenOverBy` = another device -
- *   this one gives way once its own claim is older (compete_flow.js takeoverVerdict()); every 5 s while the round
- *   counts down or runs and the Mercure stream is not live (round_state.js heartbeatEveryMs()) - its state hash is then
- *   how "End now" reaches the phone (with the stream up, the push brings it at once);
+ * - heartbeat (round_state.js heartbeatEveryMs()): device, camera, clock quality, visibility, outbox counts, the start
+ *   the page holds; `takenOverBy` = another device - this one gives way once its own claim is older (compete_flow.js
+ *   takeoverVerdict()). Every 3 s while a start may come - its answer carries the round's clock, so a phone whose live
+ *   stream delivers nothing still counts down (start-precision.md) -, then every 15 s, every 5 s while the round runs
+ *   and the Mercure stream is not live: "End now" then reaches the phone that way;
  * - events through the event outbox and photos through the media outbox (stored on the phone first, sent until
  *   acknowledged) - nothing is recorded before the participant agreed to the photos, nothing at all in an organiser's
  *   preview;
@@ -150,6 +152,11 @@ const REFRESH_JITTER_MS = 2000;
 // The organiser saved the online timing settings: every open page fetches its state - spread over this much time
 const PUSH_REFRESH_JITTER_MS = 1000;
 const NOTICE_MS = 7000;
+// The heartbeat's timer, and the spread of the beat after a start was learned
+const HEARTBEAT_TICK_MS = 250;
+const START_BEAT_JITTER_MS = 1000;
+// The clock samples after a start was learned: spread over this long
+const START_SYNC_SPREAD_MS = 4000;
 // The API answers that are clock samples besides /-/time
 const CLOCK_SAMPLE_REQUESTS = ['heartbeat', 'state'];
 const CLOCK_SCREENS = ['waiting', 'countdown', 'running', 'finished', 'timeup'];
@@ -308,9 +315,9 @@ export default class extends Controller {
         this.startStream();
         this.listen();
 
-        this.lastBeatAt = 0;
-        // Ticks every 5 s; beats when heartbeatEveryMs() says one is due
-        this.heartbeatTimer = window.setInterval(() => this.heartbeatTick(), HEARTBEAT_WITHOUT_STREAM_MS);
+        this.lastBeatAt = performance.now();
+        // Ticks four times a second; beats when heartbeatEveryMs() says one is due
+        this.heartbeatTimer = window.setInterval(() => this.heartbeatTick(), HEARTBEAT_TICK_MS);
         this.firstBeatTimer = window.setTimeout(() => this.beat(), 800 + Math.random() * 1200);
         this.scheduleStateCheck();
         this.ensureConsentRecorded();
@@ -329,6 +336,8 @@ export default class extends Controller {
         window.cancelAnimationFrame(this.frame);
         window.clearInterval(this.heartbeatTimer);
         window.clearTimeout(this.firstBeatTimer);
+        window.clearTimeout(this.startBeatTimer);
+        window.clearTimeout(this.startSyncTimer);
         window.clearTimeout(this.stateCheckTimer);
         window.clearTimeout(this.noticeTimer);
         window.clearTimeout(this.muteTimer);
@@ -902,6 +911,22 @@ export default class extends Controller {
         }
     }
 
+    /**
+     * The round clock a heartbeat's answer carries, when it is newer than the one held
+     */
+    adoptClock(clock) {
+        const previous = this.state;
+        const next = adoptRoundClock(previous, clock);
+
+        if (next !== previous) {
+            this.state = next;
+
+            if (JSON.stringify(readClock(next)) !== JSON.stringify(readClock(previous))) {
+                this.afterStateChange(previous);
+            }
+        }
+    }
+
     refreshSoon(jitterMs = REFRESH_JITTER_MS) {
         if (this.refreshTimer) {
             return;
@@ -979,7 +1004,8 @@ export default class extends Controller {
 
         // A start learned (or moved): the clock is checked now, not at the next heartbeat
         if (after?.startedAtMs !== null && after?.startedAtMs !== undefined && after.startedAtMs !== before?.startedAtMs) {
-            this.clock.sync();
+            this.syncForStart(after.startedAtMs);
+            this.beatSoon();
         }
 
         this.scheduleStateCheck();
@@ -1081,25 +1107,66 @@ export default class extends Controller {
     // ---- presence
 
     /**
-     * The heartbeat timer's tick: a beat when one is due - every 15 s, every 5 s while the round counts down or runs
-     * without a live stream (heartbeatEveryMs()).
+     * The heartbeat timer's tick: a beat when one is due - every 3 s while a start may come, then every 15 s, every 5 s
+     * while the round runs without a live stream (heartbeatEveryMs()). On the monotonic clock: a device whose clock is
+     * set back must not stop beating.
      */
     heartbeatTick() {
-        const every = heartbeatEveryMs(this.view, this.stream?.isLive() === true);
-
-        // A little slack: the 5-second ticks of a 15-second cadence must not skip to the 20th second
-        if (Date.now() - this.lastBeatAt >= every - 1000) {
+        if (performance.now() - this.lastBeatAt >= heartbeatEveryMs(this.state, this.view, this.stream?.isLive() === true)) {
             this.beat();
         }
     }
 
-    async beat() {
-        if (this.closed || this.preview || this.linkDead || !this.state?.round || !this.state?.entry || this.beating) {
+    /**
+     * The clock checked again before the start that was just learned - spread over a few seconds: the push reaches a whole
+     * hall at the same moment, and one address has a limited number of requests a second. A start that is close: at once.
+     */
+    syncForStart(startedAtMs) {
+        window.clearTimeout(this.startSyncTimer);
+
+        if (startedAtMs - this.clock.serverNow() < START_SYNC_SPREAD_MS + 3000) {
+            this.clock.sync();
+
             return;
         }
 
-        this.beating = true;
-        this.lastBeatAt = Date.now();
+        this.startSyncTimer = window.setTimeout(() => this.clock.sync({ samples: 4 }), Math.random() * START_SYNC_SPREAD_MS);
+    }
+
+    /**
+     * A start learned or moved: the control room hears within a second that this phone has it (spread over it - every
+     * phone learns at the same moment)
+     */
+    beatSoon() {
+        window.clearTimeout(this.startBeatTimer);
+        this.startBeatTimer = window.setTimeout(() => {
+            if (this.beating) {
+                // The beat on its way left before - the next tick sends another
+                this.lastBeatAt = -Infinity;
+            } else {
+                this.beat();
+            }
+        }, Math.random() * START_BEAT_JITTER_MS);
+    }
+
+    async beat() {
+        // Not entered in the round shown: beats too - the start of their own round comes with the answer
+        if (this.closed || this.preview || this.linkDead || !this.state?.round || this.beating) {
+            return;
+        }
+
+        // One beat at a time - but before a start a slow one is not waited for longer than HEARTBEAT_TIMEOUT_MS: the next
+        // goes, and the slow one's answer still counts (a phone whose answers take 4 s must hear of its start too)
+        const beat = Symbol('beat');
+        this.beating = beat;
+        this.lastBeatAt = performance.now();
+        const release = waitsForStart(this.state, this.view)
+            ? window.setTimeout(() => {
+                if (this.beating === beat) {
+                    this.beating = null;
+                }
+            }, HEARTBEAT_TIMEOUT_MS)
+            : null;
         markAlive(this.storage, this.participantId, this.roundId, Date.now());
 
         try {
@@ -1121,15 +1188,25 @@ export default class extends Controller {
                 detector: this.detectorTelemetry(),
                 clock: { offsetMs: quality.offsetMs, rttMs: quality.rttMs },
                 outbox: { events: this.eventsOutbox?.pendingCount() ?? 0, media: this.mediaOutbox?.pendingCount() ?? 0 },
+                // The start this page counts down to (or runs from) - "have the start" in the control room
+                startedAtMs: readClock(this.state)?.startedAtMs ?? null,
                 ready: this.progress.ready === true,
                 screen: this.screen,
             });
 
-            if (answer.kind !== 'ok' || answer.data === null || typeof answer.data !== 'object') {
+            if (this.closed || answer.kind !== 'ok' || answer.data === null || typeof answer.data !== 'object') {
                 return;
             }
 
             const data = answer.data;
+
+            // The round's clock itself - the push of a start may never have come
+            this.adoptClock(data.clock);
+
+            // Overtaken by a later beat: its clock counts when it is the newest, the rest is the later one's to say
+            if (this.beating !== beat) {
+                return;
+            }
 
             // Another round, round clock or online timing settings than the state held
             if (needsStateFetch(this.state, data)) {
@@ -1143,7 +1220,11 @@ export default class extends Controller {
                 this.videoHint('heartbeat', data, sentServerMs);
             }
         } finally {
-            this.beating = false;
+            window.clearTimeout(release);
+
+            if (this.beating === beat) {
+                this.beating = null;
+            }
         }
     }
 

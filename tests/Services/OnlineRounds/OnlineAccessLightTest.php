@@ -51,12 +51,14 @@ final class OnlineAccessLightTest extends KernelTestCase
         $this->cache->delete(OnlineAccessLight::cacheKey(self::TOKEN));
         $this->cache->delete(OnlineAccessLight::GENERATION_KEY_PREFIX . self::TOKEN);
         $this->cache->delete(OnlineAccessLight::UNKNOWN_KEY_PREFIX . self::TOKEN);
+        $this->cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
     protected function tearDown(): void
     {
         $this->cache->delete(OnlineAccessLight::cacheKey(self::TOKEN));
         $this->cache->delete(OnlineAccessLight::GENERATION_KEY_PREFIX . self::TOKEN);
+        $this->cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         $this->cache->delete(OnlineAccessLight::roundHashKey(self::ROUND));
 
         parent::tearDown();
@@ -138,6 +140,33 @@ final class OnlineAccessLightTest extends KernelTestCase
     }
 
     /**
+     * A clock of the event changed: every link is read again (its page may be about that round now) and the round's clock
+     * too - once, then kept as before. No clear() here on purpose: the rows this request read before the change are still in
+     * the entity manager, and an old clock with a new `asOfMs` would win over the start's push
+     */
+    public function testAChangedRoundClockIsInEveryPhonesNextBeat(): void
+    {
+        $competitionId = $this->light->forToken(self::TOKEN)->competitionId;
+        $this->light->roundHashes(self::ROUND);
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE online_entry SET active_device_id = 'phone-z' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $startedAt = TestClock::now()->modify('+10 seconds');
+        $connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = :at WHERE id = :id", ['at' => $startedAt->format('Y-m-d H:i:s'), 'id' => self::ROUND]);
+
+        $this->light->roundClockChanged(self::ROUND, $competitionId);
+
+        self::assertSame('phone-z', $this->light->forToken(self::TOKEN)->activeDeviceId);
+        $hashes = $this->light->roundHashes(self::ROUND);
+        self::assertNotNull($hashes);
+        self::assertNotNull($hashes['clock']);
+        self::assertSame('scheduled', $hashes['clock']['status']);
+        self::assertSame($startedAt->getTimestamp() * 1000, $hashes['clock']['startedAtMs']);
+
+        $connection->executeStatement("UPDATE online_entry SET active_device_id = 'phone-y' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        self::assertSame('phone-z', $this->light->forToken(self::TOKEN)->activeDeviceId, 'kept again');
+    }
+
+    /**
      * The round's hashes (stream SP): the clock's and the phone settings' - kept for ROUND_HASH_TTL_SECONDS for every
      * phone of the round, read again once a saved settings change forgot them
      */
@@ -187,6 +216,14 @@ final class OnlineAccessLightTest extends KernelTestCase
         self::assertSame([
             'stateHash' => $this->participantHash(),
             'settingsHash' => OnlineParticipantSettings::of($this->onlineRound())->hash(),
+            'clock' => [
+                'roundId' => self::ROUND,
+                'status' => null,
+                'startedAtMs' => null,
+                'stoppedAtMs' => null,
+                'minutesLimit' => $this->onlineRound()->round->minutesLimit,
+                'asOfMs' => TestClock::milliseconds(),
+            ],
         ], $cached);
     }
 

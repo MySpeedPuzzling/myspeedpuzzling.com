@@ -10,6 +10,7 @@ import {
     countdownDigit,
     deriveView,
     formatClock,
+    HEARTBEAT_BEFORE_START_MS,
     HEARTBEAT_MS,
     HEARTBEAT_WITHOUT_STREAM_MS,
     heartbeatEveryMs,
@@ -87,20 +88,37 @@ const scenarios = {
         assert.equal(deriveView(late, START + 425_000).screen, 'ended');
     },
 
-    async 'the heartbeat beats every 5 s while a round counts down or runs without a live stream, else every 15 s'() {
-        const running = deriveView(state({ startedAtMs: START }), START + 60_000);
-        const countdown = deriveView(state({ startedAtMs: START }), START - 5_000);
-        const waiting = deriveView(state(), START);
-        const ended = deriveView(state({ startedAtMs: START, stoppedAtMs: START + 60_000 }), START + 70_000);
+    async 'the heartbeat beats every 3 s while a start may come - whatever the stream looks like -, then every 15 s'() {
+        const entered = (round = {}, topics = ['one']) => ({ ...state(round), entry: { id: 'entry' }, mercure: { topics } });
+        const every = (held, atMs, live) => heartbeatEveryMs(held, deriveView(held, atMs), live);
+        const running = entered({ startedAtMs: START });
+        const ended = { startedAtMs: START, stoppedAtMs: START + 60_000 };
 
-        assert.equal(heartbeatEveryMs(running, true), HEARTBEAT_MS, 'the push brings the end - no need to beat faster');
-        assert.equal(heartbeatEveryMs(running, false), HEARTBEAT_WITHOUT_STREAM_MS);
-        assert.equal(heartbeatEveryMs(countdown, false), HEARTBEAT_WITHOUT_STREAM_MS);
-        assert.equal(heartbeatEveryMs(waiting, false), HEARTBEAT_MS);
-        assert.equal(heartbeatEveryMs(ended, false), HEARTBEAT_MS);
-        assert.equal(heartbeatEveryMs(null, false), HEARTBEAT_MS);
+        for (const live of [true, false]) {
+            assert.equal(every(entered(), START, live), HEARTBEAT_BEFORE_START_MS, 'waiting');
+            assert.equal(every(entered({ startedAtMs: START + 5_000 }), START, live), HEARTBEAT_BEFORE_START_MS, 'counting down - a cancel may come');
+            assert.equal(every({ ...running, entry: null }, START + 60_000, live), HEARTBEAT_BEFORE_START_MS, 'a round that is not theirs runs - their own may start');
+            assert.equal(every(entered(ended, ['one', 'two']), START + 70_000, live), HEARTBEAT_BEFORE_START_MS, 'over, the next round may start');
+            assert.equal(every(entered(ended), START + 70_000, live), HEARTBEAT_MS, 'over, and the only one');
+        }
+
+        assert.equal(every(running, START + 60_000, true), HEARTBEAT_MS, 'the push brings the end - no need to beat faster');
+        assert.equal(every(running, START + 60_000, false), HEARTBEAT_WITHOUT_STREAM_MS);
+        assert.equal(HEARTBEAT_BEFORE_START_MS, 3_000);
         assert.equal(HEARTBEAT_MS, 15_000);
         assert.equal(HEARTBEAT_WITHOUT_STREAM_MS, 5_000);
+    },
+
+    async 'the clock of a heartbeat answer starts the countdown without a fetch - an older one changes nothing'() {
+        const held = state({ stateHash: 'waiting' }, { asOfMs: START - 20_000 });
+        const clock = { roundId: ROUND, status: 'scheduled', startedAtMs: START, stoppedAtMs: null, minutesLimit: 60, asOfMs: START - 8_000 };
+        const next = adoptRoundClock(held, clock);
+
+        assert.equal(deriveView(next, START - 7_000).screen, 'countdown');
+        assert.equal(needsStateFetch(next, { roundId: ROUND, stateHash: 'scheduled' }), true, 'the rest of the state is fetched after it');
+        // Read before the start, answered after its push
+        assert.equal(adoptRoundClock(next, { ...clock, status: null, startedAtMs: null, asOfMs: START - 8_001 }), next);
+        assert.equal(adoptRoundClock(next, undefined), next, 'an older server sends none');
     },
 
     async 'no start: waiting at 00:00:00 with the whole limit ahead'() {

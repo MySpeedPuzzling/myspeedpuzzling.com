@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Value\ScheduledRoundStart;
+use SpeedPuzzling\Web\Value\ScheduledStartKind;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -15,7 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * A start at a moment ahead - the countdown every device shows by itself (docs/features/online-competitions/README.md
- * §5.1): `countdown=10` ("Start in 10 s" - the next whole second at least that far ahead) or `at=<ISO>` (a moment with
+ * §5.1): `countdown=10` ("Start in 10 s" - the whole second nearest to that long after the click) or `at=<ISO>` (a moment with
  * its offset, or a wall time of the round's zone as the control page's datetime-local input sends it) -
  * ScheduledRoundStart. Then the control page (AbstractRoundStopwatchController: CSRF, refusals, JSON).
  */
@@ -44,7 +45,7 @@ final class ScheduleRoundStartController extends AbstractRoundStopwatchControlle
                 $countdown = trim($request->request->getString('countdown'));
 
                 $startsAt = $countdown !== ''
-                    ? ScheduledRoundStart::inSeconds($countdown, $this->now())
+                    ? ScheduledRoundStart::inSecondsAfterClick($countdown, $this->clickedAt($request))
                     : ScheduledRoundStart::at($request->request->getString('at'), $round->displayTimezone());
 
                 $reveal = self::revealedFields($request);
@@ -55,6 +56,7 @@ final class ScheduleRoundStartController extends AbstractRoundStopwatchControlle
                     actingPlayerId: $this->actingPlayerId(),
                     revealPuzzles: $reveal['revealPuzzles'],
                     revealListHash: $reveal['revealListHash'],
+                    kind: $countdown !== '' ? ScheduledStartKind::Countdown : ScheduledStartKind::Moment,
                 );
             },
             'manage_round_stopwatch',

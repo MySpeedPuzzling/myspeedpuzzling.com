@@ -22,6 +22,12 @@ readonly final class OnlineReviewFlag implements \JsonSerializable
     public const string TAKEOVER = 'takeover';
     public const string SEVERAL_TAPS = 'several_taps';
     public const string TAP_AFTER_END = 'tap_after_end';
+    // The phone showed the start only well after GO - it heard of it late, or its page was hidden (`start.seen`)
+    public const string START_LATE = 'start_late';
+    // A Finished tap later than the moment it reached the server - the phone's clock was wrong
+    public const string CLOCK_AHEAD = 'clock_ahead';
+    // A Finished tap measured on a clock that may be off by half a second or more (a slow connection)
+    public const string CLOCK_UNSURE = 'clock_unsure';
 
     public function __construct(
         public string $code,

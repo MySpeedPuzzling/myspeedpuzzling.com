@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
+use SpeedPuzzling\Web\Results\OnlineReviewFlag;
 use SpeedPuzzling\Web\Results\OnlineReviewSuggestion;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
@@ -33,7 +34,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * - what is confirmed is what the review would suggest (OnlineReviewAssessment - the round's gap marks and detection
  *   included): the last Finished tap that counts - not undone, inside the round - once its undo window is over
  *   (UNDO_WINDOW_MS after the tap, compete_flow.js UNDO_WINDOW_MS: a tap that may still be taken back is never
- *   confirmed), source `button`, the tapped moment; else the pieces reported at time-up (pieces placed - pieces left
+ *   confirmed) and unless it says it happened later than it arrived (a wrong clock), source `button`, the tapped moment; else the pieces reported at time-up (pieces placed - pieces left
  *   convert through the round puzzle's piece count; unknown = left for the review). A detected raise of hands (camera
  *   rounds with detection `on`) is never confirmed by itself: a person looks at its photo.
  * - "Not complete? Keep puzzling" (`finish.button.continued` naming a tap - the participant's own word that the tap was
@@ -204,6 +205,11 @@ readonly final class OnlineAutoConfirmation
 
         if ($tapSuggested && in_array($suggestion->momentMs, $continued, true) === false) {
             if ($suggestion->momentMs + OnlineAutoConfirmTiming::UNDO_WINDOW_MS > $nowMs) {
+                return null;
+            }
+
+            // A tap later than its own arrival: the phone's clock was wrong - a person decides
+            if (array_any($entry->flags, static fn (OnlineReviewFlag $flag): bool => $flag->code === OnlineReviewFlag::CLOCK_AHEAD)) {
                 return null;
             }
 

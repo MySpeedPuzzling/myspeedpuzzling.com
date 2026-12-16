@@ -8,9 +8,12 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
+use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
@@ -68,7 +71,7 @@ final class ApiHeartbeatControllerTest extends WebTestCase
         self::assertNoCookie($this->browser);
 
         $answer = self::json($this->browser);
-        self::assertSame(['serverNowMs', 'stateHash', 'settingsHash', 'roundId', 'takenOverBy', 'studioInviteId'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'stateHash', 'settingsHash', 'roundId', 'takenOverBy', 'clock', 'studioInviteId'], array_keys($answer));
         self::assertIsInt($answer['serverNowMs']);
         self::assertSame($before, $answer['serverNowMs']);
         self::assertSame($this->roundStateHash(), $answer['stateHash']);
@@ -155,6 +158,32 @@ final class ApiHeartbeatControllerTest extends WebTestCase
         self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $answer['roundId']);
         self::assertSame($this->roundStateHash(), $answer['stateHash']);
         self::assertSame([], $this->presence());
+    }
+
+    /**
+     * A start reaches a phone with its next beat even when the push was lost: the answer carries the round's clock, told
+     * right after the commit (RoundStopwatchLiveUpdates) - no cache is waited for (start-precision.md)
+     */
+    public function testTheNextBeatAfterAStartCarriesIt(): void
+    {
+        $this->browser->disableReboot();
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'heartbeat'), self::beat('phone-a'));
+        $before = self::json($this->browser);
+        self::assertIsArray($before['clock']);
+        self::assertNull($before['clock']['startedAtMs']);
+
+        $container = $this->browser->getContainer();
+        $startsAt = TestClock::now()->modify('+10 seconds');
+        $container->get(MessageBusInterface::class)->dispatch(new ScheduleRoundStart(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $startsAt, PlayerFixture::PLAYER_ADMIN));
+        $container->get(RoundStopwatchLiveUpdates::class)->stopwatchChanged(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'heartbeat'), self::beat('phone-a'));
+        $after = self::json($this->browser);
+        self::assertNotSame($before['stateHash'], $after['stateHash']);
+        self::assertIsArray($after['clock']);
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $after['clock']['roundId']);
+        self::assertSame($startsAt->getTimestamp() * 1000, $after['clock']['startedAtMs']);
+        self::assertSame(self::nowMs(), $after['clock']['asOfMs']);
     }
 
     public function testTheHashFollowsTheRoundsClock(): void
@@ -263,7 +292,7 @@ final class ApiHeartbeatControllerTest extends WebTestCase
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), self::beat(OnlineRoundsFixture::DEVICE_CONNECTED));
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['serverNowMs', 'stateHash', 'settingsHash', 'roundId', 'takenOverBy'], array_keys(self::json($this->browser)));
+        self::assertSame(['serverNowMs', 'stateHash', 'settingsHash', 'roundId', 'takenOverBy', 'clock'], array_keys(self::json($this->browser)));
     }
 
     public function testRefusals(): void

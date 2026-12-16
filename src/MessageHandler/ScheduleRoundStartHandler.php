@@ -12,11 +12,17 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use DateTimeImmutable;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
+use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
+use SpeedPuzzling\Web\Value\ScheduledRoundStart;
+use SpeedPuzzling\Web\Value\ScheduledStartKind;
 
 /**
  * A start at a moment ahead - "Start in 10 s", "Start at 19:00:00" (CompetitionRound::scheduleStopwatchStart(), the
  * countdown every device shows by itself). The caller checked the rights (COMPETITION_EDIT); the acting player is not
- * stored. A round with online timing that ended is told to be reset first (RoundStopwatchRefusal::EndedUseReset).
+ * stored. A start too close for the phones of an online round moves later (startsAt()). A round with online timing that ended is told to be reset first (RoundStopwatchRefusal::EndedUseReset).
  * Publishes nothing: the controller tells the open pages once the dispatch returned, after the commit
  * (RoundStopwatchLiveUpdates).
  *
@@ -44,19 +50,25 @@ readonly final class ScheduleRoundStartHandler
     {
         // First - it clears the entity manager when it locks
         $withReveal = $this->roundStopwatchReveal->lockIfNeeded($message->roundId, $message->revealPuzzles);
+        $round = $this->competitionRoundRepository->get($message->roundId);
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+
+        // Its lead is counted from here on - no wait for another press may eat it up
+        if ($onlineRound !== null && $withReveal === false) {
+            $this->competitionRoundRepository->lockForChange($round);
+        }
+
         // After the lock - a wait for it never leaves the action at a moment already past
         $now = $this->clock->now();
-        $round = $this->competitionRoundRepository->get($message->roundId);
+        $startsAt = self::startsAt($message, $round, $onlineRound !== null, $now);
 
         // Every check before anything changes
         if ($withReveal && $message->revealPuzzles) {
-            $this->roundStopwatchReveal->checkConfirmed($round, $now, $message->revealListHash, $message->startsAt);
+            $this->roundStopwatchReveal->checkConfirmed($round, $now, $message->revealListHash, $startsAt);
         }
 
-        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
-
         $round->scheduleStopwatchStart(
-            $message->startsAt,
+            $startsAt,
             $now,
             onlineTiming: $onlineRound !== null,
         );
@@ -73,9 +85,42 @@ readonly final class ScheduleRoundStartHandler
         $changed = $this->roundStopwatchReveal->withdrawFuture($round, $now);
 
         if ($message->revealPuzzles) {
-            $changed += $this->roundStopwatchReveal->revealAt($round, $message->startsAt);
+            $changed += $this->roundStopwatchReveal->revealAt($round, $startsAt);
         }
 
         $this->roundStopwatchReveal->resync($changed);
+    }
+
+    /**
+     * The start asked for - moved later when it leaves the phones of an online round less than MINIMUM_LEAD_SECONDS to
+     * hear of it (a slow request, a wait for the lock, "Start at" pressed moments before): decided here, after the lock,
+     * because only now nothing more can eat the time up. The countdown already set to that very moment stays as it is
+     * (a second press never moves it).
+     *
+     * @throws RoundStopwatchRefused the countdown of an online round is in its last seconds - it is not moved any more
+     */
+    private static function startsAt(ScheduleRoundStart $message, CompetitionRound $round, bool $onlineTiming, DateTimeImmutable $now): DateTimeImmutable
+    {
+        $status = $round->stopwatchStatusAt($now);
+        $sameAsSet = $status === RoundStopwatchStatus::SCHEDULED
+            && $round->stopwatchStartedAt?->getTimestamp() === $message->startsAt->getTimestamp();
+
+        $mayMove = match ($message->kind) {
+            ScheduledStartKind::Countdown => true,
+            // A moment already past is the organiser's mistake - refused (StartInThePast), never a start now
+            ScheduledStartKind::Moment => $message->startsAt >= $now,
+            ScheduledStartKind::ExactMoment => false,
+        };
+
+        if ($mayMove === false || $sameAsSet) {
+            return $message->startsAt;
+        }
+
+        // Seconds before GO a phone may not hear in time that it moved - it would show GO and jump back. Cancel still works.
+        if ($onlineTiming && $status === RoundStopwatchStatus::SCHEDULED && $round->stopwatchStartedAt < $now->modify('+' . ScheduledRoundStart::MINIMUM_LEAD_SECONDS . ' seconds')) {
+            throw new RoundStopwatchRefused(RoundStopwatchRefusal::StartScheduled);
+        }
+
+        return ScheduledRoundStart::withLead($message->startsAt, $now, $onlineTiming ? ScheduledRoundStart::MINIMUM_LEAD_SECONDS : 0);
     }
 }

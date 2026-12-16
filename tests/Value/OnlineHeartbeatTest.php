@@ -22,6 +22,7 @@ final class OnlineHeartbeatTest extends TestCase
             'detector' => ['ok' => true, 'fps' => 4.8, 'mode' => 'on'],
             'clock' => ['offsetMs' => -1234.5, 'rttMs' => 38],
             'outbox' => ['events' => 0, 'media' => 2],
+            'startedAtMs' => 1_792_000_000_000,
         ]);
 
         self::assertNotNull($heartbeat);
@@ -34,7 +35,20 @@ final class OnlineHeartbeatTest extends TestCase
             'detector' => ['ok' => true, 'fps' => 4.8, 'mode' => 'on'],
             'clock' => ['offsetMs' => -1234.5, 'rttMs' => 38.0],
             'outbox' => ['events' => 0, 'media' => 2],
+            'startedAtMs' => 1_792_000_000_000,
         ], $heartbeat->telemetry);
+    }
+
+    /**
+     * "Holds no start" is kept as null; a page that does not say has no such field
+     */
+    public function testAPhoneWithoutAStartSaysSo(): void
+    {
+        foreach ([null, '1792000000000', -1] as $value) {
+            $telemetry = OnlineHeartbeat::read(['deviceId' => 'phone-1', 'startedAtMs' => $value])->telemetry ?? [];
+            self::assertArrayHasKey('startedAtMs', $telemetry);
+            self::assertNull($telemetry['startedAtMs']);
+        }
     }
 
     public function testWhatAPhoneMadeUpIsNotKept(): void

@@ -13,6 +13,11 @@ import {
 } from '../round_stopwatch_clock.js';
 
 const POLL_FALLBACK_MS = 3000;
+// Before the start the state is asked for even while the live updates look fine: a half-open connection looks alive and
+// delivers nothing. Only on an organiser's page (with a start form - the projector is one): a hall of visitors on one
+// Wi-Fi shares the website's requests per minute, the organiser's own Start included
+// (docs/features/online-competitions/start-precision.md)
+const POLL_BEFORE_START_MS = 5000;
 // Around a scheduled start the state is asked for again - a cancel whose live update got lost is seen before the start,
 // and the clock offset is fresh for the moment that counts
 const CHECK_BEFORE_START_MS = 2000;
@@ -77,6 +82,17 @@ export default class extends Controller {
             }
         };
         document.addEventListener('visibilitychange', this.onVisibility);
+
+        const organiserPage = this.element.querySelector('[data-stopwatch-start]') !== null;
+        this.waitingPoll = setInterval(() => {
+            if (organiserPage && this.pollId === null && this.lastPhase === 'idle' && document.visibilityState === 'visible') {
+                this.refetch();
+            }
+        }, POLL_BEFORE_START_MS);
+
+        // Once the form's data is made - after the reveal's confirm() dialog, right as the request goes
+        this.onFormData = (event) => this.addClickedAt(event);
+        this.element.addEventListener('formdata', this.onFormData);
     }
 
     disconnect() {
@@ -84,6 +100,8 @@ export default class extends Controller {
         this.stopPolling();
         this.clearStartTimers();
         clearTimeout(this.secondSample);
+        clearInterval(this.waitingPoll);
+        this.element.removeEventListener('formdata', this.onFormData);
 
         if (this.eventSource) {
             this.eventSource.close();
@@ -91,6 +109,16 @@ export default class extends Controller {
         }
 
         document.removeEventListener('visibilitychange', this.onVisibility);
+    }
+
+    /**
+     * A start form (`data-stopwatch-start`) says when its button was pressed, on the server's clock: the server starts
+     * the round from that moment, however long the request took (ClickMoment) - nothing before the first clock sample.
+     */
+    addClickedAt(event) {
+        if (event.target instanceof HTMLFormElement && 'stopwatchStart' in event.target.dataset && this.clock.bestRttMs() !== null) {
+            event.formData.set('clicked_at', String(Math.round(this.serverNow())));
+        }
     }
 
     connectMercure() {

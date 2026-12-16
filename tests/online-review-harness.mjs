@@ -29,6 +29,7 @@ import {
     ONLINE_FRESH_MS,
     participantView,
     photoChanged,
+    startReach,
 } from '../assets/online/review_control.js';
 import { gapMark, GapMarks } from '../assets/online/review_gaps.js';
 
@@ -276,6 +277,26 @@ const scenarios = {
         const view = participantView(cameraOff, { serverNowMs: START });
         assert.equal(view.camera, 'off');
         assert.equal(view.hidden, true);
+    },
+
+    async 'control room: before GO, how many of the phones online have the start and who does not'() {
+        const row = (name, extra, lastSeenMs = START - 1_000) => {
+            const entered = participant();
+            entered.presence = { ...entered.presence, lastSeenMs, ...extra };
+
+            return { name, view: participantView(entered, { serverNowMs: START, startedAtMs: START + 8_000 }) };
+        };
+        const reach = startReach([
+            row('Has it', { startReported: true, startedAtMs: START + 8_000 }),
+            row('The moment before it was moved', { startReported: true, startedAtMs: START + 3_000 }),
+            row('Has none', { startReported: true, startedAtMs: null }),
+            row('An older page', { startReported: false, startedAtMs: null }),
+            row('Offline', { startReported: true, startedAtMs: null }, START - ONLINE_FRESH_MS - 1),
+        ]);
+
+        assert.deepEqual(reach, { have: 1, present: 3, missing: ['The moment before it was moved', 'Has none'] });
+        // No start: nobody "has" it
+        assert.equal(participantView(participant(), { serverNowMs: START }).hasStart, null);
     },
 
     async 'control room: another device open on the link - shown while it beats, gone when it stops'() {

@@ -11551,6 +11551,8 @@ online_rounds:
             left: "Quedan %time%"
             ended_by_stop: "La ronda se finalizó con «Finalizar ahora» tras %time%"
             ended_by_limit: "Se acabó el tiempo: el límite de tiempo finalizó la ronda tras %time%"
+            start_reach: "%have% de %present% teléfonos en línea tienen el inicio"
+            start_missing: "Aún no: %names%"
         actions:
             start_in_10: "Iniciar en 10 s"
             start_at_label: "Hora de inicio"
@@ -11665,6 +11667,9 @@ online_rounds:
             takeover: "%count% dispositivos"
             several_taps: "%count% toques de «Terminado»"
             tap_after_end: "Tocó «Terminado» tras el fin de la ronda"
+            start_late: "Vio el inicio %seconds% s tarde"
+            clock_ahead: "El toque de «Terminado» es %seconds% s posterior a su llegada: el reloj del teléfono iba mal"
+            clock_unsure: "El reloj del teléfono puede desviarse hasta %seconds% s"
         detail:
             choose: "Elige un participante."
             loading: "Cargando…"

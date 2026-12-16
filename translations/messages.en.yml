@@ -11797,6 +11797,8 @@ online_rounds:
             left: "%time% left"
             ended_by_stop: "Ended with \"End now\" after %time%"
             ended_by_limit: "Time is up - the time limit ended it after %time%"
+            start_reach: "%have% of %present% phones online have the start"
+            start_missing: "Not yet: %names%"
         actions:
             start_in_10: "Start in 10 s"
             start_at_label: "Start at"
@@ -11911,6 +11913,9 @@ online_rounds:
             takeover: "%count% devices"
             several_taps: "%count% Finished taps"
             tap_after_end: "Tapped Finished after the end"
+            start_late: "Saw the start %seconds% s late"
+            clock_ahead: "Finished tap is %seconds% s later than its arrival - the phone's clock was wrong"
+            clock_unsure: "The phone's clock may be off by up to %seconds% s"
         detail:
             choose: "Choose a participant."
             loading: "Loading…"

@@ -301,7 +301,8 @@ max(3, 1 % of the round's phones) sources. Follow-ups (`docs/TODO.md` material):
 **For lily** (the production run's plan is in the tool's README - Jan's OK, a quiet hour, the edge prepared):
 - 2 × 32 FrankenPHP workers are plenty for 100 phones (~0.1 core, a ~1 core start burst); the participant API limits
   (300 per link, 60 event batches, 60 presigns a minute) are 10-20× a phone's needs; 1,200 a minute per IP is ~75
-  phones before GO on one IP (a venue or a carrier NAT).
+  phones before GO on one IP (a venue or a carrier NAT) - 6,000 since 2026-12-16, with a beat every 3 s before GO
+  ([start-precision.md](start-precision.md)).
 - **The edge is the real limit:** `/api/compete/*` and `/-/time` run on the web router - CrowdSec with captcha
   decisions (unsolvable for a JSON API) and the **bot-blocker's 90 requests a minute per IP + User-Agent**: six phones
   of the same model and iOS on one Wi-Fi (a club meeting) are blocked in the 3 minutes before GO. Route both like
@@ -314,7 +315,7 @@ max(3, 1 % of the round's phones) sources. Follow-ups (`docs/TODO.md` material):
   SignatureDoesNotMatch**. Hetzner enforces both like MinIO and Garage - VerifyOnlineMedia's size/type check is a
   second guard. The bucket's CORS rule (`online-media:cors --apply`, same day): preflight from the site's origin 200
   with the headers, from another origin 403.
-- One load generator counts as one client everywhere (app 1,200/min, Traefik 100/s burst 200, bot-blocker, CrowdSec):
+- One load generator counts as one client everywhere (app 6,000/min, Traefik 100/s burst 200, bot-blocker, CrowdSec):
   ~30 phones per generator address keeps the start burst inside Traefik's bucket - 100 phones = 3-4 small VMs.
 
 ## S6 - video

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\ScheduledRoundStart;
+use SpeedPuzzling\Web\Value\ScheduledStartKind;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -98,6 +99,7 @@ final readonly class RoundStopwatchActionProcessor implements ProcessorInterface
                         actingPlayerId: $playerId,
                         revealPuzzles: $data->revealPuzzles,
                         revealListHash: $this->confirmedHash($round, $data->revealPuzzles, $data->expectedIds(), startNow: false),
+                        kind: $data->countdownSeconds !== null ? ScheduledStartKind::Countdown : ScheduledStartKind::ExactMoment,
                     ),
                     ManagedRoundActionResponse::SCHEDULED,
                 ],

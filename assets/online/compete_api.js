@@ -103,13 +103,13 @@ export function createCompeteApi({
     schedule = (task, ms) => setTimeout(task, ms),
     cancel = (timer) => clearTimeout(timer),
 }) {
-    async function call(name, url, init) {
+    async function call(name, url, init, { timeoutMs: limitMs = timeoutMs } = {}) {
         if (typeof url !== 'string' || url === '') {
             return { kind: 'offline' };
         }
 
         const controller = typeof AbortController === 'undefined' ? null : new AbortController();
-        const timer = controller === null ? null : schedule(() => controller.abort(), timeoutMs);
+        const timer = controller === null ? null : schedule(() => controller.abort(), limitMs);
         const t0 = now();
         const w0 = wallNow();
         let answer;
@@ -147,7 +147,7 @@ export function createCompeteApi({
         return answer;
     }
 
-    function json(name, url, body) {
+    function json(name, url, body, options) {
         return call(name, url, {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -155,7 +155,7 @@ export function createCompeteApi({
             credentials: 'omit',
             cache: 'no-store',
             redirect: 'manual',
-        });
+        }, options);
     }
 
     return {
@@ -169,8 +169,9 @@ export function createCompeteApi({
             });
         },
 
-        heartbeat(body) {
-            return json('heartbeat', urls.heartbeat, body);
+        // `timeoutMs`: given up sooner before a start (round_state.js HEARTBEAT_TIMEOUT_MS)
+        heartbeat(body, { timeoutMs: limitMs } = {}) {
+            return json('heartbeat', urls.heartbeat, body, { timeoutMs: limitMs });
         },
 
         events(body) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\ScheduledStartKind;
 
 /**
  * Starts the round's stopwatch at a moment ahead - "Start in 10 s" or a chosen time (docs/features/online-competitions/
@@ -22,6 +23,8 @@ readonly final class ScheduleRoundStart
         public string $actingPlayerId,
         public bool $revealPuzzles = false,
         public null|string $revealListHash = null,
+        // Whether the start may be moved later when it comes too soon for the phones of an online round
+        public ScheduledStartKind $kind = ScheduledStartKind::ExactMoment,
     ) {
     }
 }

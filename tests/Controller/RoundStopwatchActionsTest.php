@@ -6,14 +6,17 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mercure\Update;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The round stopwatch's actions (AbstractRoundStopwatchController): every form needs the stateless CSRF token, the open
@@ -133,7 +136,7 @@ final class RoundStopwatchActionsTest extends WebTestCase
     {
         $online = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
         $connection = self::getContainer()->get(Connection::class);
-        $this->post('/en/start-round-stopwatch/' . $online);
+        $this->startedOnline();
         $connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1234 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
 
         $this->post('/en/reset-round-stopwatch/' . $online);
@@ -159,7 +162,7 @@ final class RoundStopwatchActionsTest extends WebTestCase
     {
         $online = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
         $connection = self::getContainer()->get(Connection::class);
-        $this->post('/en/start-round-stopwatch/' . $online);
+        $this->startedOnline();
         $this->post('/en/stop-round-stopwatch/' . $online);
         $before = $connection->fetchAssociative('SELECT stopwatch_status, stopwatch_started_at, stopwatch_stopped_at FROM competition_round WHERE id = :id', ['id' => $online]);
         self::assertIsArray($before);
@@ -172,9 +175,9 @@ final class RoundStopwatchActionsTest extends WebTestCase
         self::assertSame($before, $connection->fetchAssociative('SELECT stopwatch_status, stopwatch_started_at, stopwatch_stopped_at FROM competition_round WHERE id = :id', ['id' => $online]));
         $page = $this->browser->followRedirect();
         self::assertSelectorTextContains('.alert', 'This online round has ended - Reset it to run it again.');
-        // The page offers Reset, not Start
-        self::assertSame('idle', $page->filter('form[action$="/en/start-round-stopwatch/' . $online . '"]')->closest('[data-stopwatch-when]')?->attr('data-stopwatch-when'));
-        self::assertNotNull($page->filter('form[action$="/en/start-round-stopwatch/' . $online . '"]')->closest('[data-stopwatch-when]')->attr('hidden'));
+        // The page offers Reset, no start at all
+        self::assertCount(0, $page->filter('form[action$="/en/start-round-stopwatch/' . $online . '"]'));
+        self::assertNotNull($page->filter('input[name="countdown"]')->closest('[data-stopwatch-when]')?->attr('hidden'));
         self::assertNull($page->filter('form[action$="/en/reset-round-stopwatch/' . $online . '"]')->closest('[data-stopwatch-when]')?->attr('hidden'));
         $projector = $this->browser->request('GET', '/en/round-stopwatch/' . $online);
         self::assertNotNull($projector->filter('form[action$="/en/start-round-stopwatch/' . $online . '"]')->closest('[data-stopwatch-when]')?->attr('hidden'));
@@ -197,7 +200,34 @@ final class RoundStopwatchActionsTest extends WebTestCase
         $this->post('/en/reset-round-stopwatch/' . $online);
         $this->post('/en/start-round-stopwatch/' . $online);
         self::assertResponseRedirects('/en/round-stopwatch/' . $online);
-        self::assertSame('running', $connection->fetchOne('SELECT stopwatch_status FROM competition_round WHERE id = :id', ['id' => $online]));
+        self::assertSame('scheduled', $connection->fetchOne('SELECT stopwatch_status FROM competition_round WHERE id = :id', ['id' => $online]));
+    }
+
+    /**
+     * An online round starts with a countdown only (start-precision.md): the pages offer nothing else, and a "Start" from
+     * a page opened before that is the 10-second countdown, counted from the press - a second press moves nothing
+     */
+    public function testAnOnlineRoundStartsWithACountdownOnly(): void
+    {
+        $online = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+        $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . $online);
+        self::assertCount(0, $page->filter('form[action$="/en/start-round-stopwatch/' . $online . '"]'));
+        self::assertCount(1, $page->filter('form[data-stopwatch-start] input[name="countdown"]'));
+        $projector = $this->browser->request('GET', '/en/round-stopwatch/' . $online);
+        self::assertSame('Start in 10 s', trim($projector->filter('form[action$="/en/start-round-stopwatch/' . $online . '"] button')->text()));
+
+        $this->post('/en/start-round-stopwatch/' . $online, fields: ['clicked_at' => (string) (TestClock::milliseconds() - 1_200)]);
+
+        self::assertResponseRedirects('/en/round-stopwatch/' . $online);
+        $pushed = self::payload($this->onlyUpdate());
+        self::assertSame('scheduled', $pushed['status']);
+        self::assertSame(TestClock::milliseconds() + 9_000, $pushed['startedAtMs']);
+
+        $this->post('/en/start-round-stopwatch/' . $online, json: true);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('{"error":"start_scheduled"}', $this->browser->getResponse()->getContent());
+        self::assertSame([], self::hub()->getPublishedUpdates());
     }
 
     /**
@@ -207,7 +237,7 @@ final class RoundStopwatchActionsTest extends WebTestCase
     public function testEndNowOfAnOnlineRoundIsPushedToEveryPhone(): void
     {
         $online = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
-        $this->post('/en/start-round-stopwatch/' . $online);
+        $this->startedOnline();
 
         $this->post('/en/stop-round-stopwatch/' . $online, json: true);
 
@@ -264,7 +294,18 @@ final class RoundStopwatchActionsTest extends WebTestCase
         self::assertSame([], self::hub()->getPublishedUpdates());
     }
 
-    private function post(string $url, bool $json = false): void
+    /**
+     * The online round running since now - the pages start it with a countdown only
+     */
+    private function startedOnline(): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartRoundStopwatch(OnlineRoundsFixture::ROUND_ONLINE_SOLO));
+    }
+
+    /**
+     * @param array<string, string> $fields
+     */
+    private function post(string $url, bool $json = false, array $fields = []): void
     {
         self::hub()->reset();
 
@@ -274,7 +315,7 @@ final class RoundStopwatchActionsTest extends WebTestCase
             $server['HTTP_ACCEPT'] = 'application/json';
         }
 
-        $this->browser->request('POST', $url, ['_token' => 'csrf-token'], [], $server);
+        $this->browser->request('POST', $url, ['_token' => 'csrf-token', ...$fields], [], $server);
     }
 
     private function onlyUpdate(): Update

@@ -83,6 +83,33 @@ final class StartRoundStopwatchHandlerTest extends KernelTestCase
         self::assertNull($round->stopwatchStoppedAt);
     }
 
+    /**
+     * The clock starts at the whole second nearest to the press - never at one still ahead - and resumes from the press,
+     * however long the request took
+     */
+    public function testTheClockCountsFromThePressOfTheButton(): void
+    {
+        $roundId = CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION;
+        $round = $this->competitionRoundRepository->get($roundId);
+        $at = static fn (string $time): DateTimeImmutable => new DateTimeImmutable('2026-11-10 ' . $time, new DateTimeZone('UTC'));
+
+        foreach (
+            [
+            ['18:00:00.300', '18:00:02.100', '18:00:00'],
+            ['18:00:00.700', '18:00:02.100', '18:00:01'],
+            ['18:00:00.700', '18:00:00.900', '18:00:00'],
+            ] as [$click, $handled, $expected]
+        ) {
+            $round->resetStopwatch();
+            $this->handlerAt($at($handled))(new StartRoundStopwatch($roundId, clickedAt: $at($click)));
+            self::assertEquals($at($expected), $round->stopwatchStartedAt, $click . ' handled at ' . $handled);
+        }
+
+        $round->stopStopwatch($at('18:10:00.200'));
+        $this->handlerAt($at('18:15:03.400'))(new StartRoundStopwatch($roundId, clickedAt: $at('18:15:00.900')));
+        self::assertEquals($at('18:05:00'), $round->stopwatchStartedAt, 'paused for five minutes');
+    }
+
     private function handlerAt(DateTimeImmutable $now): StartRoundStopwatchHandler
     {
         return new StartRoundStopwatchHandler(

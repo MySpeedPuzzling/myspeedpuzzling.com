@@ -119,7 +119,7 @@ final class SoloCameraRoundStateCharacterisationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $answer = self::json($this->browser);
         // The heartbeat's key set is exact (contract: unchanged)
-        self::assertSame(['serverNowMs', 'stateHash', 'settingsHash', 'roundId', 'takenOverBy', 'studioInviteId'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'stateHash', 'settingsHash', 'roundId', 'takenOverBy', 'clock', 'studioInviteId'], array_keys($answer));
         self::assertIsInt($answer['serverNowMs']);
         self::assertSame($round['stateHash'], $answer['stateHash']);
         self::assertSame($round['settingsHash'], $answer['settingsHash']);
@@ -131,7 +131,7 @@ final class SoloCameraRoundStateCharacterisationTest extends WebTestCase
     /**
      * Without a media server (production today) the heartbeat answer has no studio invitation key
      */
-    public function testWithoutLiveVideoTheHeartbeatAnswerHasFiveKeys(): void
+    public function testWithoutLiveVideoTheHeartbeatAnswerHasNoStudioKey(): void
     {
         self::ensureKernelShutdown();
         $this->turnLiveVideoOff();
@@ -140,7 +140,7 @@ final class SoloCameraRoundStateCharacterisationTest extends WebTestCase
         self::postJson($this->browser, self::api(self::TOKEN, 'heartbeat'), self::beat());
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['serverNowMs', 'stateHash', 'settingsHash', 'roundId', 'takenOverBy'], array_keys(self::json($this->browser)));
+        self::assertSame(['serverNowMs', 'stateHash', 'settingsHash', 'roundId', 'takenOverBy', 'clock'], array_keys(self::json($this->browser)));
     }
 
     public function testTheStateOfARunningRound(): void

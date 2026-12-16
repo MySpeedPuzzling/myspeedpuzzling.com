@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Value\ClickMoment;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -43,6 +44,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   SecretRevealPreview::stopwatchStartHash() the page showed) - revealedFields(). Unticked or missing = nothing is
  *   revealed. A start that revealed tells the round's results pages to fetch it again (the reveal push) - the public
  *   stopwatch topic never carries anything of the puzzles.
+ * - A start carries `clicked_at`, the moment of the press on the page's synced server clock - clickedAt().
  */
 abstract class AbstractRoundStopwatchController extends AbstractController
 {
@@ -136,6 +138,14 @@ abstract class AbstractRoundStopwatchController extends AbstractController
     protected function now(): DateTimeImmutable
     {
         return $this->clock->now();
+    }
+
+    /**
+     * When the button was pressed: the page's `clicked_at` as far as it can be believed (ClickMoment), else now
+     */
+    protected function clickedAt(Request $request): DateTimeImmutable
+    {
+        return ClickMoment::trusted($request->request->getString('clicked_at'), $this->now());
     }
 
     protected function actingPlayerId(): string

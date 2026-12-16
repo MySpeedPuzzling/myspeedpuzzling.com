@@ -1,0 +1,1690 @@
+const CORAL = '#fe696a',
+    INK = '#2b3445',
+    NAVY = '#1c2333',
+    // The page's own Rubik stops at bold - the editor's page declares the whole range of the same files. Japanese comes
+    // from the phone: fonts with real bold weights first
+    RUBIK = '"Rubik Picture", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", sans-serif',
+    HAND = '"Caveat", "Hiragino Maru Gothic ProN", "Klee One", cursive';
+const FORMATS = { story: [1080, 1920], post: [1080, 1440], square: [1080, 1080] };
+const SAFE = { story: [250, 280], post: [78, 78], square: [64, 64] };
+
+// ---------- small helpers
+const font = (w, s, f = RUBIK) => `${w} ${s}px ${f}`;
+const fmt = (s) => {
+    const h = Math.floor(s / 3600),
+        m = Math.floor((s % 3600) / 60),
+        x = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0');
+};
+const mk = (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    return c;
+};
+const rr = (g, x, y, w, h, r) => {
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+};
+function fit(g, text, max, size, weight, fam, min = 20) {
+    while (size > min) {
+        g.font = font(weight, size, fam);
+        if (g.measureText(text).width <= max) break;
+        size -= 2;
+    }
+    return size;
+}
+// Words stay whole; Japanese and Chinese have no spaces and may break anywhere
+const PARTS = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]|[^ \u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+| +/g;
+function wrap(g, text, max) {
+    const out = [];
+    let line = '';
+    for (const part of String(text).match(PARTS) || []) {
+        if (line && part.trim() && g.measureText(line + part).width > max) {
+            out.push(line);
+            line = part;
+        } else line += part;
+    }
+    if (line.trim()) out.push(line);
+    return out.map((l) => l.trim().replace(/^· /, '').replace(/ ·$/, ''));
+}
+// a name is never cut: the size goes down until it fits the allowed lines
+function block(g, text, max, size, weight, lines, fam = RUBIK, min = 30) {
+    for (;;) {
+        g.font = font(weight, size, fam);
+        const l = wrap(g, text, max);
+        if ((l.length <= lines && l.every((x) => g.measureText(x).width <= max)) || size <= min)
+            return { size, lines: l, lh: size * 1.14 };
+        size -= 2;
+    }
+}
+const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
+const size = (i) => [i.naturalWidth || i.width, i.naturalHeight || i.height];
+
+function cover(g, img, x, y, w, h, view = {}) {
+    const [iw, ih] = size(img),
+        z = view.zoom || 1,
+        s = Math.max(w / iw, h / ih) * z,
+        dw = iw * s,
+        dh = ih * s;
+    const mx = (dw - w) / 2,
+        my = (dh - h) / 2,
+        dx = Math.max(-1, Math.min(1, view.x || 0)) * mx,
+        dy = Math.max(-1, Math.min(1, view.y || 0)) * my;
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, x - mx + dx, y - my + dy, dw, dh);
+    g.restore();
+}
+function contain(img, w, h) {
+    const [iw, ih] = size(img),
+        s = Math.min(w / iw, h / ih);
+    return [iw * s, ih * s];
+}
+function shadow(g, blur, y, color) {
+    g.shadowBlur = blur;
+    g.shadowOffsetY = y;
+    g.shadowColor = color;
+}
+const noShadow = (g) => {
+    g.shadowBlur = 0;
+    g.shadowOffsetY = 0;
+    g.shadowColor = 'transparent';
+};
+
+// a soft enlarged copy without ctx.filter (Safari has none): shrink to a few pixels, then enlarge in steps
+const blurCache = new WeakMap();
+function blurred(img) {
+    if (blurCache.has(img)) return blurCache.get(img);
+    let c = mk(24, 32);
+    cover(c.getContext('2d'), img, 0, 0, 24, 32);
+    for (const [w, h] of [
+        [60, 80],
+        [150, 200],
+        [360, 480],
+    ]) {
+        const n = mk(w, h),
+            q = n.getContext('2d');
+        q.imageSmoothingQuality = 'high';
+        q.drawImage(c, 0, 0, w, h);
+        c = n;
+    }
+    blurCache.set(img, c);
+    return c;
+}
+
+// the picture's own colours
+const palCache = new WeakMap();
+function palette(img) {
+    if (palCache.has(img)) return palCache.get(img);
+    const c = mk(36, 36),
+        g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 36, 36);
+    const d = g.getImageData(0, 0, 36, 36).data,
+        bins = Array.from({ length: 18 }, () => ({ w: 0, s: 0, l: 0, n: 0, hx: 0, hy: 0 }));
+    let lum = 0;
+    for (let i = 0; i < d.length; i += 4) {
+        const r = d[i] / 255,
+            gg = d[i + 1] / 255,
+            b = d[i + 2] / 255,
+            mx = Math.max(r, gg, b),
+            mn = Math.min(r, gg, b),
+            l = (mx + mn) / 2,
+            df = mx - mn;
+        lum += l;
+        if (df < 0.08) continue;
+        const s = df / (1 - Math.abs(2 * l - 1));
+        let h = mx === r ? ((gg - b) / df) % 6 : mx === gg ? (b - r) / df + 2 : (r - gg) / df + 4;
+        h = (h * 60 + 360) % 360;
+        const k = bins[Math.floor(h / 20)],
+            w = s * (1 - Math.abs(l - 0.5));
+        k.w += w;
+        k.s += s;
+        k.l += l;
+        k.n++;
+        k.hx += Math.cos((h * Math.PI) / 180) * w;
+        k.hy += Math.sin((h * Math.PI) / 180) * w;
+    }
+    const top = bins
+        .filter((b) => b.n > 6)
+        .sort((a, b) => b.w - a.w)
+        .slice(0, 4)
+        .map((b) => ({
+            h: Math.round(((Math.atan2(b.hy, b.hx) * 180) / Math.PI + 360) % 360),
+            s: Math.round((b.s / b.n) * 100),
+        }));
+    if (!top.length) top.push({ h: 220, s: 20 });
+    const warm = (h) => h > 340 || h < 95,
+        cool = bins
+            .filter((b) => b.n > 14)
+            .map((b) => ({
+                h: Math.round(((Math.atan2(b.hy, b.hx) * 180) / Math.PI + 360) % 360),
+                s: Math.round((b.s / b.n) * 100),
+                w: b.w,
+            }))
+            .filter((b) => !warm(b.h))
+            .sort((a, b) => b.w - a.w)[0] || { h: 222, s: 34 }; // dark grounds never brown or olive
+    const a = top[0],
+        cs = Math.min(52, Math.max(30, cool.s));
+    const p = {
+        hues: top,
+        lum: lum / 1296,
+        deep: hsl(cool.h, cs, 18),
+        mid: hsl(cool.h, cs, 40),
+        pale: hsl(a.h, Math.min(70, Math.max(30, a.s)), 93),
+        soft: hsl(a.h, Math.min(62, Math.max(26, a.s)), 85),
+    };
+    palCache.set(img, p);
+    return p;
+}
+
+// ---------- the photo's own edits: straighten (4 corners), quarter turns, look
+function straighten(img, q) {
+    const [iw, ih] = size(img),
+        P = q.map(([x, y]) => [x * iw, y * ih]),
+        D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    let w = Math.max(D(P[0], P[1]), D(P[3], P[2])),
+        h = Math.max(D(P[0], P[3]), D(P[1], P[2]));
+    // an angled shot squeezes the far side: restore the height with the ratio of the two widths
+    const k = Math.max(D(P[0], P[1]), D(P[3], P[2])) / Math.min(D(P[0], P[1]), D(P[3], P[2]));
+    h *= Math.min(1.5, Math.sqrt(k));
+    // The box knows the shape - also of a puzzle that lies sideways in the photo. Far from both: not this box's picture
+    if (q.ratio) {
+        const off = (r) => Math.abs(Math.log(w / h / r)),
+            r = off(q.ratio) <= off(1 / q.ratio) ? q.ratio : 1 / q.ratio;
+        if (off(r) < 0.5) h = w / r;
+    }
+    const s = 1200 / Math.max(w, h);
+    w = Math.round(w * s);
+    h = Math.round(h * s);
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = P,
+        dx1 = x1 - x2,
+        dx2 = x3 - x2,
+        dx3 = x0 - x1 + x2 - x3,
+        dy1 = y1 - y2,
+        dy2 = y3 - y2,
+        dy3 = y0 - y1 + y2 - y3,
+        den = dx1 * dy2 - dx2 * dy1;
+    const a13 = (dx3 * dy2 - dx2 * dy3) / den,
+        a23 = (dx1 * dy3 - dx3 * dy1) / den,
+        a = x1 - x0 + a13 * x1,
+        b = x3 - x0 + a23 * x3,
+        d = y1 - y0 + a13 * y1,
+        e = y3 - y0 + a23 * y3;
+    const src = mk(iw, ih),
+        sg = src.getContext('2d', { willReadFrequently: true });
+    sg.drawImage(img, 0, 0);
+    const sd = sg.getImageData(0, 0, iw, ih).data;
+    const out = mk(w, h),
+        og = out.getContext('2d'),
+        od = og.createImageData(w, h),
+        o = od.data;
+    for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+            const u = (i + 0.5) / w,
+                v = (j + 0.5) / h,
+                z = a13 * u + a23 * v + 1,
+                X = Math.max(0, Math.min(iw - 1.01, (a * u + b * v + x0) / z)),
+                Y = Math.max(0, Math.min(ih - 1.01, (d * u + e * v + y0) / z));
+            const xi = X | 0,
+                yi = Y | 0,
+                fx = X - xi,
+                fy = Y - yi,
+                p = (yi * iw + xi) * 4,
+                r = p + iw * 4,
+                n = (j * w + i) * 4;
+            for (let c = 0; c < 3; c++)
+                o[n + c] =
+                    (sd[p + c] * (1 - fx) + sd[p + 4 + c] * fx) * (1 - fy) + (sd[r + c] * (1 - fx) + sd[r + 4 + c] * fx) * fy;
+            o[n + 3] = 255;
+        }
+    og.putImageData(od, 0, 0);
+    return out;
+}
+const LOOKS = {
+    original: null,
+    bright: { c: 1.06, s: 1.1, b: 16 },
+    warm: { c: 1.04, s: 1.08, b: 6, r: 12, bl: -14 },
+    vivid: { c: 1.16, s: 1.42, b: 2 },
+    soft: { c: 0.84, s: 0.86, b: 26, r: 4 },
+    mono: { c: 1.12, s: 0, b: 4 },
+};
+function look(img, name) {
+    const k = LOOKS[name];
+    if (!k) return img;
+    const [w, h] = size(img),
+        c = mk(w, h),
+        g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const D = g.getImageData(0, 0, w, h),
+        d = D.data;
+    for (let i = 0; i < d.length; i += 4) {
+        const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+        for (let j = 0; j < 3; j++)
+            d[i + j] = (l + (d[i + j] - l) * k.s - 128) * k.c + 128 + k.b + (j === 0 ? k.r || 0 : j === 2 ? k.bl || 0 : 0);
+    }
+    g.putImageData(D, 0, 0);
+    return c;
+}
+function turn(img, n) {
+    n = ((n % 4) + 4) % 4;
+    if (!n) return img;
+    const [w, h] = size(img),
+        c = n % 2 ? mk(h, w) : mk(w, h),
+        g = c.getContext('2d');
+    g.translate(c.width / 2, c.height / 2);
+    g.rotate((n * Math.PI) / 2);
+    g.drawImage(img, -w / 2, -h / 2);
+    return c;
+}
+// One canvas for what is drawn aside, again and again while a finger moves
+let aside = null;
+const scratch = (w, h) => {
+    aside ??= mk(1, 1);
+    aside.width = Math.round(w);
+    aside.height = Math.round(h);
+    return aside;
+};
+const prepared = new Map();
+function prepare(img, e = {}) {
+    const key = (img.dataset?.id || img.src || '') + JSON.stringify([e.quad, e.quad?.ratio, e.turn, e.look]);
+    if (!prepared.has(key)) {
+        if (prepared.size >= 4) prepared.clear(); // each is a whole picture in memory
+        let c = e.quad ? straighten(img, e.quad) : img;
+        prepared.set(key, look(turn(c, e.turn || 0), e.look));
+    }
+    return prepared.get(key);
+}
+
+// ---------- shared pieces of a card
+let logo = null;
+const setLogo = (i) => {
+    logo = i;
+};
+function brand(g, x, y, color, align = 'left', s = 1) {
+    const t = 'MySpeedPuzzling.com',
+        L = 52 * s;
+    g.font = font(500, 32 * s);
+    const w = L + 14 * s + g.measureText(t).width;
+    let X = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    if (logo) g.drawImage(logo, X, y - L * 0.73, L, (L * size(logo)[1]) / size(logo)[0]);
+    g.fillStyle = color;
+    g.textAlign = 'left';
+    g.fillText(t, X + L + 14 * s, y);
+}
+const brandWidth = (g, s) => {
+    g.font = font(500, 32 * s);
+    return 66 * s + g.measureText('MySpeedPuzzling.com').width;
+};
+// The player's name beside the mark: a long one gets smaller, then shorter - it never runs into the mark
+function signed(g, text, x, y, width, size, markScale, weight = 600, fam = RUBIK) {
+    const max = width - brandWidth(g, markScale) - 28;
+    g.font = font(weight, fit(g, text, max, size, weight, fam, 20), fam);
+    let t = text;
+    while (t.length > 1 && g.measureText(t).width > max)
+        t =
+            [...t]
+                .slice(0, t.endsWith('\u2026') ? -2 : -1)
+                .join('')
+                .trimEnd() + '\u2026';
+    g.textAlign = 'left';
+    g.fillText(t, x, y);
+}
+// What the player chose to show, as short facts - the texts come ready from the server (ResultPictureFacts)
+const FACTS = ['first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date'];
+function facts(d, show) {
+    return FACTS.filter((k) => show[k] && d.facts[k]).map((k) => [
+        k === 'team' ? d.facts[k] : d.facts[k].replace(/ /g, '\u00a0'),
+        k,
+    ]);
+}
+function pills(g, list, x, y, max, o = {}) {
+    const H = o.h || 62,
+        S = o.size || 31,
+        gap = 14;
+    let cx = x,
+        cy = y;
+    g.font = font(500, S);
+    const rows = [[]];
+    for (const [t] of list) {
+        const w = Math.min(max, g.measureText(t).width + H * 0.86);
+        if (cx + w > x + max && cx > x) {
+            cx = x;
+            cy += H + gap;
+            rows.push([]);
+        }
+        rows[rows.length - 1].push([t, cx, cy, w]);
+        cx += w + gap;
+    }
+    if (!o.measure)
+        for (const r of rows) {
+            const tot = r.length ? r[r.length - 1][1] + r[r.length - 1][3] - x : 0,
+                off = o.align === 'center' ? (max - tot) / 2 : 0;
+            for (const [t, px, py, w] of r) {
+                g.fillStyle = o.bg || 'rgba(255,255,255,.94)';
+                rr(g, px + off, py, w, H, H / 2);
+                g.fill();
+                g.fillStyle = o.ink || INK;
+                g.textAlign = 'center';
+                const fs = fit(g, t, w - H * 0.6, S, 500);
+                g.font = font(500, fs);
+                g.fillText(t, px + off + w / 2, py + H / 2 + fs * 0.35);
+                g.textAlign = 'left';
+            }
+        }
+    return list.length ? cy + H - y : 0;
+}
+const metaText = (d, show) => [show.pieces && d.piecesLine, show.brand && d.brand].filter(Boolean).join('   ');
+const mainText = (d, show) => (show.time && d.seconds ? fmt(d.seconds) : show.time && d.unfinished ? d.unfinished : d.words.done);
+const who = (d, show) => (show.name ? d.player : '');
+
+// ---------- RESULT STYLES: draw(g, W, H, ctx) - ctx: {d, show, pic, art, view, tone, caption, fmt}
+const RS = {};
+
+// 1 Full picture
+RS.full = {
+    draw(g, W, H, c) {
+        const [sT, sB] = SAFE[c.fmt],
+            M = 72,
+            [iw, ih] = size(c.pic),
+            keep = Math.min(1, W / H / (iw / ih)),
+            whole = c.whole ?? keep < 0.6;
+        const L = textBlock(g, W, H, c, M, sB);
+        if (whole) {
+            g.drawImage(blurred(c.pic), -40, -40, W + 80, H + 80);
+            g.fillStyle = 'rgba(12,16,28,.52)';
+            g.fillRect(0, 0, W, H);
+            const top = c.fmt === 'story' ? sT : 64,
+                room = L.top - 44 - top,
+                [w, h] = contain(c.pic, W - 2 * 56, room),
+                x = (W - w) / 2,
+                y = top + (room - h) / 2;
+            g.save();
+            shadow(g, 60, 24, 'rgba(0,0,0,.45)');
+            g.fillStyle = '#000';
+            rr(g, x, y, w, h, 18);
+            g.fill();
+            noShadow(g);
+            rr(g, x, y, w, h, 18);
+            g.clip();
+            cover(g, c.pic, x, y, w, h, c.view);
+            g.restore();
+        } else cover(g, c.pic, 0, 0, W, H, c.view);
+        if (!whole) {
+            const a = L.top - 220,
+                gr = g.createLinearGradient(0, a, 0, H);
+            gr.addColorStop(0, 'rgba(10,14,24,0)');
+            gr.addColorStop(0.3, 'rgba(10,14,24,.56)');
+            gr.addColorStop(1, 'rgba(10,14,24,.88)');
+            g.fillStyle = gr;
+            g.fillRect(0, a, W, H - a);
+        }
+        L.draw('#fff');
+    },
+};
+function textBlock(g, W, H, c, M, sB) {
+    const max = W - 2 * M,
+        sq = c.fmt === 'square',
+        foot = H - sB - (c.fmt === 'story' ? 20 : 6),
+        list = facts(c.d, c.show),
+        ph = pills(g, list, M, 0, max, { measure: true });
+    let y = foot - 82;
+    const cap = c.caption ? block(g, c.caption, max, 40, 400, 2) : null;
+    const capY = y;
+    if (cap) y -= cap.lines.length * cap.lh + 18;
+    const pY = y - ph;
+    if (ph) y = pY - 34;
+    const T = mainText(c.d, c.show),
+        ts = fit(g, T, max, sq ? 168 : 208, 700);
+    const tY = y;
+    y -= ts * 0.74 + 34;
+    const mt = metaText(c.d, c.show),
+        mY = y;
+    if (mt) y -= 60;
+    const nm = c.show.puzzle ? block(g, c.d.puzzle, max, sq ? 52 : 62, 600, 2) : null;
+    const nY = y;
+    if (nm) y -= nm.lines.length * nm.lh;
+    return {
+        top: y,
+        draw(ink) {
+            g.fillStyle = ink;
+            g.textAlign = 'left';
+            g.textBaseline = 'alphabetic';
+            if (nm) {
+                g.font = font(600, nm.size);
+                nm.lines.forEach((l, i) => g.fillText(l, M, nY - (nm.lines.length - 1 - i) * nm.lh));
+            }
+            if (mt) {
+                g.globalAlpha = 0.88;
+                g.font = font(400, fit(g, mt, max, 38, 400));
+                g.fillText(mt, M, mY);
+                g.globalAlpha = 1;
+            }
+            g.font = font(700, ts);
+            g.fillText(T, M - ts * 0.03, tY);
+            if (ph) pills(g, list, M, pY, max);
+            g.fillStyle = ink;
+            if (cap) {
+                g.font = font(400, cap.size);
+                cap.lines.forEach((l, i) => g.fillText(l, M, capY - (cap.lines.length - 1 - i) * cap.lh));
+            }
+            const p = who(c.d, c.show);
+            brand(g, p ? W - M : M, foot, ink, p ? 'right' : 'left', 0.96);
+            if (p) {
+                g.textAlign = 'left';
+                g.fillStyle = ink;
+                signed(g, p, M, foot, W - 2 * M, 36, 0.96);
+            }
+        },
+    };
+}
+
+// 2 Gallery poster
+RS.poster = {
+    tones: true,
+    draw(g, W, H, c) {
+        const [sT, sB] = SAFE[c.fmt],
+            M = 84,
+            max = W - 2 * M,
+            t = tone(c, 'pale'),
+            T = mainText(c.d, c.show),
+            sq = c.fmt === 'square';
+        g.fillStyle = t.bg;
+        g.fillRect(0, 0, W, H);
+        const foot = H - (c.fmt === 'story' ? sB + 10 : 70),
+            list = facts(c.d, c.show).map((f) => f[0]),
+            hasName = c.show.puzzle,
+            ts = fit(g, T, hasName ? max * 0.53 : max, sq ? 132 : 170, 700);
+        g.font = font(700, ts);
+        const tw = g.measureText(T).width,
+            X = M + tw + 52,
+            bw = W - M - X;
+        const n = hasName ? block(g, c.d.puzzle, bw, 44, 600, 3, RUBIK, 24) : null,
+            mt = [c.show.brand && c.d.brand, c.show.pieces && c.d.piecesLine].filter(Boolean),
+            rh = n ? n.lines.length * n.lh + mt.length * 42 + 4 : 0,
+            colH = Math.max(ts * 0.74, rh);
+        const cap = c.caption ? block(g, c.caption, max, 38, 400, 2) : null,
+            ft = (hasName ? list : [...mt, ...list]).join(' · '),
+            fl = ft ? block(g, ft, max, 34, 400, 2) : null;
+        let y = foot - 76;
+        const fY = y;
+        if (fl) y -= fl.lines.length * fl.lh + 16;
+        const cY = y;
+        if (cap) y -= cap.lines.length * cap.lh + 16;
+        const cTop = y - colH,
+            ruleY = cTop - 42,
+            top = c.fmt === 'story' ? sT - 40 : 70,
+            [w, h] = contain(c.pic, max, ruleY - 56 - top),
+            x = (W - w) / 2,
+            py = top + (ruleY - 56 - top - h) / 2;
+        g.save();
+        shadow(g, 54, 26, 'rgba(20,24,36,.30)');
+        g.fillStyle = '#fff';
+        g.fillRect(x - 14, py - 14, w + 28, h + 28);
+        g.restore();
+        cover(g, c.pic, x, py, w, h, c.view);
+        g.fillStyle = t.ink;
+        g.globalAlpha = 0.9;
+        g.fillRect(M, ruleY, max, 3);
+        g.globalAlpha = 1;
+        g.textAlign = 'left';
+        g.font = font(700, ts);
+        g.fillText(T, M - ts * 0.03, cTop + ts * 0.74);
+        if (n) {
+            let ny = cTop + n.size * 0.74;
+            g.font = font(600, n.size);
+            n.lines.forEach((l, i) => g.fillText(l, X, ny + i * n.lh));
+            ny += (n.lines.length - 1) * n.lh + 48;
+            g.globalAlpha = 0.8;
+            for (const m of mt) {
+                g.font = font(400, fit(g, m, bw, 33, 400));
+                g.fillText(m, X, ny);
+                ny += 42;
+            }
+            g.globalAlpha = 1;
+        }
+        if (cap) {
+            g.font = font(400, cap.size);
+            cap.lines.forEach((l, i) => g.fillText(l, M, cY - (cap.lines.length - 1 - i) * cap.lh));
+        }
+        if (fl) {
+            g.globalAlpha = 0.84;
+            g.font = font(400, fl.size);
+            fl.lines.forEach((l, i) => g.fillText(l, M, fY - (fl.lines.length - 1 - i) * fl.lh));
+            g.globalAlpha = 1;
+        }
+        const p = who(c.d, c.show);
+        if (p) {
+            g.fillStyle = t.ink;
+            signed(g, p, M, foot, W - 2 * M, 34, 0.92);
+        }
+        brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.92);
+    },
+};
+function tone(c, def) {
+    const p = palette(c.art || c.pic),
+        k = c.tone && c.tone !== 'auto' ? c.tone : def;
+    return {
+        pale: { bg: p.pale, ink: p.deep },
+        deep: { bg: p.deep, ink: '#fff' },
+        mid: { bg: p.mid, ink: '#fff' },
+        white: { bg: '#fff', ink: INK },
+        night: { bg: NAVY, ink: '#fff' },
+        coral: { bg: CORAL, ink: '#2a1015' },
+    }[k];
+}
+
+// 3 Big time: the picture inside the digits
+RS.digits = {
+    tones: true,
+    needsTime: true,
+    draw(g, W, H, c) {
+        const [sT, sB] = SAFE[c.fmt],
+            M = 64,
+            max = W - 2 * M,
+            pal = palette(c.pic),
+            t = tone(c, pal.lum > 0.52 ? 'deep' : 'pale');
+        g.fillStyle = t.bg;
+        g.fillRect(0, 0, W, H);
+        const s = c.d.seconds,
+            h = s ? Math.floor(s / 3600) : 0,
+            mm = s ? Math.floor((s % 3600) / 60) : 0,
+            ss = s ? String(s % 60).padStart(2, '0') : '',
+            rows =
+                !s || !c.show.time
+                    ? [c.d.pieces, c.d.words.done]
+                    : h
+                      ? [`${h}:${String(mm).padStart(2, '0')}`, ss]
+                      : [String(mm), ss];
+        const L = [];
+        const top = c.fmt === 'story' ? sT - 30 : 64,
+            foot = H - (c.fmt === 'story' ? sB + 4 : 70),
+            list = facts(c.d, c.show),
+            ft = [metaText(c.d, c.show).replace('   ', ' · '), ...list.map((f) => f[0])].filter(Boolean).join(' · '),
+            fl = ft ? block(g, ft, max, 34, 400, 2) : null,
+            nm = c.show.puzzle ? block(g, c.d.puzzle, max, 54, 600, 2) : null,
+            cap = c.caption ? block(g, c.caption, max, 38, 400, 2) : null;
+        let y = foot - 80;
+        const fY = y;
+        if (fl) y -= fl.lines.length * fl.lh + 12;
+        const cY = y;
+        if (cap) y -= cap.lines.length * cap.lh + 10;
+        const nY = y;
+        if (nm) y -= nm.lines.length * nm.lh + 8;
+        const room = y - 40 - top;
+        for (const r of rows) {
+            g.font = font(900, 400);
+            const m = g.measureText(r),
+                w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
+                hh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
+                k = max / w;
+            L.push({ r, fs: 400 * k, h: hh * k, l: m.actualBoundingBoxLeft * k, a: m.actualBoundingBoxAscent * k });
+        }
+        const gap = 34,
+            tot = L.reduce((a, b) => a + b.h, 0) + gap * (L.length - 1),
+            k = Math.min(1, room / tot),
+            o = scratch(W, H),
+            q = o.getContext('2d');
+        let yy = top + (room - tot * k) / 2;
+        q.textAlign = 'left';
+        for (const l of L) {
+            q.save();
+            q.translate(W / 2, yy);
+            q.scale(1, k);
+            q.font = font(900, l.fs);
+            q.fillText(l.r, -max / 2 + l.l, l.a);
+            q.restore();
+            yy += (l.h + gap) * k;
+        }
+        q.globalCompositeOperation = 'source-in';
+        cover(q, c.pic, 0, top, W, room, c.view);
+        g.drawImage(o, 0, 0);
+        g.fillStyle = t.ink;
+        g.textAlign = 'left';
+        if (nm) {
+            g.font = font(600, nm.size);
+            nm.lines.forEach((l, i) => g.fillText(l, M, nY - (nm.lines.length - 1 - i) * nm.lh));
+        }
+        if (cap) {
+            g.font = font(400, cap.size);
+            cap.lines.forEach((l, i) => g.fillText(l, M, cY - (cap.lines.length - 1 - i) * cap.lh));
+        }
+        if (fl) {
+            g.globalAlpha = 0.84;
+            g.font = font(400, fl.size);
+            fl.lines.forEach((l, i) => g.fillText(l, M, fY - (fl.lines.length - 1 - i) * fl.lh));
+            g.globalAlpha = 1;
+        }
+        const p = who(c.d, c.show);
+        if (p) {
+            signed(g, p, M, foot, W - 2 * M, 36, 0.96);
+        }
+        brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.96);
+    },
+};
+
+// 4 Instant photo
+RS.instant = {
+    tones: true,
+    draw(g, W, H, c) {
+        const [sT, sB] = SAFE[c.fmt],
+            t = tone(c, 'mid'),
+            st = c.fmt === 'story';
+        g.fillStyle = t.bg;
+        g.fillRect(0, 0, W, H);
+        const gr = g.createRadialGradient(W / 2, H * 0.4, 60, W / 2, H * 0.45, H * 0.75);
+        gr.addColorStop(0, 'rgba(255,255,255,.22)');
+        gr.addColorStop(1, 'rgba(0,0,0,.16)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, W, H);
+        const [iw, ih] = size(c.pic),
+            land = iw / ih > 1.15,
+            fw = st ? 860 : c.fmt === 'post' ? 800 : 640,
+            pad = fw * 0.05,
+            pw = fw - 2 * pad,
+            phh = Math.min(land ? pw * 0.76 : pw * 1.06, st ? 1000 : c.fmt === 'post' ? 720 : 520),
+            capH = st ? 290 : c.fmt === 'post' ? 250 : 210,
+            fh = pad + phh + capH,
+            cy = st ? sT + (H - sT - sB - 70) / 2 : H / 2 - 34;
+        if (c.second) {
+            g.save();
+            g.translate(W / 2 + 60, cy - 30);
+            g.rotate(0.075);
+            shadow(g, 50, 20, 'rgba(0,0,0,.28)');
+            g.fillStyle = '#fdfcf9';
+            g.fillRect(-fw / 2, -fh / 2, fw, fh);
+            noShadow(g);
+            cover(g, c.second, -fw / 2 + pad, -fh / 2 + pad, pw, phh);
+            g.restore();
+        }
+        g.save();
+        g.translate(W / 2 - (c.second ? 20 : 0), cy + (c.second ? 20 : 0));
+        g.rotate(-0.032);
+        shadow(g, 60, 28, 'rgba(0,0,0,.34)');
+        g.fillStyle = '#fdfcf9';
+        g.fillRect(-fw / 2, -fh / 2, fw, fh);
+        noShadow(g);
+        cover(g, c.pic, -fw / 2 + pad, -fh / 2 + pad, pw, phh, c.view);
+        g.strokeStyle = 'rgba(0,0,0,.10)';
+        g.lineWidth = 2;
+        g.strokeRect(-fw / 2 + pad, -fh / 2 + pad, pw, phh);
+        const T = mainText(c.d, c.show),
+            X = -fw / 2 + pad + 6,
+            y0 = -fh / 2 + pad + phh;
+        g.fillStyle = '#28303f';
+        g.textAlign = 'left';
+        const hs = st ? 138 : 112;
+        g.font = font(700, hs, HAND);
+        const big = c.caption || (c.show.puzzle ? c.d.puzzle : T),
+            b = block(g, big, pw - 12, hs * 0.8, 700, 2, HAND, 40);
+        g.font = font(700, b.size, HAND);
+        b.lines.forEach((l, i) => g.fillText(l, X, y0 + b.size * 0.98 + i * b.size * 0.86));
+        const sub = [big !== T && T, c.show.pieces && c.d.piecesLine, ...facts(c.d, c.show).map((f) => f[0])]
+                .filter(Boolean)
+                .join(', '),
+            s2 = block(g, sub, pw - 12, st ? 66 : 54, 500, 2, HAND, 28);
+        g.fillStyle = '#5a6375';
+        g.font = font(500, s2.size, HAND);
+        s2.lines.forEach((l, i) =>
+            g.fillText(l, X, y0 + b.size * 0.98 + (b.lines.length - 1) * b.size * 0.86 + s2.size * 1.12 + i * s2.size * 0.96),
+        );
+        g.restore();
+        const foot = H - (st ? sB + 4 : 52),
+            p = who(c.d, c.show);
+        if (p) {
+            g.fillStyle = t.ink;
+            g.textAlign = 'left';
+            signed(g, p, 72, foot, W - 144, 34, 0.94);
+        }
+        brand(g, p ? W - 72 : W / 2, foot, t.ink, p ? 'right' : 'center', 0.94);
+    },
+};
+
+// 5 Puzzle box
+RS.box = {
+    tones: true,
+    draw(g, W, H, c) {
+        const [sT, sB] = SAFE[c.fmt],
+            st = c.fmt === 'story',
+            pal = palette(c.art || c.pic),
+            t = tone(c, 'deep');
+        g.fillStyle = pal.soft;
+        g.fillRect(0, 0, W, H);
+        const gr = g.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, 'rgba(255,255,255,.35)');
+        gr.addColorStop(1, 'rgba(0,0,0,.14)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, W, H);
+        const x = 70,
+            w = W - 140,
+            y = st ? sT - 30 : 54,
+            h = (st ? H - sB - 74 : H - 124) - y,
+            band = st ? 350 : 290;
+        g.save();
+        shadow(g, 70, 36, 'rgba(10,14,24,.42)');
+        g.fillStyle = t.bg;
+        rr(g, x, y, w, h, 10);
+        g.fill();
+        g.restore();
+        g.save();
+        rr(g, x, y, w, h, 10);
+        g.clip();
+        cover(g, c.pic, x, y, w, h - band, c.view);
+        g.fillStyle = t.bg;
+        g.fillRect(x, y + h - band, w, band);
+        g.fillStyle = CORAL;
+        g.fillRect(x, y + h - band, w, 10);
+        const e = g.createLinearGradient(x, 0, x + w, 0);
+        e.addColorStop(0, 'rgba(255,255,255,.28)');
+        e.addColorStop(0.012, 'rgba(255,255,255,0)');
+        e.addColorStop(0.985, 'rgba(0,0,0,0)');
+        e.addColorStop(1, 'rgba(0,0,0,.25)');
+        g.fillStyle = e;
+        g.fillRect(x, y, w, h);
+        g.restore();
+        const P = 44,
+            by = y + h - band;
+        g.fillStyle = t.ink;
+        g.textAlign = 'left';
+        const n = c.d.pieces,
+            ns = fit(g, n, w * 0.3, st ? 170 : 140, 800);
+        let X = x + P;
+        if (c.show.pieces) {
+            g.font = font(800, ns);
+            g.fillText(n, X - 4, by + 62 + ns * 0.74);
+            const nw = g.measureText(n).width;
+            g.font = font(500, 34);
+            g.globalAlpha = 0.85;
+            g.fillText(c.d.piecesWord, X, by + 62 + ns * 0.74 + 50);
+            g.globalAlpha = 1;
+            X += Math.max(nw, 130) + 46;
+        }
+        const bw = x + w - P - X;
+        let ny = by + 60;
+        if (c.show.puzzle) {
+            const b = block(g, c.d.puzzle, bw, 46, 600, st ? 3 : 2, RUBIK, 26);
+            g.font = font(600, b.size);
+            ny += b.size * 0.74;
+            b.lines.forEach((l, i) => g.fillText(l, X, ny + i * b.lh));
+            ny += (b.lines.length - 1) * b.lh + 48;
+        }
+        const mt = [c.show.brand && c.d.brand, who(c.d, c.show) && c.d.solvedBy].filter(Boolean);
+        g.globalAlpha = 0.85;
+        for (const m of mt) {
+            g.font = font(400, fit(g, m, bw, 32, 400));
+            g.fillText(m, X, ny);
+            ny += 42;
+        }
+        g.globalAlpha = 1;
+        const ft =
+            c.caption ||
+            facts(c.d, c.show)
+                .map((f) => f[0])
+                .join(' · ');
+        if (ft) {
+            const fl = block(g, ft, w - 2 * P, 32, 500, 1, RUBIK, 20);
+            g.font = font(500, fl.size);
+            g.fillText(fl.lines.join(' '), x + P, y + h - 34);
+        }
+        const T = mainText(c.d, c.show),
+            R = st ? 168 : 142,
+            sx = x + w - R * 0.9,
+            sy = by - R * 0.98;
+        g.save();
+        g.translate(sx, sy);
+        g.rotate(0.12);
+        shadow(g, 34, 14, 'rgba(0,0,0,.35)');
+        g.fillStyle = CORAL;
+        g.beginPath();
+        g.arc(0, 0, R, 0, 7);
+        g.fill();
+        noShadow(g);
+        g.strokeStyle = 'rgba(255,255,255,.85)';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(0, 0, R - 14, 0, 7);
+        g.stroke();
+        g.fillStyle = '#2a1015';
+        g.textAlign = 'center';
+        const z = fit(g, T, R * 1.62, 82, 800);
+        g.font = font(800, z);
+        g.fillText(T, 0, z * 0.42);
+        g.font = font(600, fit(g, c.d.stampTop, R * 1.3, 30, 600, RUBIK, 18));
+        g.fillText(c.d.stampTop, 0, -z * 0.62);
+        g.restore();
+        brand(g, W / 2, H - (st ? sB - 4 : 38), pal.deep, 'center', 0.9);
+    },
+};
+
+// 6 Box and mine
+RS.both = {
+    needsPhoto: true,
+    draw(g, W, H, c) {
+        const st = c.fmt === 'story',
+            [sT, sB] = SAFE[c.fmt],
+            M = 72,
+            L = textBlock(g, W, H, c, M, sB);
+        g.fillStyle = tone(c, 'deep').bg;
+        g.fillRect(0, 0, W, H);
+        const top = st ? sT - 40 : 64,
+            bot = L.top - 50,
+            gap = 26,
+            pics = [
+                [c.art, c.d.words.box],
+                [c.pic, c.d.words.mine],
+            ],
+            [a1, b1] = size(c.art),
+            [a2, b2] = size(c.pic);
+        const r1 = a1 / b1,
+            r2 = a2 / b2,
+            hh = Math.min(bot - top, (W - 2 * M - gap) / (r1 + r2)),
+            side = (r1 + r2) * hh + gap >= (W - 2 * M) * 0.72;
+        if (side) {
+            let x = (W - ((r1 + r2) * hh + gap)) / 2;
+            const y = top + (bot - top - hh) / 2;
+            pics.forEach(([im, cap], i) => {
+                const w = hh * (i ? r2 : r1);
+                g.save();
+                shadow(g, 40, 18, 'rgba(0,0,0,.4)');
+                g.fillStyle = '#000';
+                rr(g, x, y, w, hh, 14);
+                g.fill();
+                noShadow(g);
+                rr(g, x, y, w, hh, 14);
+                g.clip();
+                cover(g, im, x, y, w, hh, i ? c.view : {});
+                g.restore();
+                lab(g, cap, x + 16, y + 16);
+                x += w + gap;
+            });
+        } else {
+            const h2 = (bot - top - gap) / 2;
+            pics.forEach(([im, cap], i) => {
+                const y = top + i * (h2 + gap);
+                g.save();
+                rr(g, M, y, W - 2 * M, h2, 14);
+                g.clip();
+                cover(g, im, M, y, W - 2 * M, h2, i ? c.view : {});
+                g.restore();
+                lab(g, cap, M + 16, y + 16);
+            });
+        }
+        L.draw('#fff');
+    },
+};
+function lab(g, t, x, y) {
+    g.font = font(600, 28);
+    const w = g.measureText(t).width + 36;
+    g.fillStyle = 'rgba(255,255,255,.94)';
+    rr(g, x, y, w, 50, 25);
+    g.fill();
+    g.fillStyle = INK;
+    g.textAlign = 'left';
+    g.fillText(t, x + 18, y + 35);
+}
+
+// 7 Getting faster
+RS.faster = {
+    tones: true,
+    needsHistory: true,
+    draw(g, W, H, c) {
+        const st = c.fmt === 'story',
+            [sT, sB] = SAFE[c.fmt],
+            M = 76,
+            max = W - 2 * M,
+            t = tone(c, 'deep'),
+            hi = c.d.history;
+        g.fillStyle = t.bg;
+        g.fillRect(0, 0, W, H);
+        const foot = H - (st ? sB + 4 : 66),
+            top = st ? sT - 40 : 64,
+            ph = st ? 560 : c.fmt === 'post' ? 400 : 250,
+            [w, h] = contain(c.pic, max * (st ? 1 : 0.6), ph);
+        g.save();
+        rr(g, M, top, w, h, 16);
+        g.clip();
+        cover(g, c.pic, M, top, w, h, c.view);
+        g.restore();
+        const side = w < max * 0.62,
+            X = side ? M + w + 44 : M;
+        let y = side ? top + 8 : top + h + 30;
+        const bw = side ? W - M - X : max;
+        g.fillStyle = t.ink;
+        g.textAlign = 'left';
+        if (c.show.puzzle) {
+            const b = block(g, c.d.puzzle, bw, side ? 50 : 54, 600, 3, RUBIK, 30);
+            g.font = font(600, b.size);
+            b.lines.forEach((l, i) => g.fillText(l, X, y + b.size * 0.8 + i * b.lh));
+            y += b.lines.length * b.lh + 12;
+        }
+        const mt = metaText(c.d, c.show);
+        if (mt) {
+            const ml = block(g, mt.replace('   ', ', '), bw, 34, 400, 2);
+            g.globalAlpha = 0.82;
+            g.font = font(400, ml.size);
+            ml.lines.forEach((l, i) => g.fillText(l, X, y + 34 + i * 42));
+            g.globalAlpha = 1;
+            y += ml.lines.length * 42 + 10;
+        }
+        const list = facts(c.d, c.show);
+        if (list.length && side) {
+            pills(g, list, X, y + 18, bw, { size: 27, h: 54 });
+        }
+        const by = (side ? Math.max(top + h, y) : y) + (st ? 60 : 40),
+            big = c.d.historyTitle,
+            bs = fit(g, big, max, st ? 132 : 104, 700);
+        g.font = font(700, bs);
+        g.fillStyle = t.ink;
+        g.fillText(big, M - 4, by + bs * 0.78);
+        g.font = font(400, 36);
+        g.globalAlpha = 0.85;
+        g.fillText(c.caption || c.d.historyLine, M, by + bs * 0.78 + 56);
+        g.globalAlpha = 1;
+        const a = by + bs * 0.78 + 110,
+            bh = (foot - 76 - a) / hi.length,
+            mx = Math.max(...hi.map((x) => x.seconds));
+        hi.forEach((e, i) => {
+            const last = i === hi.length - 1,
+                yy = a + i * bh,
+                hh = Math.min(bh * 0.72, 96),
+                full = max * (0.28 + (0.72 * e.seconds) / mx);
+            g.fillStyle = last ? CORAL : t.ink === '#fff' ? 'rgba(255,255,255,.2)' : 'rgba(20,24,36,.16)';
+            rr(g, M, yy, full, hh, 14);
+            g.fill();
+            g.fillStyle = last ? '#2a1015' : t.ink;
+            g.font = font(last ? 700 : 500, Math.min(44, hh * 0.56));
+            g.textAlign = 'right';
+            g.fillText(fmt(e.seconds), M + full - 22, yy + hh * 0.68);
+            g.textAlign = 'left';
+            g.font = font(400, Math.min(32, hh * 0.44));
+            g.fillText(e.label, M + 24, yy + hh * 0.66);
+        });
+        const p = who(c.d, c.show);
+        if (p) {
+            g.fillStyle = t.ink;
+            signed(g, p, M, foot, W - 2 * M, 34, 0.94);
+        }
+        brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.94);
+    },
+};
+
+// ---------- OVERLAYS: what people paste over their photo today, drawn properly. make(c) -> {w, h, draw(g)}; the same thing is the transparent sticker
+const mg = mk(8, 8).getContext('2d');
+const OT = {
+    white: { bg: '#fff', ink: INK, pill: '#ffecec' },
+    night: { bg: 'rgba(24,31,48,.86)', ink: '#fff', pill: 'rgba(255,255,255,.17)' },
+    coral: { bg: CORAL, ink: '#2a1015', pill: 'rgba(255,255,255,.45)' },
+};
+const otone = (c) =>
+    c.tone === 'pale'
+        ? { bg: palette(c.art || c.pic).pale, ink: palette(c.art || c.pic).deep, pill: '#fff' }
+        : OT[c.tone] || OT.white;
+const lines = (g, b, x, y, w) => {
+    g.font = font(w, b.size);
+    b.lines.forEach((l, i) => g.fillText(l, x, y + b.size * 0.8 + i * b.lh));
+    return y + b.lines.length * b.lh;
+};
+const foot2 = (g, c, x, w, y, ink) => {
+    const p = who(c.d, c.show);
+    if (p) {
+        g.fillStyle = ink;
+        g.textAlign = 'left';
+        signed(g, p, x, y, w, 32, 0.88);
+    }
+    brand(g, p ? x + w : x, y, ink, p ? 'right' : 'left', 0.88);
+};
+const OV = {
+    card: {
+        tones: true,
+        make(c) {
+            const g = mg,
+                w = 860,
+                P = 54,
+                iw = w - 2 * P,
+                t = otone(c),
+                T = mainText(c.d, c.show),
+                list = facts(c.d, c.show),
+                ts = fit(g, T, iw, 176, 800),
+                nm = c.show.puzzle && block(g, c.d.puzzle, iw, 48, 600, 2),
+                mt = metaText(c.d, c.show),
+                ph = pills(g, list, 0, 0, iw, { measure: true, h: 56, size: 29 }),
+                cap = c.caption && block(g, c.caption, iw, 36, 400, 2);
+            const h =
+                P +
+                ts * 0.74 +
+                26 +
+                (nm ? nm.lines.length * nm.lh + 2 : 0) +
+                (mt ? 48 : 0) +
+                (cap ? cap.lines.length * cap.lh + 12 : 0) +
+                (ph ? ph + 24 : 0) +
+                92;
+            return {
+                w,
+                h,
+                draw(g) {
+                    g.save();
+                    shadow(g, 46, 16, 'rgba(0,0,0,.30)');
+                    g.fillStyle = t.bg;
+                    rr(g, 0, 0, w, h, 44);
+                    g.fill();
+                    g.restore();
+                    g.fillStyle = t.ink;
+                    g.textAlign = 'left';
+                    let y = P + ts * 0.74;
+                    g.font = font(800, ts);
+                    g.fillText(T, P - ts * 0.03, y);
+                    y += 26;
+                    if (nm) y = lines(g, nm, P, y + 4, 600) - 2;
+                    if (mt) {
+                        g.globalAlpha = 0.78;
+                        g.font = font(400, fit(g, mt, iw, 34, 400));
+                        g.fillText(mt, P, y + 36);
+                        g.globalAlpha = 1;
+                        y += 48;
+                    }
+                    if (cap) y = lines(g, cap, P, y + 10, 400) + 2;
+                    if (ph) {
+                        pills(g, list, P, y + 14, iw, { bg: t.pill, ink: t.ink, h: 56, size: 29 });
+                        y += ph + 24;
+                    }
+                    foot2(g, c, P, iw, h - 40, t.ink);
+                },
+            };
+        },
+    },
+    box: {
+        tones: true,
+        make(c) {
+            const g = mg,
+                w = 940,
+                P = 34,
+                t = otone(c),
+                [aw, ah] = contain(c.art, 330, 264),
+                X = P + aw + 36,
+                iw = w - X - P - 6,
+                T = mainText(c.d, c.show),
+                ts = fit(g, T, iw, 128, 800),
+                nm = c.show.puzzle && block(g, c.d.puzzle, iw, 40, 600, 3, RUBIK, 26),
+                mt = metaText(c.d, c.show),
+                list = facts(c.d, c.show).map((f) => f[0]),
+                cap = [c.caption, ...list].filter(Boolean).join(' · '),
+                cl = cap && block(g, cap, w - 2 * P - 12, 31, 500, 2),
+                th = ts * 0.74 + 22 + (nm ? nm.lines.length * nm.lh : 0) + (mt ? 44 : 0),
+                top = Math.max(ah, th),
+                h = P + top + (cl ? cl.lines.length * cl.lh + 22 : 0) + 86;
+            return {
+                w,
+                h,
+                draw(g) {
+                    g.save();
+                    shadow(g, 46, 16, 'rgba(0,0,0,.30)');
+                    g.fillStyle = t.bg;
+                    rr(g, 0, 0, w, h, 40);
+                    g.fill();
+                    g.restore();
+                    g.save();
+                    rr(g, P, P + (top - ah) / 2, aw, ah, 16);
+                    g.clip();
+                    cover(g, c.art, P, P + (top - ah) / 2, aw, ah);
+                    g.restore();
+                    let y = P + (top - th) / 2 + ts * 0.74;
+                    g.fillStyle = t.ink;
+                    g.textAlign = 'left';
+                    g.font = font(800, ts);
+                    g.fillText(T, X - ts * 0.03, y);
+                    y += 22;
+                    if (nm) y = lines(g, nm, X, y + 2, 600);
+                    if (mt) {
+                        g.globalAlpha = 0.78;
+                        const z = fit(g, mt, iw, 31, 400);
+                        g.font = font(400, z);
+                        g.fillText(mt, X, y + 32);
+                        g.globalAlpha = 1;
+                    }
+                    if (cl) lines(g, cl, P + 6, P + top + 20, 500);
+                    foot2(g, c, P + 6, w - 2 * P - 12, h - 34, t.ink);
+                },
+            };
+        },
+    },
+    clear: {
+        tones: false,
+        make(c) {
+            const g = mg,
+                w = 880,
+                T = mainText(c.d, c.show),
+                ts = fit(g, T, w, 216, 800),
+                nm = c.show.puzzle && block(g, c.d.puzzle, w, 56, 600, 2),
+                f = [
+                    metaText(c.d, c.show).replace('   ', ', ').replace(/ /g, '\u00a0'),
+                    ...facts(c.d, c.show).map((x) => x[0]),
+                ].filter(Boolean),
+                fl = f.length ? block(g, f.join(' · '), w, 36, 500, 3) : null,
+                cap = c.caption && block(g, c.caption, w, 40, 500, 2),
+                h =
+                    ts * 0.74 +
+                    24 +
+                    (nm ? nm.lines.length * nm.lh + 4 : 0) +
+                    (fl ? fl.lines.length * fl.lh + 8 : 0) +
+                    (cap ? cap.lines.length * cap.lh + 8 : 0) +
+                    66;
+            return {
+                w,
+                h,
+                clear: true,
+                draw(g, ink = '#fff') {
+                    g.save();
+                    const sh = ink === '#fff' ? 'rgba(0,0,0,.62)' : 'rgba(255,255,255,.75)';
+                    shadow(g, 22, 3, sh);
+                    g.fillStyle = ink;
+                    g.textAlign = 'left';
+                    let y = 0;
+                    if (nm) y = lines(g, nm, 0, 0, 600) + 12;
+                    y += ts * 0.74;
+                    g.font = font(800, ts);
+                    g.fillText(T, -ts * 0.03, y);
+                    y += 18;
+                    if (fl) y = lines(g, fl, 0, y + 6, 500) + 4;
+                    if (cap) y = lines(g, cap, 0, y + 4, 500) + 4;
+                    foot2(g, c, 0, w, h - 8, ink);
+                    g.restore();
+                },
+            };
+        },
+    },
+    stamp: {
+        tones: true,
+        make(c) {
+            const R = 250,
+                w = R * 2,
+                t = c.tone && c.tone !== 'auto' ? otone(c) : OT.coral;
+            return {
+                w,
+                h: w,
+                draw(g) {
+                    const T = mainText(c.d, c.show);
+                    g.save();
+                    g.translate(R, R);
+                    shadow(g, 40, 14, 'rgba(0,0,0,.34)');
+                    g.fillStyle = t.bg;
+                    g.beginPath();
+                    for (let i = 0; i <= 96; i++) {
+                        const a = (i / 96) * Math.PI * 2,
+                            r = R - 6 + Math.cos(a * 24) * 6;
+                        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                    }
+                    g.closePath();
+                    g.fill();
+                    noShadow(g);
+                    g.strokeStyle = t.ink;
+                    g.globalAlpha = 0.55;
+                    g.lineWidth = 3;
+                    g.beginPath();
+                    g.arc(0, 0, R - 66, 0, 7);
+                    g.stroke();
+                    g.globalAlpha = 1;
+                    g.fillStyle = t.ink;
+                    g.textAlign = 'center';
+                    const arc = (txt, top, sz) => {
+                        g.font = font(600, sz);
+                        const r = R - 48,
+                            tot = [...txt].reduce((a, ch) => a + g.measureText(ch).width + 1.5, 0);
+                        let a = (top ? -Math.PI / 2 : Math.PI / 2) + ((top ? -1 : 1) * tot) / r / 2;
+                        for (const ch of txt) {
+                            const q = (g.measureText(ch).width + 1.5) / r;
+                            a += ((top ? 1 : -1) * q) / 2;
+                            g.save();
+                            g.rotate(a + (top ? Math.PI / 2 : -Math.PI / 2));
+                            g.fillText(ch, 0, top ? -r + sz * 0.3 : r + sz * 0.42 - 2);
+                            g.restore();
+                            a += ((top ? 1 : -1) * q) / 2;
+                        }
+                    };
+                    const nm = c.show.puzzle ? c.d.puzzle : c.show.name ? c.d.player : '';
+                    if (nm) {
+                        g.font = font(600, 34);
+                        const tw = g.measureText(nm).width;
+                        arc(nm, true, Math.min(34, (34 * (R * 3.3)) / Math.max(tw, 1)));
+                    }
+                    arc('MySpeedPuzzling.com', false, 30);
+                    const z = fit(g, T, (R - 80) * 1.86, 116, 800);
+                    g.font = font(800, z);
+                    g.fillText(T, 0, z * 0.36);
+                    g.font = font(500, 32);
+                    if (c.show.pieces) g.fillText(c.d.piecesLine, 0, -z * 0.36 - 24);
+                    const f = facts(c.d, c.show)[0];
+                    const s = c.caption || (f && f[0]);
+                    if (s) {
+                        const q = fit(g, s, (R - 90) * 1.5, 32, 600);
+                        g.font = font(600, q);
+                        g.fillText(s, 0, z * 0.36 + 52);
+                    }
+                    g.restore();
+                },
+            };
+        },
+    },
+    note: {
+        tones: false,
+        rot: -0.035,
+        make(c) {
+            const g = mg,
+                w = 760,
+                P = 54,
+                iw = w - 2 * P,
+                T = mainText(c.d, c.show),
+                big = c.caption || T,
+                hs = block(g, big, iw, c.caption ? 92 : 190, 700, 2, HAND, 44),
+                f = [
+                    c.caption && T,
+                    c.show.pieces && c.d.piecesLine,
+                    c.show.brand && c.d.brand,
+                    ...facts(c.d, c.show).map((x) => x[0]),
+                ].filter(Boolean),
+                nm = c.show.puzzle && block(g, c.d.puzzle, iw, 68, 700, 2, HAND, 36),
+                fl = f.length ? block(g, f.join(', '), iw, 54, 500, 3, HAND, 30) : null,
+                h =
+                    62 +
+                    hs.lines.length * hs.size * 0.84 +
+                    (nm ? nm.lines.length * nm.size * 0.95 + 6 : 0) +
+                    (fl ? fl.lines.length * fl.size * 0.98 + 10 : 0) +
+                    92;
+            return {
+                w,
+                h,
+                draw(g) {
+                    g.save();
+                    shadow(g, 40, 16, 'rgba(0,0,0,.32)');
+                    g.fillStyle = '#fffdf6';
+                    g.fillRect(0, 0, w, h);
+                    g.restore();
+                    g.fillStyle = 'rgba(254,105,106,.62)';
+                    g.save();
+                    g.translate(w / 2, 4);
+                    g.rotate(0.03);
+                    g.fillRect(-105, -30, 210, 60);
+                    g.restore();
+                    g.fillStyle = '#28303f';
+                    g.textAlign = 'left';
+                    let y = 62;
+                    g.font = font(700, hs.size, HAND);
+                    hs.lines.forEach((l, i) => g.fillText(l, P, y + hs.size * 0.72 + i * hs.size * 0.84));
+                    y += hs.lines.length * hs.size * 0.84;
+                    if (nm) {
+                        g.font = font(700, nm.size, HAND);
+                        nm.lines.forEach((l, i) => g.fillText(l, P, y + nm.size * 0.78 + i * nm.size * 0.95));
+                        y += nm.lines.length * nm.size * 0.95 + 6;
+                    }
+                    if (fl) {
+                        g.fillStyle = '#5a6375';
+                        g.font = font(500, fl.size, HAND);
+                        fl.lines.forEach((l, i) => g.fillText(l, P, y + fl.size * 0.78 + i * fl.size * 0.98));
+                    }
+                    const p = who(c.d, c.show);
+                    if (p) {
+                        g.fillStyle = '#28303f';
+                        signed(g, p, P, h - 36, w - 2 * P, 46, 0.8, 700, HAND);
+                    }
+                    brand(g, p ? w - P : P, h - 38, INK, p ? 'right' : 'left', 0.8);
+                },
+            };
+        },
+    },
+};
+// the photo under an overlay: filled, or whole on a soft copy of itself
+function photoGround(g, W, H, c) {
+    const [iw, ih] = size(c.pic),
+        r = iw / ih,
+        keep = Math.min(W / H / r, r / (W / H)),
+        whole = c.whole ?? keep < 0.62;
+    if (!whole) {
+        cover(g, c.pic, 0, 0, W, H, c.view);
+        return;
+    }
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(blurred(c.pic), -W * 0.18, -H * 0.18, W * 1.36, H * 1.36);
+    g.fillStyle = 'rgba(12,16,28,.34)';
+    g.fillRect(0, 0, W, H);
+    const [w, h] = contain(c.pic, W, H),
+        y = r > W / H ? Math.max(c.fmt === 'story' ? SAFE.story[0] + 40 : 0, (H - h) * (c.fmt === 'story' ? 0.36 : 0.0)) : 0;
+    cover(g, c.pic, (W - w) / 2, y, w, h, c.view);
+}
+// the calmest place: little detail under it, away from the middle where the puzzle usually lies
+const placeCache = new Map();
+function calm(W, H, c, bw, bh) {
+    const key = [
+        c.pic.dataset?.id || c.picKey,
+        c.fmt,
+        Math.round(bw),
+        Math.round(bh),
+        c.view?.x,
+        c.view?.y,
+        c.view?.zoom,
+        c.whole,
+        c.picKey,
+    ].join();
+    if (placeCache.has(key)) return placeCache.get(key);
+    const gw = 54,
+        gh = Math.round((54 * H) / W),
+        cv = mk(gw, gh),
+        q = cv.getContext('2d', { willReadFrequently: true });
+    q.scale(gw / W, gh / H);
+    photoGround(q, W, H, c);
+    const d = q.getImageData(0, 0, gw, gh).data,
+        L = new Float32Array(gw * gh),
+        E = new Float64Array((gw + 1) * (gh + 1)),
+        M = new Float64Array((gw + 1) * (gh + 1));
+    for (let i = 0; i < L.length; i++) L[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+    const sat = (i) => Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) - Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+    for (let y = 0; y < gh; y++)
+        for (let x = 0; x < gw; x++) {
+            const i = y * gw + x,
+                e =
+                    Math.abs(L[i] - L[y * gw + Math.min(gw - 1, x + 1)]) +
+                    Math.abs(L[i] - L[Math.min(gh - 1, y + 1) * gw + x]) +
+                    sat(i) * 0.32,
+                k = y * (gw + 1) + x;
+            E[k + gw + 2] = e + E[k + 1] + E[k + gw + 1] - E[k];
+            M[k + gw + 2] = L[i] + M[k + 1] + M[k + gw + 1] - M[k];
+        }
+    const sum = (A, x, y, w, h) =>
+            A[(y + h) * (gw + 1) + x + w] - A[y * (gw + 1) + x + w] - A[(y + h) * (gw + 1) + x] + A[y * (gw + 1) + x],
+        [sT, sB] = SAFE[c.fmt],
+        w = Math.min(gw - 2, Math.round((bw / W) * gw)),
+        h = Math.min(gh - 2, Math.round((bh / H) * gh)),
+        m = Math.round(gw * 0.055),
+        y0 = Math.round(((sT * 0.8) / H) * gh),
+        y1 = Math.round(((H - sB * 0.8) / H) * gh) - h;
+    let best = null;
+    for (let y = Math.min(y0, Math.max(1, y1)); y <= Math.max(1, y1); y++)
+        for (let x = m; x <= Math.max(m, gw - m - w); x++) {
+            const cx = (x + w / 2) / gw - 0.5,
+                cy = (y + h / 2) / gh - 0.46,
+                v =
+                    sum(E, x, y, w, h) / (w * h) +
+                    26 * Math.exp(-((cx * cx) / 0.08 + (cy * cy) / 0.05)) -
+                    5 * (y / gh) +
+                    9 * Math.abs(cx);
+            if (!best || v < best.v) best = { v, x, y };
+        }
+    const r = { x: (best.x + w / 2) / gw, y: (best.y + h / 2) / gh, dark: sum(M, best.x, best.y, w, h) / (w * h) < 150 };
+    placeCache.set(key, r);
+    return r;
+}
+for (const k in OV)
+    RS['on_' + k] = {
+        tones: OV[k].tones,
+        overlay: k,
+        draw(g, W, H, c) {
+            const o = OV[k].make(c),
+                u = c.ov || {},
+                base =
+                    (k === 'stamp' ? 0.46 : k === 'note' ? 0.68 : k === 'clear' ? 0.82 : 0.85) * (c.fmt === 'story' ? 1 : 0.86),
+                s = ((W * base) / o.w) * (u.s || 1);
+            photoGround(g, W, H, c);
+            const a = u.x == null ? calm(W, H, c, o.w * s, o.h * s) : u,
+                rot = u.rot ?? OV[k].rot ?? 0;
+            if (o.clear && c.shade !== false) {
+                const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+                gr.addColorStop(0, 'rgba(10,14,24,.42)');
+                gr.addColorStop(0.55, 'rgba(10,14,24,.26)');
+                gr.addColorStop(1, 'rgba(10,14,24,0)');
+                g.save();
+                g.translate(a.x * W, a.y * H);
+                g.scale(o.w * s * 0.95, o.h * s * 1.05);
+                g.fillStyle = gr;
+                g.fillRect(-1, -1, 2, 2);
+                g.restore();
+            }
+            g.save();
+            g.translate(a.x * W, a.y * H);
+            g.rotate(rot);
+            g.scale(s, s);
+            g.translate(-o.w / 2, -o.h / 2);
+            o.draw(g);
+            g.restore();
+            return { x: a.x, y: a.y, w: o.w * s, h: o.h * s, rot, s: u.s || 1 };
+        },
+    };
+function sticker(c, k, width = 1080) {
+    const o = OV[k].make(c),
+        pad = 60,
+        rot = OV[k].rot || 0,
+        s = width / (o.w + 2 * pad),
+        cv = mk(width, (o.h + 2 * pad) * s),
+        g = cv.getContext('2d');
+    g.scale(s, s);
+    g.translate(pad + o.w / 2, pad + o.h / 2);
+    g.rotate(rot);
+    g.translate(-o.w / 2, -o.h / 2);
+    o.draw(g);
+    return cv;
+}
+
+// 8 All my numbers: for everybody who screenshots the whole result page today
+RS.all = {
+    tones: true,
+    draw(g, W, H, c) {
+        const st = c.fmt === 'story',
+            [sT, sB] = SAFE[c.fmt],
+            M = 60,
+            max = W - 2 * M,
+            t = tone(c, 'pale'),
+            light = t.ink !== '#fff',
+            tile = light ? '#fff' : 'rgba(255,255,255,.12)',
+            d = c.d,
+            s = c.show,
+            sq = c.fmt === 'square';
+        g.fillStyle = t.bg;
+        g.fillRect(0, 0, W, H);
+        const tiles = FACTS.filter((k) => s[k] && d.tiles[k]).map((k) => d.tiles[k]);
+        const top = st ? sT - 70 : 54,
+            foot = H - (st ? sB - 30 : 54),
+            T = mainText(d, s),
+            hist0 = s.time && d.history?.length > 1,
+            hh = st
+                ? foot - 74 - top - 300 - Math.ceil(tiles.length / 2) * 190 - (hist0 ? 320 : 0) - (c.caption ? 90 : 0)
+                : sq
+                  ? 300
+                  : 360,
+            [pw, ph] = contain(c.pic, st ? max : max * 0.46, hh),
+            px = st ? (W - pw) / 2 : M,
+            X = st ? M : M + pw + 44,
+            iw = W - M - X;
+        g.save();
+        shadow(g, 40, 16, 'rgba(20,24,36,.28)');
+        g.fillStyle = '#fff';
+        rr(g, px, top, pw, ph, 18);
+        g.fill();
+        g.restore();
+        g.save();
+        rr(g, px, top, pw, ph, 18);
+        g.clip();
+        cover(g, c.pic, px, top, pw, ph, c.view);
+        g.restore();
+        const ts = fit(g, T, st ? iw * 0.62 : iw, st ? 176 : 170, 800),
+            mt = [s.brand && d.brand, s.pieces && d.piecesLine, s.date && d.facts.date].filter(Boolean);
+        let y, th;
+        g.fillStyle = t.ink;
+        g.textAlign = 'left';
+        if (st) {
+            g.font = font(800, ts);
+            const tw = g.measureText(T).width,
+                nx = M + tw + 40,
+                nw = W - M - nx,
+                nm = s.puzzle && block(g, d.puzzle, nw, 46, 600, 3, RUBIK, 26),
+                col = (nm ? nm.lines.length * nm.lh : 0) + mt.length * 40;
+            th = Math.max(ts * 0.74, col);
+            y = top + ph + 44;
+            g.font = font(800, ts);
+            g.fillText(T, M - ts * 0.03, y + ts * 0.74 + (th - ts * 0.74) / 2);
+            let yy = y + (th - col) / 2;
+            if (nm) yy = lines(g, nm, nx, yy, 600);
+            g.globalAlpha = 0.8;
+            for (const m of mt) {
+                g.font = font(400, fit(g, m, nw, 32, 400));
+                g.fillText(m, nx, yy + 32);
+                yy += 40;
+            }
+            g.globalAlpha = 1;
+            th += ph + 44;
+        } else {
+            const nm = s.puzzle && block(g, d.puzzle, iw, 50, 600, 4, RUBIK, 28);
+            th = ts * 0.74 + 26 + (nm ? nm.lines.length * nm.lh + 6 : 0) + mt.length * 44;
+            y = top + Math.max(0, (ph - th) / 2);
+            g.font = font(800, ts);
+            g.fillText(T, X - ts * 0.03, y + ts * 0.74);
+            y += ts * 0.74 + 26;
+            if (nm) y = lines(g, nm, X, y, 600) + 6;
+            g.globalAlpha = 0.8;
+            for (const m of mt) {
+                g.font = font(400, fit(g, m, iw, 34, 400));
+                g.fillText(m, X, y + 34);
+                y += 44;
+            }
+            g.globalAlpha = 1;
+        }
+        y = top + Math.max(ph, th) + 34;
+        const cap = c.caption && block(g, c.caption, max, 44, 500, 2);
+        let bot = foot - 74;
+        if (cap) {
+            bot -= cap.lines.length * cap.lh + 20;
+            g.fillStyle = t.ink;
+            lines(g, cap, M, bot + 18, 500);
+        }
+        const gap = 20,
+            hist = s.time && d.history?.length > 1 ? d.history : null,
+            hH = hist ? Math.min(330, (bot - y) * 0.42) : 0,
+            rowsN = Math.ceil(tiles.length / 2),
+            thh = Math.min(230, (bot - y - (hist ? hH + gap : 0) - gap * (rowsN - 1)) / rowsN);
+        let free = bot - y - rowsN * thh - gap * (rowsN - 1) - (hist ? hH + gap : 0);
+        y += Math.max(0, free * 0.35);
+        tiles.forEach(([a, b], i) => {
+            const last = i === tiles.length - 1 && tiles.length % 2,
+                w = last ? max : (max - gap) / 2,
+                x = M + (i % 2) * ((max - gap) / 2 + gap),
+                yy = y + Math.floor(i / 2) * (thh + gap);
+            g.save();
+            if (light) shadow(g, 24, 8, 'rgba(20,24,36,.10)');
+            g.fillStyle = tile;
+            rr(g, x, yy, w, thh, 28);
+            g.fill();
+            g.restore();
+            const z = fit(g, a, w - 64, Math.min(86, thh * 0.42), 700),
+                bl = block(g, b, w - 64, Math.min(32, thh * 0.18), 400, 2, RUBIK, 20),
+                hx = z * 0.74 + 16 + bl.lines.length * bl.lh,
+                y0 = yy + (thh - hx) / 2;
+            g.fillStyle = t.ink;
+            g.textAlign = 'left';
+            g.font = font(700, z);
+            g.fillText(a, x + 32, y0 + z * 0.74);
+            g.globalAlpha = 0.8;
+            lines(g, bl, x + 32, y0 + z * 0.74 + 16, 400);
+            g.globalAlpha = 1;
+        });
+        if (hist) {
+            const yy = y + rowsN * (thh + gap),
+                n = hist.length,
+                hi = hist.slice(-6),
+                mx = Math.max(...hi.map((h) => h.seconds)),
+                mn = Math.min(...hi.map((h) => h.seconds)),
+                cw = (max - 64) / hi.length;
+            g.save();
+            if (light) shadow(g, 24, 8, 'rgba(20,24,36,.10)');
+            g.fillStyle = tile;
+            rr(g, M, yy, max, hH, 28);
+            g.fill();
+            g.restore();
+            hi.forEach((h, i) => {
+                const l = i === hi.length - 1,
+                    bh = (hH - 128) * (0.35 + (0.65 * (h.seconds - mn * 0.9)) / (mx - mn * 0.9)),
+                    x = M + 32 + i * cw;
+                g.fillStyle = l ? CORAL : light ? '#dfe4ec' : 'rgba(255,255,255,.25)';
+                rr(g, x + 10, yy + hH - 56 - bh, cw - 20, bh, 12);
+                g.fill();
+                g.fillStyle = t.ink;
+                g.textAlign = 'center';
+                g.font = font(l ? 700 : 500, 32);
+                g.fillText(fmt(h.seconds), x + cw / 2, yy + hH - 56 - bh - 14);
+                g.font = font(400, 27);
+                g.globalAlpha = 0.75;
+                g.fillText(h.label, x + cw / 2, yy + hH - 20);
+                g.globalAlpha = 1;
+            });
+            g.textAlign = 'left';
+        }
+        const p = who(d, s);
+        if (p) {
+            g.fillStyle = t.ink;
+            g.textAlign = 'left';
+            signed(g, p, M, foot, W - 2 * M, 36, 0.96);
+        }
+        brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.96);
+    },
+};
+
+function render(canvas, o, scale = 1) {
+    const [W, H] = FORMATS[o.fmt];
+    if (canvas.width !== Math.round(W * scale)) canvas.width = Math.round(W * scale);
+    if (canvas.height !== Math.round(H * scale)) canvas.height = Math.round(H * scale);
+    const g = canvas.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.scale(scale, scale);
+    g.textBaseline = 'alphabetic';
+    g.textAlign = 'left';
+    noShadow(g);
+    return RS[o.style].draw(g, W, H, o);
+}
+// Before the first drawing: a canvas never swaps a font in by itself. Only the parts of a font the texts need are fetched
+const fonts = (text) =>
+    Promise.race([
+        Promise.all(
+            ['400 40px "Rubik Picture"', '700 40px "Caveat"'].map((f) =>
+                document.fonts.load(f, `${text} 0123456789:.,#`).catch(() => 0),
+            ),
+        ),
+        // A font that does not come: drawn with another one rather than never
+        new Promise((resolve) => {
+            setTimeout(resolve, FONT_WAIT);
+        }),
+    ]);
+const FONT_WAIT = 4000;
+// Big enough for every size of the picture, small enough for the memory a phone gives a page
+const MAX_SIDE = 1600;
+// A picture that does not come must not keep the editor waiting
+const MAX_WAIT = 12000;
+const load = (src) =>
+    new Promise((ok, no) => {
+        const i = new Image(),
+            late = setTimeout(() => no(new DOMException('The picture did not come', 'TimeoutError')), MAX_WAIT);
+        i.onload = () => {
+            clearTimeout(late);
+            const [w, h] = size(i),
+                k = Math.min(1, MAX_SIDE / Math.max(w, h)),
+                c = mk(w * k, h * k),
+                g = c.getContext('2d');
+            if (!w || !h || !g) return no(new Error('The picture has no size'));
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(i, 0, 0, c.width, c.height);
+            c.dataset.id = src;
+            ok(c);
+        };
+        i.onerror = () => {
+            clearTimeout(late);
+            no(new Error('The picture could not be loaded'));
+        };
+        i.src = src;
+    });
+
+// The page is left: nothing of its pictures stays in memory
+const forget = () => {
+    prepared.clear();
+    placeCache.clear();
+    if (aside) aside.width = 0;
+};
+
+export { FORMATS, RS as STYLES, size, sticker, render, prepare, palette, fonts, load, setLogo, forget, fmt };

@@ -41,6 +41,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
         'voucher_image' => 'a printed voucher\'s picture, linked only from the vouchers console export (vouchers are web-only, D5)',
         'gift_voucher_image' => 'a bought gift voucher\'s picture, linked only from the buyer\'s e-mail and the web membership page (vouchers are web-only, D5)',
         'puzzled_mosaic' => 'the Puzzled 2026 colour slide\'s picture, an <img> the story page loads itself - nothing links to it',
+        'result_picture_source' => 'the photo the picture editor draws on, loaded by its script - nothing links to it',
         'event_photos_card' => 'an event Photos page\'s preview card: its og:image, fetched by chat apps and crawlers - no page links it (galleries E1)',
     ];
 

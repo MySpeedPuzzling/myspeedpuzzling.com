@@ -1,0 +1,167 @@
+{% extends 'base.html.twig' %}
+
+{# "Create your picture" (ResultPictureController, docs/features/result-picture.md): an editor over the whole screen - the
+   page's header and footer stay away while somebody plays with a picture. In the apps a full-screen modal
+   (NativePathConfiguration::FULL_SCREEN_STORY_ROUTES) with the shell's own way out, on the web the cross leads back to
+   the result. Everything is drawn by result_picture_controller.js.
+
+   Variables: result (SolvedPuzzleDetail), facts (ResultPictureFacts), box (null|string), photos (list of addresses),
+   max_photos, can_keep_photos. #}
+{% set hide_comparison_launcher = true %}
+{% set back_url = path('added_time_recap', {timeId: result.timeId}) %}
+{% set texts = {
+    styles: {
+        on_card: 'result_picture.style.card'|trans, on_box: 'result_picture.style.with_box'|trans, on_clear: 'result_picture.style.clear'|trans,
+        on_stamp: 'result_picture.style.stamp'|trans, on_note: 'result_picture.style.note'|trans, full: 'result_picture.style.full'|trans,
+        all: 'result_picture.style.all'|trans, poster: 'result_picture.style.poster'|trans, digits: 'result_picture.style.digits'|trans,
+        instant: 'result_picture.style.instant'|trans, box: 'result_picture.style.box'|trans, both: 'result_picture.style.both'|trans,
+        faster: 'result_picture.style.faster'|trans,
+    },
+    colour: 'result_picture.colour.label'|trans,
+    tones: {
+        auto: 'result_picture.colour.auto'|trans, pale: 'result_picture.colour.pale'|trans, mid: 'result_picture.colour.mid'|trans,
+        deep: 'result_picture.colour.deep'|trans, white: 'result_picture.colour.white'|trans, night: 'result_picture.colour.night'|trans,
+        coral: 'result_picture.colour.coral'|trans,
+    },
+    looks: {
+        original: 'result_picture.look.original'|trans, bright: 'result_picture.look.bright'|trans, warm: 'result_picture.look.warm'|trans,
+        vivid: 'result_picture.look.vivid'|trans, soft: 'result_picture.look.soft'|trans, mono: 'result_picture.look.mono'|trans,
+    },
+    photo: {
+        add: 'result_picture.photo.add'|trans, take: 'result_photos.take_photo'|trans, mine: 'result_picture.photo.mine'|trans, new: 'result_picture.photo.new'|trans,
+        box: 'result_picture.photo.box'|trans, keep: 'result_picture.photo.keep'|trans,
+        keepNote: (result.photosPublic is same as(true) ? 'result_picture.photo.keep_note_public' : (result.players is not null ? 'result_picture.photo.keep_note_team' : 'result_picture.photo.keep_note'))|trans,
+        kept: 'result_picture.photo.kept'|trans, notKept: 'result_picture.photo.not_kept'|trans,
+        onlyHere: 'result_picture.photo.only_here'|trans, full: 'result_picture.photo.full'|trans({'%count%': max_photos}),
+        failed: 'result_picture.photo.failed'|trans,
+    },
+    edit: {
+        straighten: 'result_picture.edit.straighten'|trans, turn: 'result_picture.edit.turn'|trans, whole: 'result_picture.edit.whole'|trans,
+        corner: 'result_picture.edit.corner'|trans, cornersFailed: 'result_picture.corners.failed'|trans,
+    },
+    facts: {
+        time: 'result_picture.fact.time'|trans, puzzle: 'result_picture.fact.puzzle'|trans, pieces: 'result_picture.fact.pieces'|trans,
+        brand: 'result_picture.fact.brand'|trans, first: 'result_picture.draw.fact.first'|trans, best: 'result_picture.draw.fact.best'|trans,
+        team: 'result_picture.fact.team'|trans, rank: 'result_picture.fact.rank'|trans, ppm: 'result_picture.fact.pace'|trans,
+        prediction: 'result_picture.fact.prediction'|trans, date: 'result_picture.fact.date'|trans, name: 'result_picture.fact.name'|trans,
+    },
+    saved: 'share_card.image_saved'|trans, denied: 'share_card.save_denied'|trans, failed: 'share_card.action_failed'|trans,
+    ready: 'result_picture.ready'|trans, downloaded: 'result_picture.downloaded'|trans, textCopied: 'result_picture.text_copied'|trans, close: 'forms.close'|trans,
+} %}
+
+{% block title %}{{ 'result_picture.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}
+    {# The heavy weights of the picture's big numbers: the files every page has, declared with their whole range (the
+       page's own Rubik stops at bold) - and the handwriting of two styles #}
+    <style>
+        {% for file, range in {'latin-ext': 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113', 'latin': 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'} %}
+        @font-face{font-family:"Rubik Picture";font-weight:300 900;font-display:swap;src:url({{ asset('fonts/rubik/rubik-' ~ file ~ '.woff2') }}) format("woff2");unicode-range:{{ range }}}
+        @font-face{font-family:"Caveat";font-weight:400 700;font-display:swap;src:url({{ asset('fonts/display/caveat-' ~ file ~ '.woff2') }}) format("woff2");unicode-range:{{ range }}}
+        {% endfor %}
+    </style>
+{% endblock %}
+
+{% block full_content %}
+<section class="rpe is-loading{{ is_native_app() ? ' rpe--app' }}"
+    data-controller="result-picture"
+    data-result-picture-facts-value="{{ facts|json_encode }}"
+    data-result-picture-texts-value="{{ texts|json_encode }}"
+    data-result-picture-box-value="{{ box }}"
+    data-result-picture-photos-value="{{ photos|json_encode }}"
+    data-result-picture-logo-value="{{ asset('img/speedpuzzling-logo-mini.png') }}"
+    data-result-picture-max-photos-value="{{ max_photos }}"
+    data-result-picture-can-keep-value="{{ can_keep_photos ? 'true' : 'false' }}"
+    data-result-picture-photo-url-value="{{ path('result_picture_photo', {timeId: result.timeId}) }}"
+    data-result-picture-token-value="{{ csrf_token('result_picture') }}"
+    data-result-picture-title-value="{{ 'share_card.text'|trans({'%puzzle%': result.puzzleName}) }}"
+    data-testid="result-picture-editor">
+    <header class="rpe-head">
+        {% if is_web() %}<a class="rpe-icon web-back" href="{{ back_url }}" aria-label="{{ 'result_picture.back'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></a>{% endif %}
+        <h1 class="rpe-head__title{{ is_native_app() ? ' visually-hidden' }}">{{ 'result_picture.title'|trans }}</h1>
+        <div class="rpe-formats" role="group" aria-label="{{ 'result_picture.format.label'|trans }}">
+            {% for format in ['story', 'post', 'square'] %}
+                <button type="button" value="{{ format }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-result-picture-target="format" data-action="result-picture#pickFormat">{{ ('result_picture.format.' ~ format)|trans }}</button>
+            {% endfor %}
+        </div>
+        <button type="button" class="rpe-icon" disabled aria-label="{{ 'result_picture.undo'|trans }}" title="{{ 'result_picture.undo'|trans }}" data-result-picture-target="undo" data-action="result-picture#undo"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+    </header>
+
+    <div class="rpe-work" data-result-picture-target="work">
+        <span class="rpe-wait spinner-border" role="status"><span class="visually-hidden">{{ 'result_picture.loading'|trans }}</span></span>
+        {# By CSS alone: also there when the script itself never came #}
+        <a class="rpe-late" href="{{ path('result_social_share', {timeId: result.timeId}) }}">{{ 'result_page.share'|trans }}</a>
+        <div class="rpe-stage" data-result-picture-target="stage" data-action="pointerdown->result-picture#grabAt pointermove->result-picture#move pointerup->result-picture#release pointercancel->result-picture#release">
+            <canvas class="rpe-canvas" tabindex="0" role="img" aria-label="{{ 'result_picture.preview'|trans({'%puzzle%': result.puzzleName}) }}" data-result-picture-target="canvas"
+                data-action="wheel->result-picture#zoom keydown->result-picture#nudge"></canvas>
+            <div class="rpe-guide" hidden data-result-picture-target="guide"><span class="rpe-guide__corner" data-action="pointerdown->result-picture#holdCorner"></span></div>
+            <p class="rpe-hint" hidden data-result-picture-target="hint">{{ 'result_picture.hint'|trans }}</p>
+        </div>
+
+        <div class="rpe-controls">
+            <div class="rpe-tabs" role="tablist">
+                {% for tab, tab_icon in {style: 'palette', photo: 'camera', label: 'card-checklist'} %}
+                    <button type="button" role="tab" id="rpe-tab-{{ tab }}" aria-controls="rpe-panel-{{ tab }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" value="{{ tab }}" data-result-picture-target="tab" data-action="result-picture#openTab"><i class="bi bi-{{ tab_icon }}" aria-hidden="true"></i>{{ ('result_picture.tab.' ~ tab)|trans }}</button>
+                {% endfor %}
+            </div>
+            <div class="rpe-panel" id="rpe-panel-style" role="tabpanel" aria-labelledby="rpe-tab-style" data-panel="style" data-result-picture-target="panel">
+                <div class="rpe-rail" data-result-picture-target="styles"></div>
+                <div class="rpe-tones" data-result-picture-target="tones"></div>
+            </div>
+            <div class="rpe-panel" id="rpe-panel-photo" role="tabpanel" aria-labelledby="rpe-tab-photo" data-panel="photo" hidden data-result-picture-target="panel">
+                <div class="rpe-rail" data-result-picture-target="photos"></div>
+                <div class="rpe-keep" hidden data-result-picture-target="keep"></div>
+                <div class="rpe-tools" data-result-picture-target="edits"></div>
+                {# Android (docs/features/result-photos.md "Camera on Android"): Chrome's picker has no camera, so it gets a tile of
+                   its own; in the app `accept` would offer a camera that fails without a word #}
+                {% if is_web() or (is_android() and native_bridge_component('photo-camera')) %}
+                    <input type="file" accept="image/*" capture="environment" hidden aria-label="{{ 'result_photos.take_photo'|trans }}" data-result-picture-target="camera" data-action="change->result-picture#addPhoto">
+                {% endif %}
+                <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} hidden aria-label="{{ 'result_picture.photo.add'|trans }}" data-result-picture-target="file" data-action="change->result-picture#addPhoto">
+            </div>
+            <div class="rpe-panel" id="rpe-panel-label" role="tabpanel" aria-labelledby="rpe-tab-label" data-panel="label" hidden data-result-picture-target="panel">
+                <div class="rpe-facts" data-result-picture-target="facts"></div>
+                {% if facts.predictionLocked and sells_membership() %}
+                    {# Members only, and said so: the numbers themselves are not on this page. An app that sells no membership
+                       says nothing of it (docs/features/mobile-apps/README.md D5) #}
+                    <button type="button" class="rpe-chip rpe-chip--locked" aria-expanded="false" aria-controls="rpe-locked" data-result-picture-target="locked" data-action="result-picture#showLocked" data-testid="result-picture-locked"><i class="bi bi-lock" aria-hidden="true"></i>{{ 'result_picture.fact.prediction'|trans }}</button>
+                    <p class="rpe-locked" id="rpe-locked" hidden data-result-picture-target="lockedText">{{ 'result_picture.locked'|trans }} <a href="{{ path('membership') }}">{{ 'result_picture.membership'|trans }}</a></p>
+                {% endif %}
+                <input type="text" class="form-control rpe-caption" maxlength="60" placeholder="{{ 'result_picture.words'|trans }}" aria-label="{{ 'result_picture.words'|trans }}" data-result-picture-target="caption" data-action="focus->result-picture#startCaption input->result-picture#typeCaption">
+                <div class="rpe-tools" hidden data-result-picture-target="place">
+                    <button type="button" class="rpe-chip rpe-chip--tool" data-action="result-picture#findCalmPlace"><i class="bi bi-magic" aria-hidden="true"></i>{{ 'result_picture.calm'|trans }}</button>
+                    <button type="button" class="rpe-chip rpe-chip--tool" data-action="result-picture#level"><i class="bi bi-align-middle" aria-hidden="true"></i>{{ 'result_picture.level'|trans }}</button>
+                </div>
+            </div>
+        </div>
+
+        {# Both words are there from the start, the script shows the one this browser or app can do #}
+        <div class="rpe-actions">
+            <button type="button" class="btn btn-primary rpe-actions__main" data-result-picture-target="main" data-action="result-picture#lead" data-testid="result-picture-main"><span class="rpe-busy" aria-hidden="true"></span><span data-share><i class="bi bi-share" aria-hidden="true"></i>{{ 'share_card.share'|trans }}</span><span data-save hidden><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save'|trans }}</span></button>
+            <button type="button" class="rpe-actions__small" hidden data-result-picture-target="save" data-action="result-picture#savePicture"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save_short'|trans }}</button>
+            <button type="button" class="rpe-actions__small" hidden data-result-picture-target="label" data-action="result-picture#saveLabel"><i class="bi bi-tag" aria-hidden="true"></i>{{ 'result_picture.label_only'|trans }}</button>
+            <button type="button" class="rpe-actions__small" data-action="result-picture#copyText"><i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'result_picture.copy_text'|trans }}</button>
+        </div>
+    </div>
+
+    {# No picture to be had, or a browser that cannot draw: the share sheet needs none of this #}
+    <div class="rpe-fallback" hidden data-result-picture-target="fallback" data-testid="result-picture-fallback">
+        <p>{{ 'result_picture.fallback'|trans }}</p>
+        <a class="btn btn-primary" href="{{ path('result_social_share', {timeId: result.timeId}) }}">{{ 'result_page.share'|trans }}</a>
+    </div>
+
+    <div class="rpe-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="rpe-corners-title" data-result-picture-target="sheet" data-action="click->result-picture#closeCornersOutside keydown.esc->result-picture#closeCorners">
+        <div class="rpe-sheet__body">
+            <h2 class="h5 mb-1" id="rpe-corners-title">{{ 'result_picture.corners.title'|trans }}</h2>
+            <p class="mb-0">{{ 'result_picture.corners.text'|trans }}</p>
+            <div class="rpe-corners" data-result-picture-target="corners"></div>
+            <div class="rpe-sheet__buttons">
+                <button type="button" class="btn btn-outline-secondary" data-action="result-picture#keepCrooked">{{ 'result_picture.corners.keep'|trans }}</button>
+                <button type="button" class="btn btn-primary" data-action="result-picture#straighten">{{ 'result_picture.edit.straighten'|trans }}</button>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block footer %}{% endblock %}

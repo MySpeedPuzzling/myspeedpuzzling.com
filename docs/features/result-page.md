@@ -2,7 +2,7 @@
 
 Design approved by Jan on 2026-12-16. Route `added_time_recap`, `templates/added_time_recap.html.twig` +
 `templates/result_page/`. It is the page most often photographed and shared, so its first phone screen works as a
-screenshot: picture, time, warm words, puzzle, up to three facts, Share.
+screenshot: picture, time, warm words, puzzle, up to three facts, "Create your picture" (`docs/features/result-picture.md`).
 
 ## Rules
 

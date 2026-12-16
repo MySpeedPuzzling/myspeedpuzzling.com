@@ -25,6 +25,10 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         'sorted_' => ['by_rank'],
         'where_tray_' => ['pair', 'team'],
         'size_too_many_' => ['pair', 'team'],
+        'filter_incomplete_' => ['pair', 'team'],
+        'copy_people_intro_' => ['pair', 'team'],
+        'copy_people_offer_one_' => ['pair', 'team'],
+        'copy_people_offer_many_' => ['pair', 'team'],
         'size_same_name_' => ['pair', 'team', 'other_pair', 'other_team'],
         'filter_without_' => ['pair', 'team'],
         'tray_title_' => ['pair', 'team'],
@@ -43,6 +47,7 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         'views/round_cards_view.js',
         'round/round_common.js',
         'round/round_divisions.js',
+        'round/copy_people.js',
     ];
 
     public function testEveryTextTheRoundScriptsUseIsInTheJson(): void
@@ -107,7 +112,7 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         $texts = $this->render();
 
         self::assertSame(['message' => 'In the round without a pair (1)|In the round without a pair (%count%)', 'locale' => 'en'], $texts['tray_title_pair'] ?? null);
-        self::assertSame('%count%/%expected% - incomplete', $texts['size_incomplete'] ?? null);
+        self::assertSame('%count% of %expected% people', $texts['size_incomplete_team'] ?? null);
         self::assertSame('Did not start', $texts['result_did_not_start'] ?? null);
         self::assertSame('%placed% / %pieces% pcs', $texts['result_pieces_placed_of'] ?? null);
     }

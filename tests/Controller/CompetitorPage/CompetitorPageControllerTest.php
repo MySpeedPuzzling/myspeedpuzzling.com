@@ -410,6 +410,8 @@ final class CompetitorPageControllerTest extends WebTestCase
         self::assertStringContainsString('Pick 1 of 2 puzzles', $groupB->filter('[data-competitor-pick]')->text());
         self::assertCount(1, $groupB->filter('[data-competitor-puzzle-hidden]'));
         self::assertStringContainsString('Puzzle 17', $groupB->filter('[data-competitor-chips]')->text());
+        // One puzzle each: the chip is the puzzle alone, its time is the result
+        self::assertCount(0, $groupB->filter('[data-competitor-chips] .bi-check-lg, [data-competitor-chips] .official-entry-puzzle-time'));
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('Puzzle 18', $content);
         self::assertStringNotContainsString($secretId, $content);

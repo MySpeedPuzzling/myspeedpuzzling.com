@@ -40,8 +40,9 @@ import {
     teamShortLabel,
     usesTables,
 } from '../round/round_common.js';
-import { resultText, roundRanks } from '../sheet_results.js';
+import { resultText, roundRankCells } from '../sheet_results.js';
 import { divisionItems, shownDivision } from '../round/round_divisions.js';
+import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
 import { divisionMarkerKey, divisionOf, divisionTarget, usesDivisions } from '../sheet_divisions.js';
 
 export default function createRoundCardsView(context) {
@@ -61,6 +62,7 @@ export class RoundCardsView {
         this.cards = new Map();
         this.listeners = [];
         this.dialog = null;
+        this.offer = new PeopleOffer(context, context.round.id);
     }
 
     t(key, params) {
@@ -159,7 +161,12 @@ export class RoundCardsView {
         return false;
     }
 
+    onOutcome(event) {
+        this.offer.onOutcome(event);
+    }
+
     destroy() {
+        this.offer.destroy();
         this.dialog?.close();
         this.listeners.forEach((remove) => remove());
         this.listeners = [];
@@ -200,7 +207,7 @@ export class RoundCardsView {
             parts.push(this.core.tc(round.category === 'duo' ? 'tab_count_pairs' : 'tab_count_teams', this.model.teamsOf(this.roundId).length));
 
             if (problems.incomplete > 0) {
-                parts.push(`⚠ ${this.tc('filter_incomplete', problems.incomplete)}`);
+                parts.push(`⚠ ${this.tc(round.category === 'duo' ? 'filter_incomplete_pair' : 'filter_incomplete_team', problems.incomplete)}`);
             }
 
             if (problems.tooMany > 0) {
@@ -224,7 +231,7 @@ export class RoundCardsView {
 
         this.patch(this.head, `<p class="sheet-cards-summary mb-2"><span class="sheet-round-swatch" style="background-color:${escapeHtml(safeColor(round.color))}" aria-hidden="true"></span> <strong>${escapeHtml(round.name)}</strong> · ${escapeHtml(parts.join(' · '))}</p>
             ${round.resultsPublished === true ? `<p class="sheet-round-published small mb-2"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> ${escapeHtml(this.t('results_published'))}</p>` : ''}
-            <div class="sheet-cards-tools">${this.solo() ? `<button type="button" class="btn btn-primary sheet-cards-button" data-key="add-people" data-action="add-people"><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.t('add_people'))}</button>` : ''}${live}</div>`);
+            <div class="sheet-cards-tools">${this.solo() ? `<button type="button" class="btn btn-primary sheet-cards-button" data-key="add-people" data-action="add-people"><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.t('add_people'))}</button>` : ''}${otherTeamRounds(this.model, this.roundId).length > 0 ? `<button type="button" class="btn btn-outline-secondary sheet-cards-button" data-key="copy-people" data-action="copy-people" aria-haspopup="dialog"><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(this.t('copy_people'))}</button>` : ''}${live}</div>`);
     }
 
     renderTray() {
@@ -252,7 +259,7 @@ export class RoundCardsView {
 
     renderList() {
         const ids = this.order.filter((id) => (this.solo() ? this.model.placeValue(id, this.roundId) !== OUT && this.model.person(id)?.removedAt === null : this.model.team(id)?.roundId === this.roundId));
-        const ranks = roundRanks(roundEntries(this.model, this.roundId, this.results.pending(), this.texts));
+        const ranks = roundRankCells(roundEntries(this.model, this.roundId, this.results.pending(), this.texts));
         const wanted = new Set(ids);
 
         for (const [id, element] of this.cards) {
@@ -300,7 +307,7 @@ export class RoundCardsView {
         }
 
         const text = resultText(value, round?.piecesCount ?? null, this.results.resultTexts()) || this.t('result_preview_none');
-        const rankText = rank ? ` · ${this.t('rank_short', { rank })}` : '';
+        const rankText = rank ? ` · ${rank.division === undefined ? this.t('rank_short', { rank: rank.rank }) : this.results.rankText(rank)}` : '';
 
         return `<p class="sheet-card-result small mb-0"><span class="sheet-muted">${escapeHtml(this.t('col_result'))}:</span> ${escapeHtml(text)}${escapeHtml(rankText)}</p>`;
     }
@@ -402,6 +409,9 @@ export class RoundCardsView {
             case 'new-team':
                 this.newTeam(button);
                 break;
+            case 'copy-people':
+                openCopyPeople(this.context, this.roundId);
+                break;
             case 'add-people':
                 this.addPeople(button);
                 break;
@@ -430,6 +440,7 @@ export class RoundCardsView {
      */
     perform(action, success = '', anchor = null) {
         const outcome = this.context.act(action, { quiet: true });
+        this.offer.watch(action);
 
         if (outcome.errors.length > 0) {
             this.say(this.reasonText(outcome.errors[0]), anchor);

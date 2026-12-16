@@ -15,12 +15,14 @@ import {
     resultKind,
     resultPreview,
     resultText,
+    roundRankCells,
     roundRanks,
     swapAsResults,
     swapAssignments,
     tableHolder,
     wordList,
 } from '../../assets/participants_sheet/sheet_results.js';
+import { rankParts } from '../../assets/official_results_ranking.js';
 import { tableLabels } from '../../assets/table_labels.js';
 import { SheetModel } from '../../assets/participants_sheet/sheet_model.js';
 import { SheetSaveQueue, DEBOUNCE_MS } from '../../assets/participants_sheet/sheet_save_queue.js';
@@ -164,6 +166,24 @@ export default function (test) {
             { id: 'f', displayName: 'F', tableNumber: 6, result: null },
         ]);
         assert.deepEqual(Object.fromEntries(ranks), { b: 1, a: 2, c: 2, d: 4, e: null, f: null });
+    });
+
+    test('ranks of a round with divisions: the one within the division and the overall one, a name without a short label', () => {
+        const one = { id: 'd1', name: 'Division 1', shortName: 'Dev 1' };
+        const two = { id: 'd2', name: 'Open', shortName: null };
+        const cells = roundRankCells([
+            { id: 'a', displayName: 'A', tableNumber: 1, result: { seconds: 100 }, division: two },
+            { id: 'b', displayName: 'B', tableNumber: 2, result: { seconds: 110 }, division: one },
+            { id: 'c', displayName: 'C', tableNumber: 3, result: { seconds: 120 }, division: null },
+            { id: 'd', displayName: 'D', tableNumber: 4, result: null, division: one },
+        ]);
+        assert.deepEqual(['a', 'b', 'c', 'd'].map((id) => rankParts(cells.get(id))), [
+            { main: 'Open 1', overall: 1 },
+            { main: 'Dev 1: 1', overall: 2 },
+            { main: null, overall: 3 },
+            null,
+        ]);
+        assert.deepEqual(rankParts(roundRankCells([{ id: 'a', displayName: 'A', tableNumber: 1, result: { seconds: 1 } }]).get('a')), { main: '1', overall: null });
     });
 
     test('a qualified mark ticked and unticked before it was sent sends nothing and leaves no "saving" marker', async () => {

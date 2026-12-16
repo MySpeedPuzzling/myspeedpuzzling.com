@@ -13,6 +13,32 @@
  * OfficialResultsRanking::rankWithin(): the same rules inside each division, no division = unranked.
  */
 
+/**
+ * How an entry's rank is written wherever organisers read it (the results desk, the participants sheet): in a round with
+ * divisions the rank within the division comes first ("Dev 1"), the one of everybody second; without a division only
+ * the latter is left. Other rounds: the rank. Null = unranked.
+ *
+ * @param {{rank: number|null, divisionRank?: number|null, division?: {name: string, shortName?: string|null}|null}} entry of rankEntries()
+ * @returns {{main: string|null, overall: number|null}|null}
+ */
+export function rankParts(entry) {
+    if (!Number.isInteger(entry?.rank)) {
+        return null;
+    }
+
+    if (entry.division === undefined) {
+        return { main: String(entry.rank), overall: null };
+    }
+
+    const label = entry.division?.shortName ?? entry.division?.name ?? '';
+
+    return {
+        // "Division 1: 2" - two numbers in a row would read as one
+        main: entry.division !== null && Number.isInteger(entry.divisionRank) ? `${label}${/\d$/.test(label) ? ':' : ''} ${entry.divisionRank}` : null,
+        overall: entry.rank,
+    };
+}
+
 function group(result) {
     if (result && Number.isInteger(result.seconds)) {
         return 0;

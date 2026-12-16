@@ -44,11 +44,14 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
         public array $divisions = [],
         // The names of the round's table numbers (table-labels-and-plates.md) - the JSON's `tableLabels`, absent while null
         public null|TableLabels $tableLabels = null,
+        // A night of a league nobody advances from (RoundIsLeagueNight): no Qualified column while nobody is marked - the
+        // JSON's `leagueNight`, absent otherwise
+        public bool $isLeagueNight = false,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, category: string, teamSize: null|int, startsAt: string, timezone: string, started: bool, color: string, textColor: string, tableNumbersOff: bool, piecesCount: null|int, resultsPublished: bool, urls: array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string}, puzzleFormat?: RoundPuzzleFormatView, divisions?: list<RoundDivision>, tableLabels?: list<string>}
+     * @return array{id: string, name: string, category: string, teamSize: null|int, startsAt: string, timezone: string, started: bool, color: string, textColor: string, tableNumbersOff: bool, piecesCount: null|int, resultsPublished: bool, urls: array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string}, puzzleFormat?: RoundPuzzleFormatView, divisions?: list<RoundDivision>, tableLabels?: list<string>, leagueNight?: true}
      */
     public function jsonSerialize(): array
     {
@@ -69,6 +72,7 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
             ...($this->puzzleFormat !== null ? ['puzzleFormat' => $this->puzzleFormat] : []),
             ...($this->divisions !== [] ? ['divisions' => $this->divisions] : []),
             ...($this->tableLabels !== null ? ['tableLabels' => $this->tableLabels->labels] : []),
+            ...($this->isLeagueNight ? ['leagueNight' => true] : []),
         ];
     }
 }

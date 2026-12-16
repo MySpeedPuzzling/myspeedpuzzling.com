@@ -37,7 +37,9 @@ import {
     personOptions,
     previewResults,
     qualifiedCount,
+    qualifiedShown,
     rankOrder,
+    rankWidth,
     resultsColumnsShown,
     RoundDialog,
     roundEntries,
@@ -50,8 +52,9 @@ import {
     tableLabelsKey,
     usesTables,
 } from '../round/round_common.js';
-import { officialEdits, resultEditText, roundRanks } from '../sheet_results.js';
+import { officialEdits, resultEditText, roundRankCells, sameRank } from '../sheet_results.js';
 import { roundPickFormat } from '../sheet_puzzles.js';
+import { roundDivisions } from '../sheet_divisions.js';
 import {
     DIVISION_COLUMN,
     clearDivisionsAction,
@@ -189,7 +192,7 @@ export class SoloRoundView {
     columnsKey() {
         const round = this.model.round(this.roundId);
 
-        return [usesTables(this.model, round), this.showResults, round?.name ?? '', roundPickFormat(this.model, this.roundId) !== null, divisionsKey(this.model, this.roundId), ...tableLabelsKey(round)].join('|');
+        return [usesTables(this.model, round), this.showResults, round?.name ?? '', roundPickFormat(this.model, this.roundId) !== null, divisionsKey(this.model, this.roundId), qualifiedShown(this.model, this.roundId, () => this.entries()), ...tableLabelsKey(round)].join('|');
     }
 
     rebuild() {
@@ -370,8 +373,8 @@ export class SoloRoundView {
                 { key: 'result', label: this.t('col_result'), kind: 'list', width: 150, autoHighlight: false, className: 'sheet-col-result' },
                 // A `pick` round: the per-puzzle record by label, read-only (competition toolkit A4)
                 ...(roundPickFormat(this.model, this.roundId) !== null ? [{ key: 'puzzles', label: this.t('col_puzzles'), kind: 'readonly', width: 200, className: 'sheet-col-puzzles' }] : []),
-                { key: 'rank', label: this.t('col_rank'), kind: 'readonly', width: 64, className: 'sheet-col-rank' },
-                { key: 'qualified', label: this.t('col_qualified'), kind: 'checkbox', width: 96 },
+                { key: 'rank', label: this.t('col_rank'), kind: 'readonly', width: rankWidth(this.model, this.roundId, this.texts, 64), className: 'sheet-col-rank' },
+                ...(qualifiedShown(this.model, this.roundId, () => this.entries()) ? [{ key: 'qualified', label: this.t('col_qualified'), title: this.t('col_qualified_hint'), kind: 'checkbox', width: 96 }] : []),
             );
         }
 
@@ -458,7 +461,7 @@ export class SoloRoundView {
     }
 
     computeRanks() {
-        return roundRanks(this.entries());
+        return roundRankCells(this.entries());
     }
 
     /** Ranks again: the rank cells that say something else. Returns whether any rank changed. */
@@ -469,7 +472,7 @@ export class SoloRoundView {
         let changed = false;
 
         for (const id of new Set([...this.ranks.keys(), ...previous.keys()])) {
-            if (this.ranks.get(id) !== previous.get(id)) {
+            if (!sameRank(this.ranks.get(id), previous.get(id))) {
                 changed = true;
 
                 if (this.showResults && byPlace.has(id)) {
@@ -484,7 +487,7 @@ export class SoloRoundView {
     /** "Sort by rank" (BR6): ranked people first, the rest by table and name. */
     rankedOrder() {
         const fallback = sortedPeopleIds(this.model, this.roundId, this.collator);
-        const ranked = rankOrder(this.entries(), fallback, (entry) => entry.personId);
+        const ranked = rankOrder(this.entries(), fallback, (entry) => entry.personId, roundDivisions(this.model, this.roundId));
         // People on the waitlist have no entry - after everybody else
         const placed = new Set(ranked);
 

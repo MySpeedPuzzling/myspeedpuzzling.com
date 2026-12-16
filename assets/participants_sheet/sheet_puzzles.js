@@ -47,7 +47,8 @@ export function shownRecord(model, ref, pending) {
 }
 
 /**
- * The "Puzzles" cell of a `pick` round entry: the record's labels in solving order ("B ✓ 0:41:10 · A 312 pcs").
+ * The "Puzzles" cell of a `pick` round entry: the record's labels in solving order ("B ✓ 0:41:10 · A 312 pcs"), in a
+ * round of one puzzle each the puzzle alone ("B Lighthouse" - its time is the result).
  */
 export function recordCellText(model, roundId, ref, pending, texts) {
     const format = roundPickFormat(model, roundId);
@@ -92,7 +93,10 @@ export function sheetPuzzlesPopoverHtml(popover, texts) {
         const name = item.name !== null ? ` <span class="text-body-secondary">${escapeHtml(item.name)}</span>` : '';
         let state = '';
 
-        if (item.done) {
+        if (item.single) {
+            // The round's one puzzle: its time is the result next to the cell
+            state = '';
+        } else if (item.done) {
             const at = item.atSeconds !== null ? ` ${escapeHtml(formatResultTime(item.atSeconds))}` : '';
             const own = item.duration !== null && item.atSeconds !== null ? ` <span class="text-body-secondary">${escapeHtml(String(texts.ownTime).replace('%time%', formatResultTime(item.duration)))}</span>` : '';
             state = `<i class="bi bi-check-lg text-success" aria-hidden="true"></i><span class="visually-hidden">${escapeHtml(texts.done)}</span>${at}${own}`;

@@ -3,7 +3,8 @@
     round_results/_official.html.twig, only for a row whose entry has a per-puzzle record. A puzzle hidden from everybody
     (RoundPuzzlesVisibleNow, the public rule) is named by its label only: no name, picture, piece count or id of it here.
     "Add to my profile" per puzzle (PublishedRoundEntry::puzzleProfileTime()) carries `round_puzzle`. A K ≥ 2 round's
-    chip shows the puzzle's own time next to its cumulative split (real events W4) - not on the first, whose own time is its split.
+    chip shows the puzzle's own time next to its cumulative split (real events W4) - not on the first, whose own time is its split;
+    a K = 1 round's chip is the puzzle alone, its time is the result.
     Expects: entry, round, event.
 #}
 <div class="official-entry-puzzles" data-official-entry-puzzles>
@@ -13,7 +14,9 @@
             <li class="official-entry-puzzle{{ chip.done ? ' is-done' }}" data-official-entry-puzzle="{{ chip.position }}"{% if chip.puzzle is null %} data-official-entry-puzzle-hidden{% endif %}>
                 <span class="official-entry-puzzle-label">{{ chip.label }}</span>
                 {%- if chip.puzzle is not null %} <span class="official-entry-puzzle-name">{{ chip.puzzle.puzzleName }}</span>{% endif %}
-                {%- if chip.done %}
+                {%- if round.puzzlesToSolve == 1 %}
+                    {#- One puzzle each: its time (or pieces) is the entry's result in the same row -#}
+                {%- elseif chip.done %}
                     <i class="bi bi-check-lg text-success" aria-hidden="true"></i>
                     {%- if chip.atSeconds is not null %} <span class="official-entry-puzzle-time" title="{{ 'competition_toolkit.round_page.finished_at'|trans({'%time%': chip.atSeconds|puzzlingTime}) }}">{{ chip.atSeconds|puzzlingTime }}</span>{% endif %}
                     {%- if round.puzzlesToSolve >= 2 and chip.duration is not null and chip.duration != chip.atSeconds %} <span class="official-entry-puzzle-own text-muted" data-official-entry-puzzle-own="{{ chip.duration }}" title="{{ 'round_results.challenge.own_time_help'|trans }}">({{ 'round_results.challenge.own_time'|trans({'%time%': chip.duration|puzzlingTime}) }})</span>{% endif %}

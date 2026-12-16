@@ -103,7 +103,11 @@ export async function mount(viewName, { state = smallState(), roundId = ROUND_PA
     };
 
     if (notify) {
-        context.notify = (text, options = {}) => log.notified.push({ text, ...options });
+        context.notify = (text, options = {}) => {
+            log.notified.push({ text, ...options });
+
+            return { dismiss() {} };
+        };
     }
 
     const view = create(context);
@@ -413,6 +417,30 @@ export default function (test) {
         const cards = await mount('cards', { state: smallState({ rounds: state.rounds.map((r) => ({ ...r, resultsPublished: true })) }), roundId: ROUND_SOLO, phone: true });
         assert.match(cards.root.querySelector('.sheet-round-published').textContent, /results_published/);
         cards.view.destroy();
+    });
+
+    test('a round with divisions: the Rank column names the division\'s rank first, Sort by rank goes division by division', async () => {
+        const one = { id: 'd1', name: 'Competitive', shortName: 'Comp' };
+        const two = { id: 'd2', name: 'Relaxed', shortName: null };
+        const state = smallState({ rounds: smallState().rounds.map((r) => (r.id === ROUND_TEAMS ? { ...r, started: true, divisions: [one, two], leagueNight: true } : r)) });
+        state.teams = [
+            team('t-a', ROUND_TEAMS, 'A', { table: 1, result: { seconds: 100 }, division: 'd2' }),
+            team('t-b', ROUND_TEAMS, 'B', { table: 2, result: { seconds: 200 }, division: 'd1' }),
+            team('t-c', ROUND_TEAMS, 'C', { table: 3, result: { seconds: 300 }, division: null }),
+        ];
+        state.places = [];
+        const { view, context } = await mount('team', { state, roundId: ROUND_TEAMS });
+        const rank = (row) => view.cell(row, 'rank').text;
+        assert.deepEqual(['t-a', 't-b', 't-c'].map(rank), ['Relaxed 1 · rank_overall {"rank":1}', 'Comp 1 · rank_overall {"rank":2}', 'rank_overall {"rank":3}']);
+        view.toolbar.querySelector('[data-rank-sort]').click();
+        assert.deepEqual(view.grid.rows, ['t-b', 't-a', 't-c', '__new']);
+
+        // A league night: no Qualified column until somebody is marked
+        const columns = () => view.columns.map((column) => column.key);
+        assert.equal(columns().includes('qualified'), false);
+        context.queue.results(ROUND_TEAMS).set('team:t-a', 'qualified', true, false);
+        assert.notEqual(view.columnsKey(), view.builtKey, 'the mark brings the column');
+        view.destroy();
     });
 
     test('BR7: a visible paste hint under the round grids', async () => {

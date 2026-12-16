@@ -119,7 +119,10 @@ export default function (test) {
             [null, 'C ✓ 0:10:02'],
             [12, 'Blue box Lighthouse ✓ 0:10:14 (own 0:00:12)'],
         ]);
-        assert.deepEqual(deskRecordChips({ ...FORMAT, toSolve: 1 }, record, texts).map((chip) => chip.own), [null, null]);
+        // One puzzle each: the puzzle alone, its time is the entry's result
+        assert.deepEqual(deskRecordChips({ ...FORMAT, toSolve: 1 }, [record[1]], texts).map((chip) => [chip.single, chip.own, chip.title]), [[true, null, 'Blue box Lighthouse']]);
+        assert.equal(recordText({ ...FORMAT, toSolve: 1 }, [record[1]], texts), 'Blue box Lighthouse');
+        assert.equal(recordText({ ...FORMAT, toSolve: 1 }, [{ roundPuzzleId: C, done: false, piecesPlaced: 3 }], texts), 'C');
         assert.deepEqual(deskRecordChips(FORMAT, [{ roundPuzzleId: B, done: true, atSeconds: 600 }, { roundPuzzleId: A, done: false, piecesPlaced: 312 }], texts).map((chip) => [chip.own, chip.title]), [
             [null, 'B ✓ 0:10:00'],
             [null, 'Blue box Lighthouse 312 pcs'],

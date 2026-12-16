@@ -52,7 +52,9 @@ import {
     personOptions,
     previewResults,
     qualifiedCount,
+    qualifiedShown,
     rankOrder,
+    rankWidth,
     resultsColumnsShown,
     RoundDialog,
     roundEntries,
@@ -71,7 +73,7 @@ import {
     usesTables,
     whereInRound,
 } from '../round/round_common.js';
-import { officialEdits, resultEditText, roundRanks } from '../sheet_results.js';
+import { officialEdits, resultEditText, roundRankCells, sameRank } from '../sheet_results.js';
 import { roundPickFormat } from '../sheet_puzzles.js';
 import {
     DIVISION_COLUMN,
@@ -87,7 +89,8 @@ import {
     fillEmptyAction,
     shownDivision,
 } from '../round/round_divisions.js';
-import { divisionOf } from '../sheet_divisions.js';
+import { divisionOf, roundDivisions } from '../sheet_divisions.js';
+import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
 import {
     CHOOSE,
     NEW_TEAM,
@@ -138,6 +141,7 @@ export class TeamRoundView {
         this.listeners = [];
         this.rebuildTimer = null;
         this.dialog = null;
+        this.offer = new PeopleOffer(context, context.round.id);
     }
 
     t(key, params) {
@@ -234,7 +238,7 @@ export class TeamRoundView {
     columnsKey() {
         const round = this.model.round(this.roundId);
 
-        return [this.wantedMemberCount(), usesTables(this.model, round), this.showResults, round?.name ?? '', roundPickFormat(this.model, this.roundId) !== null, divisionsKey(this.model, this.roundId), ...tableLabelsKey(round)].join('|');
+        return [this.wantedMemberCount(), usesTables(this.model, round), this.showResults, round?.name ?? '', roundPickFormat(this.model, this.roundId) !== null, divisionsKey(this.model, this.roundId), qualifiedShown(this.model, this.roundId, () => this.entries()), ...tableLabelsKey(round)].join('|');
     }
 
     /** Columns changed (member count, results shown, the round's table usage): a new grid, the same cell focused. */
@@ -457,7 +461,12 @@ export class TeamRoundView {
         return false;
     }
 
+    onOutcome(event) {
+        this.offer.onOutcome(event);
+    }
+
     destroy() {
+        this.offer.destroy();
         clearTimeout(this.rebuildTimer);
         clearTimeout(this.resortTimer);
         this.dialog?.close();
@@ -528,8 +537,8 @@ export class TeamRoundView {
                 { key: 'result', label: this.t('col_result'), kind: 'list', width: 150, autoHighlight: false, className: 'sheet-col-result' },
                 // A `pick` round: the per-puzzle record by label, read-only (competition toolkit A4)
                 ...(roundPickFormat(this.model, this.roundId) !== null ? [{ key: 'puzzles', label: this.t('col_puzzles'), kind: 'readonly', width: 200, className: 'sheet-col-puzzles' }] : []),
-                { key: 'rank', label: this.t('col_rank'), kind: 'readonly', width: 58, className: 'sheet-col-rank' },
-                { key: 'qualified', label: this.t('col_qualified'), kind: 'checkbox', width: 92 },
+                { key: 'rank', label: this.t('col_rank'), kind: 'readonly', width: rankWidth(this.model, this.roundId, this.texts, 58), className: 'sheet-col-rank' },
+                ...(qualifiedShown(this.model, this.roundId, () => this.entries()) ? [{ key: 'qualified', label: this.t('col_qualified'), title: this.t('col_qualified_hint'), kind: 'checkbox', width: 92 }] : []),
             );
         }
 
@@ -633,7 +642,7 @@ export class TeamRoundView {
     }
 
     computeRanks() {
-        return roundRanks(this.entries());
+        return roundRankCells(this.entries());
     }
 
     /** Ranks again (a result changed): the rank cells that say something else. Returns whether any rank changed. */
@@ -643,7 +652,7 @@ export class TeamRoundView {
         let changed = false;
 
         for (const id of new Set([...this.ranks.keys(), ...previous.keys()])) {
-            if (this.ranks.get(id) !== previous.get(id)) {
+            if (!sameRank(this.ranks.get(id), previous.get(id))) {
                 changed = true;
 
                 if (this.showResults) {
@@ -657,7 +666,7 @@ export class TeamRoundView {
 
     /** "Sort by rank" (BR6): ranked pairs/teams first, the rest by table and name. */
     rankedOrder() {
-        return rankOrder(this.entries(), sortedTeamIds(this.model, this.roundId, this.collator), (entry) => entry.id);
+        return rankOrder(this.entries(), sortedTeamIds(this.model, this.roundId, this.collator), (entry) => entry.id, roundDivisions(this.model, this.roundId));
     }
 
     /** Sorted by rank: the rows follow the ranks - after the edit the organiser is in, never under their cursor. */
@@ -799,12 +808,13 @@ export class TeamRoundView {
     sizeCell(teamId) {
         const info = sizeInfo(this.model, teamId, this.texts);
         const text = [info.text, info.sameAs].filter(Boolean).join(' · ');
+        const title = info.hint || (info.sameAs ? text : '');
         const icon = info.warn ? '<i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ' : '';
 
         return {
             text,
-            // The whole text as a title too: the column is narrow for "same name as the pair with …"
-            html: `<span class="${info.warn ? 'sheet-attention' : (info.status === 'complete' ? '' : 'sheet-muted')}"${info.sameAs ? ` title="${escapeHtml(text)}"` : ''}>${icon}${escapeHtml(info.text)}</span>${info.sameAs ? ` <span class="sheet-muted" title="${escapeHtml(text)}">· ${escapeHtml(info.sameAs)}</span>` : ''}`,
+            // What to do about it as a title, else the whole text: the column is narrow for "same name as the pair with …"
+            html: `<span class="${info.warn ? 'sheet-attention' : (info.status === 'complete' ? '' : 'sheet-muted')}"${title ? ` title="${escapeHtml(title)}"` : ''}>${icon}${escapeHtml(info.text)}</span>${info.sameAs ? ` <span class="sheet-muted" title="${escapeHtml(text)}">· ${escapeHtml(info.sameAs)}</span>` : ''}`,
             readonly: true,
             className: 'sheet-col-size',
         };
@@ -1038,6 +1048,7 @@ export class TeamRoundView {
     perform(action, anchor = null) {
         const blocked = action.groups.length === 0 && (action.results ?? []).length === 0 && action.errors.length > 0;
         const outcome = this.context.act(action, { quiet: true });
+        this.offer.watch(action);
 
         if (blocked) {
             return { error: this.reasonText(outcome.errors[0]) };
@@ -1056,6 +1067,7 @@ export class TeamRoundView {
      */
     run(action, { success = '', anchor = null } = {}) {
         const outcome = this.context.act(action, { quiet: true });
+        this.offer.watch(action);
 
         if (outcome.errors.length > 0) {
             this.say(this.reasonText(outcome.errors[0]), { anchor });
@@ -1575,7 +1587,7 @@ export class TeamRoundView {
         const people = this.model.peopleIn(this.roundId).length;
         // An active filter stays - with "Show all" - while it matches nothing (D-M2: never a trap without a way out)
         const filters = [
-            ['incomplete', problems.incomplete, this.tc('filter_incomplete', problems.incomplete), true],
+            ['incomplete', problems.incomplete, this.tc(this.duo() ? 'filter_incomplete_pair' : 'filter_incomplete_team', problems.incomplete), true],
             ['tooMany', problems.tooMany, this.tc('filter_too_many', problems.tooMany), true],
             ['without', problems.withoutTeam, this.tc(this.duo() ? 'filter_without_pair' : 'filter_without_team', problems.withoutTeam), true],
             ['sameName', problems.sameName, this.tc('filter_same_name', problems.sameName), false],
@@ -1602,6 +1614,7 @@ export class TeamRoundView {
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-sort title="${escapeHtml(this.t('sort_hint'))}"><i class="bi bi-sort-numeric-down" aria-hidden="true"></i> ${escapeHtml(this.t('sort'))}</button>
                 ${this.showResults ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-rank-sort aria-pressed="${this.rankSort ? 'true' : 'false'}"><i class="bi bi-trophy" aria-hidden="true"></i> ${escapeHtml(this.t('sort_by_rank'))}</button>` : ''}
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-results aria-pressed="${this.showResults ? 'true' : 'false'}"><i class="bi bi-stopwatch" aria-hidden="true"></i> ${escapeHtml(this.t('results_columns'))}</button>
+                ${otherTeamRounds(this.model, this.roundId).length > 0 ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-copy-people aria-haspopup="dialog"><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(this.t('copy_people'))}</button>` : ''}
                 ${links}
             </div>
             ${round.resultsPublished === true ? `<p class="sheet-round-published small mb-0"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> ${escapeHtml(this.t('results_published'))}</p>` : ''}`;
@@ -1633,6 +1646,12 @@ export class TeamRoundView {
 
         if (fill) {
             this.fillEmptyDivisions(fill);
+
+            return;
+        }
+
+        if (event.target.closest('[data-copy-people]')) {
+            openCopyPeople(this.context, this.roundId);
 
             return;
         }

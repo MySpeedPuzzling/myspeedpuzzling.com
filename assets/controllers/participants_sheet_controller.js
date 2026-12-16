@@ -354,18 +354,18 @@ export default class extends Controller {
      * text.
      *
      * @param {string} text
-     * @param {{kind?: 'error'|'warning'|'info', anchor?: {row: string, col: string}|Element|null, actions?: Array<{label: string, run: function(): void}>}} [options]
-     *        errors and warnings stay ~8 s, information ~4 s (or until closed); `actions` = buttons ("Show")
+     * @param {{kind?: 'error'|'warning'|'info', anchor?: {row: string, col: string}|Element|null, actions?: Array<{label: string, run: function(): void}>, duration?: number}} [options]
+     *        errors and warnings stay ~8 s, information ~4 s (or `duration` ms, or until closed); `actions` = buttons ("Show")
      * @returns {{id: string, dismiss: function(): void}|null}
      */
-    notify(text, { kind = 'info', anchor = null, actions = [] } = {}) {
+    notify(text, { kind = 'info', anchor = null, actions = [], duration = null } = {}) {
         if (!text || !this.toasts) {
             return null;
         }
 
         this.announce(String(text));
 
-        return this.toasts.show(String(text), { kind, anchor, actions });
+        return this.toasts.show(String(text), { kind, anchor, actions, duration });
     }
 
     /** What a toast points at: a cell of one of the page's grids (`{row, col}`), or an element. */
@@ -654,6 +654,7 @@ export default class extends Controller {
             model: this.model,
             queue: this.queue,
             undo: this.undoStack,
+            undoLast: () => this.undo(),
             texts: this.texts,
             countries: this.countriesValue ?? {},
             countryCodes: this.countryCodes,

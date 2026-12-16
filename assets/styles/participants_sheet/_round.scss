@@ -596,3 +596,65 @@
     text-align: right;
     white-space: nowrap;
 }
+
+// "Copy people to other rounds…": a tick per round, the names behind "Show names"
+.sheet-copy-round {
+    padding: .5rem 0;
+    border-bottom: 1px solid $gray-200;
+
+    &:last-child {
+        border-bottom: 0;
+    }
+
+    .form-check-label {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 .5rem;
+    }
+
+    .form-check-input:disabled ~ .form-check-label {
+        opacity: 1;
+    }
+}
+
+.sheet-copy-details {
+    margin-left: 1.5em;
+    font-size: $font-size-sm;
+
+    summary {
+        width: fit-content;
+        padding: .25rem 0;
+        color: $gray-700;
+        cursor: pointer;
+    }
+
+    ul {
+        margin-bottom: .25rem;
+    }
+
+    li {
+        padding: .125rem 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.sheet-copy-left {
+    color: $sheet-warning-text;
+}
+
+.sheet-copy-note {
+    margin-left: 1.5em;
+    color: $gray-700;
+}
+
+@media (pointer: coarse) {
+    .sheet-copy-round .form-check-label,
+    .sheet-copy-details summary {
+        min-height: 2.75rem;
+        align-content: center;
+    }
+
+    .sheet-copy-round .form-check-input {
+        margin-top: .875rem;
+    }
+}

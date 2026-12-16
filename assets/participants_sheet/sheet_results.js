@@ -314,6 +314,21 @@ export function roundRanks(entries) {
     return new Map(rankEntries(entries).map((entry) => [entry.id, entry.rank]));
 }
 
+/**
+ * What the Rank column shows per entry id (null = unranked): the rank, and in a round with divisions the one within the
+ * entry's division - rankParts() writes them.
+ *
+ * @returns {Map<string, {rank: number, divisionRank?: number|null, division?: object|null}|null>}
+ */
+export function roundRankCells(entries) {
+    return new Map(rankEntries(entries).map(({ id, rank, divisionRank, division }) => [id, rank === null ? null : (division === undefined ? { rank } : { rank, divisionRank, division })]));
+}
+
+/** The two say the same rank (roundRankCells() values). */
+export function sameRank(a, b) {
+    return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+}
+
 /** "entered by Eva · 10:42" - the time in the round's time zone. */
 export function enteredLabel(enteredBy, enteredAt, { locale = 'en', timeZone = undefined, template = '%name% · %time%' } = {}) {
     if (!enteredBy && !enteredAt) {

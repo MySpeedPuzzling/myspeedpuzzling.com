@@ -382,7 +382,7 @@ icon, never colour alone (WCAG 3.3.1):
 | State | Size cell | Counted in the tab header |
 |---|---|---|
 | complete | `2/2` | - |
-| incomplete | `⚠ 1/2 - incomplete` | "⚠ 2 incomplete" (click = filter) |
+| incomplete | `⚠ Partner missing` (pair) / `⚠ 1 of 4 people` (team), what to do in the title (since 2026-12-16) | "⚠ 2 without a partner" / "⚠ 2 teams not full" (click = filter) |
 | too many | `⚠ 3/2 - a pair has 2 people` | "⚠ 1 too many" |
 | empty named | `0/4 - empty` | - |
 
@@ -1305,6 +1305,14 @@ included); every text by `tests/ParticipantsSheetRoundTextsTest.php` (round text
   Results columns; Live entry / Results desk / Seating; and while the round's results are published (`rounds[].
   resultsPublished`, kept current by `model.updateRound`) a line "Results published - changes are public and notify
   linked players." (also on the phone cards).
+- **Rank in a round with divisions** (2026-12-16): the rank within the entry's division first, the overall one muted
+  after it - "Comp 2 · 5 overall" (`rankParts()` of `official_results_ranking.js`, shared with the results desk; a label
+  ending in a digit gets a colon, "Division 1: 2"; no division = "5 overall"). Unsaved results count. Copying the cell
+  gives the number alone. "Sort by rank" goes division by division in the event's order, entries without one last.
+- **Qualified** (2026-12-16): the header's title says "Mark who advances to the next round". On a night of a league
+  (`rounds[].leagueNight` - a round of a `league_week` no advancement step starts from, `RoundIsLeagueNight`) the column
+  and the count are left out while nobody is marked; a mark, saved or not, brings them back by itself. The way to the
+  first mark there is the results desk ("Mark top N…").
 - **Solo tab**: Table, Name (read-only - Enter/Space opens the person editor, else People at the person; Delete takes
   them out of the round), Country, Result / Rank / Qualified, ⋯; the new row puts a person (or a new one) into the
   round; people on the waitlist are listed, their results cells say why they cannot be edited.
@@ -1312,7 +1320,9 @@ included); every text by `tests/ParticipantsSheetRoundTextsTest.php` (round text
   v2 C5: Enter, Space, a double click or its icon open a read-only popover, a RoundDialog anchored to the cell - Esc or
   a click outside closes it and gives the cell its focus back: the record in solving order, a hidden puzzle by its
   label alone, ✓ + finished at + own time or "312 / 500 pcs", unsaved values too, and "Edit on the results desk" in a
-  new tab with that entry's editor open, `?entry=`; `sheet_puzzles.js` `sheetPuzzlesPopover()`); a result typed or
+  new tab with that entry's editor open, `?entry=`; `sheet_puzzles.js` `sheetPuzzlesPopover()`); in a round of
+  one puzzle each (K = 1) the cell and the popover show the puzzle alone, "B Lighthouse" - its time is the result
+  (2026-12-16, the results desk's chips and the public pages too); a result typed or
   pasted for an entry with a record goes with the consistent `puzzles` change as one group and one undo step
   (`sheet_puzzles.js`, applied in the controller's `act()`) - see round-formats.md "Results desk, participants sheet and export of
   `pick` rounds".
@@ -1363,6 +1373,37 @@ included); every text by `tests/ParticipantsSheetRoundTextsTest.php` (round text
   read-only + Live entry), "+ New pair" (a name and/or the first person); solo rounds = the people with their result,
   "Add people to this round", "Take out". A rename sends the name shown when its sheet opened (D-m6). A fetched state
   (`delta.all`) keeps the order of every view current (D-m1).
+
+#### People to other rounds (2026-12-16)
+
+The partners typed into one night of a league join the same pairs on the other nights in one step.
+
+- **Who goes where** is decided in one place, on the server: `RoundPeopleCopyPlanner` (pure,
+  `Services/ParticipantsSheet/Plan/`). A pair/team of round X is the one of round Y that **shares a person**; several such
+  = the one of the same name; nobody shared = the same name, if exactly one pair/team has it in both rounds. Only rounds
+  of the same category. Only missing people are added, as `place` changes of `ApplyParticipantSheetChanges` (one group
+  per pair/team, `CompetitionParticipantsLock`) - nobody is moved or removed, no result, table, division or name changes,
+  no notification is sent; a second run adds nobody. A pair/team that has a result gets its person too (the answer says
+  `teamHasResult`).
+- **Left out, with the reason** (`RoundPeopleSkipReason`): the pair/team is not in that round, its people are in
+  different pairs/teams there, the name is there several times, two would go into the same one, the person is with
+  another pair/team already, no free place (a pair has 2, a team its set size; no set size = no limit), more people than
+  free places (nobody is chosen for the organiser), a person who plays for another team of the league
+  (`RoundPeopleLeagueGuard` - the entry's league team would become unclear, leagues J6), the sheet's own rules refused it
+  (`not_saved`; the dry run asks them too). Removed people are ignored.
+- **`CopyRoundPeople`** (message + handler) does it or only says what it would do (`dryRun`); the internal API's
+  `POST /internal-api/rounds/{roundId}/copy-people` runs it. **The sheet only asks** (`participants_sheet_copy_people`,
+  always a dry run, through the save queue = after every save before it) and sends the confirmed people as its own
+  ordinary action - so undo, conflicts and the save state are the usual ones (`round/copy_people.js`).
+- **"Copy people to other rounds…"** in the toolbar and on the phone, only when another round of the category has
+  pairs/teams: a tick per round ("adds 19 people · 1 left out"), the names behind "Show names", one button. The message
+  afterwards counts per round and has Undo (which acts only while the copy is the last step).
+- **The offer**: somebody put into a pair/team by hand and saved → "Add Robin to this pair in the 4 other rounds too?"
+  with one button, for 20 s, next to the save status. Never automatic, never takes the focus; partners typed one after
+  the other are offered together. Planned again at the click.
+
+Tests: `RoundPeopleCopyPlannerTest`, `CopyRoundPeopleControllerTest`, `PreviewRoundPeopleCopyControllerTest`,
+`tests/participants-sheet-round/copy_people.mjs`.
 
 Core additions made for the round tabs: `SheetGrid` - `content.kind` (a cell's own kind: the solo name cells are
 actions, its new row types), `editStart(row, col)`, `suggest(…, {explicit})` (Alt+↓), a `create` option or an empty

@@ -433,6 +433,35 @@ curl -s -H "Authorization: Bearer $INTERNAL_API_TOKEN" \
 # → [{"participantId": "…", "name": "Load Tester 1", "roundIds": ["<roundId>"], "url": "https://sandbox.myspeedpuzzling.com/compete/…"}]
 ```
 
+### People to the other rounds
+
+Partners entered into one round join the same pairs/teams of the event's other rounds - "Copy people to other rounds" of
+the participants sheet (`participants-spreadsheet.md` "People to other rounds" has the matching rules).
+
+| Method | Path | Mirrors | Body |
+|---|---|---|---|
+| `POST` | `/internal-api/rounds/{roundId}/copy-people` | the participants sheet | `roundIds` (the rounds to add the people in, ≥ 1), `dryRun` (both required) |
+
+- `{roundId}` = the round the people are entered in. Only **adds** missing people: nobody is moved or removed, results,
+  tables, divisions and names stay, no notification is sent. The same call again adds nobody.
+- The answer names everybody: per round `added` (`participantId`, `name`, `teamId`, `team`, `wasInRound` = they were in
+  the round without a pair/team, `teamHasResult` = the pair/team already has a result there, which now counts for them
+  too) and `skipped` (`reason`, the reason in words, `team`, `sourceTeamId`, `teamId`, `people`, `other`). Reasons:
+  `not_there`, `people_apart`, `same_name`, `two_match`, `in_another_team`, `full`, `not_enough_places`,
+  `other_league_team`, `not_saved` (the sheet's own rules refused that pair/team - asked in the dry run too).
+- `dryRun: true` answers the same without writing. **Always first, and on production show it to Jan.**
+- `404` unknown round or a round of another event, `422` for another category, a solo round or the source round, `409`
+  when the event changed meanwhile (send it again), `400` invalid body.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"roundIds": ["<week 1>", "<week 2>"], "dryRun": true}' \
+  https://sandbox.myspeedpuzzling.com/internal-api/rounds/<week 3>/copy-people | jq
+# → {"dryRun": true, "competitionId": "…", "roundId": "…", "addedCount": 37, "skippedCount": 1, "rounds": [{"roundId": "…", "name": "Week 1",
+#    "added": [{"participantId": "…", "name": "Robin Example", "teamId": "…", "team": "Corner Crew", "wasInRound": false, "teamHasResult": true}, …],
+#    "skipped": []}, …]}
+```
+
 ### Online-competition photos: withdrawn consent
 
 The privacy policy lets a participant withdraw their consent to the online competition's evidence photos at any time

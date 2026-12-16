@@ -8,6 +8,7 @@ import { ROUND_PAIRS, ROUND_SOLO, appliedAnswer, clock, fakeServer, ids, smallSt
 
 const URLS = {
     changes: '/en/participants-sheet-api/c1/changes',
+    copyPeople: '/en/participants-sheet-api/c1/copy-people',
     state: '/en/participants-sheet-api/c1/state',
     record: '/en/official-results/rounds/__ROUND__/changes',
     tables: '/en/official-results/rounds/__ROUND__/table-numbers',
@@ -355,6 +356,20 @@ export default function (test) {
         assert.equal(server.calls[1].body.changesetId, undefined);
         await server.reply({ kind: 'ok', status: 200, data: { dryRun: true, groups: [{ id: 'p1', status: 'applied', changes: [], warnings: [], deletedTeams: [] }] } });
         assert.equal((await preview).data.dryRun, true);
+    });
+
+    test('the question who would join the other rounds goes after every save before it, as its own request', async () => {
+        const { time, server, queue, act, model } = setup();
+        act(setField(model, 'p-ana', 'name', 'Ana One'));
+        const asked = queue.previewCopiedPeople({ roundId: 'r-pairs', participantIds: ['p-jo'] });
+        await time.advance(0);
+        assert.equal(server.calls.length, 1, 'the edit first');
+        await server.reply(appliedAnswer(server.calls[0]));
+        await time.advance(0);
+        assert.equal(server.calls[1].url, URLS.copyPeople);
+        assert.deepEqual(server.calls[1].body, { roundId: 'r-pairs', participantIds: ['p-jo'] });
+        await server.reply({ kind: 'ok', status: 200, data: { rounds: [] } });
+        assert.deepEqual((await asked).data, { rounds: [] });
     });
 
     test('fetches are coalesced and asked again when results arrived while one was on its way', async () => {

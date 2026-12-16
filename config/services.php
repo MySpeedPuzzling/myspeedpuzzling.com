@@ -375,7 +375,7 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/SpreadsheetReader/TemporaryFolder.php',
             // one planning run of ParticipantImportPlanner and its values - not services
             __DIR__ . '/../src/Services/ParticipantImport/Plan/',
-            // one planning run of SheetChangesPlanner and its result - not services
+            // one planning run of SheetChangesPlanner / RoundPeopleCopyPlanner and their results - not services
             __DIR__ . '/../src/Services/ParticipantsSheet/Plan/',
             // what a prediction reconstruction makes, built by ReconstructionScopeProvider - not a service
             __DIR__ . '/../src/Services/PuzzleIntelligence/ReconstructionScope.php',

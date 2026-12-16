@@ -211,6 +211,7 @@ SQL,
     private function rounds(string $competitionId, bool $isOnline, null|string $countryCode, null|string $seriesCountryCode, DateTimeImmutable $now): array
     {
         $roundDivisions = RoundDivisionsJson::sql('cr.id');
+        $leagueNight = RoundIsLeagueNight::sql('cr');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -229,7 +230,8 @@ SELECT
     cr.puzzles_to_solve,
     cr.table_labels,
     puzzles.pieces_count,
-    {$roundDivisions} AS divisions
+    {$roundDivisions} AS divisions,
+    {$leagueNight} AS is_league_night
 FROM competition_round cr
 LEFT JOIN LATERAL (
     SELECT CASE WHEN COUNT(*) = 1 THEN MAX(puzzle.pieces_count) END AS pieces_count
@@ -257,7 +259,7 @@ SQL,
 
         $rounds = [];
         foreach ($rows as $schedulePosition => $row) {
-            /** @var array{id: string, name: string, category: string, team_size: null|int, starts_at: string, timezone: null|string, badge_background_color: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, results_published_at: null|string, table_numbers_off: bool, puzzle_format: string, puzzles_to_solve: null|int, table_labels: null|string, pieces_count: null|int, divisions: null|string} $row */
+            /** @var array{id: string, name: string, category: string, team_size: null|int, starts_at: string, timezone: null|string, badge_background_color: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, results_published_at: null|string, table_numbers_off: bool, puzzle_format: string, puzzles_to_solve: null|int, table_labels: null|string, pieces_count: null|int, divisions: null|string, is_league_night: bool} $row */
             $roundId = strtolower($row['id']);
             $startsAt = new DateTimeImmutable($row['starts_at']);
             $color = RoundBadgeColor::background($row['badge_background_color'], $schedulePosition);
@@ -290,6 +292,7 @@ SQL,
                 puzzleFormat: $puzzleFormats[$roundId] ?? null,
                 divisions: RoundDivision::listFromJson($row['divisions']),
                 tableLabels: TableLabels::fromStored($row['table_labels']),
+                isLeagueNight: $row['is_league_night'],
             );
         }
 

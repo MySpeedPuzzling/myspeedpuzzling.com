@@ -155,7 +155,8 @@ globalThis.fetch = async (url, init = {}) => {
                 });
             }
 
-            return answer.body;
+            // A copy, like a real answer: Tom Select writes its order into the options it is given
+            return structuredClone(answer.body);
         },
     };
 };
@@ -187,9 +188,10 @@ function attribute(value) {
 
 // `noListUrl`: a form that embeds its whole brand list (edit time, add to round, the wizards) - no data-brand-options-url
 // `chosenPuzzle`: the add form's option of a refused save's picked puzzle (PuzzleAddController, chosen_puzzle_option)
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null }) {
-    return `<form>
-        <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}>
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false }) {
+    return `<form data-ppm-validator-active-puzzle-pieces-value="500">
+        <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}>
+            ${card ? '<div id="card" data-time-form-autocomplete-target="chosenCard"><button type="button" id="cross" data-action="click->time-form-autocomplete#replacePuzzle"></button></div><div id="pickers" class="hidden" data-time-form-autocomplete-target="pickerCard"></div>' : ''}
             <input type="text" name="puzzle_add_form[brand]" value="${brand}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: ['name', 'eanPrefix'] })}"
@@ -233,6 +235,54 @@ function formValues(form) {
     };
 }
 
+async function cardScenario(item, form, application) {
+    const brandInput = form.querySelector('[name="puzzle_add_form[brand]"]');
+    const puzzleInput = form.querySelector('[name="puzzle_add_form[puzzle]"]');
+    const snapshot = () => ({
+        cardShown: !form.querySelector('#card').classList.contains('hidden'),
+        pickersShown: !form.querySelector('#pickers').classList.contains('hidden'),
+        puzzleDisabled: puzzleInput.disabled,
+        brandOptions: Object.keys(brandInput.tomselect.options).length,
+        activePieces: form.dataset.ppmValidatorActivePuzzlePiecesValue,
+        fetched: [...world.fetched].filter((url) => !url.includes('competitions')),
+        time: form.querySelector('#time').value,
+        sent: formValues(form),
+    });
+    const facts = { name: item.name };
+
+    await wait(200);
+    form.querySelector('#time').value = '1:23';
+    facts.before = snapshot();
+
+    if (item.cross) {
+        let changes = 0;
+        form.addEventListener('change', (event) => { changes += event.target === puzzleInput ? 1 : 0; });
+        form.querySelector('#cross').click();
+        await wait(200);
+        await settle();
+        facts.after = snapshot();
+        facts.puzzleChangeEvents = changes;
+        facts.brandFocused = window.document.activeElement === brandInput.tomselect.control_input;
+    }
+
+    if (item.pickBrand) {
+        brandInput.tomselect.setValue(item.pickBrand);
+        await wait(200);
+        await settle();
+        puzzleInput.tomselect.setValue(item.pickPuzzle);
+        await settle();
+        facts.picked = snapshot();
+    }
+
+    application.stop();
+
+    if (clock.errors.length > 0) {
+        throw clock.errors[0];
+    }
+
+    return facts;
+}
+
 async function scenario(item) {
     freshWindow();
     world.realDisconnect = !!item.reconnectAtMs;
@@ -272,6 +322,15 @@ async function scenario(item) {
         brandInput.value = item.restoredBrandLate;
     }
 
+    // The browser put another puzzle back into the hidden field (tab discarded, back)
+    if (item.restoredPuzzle) {
+        form.querySelector('[name="puzzle_add_form[puzzle]"]').value = item.restoredPuzzle;
+    }
+
+    if (item.crossBeforeTomSelect) {
+        form.querySelector('#cross').click();
+    }
+
     await wait(item.autocompleteAfterMs ?? 0);
     application.register('symfony--ux-autocomplete--autocomplete', FakeAutocompleteController);
     await settle();
@@ -282,6 +341,12 @@ async function scenario(item) {
     }
 
     let brandTom = brandInput.tomselect;
+
+    // A form opened for one puzzle: its card, and the cross that swaps it for the pickers
+    if (item.page?.card) {
+        return cardScenario(item, form, application);
+    }
+
     const competitionTom = competitionInput.tomselect;
     const facts = { name: item.name };
 

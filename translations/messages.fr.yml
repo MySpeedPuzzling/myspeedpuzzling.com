@@ -12228,7 +12228,10 @@ insights:
         rough_two: "Pour vous deux"
         rough_team: "Pour votre équipe"
         rough_label: "Notre estimation approximative"
-        rough: "Une estimation approximative · pas encore assez de données sur cette équipe ou ce puzzle"
+        rough_why:
+            puzzle: "Une estimation approximative · la difficulté d’un puzzle se mesure avec les temps en solo, et il y en a encore trop peu ici"
+            together: "Une estimation approximative · il y a encore trop peu de résultats ensemble"
+            other: "Une estimation approximative"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "Une estimation approximative · %name% participe sans compte, nous n'avons donc pas encore ses temps en solo. Elle s'affinera à chaque résultat que vous ajoutez ensemble."
@@ -20200,6 +20203,9 @@ recap_prediction:
         personal_best: "Nouveau record personnel sur ce puzzle ! Avant : %time%"
         previous_best: "Ton meilleur temps précédent sur ce puzzle : %time%"
         faster_than_last: "%margin% de moins que la dernière fois, bien joué !"
+        faster_than_last_unboxed: "%margin% de moins que ton dernier temps sans l’image, bien joué !"
+        faster_than_last_and_first: "%margin% de moins que la dernière fois et %first% de moins que la première !"
+        faster_than_last_unboxed_and_first: "%margin% de moins que ton dernier temps sans l’image et %first% de moins que la première fois !"
         faster_than_first: "%margin% de moins que ton premier essai sur ce puzzle !"
         best_at_size: "Nouveau record personnel en %pieces% pièces !"
         faster_than_usual: "Plus rapide que ton temps habituel en %pieces% pièces (%time%)"
@@ -20272,7 +20278,10 @@ recap_prediction:
             team: "Notre prédiction · votre équipe"
             pair_other: "Notre prédiction · ce duo"
             team_other: "Notre prédiction · cette équipe"
-        rough_label: "Juste une estimation approximative : il y a encore trop peu de résultats ensemble ou sur ce puzzle."
+        rough_why:
+            puzzle: "Juste une estimation approximative : la difficulté d’un puzzle se mesure avec les temps en solo, et il y en avait trop peu ici."
+            together: "Juste une estimation approximative : il y avait trop peu de résultats ensemble."
+            other: "Juste une estimation approximative."
         rough_guest:
             one: "Juste une estimation approximative : %name% participe sans compte, nous n’avons donc pas ses temps en solo. Elle s’améliore à chaque résultat que vous ajoutez ensemble."
             many: "Juste une estimation approximative : votre équipe compte %count% personnes sans compte, nous n’avons donc pas leurs temps en solo. Elle s’améliore à chaque résultat que vous ajoutez ensemble."
@@ -20980,7 +20989,6 @@ start_time_hint:
 
 # The page after a saved result (docs/features/result-page.md)
 result_page:
-    stamp: "MySpeedPuzzling"
     pieces: "%count% pièce|%count% pièces"
     placed_of: "sur %count% pièces"
     your_photo: "Ta photo du puzzle terminé"

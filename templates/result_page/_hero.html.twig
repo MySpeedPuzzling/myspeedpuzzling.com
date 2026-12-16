@@ -22,9 +22,10 @@
     }|json_encode }}"{% endif %}>
     <div class="rp-picture{{ picture is null ? ' is-empty' }}" data-result-hero-target="picture"{{ adds_photos ? ' data-result-photo-target="picture"'|raw }}>
         {% if picture is not null %}
+            {# The whole picture is always seen (Jan 2026-12-16): a blurred copy of it, the same file, fills what it leaves free #}
+            <img class="rp-picture__backdrop" src="{{ picture|thumbnail('puzzle_large') }}" alt="" aria-hidden="true" decoding="async" data-result-hero-target="backdrop">
             <img class="rp-picture__image" src="{{ picture|thumbnail('puzzle_large') }}" alt="{{ picture_is_photo ? 'result_page.your_photo'|trans : solved_puzzle.puzzleName }}" decoding="async" fetchpriority="high" data-result-hero-target="image" data-action="error->result-hero#withoutPicture">
         {% endif %}
-        <p class="rp-stamp" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'rp-stamp__icon'}) }}{{ 'result_page.stamp'|trans }}</p>
         <div class="rp-tags">
             {% if show_details %}
             {% if solved_puzzle.firstAttempt and not solved_puzzle.isUnfinished %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif %}

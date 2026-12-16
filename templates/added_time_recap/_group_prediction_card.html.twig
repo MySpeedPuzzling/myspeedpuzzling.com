@@ -45,7 +45,7 @@
             {% endif %}
             <p class="recap-prediction__rough" data-testid="recap-group-prediction-rough">
                 <span class="recap-prediction__rough-mark" aria-hidden="true">?</span>
-                <span data-rough-reason="{{ card.roughNote is not null and card.roughNote.guest ? 'guest' : 'generic' }}">{{ card.roughNote is not null ? card.roughNote.key|trans(card.roughNote.params) : (g ~ '.rough_label')|trans }}</span>
+                <span data-rough-reason="{{ card.roughNote.reason }}">{{ card.roughNote.key|trans(card.roughNote.params) }}</span>
             </p>
         {% else %}
             {{ include('insights/estimate/_range_bar.html.twig', {

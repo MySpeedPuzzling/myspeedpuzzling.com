@@ -137,7 +137,7 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
 
     /**
      * A stored rough prediction says why when the result's line-up has a guest - by name, "… you add together" for the
-     * line-up, neutral for another member; a pair of registered players keeps the generic sentence. The stored flag
+     * line-up, neutral for another member; a pair of registered players with few results together hears that. The stored flag
      * decides rough (a row written straight - no fit needed), the result's own line-up only the reason.
      */
     public function testARoughPredictionNamesTheGuestOfTheLineUp(): void
@@ -156,8 +156,8 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/time-added/' . $registered);
         $rough = $crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]');
-        self::assertSame('generic', $rough->attr('data-rough-reason'));
-        self::assertSame('Only a rough guess: there are too few results together or on this puzzle so far.', trim($rough->text()));
+        self::assertSame('together', $rough->attr('data-rough-reason'));
+        self::assertSame('Only a rough guess: there were too few results together.', trim($rough->text()));
 
         // 42 min inside our rough 30-50: nothing to grade and nothing guessed short, and no zones to draw - only the range
         self::assertSame('within', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-texts'));

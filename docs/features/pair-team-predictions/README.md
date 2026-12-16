@@ -351,6 +351,17 @@ and unfinished results too, so the picker side changed.
   rough card), `GroupShownPredictionTest::testTheFrozenRowStoresTheLineUpsTogetherCountNotTheModels`,
   `GroupLineUpEstimateSourceTest` (the line-up's count, never the model's), `CoPuzzlerPickerTest` (JSON `together`).
 
+## Why it is rough: one reason, never "this or that" (2026-12-16)
+
+A pair's card said "too few results together or on this puzzle so far", then "Puzzle number 212 together!", then "Based on your
+211 results together". Production: of 17 rough predictions of line-ups with 10+ results together, 16 were on a puzzle without a
+difficulty - and the difficulty is learned from **solo** first tries only, so neither many solo repeats nor pair results count.
+`RoughEstimateNote::of()` now names one reason: **puzzle** (`LineUpEstimate::$roughByPuzzle`, read from the window bucket that the
+frozen row stores too: no difficulty, and the model alone was sure or the line-up has 10+ results), else the **guest** (below),
+else **together** (fewer than 10 results together), else no reason at all. The card shows the line-up's count once: with "Puzzle
+number N together!" the basis line "Based on your N results together" is left out, as is "each person's own pace - few results
+together" under a note that says so. The section below is the guest's part; its "generic sentence" is gone.
+
 ## Why it is rough: a guest says so (2026-12-12)
 
 Production, 90 days, model v2: a line-up with a guest (no account, so no solo times) and **no** result together before -

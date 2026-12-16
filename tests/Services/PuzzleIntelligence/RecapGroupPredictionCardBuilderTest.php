@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\LineUpEstimate;
 use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupRowPrediction;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionZoneBarFactory;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCardBuilder;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapTextPicker;
@@ -97,13 +99,43 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
         self::assertSame('recap_prediction.group.rough_guest.many', $team?->roughNote?->key);
         self::assertSame(['%count%' => 2], $team->roughNote->params);
 
-        // Registered players only (a new line-up, a puzzle without a difficulty): the generic sentence
+        // Registered players only: a new line-up has few results together
         $registered = $this->builder->build($rough, 3700, 2, null, true);
-        self::assertSame('recap_prediction.group.rough_label', $registered?->roughNote?->key);
+        self::assertSame('recap_prediction.group.rough_why.together', $registered?->roughNote?->key);
         self::assertFalse($registered->roughNote->isGuest());
 
         // Firm stays firm with a guest: the stored flag decides, the guest only says why
         self::assertNull($this->builder->build(self::estimate(3600, 3300, 3900, 3000, 4300), 3700, 2, null, true, ['Anna'])?->roughNote);
+    }
+
+    /**
+     * One reason, never "this or that", and the count once (Jan 2026-12-16: "too few results together or on this puzzle"
+     * above "Puzzle number 212 together!" above "Based on your 211 results together")
+     */
+    public function testAWellKnownPairHearsThatThePuzzleIsTheReason(): void
+    {
+        $estimate = static fn (bool $byPuzzle, int $together): LineUpEstimate => new LineUpEstimate('puzzle', 3600, 3300, 3900, 3000, 4300, true, LineUpEstimateBasis::Together, $together, $byPuzzle);
+
+        $card = $this->builder->build($estimate(true, 211), 3700, 2, null, true);
+        self::assertSame('recap_prediction.group.rough_why.puzzle', $card?->roughNote?->key);
+        self::assertSame(212, $card->predicted?->nthTogether);
+        self::assertSame('', $card->basisKey, '"number 212 together" has said it');
+
+        self::assertSame('puzzle', $this->builder->build($estimate(true, 211), 3700, 2, null, true, ['Anna'])?->roughNote?->reason, 'a guest known from 211 results is not the reason');
+        self::assertSame('together', $this->builder->build($estimate(false, 3), 3700, 2, null, true)?->roughNote?->reason);
+        self::assertSame('other', $this->builder->build($estimate(false, 40), 3700, 3, null, true)?->roughNote?->reason, 'no reason is better than a wrong one');
+    }
+
+    #[TestWith(['first|e10+|u0|none|2|firm', true])]
+    #[TestWith(['first|e1-2|u0|none|2|firm', true])]
+    #[TestWith(['first|e10+|u2|none|4|rough', true])]
+    #[TestWith(['first|e0|u1|none|2|rough', false])]
+    #[TestWith(['first|e10+|u2|shrunk|3|rough', false])]
+    #[TestWith(['own|e10+|u0|none|2|rough', false])]
+    #[TestWith([null, false])]
+    public function testThePuzzleIsTheReasonOnlyWhereNothingElseIs(null|string $bucket, bool $byPuzzle): void
+    {
+        self::assertSame($byPuzzle, GroupRowPrediction::bucketIsRoughByPuzzle($bucket));
     }
 
     public function testTheBasisAndTheNextTryAreForTheLineUpOnly(): void
@@ -113,8 +145,9 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
 
         $full = $this->builder->build($predicted, 3650, 2, $next, true);
         self::assertNotNull($full);
-        self::assertSame('recap_prediction.group.basis.together', $full->basisKey);
-        self::assertSame(['%count%' => 4], $full->basisParams);
+        self::assertSame('', $full->basisKey, 'the count stands above it already');
+        self::assertSame(5, $full->predicted?->nthTogether);
+        self::assertSame('recap_prediction.group.basis.members', $this->builder->build(self::estimate(3600, 3300, 3900, 3000, 4300), 3650, 2, $next, true)?->basisKey);
         self::assertSame($next, $full->nextTry);
         self::assertNotNull($full->nextTryRangeText);
 

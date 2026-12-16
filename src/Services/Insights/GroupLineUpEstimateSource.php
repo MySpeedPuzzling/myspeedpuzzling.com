@@ -121,6 +121,7 @@ readonly final class GroupLineUpEstimateSource implements LineUpEstimateSource
             rough: $prediction->shownAsRough(),
             basis: self::basisOf($prediction, $inputs),
             resultsTogether: $resultsTogether,
+            roughByPuzzle: $prediction->shownAsRough() && GroupRowPrediction::bucketIsRoughByPuzzle($prediction->bucket),
         );
     }
 

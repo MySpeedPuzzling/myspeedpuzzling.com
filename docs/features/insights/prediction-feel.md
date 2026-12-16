@@ -242,7 +242,8 @@ Weak spots: no study tests "celebrate fast, normalise slow" directly, and eviden
 - **Texts**: `RecapTextSet` (which set, how many), `RecapTextPicker` (draws on every open). The recap is never kept by the apps' page cache (`NativeSnapshotPolicy`), so the texts do not change under the player's eyes.
 - **Good news**: `GetRecapGoodNewsFacts` (two statements: the player's own results, everybody else's as two counts) and `RecapGoodNewsPicker` (the order: personal best, faster than last time, than the first time, best at the size, faster than usual, getting faster, faster than most first tries, among the first 5, a milestone; only in slow zones also: a harder puzzle, the count of the month, one more finished). "First try of others" leaves out players who opted out of rankings.
   A best counts the player's unboxed times too (a best that an unboxed time beats is no best); "usual" is of boxed ones, and
-  "faster than last / first time" is said only when that solve was boxed - "Why?" on the same card knows no unboxed time. A puzzle is called harder only when people's times say so, never from its picture alone.
+  "faster than last / first time" is said only when that solve was boxed - "Why?" on the same card knows no unboxed time. An unboxed solve is compared with an unboxed last one and the line says
+  "your previous unboxed time"; faster than both the last and the first time says both (Jan 2026-12-16). A puzzle is called harder only when people's times say so, never from its picture alone.
 - **A time waiting for verification** gets the Great texts instead of the Wow ones: calmer ones, no speed camera.
 - **One time style per card** (`PredictionWindowFormatter::inMinutes()`): the range in the box and the limits
   under the bar are all in minutes or all in hours.

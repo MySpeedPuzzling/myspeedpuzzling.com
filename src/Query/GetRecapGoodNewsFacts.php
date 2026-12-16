@@ -18,7 +18,7 @@ use SpeedPuzzling\Web\Results\RecapGoodNewsFacts;
  *   GetPredictionBasis and the predictions use.
  * - "Usual" = the median of at least MINIMUM_FOR_USUAL boxed ones at the same piece count in 12 months.
  * - The last and the first time are nothing when that solve was unboxed: the predictions know no unboxed time, so "Why?"
- *   on the same card names another one.
+ *   on the same card names another one. An unboxed solve is compared with an unboxed last one, and the line says so.
  * - A result known to its month or year stands on the first day of it, the order the predictions use; a result known to
  *   its year only is counted in no month.
  * - Counts of results: as the tracker or a registered member of the pair/team (CountsAsSolve), not suspicious.
@@ -59,6 +59,7 @@ readonly final class GetRecapGoodNewsFacts
             resultsAtSize: (int) $own['results_at_size'],
             usualAtSize: self::seconds($usual),
             usualAtSizeYearEarlier: self::seconds($usualYearEarlier),
+            previousLastUnboxed: (bool) $own['previous_last_unboxed'],
             othersFirstTries: $optedOut ? 0 : $others['first_tries'],
             othersSlower: $optedOut ? 0 : $others['slower'],
             finishersBefore: $others['finishers'],
@@ -69,18 +70,18 @@ readonly final class GetRecapGoodNewsFacts
     }
 
     /**
-     * @return null|array{suspicious: bool, first_attempt: bool, solved_at: string, ranking_opted_out: bool, previous_best: null|int|string, previous_last: null|int|string, previous_first: null|int|string, best_at_size: null|int|string, results_at_size: int|string, usual: null|float|string, usual_count: int|string, usual_year_earlier: null|float|string, usual_year_earlier_count: int|string, nth_result: int|string, nth_this_month: int|string}
+     * @return null|array{suspicious: bool, first_attempt: bool, solved_at: string, ranking_opted_out: bool, previous_best: null|int|string, previous_last: null|int|string, previous_last_unboxed: null|bool, previous_first: null|int|string, best_at_size: null|int|string, results_at_size: int|string, usual: null|float|string, usual_count: int|string, usual_year_earlier: null|float|string, usual_year_earlier_count: int|string, nth_result: int|string, nth_this_month: int|string}
      */
     private function ownHistory(string $timeId): null|array
     {
         $counts = CountsAsSolve::condition('pst');
 
-        /** @var false|array{suspicious: bool, first_attempt: bool, solved_at: string, ranking_opted_out: bool, previous_best: null|int|string, previous_last: null|int|string, previous_first: null|int|string, best_at_size: null|int|string, results_at_size: int|string, usual: null|float|string, usual_count: int|string, usual_year_earlier: null|float|string, usual_year_earlier_count: int|string, nth_result: int|string, nth_this_month: int|string} $row */
+        /** @var false|array{suspicious: bool, first_attempt: bool, solved_at: string, ranking_opted_out: bool, previous_best: null|int|string, previous_last: null|int|string, previous_last_unboxed: null|bool, previous_first: null|int|string, best_at_size: null|int|string, results_at_size: int|string, usual: null|float|string, usual_count: int|string, usual_year_earlier: null|float|string, usual_year_earlier_count: int|string, nth_result: int|string, nth_this_month: int|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
             WITH me AS MATERIALIZED (
                 SELECT
-                    t.id, t.player_id, t.puzzle_id, t.suspicious, t.first_attempt, t.tracked_at,
+                    t.id, t.player_id, t.puzzle_id, t.suspicious, t.first_attempt, t.unboxed, t.tracked_at,
                     COALESCE(t.finished_at, t.tracked_at) AS solved_at,
                     COALESCE(t.pieces_count_snapshot, z.pieces_count) AS pieces_count,
                     tracker.ranking_opted_out
@@ -123,7 +124,8 @@ readonly final class GetRecapGoodNewsFacts
                 me.solved_at,
                 me.ranking_opted_out,
                 MIN(b.seconds) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id) AS previous_best,
-                (ARRAY_AGG(CASE WHEN b.unboxed THEN NULL ELSE b.seconds END ORDER BY b.solved_at DESC, b.tracked_at DESC) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_last,
+                (ARRAY_AGG(CASE WHEN b.unboxed AND NOT me.unboxed THEN NULL ELSE b.seconds END ORDER BY b.solved_at DESC, b.tracked_at DESC) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_last,
+                (ARRAY_AGG(b.unboxed ORDER BY b.solved_at DESC, b.tracked_at DESC) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_last_unboxed,
                 (ARRAY_AGG(CASE WHEN b.unboxed THEN NULL ELSE b.seconds END ORDER BY b.solved_at, b.tracked_at) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_first,
                 MIN(b.seconds) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count) AS best_at_size,
                 COUNT(*) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count) AS results_at_size,

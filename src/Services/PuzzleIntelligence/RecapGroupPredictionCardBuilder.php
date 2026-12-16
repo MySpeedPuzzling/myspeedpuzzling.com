@@ -53,6 +53,21 @@ readonly final class RecapGroupPredictionCardBuilder
 
         [$basisKey, $basisParams] = $predicted !== null ? self::basis($predicted) : ['', []];
 
+        $roughNote = $predicted !== null && $predictedPart !== null && $predictedPart->rough
+            ? RoughEstimateNote::of($guestNames, $predicted, 'recap_prediction.group.rough_why', $full ? 'recap_prediction.group.rough_guest' : 'recap_prediction.group.rough_guest_other')
+            : null;
+
+        // Never the same thing twice: "Puzzle number 212 together!" is the count, and a rough one says why by itself
+        $saidAlready = match ($predicted?->basis) {
+            LineUpEstimateBasis::Together => $predictedPart?->nthTogether !== null,
+            LineUpEstimateBasis::Members => in_array($roughNote?->reason, ['together', 'guest'], true),
+            default => false,
+        };
+
+        if ($saidAlready) {
+            $basisKey = '';
+        }
+
         return new RecapGroupPredictionCard(
             pair: $size <= 2,
             predicted: $predictedPart,
@@ -61,9 +76,7 @@ readonly final class RecapGroupPredictionCardBuilder
             nextTry: $nextTry,
             nextTryRangeText: $nextTry !== null ? $this->windowFormatter->compact($nextTry->rough ? $nextTry->range80() : $nextTry->window()) : null,
             full: $full,
-            roughNote: $predictedPart !== null && $predictedPart->rough
-                ? RoughEstimateNote::of($guestNames, 'recap_prediction.group.rough_label', $full ? 'recap_prediction.group.rough_guest' : 'recap_prediction.group.rough_guest_other')
-                : null,
+            roughNote: $roughNote,
         );
     }
 

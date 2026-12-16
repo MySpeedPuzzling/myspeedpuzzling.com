@@ -20432,8 +20432,6 @@ og:
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
     eyebrow:
-        attempt: "Our prediction · attempt %attempt%"
-        first_try: "Our prediction · first try"
         plain: "Our prediction"
     bar_label: "Our prediction: %range%. The time: %time%."
     zone:
@@ -20483,6 +20481,13 @@ recap_prediction:
         image: "Based on your usual pace and the picture - nobody had solved this one before"
         image_other_sizes: "Based on your pace at other piece counts and the picture - nobody had solved this one before"
         general: "Based on your usual pace and how hard this puzzle is"
+    # The same in a few words, next to "Why?"
+    basis_short:
+        personal: "From your earlier time here|From your %count% earlier times here"
+        solves: "From your pace and %count% other time here|From your pace and %count% other times here"
+        shrunk: "From your pace and similar puzzles"
+        image: "From your pace and the picture"
+        general: "From your pace and how hard this puzzle is"
     why: "Why?"
     hide: "Hide"
     why_title: "Why this prediction"
@@ -20491,9 +20496,8 @@ recap_prediction:
     methodology: "How predictions work"
     next_try:
         label: "Your next try"
-        likely: "our prediction"
         # The next try is expected no faster than the player's best time here
-        bar_high: "your best, %time%, set the bar high!"
+        bar_high: "your best set the bar high!"
     # The dots inside "Why?": our last predictions next to the player's times
     record:
         title: "%good% of your last %count% times were in our range or faster"
@@ -20523,11 +20527,6 @@ recap_prediction:
     group:
         # The flag on the bar
         your_time: "Your time together"
-        eyebrow:
-            pair: "Our prediction · you two"
-            team: "Our prediction · your team"
-            pair_other: "Our prediction · this pair"
-            team_other: "Our prediction · this team"
         rough_why:
             puzzle: "Only a rough guess: we learn how hard a puzzle is from people’s first solo tries, and this one had too few."
             together: "Only a rough guess: there were too few results together."
@@ -20542,6 +20541,10 @@ recap_prediction:
             together: "Based on your result together|Based on your %count% results together"
             members: "Based on each person’s own pace - there are few results together yet"
             own_time: "Based on your earlier time together on this puzzle"
+        basis_short:
+            together: "From your result together|From your %count% results together"
+            members: "From each person’s own pace"
+            own_time: "From your earlier time together here"
         next_try:
             label: "Your next try together"
             rough: "only a rough guess"
@@ -21248,7 +21251,6 @@ result_page:
         text: "Ready for a story or a post."
     your_photo: "Your photo of the finished puzzle"
     tries: "Solved %count%×"
-    faster_by: "%time% faster"
     share: "Share your result"
     add_photo: "Add your photo"
     photo:
@@ -21309,54 +21311,9 @@ result_page:
         done:
             headline: "Puzzle done!"
             line: "Every piece found its place."
-    fact:
-        newcomer:
-            value: "Puzzle no. 1"
-            label: "of many"
-        month_solves:
-            value: "%count% puzzle|%count% puzzles"
-            label: "in %month%"
-        month:
-            value: "%nth% puzzle"
-            label: "in %month%"
-        month_pieces:
-            value: "%count% pieces"
-            label: "in %month%"
-        prediction:
-            value: "%range%"
-            label: "our prediction"
-        prediction_pace:
-            value: "As predicted"
-            label: "%range%"
-        prediction_great:
-            value: "Great"
-            label: "beat %range%"
-        prediction_wow:
-            value: "Wow"
-            label: "beat %range%"
-        faster_than_first:
-            value: "%time% faster"
-            label: "than first try"
-        first_ever:
-            value: "First"
-            label: "on the board"
-        took_longer:
-            value: "%count% puzzlers"
-            label: "took longer"
-        place:
-            value: "#%rank% of %total%"
-            label: "on this puzzle"
-        board:
-            value: "%count% puzzlers"
-            label: "on this puzzle"
-        pace:
-            value: "%ppm%"
-            label: "pieces per minute"
-            # On a phone
-            short: "PPM"
-        pieces_left:
-            value: "%count%"
-            label: "piece to go|pieces to go"
+    pace:
+        label: "pieces per minute"
+        short: "%ppm% PPM"
     next:
         label: "What next"
         add: "Add another result"
@@ -21382,12 +21339,10 @@ result_page:
         puzzlers: "%count% puzzler|%count% puzzlers"
         later: "%count% later"
         dot: "1 dot = %count% puzzlers"
-        room: "room for everybody after you"
         place: "#%rank% of %total% on this puzzle"
         took_longer: "%count% puzzler took longer than you|%count% puzzlers took longer than you"
         with_others: "On the board with %count% other puzzler|On the board with %count% others"
-        first: "The board starts with you"
-        first_text: "The next puzzler will have a time to look at."
+        first: "Room for everybody after you"
         best_time: "Your best time here is %time%."
         next_place: "The next place is only %time% away."
         chart: "%total% times on this puzzle, yours is %time%"
@@ -21424,7 +21379,8 @@ result_page:
     unfinished:
         squares: "Every square is a piece"
         big_squares: "Every square is %count% pieces"
-        open: "The open ones are still in the box."
+        left: "%count% piece was still in the box.|%count% pieces were still in the box."
+        estimate: "At this pace about %low%–%high% h"
 
 # The picture editor (docs/features/result-picture.md); `draw.*` is written into the picture itself
 result_picture:

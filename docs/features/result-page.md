@@ -2,11 +2,11 @@
 
 Design approved by Jan on 2026-12-16. Route `added_time_recap`, `templates/added_time_recap.html.twig` +
 `templates/result_page/`. It is the page most often photographed and shared, so its first phone screen works as a
-screenshot: picture, time, warm words, puzzle, up to three facts, "Share your result" (`docs/features/result-picture.md`).
+screenshot: picture, time, warm words, puzzle, "Share your result" (`docs/features/result-picture.md`).
 
 ## Rules
 
-1. **The first answer is the whole result.** Picture address, time, words, facts and buttons need no script and no
+1. **The first answer is the whole result.** Picture address, time, words and buttons need no script and no
    further request. Anything that may take long or fail is a frame loaded after the page.
 2. **A failing part goes away, the page stays.** A picture that fails leaves a soft colour (`result_hero_controller.js`),
    a frame that fails hides itself (`optional_frame_controller.js`).
@@ -23,21 +23,16 @@ screenshot: picture, time, warm words, puzzle, up to three facts, "Share your re
 - **Time**: `|plainTime` (2:28:50). On phones about four fifths of the width at its longest (Jan: "slightly reduce").
 - **Words** (`result_page.say.<say>`), the first that is true: unfinished, somebody else's, no time, pair / team, personal
   best, alone on the board, faster than last time, solved again, first try, done.
-- **Facts**, at most three: our prediction (members) or how much faster than the first try; the place; pieces a minute per
-  person. The place is the player's *best* time on the puzzle, so it stands here only when this solve is that best.
-- Every fact has a **small picture** over it (`_fact_picture.html.twig`), drawn from numbers the page has anyway: the
-  prediction's zones with the dot, the first try against this one, everybody in fourteen columns
-  (`PlayerRanking::$boardTimes`, read with the place), single people on a board below five, the pieces of a minute.
-- Fewer than three facts (a pair, a relax, "once more"): the player's **month** fills the row ("5th puzzle" for its newest
-  result, "5 puzzles" for another, its pieces). When it cannot be read, the row stays shorter.
+- **Pace** stands in the puzzle's line ("6.8 PPM"), per person in a pair or team; an unfinished result's pace is
+  `UnfinishedPace` (within the limit).
+- No row of facts (Jan 2026-12-16, after a day with one: "duplicate info"): the prediction, the tries and the place each
+  have their own picture below - see "Every fact once".
 - Own words for the first result ever, a board of two and the one that took longest ("The cat waited patiently").
-- Somebody else never reads a verdict: our prediction is its range only, as on the card below.
 - Share ends on the first phone screen (390 x 664): `--rp-height` gives the picture what the rest leaves. From 992 px a wide
   box (`puzzleImageRatio` over 1.15) has Share under it. 576-991 px: one column of 620 px.
 - Beside Share stand one or two small **prints** of what it makes (`_print.html.twig`, plain HTML). Not in the apps (they
   open the share sheet until their editor is on) and not while the puzzle's picture is a secret.
-- A personal best beats every other time of the player on the puzzle, also one with a later date. Players with the same
-  time are never counted as slower. An unfinished result's pace is `UnfinishedPace` (within the limit).
+- A personal best beats every other time of the player on the puzzle, also one with a later date.
 - Of a player hidden from the viewer, or out of the rankings, a stranger sees neither the day nor the pills.
 - A time that still needs verification is compared with nothing.
 - `SolvedPuzzleDetail::$players` are the **others** of a pair or team, never whoever saved the result: people = 1 + count.
@@ -56,18 +51,36 @@ rule (`YearRecapPersonResults`) and leaves out held back pictures.
 
 ## Free players and members
 
-Everybody: picture, time, words, place, pace, personal best and by how much, the board, the month, the level. Members also:
-the prediction, all tries side by side, MSP Rating and skill tier. No lock on the first screen. The tries are only
+Everybody: picture, time, words, place, pace, personal best and by how much, the board, the month, the level. How much faster than last
+time is for everybody too. Members also: the prediction, all tries side by side, MSP Rating and skill tier. No lock on the first screen. The tries are only
 for the player and an admin (until 2026-12-16 any member opening somebody's result saw it as "Your history").
 
 Left out on purpose (2026-12-16): the drawn square (now in the share sheet), and the place row of the progress card. When
-this solve is not the player's best, the place is on the board only, which a stranger does not get. The share ("top
-14.7 %") moved to the board.
+this solve is not the player's best, the place is on the board only, which a stranger does not get.
 
 ## Below the first screen (the approved drawing, built 2026-12-16 after Jan missed it on the live page)
 
-Order: first column the tries, the board, the prediction (without earlier tries: the prediction, the board); second column
-what next, achievements, level + month, where you stand, the one lock. Empty first column (a relax): what next | tiles. A phone shows the first column, then the second. Everything lies on the same card (`.rp-box`, radius 20 px).
+### Every fact once (Jan 2026-12-16)
+
+What a puzzler wants to know after a solve, in this order: **our prediction**, **their own earlier tries**, **the others**.
+Each is said once, in the place that has its picture:
+
+| Fact | Where | Nowhere else |
+|---|---|---|
+| Our prediction and this time on it | the prediction card | not on the first screen |
+| What it rested on | one short line in the card, the whole sentence in "Why?" | no "attempt 21" above |
+| Faster than last time | the green pill under the picture | not in the tries' heading, not among the card's good news (`RecapGoodNews::isToldBelow()`) |
+| Faster than the first try | the tries' heading, from three tries on | the same |
+| The place | the board's heading | not on the first screen, no "top 17.6 %" beside it |
+| The way to all results | the link in the board | a button in "What next" only where there is no board |
+
+Every section has the same shape: a heading, at most one line under it, a box with the picture. The prediction's one line is the
+first of: made afterwards, a long break, a good fact the page shows nowhere else, a kind word.
+
+Two equal columns from 992 px, the same as the first screen's. What next is one row above both; first column the prediction
+and the tries, second the board, achievements, level + month, where you stand, the one lock. Without the tries' bars the
+board stands in their place in the first column. A phone shows the prediction, the tries (or the board), what next, the rest.
+Cards have a thin outline and a visible shadow (`%rp-card`): white on white faded away.
 
 - **Tries as bars** (`RecapTriesBuilder`, members), newest first: each bar is part of the longest one, the hatched green end is what it
   saved on the one before. Never more than **four** (the first, the fastest, the one before, this one), the rest behind
@@ -81,13 +94,13 @@ what next, achievements, level + month, where you stand, the one lock. Empty fir
 - **Level and month** are two tiles. The level is still the Live component (`XpRecapCelebration`): its boxes have
   `display: contents`, so the polling, the receipt and the milestone sheet are untouched; the stronger part of the bar is
   what this result added. "5th puzzle" and the ring only when this result is the month's newest.
-- **Where you stand**: MSP Rating on a scale and the skill tier as seven stairs, 500 pieces only, members only.
+- **Where you stand**: MSP Rating on a scale and the skill tier as seven stairs, 500 pieces only, members only. "Top 24 %" is
+  said in the upper half only.
 - **One lock**, not three: without membership one teaser names the prediction, the tries and the rating.
-- **Unfinished**: every square a piece (`_squares.html.twig`, above 1,000 pieces a square is more of them).
+- **Unfinished**: how many pieces were left, every square a piece (`_squares.html.twig`, above 1,000 pieces a square is more of them).
 
 Not taken from the drawing, on purpose: the name badge on the picture and the picture cut to the width (Jan 2026-12-16), a
-larger time on phones (Jan), "+50 XP" among the facts (XP is counted a moment after the save: the level tile shows it), "First team"
-among the facts (the board says it), faces standing in the chart (the list under it names the same people), the place in the round of an unfinished
+larger time on phones (Jan), "+50 XP" on the first screen (XP is counted a moment after the save: the level tile shows it), faces standing in the chart (the list under it names the same people), the place in the round of an unfinished
 result (the round's page has it, one tap away).
 
 ## "Add your photo" without leaving the page (Jan 2026-12-16)

@@ -9,11 +9,11 @@
                 {%- elseif board.slowerPlayers > 0 -%}{{ (words ~ 'took_longer')|trans({'%count%': board.slowerPlayers}) }}
                 {%- else -%}{{ (words ~ 'with_others')|trans({'%count%': board.total - 1}) }}{%- endif -%}
             </h2>
+            {# One line at most; alone on the board the heading says it #}
             <p class="rp-section__text">
-                {%- if board.isUpperHalf and not board.isFirstEver %}{% set share = rank_share(board.rank, board.total) %}{% if share is not null %}{{ include('_rank_share.html.twig', {share: share}) }} {% endif %}{% endif %}
-                {%- if board.isFirstEver %}{{ (words ~ 'first_text')|trans }}{% endif %}
-                {%- if solve.time != board.seconds %}{{ 'result_page.board.best_time'|trans({'%time%': board.seconds|plainTime}) }} {% endif %}
-                {%- if board.secondsToNextPlace is not null and board.secondsToNextPlace <= 120 %}{{ 'result_page.board.next_place'|trans({'%time%': board.secondsToNextPlace|plainTime}) }}{% endif -%}
+                {%- if board.isFirstEver %}{% if kind != 'solo' %}{{ (words ~ 'first_text')|trans }}{% endif %}
+                {%- elseif solve.time != board.seconds %}{{ 'result_page.board.best_time'|trans({'%time%': board.seconds|plainTime}) }}
+                {%- elseif board.secondsToNextPlace is not null and board.secondsToNextPlace <= 120 %}{{ 'result_page.board.next_place'|trans({'%time%': board.secondsToNextPlace|plainTime}) }}{% endif -%}
             </p>
             <div class="rp-box">
                     {% if board.field is not null %}

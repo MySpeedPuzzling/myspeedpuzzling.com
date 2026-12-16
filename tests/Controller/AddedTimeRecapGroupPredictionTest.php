@@ -53,7 +53,6 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertContains($card->attr('data-texts'), ['wow', 'great', 'pace', 'within', 'long', 'rough_guess']);
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-message"]'));
         self::assertStringContainsString('Your time together', $card->text());
-        self::assertStringContainsString('you two', $card->filter('.recap-prediction__eyebrow')->text());
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-basis"]'));
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-next"]'));
         self::assertStringContainsString('Your next try together', $crawler->filter('[data-testid="recap-group-prediction-next"]')->text());
@@ -79,7 +78,6 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $card = $crawler->filter('[data-testid="recap-group-prediction"]');
         self::assertCount(1, $card);
-        self::assertStringContainsString('this pair', $card->filter('.recap-prediction__eyebrow')->text());
         self::assertSame('other', $card->attr('data-texts'));
         self::assertStringStartsWith('Finished in ', $crawler->filter('[data-testid="recap-group-prediction-headline"]')->text());
         self::assertCount(0, $crawler->filter('[data-testid="recap-group-prediction-message"], [data-testid="recap-group-prediction-good-news"]'));
@@ -211,10 +209,10 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertCount(0, $next($estimate(false), $estimate(false))->filter('.range-bar'));
         self::assertCount(1, $next(null, $estimate(true))->filter('.range-chip--rough'));
 
-        // "Our prediction" is said once: in the bar where the next try is all there is, above the card elsewhere
-        self::assertCount(0, $card(null, $estimate(false))->filter('.recap-prediction__eyebrow'));
-        self::assertCount(1, $card($estimate(false), $estimate(false))->filter('.recap-prediction__eyebrow'));
-        self::assertCount(1, $card(null, $estimate(true))->filter('.recap-prediction__eyebrow'));
+        // Alone it has the heading, under the result's own prediction its name
+        self::assertSame('Your next try together', $card(null, $estimate(false))->filter('h2')->text());
+        self::assertStringNotContainsString('Your next try together', $alone->text());
+        self::assertStringContainsString('Your next try together', $next($estimate(false), $estimate(false))->text());
     }
 
     /**

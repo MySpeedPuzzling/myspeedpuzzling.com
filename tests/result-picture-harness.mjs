@@ -584,6 +584,49 @@ const direct = async (name, options, act) => {
 const shareWithPhotos = async ({ add, main }) => { await add('a', 'b'); await main(); await settle(); };
 await direct('completed', {}, async (tools, shell) => { await shareWithPhotos(tools); const open = [tools.sentPhotos(), tools.part('main').disabled]; shell.later[0](); await settle(); await settle(); return { open }; });
 await direct('cancelled', { says: { share: ['opened', 'cancelled'] } }, async (tools, shell) => { await shareWithPhotos(tools); shell.later[0](); await settle(); return { shown: tools.strip() }; });
+// The phone locked, or a look at another app, while the window is open: only what the app tells counts
+for (const told of ['completed', 'cancelled']) {
+    await direct(`hidden-${told}`, { says: { share: ['opened', told] } }, async (tools, shell) => {
+        await shareWithPhotos(tools);
+        hide();
+        await settle();
+        const hidden = tools.sentPhotos();
+        shell.later[0]();
+        await settle(); await settle(); await settle();
+
+        return { hidden };
+    });
+}
+await direct('hiddenAndroid', { says: { share: ['opened'], tells: false } }, async (tools) => { await shareWithPhotos(tools); hide(); await settle(); });
+await direct('closedAtTheWindow', {}, async (tools) => { await shareWithPhotos(tools); tools.element.remove(); await settle(); await pass(60000); });
+// Two ways out right after each other: the second waits for the app's word to the first. Instagram and Share are both windows
+const TWO = { storyApp: '123', says: { share: ['opened', 'completed'] } };
+const soonAfter = (one, other) => async (tools, shell) => {
+    tools.part(one).click();
+    tools.part(other).click();
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+
+    return { mixed: shell.mixed, free: ['main', 'save', 'story'].every((name) => !tools.part(name).disabled) };
+};
+await direct('shareThenSave', TWO, soonAfter('main', 'save'));
+await direct('saveThenShare', TWO, soonAfter('save', 'main'));
+await direct('storyThenSave', TWO, soonAfter('story', 'save'));
+await direct('storyThenShare', TWO, soonAfter('story', 'main'));
+await direct('shareThenStory', TWO, soonAfter('main', 'story'));
+await direct('failedThenSave', { says: { share: ['failed'] } }, soonAfter('main', 'save'));
+await direct('silentThenSave', { says: { share: [null] } }, async (tools, shell) => {
+    tools.part('main').click();
+    tools.part('save').click();
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+    const before = shell.asked.length;
+    await pass(10000);
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+
+    return { before, mixed: shell.mixed, free: !tools.part('save').disabled };
+});
+// The page gone while the app had not answered yet: the next one does not wait for it
+await direct('leftWaiting', { says: { share: [null] } }, async ({ part, element }) => { part('main').click(); for (let i = 0; i < 12; i += 1) { await settle(); } element.remove(); await settle(); });
+await direct('afterLeft', {}, async ({ main }) => { await main(); for (let i = 0; i < 12; i += 1) { await settle(); } });
 await direct('open', {}, async (tools) => { await shareWithPhotos(tools); await pass(60000); });
 await direct('android', { android: true, says: { share: ['opened'], tells: false } }, shareWithPhotos);
 await direct('shareFailed', { says: { share: ['failed'] } }, shareWithPhotos);

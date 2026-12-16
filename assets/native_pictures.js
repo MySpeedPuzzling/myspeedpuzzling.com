@@ -1,4 +1,4 @@
-import { askNative, hasNativeBridgeComponent } from './native_bridge.js';
+import { askNative, hasNativeBridgeComponent, sendToNative } from './native_bridge.js';
 
 /**
  * Pictures made in the page, handed straight to the app (docs/features/mobile-apps/share-studio.md, shells from 1.2.0): no
@@ -22,6 +22,37 @@ const base64Of = (bytes) => new Promise((resolve, reject) => {
 });
 
 let batches = 0;
+let turn = Promise.resolve();
+
+/**
+ * One way out after another: the app holds one batch, so Save tapped right after Share waits until the app has answered Share.
+ * `run` has to end on its own (handPictures() and askForThem() do) - however it ends, the next one starts.
+ */
+export function inTurn(run) {
+    const mine = turn.then(run);
+    turn = mine.catch(() => {});
+
+    return mine;
+}
+
+/**
+ * `share`, `save` or `story` for a batch the app holds. True with the app's first answer, false after `wait` ms of silence or once
+ * the page was left (`left`, a promise). `answered` gets every answer, also a later one.
+ */
+export function askForThem(event, batch, { answered, wait, left, data = {} }) {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(false), wait);
+        const over = (end, value) => {
+            clearTimeout(timer);
+            end(value);
+        };
+        left.then(() => over(resolve, false));
+        sendToNative('picture-share', event, { batch, ...data }, (reply) => {
+            over(resolve, true);
+            answered(reply);
+        }).then((sent) => sent || over(reject, new Error('The app does not take the picture')), (error) => over(reject, error));
+    });
+}
 
 /**
  * The name of the batch the app now holds, for one `share`, `save` or `story` - null when `wanted` said no meanwhile (the page

@@ -224,6 +224,10 @@ final class ResultPictureScriptTest extends TestCase
         self::assertSame([$shared, [], [], false], $app('cancelled'), 'they changed their mind: nothing joins, not a word');
         self::assertSame(['[a+]', 'b+', '/mine!'], self::scenario('direct-cancelled')['shown'], 'the photos keep their ticks');
         self::assertSame([$shared, [], [], false], $app('open'), 'a window open for a minute is still no answer');
+        self::assertSame([[], $shared, ['a', 'b']], [self::scenario('direct-hidden-completed')['hidden'], ...array_slice($app('hidden-completed'), 0, 2)], 'the phone locked at the window, then shared: sent once');
+        self::assertSame([[], $shared, []], [self::scenario('direct-hidden-cancelled')['hidden'], ...array_slice($app('hidden-cancelled'), 0, 2)], 'the phone locked at the window, then closed: nothing is sent');
+        self::assertSame(['a', 'b'], self::scenario('direct-hiddenAndroid')['photos'], 'an app that never tells: as before, and once');
+        self::assertSame([], self::scenario('direct-closedAtTheWindow')['photos'], 'the editor gone while the window was open: nobody knows, nothing joins');
         self::assertSame([$shared, ['a', 'b'], [], false], $app('android'), 'Android never says: handed over counts');
         self::assertSame([$shared, [], ['danger: failed'], false], $app('shareFailed'));
         self::assertSame([$shared, [], ['danger: failed'], false], $app('silent'));
@@ -240,6 +244,23 @@ final class ResultPictureScriptTest extends TestCase
             self::assertIsArray($posts);
             self::assertNotContains('/address', array_column($posts, 'url'), $name);
         }
+    }
+
+    /** The app holds one batch: two at once would both be refused. Instagram's two pictures take longer to draw, so Save goes first */
+    public function testASecondWayOutWaitsForTheFirst(): void
+    {
+        $asked = static fn (string $name): array => array_column((array) self::scenario('direct-' . $name)['asked'], 0);
+
+        foreach (['shareThenSave' => ['share', 'save'], 'saveThenShare' => ['save', 'share'], 'storyThenSave' => ['save', 'story'], 'storyThenShare' => ['story'], 'shareThenStory' => ['share']] as $name => $expected) {
+            $scenario = self::scenario('direct-' . $name);
+            self::assertSame([$expected, false, true], [$asked($name), $scenario['mixed'], $scenario['free']], $name);
+            self::assertSame(in_array('save', $expected, true) ? ['success: saved'] : [], $scenario['messages'], $name . ': never "did not work"');
+        }
+
+        self::assertSame([['share', 'save'], ['danger: failed', 'success: saved']], [$asked('failedThenSave'), self::scenario('direct-failedThenSave')['messages']], 'after a failure');
+        $silent = self::scenario('direct-silentThenSave');
+        self::assertSame([1, ['share', 'save'], false, true, ['danger: failed', 'success: saved']], [$silent['before'], $asked('silentThenSave'), $silent['mixed'], $silent['free'], $silent['messages']], 'after the app stayed silent');
+        self::assertSame(['share'], $asked('afterLeft'), 'the editor before it was left without an answer');
     }
 
     public function testInstagramGetsThePhotoAndTheLabelAsTwoLayers(): void

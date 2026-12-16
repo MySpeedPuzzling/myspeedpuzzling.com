@@ -37,6 +37,10 @@ All on `picture-share`. Every message is answered **by its own id** - both libra
 | `story` | `{batch, appId}` - the first picture is the background, the second (if any) the sticker | `{result: opened}`, `unavailable` or `failed` |
 
 - The page sends the next part only after `received`, so there is one part in memory at a time, on both sides.
+- **One way out after another** (`inTurn()`): the app holds one batch, two at once would both be refused. Save tapped right after Share
+  waits for the app's first word to Share (or 10 s of its silence), then goes on by itself. It is one queue for both editors, and it
+  moves on after a failure, a silence and a page that was left. Share and "Story" both open a window, so while one is on its way
+  a tap on the other does nothing.
 - Android never says whether something was shared: the system does not tell. It answers `opened` and nothing more.
 - Waiting: 10 s for `received` and `opened`; saving has 30 s, as before; a share window may stay open as long as the player
   likes. No answer to a picture = the picture editor takes the old way (upload and address), the recap says it did not work.
@@ -95,6 +99,11 @@ From Meta's documentation "Sharing to stories" (read 2026-12-16,
 
 The App ID comes from the page, from the setting `INSTAGRAM_STORIES_APP_ID`
 ([feature_flags.md](../feature_flags.md)), empty = no button anywhere. So it can be switched on without a new app version.
+**Its value is the ID of our Facebook sign-in app** (Jan, 2026-12-17). It stays a setting of its own, empty by default, and is never
+filled from `FACEBOOK_APP_ID` by the code: it is set by hand, on production only, after the test builds of 1.2.0 are out.
+
+**We never publish anything on Instagram, not even as a test** (Jan, 2026-12-17). Whoever tests this uses a small app of their own that
+answers in Instagram's place, never the real one with an account.
 
 The button is there only for a picture in the shape of a story: what lands in Instagram is what is on the screen. A label on a photo
 goes as two layers, a whole picture as the background alone.
@@ -118,8 +127,7 @@ goes as two layers, a whole picture as the background alone.
 - A new Android app on a page without `picture-share` (taken out by hand): shares and saves through the address. Not walked on iOS,
   where those components did not change.
 - Instagram cannot be installed there. With a small app of our own in its place the button shows; on Android that app got the
-  photo and the transparent label, on iOS both were on the pasteboard under Meta's names. **The real Instagram is not tried** - it
-  needs the App ID and a phone.
+  photo and the transparent label, on iOS both were on the pasteboard under Meta's names. **The real Instagram is not tried.**
 - Found and fixed on the way: the Puzzled card that takes the month card's place after a share came in the month card's colours
   (the apps' page refresh keeps `class` and `style` of an element it matches) - both cards have an id of their own.
 
@@ -130,7 +138,7 @@ goes as two layers, a whole picture as the background alone.
    no shell announces `picture-share` yet.
 2. The rule that opens the recap full screen is in the **shell** part: `BundledPathConfigurationTest` wants the server's rules
    and both bundled files to be the same, so they cannot be merged apart. So are the pins in `NativeContractTest`.
-3. **The version bump is one commit of its own, the last one**, for both platforms. **Check the Android number with whoever
-   publishes on Google Play before it goes to main.** It can be left out, or taken for one platform - then `AppVersionTest` has to
+3. **The version bump is one commit of its own, the last one**, for both platforms. Whoever publishes on Google Play agreed to 1.2.0
+   for Android (2026-12-17). It can be left out, or taken for one platform - then `AppVersionTest` has to
    be changed with it: it wants one number in both apps and in the changelog. In the changelog 1.2.0 stands above 1.1.1.
 4. Store billing is untouched, and so is the icon.

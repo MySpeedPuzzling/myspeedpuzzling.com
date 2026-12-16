@@ -114,8 +114,13 @@ filters are under "Photo".
   the result has already stays in it.
 - **In the apps** "Save" is answered by the shell: the photos join only when it says `saved`, not on `denied` or `failed` (they
   keep their ticks for the next try). The button stays busy until then. iOS takes the bridge away with the screen: an editor
-  closed before the answer, or none for 30 s, counts as handed over (`answerFromApp()`). "Share" gets no answer before 1.2.0 and on Android, so there they join once the picture was handed over to the app. iOS from 1.2.0
-  tells: they join when the picture was really shared, and keep their ticks when the window was closed without it.
+  closed before the answer, or none for 30 s, counts as handed over (`answerFromApp()`). "Share" gets no answer before 1.2.0 and
+  on Android, so there they join once the picture was handed over to the app.
+- **iOS from 1.2.0 tells what came of the share window** (`{opened, tells: true}`). Once it has said so, only `completed` (the photos
+  join) or `cancelled` (they keep their ticks) decides: a locked phone or a look at another app means nothing, the window is still
+  open behind it. **When the answer never comes** - the app was closed, or the editor went with the window open - **they do not join**:
+  nobody knows whether the picture was shared, and a photo must not appear in a result by a guess. It is still in the phone. Leaving
+  before the window opened counts as handed over, as everywhere else.
 - **Saved, then gone** to another page of the site: the rest is made smaller and sent all the same, the page that is gone is not
   touched. Not saved = the rest is dropped. The word at the end names the number that was really saved (`kept_many`).
 - **After the picture is out** they are sent one by one, the first picked first (it may become the cover). One that fails stops no

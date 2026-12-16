@@ -11,9 +11,11 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Apps 1.2.0: pictures straight to the app (docs/features/mobile-apps/share-studio.md)
 
-- [ ] Jan: the Meta App ID for the "Story" button (`INSTAGRAM_STORIES_APP_ID`) - the button is hidden until it is set
-- [ ] With the App ID, on a real iPhone and a real Android phone with Instagram: does the story open with the photo and the label as
-  two layers, and does iOS ask about pasting
+- [ ] After the test builds of 1.2.0 are out: set `INSTAGRAM_STORIES_APP_ID` on production to the ID of our Facebook sign-in app - the
+  "Story" button is hidden until then
+- [ ] Then, seen by a player who shares anyway (we publish nothing on Instagram ourselves, not even a test): does the story open with
+  the photo and the label as two layers, and does iOS ask about pasting
+- [ ] Look at the "Clear" style in a real Instagram story the same way: white text without its shade, on a bright photo
 - [ ] A month of 10 pages on an older real phone: how long between the tap and the share window
 - [ ] When nobody uses an app before 1.2.0 any more: the temporary address (`SharedPictures` and its routes) can go
 

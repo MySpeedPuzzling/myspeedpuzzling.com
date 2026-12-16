@@ -506,12 +506,16 @@ await scenario('computer', async () => {
 await scenario('noBlob', async () => { w.noBlob = true; await open(facts(3)); await click('[data-month-recap-target=main]'); w.noBlob = false; return out(); });
 
 // An app from 1.2.0 takes all the pages, in their order
-const inApp = async (name, says, run) => scenario(`app-${name}`, async () => {
+const inApp = async (name, says, run, left = false) => scenario(`app-${name}`, async () => {
     const shell = pictureShell(says);
     await open(facts(8), { shell, touch: true });
     localStorage.clear();
     const value = await run(shell);
     await settle();
+
+    if (left) {
+        return value;
+    }
 
     return { ...value, ...out(), main: state().main, busy: $('[data-month-recap-target=main]').disabled, one: !$('[data-month-recap-target=one]').hidden, save: !$('[data-month-recap-target=save]').hidden, asked: shell.asked.map(([event, pictures]) => [event, pictures.length, pictures[0]?.[0]]), told: localStorage.getItem('msp-month-shared') !== null };
 });
@@ -523,6 +527,23 @@ await inApp('android', { share: ['opened'], tells: false }, shareIt);
 await inApp('failed', { share: ['failed'] }, shareIt);
 await inApp('silent', { share: [null] }, async () => { await shareIt(); await pass(10000); });
 await inApp('refused', { picture: () => 'refused' }, shareIt);
+// Two ways out right after each other: the second waits for the app's word to the first
+const soonAfter = (one, other, wait = 0) => async (shell) => {
+    for (const name of [one, other]) { $(`[data-month-recap-target=${name}]`).click(); }
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+    const before = shell.asked.length;
+    if (wait > 0) { await pass(wait); }
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+
+    return { before, mixed: shell.mixed, free: !$('[data-month-recap-target=save]').disabled };
+};
+await inApp('shareThenSave', {}, soonAfter('main', 'save'));
+await inApp('saveThenShare', {}, soonAfter('save', 'main'));
+await inApp('failedThenSave', { share: ['failed'] }, soonAfter('main', 'save'));
+await inApp('silentThenSave', { share: [null] }, soonAfter('main', 'save', 10000));
+await inApp('silentSaveThenShare', { save: [null] }, soonAfter('save', 'main', 30000));
+await inApp('leftWaiting', { save: [null] }, async () => { $('[data-month-recap-target=save]').click(); for (let i = 0; i < 12; i += 1) { await settle(); } $('[data-controller~="month-recap"]').remove(); await settle(); return {}; }, true);
+await inApp('afterLeft', {}, async () => { await shareIt(); for (let i = 0; i < 6; i += 1) { await settle(); } });
 await inApp('saved', {}, saveIt);
 await inApp('denied', { save: ['denied'] }, saveIt);
 await inApp('cannotSave', { can: { saves: false } }, async () => {});

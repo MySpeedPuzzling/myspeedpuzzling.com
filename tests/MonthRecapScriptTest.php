@@ -195,6 +195,19 @@ final class MonthRecapScriptTest extends TestCase
         self::assertFalse(self::scenario('app-cannotSave')['save'], 'a phone that cannot save offers no Save');
     }
 
+    /** The app holds one batch: two at once would both be refused */
+    public function testASecondWayOutWaitsForTheFirst(): void
+    {
+        $saved = ['success: saved 4'];
+
+        foreach (['shareThenSave' => [['share', 'save'], 2, $saved], 'saveThenShare' => [['save', 'share'], 2, $saved], 'failedThenSave' => [['share', 'save'], 2, ['danger: failed', ...$saved]], 'silentThenSave' => [['share', 'save'], 1, ['danger: failed', ...$saved]], 'silentSaveThenShare' => [['save', 'share'], 1, []]] as $name => [$expected, $before, $messages]) {
+            $scenario = self::scenario('app-' . $name);
+            self::assertSame([$expected, $before, $messages, false, true], [array_column((array) $scenario['asked'], 0), $scenario['before'], $scenario['messages'], $scenario['mixed'], $scenario['free']], $name);
+        }
+
+        self::assertSame([['share', 4, 'image/jpeg']], self::scenario('app-afterLeft')['asked'], 'the editor before it was left without an answer');
+    }
+
     /**
      * @return list<mixed>
      */

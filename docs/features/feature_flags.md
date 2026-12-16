@@ -711,7 +711,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 ## Instagram story button of the apps (`INSTAGRAM_STORIES_APP_ID` = the switch, no flag)
 
 - **Feature:** the picture editor's button that opens Instagram's story editor with the photo and our label as two layers, in an app from 1.2.0 on a phone with Instagram (`docs/features/mobile-apps/share-studio.md` "Instagram stories")
-- **Switch:** a Meta App ID, which Instagram requires. Empty (`.env`) = no button and nothing of it in the page. Public, not a secret. Whether it is the app of the Facebook sign-in (`FACEBOOK_APP_ID`) or one of its own is Jan's decision, so the two settings are separate
+- **Switch:** a Meta App ID, which Instagram requires. Empty (`.env`) = no button and nothing of it in the page. Public, not a secret. The value is the ID of our Facebook sign-in app (Jan, 2026-12-17), set by hand on production only, after the test builds of 1.2.0 are out; the code never takes it from `FACEBOOK_APP_ID`
 - **Gated files:** `templates/result_picture/editor.html.twig` (`tells_stories`); the shells take the number from the page, so switching needs no app release
 - **Remove when:** never - it is configuration. Emptying it is the kill switch
 

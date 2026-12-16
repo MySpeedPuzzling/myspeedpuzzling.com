@@ -1,7 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { sendToNative } from '../native_bridge.js';
-import { askAboutPictures, handPictures, takesPictures } from '../native_pictures.js';
+import { askAboutPictures, askForThem, handPictures, inTurn, takesPictures } from '../native_pictures.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
 import * as carousel from '../result_picture/carousel.js';
 import { blobOf, canShareFiles, download, icon, isAppleTouch, keepClearOfSystemBar, node, rebuild } from '../result_picture/dom.js';
@@ -42,6 +41,7 @@ export default class extends Controller {
 
     async connect() {
         this.alive = true;
+        this.left = new Promise((resolve) => { this.leave = resolve; });
         this.history = [];
         this.timers = new Map();
         this.pictures = new Map();
@@ -64,6 +64,7 @@ export default class extends Controller {
 
     disconnect() {
         this.alive = false;
+        this.leave();
         window.removeEventListener('resize', this.clearSystemBar);
         this.timers.forEach((timer) => clearTimeout(timer));
         cancelAnimationFrame(this.frame);
@@ -1151,9 +1152,7 @@ export default class extends Controller {
             const files = await this.currentFiles();
 
             if (this.app) {
-                await this.handOver('share', files, ({ result }, done) => {
-                    done();
-
+                await this.handOver('share', files, ({ result }) => {
                     // iOS tells once the window is closed. Android never does: an open window is not a shared month, the card stays
                     if (result === 'completed') {
                         this.tellShared();
@@ -1201,32 +1200,32 @@ export default class extends Controller {
     /** All the pages into the phone's photos, in their order */
     saveAll() {
         return this.busy(this.saveTarget, async () => {
-            await this.handOver('save', await this.currentFiles(), ({ result }, done) => {
-                done();
-
+            const files = await this.currentFiles();
+            await this.handOver('save', files, ({ result }) => {
                 if (result === 'saved') {
                     this.tellShared();
                 }
 
-                this.toast({ saved: this.textsValue.saved[this.handed - 1], denied: this.textsValue.denied }[result] ?? this.textsValue.failed, result === 'saved' ? 'success' : 'danger');
+                this.toast({ saved: this.textsValue.saved[files.length - 1], denied: this.textsValue.denied }[result] ?? this.textsValue.failed, result === 'saved' ? 'success' : 'danger');
             });
         });
     }
 
-    /** Waits for the app's first word at most ANSWER_MS; what it says later still counts */
-    async handOver(event, files, answered) {
-        const batch = await handPictures(files, () => this.alive);
+    /** Waits for its turn and for the app's first word; what it says later still counts */
+    handOver(event, files, answered) {
+        return inTurn(async () => {
+            const batch = await handPictures(files, () => this.alive);
 
-        if (batch === null) {
-            return;
-        }
+            if (batch === null) {
+                return;
+            }
 
-        this.handed = files.length;
-        await new Promise((resolve, reject) => {
-            const done = () => { clearTimeout(this.timers.get('answer')); resolve(); };
+            const said = await askForThem(event, batch, { answered, left: this.left, wait: event === 'save' ? SAVE_MS : OPEN_MS });
+
             // Somebody may still be reading the question about their photos: nothing is said then
-            this.timers.set('answer', setTimeout(() => (event === 'save' ? resolve() : reject(new Error('The app opened nothing'))), event === 'save' ? SAVE_MS : OPEN_MS));
-            sendToNative('picture-share', event, { batch }, (data) => answered(data, done)).catch(reject);
+            if (!said && this.alive && event !== 'save') {
+                throw new Error('The app opened nothing');
+            }
         });
     }
 

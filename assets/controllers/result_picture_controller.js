@@ -2,7 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
-import { askAboutPictures, handPictures, takesPictures } from '../native_pictures.js';
+import { askAboutPictures, askForThem, handPictures, inTurn, takesPictures } from '../native_pictures.js';
 import { tellPhotoJoined } from '../result_picture/joined.js';
 import { blobOf, canShareFiles, download, icon, isAppleTouch, keepClearOfSystemBar, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
@@ -39,21 +39,22 @@ const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.strin
 /**
  * What the app says about a picture. iOS takes the bridge away with the screen, so an answer after that never comes: left
  * (also before the picture was handed over), or silent for too long, counts as handed over - only "refused" and "failed"
- * keep the photos here.
+ * keep the photos here. Except a share window of an app that tells what comes of it: from then on only that counts.
  */
 function answerFromApp() {
     let late = null;
     const reply = { wait: () => { late = setTimeout(() => reply.resolve(true), ANSWER_MS); } };
-    // The app opened its window (or could not): the button is free again, what comes of it is told later
-    reply.window = new Promise((resolve) => { reply.opened = resolve; });
     reply.promise = new Promise((resolve) => {
         const left = () => document.hidden && reply.resolve(true);
         reply.resolve = (saved) => {
+            reply.known = true;
             clearTimeout(late);
             document.removeEventListener('visibilitychange', left);
             resolve(saved);
         };
         document.addEventListener('visibilitychange', left);
+        // A look at another app, a locked phone: the window is still open behind it
+        reply.willTell = () => document.removeEventListener('visibilitychange', left);
     });
 
     return reply;
@@ -82,6 +83,9 @@ export default class extends Controller {
 
     async connect() {
         this.alive = true;
+        this.left = new Promise((resolve) => { this.leave = resolve; });
+        this.handing = new Set();
+        this.opening = false;
         this.placed = null;
         this.history = [];
         this.added = [];
@@ -121,8 +125,9 @@ export default class extends Controller {
 
     disconnect() {
         this.alive = false;
+        this.leave();
         window.removeEventListener('resize', this.clearSystemBar);
-        this.handing?.resolve(true);
+        this.handing.forEach((reply) => reply.resolve(true));
         this.timers.forEach((timer) => clearTimeout(timer));
         cancelAnimationFrame(this.frame);
         this.resizes?.disconnect();
@@ -1667,12 +1672,12 @@ export default class extends Controller {
         });
     }
 
-    /** Android opens the share window and never learns the rest; iOS tells once it is closed: nothing shared, nothing joins */
+    /** Android opens the share window and never learns the rest; iOS tells once it is closed: nothing shared, nothing joins - also when it never gets to tell */
     windowAnswered(reply, result, tells) {
-        reply.opened();
-
         if (result === 'opened') {
-            if (tells !== true) {
+            if (tells === true) {
+                reply.willTell();
+            } else {
                 reply.resolve(true);
             }
 
@@ -1691,14 +1696,55 @@ export default class extends Controller {
      * `picture`: the older apps' component that takes an address
      */
     async handOver(event, { picture, sent, answered, files = async () => [await this.makeFile()] }) {
+        const opens = this.direct && event !== 'save';
+
+        if (opens && this.opening) {
+            // Share and Instagram right after each other: one window at a time, the first one tapped
+            return;
+        }
+
+        this.opening ||= opens;
         const reply = answerFromApp();
         this.keepPhotos(reply.promise);
         // Left before it is handed over: the photos join, the app opens nothing over the next page
-        this.handing = reply;
+        this.handing.add(reply);
 
         try {
-            const batch = this.direct ? await this.handDirectly(await files(), picture !== null) : null;
-            const imageUrl = batch === null && this.alive && picture !== null ? await this.makeAddress() : null;
+            if (this.direct) {
+                const pictures = await files();
+                const taken = await inTurn(async () => {
+                    const batch = await this.handDirectly(pictures, picture !== null);
+
+                    if (batch === null) {
+                        return false;
+                    }
+
+                    this.handing.delete(reply);
+                    const data = event === 'story' ? { appId: this.storyAppValue } : {};
+
+                    // A window opens at once or never; once it is open it stays so as long as they like
+                    if (!await askForThem(event, batch, { data, left: this.left, wait: opens ? OPEN_MS : ANSWER_MS, answered: (said) => answered(reply, said) })) {
+                        // Neither opened nor left: there is no window
+                        if (opens && this.alive && !reply.known) {
+                            throw new Error('The app opened nothing');
+                        }
+
+                        reply.resolve(true);
+                    }
+
+                    return true;
+                });
+
+                if (taken) {
+                    if (!opens) {
+                        await reply.promise;
+                    }
+
+                    return;
+                }
+            }
+
+            const imageUrl = this.alive && picture !== null ? await this.makeAddress() : null;
 
             if (!this.alive) {
                 reply.resolve(true);
@@ -1706,22 +1752,9 @@ export default class extends Controller {
                 return;
             }
 
-            this.handing = null;
+            this.handing.delete(reply);
 
-            if (batch !== null) {
-                await sendToNative('picture-share', event, { batch, ...(event === 'story' ? { appId: this.storyAppValue } : {}) }, (data) => answered(reply, data));
-
-                if (event !== 'save') {
-                    // Said at once or never. A window that is open stays so as long as they like
-                    await Promise.race([reply.window, reply.promise, new Promise((resolve, reject) => {
-                        this.timers.set('window', setTimeout(() => reject(new Error('The app opened nothing')), OPEN_MS));
-                    })]);
-
-                    return;
-                }
-
-                reply.wait();
-            } else if (await sendToNative(picture, event, { imageUrl, title: this.titleValue }, event === 'save' ? (data) => answered(reply, data) : null)) {
+            if (await sendToNative(picture, event, { imageUrl, title: this.titleValue }, event === 'save' ? (data) => answered(reply, data) : null)) {
                 sent(reply);
             } else {
                 throw new Error('The app does not take the picture');
@@ -1735,8 +1768,11 @@ export default class extends Controller {
 
             throw error;
         } finally {
-            this.handing = null;
-            clearTimeout(this.timers.get('window'));
+            this.handing.delete(reply);
+
+            if (opens) {
+                this.opening = false;
+            }
         }
 
         await reply.promise;

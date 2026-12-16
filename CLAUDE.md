@@ -149,6 +149,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Add form | `.claude/rules/features/add-form.md` | the add/edit-result form's pickers and hints: brand/event lists after the page, "Add as new" last, artist step, "When was it?" event day |
 | Leaderboards | `.claude/rules/features/leaderboards.md` | the leaderboards' tabs, the MSP Rating page, Records (Times boards with filters, presets, noindex rules) |
 | Hidden results | `.claude/rules/features/hidden-results.md` | "Don't show this result yet": the `hidden_result` row, save before any dispatch, delayed release + 15-min safety net, owner block, canary + coverage tests |
+| Result page | `.claude/rules/features/result-page.md` | the page after a saved result: first screen complete in the first answer, board and month frames, words, who sees what |
 | Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes (1st try, Unboxed, Relax, attempts, team, photos, verification) and the facts as text after it, their order, colours and icons |
 | My data | `.claude/rules/features/my-data.md` | custom fields ("My fields"), spreadsheet / Google Sheets data import, My data pages |
 | Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, competition management, participants sheet, round results, online competitions, partner finder, results import, events via internal API |

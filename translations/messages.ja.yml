@@ -10746,10 +10746,6 @@ recap_progress:
         title: "このタイムで実績を獲得しました。"
         text: "どの実績かは、メンバーになると確認できます。"
         button: "メンバーになる"
-    place:
-        title: "このパズルで%total%人中%rank%位"
-        first_solver: "このパズルを最初に完成させたのはあなたです"
-        fastest: "このパズルの最速タイム"
     competition:
         rating: "MSP Rating %rating% · %total%人中%rank%位"
         rating_progress: "MSP Rating：初挑戦 %first_needed%回中%first%回、パズル %solves_needed%個中%solves%個"
@@ -20947,3 +20943,96 @@ start_time_hint:
     night: "開始時刻が深夜・早朝の%time%になっています。時刻は24時間表記で、タイムゾーンは%zone%です。午後の開始なら%afternoon%と入力してください。"
     help_touch: "タイムゾーン：%zone%"
     night_touch: "開始時刻が深夜・早朝の%time%になっています。時刻は%zone%です。午後の開始なら%afternoon%（午後%hour12%）を選んでください。"
+
+# The page after a saved result (docs/features/result-page.md)
+result_page:
+    stamp: "MySpeedPuzzling"
+    pieces: "%count%ピース"
+    placed_of: "/ %count%ピース"
+    your_photo: "完成したパズルの写真"
+    tries: "%count%回完成"
+    faster_by: "%time% 短縮"
+    share: "結果をシェア"
+    add_photo: "写真を追加"
+    say:
+        unfinished:
+            headline: "どのピースも大切な一歩"
+            line: "続きはいつでも待っています。"
+        other:
+            headline: "パズル完成！"
+            line: ""
+        relax:
+            headline: "パズル完成！"
+            line: "時計なしで、ピースだけ。最高のひととき。"
+        team:
+            headline: "最高のチーム！"
+            line: "たくさんの手で、ひとつのテーブル。"
+        pair:
+            headline: "ふたりとも、お見事！"
+            line: "4本の手で、ひとつのテーブル。"
+        personal_best:
+            headline: "自己ベスト更新！"
+            line: "過去の自分が再戦を望んでいます。"
+        first_ever:
+            headline: "あなたが一番乗り！"
+            line: "このパズルの記録はまだありませんでした。"
+        faster:
+            headline: "前回より速い！"
+            line: "パズルともすっかり顔なじみ。"
+        again:
+            headline: "もう一度完成！"
+            line: "なじみのパズルとの再会です。"
+        first_try:
+            headline: "初挑戦で完成！"
+            line: "はじめまして、パズルさん。"
+        done:
+            headline: "パズル完成！"
+            line: "すべてのピースが収まりました。"
+    fact:
+        prediction:
+            value: "%range%"
+            label: "予測"
+        faster_than_first:
+            value: "%time% 短縮"
+            label: "初回と比べて"
+        first_ever:
+            value: "初の記録"
+            label: "このパズルで"
+        took_longer:
+            value: "%count%人"
+            label: "より速いタイム"
+        place:
+            value: "%total%人中%rank%位"
+            label: "このパズルで"
+        board:
+            value: "%count%人"
+            label: "このパズルの記録"
+        pace:
+            value: "%ppm%"
+            label: "ピース/分"
+        pieces_left:
+            value: "%count%"
+            label: "残りピース"
+    next:
+        label: "次にすること"
+        add: "別の結果を追加"
+        again: "もう一度完成した"
+        all: "すべての結果"
+        edit: "結果を編集"
+    board:
+        place: "このパズルで%total%人中%rank%位"
+        took_longer: "%count%人より速いタイムです"
+        with_others: "ほか%count%人と並んでランキング入り"
+        first: "ランキングはあなたから始まります"
+        first_text: "MySpeedPuzzlingでこのパズルの記録はまだありませんでした。"
+        best_time: "このパズルでの自己ベストは%time%です。"
+        next_place: "次の順位まであと%time%です。"
+        chart: "このパズルの記録%total%件、あなたは%time%"
+        column: "%from%〜%to%：%count%人"
+        people: "あなたとフォロー中の人"
+        you: "あなた"
+        all: "%count%件の結果をすべて見る"
+        loading: "このパズルの記録を読み込み中"
+    month:
+        solves: "%count%個のパズル"
+        pieces: "%month%、%count%ピース"

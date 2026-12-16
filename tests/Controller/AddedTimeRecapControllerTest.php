@@ -706,37 +706,4 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             ],
         );
     }
-
-    /**
-     * After an edit the recap shows the edited card: its URL changes with what the card shows, so neither the
-     * browser nor the service worker can show the card of before (docs/features/result-share-image.md)
-     */
-    public function testTheShareCardsAddressChangesWithWhatItShows(): void
-    {
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-
-        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_01);
-        $this->assertResponseIsSuccessful();
-        $before = $crawler->filter('img[src*="/result-image/"]')->attr('src');
-        self::assertIsString($before);
-        // The tracker's own card (`e=`): drawn over their photo whether it is shown to others or not (result-photos.md §4)
-        self::assertMatchesRegularExpression('#^/result-image/' . PuzzleSolvingTimeFixture::TIME_01 . '\?v=[0-9a-f]{16}&e=[0-9a-f]{32}$#', $before);
-        // The dead corner Share is gone (Jan 2026-12-11): the link under the card opens the share sheet
-        self::assertCount(0, $crawler->filter('[data-controller="share-image"]'));
-        self::assertCount(1, $crawler->filter('.recap-story-share [data-testid="result-share-open"]'));
-
-        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_01);
-        self::assertSame($before, $crawler->filter('img[src*="/result-image/"]')->attr('src'), 'the same card, the same address');
-
-        /** @var Connection $database */
-        $database = self::getContainer()->get(Connection::class);
-        $database->executeStatement(
-            'UPDATE puzzle_solving_time SET seconds_to_solve = seconds_to_solve + 61 WHERE id = :id',
-            ['id' => PuzzleSolvingTimeFixture::TIME_01],
-        );
-
-        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_01);
-        self::assertNotSame($before, $crawler->filter('img[src*="/result-image/"]')->attr('src'));
-    }
 }

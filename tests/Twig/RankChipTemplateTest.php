@@ -65,23 +65,6 @@ final class RankChipTemplateTest extends KernelTestCase
         self::assertSame('1391中 #204 上位14.7%', $this->render(204, 1391, 'ja'));
     }
 
-    public function testTheRecapPlaceRowShowsTheShare(): void
-    {
-        self::assertStringContainsString('top 14.7%', $this->renderRecap(204, 1391));
-        self::assertStringContainsString('The fastest time on this puzzle', $this->renderRecap(1, 1391));
-        self::assertStringNotContainsString('top', $this->renderRecap(2, 9));
-    }
-
-    private function renderRecap(int $rank, int $total): string
-    {
-        $html = $this->twig->render('added_time_recap/_place_row.html.twig', [
-            'ranking' => ['rank' => $rank, 'totalPlayers' => $total],
-            'solved_puzzle' => ['puzzleId' => '018d0000-0000-0000-0000-000000000000'],
-        ]);
-
-        return trim((string) preg_replace('/\s+/u', ' ', strip_tags($html)));
-    }
-
     public function testTheBarFillsWithTheShareBehind(): void
     {
         $html = $this->twig->render('_rank_chip.html.twig', ['rank' => 6, 'total' => 11]);

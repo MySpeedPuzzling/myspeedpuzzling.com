@@ -1,0 +1,45 @@
+{# The puzzle's times around the player's own (RecapBoardController) - a frame of the result page #}
+<turbo-frame id="result-board" class="rp-frame" target="_top">
+    {% if board is not null %}
+        <section class="rp-section" data-testid="result-board">
+            <h2 class="rp-section__title">
+                {%- if board.isFirstEver -%}{{ 'result_page.board.first'|trans }}
+                {%- elseif board.isUpperHalf -%}{{ 'result_page.board.place'|trans({'%rank%': board.rank, '%total%': board.total}) }}
+                {%- elseif board.slowerPlayers > 0 -%}{{ 'result_page.board.took_longer'|trans({'%count%': board.slowerPlayers}) }}
+                {%- else -%}{{ 'result_page.board.with_others'|trans({'%count%': board.total - 1}) }}{%- endif -%}
+            </h2>
+            <p class="rp-section__text">
+                {%- if board.isFirstEver %}{{ 'result_page.board.first_text'|trans }}{% endif %}
+                {%- if solve.time != board.seconds %}{{ 'result_page.board.best_time'|trans({'%time%': board.seconds|plainTime}) }} {% endif %}
+                {%- if board.secondsToNextPlace is not null and board.secondsToNextPlace <= 120 %}{{ 'result_page.board.next_place'|trans({'%time%': board.secondsToNextPlace|plainTime}) }}{% endif -%}
+            </p>
+            {% if not board.isFirstEver %}
+                <div class="{{ board.columns is not empty or board.people|length > 1 ? 'rp-box' }}">
+                    {% if board.columns is not empty %}
+                        {% set most = max(board.columns|map(column => column.players)) %}
+                        <div class="rp-chart" role="img" aria-label="{{ 'result_page.board.chart'|trans({'%total%': board.total, '%time%': board.seconds|plainTime}) }}">
+                            {% for column in board.columns %}
+                                <span class="rp-chart__column{{ column.hasPlayer ? ' is-player' }}" style="--share: {{ (column.players / most)|round(3) }}" title="{{ 'result_page.board.column'|trans({'%count%': column.players, '%from%': column.fromSeconds|plainTime, '%to%': column.toSeconds|plainTime}) }}"></span>
+                            {% endfor %}
+                        </div>
+                        <p class="rp-chart__ends tabular-nums" aria-hidden="true"><span>{{ (board.columns|first).fromSeconds|plainTime }}</span><span>{{ (board.columns|last).fromSeconds|plainTime }}+</span></p>
+                    {% endif %}
+                    {% if board.people|length > 1 %}
+                        <h3 class="rp-people-title">{{ 'result_page.board.people'|trans }}</h3>
+                        <ul class="rp-people-list">
+                            {% for person in board.people %}
+                                {% set name = player_display_name(person.name, person.code) %}
+                                <li class="{{ person.isPlayer ? 'is-player' }}">
+                                    {{ include('_player_avatar.html.twig', {player_id: person.playerId, name: name, avatar: person.avatar, country_code: null}, with_context = false) }}
+                                    {% if person.isPlayer %}<span>{{ 'result_page.board.you'|trans }}</span>{% else %}<a href="{{ path('player_profile', {playerId: person.playerId}) }}">{{ name }}</a>{% endif %}
+                                    <b class="tabular-nums">{{ person.seconds|plainTime }}</b>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    <a class="rp-more" href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}">{{ 'result_page.board.all'|trans({'%count%': board.total}) }} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+</turbo-frame>

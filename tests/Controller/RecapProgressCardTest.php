@@ -38,7 +38,7 @@ final class RecapProgressCardTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
 
-    public function testMemberSeesLevelPlaceAndCompetitionInOneCard(): void
+    public function testMemberSeesLevelAndCompetitionInOneCard(): void
     {
         $browser = self::createClient();
         $this->giveXp(PlayerFixture::PLAYER_ADMIN, PuzzleSolvingTimeFixture::TIME_03, [3, 2], total: 50);
@@ -60,8 +60,8 @@ final class RecapProgressCardTest extends WebTestCase
         self::assertCount(1, $level->filter('details.recap-receipt li.is-total'));
         self::assertCount(0, $level->filter('[data-testid="recap-level-up"]'));
 
-        // The player's best time on the puzzle leaderboard
-        self::assertMatchesRegularExpression('/^#\d+ of \d+ on this puzzle$/', $card->filter('[data-testid="recap-place"] .recap-row-title')->text());
+        // The place is said on the first screen and on the board, no longer here
+        self::assertCount(0, $card->filter('[data-testid="recap-place"]'));
 
         // 500 pieces has a rating and a skill tier; the countdown starts from PlayerSkillCalculator::MINIMUM_QUALIFYING_PUZZLES
         $competition = $card->filter('[data-testid="recap-competition"]');
@@ -478,7 +478,7 @@ final class RecapProgressCardTest extends WebTestCase
         self::assertStringNotContainsString('waiting achievement', $crawler->text());
     }
 
-    public function testWithoutTheProgressionTheRecapShowsOnlyThePlace(): void
+    public function testWithoutTheProgressionTheRecapShowsNoTraceOfIt(): void
     {
         // Before the XP launch (the switch off): only admins see progression
         FixedXpLaunchReadiness::$ready = false;
@@ -491,7 +491,7 @@ final class RecapProgressCardTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="recap-level"], [data-poll], #xp-solve-receipt'));
-        self::assertCount(1, $crawler->filter('section.recap-card [data-testid="recap-place"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="result-hero"]'));
 
         // The tracking recap has no place: no card at all
         $crawler = $browser->request('GET', '/en/tracking-added/' . PuzzleSolvingTimeFixture::TIME_46_RELAX_NO_FINISHED_AT);
@@ -517,22 +517,6 @@ final class RecapProgressCardTest extends WebTestCase
         self::assertNotFalse($card);
         self::assertGreaterThan($actions, $card, 'Same order as added_time_recap: the actions first, then the card');
         self::assertStringContainsString('+2 XP', $html);
-    }
-
-    public function testTheShareCardWaitsInAFixedSquareWithAShimmer(): void
-    {
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-
-        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_03);
-
-        self::assertResponseIsSuccessful();
-        $frame = $crawler->filter('.result-card-frame.is-loading[data-controller="result-card-frame"]');
-        self::assertCount(1, $frame);
-        $image = $frame->filter('img[data-result-card-frame-target="image"]');
-        self::assertCount(1, $image);
-        self::assertStringContainsString('/result-image/' . PuzzleSolvingTimeFixture::TIME_03, (string) $image->attr('src'));
-        self::assertSame('load->result-card-frame#settle error->result-card-frame#settle', $image->attr('data-action'));
     }
 
     private function postTimedSave(KernelBrowser $browser, string $puzzleId): string

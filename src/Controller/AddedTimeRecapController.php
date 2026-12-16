@@ -28,7 +28,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
-use SpeedPuzzling\Web\Services\ResultImageVersion;
+use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Value\RecapProgress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -61,13 +61,13 @@ final class AddedTimeRecapController extends AbstractController
         readonly private ResultAutoRemovalRepository $autoRemovalRepository,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
-        readonly private ResultImageVersion $resultImageVersion,
         readonly private ResultCardPhoto $resultCardPhoto,
         readonly private RecapPredictionCards $recapPredictionCards,
         readonly private RecapGroupPredictionCards $recapGroupPredictionCards,
         readonly private PlatformDetector $platformDetector,
         readonly private CountPlayerSolves $countPlayerSolves,
         readonly private HasUsedAppSince $hasUsedAppSince,
+        readonly private RecapHeroBuilder $recapHeroBuilder,
     ) {
     }
 
@@ -195,6 +195,7 @@ final class AddedTimeRecapController extends AbstractController
 
         // The card of whoever may edit the result shows its cover, switched on or not (docs/features/result-photos.md §4)
         $cardForEditor = $solvingPuzzle->isEditableBy($viewer?->playerId);
+        $picture = $this->resultCardPhoto->pathFor($solvingPuzzle, $cardForEditor);
 
         $celebrate = $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now());
 
@@ -213,13 +214,11 @@ final class AddedTimeRecapController extends AbstractController
             'viewer_player_id' => $viewer?->playerId,
             'viewer_is_member' => $viewerIsMember,
             'solved_puzzle' => $solvingPuzzle,
-            // In the share card's address: after an edit neither the browser nor the service worker shows the old card
-            'result_image_version' => $this->resultImageVersion->of(
-                $solvingPuzzle,
-                $player,
-                $this->resultCardPhoto->pathFor($solvingPuzzle, $cardForEditor),
-            ),
-            'result_image_editor_key' => $cardForEditor ? $this->resultCardPhoto->editorKey($solvingPuzzle->timeId) : null,
+            // The picture on top: the photo for whoever may edit the result, switched on for others or not, else the box
+            'picture' => $picture,
+            'picture_is_photo' => $picture !== null && $picture === $solvingPuzzle->finishedPuzzlePhoto,
+            'can_edit' => $cardForEditor,
+            'hero' => $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $predictionCard, $puzzleHistory, $solvingPuzzle->isOwnedBy($viewer?->playerId)),
             'puzzle_difficulty' => $puzzleDifficulty,
             'time_prediction' => $timePrediction,
             'prediction_card' => $predictionCard,

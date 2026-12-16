@@ -114,9 +114,9 @@ final class RecapBoardBuilder
     private static function people(array $best, string $playerId, array $followedPlayerIds): array
     {
         $own = $best[$playerId]->time;
-        $followed = array_values(array_filter(
+        $followed = array_values(
             array_diff_key(array_intersect_key($best, array_flip($followedPlayerIds)), [$playerId => true]),
-        ));
+        );
         usort($followed, static fn (PuzzleSolver $a, PuzzleSolver $b): int => [abs($a->time - $own), $a->playerId] <=> [abs($b->time - $own), $b->playerId]);
 
         $people = [$best[$playerId], ...array_slice($followed, 0, self::MAX_PEOPLE - 1)];

@@ -1,0 +1,448 @@
+//
+// The page after a saved result (docs/features/result-page.md)
+// --------------------------------------------------
+// templates/added_time_recap.html.twig + templates/result_page/. Phones: the picture edge to edge with the time rising
+// out of it, everything up to Share on the first screen. From lg up: picture left, time right.
+// Motion runs once, only when result_hero_controller.js adds .is-landing; reduced motion = static.
+
+.rp-hero {
+  position: relative;
+  margin: -.5rem -1rem 0;
+
+  @media (min-width: 576px) {
+    margin-inline: 0;
+  }
+
+  @media (min-width: 992px) {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 3.5rem;
+    align-items: center;
+    margin-top: 1rem;
+  }
+}
+
+.rp-picture {
+  --rp-height: clamp(11rem, 34vh, 19rem);
+  position: relative;
+  height: var(--rp-height);
+  background: tint-color($primary, 82%);
+  overflow: hidden;
+  // The picture fades into the page, so the time can stand on it
+  -webkit-mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .55) 82%, transparent);
+  mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .55) 82%, transparent);
+
+  &.is-empty { --rp-height: 6rem; }
+
+  @media (min-width: 576px) {
+    border-radius: $border-radius-xl $border-radius-xl 0 0;
+  }
+
+  @media (min-width: 992px) {
+    height: auto;
+    min-height: 16rem;
+    border-radius: $border-radius-xl;
+    box-shadow: 0 1.5rem 3rem -1.25rem rgba($dark, .4);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+.rp-picture__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+
+  @media (min-width: 992px) {
+    height: auto;
+    max-height: 36rem;
+  }
+}
+
+.rp-stamp {
+  position: absolute;
+  top: .75rem;
+  right: .75rem;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin: 0;
+  padding: .3rem .7rem;
+  border-radius: 50rem;
+  background: rgba($white, .92);
+  color: $dark;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.rp-stamp__icon { color: $primary; }
+
+.rp-tags {
+  position: absolute;
+  left: 1rem;
+  bottom: 34%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+
+  .result-pill { background-color: $white; }
+
+  @media (min-width: 992px) { bottom: 1rem; }
+}
+
+.rp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem .65rem;
+  border-radius: 50rem;
+  background: $white;
+  box-shadow: 0 .2rem .6rem -.1rem rgba($dark, .35);
+  color: $dark;
+  font-size: .8125rem;
+  font-weight: 500;
+}
+
+.rp-tag--faster {
+  background: #c9f3df;
+  color: #0a5c3a;
+}
+
+.rp-finish {
+  position: relative;
+  padding: 0 1rem;
+
+  @media (min-width: 576px) { padding: 0; }
+}
+
+// About four fifths of a phone's width at its longest (2:28:50), never more than 92 px there (Jan 2026-12-16)
+.rp-time {
+  margin: -1.5rem 0 .25rem;
+  color: $dark;
+  font-size: min(5.1rem, 22vw);
+  font-weight: 700;
+  line-height: .95;
+  letter-spacing: -.045em;
+
+  &.is-long { font-size: min(4.6rem, 19vw); }
+
+  small {
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  @media (min-width: 992px) {
+    margin-top: 0;
+    font-size: 8.5rem;
+
+    &.is-long { font-size: 7rem; }
+  }
+}
+
+.rp-headline {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+
+  &.is-big { font-size: 2.25rem; }
+
+  @media (min-width: 992px) { font-size: 1.875rem; }
+}
+
+.rp-line,
+.rp-meta { margin: .125rem 0 0; }
+
+.rp-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .875rem;
+  margin-top: .375rem;
+}
+
+.rp-name {
+  margin: .75rem 0 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+
+  a { color: $dark; }
+}
+
+.rp-meta { font-size: .875rem; }
+
+.rp-facts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: .75rem 0 0;
+  padding: .75rem 0;
+  border-radius: $border-radius-xl;
+  background: $white;
+  box-shadow: $box-shadow;
+  list-style: none;
+
+  li {
+    min-width: 0;
+    padding: 0 .5rem 0 .875rem;
+
+    + li { border-left: 1px solid $border-color; }
+  }
+
+  b {
+    display: block;
+    color: $dark;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    display: block;
+    font-size: .8125rem;
+    line-height: 1.3;
+  }
+}
+
+.rp-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .875rem;
+
+  .btn {
+    display: inline-flex;
+    flex: 1 1 10rem;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 3rem;
+    border-radius: $border-radius-xl;
+    font-weight: 600;
+  }
+}
+
+.rp-share__main {
+  box-shadow: 0 .6rem 1.4rem -.5rem rgba($primary, .7);
+}
+
+.rp-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 2rem;
+
+  @media (min-width: 992px) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 2.5rem;
+  }
+}
+
+.rp-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+
+  > * { margin-bottom: 0 !important; }
+}
+
+.rp-frame {
+  display: block;
+
+  // Nothing came (no solve in the month): no empty gap
+  &:not([busy]):not([loading="lazy"]):empty { display: none; }
+}
+
+// As tall as a usual board, so what is below does not jump
+.rp-placeholder {
+  height: 19rem;
+  border-radius: $border-radius-xl;
+  background: $gray-100;
+}
+
+.rp-section__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.rp-section__text {
+  margin: .125rem 0 0;
+
+  &:empty { display: none; }
+}
+
+.rp-box {
+  display: block;
+  margin-top: .75rem;
+  padding: 1rem;
+  border-radius: $border-radius-xl;
+  background: $white;
+  box-shadow: $box-shadow;
+}
+
+.rp-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 6.5rem;
+}
+
+.rp-chart__column {
+  flex: 1;
+  height: max(3px, calc(var(--share) * 100%));
+  border-radius: 3px;
+  background: $gray-500;
+  opacity: .55;
+
+  &.is-player {
+    min-height: .75rem;
+    background: $primary;
+    opacity: 1;
+  }
+}
+
+.rp-chart__ends {
+  display: flex;
+  justify-content: space-between;
+  margin: .375rem 0 0;
+  font-size: .8125rem;
+}
+
+.rp-people-title {
+  margin: .75rem 0 .25rem;
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.rp-people-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 2.75rem;
+    padding: .25rem .5rem;
+    border-radius: $border-radius-lg;
+
+    > a,
+    > span:nth-child(2) {
+      flex: 1;
+      min-width: 0;
+      color: $dark;
+      overflow-wrap: anywhere;
+    }
+
+    b { font-weight: 500; }
+  }
+
+  .is-player {
+    background: tint-color($primary, 90%);
+    font-weight: 600;
+  }
+}
+
+.rp-more {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 2.75rem;
+  margin-bottom: -.5rem;
+  font-weight: 500;
+}
+
+.rp-next {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .625rem;
+}
+
+.rp-next__item {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: $border-radius-xl;
+  background: $white;
+  box-shadow: $box-shadow;
+  color: $dark;
+  font-size: .9375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+
+  i { color: $primary; }
+
+  &:hover { background: tint-color($primary, 92%); }
+}
+
+.rp-next__wide { grid-column: 1 / -1; }
+
+.rp-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-top: 0;
+  color: $body-color;
+
+  b {
+    display: block;
+    color: $dark;
+    font-size: 1.125rem;
+  }
+}
+
+.rp-month__pile {
+  display: flex;
+  flex-shrink: 0;
+
+  img {
+    width: 2.5rem;
+    height: 3.125rem;
+    border: 2px solid $white;
+    border-radius: $border-radius;
+    object-fit: cover;
+
+    + img { margin-left: -1rem; }
+  }
+}
+
+// ------------------------------------------------------------------ the last piece drops in
+
+.rp-piece {
+  position: absolute;
+  pointer-events: none;
+}
+
+.rp-hero.is-landing {
+  .rp-piece { animation: rp-drop 1.15s both; }
+  .rp-piece--hole { animation: rp-hole 1.15s both; }
+}
+
+@keyframes rp-drop {
+  0% { transform: translate(60%, -55%) rotate(16deg) scale(1.14); animation-timing-function: ease-in-out; }
+  30% { transform: translate(62%, -58%) rotate(13deg) scale(1.16); animation-timing-function: cubic-bezier(.55, 0, .25, 1); }
+  84% { transform: translate(0, -2px) scale(1.06); animation-timing-function: ease-in; }
+  93% { transform: scale(.985); }
+  100% { transform: none; }
+}
+
+@keyframes rp-hole {
+  0%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}

@@ -21,7 +21,7 @@ final class ResultPictureScriptTest extends TestCase
     public function testItStartsWithWhatIsThere(): void
     {
         self::assertSame('on_box', self::scenario('ownPhoto')['style'], 'the label with the box on the own photo');
-        self::assertSame(['28:20', 'Old Harbour', '500 pieces   Ravensburger', 'Personal best', 'Anna', 'MySpeedPuzzling.com'], self::scenario('ownPhoto')['words'], 'the place is shown only when asked for');
+        self::assertSame(['28:20', 'Old Harbour', '500 pieces   Ravensburger', 'Personal best', 'Anna', 'MySpeedPuzzling.com', '/@anna'], self::scenario('ownPhoto')['words'], 'the place is shown only when asked for');
         self::assertSame('full', self::scenario('boxOnly')['style']);
         self::assertNotContains('both', (array) self::scenario('boxOnly')['styles'], 'no photo to put beside the box');
         self::assertSame('on_box', self::scenario('brokenPhoto')['style'], 'the next photo');
@@ -72,6 +72,14 @@ final class ResultPictureScriptTest extends TestCase
     public function testThePictureIsWholeAndTheTimeInOneLine(): void
     {
         self::assertSame(['drawn' => 1110, 'wrong' => []], self::scenario('places'));
+    }
+
+    /**
+     * "/@anna" stands behind the site's name only while the player's name is in the picture: a code says who it is as well
+     */
+    public function testTheAddressGoesWithTheName(): void
+    {
+        self::assertSame(['missing' => ['on_stamp'], 'nameOff' => 0, 'noShortLink' => 0, 'besideALongName' => []], self::scenario('address'), 'only the round stamp has no room for it');
     }
 
     public function testColourAndLettersBelongToTheStyleInHand(): void

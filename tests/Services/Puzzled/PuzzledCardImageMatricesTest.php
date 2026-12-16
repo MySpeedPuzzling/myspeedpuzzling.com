@@ -66,8 +66,8 @@ final class PuzzledCardImageMatricesTest extends PuzzledCardTestCase
         $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
         self::assertSame($facts->name, $drawn[0]);
         self::assertContains(PuzzledCardRenderer::BRAND, $drawn);
-        self::assertSame(PuzzledCardRenderer::SITE, $drawn[count($drawn) - 1]);
-        $allowed = [$facts->name, PuzzledCardRenderer::BRAND, PuzzledCardRenderer::SITE];
+        self::assertSame(PuzzledCardRenderer::SITE . '/@pzcard', $drawn[count($drawn) - 1]);
+        $allowed = [$facts->name, PuzzledCardRenderer::BRAND, PuzzledCardRenderer::SITE . '/@pzcard'];
         $expected = match ($tier) {
             PuzzledTier::Full => ['The Metronome', 'My puzzle personality', 'Puzzles in 11 of the 12 months'],
             PuzzledTier::Short => ['Piece by piece, my puzzle year'],

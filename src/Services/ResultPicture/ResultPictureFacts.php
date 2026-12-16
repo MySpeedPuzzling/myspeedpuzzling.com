@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Results\ResultSocial\ResultStoryFacts;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\ResultDateFormatter;
@@ -51,7 +52,7 @@ readonly final class ResultPictureFacts
 
     /**
      * @return array{
-     *     puzzle: string, brand: string, pieces: string, piecesLine: string, piecesWord: string, player: string, private: bool,
+     *     puzzle: string, brand: string, pieces: string, piecesLine: string, piecesWord: string, player: string, address: null|string, private: bool,
      *     solvedBy: string, seconds: null|int, unfinished: null|string, stampTop: string,
      *     facts: array<string, string>, tiles: array<string, array{string, string}>, best: bool,
      *     history: list<array{label: string, seconds: int}>, historyTitle: null|string, historyLine: null|string,
@@ -154,6 +155,8 @@ readonly final class ResultPictureFacts
             'piecesLine' => $this->text('pieces', ['%count%' => $result->piecesCount, '%number%' => $number($result->piecesCount)]),
             'piecesWord' => $this->text('pieces_word', ['%count%' => $result->piecesCount]),
             'player' => $name,
+            // Drawn only together with the name (engine.js, addressOf()): a code says who it is just as well
+            'address' => ProfileLinkUrl::fits($viewer->code) ? '/@' . strtolower($viewer->code) : null,
             'private' => $viewer->isPrivateProfile,
             'solvedBy' => $this->text('solved_by', ['%name%' => $name]),
             'seconds' => $time,

@@ -9,6 +9,10 @@
 
     {# Edit form, the tracker: the result can move to another puzzle (docs/features/duplicate-results.md, Layer 4) #}
     {% set puzzle_change = active_puzzle is not null and can_change_puzzle|default(false) %}
+    {# Add form opened for one puzzle: the cross on its card swaps it for the pickers, everything else filled in stays
+       (docs/features/add-form-change-puzzle.md) #}
+    {% set puzzle_replace = active_puzzle is not null and not puzzle_change and can_replace_puzzle|default(false) %}
+    {% set any_puzzle = active_puzzle is null or puzzle_replace %}
     {% set puzzle_picker_open = puzzle_change and solving_time_form.puzzle.vars.errors|length > 0 %}
     {# A puzzle that can still change is read from the puzzle field by first-try-check #}
     {# first-try-check judges a typed time against the player's own times (pace) - not one a stopwatch measured #}
@@ -19,7 +23,7 @@
         'attr': {
             'data-controller': 'submit-prevention ppm-validator first-try-check',
             'data-first-try-check-url-value': path('first_try_check'),
-            'data-first-try-check-puzzle-value': active_puzzle is defined and active_puzzle is not null and not puzzle_change ? active_puzzle.puzzleId : '',
+            'data-first-try-check-puzzle-value': active_puzzle is defined and active_puzzle is not null and not puzzle_change and not puzzle_replace ? active_puzzle.puzzleId : '',
             'data-first-try-check-time-value': solved_puzzle is defined ? solved_puzzle.timeId : '',
             'data-first-try-check-pace-value': active_stopwatch|default(null) is null ? 'true' : 'false',
             'data-submit-prevention-compress-images-value': 'true',
@@ -122,10 +126,10 @@
         {% endif %}
 
         <div class="row pb-4"
-             {% if active_puzzle is null or puzzle_change %}
+             {% if any_puzzle or puzzle_change %}
              data-controller="time-form-autocomplete"
              data-time-form-autocomplete-allow-new-value="{{ puzzle_change ? 'false' : 'true' }}"
-             data-time-form-autocomplete-options-on-demand-value="{{ puzzle_change and not puzzle_picker_open ? 'true' : 'false' }}"
+             data-time-form-autocomplete-options-on-demand-value="{{ puzzle_replace or (puzzle_change and not puzzle_picker_open) ? 'true' : 'false' }}"
              {% if own_puzzle|default(null) is not null %}data-time-form-autocomplete-own-puzzle-value="{{ own_puzzle|json_encode }}"{% endif %}
              {# A refused save's picked puzzle, shown by name until its brand's list has come (add form) #}
              {% if chosen_puzzle_option|default(null) is not null %}data-time-form-autocomplete-chosen-puzzle-value="{{ chosen_puzzle_option|json_encode }}"{% endif %}
@@ -136,7 +140,7 @@
              data-time-form-autocomplete-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}"
              data-time-form-autocomplete-add-new-puzzle-message-value="{{ 'forms.add_new_puzzle'|trans }}"
              data-time-form-autocomplete-puzzle-required-message-value="{{ 'forms.required_field'|trans }}"
-             {% if active_puzzle is null %}
+             {% if any_puzzle %}
              {# A missed scan's "Is it this one?" + Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md) #}
              data-time-form-autocomplete-suggestion-link-url-value="{{ path('link_suggested_puzzle_ean', {puzzleId: '__PUZZLE__'}) }}"
              data-time-form-autocomplete-suggestion-link-token-value="{{ csrf_token('scan_suggestion_link') }}"
@@ -157,8 +161,15 @@
             <div class="col-lg-6 order-lg-1" {% if puzzle_change %}data-controller="toggle"{% endif %}>
 
                 {% if active_puzzle is not null %}
-                    <div class="card card-body shadow mb-3 {{ puzzle_picker_open ? 'hidden' }}" {% if puzzle_change %}data-toggle-target="chosenPuzzle"{% endif %}>
-                        <h5>{{ 'puzzle_add.chosen_puzzle'|trans }}</h5>
+                    <div class="card card-body shadow mb-3 {{ puzzle_picker_open ? 'hidden' }}" {% if puzzle_change %}data-toggle-target="chosenPuzzle"{% elseif puzzle_replace %}data-time-form-autocomplete-target="chosenCard"{% endif %}>
+                        <h5{% if puzzle_replace %} class="pe-4"{% endif %}>{{ 'puzzle_add.chosen_puzzle'|trans }}</h5>
+                        {% if puzzle_replace %}
+                            {# 44 px to tap: .75rem + 2 x 1rem #}
+                            <button type="button" class="btn-close position-absolute top-0 end-0 p-3"
+                                    data-action="click->time-form-autocomplete#replacePuzzle"
+                                    aria-label="{{ 'edit_time_puzzle.change'|trans }}"
+                                    title="{{ 'edit_time_puzzle.change'|trans }}"></button>
+                        {% endif %}
 
                         <div class="py-1 d-flex low-line-height">
                             {% if active_puzzle.puzzleImage is not null%}
@@ -190,7 +201,7 @@
                     </div>
                 {% endif %}
 
-                <div {% if puzzle_change %}class="{{ puzzle_picker_open ? '' : 'hidden' }}" data-toggle-target="puzzlePicker"{% elseif active_puzzle is not null %}style="display: none;"{% endif %}>
+                <div {% if puzzle_change %}class="{{ puzzle_picker_open ? '' : 'hidden' }}" data-toggle-target="puzzlePicker"{% elseif puzzle_replace %}class="hidden" data-time-form-autocomplete-target="pickerCard"{% elseif active_puzzle is not null %}style="display: none;"{% endif %}>
                     <div class="card card-body shadow mb-3">
                         {% if puzzle_change %}
                             <h5>{{ 'edit_time_puzzle.title'|trans }}</h5>
@@ -198,7 +209,7 @@
 
                         <div data-time-form-autocomplete-target="scannerMessage" class="alert alert-warning d-none small mb-3"></div>
 
-                        {% if active_puzzle is null %}
+                        {% if any_puzzle %}
                             <button type="button" class="btn btn-outline-primary btn-sm shadow w-100 mb-3"
                                     data-action="click->time-form-autocomplete#openScanner">
                                 <i class="bi-upc-scan me-2"></i>{{ 'scan.puzzle_ean_barcode'|trans }}
@@ -282,7 +293,7 @@
                                 <div class="input-group">
                                     {# The blank placeholder only lets CSS tell an empty field (:placeholder-shown) - the nudge below #}
                                     {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'placeholder': ' '})}) }}
-                                    {% if active_puzzle is null %}
+                                    {% if any_puzzle %}
                                         <button type="button" class="btn btn-outline-secondary"
                                                 data-action="click->time-form-autocomplete#openScanner"
                                                 title="{{ 'scan.title'|trans }}">
@@ -609,7 +620,7 @@
             </div>
 
             {# Barcode Scanner Modal - must be inside the time-form-autocomplete controller scope #}
-            {% if active_puzzle is null %}
+            {% if any_puzzle %}
                 <div class="modal fade"
                      tabindex="-1"
                      role="dialog"

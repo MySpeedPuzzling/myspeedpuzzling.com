@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.turbo.errors.HttpError
@@ -74,7 +75,8 @@ object ErrorScreen {
         val view = inflater.inflate(R.layout.msp_error, null)
         val statusCode = (error as? HttpError)?.statusCode
         val limit = BlockClassifier.limitReport(statusCode)
-        host.onTry { showLoading(view, inflater) }
+        var lookAgain = {}
+        host.onTry { showLoading(view, inflater, host) { lookAgain() } }
 
         when {
             limit != null -> showBlocked(view, limit, location, retry)
@@ -88,7 +90,7 @@ object ErrorScreen {
                     if (report != null) showBlocked(view, report, location, retry) else showPlain(view, error, retry)
                 }
             }
-            location != null && ConnectionReturn.retries(ErrorKind.of(error)) -> findReason(view, location, host)
+            location != null && ConnectionReturn.retries(ErrorKind.of(error)) -> lookAgain = findReason(view, location, host)
             else -> showPlain(view, error, retry)
         }
 
@@ -97,61 +99,64 @@ object ErrorScreen {
 
     /**
      * A try runs: the loading logo instead of the error, as on any blank screen - Hotwire leaves the error view up until
-     * the page is there, and "Try again" looked dead. A try that never reports back gives the error screen back.
+     * the page is there, and "Try again" looked dead. Pulled down, the system's spinner says it already. A try that never
+     * reports back (LostTry) gives the error screen back, and [lookAgain] goes on looking for the reason.
      */
-    private fun showLoading(view: View, inflater: LayoutInflater) {
+    private fun showLoading(view: View, inflater: LayoutInflater, host: ErrorScreenHost, lookAgain: () -> Unit) {
         val root = view as ViewGroup
         if (root.childCount > 1) return
+        val scope = view.findViewTreeLifecycleOwner()?.lifecycleScope ?: return
+        val pulled = generateSequence(view.parent) { it.parent }.any { (it as? SwipeRefreshLayout)?.isRefreshing == true }
         val error = view.findViewById<View>(R.id.msp_error_scroll)
-        val loading = PageLoading.progressView(inflater)
-        error.visibility = View.INVISIBLE
-        root.addView(loading)
-        view.postDelayed({
+        val loading = if (pulled) View(view.context) else PageLoading.progressView(inflater, host.inSheet)
+        if (!pulled) error.visibility = View.INVISIBLE
+        root.addView(loading, if (pulled) 0 else ViewGroup.LayoutParams.MATCH_PARENT, if (pulled) 0 else ViewGroup.LayoutParams.MATCH_PARENT)
+        scope.launch {
+            val lost = LostTry()
+            do {
+                delay(1_000)
+                if (!view.isAttachedToWindow) return@launch
+            } while (!lost.tick(host.isShown(), host.isLimited()))
             root.removeView(loading)
             error.visibility = View.VISIBLE
-        }, TRY_AT_MOST_MS)
+            host.tryIsLost()
+            lookAgain()
+        }
     }
 
-    /** Longer than any try takes to fail by itself (FirstPageLimit, native_visit_limit.js, Hotwire's redirect check) */
-    private const val TRY_AT_MOST_MS = 90_000L
-
     /** "Finding out why…", then the reason, as long as the view is on the screen */
-    private fun findReason(view: View, location: String, host: ErrorScreenHost) {
+    private fun findReason(view: View, location: String, host: ErrorScreenHost): () -> Unit {
         var shown: LoadReason? = null
         val content = view.findViewById<View>(R.id.msp_error_content)
         showReason(view, null, location, host.retry)
-        // A server that answers at once loads the page again by itself: no text flashes by before that
-        content.alpha = 0f
-
-        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            private var job: Job? = null
-
-            override fun onViewAttachedToWindow(v: View) {
-                val scope = v.findViewTreeLifecycleOwner()?.lifecycleScope
-                if (scope == null) {
+        // Hidden at first: a server that answers at once loads the page again by itself, no text flashes by before that
+        var job: Job? = null
+        val look: () -> Unit = {
+            val scope = view.findViewTreeLifecycleOwner()?.lifecycleScope
+            content.alpha = if (shown == null && scope != null) 0f else 1f
+            job?.cancel()
+            job = scope?.launch {
+                launch {
+                    delay(FINDING_DELAY_MS)
                     content.alpha = 1f
-                    return
                 }
-                job?.cancel()
-                job = scope.launch {
-                    launch {
-                        delay(FINDING_DELAY_MS)
+                LoadReasonWatch(view.context, location, host) { reason ->
+                    if (reason != shown) {
+                        shown = reason
+                        showReason(view, reason, location, host.retry)
                         content.alpha = 1f
                     }
-                    LoadReasonWatch(v.context, location, host) { reason ->
-                        if (reason != shown) {
-                            shown = reason
-                            showReason(view, reason, location, host.retry)
-                            content.alpha = 1f
-                        }
-                    }.run()
-                }
+                }.run()
             }
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = look()
 
             override fun onViewDetachedFromWindow(v: View) {
                 job?.cancel()
             }
         })
+        return look
     }
 
     private const val FINDING_DELAY_MS = 600L

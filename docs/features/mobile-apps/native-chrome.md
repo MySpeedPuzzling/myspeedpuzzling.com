@@ -691,7 +691,8 @@ under a sheet waits until the sheet is gone.
 - **Android** (`LoadReason.kt`, the same texts, pinned by `LoadReasonTest`): instead of Apple's page it asks the address
   Android itself uses (`connectivitycheck.gstatic.com/generate_204`, over https). It checks only in the open app with the
   page's tab in front. Hotwire leaves the error screen up while a try runs, so "Try again" looked dead for up to 17 s: a try
-  now shows the loading logo (`ErrorScreen.showLoading`), for every kind of error. Walked on the emulator: the five reasons
+  now shows the loading logo (`ErrorScreen.showLoading`), for every kind of error and whoever started it (pulled down, the
+  system's spinner says it). A try nothing ends (`LostTry`, 60 s seen) gives the error screen back. Walked on the emulator: the five reasons
   server, trouble, page, connection (a broken private DNS) and offline, loading by itself, Try again, double text size. Not
   walked: unclear, a sheet, the search screen.
 

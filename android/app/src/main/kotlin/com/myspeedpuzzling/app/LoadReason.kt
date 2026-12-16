@@ -198,16 +198,40 @@ object LoadReasonCheck {
     }
 }
 
+/**
+ * A try that never reports back. FirstPageLimit ends a load from the start, native_visit_limit.js and Hotwire's redirect
+ * check a visit after about 42 s; only a try neither of them ends gets this far. Seconds the player saw.
+ */
+class LostTry {
+    private var seconds = 0
+
+    /** Once a second */
+    fun tick(shown: Boolean, limited: Boolean): Boolean {
+        if (limited) seconds = 0 else if (shown) seconds++
+        return seconds >= LIMIT_SECONDS
+    }
+
+    companion object {
+        const val LIMIT_SECONDS = 60
+    }
+}
+
 /** The screen an error view belongs to (MspWebFragments.kt, MspSearchFragment.kt) */
 class ErrorScreenHost(
     /** This page is what the player sees: the open app, the tab in front, no sheet over it */
     val isInFront: () -> Boolean,
     /** The app open and this page's tab in front, a sheet over it or not */
     val isShown: () -> Boolean,
-    /** A try already runs (Try again, pull to refresh, back online) */
+    /** A try already runs, whoever started it (ErrorScreenState.started) */
     val isTrying: () -> Boolean,
     /** Sets what happens when a try starts, whoever starts it */
     val onTry: (() -> Unit) -> Unit,
+    /** The running try still has a limit that ends it (FirstPageLimit) */
+    val isLimited: () -> Boolean,
+    /** The running try never reported back: it counts no more */
+    val tryIsLost: () -> Unit,
+    /** The loading logo's place (PageLoading) */
+    val inSheet: Boolean,
     val retry: () -> Unit
 )
 

@@ -172,7 +172,7 @@ class MspSearchFragment : HotwireWebFragment() {
         PageLoading.progressView(layoutInflater).also { progressView = it }
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation, errorState.host(this) { refresh(displayProgress = true) })
+        ErrorScreen.create(layoutInflater, error, failedLocation, errorState.host(this, firstPageLimit) { refresh(displayProgress = true) })
 
     private val errorState = ErrorScreenState()
 
@@ -199,6 +199,7 @@ class MspSearchFragment : HotwireWebFragment() {
     override fun onVisitStarted(location: String) {
         OverlayComponent.releaseFor(this)
         super.onVisitStarted(location)
+        errorState.started()
         firstPageLimit.start()
     }
 
@@ -223,6 +224,7 @@ class MspSearchFragment : HotwireWebFragment() {
 
     override fun onDestroyView() {
         firstPageLimit.stop()
+        errorState.viewGone()
         field?.let { hideKeyboard(it) }
         field = null
         scanLock = null

@@ -67,6 +67,17 @@ class LoadReasonTest {
         LoadAutoRetry.forget()
     }
 
+    @Test
+    fun aTryNothingEndsIsGivenUpOnlyWhileItIsSeen() {
+        val lost = LostTry()
+        repeat(LostTry.LIMIT_SECONDS - 1) { assertFalse(lost.tick(shown = true, limited = false)) }
+        repeat(200) { assertFalse("another tab, the app left", lost.tick(shown = false, limited = false)) }
+        // A slow first page that still comes in has its own limit
+        assertFalse(lost.tick(shown = true, limited = true))
+        repeat(LostTry.LIMIT_SECONDS - 1) { assertFalse(lost.tick(shown = true, limited = false)) }
+        assertTrue(lost.tick(shown = true, limited = false))
+    }
+
     /** The two apps say the same, in every language */
     @Test
     fun theTextsAreTheIosTexts() {

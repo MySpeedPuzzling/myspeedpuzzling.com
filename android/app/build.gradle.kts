@@ -198,6 +198,8 @@ configurations.configureEach {
 dependencies {
     implementation("dev.hotwire:core:1.4.1")
     implementation("dev.hotwire:navigation-fragments:1.4.1")
+    // The version Hotwire brings; the error screen asks whether it is being pulled down (ErrorScreen.kt)
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     // Auth Tab for social sign-in (docs/features/mobile-apps/social-sign-in.md)
     implementation("androidx.browser:browser:1.9.0")
     // Launch splash (Android 12+ API, backported below 12): tools/store-assets/icon/build_splash.py

@@ -70,7 +70,9 @@ jobs:
       # (REDIS_STATE_DSN in .env = redis://redis-state:6379); functional tests use
       # an in-memory counter and need no Redis
       redis-state:
-          image: redis:7.2
+          # Docker's own copy of the official image (same digest): Docker Hub turns GitHub's runners away at times (429,
+          # 2026-12-16, every test job)
+          image: public.ecr.aws/docker/library/redis:7.2
           options: --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       -   uses: actions/checkout@v7

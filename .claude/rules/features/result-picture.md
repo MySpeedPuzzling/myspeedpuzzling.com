@@ -31,6 +31,13 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
 - A new photo joins the result through `AddPhotoToResult` → `AppendResultPhoto` (append only, at most
   `ResultPhoto::MAX_PHOTOS`) **after** the picture is out. Never use `ArrangeResultPhotos` for it: it deletes what is not in
   its list.
+- Several photos at once ("Add photo" has `multiple`): made smaller one after another, never side by side (phone memory); at most
+  as many as the result still holds, one always; a tick on the tile (its own button) = joins the result, every ticked photo is sent, one by one in
+  the order picked. The style never changes by itself. The line over the button (`tellJoining()`) says how many join and who sees
+  them; Undo takes the ticks off; saved and gone to another page = the rest is still sent. In the apps the photos join only when the
+  shell answers `save` with `saved`; `share` gets no answer, there they join once the picture was handed over.
+- Words never lie on the puzzle: `emptyFoot()` counts only what is surely the table (seen on both sides, one straight edge, wood by its one-way grain); not
+  sure = nothing is covered. Its made-up photos are `SCENES` in the harness.
 - `result_picture` is in `QUIET_ROUTES` (no announcement windows). Linked on the web only until it is in
   `FULL_SCREEN_STORY_ROUTES` with both bundled path configurations (after iOS 1.1.0 is approved).
 - Names and places go to the world: the place is the public one (`GetResultStoryFacts`), a private teammate - also the one who

@@ -71,7 +71,7 @@ final class ResultPageTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        // A pair: no board (it is about solo times), its people by name
+        // A pair: its people by name, its time among the pairs' times
         $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_12);
         self::assertResponseIsSuccessful();
         self::assertSame('pair', $crawler->filter('h1')->attr('data-say'));
@@ -80,10 +80,12 @@ final class ResultPageTest extends WebTestCase
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $crawler->filter('[data-testid="result-people"]')->text());
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $crawler->filter('[data-testid="result-people"]')->html());
         self::assertStringContainsString('8.3', $crawler->filter('[data-fact="pace"]')->text(), '1000 pieces in an hour, per person');
-        self::assertCount(0, $crawler->filter('#result-board'));
+        self::assertCount(1, $crawler->filter('#result-board'));
         self::assertCount(1, $crawler->filter('#result-month'));
-        $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_12 . '/board');
-        self::assertResponseStatusCodeSame(404);
+        $board = $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_12 . '/board');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('pair', $board->filter('[data-testid="result-board"] h2')->text());
+        self::assertCount(0, $board->filter('.rp-people-list'), 'nobody is named');
 
         // No picture at all, and no time
         $this->database($browser)->executeStatement('UPDATE puzzle SET image = NULL WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_500_02]);
@@ -110,7 +112,7 @@ final class ResultPageTest extends WebTestCase
         $unfinished = $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_05, 479, finishedLaterSeconds: 4500, timeLimitSeconds: 3600)->id->toString();
         $crawler = $browser->request('GET', self::PAGE . $unfinished);
         self::assertResponseIsSuccessful();
-        self::assertSame('479 of 500 pieces', $crawler->filter('[data-testid="result-time"]')->text());
+        self::assertSame('479 of 500 pieces in 60 minutes', $crawler->filter('[data-testid="result-time"]')->text());
         self::assertSame('finished_later', $crawler->filter('h1')->attr('data-say'));
         self::assertStringStartsWith('8', $crawler->filter('[data-fact="pace"]')->text());
 

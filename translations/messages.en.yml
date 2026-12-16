@@ -2991,11 +2991,6 @@ added_time_recap:
         prediction_unavailable_difficulty: "Not enough solvers have completed this puzzle yet to generate predictions."
         prediction_unavailable_opted_out: "Ranking is disabled in your profile settings."
     history:
-        title: "Your History on This Puzzle"
-        first_time: "This is your first time solving this puzzle! Solve it again to track your improvement."
-        new_personal_best: "New fastest on this puzzle!"
-        distance_from_best: "%time% from your fastest on this puzzle"
-        current_solve: "current"
         show_all: "Show all %count% tries"
         show_fewer: "Show fewer"
     insights:
@@ -3040,13 +3035,8 @@ recap_progress:
         text: "Become a member to find out which."
         button: "Become a member"
     competition:
-        rating: "MSP Rating %rating% · #%rank% of %total%"
-        rating_progress: "MSP Rating: %first% of %first_needed% first tries, %solves% of %solves_needed% puzzles"
-        skill: "Skill tier %tier% · top %percent% %"
         skill_progress: "{1}1 more qualifying puzzle to your skill tier|[0,Inf[%count% more qualifying puzzles to your skill tier"
         skill_soon: "Your skill tier shows up within 15 minutes"
-        locked_title: "Skill tier and MSP Rating"
-        locked_text: "See where you stand among %pieces%-piece puzzlers. For members."
 
 global_search:
     info: "Welcome new search! Search by puzzle name, ean or code. Search player by name or code. Please let us know your feedback."
@@ -15856,8 +15846,6 @@ unfinished_result:
     your_result: "Your result"
     no_rank: "No rank - didn't finish within the time limit"
     day_count: "Didn't finish within the time limit – %count%"
-    recap_pieces: "%placed% / %total% pieces"
-    pieces_left: "Pieces left: %count%"
     see_round_results: "See round results"
     notification: "competed with puzzle"
     split_pieces: "%pieces% pieces"
@@ -21254,6 +21242,10 @@ start_time_hint:
 result_page:
     pieces: "%count% piece|%count% pieces"
     placed_of: "of %count% pieces"
+    placed_within: "in %count% minute|in %count% minutes"
+    share_hint:
+        title: "Your photo with your time on it"
+        text: "Ready for a story or a post."
     your_photo: "Your photo of the finished puzzle"
     tries: "Solved %count%×"
     faster_by: "%time% faster"
@@ -21269,6 +21261,15 @@ result_page:
         full: "%added% of %count% added. A result has room for %max% photos."
         failed: "The photo could not be added. Please try again."
     say:
+        first_result:
+            headline: "Your first result is in!"
+            line: "Welcome to the table. This is where it starts."
+        two_of_you:
+            headline: "Two of you now!"
+            line: "This puzzle has company."
+        last:
+            headline: "Every piece is in!"
+            line: "The cat waited patiently."
         unfinished:
             headline: "Every piece counts"
             line: "The rest will wait for you."
@@ -21309,6 +21310,12 @@ result_page:
             headline: "Puzzle done!"
             line: "Every piece found its place."
     fact:
+        newcomer:
+            value: "Puzzle no. 1"
+            label: "of many"
+        month_solves:
+            value: "%count% puzzle|%count% puzzles"
+            label: "in %month%"
         month:
             value: "%nth% puzzle"
             label: "in %month%"
@@ -21329,7 +21336,7 @@ result_page:
             label: "beat %range%"
         faster_than_first:
             value: "%time% faster"
-            label: "than your first try"
+            label: "than first try"
         first_ever:
             value: "First"
             label: "on the board"
@@ -21357,6 +21364,21 @@ result_page:
         all: "All results"
         edit: "Edit this result"
     board:
+        times: "%count% time|%count% times"
+        dot_times: "1 dot = %count% times"
+        column_times: "%from% to %to%: %count% time|%from% to %to%: %count% times"
+        pair:
+            place: "#%rank% of %total% pairs on this puzzle"
+            took_longer: "%count% pair took longer than you two|%count% pairs took longer than you two"
+            with_others: "On the board with %count% other pair|On the board with %count% other pairs"
+            first: "The first pair on this puzzle"
+            first_text: "The next pair will have a time to look at."
+        team:
+            place: "#%rank% of %total% teams on this puzzle"
+            took_longer: "%count% team took longer than you|%count% teams took longer than you"
+            with_others: "On the board with %count% other team|On the board with %count% other teams"
+            first: "The first team on this puzzle"
+            first_text: "The next team will have a time to look at."
         puzzlers: "%count% puzzler|%count% puzzlers"
         later: "%count% later"
         dot: "1 dot = %count% puzzlers"
@@ -21387,6 +21409,7 @@ result_page:
         saved: "time saved since the try before"
     stand:
         title: "Where you stand"
+        title_other: "MSP Rating and skill"
         rating: "MSP Rating"
         rank: "#%rank% of %total%"
         soon: "On its way"
@@ -21395,6 +21418,7 @@ result_page:
         top: "Top %percent% %"
     locked:
         title: "What did we predict for you?"
+        title_other: "What did we predict?"
         solo: "Members see our prediction next to every time, all their tries side by side and their MSP Rating."
         group: "Members see our prediction next to every time, also in a pair or a team."
     unfinished:

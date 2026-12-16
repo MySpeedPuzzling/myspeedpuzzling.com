@@ -48,7 +48,7 @@ final class GetPlayerMonthSoFarTest extends KernelTestCase
         self::assertSame(2, $result->solves);
         self::assertSame(1500, $result->pieces);
         self::assertSame(['made-up.jpg'], $result->pictures, 'a picture still held back is never shown');
-        self::assertSame(PuzzleSolvingTimeFixture::TIME_01, $result->newestTimeId);
+        self::assertSame(PuzzleSolvingTimeFixture::TIME_12, $result->newestTimeId, 'the newest counts with a held back picture too');
         self::assertSame('2021-03', $result->month->format('Y-m'));
     }
 }

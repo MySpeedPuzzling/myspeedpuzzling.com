@@ -48,17 +48,29 @@ final class RecapBoardController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        if ($solve->playerId !== $viewer->playerId || $solve->players !== null || $solve->time === null || $viewer->rankingOptedOut) {
+        if (!$solve->isOwnedBy($viewer->playerId) || $solve->time === null || $viewer->rankingOptedOut) {
             throw $this->createNotFoundException();
         }
 
+        // A solo time among solo times, a pair among pairs, a team among teams
+        $people = 1 + count($solve->players ?? []);
+
         $response = $this->render('result_page/board.html.twig', [
             'solve' => $solve,
-            'board' => RecapBoardBuilder::build(
-                $this->getPuzzleSolvers->soloByPuzzleId($solve->puzzleId),
-                $viewer->playerId,
-                array_values($viewer->favoritePlayers),
-            ),
+            'kind' => match (true) {
+                $solve->players === null => 'solo',
+                $people > 2 => 'team',
+                default => 'pair',
+            },
+            'board' => match (true) {
+                $solve->players === null => RecapBoardBuilder::build(
+                    $this->getPuzzleSolvers->soloByPuzzleId($solve->puzzleId),
+                    $viewer->playerId,
+                    array_values($viewer->favoritePlayers),
+                ),
+                $people > 2 => RecapBoardBuilder::buildForGroup($this->getPuzzleSolvers->teamByPuzzleId($solve->puzzleId), $solve->timeId),
+                default => RecapBoardBuilder::buildForGroup($this->getPuzzleSolvers->duoByPuzzleId($solve->puzzleId), $solve->timeId),
+            },
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Robots-Tag', 'noindex');

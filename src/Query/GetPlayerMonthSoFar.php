@@ -32,7 +32,7 @@ readonly final class GetPlayerMonthSoFar
         $personResults = YearRecapPersonResults::sqlOfPlayer();
         $pictures = self::PICTURES;
 
-        /** @var array{solves: int, pieces: int|string, pictures: string} $row */
+        /** @var array{solves: int, pieces: int|string, newest_time_id: null|string, pictures: string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 WITH month_results AS (
     SELECT * FROM ({$personResults}) AS person_result
@@ -42,10 +42,11 @@ WITH month_results AS (
 SELECT
     (SELECT COUNT(*) FROM month_results WHERE is_solve) AS solves,
     (SELECT COALESCE(SUM(pieces_puzzled), 0) FROM month_results) AS pieces,
+    (SELECT time_id FROM month_results WHERE is_solve ORDER BY solved_on DESC, tracked_at DESC LIMIT 1) AS newest_time_id,
     (
-        SELECT COALESCE(json_agg(json_build_object('image', newest.image, 'time_id', newest.time_id) ORDER BY newest.solved_on, newest.tracked_at), '[]')
+        SELECT COALESCE(json_agg(newest.image ORDER BY newest.solved_on, newest.tracked_at), '[]')
         FROM (
-            SELECT puzzle.image, month_results.time_id, month_results.solved_on, month_results.tracked_at
+            SELECT puzzle.image, month_results.solved_on, month_results.tracked_at
             FROM month_results
             INNER JOIN puzzle ON puzzle.id = month_results.puzzle_id
             WHERE month_results.is_solve
@@ -62,9 +63,9 @@ SQL, [
             'now' => $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
         ]);
 
-        /** @var list<array{image: string, time_id: string}> $newest */
+        /** @var list<string> $newest */
         $newest = json_decode($row['pictures'], true, 512, JSON_THROW_ON_ERROR);
 
-        return new PlayerMonthSoFar($from, (int) $row['solves'], (int) $row['pieces'], array_column($newest, 'image'), $newest === [] ? null : $newest[count($newest) - 1]['time_id']);
+        return new PlayerMonthSoFar($from, (int) $row['solves'], (int) $row['pieces'], $newest, $row['newest_time_id']);
     }
 }

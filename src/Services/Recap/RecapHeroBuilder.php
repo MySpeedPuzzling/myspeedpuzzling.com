@@ -42,6 +42,8 @@ readonly final class RecapHeroBuilder
         null|RecapPredictionCard|RecapGroupPredictionCard $prediction,
         array $history,
         bool $isOwn,
+        // The first result this player ever saved
+        bool $isNewcomer = false,
     ): RecapHero {
         [$earlier, $later] = $isOwn ? self::otherTimes($solve, $history) : [[], []];
         $last = $earlier === [] ? null : $earlier[array_key_last($earlier)];
@@ -49,10 +51,11 @@ readonly final class RecapHeroBuilder
         $fasterThanLast = $last !== null && $solve->time !== null && $solve->time < $last ? $last - $solve->time : null;
 
         return new RecapHero(
-            say: self::say($solve, $ranking, $personalBest, $fasterThanLast !== null, $earlier !== [], $isOwn),
-            facts: $this->facts($solve, $ranking, $prediction, $earlier),
+            say: self::say($solve, $ranking, $personalBest, $fasterThanLast !== null, $earlier !== [], $isOwn, $isNewcomer),
+            facts: $this->facts($solve, $ranking, $prediction, $earlier, $isNewcomer),
             fasterThanLastTry: $fasterThanLast,
-            tries: count($earlier) + 1,
+            // Said to be the first one: not counted against the player's own word
+            tries: $solve->firstAttempt ? 1 : count($earlier) + 1,
         );
     }
 
@@ -93,7 +96,10 @@ readonly final class RecapHeroBuilder
         bool $fasterThanLast,
         bool $isRepeat,
         bool $isOwn,
+        bool $isNewcomer,
     ): string {
+        $isPlacedTime = $ranking !== null && $ranking->time === $solve->time && !$isRepeat;
+
         return match (true) {
             $solve->piecesPlaced !== null => match (true) {
                 !$isOwn => 'other_unfinished',
@@ -101,12 +107,16 @@ readonly final class RecapHeroBuilder
                 default => 'unfinished',
             },
             !$isOwn => 'other',
+            $isNewcomer => 'first_result',
             $solve->time === null => 'relax',
             $solve->players !== null => self::people($solve) > 2 ? 'team' : 'pair',
             $personalBest => 'personal_best',
-            $ranking !== null && $ranking->totalPlayers === 1 && $ranking->time === $solve->time && !$isRepeat => 'first_ever',
+            $isPlacedTime && $ranking->totalPlayers === 1 => 'first_ever',
+            $isPlacedTime && $ranking->totalPlayers === 2 => 'two_of_you',
             $fasterThanLast => 'faster',
-            $isRepeat => 'again',
+            $isRepeat && !$solve->firstAttempt => 'again',
+            // The time that took longest is told by its patience, never by its place
+            $isPlacedTime && $ranking->totalPlayers >= RecapFieldBuilder::FROM_PLAYERS && $ranking->rank === $ranking->totalPlayers => 'last',
             $solve->firstAttempt => 'first_try',
             default => 'done',
         };
@@ -121,6 +131,7 @@ readonly final class RecapHeroBuilder
         null|PlayerRanking $ranking,
         null|RecapPredictionCard|RecapGroupPredictionCard $prediction,
         array $earlier,
+        bool $isNewcomer,
     ): array {
         $facts = [];
 
@@ -150,7 +161,9 @@ readonly final class RecapHeroBuilder
         }
 
         // The place is the player's best time on the puzzle: said here only where this solve is that best
-        if ($ranking !== null && $ranking->time === $solve->time) {
+        if ($isNewcomer) {
+            $facts[] = new RecapHeroFact('newcomer', numbers: [1]);
+        } elseif ($ranking !== null && $ranking->time === $solve->time) {
             $slower = $ranking->slowerPlayers ?? 0;
             $crowd = self::crowd($ranking);
 
@@ -179,6 +192,8 @@ readonly final class RecapHeroBuilder
         // "5th puzzle" is the month's newest one only
         if ($month->newestTimeId === $timeId) {
             $facts[] = new RecapHeroFact('month', ['%count%' => $month->solves], [min($month->solves, 7)]);
+        } elseif ($month->solves > 0) {
+            $facts[] = new RecapHeroFact('month_solves', ['%count%' => $month->solves], [min($month->solves, 7)]);
         }
 
         if ($month->pieces > 0) {
@@ -196,13 +211,14 @@ readonly final class RecapHeroBuilder
     {
         $predicted = $card instanceof RecapGroupPredictionCard ? $card->predicted : $card;
 
-        if ($predicted === null) {
+        if ($card === null || $predicted === null) {
             return null;
         }
 
         // As on the bar ("1:50–2:02 h"): the long form breaks in two beside two other facts
         $short = $predicted->bar->range ?? '';
-        $isPlain = $card instanceof RecapPredictionCard
+        // Somebody else sees the range only, as on the card below (docs/features/insights: no names without `full`)
+        $isPlain = !$card->full || $card instanceof RecapPredictionCard
             && ($card->backDated || ($card->zone === PredictionZone::Wow && $card->textSet !== RecapTextSet::Wow && $card->textSet !== null));
 
         return new RecapHeroFact(

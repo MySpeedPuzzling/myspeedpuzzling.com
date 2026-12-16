@@ -5,7 +5,7 @@
 #}
 {% set rating_class = 'SpeedPuzzling\\Web\\Services\\PuzzleIntelligence\\MspRatingCalculator' %}
 <section class="rp-section" data-testid="recap-competition">
-    <h2 class="rp-section__title">{{ 'result_page.stand.title'|trans }}</h2>
+    <h2 class="rp-section__title">{{ (viewer_is_owner ? 'result_page.stand.title' : 'result_page.stand.title_other')|trans }}</h2>
     <a class="rp-box rp-stand" href="{{ path('msp_rating_ladder') }}">
         {% if has_rating %}
             <span class="rp-stand__one">

@@ -20,8 +20,8 @@
             {%- set left = ((i % per) * step)|round(1) -%}{%- set top = two ? (i // per) * 8 + 3 : 6 -%}
             <rect class="is-rest" x="{{ left }}" y="{{ top }}" width="{{ side }}" height="{{ side }}" rx="1.8"/><rect class="is-piece" x="{{ left }}" y="{{ top }}" width="{{ (side * min(1, shown - i))|round(1) }}" height="{{ side }}" rx="1.8"/>
         {%- endfor -%}
-    {%- elseif kind == 'month' -%}
-        {%- for i in 1..own -%}<rect class="{{ i == own ? 'is-own' : 'is-piece' }}" x="{{ (i - 1) * 12 }}" y="4" width="10" height="12" rx="2.4"/>{%- endfor -%}
+    {%- elseif kind in ['month', 'month_solves', 'newcomer'] -%}
+        {%- for i in 1..own -%}<rect class="{{ kind != 'month_solves' and i == own ? 'is-own' : 'is-piece' }}" x="{{ (i - 1) * 12 }}" y="4" width="10" height="12" rx="2.4"/>{%- endfor -%}
     {%- elseif kind == 'month_pieces' -%}
         {%- for height in [5, 8, 11, 14, 19] -%}<rect{{ loop.last ? ' class="is-own"'|raw }} x="{{ loop.index0 * 14 }}" y="{{ 20 - height }}" width="11" height="{{ height }}" rx="2"/>{%- endfor -%}
     {%- elseif kind == 'pieces_left' -%}

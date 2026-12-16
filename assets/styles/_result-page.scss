@@ -8,20 +8,40 @@
 .rp-hero {
   position: relative;
   isolation: isolate;
-  margin: -.5rem -1rem 0;
-  padding-top: .75rem;
+  // What is left of the first phone screen once everything up to Share has its place
+  --rp-height: clamp(8rem, 100svh - 31.5rem, 19rem);
 
-  @media (min-width: 576px) {
-    margin-inline: 0;
+  margin: -.5rem -1rem 0;
+  padding-top: .5rem;
+
+  // One column of a readable width until there is room for two
+  @media (min-width: 576px) and (max-width: 991.98px) {
+    max-width: 620px;
+    margin-inline: auto;
   }
 
   @media (min-width: 992px) {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 3.5rem;
-    align-items: center;
-    margin-top: 0;
+    grid-template: "picture finish" auto "picture share" auto / minmax(0, 5fr) minmax(0, 6fr);
+    gap: 0 3.5rem;
+    margin: 0;
     padding-block: 2.5rem;
+
+    > .rp-picture { grid-area: picture; align-self: center; }
+    > .rp-finish { grid-area: finish; align-self: end; }
+    > .rp-share { grid-area: share; align-self: start; }
+
+    // Somebody else's result has no Share
+    &:not(:has(> .rp-share)) > .rp-finish { grid-row: 1 / -1; align-self: center; }
+
+    // A wide picture: Share lies under it
+    &.is-wide {
+      grid-template: "picture finish" auto "share finish" auto / minmax(0, 6fr) minmax(0, 5fr);
+
+      > .rp-picture { align-self: end; }
+      > .rp-finish { align-self: center; }
+      &:not(:has(> .rp-share)) > .rp-picture { grid-row: 1 / -1; align-self: center; }
+    }
   }
 }
 
@@ -29,7 +49,7 @@
 // (two thirds white under the time, four fifths under small text)
 .rp-glow {
   // Never wider than the window: half a rem a side is left for a scrollbar
-  --rp-side: max(50% - 50vw + .5rem, -10rem);
+  --rp-side: max(50% - 50vw + .5rem, -12rem);
   position: absolute;
   z-index: -1;
   inset: 0 0 -4rem;
@@ -51,7 +71,7 @@
   &::after {
     position: absolute;
     inset: 0;
-    background: linear-gradient(rgba($white, .3), rgba($white, .66) 36%, rgba($white, .78) 62%, rgba($white, .88));
+    background: linear-gradient(rgba($white, .3), rgba($white, .72) 36%, rgba($white, .8) 62%, rgba($white, .88));
     content: "";
   }
 
@@ -65,7 +85,9 @@
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
 
-    &::after { background: rgba($white, .68); }
+    img { filter: blur(4rem) saturate(1.35) brightness(1.12); }
+
+    &::after { background: rgba($white, .74); }
   }
 }
 
@@ -73,11 +95,12 @@
 .rp-picture {
   display: grid;
   justify-items: center;
-  gap: .625rem;
+  gap: .5rem;
   position: relative;
   padding-inline: 1rem;
 
   @media (min-width: 576px) { padding-inline: 0; }
+  @media (min-width: 992px) { justify-items: start; }
 }
 
 .rp-picture__image {
@@ -85,7 +108,7 @@
   width: auto;
   max-width: 100%;
   height: auto;
-  max-height: clamp(10rem, 27vh, 19rem);
+  max-height: var(--rp-height);
   border-radius: $border-radius-lg;
   box-shadow: 0 .9rem 1.9rem -.6rem rgba($dark, .5);
 
@@ -100,7 +123,8 @@
 }
 
 .rp-picture:not(.is-empty) {
-  grid-template-rows: clamp(10rem, 27vh, 19rem) auto;
+  // A wide picture is as low as the screen's width makes it
+  grid-template-rows: min(var(--rp-height), (100vw - 2rem) / var(--ratio, .1)) auto;
 
   @media (min-width: 992px) { grid-template-rows: auto auto; }
 }
@@ -118,8 +142,6 @@
     background-color: $white;
     font-size: .8125rem;
   }
-
-  @media (min-width: 992px) { justify-self: center; }
 }
 
 .rp-tag {
@@ -143,7 +165,7 @@
 .rp-finish {
   position: relative;
   min-width: 0;
-  padding: .5rem 1rem 0;
+  padding: .375rem 1rem 0;
   container-type: inline-size;
 
   @media (min-width: 576px) { padding-inline: 0; }
@@ -168,9 +190,19 @@
   }
 
   small {
+    display: inline-block;
     font-size: 1.125rem;
     font-weight: 500;
+    line-height: 1.2;
     letter-spacing: 0;
+
+    span { display: block; }
+  }
+
+  &.rp-time--words {
+    font-size: min(3.75rem, 96cqi / var(--em));
+    line-height: 1.05;
+    letter-spacing: -.03em;
   }
 
   @media (min-width: 992px) {
@@ -179,12 +211,13 @@
     line-height: .86;
 
     &.is-pieces { font-size: min(8.5rem, 60cqi / var(--em)); }
+    &.rp-time--words { font-size: min(7rem, 96cqi / var(--em)); }
   }
 }
 
 .rp-text {
   display: grid;
-  gap: .75rem;
+  gap: .5rem;
 
   @media (min-width: 992px) {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
@@ -199,18 +232,21 @@
   line-height: 1.2;
   text-wrap: balance;
 
-  &.is-big { font-size: 2.25rem; }
-
   @media (min-width: 992px) {
     font-size: 2rem;
     line-height: 1.1;
-
-    &.is-big { font-size: 3rem; }
   }
 }
 
 .rp-line,
-.rp-meta { margin: .125rem 0 0; }
+.rp-meta {
+  margin: .125rem 0 0;
+  color: $dark;
+}
+
+@media (min-width: 992px) {
+  .rp-time--words + .rp-text .rp-line { font-size: 1.25rem; }
+}
 
 .rp-people {
   display: flex;
@@ -237,8 +273,8 @@
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  margin: .75rem 0 0;
-  padding: .8125rem 0 .75rem;
+  margin: .625rem 0 0;
+  padding: .6875rem 0 .625rem;
   border-radius: $border-radius-xl;
   background: rgba($white, .92);
   box-shadow: 0 .4rem 1.5rem -.3rem rgba($dark, .16);
@@ -269,10 +305,14 @@
   span,
   abbr {
     display: block;
+    color: $dark;
     font-size: .8125rem;
     line-height: 1.3;
     text-decoration: none;
   }
+
+  // Japanese breaks between words, not inside "67位"
+  :lang(ja) & { word-break: keep-all; }
 
   @media (min-width: 992px) {
     margin-top: 1.5rem;
@@ -320,7 +360,10 @@
   display: flex;
   gap: 1rem;
   align-items: flex-start;
-  margin-top: .875rem;
+  margin-top: .75rem;
+  padding-inline: 1rem;
+
+  @media (min-width: 576px) { padding-inline: 0; }
 
   @media (min-width: 992px) {
     gap: 1.625rem;
@@ -339,6 +382,8 @@
   .btn {
     display: inline-flex;
     flex: 1 1 10rem;
+    min-width: 0;
+    padding-inline: .75rem;
     align-items: center;
     justify-content: center;
     gap: .5rem;
@@ -474,6 +519,17 @@
   pointer-events: none;
 }
 
+// With the player's own photo: what Share does with it
+.rp-share__hint {
+  flex: 1 0 100%;
+  margin: 0;
+  color: $dark;
+  font-size: .875rem;
+  line-height: 1.35;
+
+  b { display: block; font-weight: 600; }
+}
+
 .rp-share__main {
   box-shadow: 0 .6rem 1.4rem -.5rem rgba($primary, .7);
 }
@@ -489,6 +545,19 @@
     grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
     gap: 3rem;
     margin-top: 1rem;
+
+    // Nothing to compare (a relax): what next on the left, level and month on the right
+    &:not(:has(> .rp-column:first-child > *)) > .rp-column:last-child {
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
+      gap: 3rem;
+      align-items: start;
+    }
+  }
+
+  @media (min-width: 576px) and (max-width: 991.98px) {
+    max-width: 620px;
+    margin-inline: auto;
   }
 }
 
@@ -775,6 +844,12 @@
   opacity: .6;
 }
 
+// The bars need the room more
+@media (max-width: 359.98px) {
+  .rp-try:not(.collapse:not(.show)) { grid-template-columns: 4.25rem minmax(0, 1fr) auto; }
+  .rp-try__edit { display: none; }
+}
+
 .rp-try.is-current {
   .rp-try__date { color: $dark; font-weight: 600; }
   .rp-try__time { font-weight: 700; }
@@ -862,7 +937,10 @@
   gap: .25rem;
   min-height: 2.75rem;
   margin-bottom: -.5rem;
+  color: $dark;
   font-weight: 500;
+
+  .bi { color: $primary; }
 }
 
 .rp-next {
@@ -913,7 +991,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .75rem;
 
-  &:not(:has(*)) { display: none; }
+  // Nothing to say here: a stranger's view, a month that did not come
+  &:not(:has(.recap-live *, .rp-frame:not([hidden]) .rp-tile)) { display: none; }
 
   // The Live component's own boxes: what is in them are the tiles
   .recap-live,
@@ -923,8 +1002,8 @@
   .recap-row-tease { grid-column: 1 / -1; }
 
   // Nothing beside it
-  &:not(:has(.rp-tile)) .recap-level,
-  &:not(:has(.rp-tile)) .recap-row-pending,
+  &:not(:has(.rp-frame:not([hidden]) .rp-tile)) .recap-level,
+  &:not(:has(.rp-frame:not([hidden]) .rp-tile)) .recap-row-pending,
   &:not(:has(.recap-level, .recap-row-pending)) > #result-month { grid-column: 1 / -1; }
 
   .rp-tile { height: 100%; }
@@ -984,13 +1063,14 @@
   .recap-row-body {
     display: flex;
     flex: 1;
+    gap: .25rem;
     align-items: flex-start;
   }
 
   // The words first, then the bar with what this result added in the stronger colour, then the number
   .recap-row-title { display: contents; }
   .recap-row-title > :first-child { order: 1; }
-  .recap-levelup-pill { order: 2; }
+  .recap-levelup-pill { order: 2; max-width: 100%; white-space: normal; }
   .recap-row-sub { order: 3; }
   .recap-bar { order: 4; width: 100%; margin-top: auto; }
   .recap-xp-plus { order: 5; color: $dark; font-size: .875rem; }

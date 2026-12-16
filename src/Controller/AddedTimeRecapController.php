@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use Doctrine\DBAL\Exception as DatabaseException;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Entity\ResultPhoto;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
@@ -74,6 +76,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private HasUsedAppSince $hasUsedAppSince,
         readonly private RecapHeroBuilder $recapHeroBuilder,
         readonly private GetPlayerMonthSoFar $getPlayerMonthSoFar,
+        readonly private LoggerInterface $logger,
         #[Autowire(param: 'resultPhotos')]
         readonly private bool $resultPhotos,
     ) {
@@ -215,11 +218,17 @@ final class AddedTimeRecapController extends AbstractController
         $celebrate = $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now());
 
         $viewerTookPart = $solvingPuzzle->isOwnedBy($viewer?->playerId);
-        $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $predictionCard ?? $groupPredictionCard, $puzzleHistory, $viewerTookPart);
+        $isNewcomer = $viewer !== null && $viewerIsOwner && $solvingPuzzle->players === null && count($puzzleHistory) < 2 && !$this->countPlayerSolves->hasAtLeast($viewer->playerId, 2);
+        $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $predictionCard ?? $groupPredictionCard, $puzzleHistory, $viewerTookPart, $isNewcomer);
         $solvedOn = $solvingPuzzle->finishedAt ?? $solvingPuzzle->trackedAt;
 
         if ($hero->hasRoomForFacts() && $viewerTookPart && $viewer !== null && $solvedOn !== null && $solvingPuzzle->datePrecision !== DatePrecision::Year) {
-            $hero = $hero->withMoreFacts(RecapHeroBuilder::monthFacts(($this->getPlayerMonthSoFar)($viewer->playerId, $solvedOn), $solvingPuzzle->timeId));
+            // Only filling a row: the saved result is shown without it too
+            try {
+                $hero = $hero->withMoreFacts(RecapHeroBuilder::monthFacts(($this->getPlayerMonthSoFar)($viewer->playerId, $solvedOn), $solvingPuzzle->timeId));
+            } catch (DatabaseException $e) {
+                $this->logger->warning('Result page: the month could not be read', ['exception' => $e]);
+            }
         }
 
         // The store's own rating window in the apps: the solver, right after a save, with enough results, after weeks with
@@ -256,7 +265,6 @@ final class AddedTimeRecapController extends AbstractController
             'group_prediction_card' => $groupPredictionCard,
             'group_prediction_hidden' => $groupPredictionHidden,
             'ranking' => $ranking,
-            'puzzle_history' => $puzzleHistory,
             'has_rating' => $hasRating,
             'has_skill_tier' => $hasSkillTier,
             'player_skill' => $playerSkill,

@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}{# the apps: no Compare pill over these lists (R4-13) #}{% set hide_comparison_launcher = is_native_app() %}
+{% extends 'base.html.twig' %}{# the Compare pill would lie over the facts and Share #}{% set hide_comparison_launcher = true %}
 
 {#
     The page after a saved result (docs/features/result-page.md). Its first screen - picture, time, words, three facts,
@@ -32,17 +32,30 @@
                 {{ include('added_time_recap/_history.html.twig') }}
             {% endif %}
 
-            {% if is_timed_solo and viewer_is_owner and not player.rankingOptedOut and ranking is not null %}
-                <turbo-frame id="result-board" class="rp-frame" src="{{ path('result_page_board', {timeId: solved_puzzle.timeId}) }}" target="_top" data-controller="optional-frame" data-testid="result-board-frame">
-                    <div class="rp-placeholder" role="status"><span class="visually-hidden">{{ 'result_page.board.loading'|trans }}</span></div>
-                </turbo-frame>
-            {% endif %}
+            {% set board %}
+                {% if (is_timed_solo and viewer_is_owner and not player.rankingOptedOut and ranking is not null) or ((is_timed_group ?? false) and viewer_took_part and not logged_user.profile.rankingOptedOut) %}
+                    <turbo-frame id="result-board" class="rp-frame" src="{{ path('result_page_board', {timeId: solved_puzzle.timeId}) }}" target="_top" data-controller="optional-frame" data-testid="result-board-frame">
+                        <div class="rp-placeholder" role="status"><span class="visually-hidden">{{ 'result_page.board.loading'|trans }}</span></div>
+                    </turbo-frame>
+                {% endif %}
+            {% endset %}
 
-            {% if is_timed_solo %}
+            {# The prediction leads; a player with a history reads their tries and the board first #}
+            {% set tries_lead = tries is not null and viewer_is_member %}
+            {% if tries_lead %}{{ board }}{% endif %}
+
+            {% if viewer_is_member and is_timed_solo %}
                 {{ include('added_time_recap/_performance_summary.html.twig') }}
-            {% elseif is_timed_group ?? false %}
+            {% elseif viewer_is_member and (is_timed_group ?? false) %}
                 {# A pair/team result: what was predicted for it + the next try together (D6, docs/features/pair-team-predictions/README.md) #}
                 {{ include('added_time_recap/_group_prediction_summary.html.twig') }}
+            {% endif %}
+
+            {% if not tries_lead %}{{ board }}{% endif %}
+
+            {# In the card for whoever has one; the player's own Insights are there for everybody #}
+            {% if is_timed_solo and viewer_is_owner and not (prediction_card.full ?? false) %}
+                <p class="recap-see-why small mb-0"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}</a></p>
             {% endif %}
         </div>
 
@@ -65,6 +78,11 @@
 
             {% if viewer_is_member and is_timed_solo and not player.rankingOptedOut and (has_rating or has_skill_tier) %}
                 {{ include('added_time_recap/_competition_row.html.twig') }}
+            {% endif %}
+
+            {# What members see here, named once and last: a saved result comes before any offer #}
+            {% if not viewer_is_member and (is_timed_solo or (is_timed_group ?? false)) %}
+                {{ include('added_time_recap/_prediction_locked.html.twig') }}
             {% endif %}
         </div>
     </div>

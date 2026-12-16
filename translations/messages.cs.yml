@@ -2514,11 +2514,6 @@ badges:
     prediction_unavailable_difficulty: "Tohle puzzle zatím složilo málo lidí, proto k němu ještě nemáme předpověď."
     prediction_unavailable_opted_out: "Hodnocení je vypnuté v nastavení tvého profilu."
   "history":
-    title: "Tvoje historie s tímto puzzle"
-    first_time: "Tohle puzzle skládáš poprvé! Slož ho znovu a uvidíš svůj pokrok."
-    "new_personal_best": "Nejrychlejší na tomto puzzle!"
-    distance_from_best: "%time% od tvého nejrychlejšího času na tomto puzzle"
-    "current_solve": "aktuální"
     "show_all": "Zobrazit všech %count% pokusů"
     "show_fewer": "Zobrazit méně"
   "insights":
@@ -2562,13 +2557,8 @@ recap_progress:
         text: "Staň se členem a zjisti, který to je."
         button: "Staň se členem"
     competition:
-        rating: "MSP Rating %rating% · #%rank% z %total%"
-        rating_progress: "MSP Rating: %first% z %first_needed% prvních pokusů, %solves% z %solves_needed% puzzlí"
-        skill: "Úroveň dovedností %tier% · top %percent% %"
         skill_progress: "{1}Ještě 1 kvalifikované puzzle k tvé úrovni dovedností|[2,4]Ještě %count% kvalifikovaná puzzle k tvé úrovni dovedností|[0,Inf[Ještě %count% kvalifikovaných puzzlí k tvé úrovni dovedností"
         skill_soon: "Tvoje úroveň dovedností se objeví do 15 minut"
-        locked_title: "Úroveň dovedností a MSP Rating"
-        locked_text: "Podívej se, jak si stojíš mezi puzzlery na %pieces% dílků. Pro členy."
 
 "global_search":
   "info": "Přivítejte nové vyhledávání! Vyhledávejte podle názvu puzzle, EAN nebo kódu. Hledejte hráče podle jména nebo kódu. Dejte nám prosím vědět vaši zpětnou vazbu."
@@ -15607,8 +15597,6 @@ unfinished_result:
     your_result: "Tvůj výsledek"
     no_rank: "Bez pořadí - nedokončeno v časovém limitu"
     day_count: "Nedokončeno v časovém limitu – %count%"
-    recap_pieces: "%placed% / %total% dílků"
-    pieces_left: "Zbývající dílky: %count%"
     see_round_results: "Zobrazit výsledky kola"
     notification: "{0,1} soutěžil(a) s puzzle|[2,Inf] soutěžili s puzzle"
     split_pieces: "%pieces% dílků"
@@ -20994,6 +20982,10 @@ start_time_hint:
 result_page:
     pieces: "%count% dílek|%count% dílky|%count% dílků"
     placed_of: "z %count% dílků"
+    placed_within: "za %count% minutu|za %count% minuty|za %count% minut"
+    share_hint:
+        title: "Tvoje fotka s tvým časem"
+        text: "Připravená do příběhu i příspěvku."
     your_photo: "Tvoje fotka složených puzzlí"
     tries: "Složeno %count%×"
     faster_by: "o %time% rychleji"
@@ -21009,6 +21001,15 @@ result_page:
         full: "Přidáno %added% z %count%. Víc než %max% fotek se k výsledku nevejde."
         failed: "Fotku se nepodařilo přidat. Zkus to prosím znovu."
     say:
+        first_result:
+            headline: "Tvůj první výsledek!"
+            line: "Vítej u stolu. Tady to začíná."
+        two_of_you:
+            headline: "Už jste dva!"
+            line: "Tyhle puzzle mají společnost."
+        last:
+            headline: "Každý dílek je na místě!"
+            line: "Kočka trpělivě čekala."
         unfinished:
             headline: "Každý dílek se počítá"
             line: "Zbytek na tebe počká."
@@ -21049,6 +21050,12 @@ result_page:
             headline: "Puzzle složené!"
             line: "Každý dílek našel své místo."
     fact:
+        newcomer:
+            value: "Puzzle č. 1"
+            label: "z mnoha"
+        month_solves:
+            value: "%count% puzzle|%count% puzzle|%count% puzzlí"
+            label: "%month%"
         month:
             value: "%nth% puzzle"
             label: "%month%"
@@ -21097,9 +21104,24 @@ result_page:
         all: "Všechny výsledky"
         edit: "Upravit výsledek"
     board:
+        times: "%count% čas|%count% časy|%count% časů"
+        dot_times: "1 tečka = %count% čas|1 tečka = %count% časy|1 tečka = %count% časů"
+        column_times: "%from% až %to%: %count% čas|%from% až %to%: %count% časy|%from% až %to%: %count% časů"
+        pair:
+            place: "%rank%. z %total% dvojic na těchto puzzlích"
+            took_longer: "%count% dvojice skládala déle než vy|%count% dvojice skládaly déle než vy|%count% dvojic skládalo déle než vy"
+            with_others: "V žebříčku s %count% další dvojicí|V žebříčku s %count% dalšími dvojicemi|V žebříčku s %count% dalšími dvojicemi"
+            first: "První dvojice na těchto puzzlích"
+            first_text: "Další dvojice už se bude mít na co dívat."
+        team:
+            place: "%rank%. z %total% týmů na těchto puzzlích"
+            took_longer: "%count% tým skládal déle než vy|%count% týmy skládaly déle než vy|%count% týmů skládalo déle než vy"
+            with_others: "V žebříčku s %count% dalším týmem|V žebříčku s %count% dalšími týmy|V žebříčku s %count% dalšími týmy"
+            first: "První tým na těchto puzzlích"
+            first_text: "Další tým už se bude mít na co dívat."
         puzzlers: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
         later: "%count% později"
-        dot: "1 tečka = %count% puzzlerů"
+        dot: "1 tečka = %count% puzzler|1 tečka = %count% puzzleři|1 tečka = %count% puzzlerů"
         room: "místo pro všechny po tobě"
         place: "%rank%. z %total% na těchto puzzlích"
         took_longer: "%count% puzzler skládal déle než ty|%count% puzzleři skládali déle než ty|%count% puzzlerů skládalo déle než ty"
@@ -21127,6 +21149,7 @@ result_page:
         saved: "čas ušetřený od předchozího pokusu"
     stand:
         title: "Jak si stojíš"
+        title_other: "MSP Rating a úroveň"
         rating: "MSP Rating"
         rank: "%rank%. z %total%"
         soon: "Už se blíží"
@@ -21135,11 +21158,12 @@ result_page:
         top: "Nejlepších %percent% %"
     locked:
         title: "Co jsme ti předpověděli?"
+        title_other: "Co jsme předpověděli?"
         solo: "Členové vidí naši předpověď u každého času, všechny své pokusy vedle sebe a svůj MSP Rating."
         group: "Členové vidí naši předpověď u každého času, i ve dvojici nebo v týmu."
     unfinished:
         squares: "Každý čtvereček je dílek"
-        big_squares: "Každý čtvereček je %count% dílků"
+        big_squares: "Každý čtvereček je %count% dílek|Každý čtvereček jsou %count% dílky|Každý čtvereček je %count% dílků"
         open: "Prázdné jsou ještě v krabici."
 
 result_picture:

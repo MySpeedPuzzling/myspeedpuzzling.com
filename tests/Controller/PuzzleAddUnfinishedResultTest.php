@@ -93,7 +93,7 @@ final class PuzzleAddUnfinishedResultTest extends WebTestCase
 
         $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', '479 / 500 pieces');
+        self::assertSelectorTextContains('[data-testid="result-time"]', '479 of 500 pieces');
     }
 
     public function testATotalTimeOverTheLimitIsTheTimeTheyFinishedIn(): void

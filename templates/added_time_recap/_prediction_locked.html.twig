@@ -2,7 +2,7 @@
    (solo: _performance_summary.html.twig, pair/team: _group_prediction_summary.html.twig). The only lock of the page: it
    names everything members see here (docs/features/result-page.md) #}
 <section class="rp-section">
-<h2 class="rp-section__title">{{ 'result_page.locked.title'|trans }}</h2>
+<h2 class="rp-section__title">{{ (viewer_took_part ?? false ? 'result_page.locked.title' : 'result_page.locked.title_other')|trans }}</h2>
 <div class="rp-box recap-prediction recap-prediction--locked" data-testid="recap-prediction-locked">
     <div class="position-relative">
         <div class="recap-prediction__blur" aria-hidden="true">

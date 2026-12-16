@@ -1,23 +1,25 @@
 {#
     Everybody's best time on the puzzle as dots, the player's own as the finish line (RecapField, docs/features/
     result-page.md). One path of round dashes - a dash of no length with round ends is a dot - so 1,900 players are as
-    light as 19; the words stand beside the picture in HTML and keep their size. Inputs: field, total, seconds
+    light as 19; the words stand beside the picture in HTML and keep their size. Inputs: field, total, seconds,
+    solo (else pairs or teams: their times are counted, not people)
 #}
+{% set of = solo ? {puzzlers: 'puzzlers', dot: 'dot', column: 'column'} : {puzzlers: 'times', dot: 'dot_times', column: 'column_times'} %}
 {% set count = field.columns|length %}
 {% set height = field.rows * 10 %}
 <div class="rp-field" style="--own: {{ field.own }}%; --columns: {{ count }}; --rows: {{ field.rows }}" role="img" aria-label="{{ 'result_page.board.chart'|trans({'%total%': total, '%time%': seconds|plainTime}) }}">
     <p class="rp-field__head" aria-hidden="true">
         {# Neither stands where the time does #}
-        <span>{% if field.own > 34 %}{{ 'result_page.board.puzzlers'|trans({'%count%': total}) }}{% endif %}</span>
+        <span>{% if field.own > 34 %}{{ ('result_page.board.' ~ of.puzzlers)|trans({'%count%': total}) }}{% endif %}</span>
         <span>{% if field.later > 0 and field.own < 66 %}{{ 'result_page.board.later'|trans({'%count%': field.later}) }}{% endif %}</span>
         <b class="tabular-nums">{{ seconds|plainTime }}</b>
     </p>
     <div class="rp-field__dots">
         <svg viewBox="0 0 {{ count * 10 }} {{ height }}" aria-hidden="true">
             <path d="{% for column in field.columns %}{% if column.players > 0 %}M{{ loop.index0 * 10 + 5 }} {{ height - 5 }}v-{{ (column.players / field.playersPerDot)|round(0, 'ceil') * 10 - 9.9 }}{% endif %}{% endfor %}"/>
-            {% for column in field.columns %}{% if column.players > 0 %}<rect x="{{ loop.index0 * 10 }}" width="10" height="{{ height }}"><title>{{ 'result_page.board.column'|trans({'%from%': column.fromSeconds|plainTime, '%to%': column.toSeconds|plainTime, '%count%': column.players}) }}</title></rect>{% endif %}{% endfor %}
+            {% for column in field.columns %}{% if column.players > 0 %}<rect x="{{ loop.index0 * 10 }}" width="10" height="{{ height }}"><title>{{ ('result_page.board.' ~ of.column)|trans({'%from%': column.fromSeconds|plainTime, '%to%': column.toSeconds|plainTime, '%count%': column.players}) }}</title></rect>{% endif %}{% endfor %}
         </svg>
     </div>
     <p class="rp-field__ticks tabular-nums" aria-hidden="true">{% for tick in field.ticks %}<span style="left: {{ tick.left }}%">{{ tick.seconds < 3600 ? (tick.seconds / 60) ~ ' min' : (tick.seconds // 3600) ~ (tick.seconds % 3600 > 0 ? ':' ~ '%02d'|format(tick.seconds % 3600 // 60)) ~ ' h' }}</span>{% endfor %}</p>
-    {% if field.playersPerDot > 1 %}<p class="rp-field__dot" aria-hidden="true"><i></i>{{ 'result_page.board.dot'|trans({'%count%': field.playersPerDot}) }}</p>{% endif %}
+    {% if field.playersPerDot > 1 %}<p class="rp-field__dot" aria-hidden="true"><i></i>{{ ('result_page.board.' ~ of.dot)|trans({'%count%': field.playersPerDot}) }}</p>{% endif %}
 </div>

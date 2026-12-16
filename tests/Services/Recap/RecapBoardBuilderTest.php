@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Recap;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
+use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
 use SpeedPuzzling\Web\Results\RecapBoardColumn;
 use SpeedPuzzling\Web\Results\RecapBoardPerson;
 use SpeedPuzzling\Web\Services\Recap\RecapBoardBuilder;
@@ -46,6 +47,31 @@ final class RecapBoardBuilderTest extends TestCase
 
         self::assertNotNull($board);
         self::assertSame([2, 0], [$board->rank, $board->slowerPlayers]);
+    }
+
+    public function testAPairStandsAmongPairsWithOneBestTimeEach(): void
+    {
+        $board = RecapBoardBuilder::buildForGroup([
+            self::group('a1', 'team-a', 1000),
+            self::group('a2', 'team-a', 900),
+            self::group('own-best', 'own', 1100),
+            self::group('own-now', 'own', 1200),
+            self::group('no-team-1', null, 1300),
+            self::group('no-team-2', null, 1400),
+            self::group('relax', 'team-c', null),
+        ], 'own-now');
+
+        self::assertNotNull($board);
+        self::assertSame([2, 4, 1100, 200], [$board->rank, $board->total, $board->seconds, $board->secondsToNextPlace]);
+        self::assertSame([], $board->people);
+
+        // Waiting for verification, so not among them
+        self::assertNull(RecapBoardBuilder::buildForGroup([self::group('a1', 'team-a', 1000)], 'own-now'));
+    }
+
+    private static function group(string $timeId, null|string $teamId, null|int $time): PuzzleSolversGroup
+    {
+        return new PuzzleSolversGroup($timeId, null, $teamId, $time, [], null, new DateTimeImmutable('2026-12-01'), true, false, null, null, null, null);
     }
 
     public function testTheSmallPictureHasEverybodyInExactlyOneColumn(): void

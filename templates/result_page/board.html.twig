@@ -1,22 +1,23 @@
 {# The puzzle's times around the player's own (RecapBoardController) - a frame of the result page #}
 <turbo-frame id="result-board" class="rp-frame" target="_top">
     {% if board is not null %}
+        {% set words = 'result_page.board.' ~ (kind == 'solo' ? '' : kind ~ '.') %}
         <section class="rp-section" data-testid="result-board">
             <h2 class="rp-section__title">
-                {%- if board.isFirstEver -%}{{ 'result_page.board.first'|trans }}
-                {%- elseif board.isUpperHalf -%}{{ 'result_page.board.place'|trans({'%rank%': board.rank, '%total%': board.total}) }}
-                {%- elseif board.slowerPlayers > 0 -%}{{ 'result_page.board.took_longer'|trans({'%count%': board.slowerPlayers}) }}
-                {%- else -%}{{ 'result_page.board.with_others'|trans({'%count%': board.total - 1}) }}{%- endif -%}
+                {%- if board.isFirstEver -%}{{ (words ~ 'first')|trans }}
+                {%- elseif board.isUpperHalf -%}{{ (words ~ 'place')|trans({'%rank%': board.rank, '%total%': board.total}) }}
+                {%- elseif board.slowerPlayers > 0 -%}{{ (words ~ 'took_longer')|trans({'%count%': board.slowerPlayers}) }}
+                {%- else -%}{{ (words ~ 'with_others')|trans({'%count%': board.total - 1}) }}{%- endif -%}
             </h2>
             <p class="rp-section__text">
                 {%- if board.isUpperHalf and not board.isFirstEver %}{% set share = rank_share(board.rank, board.total) %}{% if share is not null %}{{ include('_rank_share.html.twig', {share: share}) }} {% endif %}{% endif %}
-                {%- if board.isFirstEver %}{{ 'result_page.board.first_text'|trans }}{% endif %}
+                {%- if board.isFirstEver %}{{ (words ~ 'first_text')|trans }}{% endif %}
                 {%- if solve.time != board.seconds %}{{ 'result_page.board.best_time'|trans({'%time%': board.seconds|plainTime}) }} {% endif %}
                 {%- if board.secondsToNextPlace is not null and board.secondsToNextPlace <= 120 %}{{ 'result_page.board.next_place'|trans({'%time%': board.secondsToNextPlace|plainTime}) }}{% endif -%}
             </p>
             <div class="rp-box">
                     {% if board.field is not null %}
-                        {{ include('result_page/_field.html.twig', {field: board.field, total: board.total, seconds: board.seconds}, with_context = false) }}
+                        {{ include('result_page/_field.html.twig', {field: board.field, total: board.total, seconds: board.seconds, solo: kind == 'solo'}, with_context = false) }}
                     {% else %}
                         {{ include('result_page/_seats.html.twig', {rank: board.rank, total: board.total, seconds: board.seconds}, with_context = false) }}
                     {% endif %}

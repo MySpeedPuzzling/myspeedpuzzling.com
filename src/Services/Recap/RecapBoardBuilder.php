@@ -49,8 +49,47 @@ final class RecapBoardBuilder
             return null;
         }
 
-        $own = $best[$playerId]->time;
-        $times = array_values(array_map(static fn (PuzzleSolver $solver): int => $solver->time, $best));
+        return self::board(
+            array_values(array_map(static fn (PuzzleSolver $solver): int => $solver->time, $best)),
+            $best[$playerId]->time,
+            self::people($best, $playerId, $followedPlayerIds),
+        );
+    }
+
+    /**
+     * The same for a pair or a team among all pairs or teams of the puzzle: one best time per saved team, a line-up
+     * without one stands for itself. Nobody is named - a time is all there is to see.
+     *
+     * @param array<PuzzleSolver|PuzzleSolversGroup> $groups
+     */
+    public static function buildForGroup(array $groups, string $timeId): null|RecapBoard
+    {
+        /** @var array<string, int> $best */
+        $best = [];
+        $own = null;
+
+        foreach ($groups as $group) {
+            if (!$group instanceof PuzzleSolversGroup || $group->time === null || $group->time <= 0) {
+                continue;
+            }
+
+            $key = $group->teamId ?? $group->timeId;
+            $best[$key] = min($best[$key] ?? $group->time, $group->time);
+
+            if ($group->timeId === $timeId) {
+                $own = $key;
+            }
+        }
+
+        return $own === null ? null : self::board(array_values($best), $best[$own], []);
+    }
+
+    /**
+     * @param non-empty-list<int> $times
+     * @param list<RecapBoardPerson> $people
+     */
+    private static function board(array $times, int $own, array $people): RecapBoard
+    {
         sort($times);
         $faster = array_filter($times, static fn (int $time): bool => $time < $own);
 
@@ -61,7 +100,7 @@ final class RecapBoardBuilder
             slowerPlayers: count(array_filter($times, static fn (int $time): bool => $time > $own)),
             secondsToNextPlace: $faster === [] ? null : $own - max($faster),
             field: RecapFieldBuilder::build($times, $own),
-            people: self::people($best, $playerId, $followedPlayerIds),
+            people: $people,
         );
     }
 

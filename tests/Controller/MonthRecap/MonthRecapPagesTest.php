@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\MonthRecapSeeding;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -30,7 +31,14 @@ final class MonthRecapPagesTest extends WebTestCase
     {
         $browser = $this->browserOn('2026-12-31 22:59');
         $this->solvedOn('2026-12-14 10:00:00');
+        $this->solvedOn('2026-11-14 10:00:00');
         self::assertNoTrace($browser, '/en/hub', 'the last evening of the year in Prague');
+        self::assertNoTrace($browser, self::PROFILE, 'nor there');
+        self::assertNoTrace($browser, self::STATISTICS . '?year=2026&month=11', 'nor for a month that is over: the recap begins on 1 January');
+        $browser->request('GET', '/en/my-month/2026-11');
+        self::assertResponseRedirects(self::STATISTICS . '?year=2026&month=11', 303);
+        $browser->request('GET', '/en/my-month/2026-11/card');
+        self::assertResponseStatusCodeSame(404);
 
         $this->itIs('2026-12-31 23:00');
         $hub = $browser->request('GET', '/en/hub');
@@ -81,6 +89,27 @@ final class MonthRecapPagesTest extends WebTestCase
         $browser->request('POST', '/en/my-month/2026-12/hidden');
         self::assertResponseStatusCodeSame(401);
         self::assertNoTrace($browser, self::PROFILE, 'a guest');
+    }
+
+    /**
+     * Here and not in PrivateProfileCanaryTest / BlocklistCanaryTest: their clock stands before the first recap, where these
+     * pages are closed. Nobody but the player is ever named, so blocked and private are one case.
+     */
+    public function testATeammateIsCountedAndNeverNamed(): void
+    {
+        $browser = $this->browserOn('2027-01-02 12:00');
+        $this->cloneSolvingTime(PuzzleSolvingTimeFixture::TIME_12, ['finished_at' => '2026-12-14 10:00:00', 'tracked_at' => '2026-12-14 10:00:00', 'suspicious' => false]);
+
+        foreach (['/en/my-month/2026-12' => 'puzzle with friends', '/en/my-month/2026-12/card' => '1 puzzle'] as $url => $said) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $page = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsStringIgnoringCase($said, $page, 'the pair is in the month');
+
+            foreach (['Jane Smith', 'player2', PlayerFixture::PLAYER_PRIVATE] as $teammate) {
+                self::assertStringNotContainsStringIgnoringCase($teammate, $page, $url);
+            }
+        }
     }
 
     public function testHidingSharingAndComingBack(): void

@@ -57,7 +57,9 @@ export default class extends Controller {
     }
 
     async open() {
-        const { covers, photos } = this.factsValue;
+        // Once: Stimulus reads a value out of the page's JSON each time it is asked for
+        this.facts = this.factsValue;
+        const { covers, photos } = this.facts;
         this.covers = covers.map((_, i) => `c${i}`);
         this.photos = photos.map((_, i) => `p${i}`);
         covers.forEach((picture, i) => this.pictures.set(`c${i}`, { ...picture, stand: carousel.placeholder(picture.ratio) }));
@@ -68,7 +70,7 @@ export default class extends Controller {
         const first = this.loadAll(order);
         const [logo] = await Promise.all([
             engine.load(this.logoValue).catch(() => null),
-            engine.fonts(JSON.stringify(this.factsValue), carousel.FONTS),
+            engine.fonts(JSON.stringify(this.facts), carousel.FONTS),
             Promise.race([first, new Promise((resolve) => { this.timers.set('first', setTimeout(resolve, FIRST_WAIT)); })]),
         ]);
 
@@ -77,9 +79,9 @@ export default class extends Controller {
         }
 
         engine.setLogo(logo);
-        this.state = { set: this.make(this.factsValue.solves.length === 1 && this.photos.length ? 'album' : 'letters', 'post'), current: 0 };
+        this.state = { set: this.make(this.facts.solves.length === 1 && this.photos.length ? 'album' : 'letters', 'post'), current: 0 };
         // A browser that can not draw is found out here, before anything is shown
-        carousel.renderPage(document.createElement('canvas'), this.state.set, 0, this.factsValue, this.lib, 0.1);
+        carousel.renderPage(document.createElement('canvas'), this.state.set, 0, this.facts, this.lib, 0.1);
         this.element.classList.remove('is-loading');
         this.resizes = new ResizeObserver(() => this.later('resize', 50, () => { this.draw(); this.go(this.state.current, false); }));
         this.resizes.observe(this.stripTarget);
@@ -124,7 +126,7 @@ export default class extends Controller {
             solve: (ref) => controller.pictures.get(ref)?.solve,
             /** The slowest for its pieces, once there are two times to compare */
             get tough() {
-                const pace = (ref) => controller.factsValue.solves[this.solve(ref)].pace;
+                const pace = (ref) => controller.facts.solves[this.solve(ref)].pace;
                 const timed = controller.covers.filter((ref) => pace(ref));
 
                 return timed.length > 1 ? timed.reduce((a, b) => (pace(b) > pace(a) ? b : a)) : null;
@@ -217,8 +219,8 @@ export default class extends Controller {
 
     // ---------- drawing
 
-    make(key, format, show = { name: !this.factsValue.private, times: true }) {
-        return carousel.makeSet(key, this.factsValue, this.lib, format, show);
+    make(key, format, show = { name: !this.facts.private, times: true }) {
+        return carousel.makeSet(key, this.facts, this.lib, format, show);
     }
 
     /** Everything after a change of the state */
@@ -306,7 +308,7 @@ export default class extends Controller {
 
     drawPage(canvas, set, i, scale) {
         try {
-            return carousel.renderPage(canvas, set, i, this.factsValue, this.lib, scale).hits;
+            return carousel.renderPage(canvas, set, i, this.facts, this.lib, scale).hits;
         } catch (error) {
             // One page that can not be drawn does not take the others with it
             window.reportError?.(error);
@@ -469,7 +471,7 @@ export default class extends Controller {
         const { set, current } = this.state;
         const page = set.pages[current];
         const { maxStats } = carousel.PAGES[page.type];
-        const chosen = carousel.statsOf(set, page, this.factsValue);
+        const chosen = carousel.statsOf(set, page, this.facts);
         const key = currentTarget.value;
 
         if (chosen.includes(key)) {
@@ -624,7 +626,7 @@ export default class extends Controller {
         }
 
         const { set } = this.state;
-        const types = Object.keys(carousel.PAGES).filter((type) => carousel.usable(type, this.factsValue, this.lib));
+        const types = Object.keys(carousel.PAGES).filter((type) => carousel.usable(type, this.facts, this.lib));
         this.openSheet(this.textsValue.addPage, node('div', { class: 'mre-types' }, ...types.map((type) => {
             const canvas = node('canvas');
             this.drawPage(canvas, { ...set, format: 'post', flow: false, pages: [carousel.makePage(type)] }, 0, 0.2);
@@ -658,7 +660,7 @@ export default class extends Controller {
 
             return node(
                 'button',
-                { type: 'button', value: ref, 'aria-pressed': String(place >= 0), 'aria-label': this.factsValue.solves[solve]?.puzzle ?? this.textsValue.picker.mine, 'data-action': 'month-recap#pick' },
+                { type: 'button', value: ref, 'aria-pressed': String(place >= 0), 'aria-label': this.facts.solves[solve]?.puzzle ?? this.textsValue.picker.mine, 'data-action': 'month-recap#pick' },
                 node('img', { src: small, alt: '', loading: 'lazy' }),
                 ...(place < 0 ? [] : [node('b', {}, max === 1 ? '✓' : String(place + 1))]),
             );
@@ -875,7 +877,7 @@ export default class extends Controller {
 
         if (type.text) {
             const input = node('input', {
-                type: 'text', class: 'form-control rpe-caption', maxlength: type.long ? 120 : 40, placeholder: type.text(this.factsValue, set.look) || texts.addTitle, 'aria-label': texts.words,
+                type: 'text', class: 'form-control rpe-caption', maxlength: type.long ? 120 : 40, placeholder: type.text(this.facts, set.look) || texts.addTitle, 'aria-label': texts.words,
                 'data-action': 'focus->month-recap#startTyping input->month-recap#type',
             });
             input.value = page.text ?? '';
@@ -892,8 +894,8 @@ export default class extends Controller {
         }
 
         if (type.stats) {
-            const chosen = carousel.statsOf(set, page, this.factsValue);
-            statistics.push(label(texts.statistics, texts.statisticsHint[type.maxStats - 1]), node('div', { class: 'rpe-facts' }, ...Object.entries(this.factsValue.stats).map(([key, stat]) => node(
+            const chosen = carousel.statsOf(set, page, this.facts);
+            statistics.push(label(texts.statistics, texts.statisticsHint[type.maxStats - 1]), node('div', { class: 'rpe-facts' }, ...Object.entries(this.facts.stats).map(([key, stat]) => node(
                 'button',
                 { type: 'button', class: 'rpe-chip', value: key, 'aria-pressed': String(chosen.includes(key)), 'data-action': 'month-recap#toggleStat' },
                 node('i', { class: 'rpe-chip__check' }),
@@ -952,7 +954,7 @@ export default class extends Controller {
             }
 
             const canvas = document.createElement('canvas');
-            carousel.renderPage(canvas, set, i, this.factsValue, this.lib, 1);
+            carousel.renderPage(canvas, set, i, this.facts, this.lib, 1);
             const blob = await blobOf(canvas, 'image/jpeg');
             // Phones give a page little canvas memory
             canvas.width = 0;
@@ -1035,7 +1037,7 @@ export default class extends Controller {
 
     async copyText() {
         try {
-            await navigator.clipboard.writeText(`${this.factsValue.post}\n#speedpuzzling #jigsawpuzzle #myspeedpuzzling`);
+            await navigator.clipboard.writeText(`${this.facts.post}\n#speedpuzzling #jigsawpuzzle #myspeedpuzzling`);
             this.toast(this.textsValue.textCopied);
         } catch {
             this.toast(this.textsValue.failed, 'danger');

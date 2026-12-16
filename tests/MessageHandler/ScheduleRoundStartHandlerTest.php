@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
+use SpeedPuzzling\Web\Value\ScheduledRoundStart;
+use SpeedPuzzling\Web\Value\ScheduledStartKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -75,6 +77,36 @@ final class ScheduleRoundStartHandlerTest extends KernelTestCase
         $this->assertRefused(RoundStopwatchRefusal::StartInThePast, fn () => $this->schedule($this->wholeSecond('-1 minute')));
 
         self::assertNull($this->row()['stopwatch_status']);
+    }
+
+    /**
+     * The phones of an online round need the time to hear of the start, so a start too close moves later - but the same
+     * countdown sent again stays where it is, and API v1's `starts_at` is that very moment
+     */
+    public function testAStartTooCloseForThePhonesOfAnOnlineRoundMovesLater(): void
+    {
+        $online = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+        $earliest = $this->wholeSecond('+' . ScheduledRoundStart::MINIMUM_LEAD_SECONDS . ' seconds')->format('Y-m-d H:i:s');
+        $soon = $this->wholeSecond('+3 seconds');
+
+        // A request so slow that the moment has even passed, "Start at" pressed moments before it
+        foreach ([[$this->wholeSecond('-2 seconds'), ScheduledStartKind::Countdown], [$soon, ScheduledStartKind::Moment]] as [$startsAt, $kind]) {
+            $this->schedule($startsAt, $online, $kind);
+            self::assertSame($earliest, $this->row($online)['stopwatch_started_at']);
+            $this->messageBus->dispatch(new CancelRoundStart($online, PlayerFixture::PLAYER_ADMIN));
+        }
+
+        $this->schedule($soon, $online, ScheduledStartKind::ExactMoment);
+        self::assertSame($soon->format('Y-m-d H:i:s'), $this->row($online)['stopwatch_started_at']);
+
+        $this->schedule($soon, $online, ScheduledStartKind::Countdown);
+        self::assertSame($soon->format('Y-m-d H:i:s'), $this->row($online)['stopwatch_started_at'], 'set already - not moved');
+
+        $this->assertRefused(RoundStopwatchRefusal::StartInThePast, fn () => $this->schedule($this->wholeSecond('-1 second'), $online, ScheduledStartKind::Moment));
+
+        // In person nobody waits for a phone
+        $this->schedule($soon, kind: ScheduledStartKind::Countdown);
+        self::assertSame($soon->format('Y-m-d H:i:s'), $this->row()['stopwatch_started_at']);
     }
 
     public function testARunningClockIsNotScheduledAgain(): void
@@ -139,12 +171,13 @@ final class ScheduleRoundStartHandlerTest extends KernelTestCase
         self::assertSame($startedAt->format('Y-m-d H:i:s'), $this->row()['stopwatch_started_at']);
     }
 
-    private function schedule(DateTimeImmutable $startsAt, string $roundId = self::ROUND): void
+    private function schedule(DateTimeImmutable $startsAt, string $roundId = self::ROUND, ScheduledStartKind $kind = ScheduledStartKind::ExactMoment): void
     {
         $this->messageBus->dispatch(new ScheduleRoundStart(
             roundId: $roundId,
             startsAt: $startsAt,
             actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+            kind: $kind,
         ));
     }
 

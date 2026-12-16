@@ -11,7 +11,7 @@ are gitignored.
 | Piece | What it does |
 |---|---|
 | `participants.js` | the k6 script: one VU per phone (`lib/phone.js`) + one per phone's stream (`lib/subscriber.js`), the profiles below, the markdown report (`lib/report.js`) |
-| `lib/phone.js` | a phone as `assets/controllers/compete_controller.js` and `assets/online/*` behave: the page, clock sync (8 × `/-/time`), consent + `device.ready`, the empty-mat photo, a heartbeat every 15 s (state fetched when its hash changes), periodic photos every 30 s / every 10 s in the last 3 min before GO, state + 4 clock samples 2 s before and 1 s after GO, `countdown.seen`, `start.seen` + the start photo, Finished (`finish.button`, photo + ±5 s burst), "I tapped by mistake" (`finish.button.undone`), time's up (end photo, `timeup.pieces`); events through an outbox (batches of 50), photos through a media outbox mirroring `media_outbox.js` (presign → PUT straight to the store → `media.uploaded`; critical first; the same backoffs, `previousFailure` on the next presign) |
+| `lib/phone.js` | a phone as `assets/controllers/compete_controller.js` and `assets/online/*` behave: the page, clock sync (8 × `/-/time`), consent + `device.ready`, the empty-mat photo, a heartbeat every 3 s before the start and every 15 s after it (state fetched when its hash changes), periodic photos every 30 s / every 10 s in the last 3 min before GO, state + 4 clock samples 2 s before and 1 s after GO, `countdown.seen`, `start.seen` + the start photo, Finished (`finish.button`, photo + ±5 s burst), "I tapped by mistake" (`finish.button.undone`), time's up (end photo, `timeup.pieces`); events through an outbox (batches of 50), photos through a media outbox mirroring `media_outbox.js` (presign → PUT straight to the store → `media.uploaded`; critical first; the same backoffs, `previousFailure` on the next presign) |
 | `lib/subscriber.js` | the phone's live stream: state on every (re)connect (that is where the subscriber token comes from), the round's stopwatch topic with `Authorization: Bearer`, reconnect with backoff |
 | `k6.sh` | runs the script in the `grafana/k6:2.3.0` image with the binary `build-k6.sh` made |
 | `build-k6.sh` | builds k6 v2.3.0 + [xk6-sse](https://github.com/phymbert/xk6-sse) v0.2.0 (Apache-2.0) with Grafana's `grafana/xk6:1.4.14` image - k6 itself has no Server-Sent Events, and its automatic extension resolution does not know `k6/x/sse` for k6 v2 (tried 2026-10-13) |
@@ -67,7 +67,7 @@ k6's raw summary to `out/<run name>/summary.json`.
 
 **The organiser starts the round** - the script never does (it has no organiser account and never should): "Start at …"
 in the control room (or "Start in 10 s"). Schedule it **at least 30 s ahead**: k6 holds a stream in its own VU, so a
-simulated phone learns the start from its next heartbeat (≤ 15 s) - a real phone hears the push at once. "End now"
+simulated phone learns the start from its next heartbeat (≤ 3 s) - a real phone hears the push at once. "End now"
 ends the round; the phones that did not finish report their pieces. (On a local copy without a browser: the same
 messages - `ScheduleRoundStart`, `StopRoundStopwatch`, `ResetRoundStopwatch` - and then
 `RoundStopwatchLiveUpdates::stopwatchChanged()`, which publishes the state as the controllers do after the commit.)
@@ -104,7 +104,7 @@ NAME_PREFIX=<x> tools/online-load/k6.sh ramp100 -e BASE_URL=http://<x>-web:8080 
 The machine running the stack also runs k6, Postgres and everything else - the local numbers are an **upper bound on
 the cost**, not lily's capacity, and the PUT times are a local Garage's, not Hetzner's (numbers recorded before 2026-11 had MinIO as the primary).
 
-**`SPOOF_IPS=1` locally:** the participant API limits requests per client IP (1,200 a minute, `config/services.php`) -
+**`SPOOF_IPS=1` locally:** the participant API limits requests per client IP (6,000 a minute, `config/services.php`) -
 one machine simulating 100 phones would be one client. The app trusts private proxies (`TRUSTED_PROXIES`), so locally
 each simulated phone can name its own address. Through Traefik the header is replaced by the real one.
 
@@ -154,8 +154,8 @@ At a quiet hour (Tuesday or Wednesday 05:00-07:00 Prague - the quietest time of 
      (90 requests a minute per IP + User-Agent, a risk score on HTML GETs). The generator's addresses go on CrowdSec's
      allowlist for the window, or the run measures the defences. k6 sends a User-Agent per phone (the bot-blocker
      counts per IP + User-Agent); `-e PAGE=0` skips the HTML page (scored like a browser, k6 is none).
-   - Every generator is one client to the app (1,200 requests a minute per IP) and to Traefik (100 req/s, burst 200):
-     a phone sends 16 requests a minute in the 3 minutes before GO and ~14 within 3 s at GO, so ~30 phones' start
+   - Every generator is one client to the app (6,000 requests a minute per IP) and to Traefik (100 req/s, burst 200):
+     a phone sends ~30 requests a minute before GO and ~14 within 3 s at GO, so ~30 phones' start
      burst fills Traefik's bucket. **100 phones = 3-4 generator addresses** (small Hetzner Cloud VMs, each with
      `build-k6.sh` and its own `OFFSET`/`N` slice of the links), 1,000 phones = 30+ - or a router that exempts them.
      Real phones each have their own address; this limits only the test.

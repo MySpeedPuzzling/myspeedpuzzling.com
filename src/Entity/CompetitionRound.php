@@ -566,9 +566,13 @@ class CompetitionRound implements EntityWithEvents
      * the end every participant's taps were counted against, and they kept solving on the other side of the world
      * (docs/features/online-competitions/README.md §5.1) - refused, a Reset runs it again (a fresh run).
      *
+     * $clickedAt: when the button was pressed (ClickMoment, never after $startedAt) - the clock starts at the whole second
+     * nearest to it, never one still ahead (a running clock never starts in the future), and resumes from it. Without
+     * it from $startedAt, the moment the server handles the start.
+     *
      * @throws RoundStopwatchRefused
      */
-    public function startStopwatch(DateTimeImmutable $startedAt, bool $onlineTiming = false): void
+    public function startStopwatch(DateTimeImmutable $startedAt, bool $onlineTiming = false, null|DateTimeImmutable $clickedAt = null): void
     {
         $startedAt = self::wholeSecond($startedAt);
         $status = $this->stopwatchStatusAt($startedAt);
@@ -591,12 +595,17 @@ class CompetitionRound implements EntityWithEvents
             && $this->stopwatchStoppedAt !== null
         ) {
             // Resume: shift startedAt forward by the pause duration so that
-            // elapsed = now - startedAt continues from the paused value.
-            $pauseSeconds = $startedAt->getTimestamp() - $this->stopwatchStoppedAt->getTimestamp();
+            // elapsed = now - startedAt continues from the paused value. Both ends rounded the same way (down).
+            $resumedAt = min($startedAt->getTimestamp(), $clickedAt?->getTimestamp() ?? $startedAt->getTimestamp());
+            $pauseSeconds = max(0, $resumedAt - $this->stopwatchStoppedAt->getTimestamp());
             $this->stopwatchStartedAt = $this->stopwatchStartedAt->modify(
                 sprintf('+%d seconds', $pauseSeconds),
             );
         } else {
+            if ($clickedAt !== null) {
+                $startedAt = min($startedAt, $startedAt->setTimestamp($clickedAt->modify('+500 milliseconds')->getTimestamp()));
+            }
+
             $this->stopwatchStartedAt = $startedAt;
             $this->stopwatchFirstStartedAt = $startedAt;
         }

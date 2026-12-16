@@ -110,7 +110,7 @@ These are fixed at the start of each phase in a contract file (the participants-
 
 The round shown is the participant's current one: a running or scheduled clock first, then the next round by schedule.
 
-`POST /api/compete/{token}/heartbeat` - every 15 s
+`POST /api/compete/{token}/heartbeat` - every 3 s before the start, then every 15 s (as built: `clock` in the answer, `startedAtMs` in the beat - [start-precision.md](start-precision.md))
 
 ```json
 {"deviceId": "…", "roundId": "…", "visible": true,

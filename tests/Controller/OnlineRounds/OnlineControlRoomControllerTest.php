@@ -165,6 +165,7 @@ final class OnlineControlRoomControllerTest extends WebTestCase
             'camera' => ['ok' => true, 'w' => 1920, 'h' => 1080, 'fps' => 30.0],
             'clock' => ['offsetMs' => -12.5, 'rttMs' => 38.0],
             'outbox' => ['events' => 0, 'media' => 2],
+            'startedAtMs' => $startMs,
             'detector' => null,
         ], $nowMs);
         // A laptop open on the same link - kept apart, never her presence
@@ -219,6 +220,8 @@ final class OnlineControlRoomControllerTest extends WebTestCase
             'camera' => ['ok' => true, 'w' => 1920, 'h' => 1080, 'fps' => 30],
             'clock' => ['offsetMs' => -12.5, 'rttMs' => 38],
             'outbox' => ['events' => 0, 'media' => 2],
+            'startReported' => true,
+            'startedAtMs' => $startMs,
             'detector' => null,
         ], $olivia['presence']);
         // Phase 2: the round's detection (off in the fixture) and no candidate

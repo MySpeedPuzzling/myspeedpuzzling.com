@@ -590,6 +590,8 @@ Found while screenshotting the organiser's guide.
   - **Why the guide's phone was ~7 s late.** That phone had no live Mercure stream (the dev hub's `cors_origins` /
     public URL did not match the page's origin), so the end came the fallback way: the heartbeat's state hash every 15 s
     (the round hash cached ≤ 2 s), then a state fetch - 0-17 s, ~8 s on average. Production logged no failed publish.
+  - *(2026-12-16: before a start every phone beats every 3 s and the answer carries the clock -
+    [start-precision.md](start-precision.md).)*
   - **The fallback is now faster** (`round_state.js heartbeatEveryMs()`): while the round counts down or runs and the
     stream is not live (`OfficialResultsEvents.isLive()`), the page beats every 5 s instead of 15 s (light: Redis, no
     Postgres; 95 phones without a stream = ~19 heartbeats/s). With the stream up nothing changes. The heartbeat's key set

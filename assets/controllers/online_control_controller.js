@@ -3,13 +3,18 @@ import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
-import { agoParts, countsOf, matchesFilter, participantView, photoChanged } from '../online/review_control.js';
+import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
 import { chooseTranslation } from '../translation_choice.js';
 
 // online_live while the page is shown
 const POLL_MS = 2500;
+// In the last seconds before GO: which phones have the start changes by the second
+const COUNTDOWN_POLL_MS = 1000;
+// A phone says it has the start within about a second - named as missing only after that
+const NAME_MISSING_AFTER_MS = 3000;
+const MISSING_NAMES = 5;
 // The clock and the "seen … ago" lines
 const RENDER_MS = 250;
 const GRID_RENDER_MS = 1000;
@@ -37,7 +42,7 @@ const BACKOFF_MS = [5000, 10000, 20000, 30000];
  *   and updates each tile (updateTile()) and follows every drawing (afterGrid()). Without it nothing here changes.
  */
 export default class extends Controller {
-    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox'];
+    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox'];
 
     static values = {
         urls: Object,
@@ -223,7 +228,8 @@ export default class extends Controller {
             return answer.kind;
         }).finally(() => {
             this.polling = null;
-            const wait = this.failures === 0 ? POLL_MS : BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length) - 1];
+            const every = this.view().screen === 'countdown' ? COUNTDOWN_POLL_MS : POLL_MS;
+            const wait = this.failures === 0 ? every : BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length) - 1];
             this.scheduleNextPoll(this.connection === 'ok' ? wait : BACKOFF_MS[BACKOFF_MS.length - 1]);
         });
 
@@ -264,7 +270,7 @@ export default class extends Controller {
         const reveal = this.revealFields();
 
         if (reveal !== null) {
-            this.act(this.urlsValue.schedule, { countdown: '10', ...reveal }, 'done_scheduled');
+            this.act(this.urlsValue.schedule, { countdown: '10', ...this.clickedAt(), ...reveal }, 'done_scheduled');
         }
     }
 
@@ -275,6 +281,14 @@ export default class extends Controller {
         if (reveal !== null) {
             this.act(this.urlsValue.schedule, { at: this.startAtTarget.value, ...reveal }, 'done_scheduled');
         }
+    }
+
+    /**
+     * The moment of the press on the server's clock: the server counts the 10 seconds from it, however long the request
+     * takes (ClickMoment) - nothing while this page's clock is not synced.
+     */
+    clickedAt() {
+        return this.clock.quality().synced ? { clicked_at: String(Math.round(this.clock.serverNow())) } : {};
     }
 
     /**
@@ -528,6 +542,7 @@ export default class extends Controller {
         }));
 
         this.renderCounts(countsOf(views.map((item) => item.view)));
+        this.renderStartReach(round, views);
 
         const shown = views.filter((item) => matchesFilter(item.view, this.filter));
         // With live video: the console's order, one page of it
@@ -572,6 +587,39 @@ export default class extends Controller {
 
         if (empty) {
             this.emptyTarget.textContent = participants.length === 0 ? this.t('empty') : this.t('empty_filter');
+        }
+    }
+
+    /**
+     * Before GO: how many of the phones online hold the start, and who does not yet - time to cancel, or to call them
+     */
+    renderStartReach(round, views) {
+        const counting = round.screen === 'scheduled' || round.screen === 'countdown';
+
+        if (!counting) {
+            this.startReachTarget.hidden = true;
+            this.startKnown = null;
+
+            return;
+        }
+
+        if (this.startKnown?.startedAtMs !== round.startedAtMs) {
+            this.startKnown = { startedAtMs: round.startedAtMs, since: performance.now() };
+        }
+
+        const reach = startReach(views.map(({ participant, view }) => ({ name: participant.name, view })));
+        let text = this.t('start_reach', { have: reach.have, present: reach.present });
+
+        if (reach.missing.length > 0 && performance.now() - this.startKnown.since >= NAME_MISSING_AFTER_MS) {
+            const more = reach.missing.length - MISSING_NAMES;
+            const names = reach.missing.slice(0, MISSING_NAMES).join(', ') + (more > 0 ? ` +${more}` : '');
+            text += ` · ${this.t('start_missing', { names })}`;
+        }
+
+        this.startReachTarget.hidden = reach.present === 0;
+
+        if (this.startReachTarget.textContent !== text) {
+            this.startReachTarget.textContent = text;
         }
     }
 

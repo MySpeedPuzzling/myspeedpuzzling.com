@@ -36,7 +36,9 @@ use SpeedPuzzling\Web\Results\OnlineReviewTap;
  *   in the run; a page hidden comes back with the page reloaded - the new page is the one shown); the page reloaded
  *   (stream RP: `page.reloaded` - a page (re)opened while the round ran on a device that was ready) - how often in the
  *   run; more than one device in the run (the one holding the entry at the start - the last ready before it - and
- *   every device that sent anything since); more than one tap that counts; taps after the end; and whatever the entry
+ *   every device that sent anything since); more than one tap that counts; taps after the end; the start shown
+ *   START_LATE_MS or more after GO; a tap later than its own arrival or measured on a clock that may be half a second
+ *   off (start-precision.md); and whatever the entry
  *   stores itself.
  * - **Adjustment**: a confirmed moment against the tap of the run nearest to it - confirmed − tap, the reviewer's
  *   correction (the accuracy report).
@@ -72,6 +74,12 @@ use SpeedPuzzling\Web\Results\OnlineReviewTap;
 final readonly class OnlineReviewAssessment
 {
     public const int LATE_ARRIVAL_MS = 30_000;
+    // The start shown this long after GO is worth a look (a phone that counted down shows it within a tenth of a second)
+    public const int START_LATE_MS = 2_000;
+    // A tap this much later than its arrival can not be right: more than a synced clock's error (clock_sync.js)
+    public const int CLOCK_AHEAD_MS = 1_000;
+    // The phone's clock is off by at most half the round trip it was measured with - from here half a second or more
+    public const int CLOCK_UNSURE_RTT_MS = 1_000;
     // A tap and a candidate (or a confirmed moment and a candidate) this close are the same finish
     public const int MATCH_WINDOW_MS = 10_000;
     // The camera views the phone's detector reports (assets/online/hands_up_signal.js)
@@ -499,9 +507,27 @@ final readonly class OnlineReviewAssessment
             );
         }
 
+        $aheadMs = max([0, ...array_map(self::aheadMs(...), array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->undone === false))]);
+
+        if ($aheadMs >= self::CLOCK_AHEAD_MS) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::CLOCK_AHEAD, seconds: intdiv($aheadMs, 1000));
+        }
+
+        $unsureMs = self::clockErrorMs($events, $taps);
+
+        if ($unsureMs !== null) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::CLOCK_UNSURE, seconds: (int) ceil($unsureMs / 1000));
+        }
+
         [$startMs, $endMs] = self::window($clock);
 
         if ($startMs !== null) {
+            $startLateMs = self::startLateMs($events, $startMs);
+
+            if ($startLateMs !== null && $startLateMs >= self::START_LATE_MS) {
+                $flags[] = new OnlineReviewFlag(OnlineReviewFlag::START_LATE, seconds: intdiv($startLateMs, 1000));
+            }
+
             $until = $endMs ?? max($startMs, $nowMs);
             $outages = [
                 OnlineReviewFlag::CAMERA_LOST => [OnlineEventType::CameraLost, [OnlineEventType::CameraBack]],
@@ -556,6 +582,66 @@ final readonly class OnlineReviewAssessment
         }
 
         return $flags;
+    }
+
+    /**
+     * How much later than its arrival a tap says it happened - positive only when the phone's clock was wrong. Such a tap
+     * is never confirmed automatically (OnlineAutoConfirmation).
+     */
+    private static function aheadMs(OnlineReviewTap $tap): int
+    {
+        return $tap->momentMs - $tap->receivedAtMs;
+    }
+
+    /**
+     * The largest clock error of the taps not undone - null when every one was measured well enough (or says nothing)
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     * @param list<OnlineReviewTap> $taps
+     */
+    private static function clockErrorMs(array $events, array $taps): null|float
+    {
+        $tapIds = [];
+
+        foreach ($taps as $tap) {
+            if ($tap->undone === false) {
+                $tapIds[$tap->eventId] = true;
+            }
+        }
+
+        $worst = null;
+
+        foreach ($events as $event) {
+            if (isset($tapIds[$event['id']]) && $event['rtt_ms'] !== null && $event['rtt_ms'] >= self::CLOCK_UNSURE_RTT_MS) {
+                $worst = max($worst ?? 0.0, $event['rtt_ms'] / 2);
+            }
+        }
+
+        return $worst;
+    }
+
+    /**
+     * How long after GO the participant's first page showed this run's start (`start.seen`) - null when none said so
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     */
+    private static function startLateMs(array $events, int $startMs): null|int
+    {
+        $least = null;
+
+        foreach ($events as $event) {
+            if ($event['type'] !== OnlineEventType::StartSeen->value || self::integer($event['payload']['startedAtMs'] ?? null) !== $startMs) {
+                continue;
+            }
+
+            $lateMs = self::integer($event['payload']['lateMs'] ?? null);
+
+            if ($lateMs !== null && ($least === null || $lateMs < $least)) {
+                $least = $lateMs;
+            }
+        }
+
+        return $least;
     }
 
     /**

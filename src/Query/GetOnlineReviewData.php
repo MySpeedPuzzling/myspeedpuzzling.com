@@ -53,6 +53,7 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  *     device_id: string,
  *     client_ms: int,
  *     received_at_ms: int,
+ *     rtt_ms: null|float,
  *     payload: array<string, mixed>,
  *     heard_meanwhile: bool,
  * }
@@ -227,6 +228,7 @@ SELECT
     e.device_id,
     e.client_ms,
     e.received_at_ms,
+    e.rtt_ms,
     e.payload,
     CASE
         WHEN e.type IN (:finishTypes) AND e.received_at_ms - e.client_ms >= :lateMs THEN EXISTS (
@@ -258,6 +260,7 @@ SQL,
             'device_id' => self::string($row['device_id']) ?? '',
             'client_ms' => self::integer($row['client_ms']) ?? 0,
             'received_at_ms' => self::integer($row['received_at_ms']) ?? 0,
+            'rtt_ms' => is_numeric($row['rtt_ms']) ? (float) $row['rtt_ms'] : null,
             'payload' => self::payload($row['payload']),
             'heard_meanwhile' => $row['heard_meanwhile'] === true,
         ], $rows);

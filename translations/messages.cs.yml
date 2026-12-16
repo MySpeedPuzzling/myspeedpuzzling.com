@@ -11549,6 +11549,8 @@ online_rounds:
             left: "Zbývá %time%"
             ended_by_stop: "Ukončeno tlačítkem „Ukončit hned“ po %time%"
             ended_by_limit: "Čas vypršel - časový limit kolo ukončil po %time%"
+            start_reach: "Start má %have% z %present% telefonů online"
+            start_missing: "Zatím nemají: %names%"
         actions:
             start_in_10: "Spustit za 10 s"
             start_at_label: "Čas startu"
@@ -11663,6 +11665,9 @@ online_rounds:
             takeover: "%count% zařízení"
             several_taps: "Klepnutí na Hotovo: %count%"
             tap_after_end: "Klepnutí na Hotovo po konci kola"
+            start_late: "Start viděl(a) o %seconds% s později"
+            clock_ahead: "Klepnutí na Hotovo je o %seconds% s pozdější než jeho příchod - hodiny telefonu šly špatně"
+            clock_unsure: "Hodiny telefonu se mohou lišit až o %seconds% s"
         detail:
             choose: "Vyberte účastníka."
             loading: "Načítání…"

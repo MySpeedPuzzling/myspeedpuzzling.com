@@ -92,6 +92,9 @@
                 <div class="online-control-clock-digits font-monospace" data-online-control-target="clock" aria-live="off">00:00:00</div>
                 <p class="mb-3 text-body-secondary" data-online-control-target="clockLine">{{ round.minutesLimit > 0 ? 'online_rounds.control.clock.limit'|trans({'%count%': round.minutesLimit}) }}</p>
 
+                {# Before GO: how many phones hold the start, and who does not yet (start-precision.md) #}
+                <p class="mb-3 fw-semibold" data-online-control-target="startReach" role="status" hidden></p>
+
                 {# The actions the clock allows now - each wrapper takes `hidden` (the controller switches them by the screen) #}{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_reveal.html.twig', {reveal: stopwatch_reveal, reveal_hash: stopwatch_reveal_hash, status: state.round.status}) }}
                 <div class="d-flex flex-wrap align-items-start gap-3">
                     <div data-online-control-when="waiting" {{ state.round.status != 'waiting' ? 'hidden' }}>

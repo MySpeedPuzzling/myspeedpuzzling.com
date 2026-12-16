@@ -3,7 +3,7 @@
  * in assets/online/ - every cadence and rule below is theirs, named the same):
  * - opens the personal link (the page, its embedded state), syncs the clock (8 × /-/time, 150 ms apart, the
  *   fastest sample wins - clock_sync.js), sends consent + device.ready, takes the empty-mat photo;
- * - a heartbeat every 15 s; a heartbeat whose state hash differs fetches the state;
+ * - a heartbeat every 3 s before the start, every 15 s after it; a heartbeat whose state hash differs fetches the state;
  * - periodic photos every 30 s, every 10 s in the last 3 minutes before GO (compete_flow.js periodicGapMs());
  * - the start: the state fetched 2 s before and 1 s after GO with 4 clock samples each, a full clock sync when a start
  *   is learned, countdown.seen, start.seen and the start photo at GO;
@@ -23,6 +23,7 @@ import * as metrics from './metrics.js';
 
 // compete_controller.js / compete_flow.js / round_state.js / clock_sync.js
 const HEARTBEAT_MS = 15000;
+const HEARTBEAT_BEFORE_START_MS = 3000;
 const PERIODIC_EVERY_MS = 30000;
 const PERIODIC_UNWRAP_EVERY_MS = 10000;
 const UNWRAP_WINDOW_MS = 3 * 60 * 1000;
@@ -389,7 +390,7 @@ export class Phone {
         }
 
         // The page's heartbeat timer starts with the page
-        this.nextBeatAt = Date.now() + HEARTBEAT_MS;
+        this.nextBeatAt = Date.now() + Math.random() * HEARTBEAT_BEFORE_START_MS;
 
         while (Date.now() < endAt) {
             this.tick();
@@ -433,7 +434,7 @@ export class Phone {
         this.endEffects(fresh);
 
         if (Date.now() >= this.nextBeatAt) {
-            this.nextBeatAt = Date.now() + HEARTBEAT_MS;
+            this.nextBeatAt = Date.now() + (['waiting', 'scheduled', 'countdown'].includes(fresh.screen) ? HEARTBEAT_BEFORE_START_MS : HEARTBEAT_MS);
             this.beat(fresh);
         }
 

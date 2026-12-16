@@ -825,9 +825,10 @@ return static function (ContainerConfigurator $configurator): void {
 
     $onlineRateLimits = [
         // Per client IP, before anything else: links guessed at, or one network flooding. Generous - a club or a
-        // family on one connection, each phone a few dozen requests a minute
-        'online_participant_ip' => 1_200,
-        // Per link: a phone sends a heartbeat every 15 s, event batches, photo uploads every 10 s before the start and
+        // family on one connection: 150 phones in one hall beat 3,000 times a minute before the start (one every 3 s,
+        // round_state.js HEARTBEAT_BEFORE_START_MS), with their photos and state fetches on top
+        'online_participant_ip' => 6_000,
+        // Per link: a phone sends a heartbeat every 3 s before the start, event batches, photo uploads every 10 s before the start and
         // the state fetches around it - a few dozen requests a minute even with two devices on one link
         'online_participant' => 300,
         // Per link and endpoint: event batches (up to 50 events each) and presigned uploads - far above a phone

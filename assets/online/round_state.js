@@ -439,20 +439,45 @@ export function sameTopics(a, b) {
 
 // The participant page's heartbeat (presence, clock quality - and the round clock's hash, the fallback for a missed push)
 export const HEARTBEAT_MS = 15000;
-// The heartbeat while the round counts down or runs and the page has no live Mercure stream (a hub that is down, a
-// network that blocks it): "End now" or a cancelled countdown then reaches the phone within ~5 s, not ~15 s. Only
-// then - with the stream up, the push carries the end to every phone at once.
+// The heartbeat while the round runs and the page has no live Mercure stream (a hub that is down, a network that
+// blocks it): "End now" then reaches the phone within ~5 s, not ~15 s. Only then - with the stream up, the push carries
+// the end to every phone at once.
 export const HEARTBEAT_WITHOUT_STREAM_MS = 5000;
+// The heartbeat while a start may still come - whatever the stream looks like: a half-open connection looks live for
+// over a minute and delivers nothing. The answer carries the round's clock, so the start reaches a phone that is online
+// within HEARTBEAT_BEFORE_START_MS + HEARTBEAT_TIMEOUT_MS even when one beat gets lost - less than the shortest time the
+// server gives the phones (ScheduledRoundStart::MINIMUM_LEAD_SECONDS, start-precision.md)
+export const HEARTBEAT_BEFORE_START_MS = 3000;
+// A beat without an answer for this long is given up before the start, and the next one goes at once
+export const HEARTBEAT_TIMEOUT_MS = 3000;
 
 /**
- * How often the participant page beats: HEARTBEAT_WITHOUT_STREAM_MS while the round counts down or runs (`view` of
- * deriveView()) without a live stream - the heartbeat's state hash is then how an end reaches the phone; otherwise
- * HEARTBEAT_MS.
+ * Whether the page may still hear of a start: its round has not started, or it is about a round that is not theirs or
+ * is over while the event has others - the next one's countdown may begin any moment.
  */
-export function heartbeatEveryMs(view, streamLive) {
-    const live = view?.screen === 'countdown' || view?.screen === 'running';
+export function waitsForStart(state, view) {
+    if (view?.screen === 'running') {
+        return !state?.entry;
+    }
 
-    return live && streamLive !== true ? HEARTBEAT_WITHOUT_STREAM_MS : HEARTBEAT_MS;
+    if (view?.screen === 'ended') {
+        return !state?.entry || (state?.mercure?.topics?.length ?? 0) > 1;
+    }
+
+    return true;
+}
+
+/**
+ * How often the participant page beats: HEARTBEAT_BEFORE_START_MS while it may hear of a start (waitsForStart()),
+ * HEARTBEAT_WITHOUT_STREAM_MS while their round runs (`view` of deriveView()) without a live stream - the heartbeat is
+ * then how an end reaches the phone; otherwise HEARTBEAT_MS.
+ */
+export function heartbeatEveryMs(state, view, streamLive) {
+    if (waitsForStart(state, view)) {
+        return HEARTBEAT_BEFORE_START_MS;
+    }
+
+    return view?.screen === 'running' && streamLive !== true ? HEARTBEAT_WITHOUT_STREAM_MS : HEARTBEAT_MS;
 }
 
 /**

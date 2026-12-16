@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * A participant's phone's heartbeat, every 15 s (docs/features/online-competitions/implementation-plan.md §3.1):
+ * A participant's phone's heartbeat (docs/features/online-competitions/implementation-plan.md §3.1):
  * `{deviceId, roundId, visible, camera: {ok, w, h, fps}, detector: {ok, fps, mode}, clock: {offsetMs, rttMs},
- * outbox: {events, media}}` - the detector with `state`, `inferenceMs` and `view` too from a page that runs the finish
- * detection (Phase 2). The device id is required (a non-empty string of at most MAX_DEVICE_ID_LENGTH
+ * outbox: {events, media}, startedAtMs}` - the detector with `state`, `inferenceMs` and `view` too from a page that runs the finish
+ * detection (Phase 2), `startedAtMs` = the start the page holds (null = none) from a page that says so (the control room's
+ * "have the start", start-precision.md). The device id is required (a non-empty string of at most MAX_DEVICE_ID_LENGTH
  * characters); the rest is telemetry: what has the right type is kept, anything else (or unknown) is dropped - the
  * presence (OnlinePresence) stores only these few fields, never what a phone made up.
  */
@@ -46,6 +47,11 @@ final readonly class OnlineHeartbeat
         $clock = self::object($body['clock'] ?? null);
         $outbox = self::object($body['outbox'] ?? null);
 
+        // Only from a page that sends it: "holds no start" and "does not say" are different things
+        $start = array_key_exists('startedAtMs', $body)
+            ? ['startedAtMs' => is_int($body['startedAtMs']) && $body['startedAtMs'] > 0 ? $body['startedAtMs'] : null]
+            : [];
+
         return new self($deviceId, [
             'deviceId' => $deviceId,
             'roundId' => is_string($roundId) && CanonicalUuid::isValid($roundId) ? strtolower($roundId) : null,
@@ -65,6 +71,7 @@ final readonly class OnlineHeartbeat
                 'events' => self::count($outbox['events'] ?? null),
                 'media' => self::count($outbox['media'] ?? null),
             ],
+            ...$start,
         ]);
     }
 

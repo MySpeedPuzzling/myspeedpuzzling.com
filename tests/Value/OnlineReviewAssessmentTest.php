@@ -122,6 +122,31 @@ final class OnlineReviewAssessmentTest extends TestCase
         self::assertArrayNotHasKey(OnlineReviewFlag::ARRIVED_LATE, self::flagCounts($quick), 'under LATE_ARRIVAL_MS');
     }
 
+    /**
+     * The precision of a start and a tap (start-precision.md): a phone that showed this run's start well after GO, a tap
+     * later than its own arrival, a tap on a clock that may be half a second off or more
+     */
+    public function testALateStartAndAWrongClockAreFlagged(): void
+    {
+        $tapMs = self::START + 30 * self::MINUTE;
+        $seen = static fn (int $lateMs, int $start = self::START): array => self::event('start.seen', $start + $lateMs, ['lateMs' => $lateMs, 'startedAtMs' => $start]);
+
+        $fine = self::assess([$seen(40), self::event('finish.button', $tapMs, received: $tapMs - 900, rttMs: 999.0)]);
+        self::assertSame([], self::flagCounts($fine), 'within what a synced clock may be off');
+
+        $late = self::assess([$seen(10_250), self::event('finish.button', $tapMs)]);
+        self::assertSame(10, self::flag($late, OnlineReviewFlag::START_LATE)?->seconds);
+
+        $secondDevice = self::assess([$seen(30), $seen(600_000), $seen(90_000, self::START - 60 * self::MINUTE)]);
+        self::assertNull(self::flag($secondDevice, OnlineReviewFlag::START_LATE), 'the first page saw it in time, an earlier run is another matter');
+
+        $ahead = self::assess([self::event('finish.button', $tapMs, received: $tapMs - 65_000)]);
+        self::assertSame(65, self::flag($ahead, OnlineReviewFlag::CLOCK_AHEAD)?->seconds);
+
+        $unsure = self::assess([self::event('finish.button', $tapMs, rttMs: 2_400.0)]);
+        self::assertSame(2, self::flag($unsure, OnlineReviewFlag::CLOCK_UNSURE)?->seconds);
+    }
+
     public function testOutagesCountHowOftenAndHowLongWhileTheRoundRan(): void
     {
         $assessment = self::assess([
@@ -568,7 +593,7 @@ final class OnlineReviewAssessmentTest extends TestCase
 
     /**
      * @param array<string, mixed> $payload
-     * @return array{online_entry_id: string, id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, heard_meanwhile: bool}
+     * @return array{online_entry_id: string, id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, rtt_ms: null|float, payload: array<string, mixed>, heard_meanwhile: bool}
      */
     private static function candidate(int $clientMs, null|string $id = null, array $payload = []): array
     {
@@ -576,7 +601,7 @@ final class OnlineReviewAssessmentTest extends TestCase
     }
 
     /**
-     * @param list<array{online_entry_id: string, id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, heard_meanwhile: bool}> $events
+     * @param list<array{online_entry_id: string, id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, rtt_ms: null|float, payload: array<string, mixed>, heard_meanwhile: bool}> $events
      * @param list<string> $storedFlags
      * @param list<string> $gaps
      */
@@ -612,7 +637,7 @@ final class OnlineReviewAssessmentTest extends TestCase
 
     /**
      * @param array<string, mixed> $payload
-     * @return array{online_entry_id: string, id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, heard_meanwhile: bool}
+     * @return array{online_entry_id: string, id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, rtt_ms: null|float, payload: array<string, mixed>, heard_meanwhile: bool}
      */
     private static function event(
         string $type,
@@ -622,6 +647,7 @@ final class OnlineReviewAssessmentTest extends TestCase
         string $device = 'phone-a',
         bool $heard = false,
         null|string $id = null,
+        null|float $rttMs = 40.0,
     ): array {
         self::$sequence++;
 
@@ -632,6 +658,7 @@ final class OnlineReviewAssessmentTest extends TestCase
             'device_id' => $device,
             'client_ms' => $clientMs,
             'received_at_ms' => $received ?? $clientMs + 300,
+            'rtt_ms' => $rttMs,
             'payload' => $payload,
             'heard_meanwhile' => $heard,
         ];

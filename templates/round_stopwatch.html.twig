@@ -56,13 +56,14 @@
         </div>
 
         {% if canManage %}
-            {# A round with online timing that ended is never resumed - only a Reset (the control page) runs it again #}
+            {# A round with online timing starts with a countdown only - its phones must hear of the start before it comes
+               (start-precision.md) -, and once ended only a Reset (the control page) runs it again #}
             {% set start_phases = onlineTiming ? ['idle'] : ['idle', 'stopped'] %}
             <div class="mb-3" data-stopwatch-when="{{ start_phases|join(' ') }}" {{ phase not in start_phases ? 'hidden' }}>
-                <form method="post" action="{{ path('start_round_stopwatch', {'roundId': round.id}) }}">
+                <form method="post" action="{{ path('start_round_stopwatch', {'roundId': round.id}) }}" data-stopwatch-start>
                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\AbstractRoundStopwatchController::CSRF_TOKEN_ID')) }}">
                     <button type="submit" class="btn btn-success btn-lg">
-                        <i class="bi bi-play-fill me-1"></i>{{ 'competition.stopwatch.start'|trans }}
+                        <i class="bi {{ onlineTiming ? 'bi-hourglass-split' : 'bi-play-fill' }} me-1"></i>{{ (onlineTiming ? 'competition.stopwatch.start_in_10' : 'competition.stopwatch.start')|trans }}
                     </button>
                 </form>
             </div>

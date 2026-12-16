@@ -11546,6 +11546,8 @@ online_rounds:
             left: "Il reste %time%"
             ended_by_stop: "Fin par « Terminer maintenant » après %time%"
             ended_by_limit: "Temps écoulé – fin à la limite de temps, après %time%"
+            start_reach: "%have% téléphones en ligne sur %present% ont le départ"
+            start_missing: "Pas encore : %names%"
         actions:
             start_in_10: "Démarrer dans 10 s"
             start_at_label: "Démarrer à"
@@ -11660,6 +11662,9 @@ online_rounds:
             takeover: "%count% appareils"
             several_taps: "%count% appuis sur « Terminé »"
             tap_after_end: "A appuyé sur « Terminé » après la fin"
+            start_late: "A vu le départ avec %seconds% s de retard"
+            clock_ahead: "L'appui sur « Terminé » est postérieur de %seconds% s à son arrivée – l'horloge du téléphone était fausse"
+            clock_unsure: "L'horloge du téléphone peut être décalée de %seconds% s au plus"
         detail:
             choose: "Choisissez un participant."
             loading: "Chargement…"

@@ -175,7 +175,7 @@ readonly final class OnlineLiveState
      * presence is shared storage, the grid must never break on a value
      *
      * @param array<string, mixed> $beat
-     * @return array{lastSeenMs: null|int, deviceId: null|string, visible: null|bool, camera: null|array{ok: null|bool, w: null|int, h: null|int, fps: null|float}, clock: null|array{offsetMs: null|float, rttMs: null|float}, outbox: null|array{events: null|int, media: null|int}, detector: null|array{ok: null|bool, fps: null|float, mode: null|string, state: null|string, inferenceMs: null|float, view: null|string}}
+     * @return array{lastSeenMs: null|int, deviceId: null|string, visible: null|bool, camera: null|array{ok: null|bool, w: null|int, h: null|int, fps: null|float}, clock: null|array{offsetMs: null|float, rttMs: null|float}, outbox: null|array{events: null|int, media: null|int}, startReported: bool, startedAtMs: null|int, detector: null|array{ok: null|bool, fps: null|float, mode: null|string, state: null|string, inferenceMs: null|float, view: null|string}}
      */
     private static function presence(array $beat): array
     {
@@ -202,6 +202,9 @@ readonly final class OnlineLiveState
                 'events' => self::integer($outbox['events'] ?? null),
                 'media' => self::integer($outbox['media'] ?? null),
             ],
+            // The start the phone holds - `startReported` false: a page that does not say
+            'startReported' => array_key_exists('startedAtMs', $beat),
+            'startedAtMs' => self::integer($beat['startedAtMs'] ?? null),
             'detector' => $detector === null ? null : [
                 'ok' => is_bool($detector['ok'] ?? null) ? $detector['ok'] : null,
                 'fps' => self::number($detector['fps'] ?? null),

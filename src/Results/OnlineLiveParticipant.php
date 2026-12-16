@@ -12,7 +12,7 @@ namespace SpeedPuzzling\Web\Results;
  * has), what they reported at time-up, the review, the latest periodic photo with a short-lived URL. Times are epoch
  * milliseconds on the server's clock.
  *
- * @phpstan-type Presence array{lastSeenMs: null|int, deviceId: null|string, visible: null|bool, camera: null|array{ok: null|bool, w: null|int, h: null|int, fps: null|float}, clock: null|array{offsetMs: null|float, rttMs: null|float}, outbox: null|array{events: null|int, media: null|int}, detector: null|array{ok: null|bool, fps: null|float, mode: null|string, state: null|string, inferenceMs: null|float, view: null|string}}
+ * @phpstan-type Presence array{lastSeenMs: null|int, deviceId: null|string, visible: null|bool, camera: null|array{ok: null|bool, w: null|int, h: null|int, fps: null|float}, clock: null|array{offsetMs: null|float, rttMs: null|float}, outbox: null|array{events: null|int, media: null|int}, startReported: bool, startedAtMs: null|int, detector: null|array{ok: null|bool, fps: null|float, mode: null|string, state: null|string, inferenceMs: null|float, view: null|string}}
  */
 readonly final class OnlineLiveParticipant implements \JsonSerializable
 {

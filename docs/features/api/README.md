@@ -217,8 +217,12 @@ no-store` (`ManagedCompetitionApiNoStoreSubscriber`; API Platform's cache header
   runs, `ended_use_reset` for an online round that ended, …, the `RoundStopwatchRefusal` values as codes).
   **Idempotent**: a start of a running stopwatch changes and reveals nothing (`already_running`) - the website's double
   click. A delay of the stopwatch reveal (if the round has one) applies automatically - the handlers decide the moment.
-- **Schedule** exactly one of `countdown_seconds` (1-3600, the next whole second at least that far ahead) or
-  `starts_at` (ISO 8601 **with its offset** - a wall time without one is refused, never guessed), plus the same
+  **Online rounds: use Schedule.** A start begins the round at once, so the participants' phones hear of it after GO and
+  get no countdown (the website offers no such start for them -
+  [start-precision.md](../online-competitions/start-precision.md)).
+- **Schedule** exactly one of `countdown_seconds` (1-3600, the next whole second at least that far ahead;
+  for an online round never less than 8 s ahead, the time its phones need to hear of it) or
+  `starts_at` (ISO 8601 **with its offset** - a wall time without one is refused, never guessed - and never moved), plus the same
   `reveal_puzzles` / `expected_round_puzzle_ids`: the puzzles come out at the scheduled moment and stay hidden until
   then. With the tick, a start whose moment (+ the round's delay) comes after another round's hide of a listed puzzle
   has ended is refused - `409 /errors/reveal_wider_at_scheduled_start`, nothing scheduled: the puzzle would come out on

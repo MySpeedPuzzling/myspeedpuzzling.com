@@ -21,6 +21,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Publishes nothing: the controller tells the open pages once the dispatch returned, after the commit
  * (RoundStopwatchLiveUpdates).
  *
+ * The website never starts a round with online timing this way - the phones need a countdown to hear of the start
+ * (StartRoundStopwatchController); API v1 may (docs/features/online-competitions/start-precision.md).
+ *
  * "Reveal the puzzles" ticked (StartRoundStopwatch::$revealPuzzles): the round's puzzles waiting for the stopwatch
  * start come out at this moment (the resume moment for a paused clock) - only for the list the organiser confirmed,
  * never for a start that changes nothing (already running). Unticked: nothing is revealed (RoundStopwatchReveal).
@@ -54,7 +57,7 @@ readonly final class StartRoundStopwatchHandler
         $onlineTiming = $onlineRound !== null;
 
         if ($withReveal === false) {
-            $round->startStopwatch($now, onlineTiming: $onlineTiming);
+            $round->startStopwatch($now, onlineTiming: $onlineTiming, clickedAt: $message->clickedAt);
             $this->planAutoConfirmation($onlineRound, $now);
 
             return;
@@ -70,7 +73,7 @@ readonly final class StartRoundStopwatchHandler
             $this->roundStopwatchReveal->checkConfirmed($round, $now, $message->revealListHash);
         }
 
-        $round->startStopwatch($now, onlineTiming: $onlineTiming);
+        $round->startStopwatch($now, onlineTiming: $onlineTiming, clickedAt: $message->clickedAt);
 
         $changed = $this->roundStopwatchReveal->withdrawFuture($round, $now);
 

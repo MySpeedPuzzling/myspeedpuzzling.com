@@ -69,10 +69,19 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **A phone follows the stopwatch of every online round of its event** (`forOnlineParticipantOfEvent()`, one stream, the
   shown round's topic first): another round's clock push makes it fetch its state (`round_state.js` `pushAction()`,
   `state_catch_up.js`), another round's settings/puzzle push nothing - join-link.md "As built: every round of the event…".
-- **End now / any clock change reaches phones by the push** on `/round-stopwatch/{roundId}`; a page without a live
-  stream beats every 5 s while the round counts down or runs (`heartbeatEveryMs()`), else 15 s. **The review marks
+- **End now / any clock change reaches phones by the push** on `/round-stopwatch/{roundId}`; a running round's page
+  beats every 15 s, without a live stream every 5 s (`heartbeatEveryMs()`). **The review marks
   earlier runs** (`OnlineEarlierRuns` → `earlierRun` on events/media, shown apart) - join-link.md "As built: End now on
   every phone at once…". "Back to …" on online timing pages = the breadcrumb's parent; every start button is green.
+- **Everybody starts at the same instant** (`docs/features/online-competitions/start-precision.md`; measured there):
+  - While a start may come (`waitsForStart()`) the page beats every 3 s **whatever the stream looks like**, and the answer
+    carries the round's `clock`. After a clock's commit `OnlineAccessLight::roundClockChanged()` empties the caches.
+  - Any new way to start an online round schedules it ≥ `ScheduledRoundStart::MINIMUM_LEAD_SECONDS` (8 s) ahead, through
+    `ScheduleRoundStart` with its `ScheduledStartKind`. No immediate Start on the website (API v1's stays, documented).
+    Beat interval, beat timeout and lead belong together (`ScheduledRoundStartTest`).
+  - `clicked_at` = the press on the page's server clock, believed within 5 s (`ClickMoment`).
+  - Control room: "N of M phones online have the start"; review flags `start_late`, `clock_ahead` (never auto-confirmed),
+    `clock_unsure`.
 - **Pairs and teams** (§3.3): a team competes on one phone - the **captain row** (`competition_team.online_captain_round_id`,
   `ClaimOnlineTeamCaptain` on a member's first events/media POST, per round) holds the team's entry; a new captain only
   when there is none or the old one recorded nothing. The phone holder consents for the table (D8) - asked once per

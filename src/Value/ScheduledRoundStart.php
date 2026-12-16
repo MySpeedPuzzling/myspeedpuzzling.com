@@ -18,6 +18,10 @@ final class ScheduledRoundStart
 {
     // "Start in N s" - from a second to an hour ahead
     public const int MAX_COUNTDOWN_SECONDS = 3600;
+    // The least time every phone of an online round gets to hear of its start: longer than the slowest way the news
+    // takes to a waiting phone that is online (a dead live stream and one lost heartbeat - round_state.js
+    // HEARTBEAT_BEFORE_START_MS + HEARTBEAT_TIMEOUT_MS; docs/features/online-competitions/start-precision.md)
+    public const int MINIMUM_LEAD_SECONDS = 8;
 
     private const string OFFSET_PATTERN = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?(Z|[+-]\d{2}:?\d{2})$/';
     private const string LOCAL_PATTERN = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/';
@@ -36,6 +40,29 @@ final class ScheduledRoundStart
         $whole = $now->getTimestamp() + (int) $seconds + ((int) $now->format('u') > 0 ? 1 : 0);
 
         return new DateTimeImmutable('@' . $whole);
+    }
+
+    /**
+     * "Start in N s" on the website: the whole second nearest to N seconds after the click (ClickMoment) - half a second
+     * off at most, however long the request took. Too little time left for the phones of an online round is made up for
+     * by the handler (withLead()).
+     *
+     * @throws RoundStopwatchRefused
+     */
+    public static function inSecondsAfterClick(string $seconds, DateTimeImmutable $clickedAt): DateTimeImmutable
+    {
+        // The same check of N - and half a second earlier, the next whole second is the nearest one
+        return self::inSeconds($seconds, $clickedAt->modify('-500 milliseconds'));
+    }
+
+    /**
+     * The start, or the first whole second at least $leadSeconds after now when that is later
+     */
+    public static function withLead(DateTimeImmutable $startsAt, DateTimeImmutable $now, int $leadSeconds): DateTimeImmutable
+    {
+        $earliest = new DateTimeImmutable('@' . ($now->getTimestamp() + $leadSeconds + ((int) $now->format('u') > 0 ? 1 : 0)));
+
+        return $startsAt < $earliest ? $earliest : $startsAt;
     }
 
     /**

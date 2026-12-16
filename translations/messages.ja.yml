@@ -11542,6 +11542,8 @@ online_rounds:
             left: "残り%time%"
             ended_by_stop: "「今すぐ終了」により%time%で終了"
             ended_by_limit: "時間切れ - 制限時間により%time%で終了"
+            start_reach: "オンラインのスマートフォン%present%台中%have%台が開始を受信済み"
+            start_missing: "未受信: %names%"
         actions:
             start_in_10: "10秒後に開始"
             start_at_label: "開始時刻"
@@ -11656,6 +11658,9 @@ online_rounds:
             takeover: "端末%count%台"
             several_taps: "「完成」タップ%count%回"
             tap_after_end: "終了後に「完成」をタップ"
+            start_late: "開始の表示が%seconds%秒遅れました"
+            clock_ahead: "「完成」タップの時刻が到着より%seconds%秒後です。スマートフォンの時計がずれていました"
+            clock_unsure: "スマートフォンの時計が最大%seconds%秒ずれている可能性があります"
         detail:
             choose: "参加者を選んでください。"
             loading: "読み込み中…"

@@ -26,6 +26,44 @@ final class ScheduledRoundStartTest extends TestCase
     }
 
     /**
+     * The website: N seconds after the click, to the nearest whole second - never more than half a second off
+     */
+    public function testACountdownFromAClickStartsOnTheNearestWholeSecond(): void
+    {
+        self::assertSame('18:00:10', ScheduledRoundStart::inSecondsAfterClick('10', new DateTimeImmutable('2026-11-10T18:00:00.250Z'))->format('H:i:s'));
+        self::assertSame('18:00:11', ScheduledRoundStart::inSecondsAfterClick('10', new DateTimeImmutable('2026-11-10T18:00:00.750Z'))->format('H:i:s'));
+        self::assertSame('18:00:10', ScheduledRoundStart::inSecondsAfterClick('10', new DateTimeImmutable('2026-11-10T18:00:00Z'))->format('H:i:s'));
+    }
+
+    public function testAStartTooCloseMovesToTheFirstWholeSecondWithTheLead(): void
+    {
+        $now = new DateTimeImmutable('2026-11-10T18:00:03.100Z');
+
+        self::assertSame('18:00:12', ScheduledRoundStart::withLead(new DateTimeImmutable('2026-11-10T18:00:10Z'), $now, 8)->format('H:i:s'));
+        self::assertSame('18:00:12', ScheduledRoundStart::withLead(new DateTimeImmutable('2026-11-10T18:00:12Z'), $now, 8)->format('H:i:s'));
+        self::assertSame('18:01:00', ScheduledRoundStart::withLead(new DateTimeImmutable('2026-11-10T18:01:00Z'), $now, 8)->format('H:i:s'));
+    }
+
+    /**
+     * The promise behind the countdown: a waiting phone that is online hears of the start before it comes, even when the
+     * live stream delivers nothing and one heartbeat gets lost - with a second to spare
+     */
+    public function testTheShortestLeadIsLongerThanTheSlowestWayTheNewsTakes(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 2) . '/assets/online/round_state.js');
+        $milliseconds = static function (string $name) use ($source): int {
+            self::assertSame(1, preg_match('/^export const ' . $name . ' = (\d+);/m', $source, $match), $name);
+
+            return (int) $match[1];
+        };
+
+        self::assertLessThanOrEqual(
+            (ScheduledRoundStart::MINIMUM_LEAD_SECONDS - 1) * 1000,
+            $milliseconds('HEARTBEAT_BEFORE_START_MS') + $milliseconds('HEARTBEAT_TIMEOUT_MS') + 1_000,
+        );
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function invalidCountdowns(): iterable

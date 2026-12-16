@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
+use DateTimeImmutable;
+
 /**
  * "Start" - now, or resume a stopped stopwatch (in person). With $revealPuzzles the round's puzzles waiting for the
  * stopwatch start (RoundPuzzleReveal::Stopwatch) are revealed at that moment - only for exactly the list the organiser
@@ -16,6 +18,8 @@ readonly final class StartRoundStopwatch
         public string $roundId,
         public bool $revealPuzzles = false,
         public null|string $revealListHash = null,
+        // When the button was pressed (ClickMoment) - null: when the server handles it
+        public null|DateTimeImmutable $clickedAt = null,
     ) {
     }
 }

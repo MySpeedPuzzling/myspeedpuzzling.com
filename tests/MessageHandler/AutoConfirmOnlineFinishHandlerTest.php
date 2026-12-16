@@ -149,6 +149,25 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
         self::assertNull($this->reviewRow()['auto_confirmed_at']);
     }
 
+    /**
+     * A tap that says it happened after it reached the server: the phone's clock was wrong - a person looks at it
+     */
+    public function testATapLaterThanItsOwnArrivalIsLeftToTheOrganiser(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $tapId = $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 900_000);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE online_entry_event SET received_at_ms = client_ms - 5000 WHERE id = :id',
+            ['id' => $tapId],
+        );
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        self::assertNull($this->officialRow()['result_seconds']);
+        self::assertSame('pending', $this->reviewRow()['review_status']);
+    }
+
     public function testASecondDeliveryChangesNothing(): void
     {
         $this->confirmation(OnlineConfirmation::Automatic);

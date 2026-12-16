@@ -128,6 +128,8 @@ goes as two layers, a whole picture as the background alone.
   where those components did not change.
 - Instagram cannot be installed there. With a small app of our own in its place the button shows; on Android that app got the
   photo and the transparent label, on iOS both were on the pasteboard under Meta's names. **The real Instagram is not tried.**
+- 2026-12-17, both platforms, both editors: Share with Save 30 ms later - the window opens and all the pictures are saved. iOS: the app
+  left and opened again with the share window open - nothing is sent when it is then closed, the added photo once when it is used.
 - Found and fixed on the way: the Puzzled card that takes the month card's place after a share came in the month card's colours
   (the apps' page refresh keeps `class` and `style` of an element it matches) - both cards have an id of their own.
 

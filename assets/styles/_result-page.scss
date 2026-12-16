@@ -318,18 +318,21 @@
   }
 }
 
-// What the button makes: the picture with the time on it, the size of a stamp
+// What the button makes: the picture with the time on it, the size of a stamp. Only with two columns: on a phone the
+// same picture and time stand large right above, and it was higher than the buttons beside it (Jan 2026-12-16)
 .rp-prints {
-  display: flex;
+  display: none;
   flex: none;
   gap: .875rem;
   align-items: flex-end;
+
+  @media (min-width: 992px) { display: flex; }
 }
 
 .rp-print {
   position: relative;
   display: block;
-  width: 4.375rem;
+  width: 6rem;
   aspect-ratio: 9 / 16;
   border: 2px solid $white;
   border-radius: .5625rem;
@@ -341,8 +344,6 @@
   transition: transform .2s;
 
   .rp-prints:hover & { transform: rotate(-3deg) translateY(-3px); }
-
-  @media (min-width: 992px) { width: 6rem; }
 }
 
 .rp-print--post {

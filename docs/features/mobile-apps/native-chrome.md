@@ -537,8 +537,8 @@ old one again. A guest's choice was stored only in localStorage, which no start 
 - **Choosing is an action**: `POST /native/{locale}/language` (`NativeLanguageController`) saves it on the player and in the
   `msp_locale` cookie, then answers `/refresh_historical_location`: the sheet closes and the page under it loads again.
   The pushed `/more` page and the old shells' header menu send `return` instead.
-- **Opening a page never chooses** in the apps: `UserLocaleListener` only fills in a player without a language. The web is
-  as before - there the URL is the language.
+- **Opening a page never chooses** in the apps: `UserLocaleListener` only fills in a player without a language - with the
+  one chosen before signing in (the cookie), else the page's. The web is as before - there the URL is the language.
 - **One language per app**: `NativeLanguageRedirectSubscriber` redirects a whole page asked for in another language than
   the chosen one (`NativeLanguage::chosen()`: profile, then cookie) to the same page in the chosen one - stale tabs, Back,
   pull-to-refresh, links from elsewhere. Frames, Live Components and scripts' requests are answered as asked. A guest who

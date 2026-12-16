@@ -1020,7 +1020,7 @@ at the cell); on the same tab it is only read out. "Nothing to undo" (Ctrl+Z wit
 ### Replacing saved results
 
 Rules and words: [live-results.md](live-results.md) "Replacing a saved result". `act()` asks **once for the whole action**
-before anything is shown or queued (`askBeforeReplacing()`: typing, fill, cut, clear, phone cards): two or more saved results
+before anything is shown or queued (`askBeforeReplacing()`: typing, fill, cut, clear; the phone cards only show results): two or more saved results
 replaced or cleared, or any of a round whose results are published - "12 results of <round> will be replaced", the first
 three old → new, "and 9 more". One cell of an unpublished round stays light (Ctrl+Z). While it asks, `act()` answers
 `{performed: false, asking: true}` and performs the same action with `confirmed: true` after "Replace". Undo, redo and

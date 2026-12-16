@@ -3,8 +3,8 @@
 // happened as JSON. tests/Controller/Native/NativeVisitLimitScriptTest.php runs it with `--serve`; the fresh window, fresh
 // Turbo and virtual clock per scenario are explained in tests/native-page-cache-harness.mjs.
 //
-// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'with-response'|'form'|'superseded'|'at-once',
-//         hidden: [from, to] ms, wait: ms}
+// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'filter'|'refresh-of-filtered'|'with-response'|'form'|'superseded'|'at-once',
+//         hidden: [from, to] ms, wait: ms, extra: HTML on the first page, typed: text put into #typed}
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -47,7 +47,7 @@ async function run(input) {
 
     const page = (text) => `<!DOCTYPE html><html><head><title>t</title></head><body><main><p id="text">${text}</p>`
         + '<form id="form" method="post" action="/en/save"><button>Save</button></form></main></body></html>';
-    const dom = new JSDOM(page('first'), { url: 'https://msp.test/en/faq', pretendToBeVisual: true });
+    const dom = new JSDOM(page('first').replace('</main>', `${input.extra ?? ''}</main>`), { url: 'https://msp.test/en/faq', pretendToBeVisual: true });
     const w = dom.window;
     previousWindow = w;
     windowKeys ??= Object.getOwnPropertyNames(w).filter((key) => !(key in globalThis));
@@ -118,10 +118,13 @@ async function run(input) {
     const Turbo = await import('../node_modules/@hotwired/turbo/dist/turbo.es2017-esm.js');
     Turbo.registerAdapter({
         visitProposedToLocation() {},
+        // The shells answer over their bridge: a moment later, never at once
         visitStarted(visit) {
-            visit.issueRequest();
-            visit.changeHistory();
-            visit.loadCachedSnapshot();
+            queueMicrotask(() => {
+                visit.issueRequest();
+                visit.changeHistory();
+                visit.loadCachedSnapshot();
+            });
         },
         visitRequestStarted() {},
         visitRequestCompleted(visit) {
@@ -156,6 +159,10 @@ async function run(input) {
         setTimeout(() => { visibility = 'visible'; }, input.hidden[1]);
     }
 
+    if (input.typed) {
+        w.document.getElementById('typed').value = input.typed;
+    }
+
     switch (input.kind ?? 'visit') {
         case 'visit':
             visit('/en/puzzle');
@@ -163,6 +170,15 @@ async function run(input) {
         // The page on screen asks for itself again (the app back after a while, a saved edit's `refresh` stream)
         case 'refresh':
             visit('/en/faq', { action: 'replace' });
+            break;
+        // The same page at another address: a filter, "Show more"
+        case 'filter':
+            visit('/en/faq?brand=1', { action: 'replace' });
+            break;
+        // A Live Component wrote its filter into the address, then the page asks for itself
+        case 'refresh-of-filtered':
+            w.history.replaceState(w.history.state, '', '/en/faq?brand=1');
+            visit('/en/faq?brand=1', { action: 'replace' });
             break;
         // The answer of a form comes along with the visit: nothing is requested
         case 'with-response':

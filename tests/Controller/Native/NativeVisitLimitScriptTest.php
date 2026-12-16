@@ -73,6 +73,47 @@ final class NativeVisitLimitScriptTest extends TestCase
         self::assertSame('first', $result['text']);
     }
 
+    public function testARefreshAfterALiveFilterNeverTakesThePageAway(): void
+    {
+        $result = $this->harness(['kind' => 'refresh-of-filtered', 'answerAfter' => null]);
+
+        self::assertCount(1, $result['requests']);
+        self::assertSame([], $result['log']);
+        self::assertSame('first', $result['text']);
+    }
+
+    public function testAFilterNeverAnsweredFails(): void
+    {
+        $result = $this->harness(['kind' => 'filter', 'answerAfter' => null]);
+
+        self::assertSame(['failed'], array_column($result['log'], 'event'));
+        self::assertEqualsWithDelta(12000, $result['log'][0]['at'], 1500);
+
+        // Its own search field is what the player asked with
+        $search = $this->harness(['kind' => 'filter', 'answerAfter' => null, 'typed' => 'cats', 'extra' => '<form method="get"><input type="search" id="typed"></form>']);
+        self::assertSame(['failed'], array_column($search['log'], 'event'));
+    }
+
+    /**
+     * The error screen would lose the player's work: the page stays
+     */
+    public function testAFilterNeverTakesThePlayersWorkAway(): void
+    {
+        $pages = [
+            'typed text' => ['typed' => 'a long story', 'extra' => '<form method="post"><textarea id="typed"></textarea></form>'],
+            'typed outside a form' => ['typed' => 'a long story', 'extra' => '<textarea id="typed"></textarea>'],
+            'files' => ['extra' => '<input type="file">'],
+            'a component at work' => ['extra' => '<div data-live-is-loading></div>'],
+        ];
+        foreach ($pages as $case => $page) {
+            $result = $this->harness(['kind' => 'filter', 'answerAfter' => null, ...$page]);
+
+            self::assertSame([], $result['log'], $case);
+            self::assertSame([], $result['beacons'], $case);
+            self::assertFalse($result['requests'][0]['aborted'], $case);
+        }
+    }
+
     public function testAFormIsNeverCutOff(): void
     {
         $result = $this->harness(['kind' => 'form', 'answerAfter' => 30000, 'wait' => 29000]);

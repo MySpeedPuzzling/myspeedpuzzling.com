@@ -5,7 +5,10 @@
 //
 // Only a visit's own page request (a GET): never a form's submission, a frame, nor the first page of a web view (the shell
 // loads that one before any script runs). And never a refresh of the page on screen: it hangs unseen, while a failure
-// would put the error screen over a good page and lose what the player typed into it.
+// would put the error screen over a good page and lose what the player typed into it. The same page at another address (a
+// filter, a tab: Turbo calls it a refresh too) is what the player asked for: limited, unless the page holds their work.
+
+import { BUSY, hasTouchedField } from './native_page_cache.js';
 
 /**
  * Without the first byte of an answer. Production, 7 days in December 2026: 99.9 % of ~14,800 visits were loaded within
@@ -26,6 +29,17 @@ function report(win, visit) {
     } catch {
         // Counting only
     }
+}
+
+/** Two addresses of the same page in the same state */
+function sameAddress(a, b) {
+    return a.split('#')[0] === b.split('#')[0];
+}
+
+/** Something typed, a field for files (an upload may run), a component at work. A search's or filter's own form is no work */
+export function holdsWork(doc) {
+    // In <body>: Turbo marks <html> as busy during every visit
+    return doc.body.querySelector(`input[type="file"], ${BUSY}`) !== null || hasTouchedField(doc.body, 'form[method="get" i]');
 }
 
 export function installNativeVisitLimit(Turbo, win = window) {
@@ -58,6 +72,9 @@ export function installNativeVisitLimit(Turbo, win = window) {
         }
 
         stop();
+        if (visit.isPageRefresh && holdsWork(doc)) {
+            return;
+        }
         report(win, visit);
         visit.request.cancel();
         // Turbo says nothing about a cancelled request, the shell has to hear that the visit failed
@@ -67,9 +84,11 @@ export function installNativeVisitLimit(Turbo, win = window) {
     // The visit starts (and asks for its page) right after this event: the first tick finds it
     doc.addEventListener('turbo:visit', () => {
         stop();
+        // Before the visit changes it. Not Turbo's own idea of it: a Live Component writes its filters into the address
+        const shown = win.location.href;
         win.setTimeout(() => {
             const visit = Turbo.navigator.currentVisit;
-            if (!visit || visit.isPageRefresh) {
+            if (!visit || (visit.isPageRefresh && sameAddress(visit.location.href, shown))) {
                 return;
             }
             // Two visits started in one go: the first one's watch ends here

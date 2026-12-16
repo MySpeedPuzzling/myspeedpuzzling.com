@@ -3,5 +3,4 @@
     <p class="rp-seats__row" aria-hidden="true">
         {%- for place in 1..9 -%}<i class="{{ place == rank ? 'is-own' : (place <= total ? 'is-taken') }}">{% if place == rank %}<b class="tabular-nums">{{ seconds|plainTime }}</b>{% endif %}</i>{%- endfor -%}
     </p>
-    <p class="rp-seats__text" aria-hidden="true">{{ 'result_page.board.room'|trans }}</p>
 </div>

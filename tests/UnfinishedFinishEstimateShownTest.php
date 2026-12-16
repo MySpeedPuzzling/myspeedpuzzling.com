@@ -123,7 +123,7 @@ final class UnfinishedFinishEstimateShownTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('data-testid="recap-unfinished-estimate"', $content);
-        self::assertStringContainsString(self::RANGE, $content);
+        self::assertStringContainsString('At this pace about 2:02–2:06 h', $content);
         // No PPM on the recap - it shows none for a finished time either
         self::assertStringNotContainsString('data-testid="unfinished-result-ppm"', $content);
     }

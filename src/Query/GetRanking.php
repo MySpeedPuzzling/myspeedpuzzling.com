@@ -312,9 +312,7 @@ RankedTimes AS (
         player_id,
         best_time,
         RANK() OVER (PARTITION BY puzzle_id ORDER BY best_time ASC) as rank,
-        COUNT(player_id) OVER (PARTITION BY puzzle_id) as total_players,
-        -- Strictly slower: players with the same time share a place and are not behind each other
-        RANK() OVER (PARTITION BY puzzle_id ORDER BY best_time DESC) - 1 as slower_players
+        COUNT(player_id) OVER (PARTITION BY puzzle_id) as total_players
     FROM
         BestTimes
 )
@@ -322,9 +320,6 @@ SELECT
     player_id,
     rank,
     total_players,
-    slower_players,
-    -- The small picture over the place on the result page: the board is read here anyway (1,939 players at most, 2026-12)
-    (SELECT STRING_AGG(best_time::text, ',' ORDER BY best_time) FROM BestTimes) AS board_times,
     best_time AS time,
     puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
@@ -346,8 +341,6 @@ SQL;
          *     player_id: string,
          *     rank: int,
          *     total_players: int,
-         *     slower_players: int,
-         *     board_times: string,
          *     time: int,
          *     puzzle_id: string,
          *     puzzle_name: string,

@@ -249,6 +249,11 @@ Weak spots: no study tests "celebrate fast, normalise slow" directly, and eviden
   under the bar are all in minutes or all in hours.
 - **Small puzzles**: where the fast lines meet, everything under the range is Great; where the slow ones meet, everything
   over it is still inside the wider range (decision 12).
+- **Calmer card (Jan 2026-12-16: "too many text and the centered icon is not that nice")**: the recap card lost its "Our
+  prediction, attempt 21" line, the zone's round icon and the green star box. Now: the headline, **one** line (made
+  afterwards, else a long break, else a good fact nothing else on the result page tells, else the kind message), the bar, a
+  short basis ("From your 20 earlier times here", `recap_prediction.basis_short.*`) with "Why?" holding the whole sentence, the
+  next try as a plain row. Pairs and teams the same. Where it stands on the page: `docs/features/result-page.md`.
 - **Who sees what** did not change: the whole card for the player and an admin; another member the time, our prediction and the bar without names and limits.
 - **Puzzle page**: `insights/estimate/_zones.html.twig`, also for a firm pair/team estimate; a rough one has no zones, only the wider range in a dashed box ("Our rough guess"). Lists show the range alone, or the player's own best where decision 13 applies (the Picker always the range), the sheet adds "The wider range we expect".
 - **The exact rates** are on the methodology page only (`puzzle_intelligence.methodology.prediction_zones`).

@@ -31,7 +31,8 @@
                 <span class="rp-stairs" aria-hidden="true">{% for step in 1..7 %}<i{{ step == tier ? ' class="is-on"'|raw : (step < tier ? ' class="is-done"'|raw) }}></i>{% endfor %}</span>
                 <span>
                     {%- if player_skill is not null -%}
-                        {{ 'result_page.stand.top'|trans({'%percent%': max(1, (100 - player_skill.skillPercentile)|round)}) }}
+                        {# Never a low place in words: the stairs show the tier, the share is said in the upper half #}
+                        {%- if player_skill.skillPercentile >= 50 %}{{ 'result_page.stand.top'|trans({'%percent%': max(1, (100 - player_skill.skillPercentile)|round)}) }}{% endif -%}
                     {%- elseif (skill_qualifying_count ?? 0) >= skill_minimum -%}
                         {# Enough puzzles - the tier is computed every 15 minutes #}
                         {{ 'recap_progress.competition.skill_soon'|trans }}

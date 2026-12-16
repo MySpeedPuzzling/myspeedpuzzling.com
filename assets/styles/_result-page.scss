@@ -9,7 +9,7 @@
   position: relative;
   isolation: isolate;
   // What is left of the first phone screen once everything up to Share has its place
-  --rp-height: clamp(8rem, 100svh - 31.5rem, 19rem);
+  --rp-height: clamp(8rem, 100svh - 26rem, 21rem);
 
   margin: -.5rem -1rem 0;
   padding-top: .5rem;
@@ -22,8 +22,9 @@
 
   @media (min-width: 992px) {
     display: grid;
-    grid-template: "picture finish" auto "picture share" auto / minmax(0, 5fr) minmax(0, 6fr);
-    gap: 0 3.5rem;
+    grid-template: "picture finish" auto "picture share" auto / minmax(0, 1fr) minmax(0, 1fr);
+    // The same two columns as everything below
+    gap: 0 3rem;
     margin: 0;
     padding-block: 2.5rem;
 
@@ -36,7 +37,7 @@
 
     // A wide picture: Share lies under it
     &.is-wide {
-      grid-template: "picture finish" auto "share finish" auto / minmax(0, 6fr) minmax(0, 5fr);
+      grid-template: "picture finish" auto "share finish" auto / minmax(0, 1fr) minmax(0, 1fr);
 
       > .rp-picture { align-self: end; }
       > .rp-finish { align-self: center; }
@@ -116,7 +117,8 @@
   .rp-picture:not(.is-empty) & { align-self: center; }
 
   @media (min-width: 992px) {
-    max-height: 36rem;
+    // What follows starts higher on a low window
+    max-height: clamp(20rem, 100svh - 17rem, 36rem);
     border-radius: $border-radius-xl;
     box-shadow: 0 1.75rem 3.5rem -1.25rem rgba($dark, .5);
   }
@@ -267,93 +269,10 @@
   @media (min-width: 992px) { font-size: 1.25rem; }
 }
 
-.rp-meta { font-size: .875rem; }
+.rp-meta {
+  font-size: .875rem;
 
-.rp-facts {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  margin: .625rem 0 0;
-  padding: .6875rem 0 .625rem;
-  border-radius: $border-radius-xl;
-  background: rgba($white, .92);
-  box-shadow: 0 .4rem 1.5rem -.3rem rgba($dark, .16);
-  list-style: none;
-
-  li {
-    min-width: 0;
-    padding: 0 .5rem 0 .875rem;
-
-    + li { border-left: 1px solid $border-color; }
-
-    // One fact alone is no wide empty card
-    &:only-child { padding-right: 1.25rem; }
-  }
-
-  &:has(> :only-child) { width: fit-content; }
-
-  b {
-    display: block;
-    color: $dark;
-    font-size: .96875rem;
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -.01em;
-    overflow-wrap: anywhere;
-  }
-
-  span,
-  abbr {
-    display: block;
-    color: $dark;
-    font-size: .8125rem;
-    line-height: 1.3;
-    text-decoration: none;
-  }
-
-  // Japanese breaks between words, not inside "67位"
-  :lang(ja) & { word-break: keep-all; }
-
-  @media (min-width: 992px) {
-    margin-top: 1.5rem;
-    padding: 1.25rem 0 1.125rem;
-
-    li { padding: 0 .75rem 0 1.375rem; }
-
-    b { font-size: 1.25rem; }
-
-    span { font-size: .875rem; }
-  }
-}
-
-// The small picture over a fact (result_page/_fact_picture.html.twig)
-.rp-fact-picture {
-  display: block;
-  width: 100%;
-  max-width: 5.25rem;
-  height: 1.25rem;
-  margin-bottom: .4375rem;
-  overflow: visible;
-  fill: #c6cfda;
-
-  .is-own { fill: $primary; }
-
-  circle.is-own { stroke: $white; stroke-width: 1.5; }
-
-  .is-wow { fill: #42d697; }
-  .is-great { fill: #a9ebcd; }
-  .is-within { fill: #dde3ea; }
-  .is-long { fill: #e9edf2; }
-  .is-box { fill: $white; stroke: #aeb4be; stroke-width: 1.5; }
-  .is-piece { fill: #8f9bb0; }
-  .is-rest { fill: #dde3ea; }
-  .is-seat { fill: none; stroke: #c6cfda; stroke-width: 1.4; stroke-dasharray: 2 2; }
-
-  @media (min-width: 992px) {
-    max-width: 7rem;
-    height: 1.625rem;
-    margin-bottom: .625rem;
-  }
+  abbr { text-decoration: none; }
 }
 
 .rp-share {
@@ -535,6 +454,8 @@
 }
 
 .rp-columns {
+  // Over the first screen's glow, which reaches down here; no z-index, the level sheet inside has to stay on top of the page
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
@@ -542,16 +463,29 @@
   margin-top: 2rem;
 
   @media (min-width: 992px) {
-    grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
-    gap: 3rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem 3rem;
+    // Tab follows what is seen (the buttons stand above the columns)
+    reading-flow: grid-rows;
     margin-top: 1rem;
 
-    // Nothing to compare (a relax): what next on the left, level and month on the right
+    > .rp-next {
+      grid-column: 1 / -1;
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      order: -1;
+    }
+
+    // Nothing to compare (a relax): the other one takes the whole width
     &:not(:has(> .rp-column:first-child > *)) > .rp-column:last-child {
       grid-column: 1 / -1;
-      grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 3rem;
       align-items: start;
+
+      // A relax has nothing else
+      > .rp-tiles:only-child { grid-column: 1 / -1; }
     }
   }
 
@@ -610,14 +544,17 @@
   color: #0a8f52;
 }
 
-// Everything below the first screen lies on the same card
-.rp-box,
-.rp-tile,
-.rp-column .recap-prediction {
-  border: 1px solid rgba($dark, .04);
-  border-radius: 1.25rem;
+// Everything below the first screen lies on the same card: a thin outline and a shadow one can see - white on white fades
+// into the page (Jan 2026-12-16)
+%rp-card {
+  border: 1px solid #dfe5ec;
   background: $white;
-  box-shadow: 0 .125rem 1.25rem -.25rem rgba($dark, .1);
+  box-shadow: 0 1px 2px rgba($dark, .05), 0 .5rem 1.25rem -.5rem rgba($dark, .16);
+}
+
+.rp-box {
+  @extend %rp-card;
+  border-radius: 1.25rem;
 }
 
 .rp-box {
@@ -780,11 +717,6 @@
   }
 }
 
-.rp-seats__text {
-  font-size: .8125rem;
-  text-align: right;
-}
-
 // ------------------------------------------------------------------ the tries as bars
 
 .rp-tries {
@@ -937,7 +869,7 @@
   }
 
   // Beside each other where there is room, read row by row like the proposal
-  @media (min-width: 992px) {
+  @media (min-width: 1200px) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 1rem;
@@ -968,16 +900,14 @@
 }
 
 .rp-next__item {
+  @extend %rp-card;
   display: flex;
   align-items: center;
   gap: .5rem;
   width: 100%;
   min-height: 3.25rem;
   padding: .5rem .75rem;
-  border: 0;
   border-radius: $border-radius-xl;
-  background: $white;
-  box-shadow: $box-shadow;
   color: $dark;
   font-size: .9375rem;
   font-weight: 500;
@@ -989,11 +919,10 @@
   &:hover { background: tint-color($primary, 92%); }
 }
 
-.rp-next__wide { grid-column: 1 / -1; }
-
 // An odd button never stands beside an empty place
-.rp-next__item:nth-child(odd):last-child,
-.rp-next__item:nth-child(odd):has(+ .rp-next__wide) { grid-column: 1 / -1; }
+@media (max-width: 991.98px) {
+  .rp-next > :nth-child(odd):last-child { grid-column: 1 / -1; }
+}
 
 .recap-tries-more {
   min-height: 2.75rem;
@@ -1032,11 +961,9 @@
 .rp-tiles .recap-row-pending,
 .rp-tiles .recap-achievements,
 .rp-tiles .recap-row-tease {
+  @extend %rp-card;
   padding: 1rem;
-  border: 1px solid rgba($dark, .04);
   border-radius: 1.25rem;
-  background: $white;
-  box-shadow: 0 .125rem 1.25rem -.25rem rgba($dark, .1);
 }
 
 .rp-tile {

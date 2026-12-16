@@ -1,14 +1,11 @@
 {# The player's tries of this puzzle as bars, what each saved on the one before hatched in green (RecapTries, docs/features/
-   result-page.md). Members only - everybody else has it named in the one teaser (_prediction_locked.html.twig) #}
+   result-page.md). Members only - everybody else has them named in the one teaser (_prediction_locked.html.twig) #}
 <section class="rp-section" data-testid="recap-history">
     <h2 class="rp-section__title">
-        {%- if tries.fasterThanLast is not null -%}<i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{{ 'result_page.history.faster_than_last'|trans({'%time%': tries.fasterThanLast|plainTime}) }}
-        {%- elseif tries.fasterThanFirst is not null -%}<i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{{ 'result_page.history.faster_than_first'|trans({'%time%': tries.fasterThanFirst|plainTime}) }}
+        {#- "Faster than last time" is on the first screen already -#}
+        {%- if tries.fasterThanFirst is not null and tries.fasterThanFirst != tries.fasterThanLast -%}<i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{{ 'result_page.history.faster_than_first'|trans({'%time%': tries.fasterThanFirst|plainTime}) }}
         {%- else -%}{{ 'result_page.history.yours'|trans }}{%- endif -%}
     </h2>
-    <p class="rp-section__text">
-        {%- if tries.fasterThanLast is not null and tries.fasterThanFirst is not null and tries.fasterThanFirst != tries.fasterThanLast %}<span><i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{{ 'result_page.history.faster_than_first'|trans({'%time%': tries.fasterThanFirst|plainTime}) }}</span>{% endif -%}
-    </p>
     <div class="rp-box">
         <ol class="rp-tries">
             {% for try in tries.tries %}

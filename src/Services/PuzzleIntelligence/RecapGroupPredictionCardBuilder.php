@@ -108,7 +108,7 @@ readonly final class RecapGroupPredictionCardBuilder
             headlineKey: $texts['headline'] ?? null,
             messageKey: $texts['message'] ?? null,
             rough: $predicted->rough,
-            timeText: $this->timeFormatter->shortTime($timeSeconds),
+            timeText: $this->timeFormatter->plainTime($timeSeconds),
             rangeText: $rangeText,
             bar: $zones !== null ? $this->zoneBarFactory->create($zones, $timeSeconds) : null,
             // This one included - the line-up's printed "N together" as it was stored at the add

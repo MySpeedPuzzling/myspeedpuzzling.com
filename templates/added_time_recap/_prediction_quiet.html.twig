@@ -1,0 +1,5 @@
+{# Instead of the prediction: switched off, or nothing to predict from. Inputs: testid; the text is the block `text` #}
+<section class="rp-section" data-testid="{{ testid }}">
+    <h2 class="rp-section__title">{{ 'recap_prediction.eyebrow.plain'|trans }}</h2>
+    <p class="rp-section__text d-block">{% block text %}{% endblock %}</p>
+</section>

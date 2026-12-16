@@ -16,6 +16,6 @@
         <p class="recap-prediction-sheet__basis">
             {{ card.basisKey|trans(card.basisParams) }}
         </p>
-        {{ include('added_time_recap/_prediction_facts.html.twig', {card: card}) }}
+        {{ include('added_time_recap/_prediction_facts.html.twig', {card: card, own_insights: own_insights}) }}
     </div>
 {% endblock %}

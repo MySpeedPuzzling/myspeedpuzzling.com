@@ -1,113 +1,72 @@
 {#
-    The recap's prediction card (RecapPredictionCard, built by RecapPredictionCardBuilder - docs/features/insights/
-    prediction-feel.md). From the top: whose prediction it is, a warm headline, a short message,
-    our prediction and the time on the bar (_range_bar.html.twig), one good fact, what the prediction rested on + "Why?", the next try. The headline and the
-    message are drawn anew every time the card opens; the numbers never change.
+    The recap's prediction (RecapPredictionCard, built by RecapPredictionCardBuilder - docs/features/insights/
+    prediction-feel.md, docs/features/result-page.md "Every fact once"): a warm headline, at most one line under it, our
+    prediction and the time on the bar (_range_bar.html.twig), what the prediction rested on + "Why?", the next try. The
+    headline and the message are drawn anew every time the page opens; the numbers never change.
     "Why?" expands in place on the web (<details>); the apps open it as their native sheet (route
     added_time_recap_prediction, NativePathConfiguration::PREDICTION_SHEET_ROUTES - iOS medium detent with a grabber,
     Android's modal bottom sheet, Back closes it first).
     A card that is not full (card.full false: another member, not the player nor an admin): the time, our prediction and the
     bar without zone names - nothing of the player's own history, nobody is addressed.
-    Variables: card (RecapPredictionCard), solved_puzzle
+    Variables: card (RecapPredictionCard), solved_puzzle, shows_tries, shows_board (what stands under it on the page)
 #}
 {% set set = card.textSet is not null ? card.textSet.value : 'other' %}
-{% set quiet = set in ['within', 'long', 'after_break', 'back_dated', 'other'] %}
-<div class="recap-prediction recap-prediction--{{ set }} mb-3" data-testid="recap-prediction" data-zone="{{ card.zone.value }}" data-texts="{{ set }}">
-    <p class="recap-prediction__eyebrow">
-        {%- if card.backDated -%}
-            {{ 'recap_prediction.eyebrow.plain'|trans }}
-        {%- elseif card.attempt is not null -%}
-            {{ 'recap_prediction.eyebrow.attempt'|trans({'%attempt%': card.attempt}) }}
-        {%- elseif card.firstTry -%}
-            {{ 'recap_prediction.eyebrow.first_try'|trans }}
-        {%- else -%}
-            {{ 'recap_prediction.eyebrow.plain'|trans }}
-        {%- endif -%}
-    </p>
-
-    <div class="recap-prediction__head">
-        <span class="recap-prediction__badge recap-prediction__badge--{{ quiet ? 'slate' : 'mint' }}" aria-hidden="true">
-            <i class="bi {{ {wow: 'bi-lightning-charge-fill', great: 'bi-lightning-charge-fill', pace: 'bi-bullseye', personal_best: 'bi-star-fill', within: 'bi-check-lg', long: 'bi-check-lg', after_break: 'bi-check-lg', back_dated: 'bi-calendar3', other: 'bi-stopwatch'}[set] }}"></i>
-        </span>
-        <h2 class="recap-prediction__headline" data-testid="recap-prediction-headline">
-            {{- card.headlineKey is not null ? card.headlineKey|trans : 'recap_prediction.other.headline'|trans({'%time%': card.timeText}) -}}
-        </h2>
-    </div>
-    {#- The box and the flag on the bar say our prediction and the time. Only a prediction made afterwards explains itself -#}
+<section class="rp-section" data-testid="recap-prediction" data-zone="{{ card.zone.value }}" data-texts="{{ set }}">
+    <h2 class="rp-section__title" data-testid="recap-prediction-headline">
+        {{- card.headlineKey is not null ? card.headlineKey|trans : 'recap_prediction.other.headline'|trans({'%time%': card.timeText}) -}}
+    </h2>
+    {#- One line, the one that says most: a prediction made afterwards, a long break, a good fact nothing else on the page shows, a kind word -#}
     {% if card.backDated %}
-        <p class="recap-prediction__detail" data-testid="recap-prediction-detail">{{ 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) }}</p>
-    {% endif %}
-    {% if card.messageKey is not null %}
-        <p class="recap-prediction__message" data-testid="recap-prediction-message">{{ card.messageKey|trans }}</p>
-    {% endif %}
-
-    {{ include('insights/estimate/_range_bar.html.twig', {
-        bar: card.bar,
-        label: card.backDated ? 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) ~ (card.full ? ' ' ~ 'recap_prediction.detail.time'|trans({'%time%': card.timeText})) : 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}),
-        time_text: card.timeText,
-        time_label: card.full ? null : 'recap_prediction.bar.time'|trans,
-        named: card.full,
-        quiet: card.backDated or not card.full,
-        good: set == 'personal_best',
-        testid: 'recap-prediction-bar',
-    }, with_context = false) }}
-
-    {% if card.goodNews is not null %}
-        <p class="recap-prediction__good-news" data-testid="recap-prediction-good-news">
-            <i class="bi bi-star-fill" aria-hidden="true"></i>
-            <span>{{ card.goodNews.key|trans(card.goodNews.params) }}</span>
-        </p>
-    {% endif %}
-
-    {% if card.away is not null %}
-        <p class="recap-prediction__break" data-testid="recap-prediction-away">
-            <i class="bi bi-calendar-check" aria-hidden="true"></i>
-            <span>{{ card.away.translationKey|trans({'%count%': card.away.count}) }}</span>
-        </p>
+        <p class="rp-section__text" data-testid="recap-prediction-detail">{{ 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) }}</p>
+    {% elseif card.away is not null %}
+        <p class="rp-section__text" data-testid="recap-prediction-away">{{ card.away.translationKey|trans({'%count%': card.away.count}) }}</p>
     {% elseif card.break is not null %}
-        <p class="recap-prediction__break" data-testid="recap-prediction-break">
-            <i class="bi bi-calendar-check" aria-hidden="true"></i>
-            <span>{{ card.break.translationKey|trans({'%count%': card.break.count}) }}</span>
-        </p>
+        <p class="rp-section__text" data-testid="recap-prediction-break">{{ card.break.translationKey|trans({'%count%': card.break.count}) }}</p>
+    {% elseif card.goodNews is not null and not card.goodNews.isToldBelow(shows_tries, shows_board) %}
+        <p class="rp-section__text" data-testid="recap-prediction-good-news">{{ card.goodNews.key|trans(card.goodNews.params) }}</p>
+    {% elseif card.messageKey is not null %}
+        <p class="rp-section__text" data-testid="recap-prediction-message">{{ card.messageKey|trans }}</p>
     {% endif %}
 
-    {% if card.full %}
-    {% set basis_icon = card.firstTry ? 'bi-people' : 'bi-person' %}
-    {% if is_web() %}
-        <details class="recap-prediction__why" data-testid="recap-prediction-why">
-            <summary class="recap-prediction__basis">
-                <i class="bi {{ basis_icon }}" aria-hidden="true"></i>
-                <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ card.basisKey|trans(card.basisParams) }}</span>
-                <span class="recap-prediction__why-toggle">
-                    <span class="recap-prediction__why-open">{{ 'recap_prediction.why'|trans }}</span>
-                    <span class="recap-prediction__why-close">{{ 'recap_prediction.hide'|trans }}</span>
-                </span>
-            </summary>
-            {{ include('added_time_recap/_prediction_facts.html.twig', {card: card}) }}
-        </details>
-    {% else %}
-        <div class="recap-prediction__basis">
-            <i class="bi {{ basis_icon }}" aria-hidden="true"></i>
-            <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ card.basisKey|trans(card.basisParams) }}</span>
-            <a class="recap-prediction__why-toggle" href="{{ path('added_time_recap_prediction', {timeId: solved_puzzle.timeId}) }}" data-turbo-frame="_top" data-testid="recap-prediction-why-link">{{ 'recap_prediction.why'|trans }}</a>
-        </div>
-    {% endif %}
-    {% endif %}
+    <div class="rp-box recap-prediction">
+        {{ include('insights/estimate/_range_bar.html.twig', {
+            bar: card.bar,
+            label: card.backDated ? 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) ~ (card.full ? ' ' ~ 'recap_prediction.detail.time'|trans({'%time%': card.timeText})) : 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}),
+            time_text: card.timeText,
+            time_label: card.full ? null : 'recap_prediction.bar.time'|trans,
+            named: card.full,
+            quiet: card.backDated or not card.full,
+            good: set == 'personal_best',
+            testid: 'recap-prediction-bar',
+        }, with_context = false) }}
 
-    {% if card.nextTry is not null %}
-        <div class="recap-prediction__next" data-testid="recap-prediction-next">
-            <span class="recap-prediction__next-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
-            <span class="recap-prediction__next-text">
-                <span class="recap-prediction__next-label">{{ 'recap_prediction.next_try.label'|trans }}</span>
-                <span class="recap-prediction__next-sub">{{ card.nextTryBestText is not null
-                    ? 'recap_prediction.next_try.bar_high'|trans({'%time%': card.nextTryBestText})
-                    : 'recap_prediction.next_try.likely'|trans }}</span>
-            </span>
-            <span class="recap-prediction__next-time range-chip range-chip--large">{{ card.nextTryRangeText }}</span>
-        </div>
-    {% endif %}
-    {% if card.full and viewer_is_owner ?? false %}
-        {# Why it went the way it did: the player's own Insights (docs/features/insights/page.md) #}
-        <p class="recap-see-why small mb-0 mt-3"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}</a></p>
-    {% endif %}
-</div>
+        {% if card.full %}
+            {% set basis = card.basisKey|replace({'.basis.': '.basis_short.', '_other_sizes': ''})|trans(card.basisParams) %}
+            {% if is_web() %}
+                <details class="recap-prediction__why" data-testid="recap-prediction-why">
+                    <summary class="recap-prediction__basis">
+                        <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ basis }}</span>
+                        <span class="recap-prediction__why-toggle">
+                            <span class="recap-prediction__why-open">{{ 'recap_prediction.why'|trans }}</span>
+                            <span class="recap-prediction__why-close">{{ 'recap_prediction.hide'|trans }}</span>
+                        </span>
+                    </summary>
+                    <p class="recap-prediction__basis-full">{{ card.basisKey|trans(card.basisParams) }}</p>
+                    {{ include('added_time_recap/_prediction_facts.html.twig', {card: card, own_insights: viewer_is_owner ?? false}) }}
+                </details>
+            {% else %}
+                <div class="recap-prediction__basis">
+                    <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ basis }}</span>
+                    <a class="recap-prediction__why-toggle" href="{{ path('added_time_recap_prediction', {timeId: solved_puzzle.timeId}) }}" data-turbo-frame="_top" data-testid="recap-prediction-why-link">{{ 'recap_prediction.why'|trans }}</a>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        {% if card.nextTry is not null %}
+            <p class="recap-prediction__next" data-testid="recap-prediction-next">
+                <span class="recap-prediction__next-text"><b>{{ 'recap_prediction.next_try.label'|trans }}</b>{% if card.nextTryBarIsHigh %} <span>{{ 'recap_prediction.next_try.bar_high'|trans }}</span>{% endif %}</span>
+                <span class="recap-prediction__next-time range-chip range-chip--large">{{ card.nextTryRangeText }}</span>
+            </p>
+        {% endif %}
+    </div>
+</section>

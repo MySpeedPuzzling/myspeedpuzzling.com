@@ -26,6 +26,9 @@ is entered in (one with a result first), else its side's, else the only one, els
 "not known which night" - said above the plan, no guess. Make-up nights have no place of their own: a result from one
 fills the missed place of its week.
 
+A week that never counts and has no regular night (the wizard's awards night) is left out; a practice week that never counts
+but is played is planned like any other.
+
 | State | When | Puzzle |
 |---|---|---|
 | `upcoming` | the night has not started | planned, changeable |

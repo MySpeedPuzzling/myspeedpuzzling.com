@@ -69,6 +69,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetEditionRounds.php' => self::PAGE_GATED,
         'Query/GetEventAttendance.php' => self::PAGE_GATED,
         'Query/GetEventsViewerData.php' => self::OWN,
+        'Query/GetPlayerOrganizing.php' => self::OWN . ' Their organizations (drafts included) and whether they manage a league - for their own menu and their own profile only (ViewerOrganizing takes no player id).',
         'Query/GetExportableSolvingTimes.php' => self::VIA_SOLVING_TIMES,
         'Query/GetFastestGroups.php' => self::VIA_SOLVING_TIMES,
         'Query/GetFastestPairs.php' => self::VIA_SOLVING_TIMES,

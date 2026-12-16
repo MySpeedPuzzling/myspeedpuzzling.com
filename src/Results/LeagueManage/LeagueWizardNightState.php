@@ -37,6 +37,8 @@ final readonly class LeagueWizardNightState
         public bool $editable = true,
         /** The place it is played at (an event holding several places, J16) - null = the event is the place */
         public null|string $place = null,
+        /** The side that plays here - null = none */
+        public null|string $sideId = null,
     ) {
     }
 
@@ -66,6 +68,7 @@ final readonly class LeagueWizardNightState
             puzzleNames: [],
             editable: false,
             place: $this->place,
+            sideId: $this->sideId,
         );
     }
 }

@@ -79,6 +79,12 @@
                         {%- endif -%}
                         </span>
                     {%- endif %}
+                    {#- The organizations the viewer runs, on their OWN profile only: one click to each, as the organization's page leads back here (ViewerOrganizing) #}
+                    {%- if this.isOwnProfile %}
+                        {%- for organization in viewer_organizing.organizations %}
+                            <span aria-hidden="true">·</span> <a class="text-reset" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-own-organization><i class="bi bi-building" aria-hidden="true"></i> {{ organization.name }}</a>
+                        {%- endfor %}
+                    {%- endif %}
                     {%- if show_private %}
                         <span aria-hidden="true">·</span> <a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}"><i class="bi bi-incognito" aria-hidden="true"></i> {{ 'player_header.private_profile'|trans }}</a>
                     {%- endif %}

@@ -40,7 +40,7 @@ final class LeagueWizardContinueController extends AbstractController
     public function __invoke(string $leagueId): Response
     {
         $state = $this->pages->state($leagueId);
-        $step = $state->weeksCount === 0 ? LeagueWizardStep::Places : LeagueWizardStep::Review;
+        $step = $state->weeks === [] ? LeagueWizardStep::Places : LeagueWizardStep::Review;
 
         return $this->redirectToRoute($step->route(), ['leagueId' => $state->leagueId]);
     }

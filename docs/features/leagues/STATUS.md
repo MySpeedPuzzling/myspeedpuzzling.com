@@ -304,3 +304,13 @@ when it lands.
 - Tests: `LeaguePuzzlePlannerTest`, `LeaguePuzzlePlanHandlersTest`, `LeaguePuzzlePlanPagesTest`,
   `PlannedPuzzlesInEntryTest`, `LeaguePuzzlePlanInternalApiTest`, `tests/participants-sheet-round/puzzles.mjs`.
 - Walked in Chrome (1280 px and 375 px, made-up leagues). Left: `docs/TODO.md` "Leagues".
+
+## An organiser sets it up alone (2026-12-16) - as built
+
+- Wizard's places step: weeks without puzzling, an awards night with its own date, sides asked first in plain words,
+  start times as typed, the answered country on the events - creation-wizard.md "Season, sides and start times".
+- `LeagueReader` leaves out a week that neither counts nor has a night, so the awards night adds no empty column to the
+  tables, JSON, embed or API v1 (`LeagueAwardsNightTest`).
+- Ways back to a league (Manage on the public page, "Your leagues", "You organize", "Enter times" returning) - README
+  "The way to your leagues".
+- Left: the public page does not show the awards night's date (docs/TODO.md).

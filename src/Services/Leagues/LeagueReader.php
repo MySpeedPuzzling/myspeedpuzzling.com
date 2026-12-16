@@ -116,6 +116,11 @@ readonly class LeagueReader
             throw new LeagueNotFound();
         }
 
+        // A week that neither counts nor has a night (the wizard's awards night) has nothing to show in any table - the
+        // weeks page and the wizard read it themselves
+        $weeksWithNights = array_fill_keys(array_column($structure['rounds'], 'week_id'), true);
+        $structure['weeks'] = array_values(array_filter($structure['weeks'], static fn (array $week): bool => $week['counts'] || isset($weeksWithNights[$week['id']])));
+
         $leagueId = strtolower($structure['id']);
         $rules = LeagueRules::fromArray($structure['rules']);
         $resolved = $this->leagueRulesResolver->resolve($rules);

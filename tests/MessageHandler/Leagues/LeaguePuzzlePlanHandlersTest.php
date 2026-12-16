@@ -237,6 +237,33 @@ final class LeaguePuzzlePlanHandlersTest extends LeagueHandlerTestCase
         self::assertSame(['not_in_set', 'not_in_set'], self::kinds($whole), 'Relaxed has puzzles that left the set.');
     }
 
+    /**
+     * The wizard's awards night is a last week that never counts and has no night: no column, no place, nothing planned.
+     * A practice week never counts either, but it is played - with a puzzle of its own.
+     */
+    public function testAnAwardsWeekIsNotPlannedAPracticeWeekIs(): void
+    {
+        $season = $this->season(self::teams(6), weeks: 3);
+        $this->connection->executeStatement('UPDATE league_week SET counts = false WHERE id = :practice', ['practice' => $season->weeks[1]]);
+        $this->connection->executeStatement(
+            "INSERT INTO league_week (id, league_id, position, name, starts_on, counts) SELECT :id, league_id, 4, 'Awards night', starts_on + 7, false FROM league_week WHERE id = :last",
+            ['id' => Uuid::uuid7()->toString(), 'last' => $season->weeks[3]],
+        );
+        $this->setCopies($season, 1);
+        $this->messageBus->dispatch(new PlanLeaguePuzzles($season->leagueId, 1));
+        $plan = $this->plan($season);
+
+        self::assertSame(array_values($season->weeks), array_keys($plan->weeks));
+        self::assertSame([], $plan->issues);
+        self::assertSame(0, $plan->openCells());
+        self::assertSame(18, $this->rows('SELECT COUNT(*) FROM league_planned_puzzle WHERE league_id = :league', ['league' => $season->leagueId]));
+
+        foreach ($plan->teams as $team) {
+            self::assertSame(array_values($season->weeks), array_keys($team->cells));
+            self::assertCount(3, array_unique(self::puzzlesOf($team)), $team->name);
+        }
+    }
+
     public function testPuzzlesAreAddedToTheNightsThatLackThem(): void
     {
         $season = $this->season(self::teams(6), weeks: 3, onEveryNight: false);

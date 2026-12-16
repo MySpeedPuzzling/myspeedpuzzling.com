@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionResultsEntryVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\LiveEntryDeviceCookie;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -68,8 +69,12 @@ final class LiveResultsController extends AbstractController
         $table = $request->query->getString('table');
         $entry = strtolower($request->query->getString('entry'));
 
+        $back = ReturnUrl::tryFrom($request->query->getString('return'));
+
         $response = $this->render('live_results/live_results.html.twig', [
             'round_id' => $round->id->toString(),
+            // Where the organiser came from (a league's pages) - null = the event's rounds
+            'back' => $back === null ? null : ['url' => $back->path, 'title' => $request->query->getString('return_title')],
             // Only ids and numbers - whose entry it is, the page finds in the round's state
             'entrant_id' => $entrant?->participantId,
             'table' => preg_match('/^[1-9]\d{0,3}$/', $table) === 1 ? (int) $table : null,

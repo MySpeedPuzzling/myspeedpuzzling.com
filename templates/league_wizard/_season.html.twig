@@ -1,0 +1,38 @@
+{#
+    The season of the league wizard as a strip of weeks with their dates: tap a week to leave it without puzzling, the
+    season then runs on until every week is played (LeagueWizardSeason). Empty until the first night and the number of
+    weeks are known. Read again for every change of the answers (the turbo frame's src, league_places_controller.js) -
+    the calendar is counted on the server only; without JavaScript the ticks count with "Show the nights".
+    Required: data (LeagueWizardPlacesFormData)
+#}
+{%- set calendar = data.calendar -%}
+{%- set days = data.seasonDays -%}
+<turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\LeagueWizard\\LeagueWizardPlacesController::SEASON_FRAME') }}" class="d-block" data-league-places-target="season">
+    {% if days is not null %}
+        <fieldset class="mb-3" data-league-wizard-season data-awards-default="{{ data.defaultAwardsDate|date('Y-m-d') }}">
+            <legend class="form-label mb-1">
+                <span class="fw-semibold">{{ 'league_wizard.summary.weeks'|trans({'%count%': data.weeks}) }}</span> · {{ days.first|events_date('yMMMEd') }} – {{ days.last|events_date('yMMMEd') }}
+            </legend>
+            <p class="small text-muted mb-2">{{ 'league_wizard.places.skip_help'|trans }}</p>
+            <div class="lw-weeks">
+                {% for week in calendar %}
+                    {%- set day = week.startsOn|date('Y-m-d') -%}
+                    {%- set label = week.week is null ? 'league_wizard.places.skipped'|trans : 'league_wizard.puzzles.week'|trans({'%week%': week.week}) -%}
+                    {% if loop.first %}
+                        {#- The season starts here: another first week = another first night -#}
+                        <div class="lw-week" data-league-wizard-week="{{ day }}">
+                            <span class="lw-week-label">{{ label }}</span>
+                            <span class="lw-week-day">{{ week.startsOn|events_date('MMMd') }}</span>
+                        </div>
+                    {% else %}
+                        <label class="lw-week lw-week--pick{{ week.week is null ? ' is-skipped' }}" data-league-wizard-week="{{ day }}">
+                            <input type="checkbox" class="visually-hidden" id="league-wizard-skip-{{ day }}" name="places[skippedWeeks][]" value="{{ day }}" aria-label="{{ 'league_wizard.places.skip_week'|trans({'%date%': week.startsOn|events_date('MMMd')}) }}"{{ week.week is null ? ' checked' }}>
+                            <span class="lw-week-label">{{ label }}</span>
+                            <span class="lw-week-day">{{ week.startsOn|events_date('MMMd') }}</span>
+                        </label>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </fieldset>
+    {% endif %}
+</turbo-frame>

@@ -54,7 +54,7 @@ readonly final class AddEditionHandler
             registrationLink: $message->registrationLink,
             resultsLink: $message->resultsLink,
             location: $series->location,
-            locationCountryCode: $series->locationCountryCode,
+            locationCountryCode: $message->locationCountryCode ?? $series->locationCountryCode,
             dateFrom: $message->dateFrom,
             dateTo: $message->dateTo,
             tag: null,

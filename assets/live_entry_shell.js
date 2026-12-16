@@ -211,6 +211,23 @@ export function loginUrlWithReturn(loginUrl, returnPath) {
 }
 
 /**
+ * Another round of the same entry goes back where this one does: only `return` + `return_title` of the query, the rest
+ * (`?table=`, `?entry=`) belongs to the round it was opened with.
+ */
+export function returnQuery(search) {
+    const from = new URLSearchParams(search);
+    const kept = new URLSearchParams();
+
+    for (const name of ['return', 'return_title']) {
+        if (from.get('return') && from.has(name)) {
+            kept.set(name, from.get(name));
+        }
+    }
+
+    return kept.size > 0 ? `?${kept}` : '';
+}
+
+/**
  * The URL the page takes once it is live again (history.replaceState): the round's own live entry URL - an event or a
  * tag URL would pick again on a reload. Null when the page is at that URL already.
  */

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Results\EventsPage\ManageRef;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\EventDetail\SeriesPageBuilder;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationPageBuilder;
+use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,6 +41,7 @@ final class OrganizationDetailController extends AbstractController
         readonly private GetEventSeriesDirectory $getEventSeriesDirectory,
         readonly private GetEventGoingCounts $getEventGoingCounts,
         readonly private GetEventsViewerData $getEventsViewerData,
+        readonly private ViewerOrganizing $viewerOrganizing,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private OrganizationPageBuilder $organizationPageBuilder,
         readonly private ClockInterface $clock,
@@ -70,6 +72,12 @@ final class OrganizationDetailController extends AbstractController
 
         $now = $this->clock->now();
         $viewer = $profile !== null ? $this->getEventsViewerData->forPlayer($profile->playerId) : null;
+
+        // The account menu of this very page is right, without a statement of its own
+        if ($viewer !== null) {
+            $this->viewerOrganizing->remember($viewer->organizing());
+        }
+
         $occurrences = $this->getEventOccurrences->forOrganization($organization->id, includeDrafts: $canManage);
         $series = $this->getEventSeriesDirectory->forOrganization($organization->id, includeDrafts: $canManage);
 

@@ -75,9 +75,23 @@ readonly final class LeaguePuzzlePlanReader
             $sides[strtolower($side['id'])] = $side['name'];
         }
 
+        // A week that never counts and has no night to play (the wizard's awards night) is nothing to plan; a practice week
+        // has nights and needs its puzzles like any other
+        $weeksToPlay = [];
+
+        foreach ($structure['rounds'] as $round) {
+            if ($round['make_up'] === false) {
+                $weeksToPlay[strtolower($round['week_id'])] = true;
+            }
+        }
+
         $weeks = [];
 
         foreach ($structure['weeks'] as $week) {
+            if ($week['counts'] === false && isset($weeksToPlay[strtolower($week['id'])]) === false) {
+                continue;
+            }
+
             $weeks[strtolower($week['id'])] = ['position' => $week['position'], 'name' => $week['name'], 'startsOn' => $week['starts_on']];
         }
 

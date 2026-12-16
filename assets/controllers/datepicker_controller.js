@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { addClearButton, fitDeviceInput, isTouchFirst, labelShownInput, pickerOptions } from '../datepicker_locale.js';
+import { addClearButton, fitDeviceInput, isTouchFirst, keepGivenValue, labelShownInput, pickerOptions } from '../datepicker_locale.js';
 
 // The page language's month and weekday names, loaded only on a page that needs them (English is flatpickr's own)
 const L10N = {
@@ -43,6 +43,8 @@ export default class extends Controller {
             if (shownInputs.has(picker) || picker._flatpickr || !picker.isConnected) continue;
 
             const userOptions = picker.dataset.datepickerOptions !== undefined ? JSON.parse(picker.dataset.datepickerOptions) : {};
+
+            keepGivenValue(picker);
 
             const instance = flatpickr(picker, pickerOptions(userOptions, {
                 pageLang,

@@ -13,6 +13,9 @@
         {# On phones the guide is in the footer card only - the header stays two lines #}
         <a class="ev-guide-link" href="{{ path('for_organizers') }}">{{ 'events_page.guide'|trans }}</a>
         {{ include('events/_my_organizations.html.twig', {organizations: page.myOrganizations}) }}
+        {# Known without a statement: EventsController told it what the viewer organizes #}{% if viewer_organizing.leagues %}
+            <a class="ev-my-organizations" href="{{ path('league_list') }}" data-events-my-leagues><i class="bi bi-trophy ev-organize-icon" aria-hidden="true"></i><span>{{ 'league_manage.list.title'|trans }}</span></a>
+        {% endif %}
         {{ include('events/_organize_button.html.twig', {count: page.organizedCount}) }}
         <a class="btn btn-sm btn-outline-primary ev-add" href="{{ path('event_wizard') }}">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'events_page.add_event'|trans }}

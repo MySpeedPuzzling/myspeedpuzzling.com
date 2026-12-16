@@ -171,6 +171,25 @@ final class InAppMembershipTest extends WebTestCase
         self::assertDoesNotMatchRegularExpression('/web|browser/i', $note, 'never where else to buy');
     }
 
+    /**
+     * App Review and our own test purchases see a discount before anybody else can buy it
+     */
+    public function testAPreviewPlayerSeesADiscountTheStoreDoesNotSellYet(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STORE_BILLING_DISCOUNTS_IOS', '');
+        $this->overrideFeatureFlagEnvValue('STORE_BILLING_DISCOUNTS_PREVIEW_PLAYERS', PlayerFixture::PLAYER_ADMIN . ', ' . PlayerFixture::PLAYER_REGULAR);
+        $userAgent = str_replace('MySpeedPuzzling iOS;', 'MySpeedPuzzling iOS/1.1.0;', NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY], $this->appleProducts($this->paywall($userAgent)), 'not without a voucher');
+
+        $this->claimTwentyPercent();
+        self::assertContains(AppStoreProducts::YEARLY . '.d20', $this->appleProducts($this->paywall($userAgent)));
+
+        $this->overrideFeatureFlagEnvValue('STORE_BILLING_DISCOUNTS_PREVIEW_PLAYERS', PlayerFixture::PLAYER_ADMIN);
+        self::assertSame([AppStoreProducts::MONTHLY, AppStoreProducts::YEARLY], $this->appleProducts($this->paywall($userAgent)), 'nobody else');
+    }
+
     private function claimTwentyPercent(): void
     {
         $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new ClaimVoucher(PlayerFixture::PLAYER_REGULAR, VoucherFixture::VOUCHER_PERCENTAGE_AVAILABLE_CODE));

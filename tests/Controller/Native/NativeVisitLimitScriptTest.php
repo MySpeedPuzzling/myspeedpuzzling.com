@@ -75,11 +75,13 @@ final class NativeVisitLimitScriptTest extends TestCase
 
     public function testARefreshAfterALiveFilterNeverTakesThePageAway(): void
     {
-        $result = $this->harness(['kind' => 'refresh-of-filtered', 'answerAfter' => null]);
+        foreach (['refresh-of-filtered', 'refresh-address-put-back'] as $kind) {
+            $result = $this->harness(['kind' => $kind, 'answerAfter' => null]);
 
-        self::assertCount(1, $result['requests']);
-        self::assertSame([], $result['log']);
-        self::assertSame('first', $result['text']);
+            self::assertCount(1, $result['requests'], $kind);
+            self::assertSame([], $result['log'], $kind);
+            self::assertSame('first', $result['text'], $kind);
+        }
     }
 
     public function testAFilterNeverAnsweredFails(): void
@@ -88,6 +90,11 @@ final class NativeVisitLimitScriptTest extends TestCase
 
         self::assertSame(['failed'], array_column($result['log'], 'event'));
         self::assertEqualsWithDelta(12000, $result['log'][0]['at'], 1500);
+
+        // Tapped again after 5 s: counted from that tap
+        $twice = $this->harness(['kind' => 'filter-twice', 'answerAfter' => null]);
+        self::assertSame(['failed'], array_column($twice['log'], 'event'));
+        self::assertEqualsWithDelta(17000, $twice['log'][0]['at'], 1500);
 
         // Its own search field is what the player asked with
         $search = $this->harness(['kind' => 'filter', 'answerAfter' => null, 'typed' => 'cats', 'extra' => '<form method="get"><input type="search" id="typed"></form>']);
@@ -102,6 +109,7 @@ final class NativeVisitLimitScriptTest extends TestCase
         $pages = [
             'typed text' => ['typed' => 'a long story', 'extra' => '<form method="post"><textarea id="typed"></textarea></form>'],
             'typed outside a form' => ['typed' => 'a long story', 'extra' => '<textarea id="typed"></textarea>'],
+            'a field in use' => ['focus' => 'field', 'extra' => '<form method="post"><input type="text" id="field"></form>'],
             'files' => ['extra' => '<input type="file">'],
             'a component at work' => ['extra' => '<div data-live-is-loading></div>'],
         ];

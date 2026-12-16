@@ -3,8 +3,8 @@
 // happened as JSON. tests/Controller/Native/NativeVisitLimitScriptTest.php runs it with `--serve`; the fresh window, fresh
 // Turbo and virtual clock per scenario are explained in tests/native-page-cache-harness.mjs.
 //
-// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'filter'|'refresh-of-filtered'|'with-response'|'form'|'superseded'|'at-once',
-//         hidden: [from, to] ms, wait: ms, extra: HTML on the first page, typed: text put into #typed}
+// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'filter'|'filter-twice'|'refresh-of-filtered'|'refresh-address-put-back'|'with-response'|'form'|'superseded'|'at-once',
+//         hidden: [from, to] ms, wait: ms, extra: HTML on the first page, typed: text put into #typed, focus: id}
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -118,13 +118,11 @@ async function run(input) {
     const Turbo = await import('../node_modules/@hotwired/turbo/dist/turbo.es2017-esm.js');
     Turbo.registerAdapter({
         visitProposedToLocation() {},
-        // The shells answer over their bridge: a moment later, never at once
+        // At once, as both shells' turbo.js: the address changes before Turbo says `turbo:visit`
         visitStarted(visit) {
-            queueMicrotask(() => {
-                visit.issueRequest();
-                visit.changeHistory();
-                visit.loadCachedSnapshot();
-            });
+            visit.issueRequest();
+            visit.changeHistory();
+            visit.loadCachedSnapshot();
         },
         visitRequestStarted() {},
         visitRequestCompleted(visit) {
@@ -162,6 +160,9 @@ async function run(input) {
     if (input.typed) {
         w.document.getElementById('typed').value = input.typed;
     }
+    if (input.focus) {
+        w.document.getElementById(input.focus).focus();
+    }
 
     switch (input.kind ?? 'visit') {
         case 'visit':
@@ -174,6 +175,16 @@ async function run(input) {
         // The same page at another address: a filter, "Show more"
         case 'filter':
             visit('/en/faq?brand=1', { action: 'replace' });
+            break;
+        // Tapped again while the first visit still hangs
+        case 'filter-twice':
+            visit('/en/faq?brand=1', { action: 'replace' });
+            setTimeout(() => visit('/en/faq?brand=1', { action: 'replace' }), 5000);
+            break;
+        // A late answer of a Live Component put another address into the window; the page refreshes with Turbo's own
+        case 'refresh-address-put-back':
+            w.history.replaceState(w.history.state, '', '/en/faq?brand=1');
+            visit('/en/faq', { action: 'replace' });
             break;
         // A Live Component wrote its filter into the address, then the page asks for itself
         case 'refresh-of-filtered':

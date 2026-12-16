@@ -36,8 +36,12 @@ function sameAddress(a, b) {
     return a.split('#')[0] === b.split('#')[0];
 }
 
-/** Something typed, a field for files (an upload may run), a component at work. A search's or filter's own form is no work */
+/** Something typed or a text field in use, a field for files (an upload may run), a component at work. A search's or filter's own form is no work */
 export function holdsWork(doc) {
+    if (doc.activeElement?.matches('textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"])')
+        && doc.activeElement.closest('form[method="get" i]') === null) {
+        return true;
+    }
     // In <body>: Turbo marks <html> as busy during every visit
     return doc.body.querySelector(`input[type="file"], ${BUSY}`) !== null || hasTouchedField(doc.body, 'form[method="get" i]');
 }
@@ -45,6 +49,19 @@ export function holdsWork(doc) {
 export function installNativeVisitLimit(Turbo, win = window) {
     const doc = win.document;
     let watch = null;
+
+    // The address of the page on screen, read before the visit: both shells change it at once when a visit starts, before
+    // `turbo:visit`. While one still runs the address is already its own, so a second tap on the same filter keeps the
+    // first one's. Two sources: a Live Component writes its filters into the window's address only, and its late answer
+    // can put an older one back there.
+    let shown = [];
+    const startVisit = Turbo.navigator.startVisit;
+    Turbo.navigator.startVisit = function (...args) {
+        if (!this.currentVisit) {
+            shown = [win.location.href, this.location?.href].filter(Boolean);
+        }
+        return startVisit.apply(this, args);
+    };
 
     const stop = () => {
         if (watch) {
@@ -84,11 +101,9 @@ export function installNativeVisitLimit(Turbo, win = window) {
     // The visit starts (and asks for its page) right after this event: the first tick finds it
     doc.addEventListener('turbo:visit', () => {
         stop();
-        // Before the visit changes it. Not Turbo's own idea of it: a Live Component writes its filters into the address
-        const shown = win.location.href;
         win.setTimeout(() => {
             const visit = Turbo.navigator.currentVisit;
-            if (!visit || (visit.isPageRefresh && sameAddress(visit.location.href, shown))) {
+            if (!visit || (visit.isPageRefresh && shown.some((address) => sameAddress(visit.location.href, address)))) {
                 return;
             }
             // Two visits started in one go: the first one's watch ends here

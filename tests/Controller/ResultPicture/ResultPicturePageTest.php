@@ -268,7 +268,7 @@ final class ResultPicturePageTest extends WebTestCase
         yield 'cs' => ['cs', 'Hotovo!', 'Sdílet'];
         yield 'de' => ['de', 'Geschafft!', 'Teilen'];
         yield 'es' => ['es', '¡Hecho!', 'Compartir'];
-        yield 'fr' => ['fr', 'Terminé !', 'Partager'];
+        yield 'fr' => ['fr', "Terminé\u{00A0}!", 'Partager'];
         yield 'ja' => ['ja', '完成！', 'シェア'];
     }
 

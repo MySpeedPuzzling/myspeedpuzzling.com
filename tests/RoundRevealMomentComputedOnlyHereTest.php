@@ -34,6 +34,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Services/Sandbox/SandboxPeople.php' => 'Sandbox only: made-up players\' sign-up moments - no round, no reveal moment.',
         'src/Query/GetStoreSubscriptionsToReconcile.php' => 'In-app store billing reconcile: a store notification still unprocessed after 10 minutes counts as stuck - no round, no reveal moment.',
         'src/Query/GetTimeProposals.php' => 'The judge page lists proposals decided in the last 10 minutes next to the pending ones - no round start, no reveal moment.',
+        'src/Services/Leagues/PuzzlePlan/LeaguePuzzlePlanReader.php' => 'The puzzle plan: a night with results is over 12 hours after its start (a team without one missed it) - no reveal moment; what is secret comes from RoundPuzzleReveal::sqlHidden().',
         'src/Services/Sandbox/SandboxResultPlanner.php' => 'Sandbox only: when a made-up result was solved and saved - no round, no reveal moment.',
     ];
 

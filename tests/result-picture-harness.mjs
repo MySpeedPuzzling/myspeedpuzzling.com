@@ -205,7 +205,7 @@ const markup = `${['story', 'post', 'square'].map((format) => target('format', '
     ${target('fallback', 'div', 'hidden')}${target('sheet', 'div', 'hidden', target('corners'))}`;
 
 const results = {};
-async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts = {}, native = [], touch = false, canKeep = true, answer = {}, share = null, noCanvas = false, noBlob = false, remembered = null }, act = async () => {}) {
+async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts = {}, native = [], touch = false, canKeep = true, answer = {}, share = null, noCanvas = false, noBlob = false, remembered = null, android = false }, act = async () => {}) {
     Object.assign(globalThis, { messages: [], sent: [] });
     Object.assign(w, { touch, noCanvas, noBlob, reported: 0 });
     timers = new Map();
@@ -219,6 +219,13 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     const tokens = [];
     let [sending, mostSending] = [0, 0];
     globalThis.fetch = async (url, options) => {
+        // Is the picture's address still good?
+        if (options.method === 'HEAD') {
+            if (answer.head === 'offline') { throw new TypeError('offline'); }
+
+            return { ok: (answer.head ?? 200) === 200 };
+        }
+
         posts.push({ url, fields: [...options.body.keys()] });
         tokens.push(options.body.get('photo_token'));
         // Some answers depend on how many were asked for before
@@ -233,7 +240,7 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     };
     w.isNativeApp = native.length > 0;
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
-        userAgent: native.length > 0 ? `Hotwire Native iOS; bridge-components: [${native.join(' ')}]` : 'Browser',
+        userAgent: native.length > 0 ? `Hotwire Native ${android ? 'Android' : 'iOS'}; bridge-components: [${native.join(' ')}]` : 'Browser',
         ...(share !== null ? { canShare: () => true, share: async (data) => { shared.push(data.files[0].name); await share(shared.length); } } : {}),
     } });
     Object.defineProperty(w, 'navigator', { configurable: true, value: globalThis.navigator });
@@ -295,6 +302,7 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     await settle();
 }
 
+globalThis.getComputedStyle = w.getComputedStyle.bind(w);
 const abort = async () => { throw Object.assign(new Error('closed'), { name: 'AbortError' }); };
 const address = { '/address': { body: { url: '/shared-picture/a.jpg' } } };
 
@@ -499,6 +507,61 @@ for (const result of ['saved', 'denied', 'failed']) {
         await pass(600);
 
         return { before: before.sent, stillToCome: before.opened < 2, sent: sentPhotos(), openedAfter: opened() - before.opened };
+    });
+    globalThis.shellWaits = false;
+}
+// Closed right after the tap, before the picture has its address (iOS): the photos still join, and the result page hears it
+const hide = () => { Object.defineProperty(w.document, 'hidden', { configurable: true, value: true }); w.document.dispatchEvent(new w.Event('visibilitychange')); delete w.document.hidden; };
+for (const button of ['main', 'save']) {
+    await scenario(`appClosedAtOnce-${button}`, { native: ['share', 'image-actions'], answer: address }, async ({ add, part, sentPhotos }) => {
+        await add('a', 'b');
+        part(button).click();
+        hide();
+        for (let i = 0; i < 12; i += 1) { await settle(); }
+
+        return { sent: sentPhotos(), told: JSON.parse(localStorage.getItem('msp-result-photo-joined'))?.address };
+    });
+}
+// On Android the editor and the result page share one WebView: the page goes, the window stays in sight
+await scenario('appLeftBeforeAddress', { native: ['share', 'image-actions'], android: true, answer: address }, async ({ add, part, element, sentPhotos }) => {
+    await add('a', 'b');
+    part('main').click();
+    element.remove();
+    for (let i = 0; i < 12; i += 1) { await settle(); }
+
+    return { photos: sentPhotos() };
+});
+// The same picture again: its address is asked for first - the shells say nothing when it is gone
+for (const head of [200, 404, 'offline']) {
+    await scenario(`appAgain-${head}`, { native: ['share', 'image-actions'], answer: { ...address, head } }, async ({ main }) => { await main(); await main(); });
+}
+for (const android of [true, false]) {
+    await scenario(`appBar-${android ? 'android' : 'ios'}`, { native: ['share'], android }, async ({ element }) => {
+        const height = w.innerHeight;
+        const at = (innerHeight) => { w.innerHeight = innerHeight; w.dispatchEvent(new w.Event('resize')); return element.classList.contains('is-over-bar'); };
+        // The keyboard opens, closes, then the WebView says how high the bar is
+        const bar = [element.classList.contains('is-over-bar'), at(height - 300), at(height)];
+        element.style.paddingBottom = '24px';
+
+        return { bar: [...bar, at(height)] };
+    });
+}
+// No answer at all: the screen is gone and the bridge with it, or the app stays silent
+for (const way of ['hidden', 'silent']) {
+    globalThis.shellWaits = true;
+    await scenario(`appNoAnswer-${way}`, { native: ['share', 'image-actions'], answer: address }, async ({ add, part, sentPhotos }) => {
+        await add('a', 'b');
+        part('save').click();
+        for (let i = 0; i < 6; i += 1) { await settle(); }
+        const before = { sent: sentPhotos(), busy: part('save').disabled };
+        if (way === 'hidden') {
+            hide();
+        } else {
+            await pass(30000);
+        }
+        for (let i = 0; i < 12; i += 1) { await settle(); }
+
+        return { before, sent: sentPhotos(), busy: part('save').disabled };
     });
     globalThis.shellWaits = false;
 }

@@ -73,9 +73,8 @@ testers for **14 days** before production access). iOS: TestFlight external test
 submission-day order - its plist / privacy-manifest fixes need a new iOS build from main. Demo accounts:
 `app-review-expired@…` in Sign-In Information (the paywall and the purchase test), `app-review@…` (member) with its
 password typed at the end of the Notes. Play: production access applied for 2026-12-16 20:38, Google review up to ~7 days.
-**Play account: the merchant payment method must be verified (test deposit) and approved before 2027-01-01**, or
-Google removes the developer profile and all apps (red banner in the Play Console, seen 2026-12-07). Launch Tue
-2027-01-12 (or earlier if both stores are approved).
+Play account: the merchant payment method is verified (2026-12-07, see below). Launch Tue 2027-01-12 (or earlier if
+both stores are approved).
 
 **Not in 1.0** (docs/TODO.md): "Rate this app" prompt, Xcode Cloud, Insights frames (Insights not public), Simona's
 App Store Connect invite loop (retry with a fresh invite later).

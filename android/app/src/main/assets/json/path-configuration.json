@@ -613,7 +613,8 @@
         {
             "patterns": [
                 "^/(?:en|cs|es|ja|fr|de)/puzzled/2026/[^/?]+(?:\\?.*)?$",
-                "^/[^/?]+/puzzled/2026(?:\\?.*)?$"
+                "^/[^/?]+/puzzled/2026(?:\\?.*)?$",
+                "^/[^/?]+/result/[^/?]+/picture(?:\\?.*)?$"
             ],
             "properties": {
                 "context": "modal",
@@ -768,6 +769,8 @@
                 "^/ravensburger-puzzle-month/[^/?]+/qr-code\\.png(?:\\?.*)?$",
                 "^/(?:en|cs|es|ja|fr|de)/manage-event-referees/[^/?]+/qr-code\\.svg(?:\\?.*)?$",
                 "^/result-image/[^/?]+(?:\\?.*)?$",
+                "^/[^/?]+/result/[^/?]+/picture/source/[^/?]+(?:\\?.*)?$",
+                "^/shared-picture/[^/?]+/[^/?]+/[^/?]+\\.[^/?]+(?:\\?.*)?$",
                 "^/[^/?]+/result/[^/?]+/story/[^/?]+\\.jpg(?:\\?.*)?$",
                 "^/tisk-zasedaciho-poradku-kola/[^/?]+(?:\\?.*)?$",
                 "^/en/print-round-seating/[^/?]+(?:\\?.*)?$",
@@ -972,6 +975,8 @@
                 "^/ravensburger-puzzle-month/[^/?]+/qr-code\\.png(?:\\?.*)?$",
                 "^/(?:en|cs|es|ja|fr|de)/manage-event-referees/[^/?]+/qr-code\\.svg(?:\\?.*)?$",
                 "^/result-image/[^/?]+(?:\\?.*)?$",
+                "^/[^/?]+/result/[^/?]+/picture/source/[^/?]+(?:\\?.*)?$",
+                "^/shared-picture/[^/?]+/[^/?]+/[^/?]+\\.[^/?]+(?:\\?.*)?$",
                 "^/[^/?]+/result/[^/?]+/story/[^/?]+\\.jpg(?:\\?.*)?$",
                 "^/tisk-zasedaciho-poradku-kola/[^/?]+(?:\\?.*)?$",
                 "^/en/print-round-seating/[^/?]+(?:\\?.*)?$",

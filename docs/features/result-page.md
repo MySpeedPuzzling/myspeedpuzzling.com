@@ -118,7 +118,8 @@ picker has no camera, so a second button takes a photo.
 
 The big time counts up from zero (00:00, 0:00:00 from an hour on) to the true one in 2.5 s, then settles - for everybody who
 opens the page, once per result until the page is loaded again, so Back never counts
-(`templates/result_page/_count_up.html.twig`, in the page so that it starts before the first paint). It keeps the number of
+(`templates/result_page/_count_up.html.twig`, in the page so that it starts before the first paint). In the apps it
+waits at zero for `turbo:load` (2 s at most): until then their loading screen hides it. It keeps the number of
 digits, so nothing moves. The true time is the server's markup and always comes back: no script, reduced motion, a tab in the
 background, a page Turbo keeps. Pieces of an unfinished puzzle and a result without a time do not count.
 

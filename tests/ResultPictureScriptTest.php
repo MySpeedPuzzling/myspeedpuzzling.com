@@ -154,6 +154,20 @@ final class ResultPictureScriptTest extends TestCase
         self::assertTrue(self::scenario('noPictureMade')['usable'], 'it can be tried again');
     }
 
+    public function testTheSamePictureIsHandedToTheAppAgainOnlyWhileItsAddressIsGood(): void
+    {
+        $counts = static fn(string $case): array => [count((array) self::scenario($case)['sent']), count((array) self::scenario($case)['posts']), self::scenario($case)['messages']];
+        self::assertSame([2, 1, []], $counts('appAgain-200'));
+        self::assertSame([2, 2, []], $counts('appAgain-404'), 'made again');
+        self::assertSame([1, 1, ['danger: failed']], $counts('appAgain-offline'), 'said, not handed to a shell that would give up without a word');
+    }
+
+    public function testAndroidsSystemButtonsDoNotLieOverShare(): void
+    {
+        self::assertSame([true, false, true, false], self::scenario('appBar-android')['bar'], 'no room over the keyboard, nor once the WebView says how much');
+        self::assertSame([false, false, false, false], self::scenario('appBar-ios')['bar']);
+    }
+
     public function testInTheAppsPhotosJoinOnlyOnceThePictureIsSaved(): void
     {
         self::assertSame([['a', 'b'], ['[a!]', 'b!', '/mine!']], [self::scenario('app-saved')['sent'], self::scenario('app-saved')['shown']]);
@@ -165,6 +179,19 @@ final class ResultPictureScriptTest extends TestCase
             self::assertSame([[], ['[a+]', 'b+', '/mine!']], [$app['sent'], $app['shown']], $result);
             self::assertContains('danger: ' . $result, (array) $app['messages']);
             self::assertSame([[], 0], [self::scenario('appLeft-' . $result)['sent'], self::scenario('appLeft-' . $result)['openedAfter']], $result . ': nothing sent, no more photos opened');
+        }
+
+        foreach (['main', 'save'] as $button) {
+            $app = self::scenario('appClosedAtOnce-' . $button);
+            self::assertSame([['a', 'b'], '/keep'], [$app['sent'], $app['told']], $button . ': closed before the picture had its address');
+        }
+
+        $android = self::scenario('appLeftBeforeAddress');
+        self::assertSame([['a', 'b'], []], [$android['photos'], $android['sent']], 'no share window opens over the next page');
+
+        foreach (['hidden', 'silent'] as $way) {
+            $app = self::scenario('appNoAnswer-' . $way);
+            self::assertSame([['sent' => [], 'busy' => true], ['a', 'b'], false], [$app['before'], $app['sent'], $app['busy']], $way . ': no answer keeps no photo back');
         }
 
         // "share" gets no answer from the app: handed over is as far as we know

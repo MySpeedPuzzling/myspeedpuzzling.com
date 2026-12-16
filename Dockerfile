@@ -18,7 +18,8 @@ FROM scratch AS composer-cache
 # for Caddy. A stage of its own on a pinned Node image, its only inputs the script and the licence text: the registry
 # cache keeps it until a pin changes, while the app stage rebuilds with every daily base image (brotli 11 over the
 # ~53 MB takes ~90 s of CPU)
-FROM node:24.21.0-trixie-slim AS online-detector
+# From Docker's copy of the official images (same digest), so that a release needs no Docker Hub
+FROM public.ecr.aws/docker/library/node:24.21.0-trixie-slim AS online-detector
 COPY bin/fetch-online-detector.mjs /src/bin/
 COPY .docker/online-detector/LICENSE-Apache-2.0.txt /src/.docker/online-detector/
 RUN node /src/bin/fetch-online-detector.mjs --precompress /online-detector

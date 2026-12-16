@@ -36,6 +36,8 @@ iOS build 1425 was sent to Apple 2026-12-16 21:02 Prague, together with the 8 di
 - "Search puzzles" (long press on the app icon) opens the puzzles with the tab bar again, not in a full-screen window without
   it. The server's rules fix it in every installed version; the copy inside the app follows with the next build *(both)* -
   [links-and-quick-actions.md](links-and-quick-actions.md) "Guard"
+- The picture editor ("Share your result") opens full screen. The server's rules bring it to every installed version; the copy
+  inside the app follows with the next build *(both)* - [result-picture.md](../result-picture.md)
 
 ## 1.1.0 - App Store 2026-12-16 (build 1386)
 

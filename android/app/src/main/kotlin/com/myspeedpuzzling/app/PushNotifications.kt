@@ -84,13 +84,14 @@ object PushNotifications {
     }
 
     /**
-     * Created at every app start. The ids stay the category names: the server names the channel in every FCM message
+     * Created at every app start and when the language changes (AppLanguage). The ids stay the category names: the server names the channel in every FCM message
      * (FcmClient, `channel_id`) and the system shows a background push in it - an unknown id would land in the
      * manifest's default channel. An existing channel takes a new name and description, and a LOWER importance too as
      * long as the player has not changed that channel's settings (Android keeps a player's own choice), so phones that
      * got the earlier all-HIGH channels are quietened by this build without new ids.
      */
-    fun createChannels(context: Context) {
+    fun createChannels(appContext: Context) {
+        val context = AppLanguage.context(appContext)
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val names = mapOf(
             "messages" to (R.string.push_channel_messages to R.string.push_channel_messages_description),

@@ -43,6 +43,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("auth-state", ::AuthStateComponent),
             // The personal home-screen widget's token (widget.md "Personal widget")
             BridgeComponentFactory("widget", ::WidgetComponent), // = WidgetComponent.NAME
+            // The language chosen in the menu (AppLanguage.kt, native-chrome.md "Choosing the language")
+            BridgeComponentFactory("app-language", ::AppLanguageComponent), // = AppLanguageComponent.NAME
             BridgeComponentFactory("button", ::NavButtonComponent),
             BridgeComponentFactory("top-bar", ::TopBarCapability), // = TopBarCapability.NAME
             BridgeComponentFactory("top-bar-lift", ::TopBarLiftCapability), // = TopBarLiftCapability.NAME

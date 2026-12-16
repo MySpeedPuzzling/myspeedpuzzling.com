@@ -32,6 +32,9 @@ final class NativeLanguageScriptTest extends TestCase
             'filters a Live Component filled' => [[['page', 'en'], ['filters'], ['elsewhere', 'cs'], ['shownAgain']], $visit],
             'a modal open' => [[['page', 'en'], ['modal'], ['elsewhere', 'cs'], ['shownAgain']], []],
             'a running clock' => [[['page', 'en', ['keeps' => true]], ['elsewhere', 'cs'], ['shownAgain']], []],
+            // It shares the WebView with the page under it on Android: loading itself again would open it again
+            'Android: the menu closing after a choice' => [[['page', 'en'], ['submit'], ['saved', true], ['shownAgain'], ['hidden'], ['shown']], []],
+            'the page after the closed menu' => [[['page', 'en'], ['saved', true], ['page', 'cs'], ['elsewhere', 'de'], ['shownAgain']], $visit],
             // Loaded again for the choice: whatever language it came in, no second time
             'once' => [[...$switched, ['shown'], ['page', 'cs'], ['hidden'], ['shown']], $visit],
         ];

@@ -560,12 +560,22 @@ where nobody ever chose follows the phone. The website renders it only for a she
   images - iOS 26.1 and 27.2), each with its accessibility label: without it VoiceOver kept the old name from the second
   change on. Quick actions are set by the app (`QuickActions`), not in Info.plist: none before the first
   start. The widgets get the language through the shared Keychain group (`WidgetLanguage`) as their `\.locale`.
+- **Android** (`AppLanguage.kt`): the system's per-app language (`AppCompatDelegate.setApplicationLocales`). MainActivity is
+  not recreated for it (`configChanges` has `locale`): `onConfigurationChanged` gives the tabs, quick actions, notification
+  channels and widgets the new texts. Before Android 13 only the activity follows by itself - anything else reads its texts
+  through `AppLanguage.context()` (what AppCompat holds in memory first: it writes the stored language later), and a
+  later configuration change (dark mode, folding) writes the phone's language over the choice: `AppLanguage.keep()` puts it back.
+  Widgets are
+  keyed by the language in their state: a running Glance session skips the texts otherwise. The bundle keeps every language on the phone (`language { enableSplit = false }`): Play
+  installs only the phone's own otherwise, and a build on a desk never shows it.
 - **Still the phone's**: iOS's own texts (Back, Cancel, the edit menu) until the app's next start (`AppleLanguages`). Not
   checked: the permission prompts, and the widget gallery on every iOS version.
 
-Tests: `NativeLanguageTest`, `NativeLanguageScriptTest`, `AppLanguageTests` (iOS). Walked 2026-12-15 on iOS 26.1 and 27.2
+Tests: `NativeLanguageTest`, `NativeLanguageScriptTest`, `AppLanguageTests` (iOS), `AppLanguageTest` (Android). Walked 2026-12-15 on iOS 26.1 and 27.2
 (simulator): switch, all tabs, relaunch, quick actions, four switches in one run; signed in and a placed Community widget on
-26.1. iOS 17 and 18 not walked.
+26.1. iOS 17 and 18 not walked. Walked 2026-12-16 on Android 16 and 12 (emulator, guest): switch, all tabs, the same
+activity, restart, quick actions, the offline screen, dark mode switched in front and behind and the language changed after it, the search screen, a placed "Puzzlers I follow" through repeated switches, Quick add on
+Android 16. Not walked on Android: signed in, the notification channels (the debug build has no Firebase), a Play install.
 
 ## Back after a deploy (the frozen Me tab, 2026-12-13)
 

@@ -98,6 +98,12 @@ android {
         }
     }
 
+    // Every language on every phone: Play installs only the phone's own otherwise, and the app's language is chosen in its
+    // menu (AppLanguage.kt)
+    bundle {
+        language { enableSplit = false }
+    }
+
     buildTypes {
         debug {
             isDebuggable = true

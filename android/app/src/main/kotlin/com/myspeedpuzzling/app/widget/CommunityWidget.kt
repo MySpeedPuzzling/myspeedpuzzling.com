@@ -67,14 +67,16 @@ class CommunityWidget : GlanceAppWidget() {
         val storedPersonal = auth.personalJson()
         val storedSignedIn = auth.token() != null
         provideContent {
-            val mode = WidgetMode.fromKey(currentState(MODE_KEY))
-            if (mode.personal) {
-                // Never written yet = what the app has stored; "" = written as none (signed out, another account)
-                val personal = (currentState(PERSONAL_KEY) ?: storedPersonal)?.ifEmpty { null }
-                PersonalContent(mode, personal?.let(PersonalSnapshot::parse), currentState(SIGNED_IN_KEY) ?: storedSignedIn)
-            } else {
-                val json = currentState(SNAPSHOT_KEY) ?: stored
-                Content(json?.let(CommunitySnapshot::parse))
+            InAppLanguage {
+                val mode = WidgetMode.fromKey(currentState(MODE_KEY))
+                if (mode.personal) {
+                    // Never written yet = what the app has stored; "" = written as none (signed out, another account)
+                    val personal = (currentState(PERSONAL_KEY) ?: storedPersonal)?.ifEmpty { null }
+                    PersonalContent(mode, personal?.let(PersonalSnapshot::parse), currentState(SIGNED_IN_KEY) ?: storedSignedIn)
+                } else {
+                    val json = currentState(SNAPSHOT_KEY) ?: stored
+                    Content(json?.let(CommunitySnapshot::parse))
+                }
             }
         }
     }

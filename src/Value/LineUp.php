@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use SpeedPuzzling\Web\Results\LineUpEstimate;
 use DateTimeImmutable;
 
 /**
@@ -112,12 +113,11 @@ readonly final class LineUp
     }
 
     /**
-     * What a rough estimate of this line-up says (the card, the list sheet): the guest by name, several guests by
-     * their count, else the generic sentence - RoughEstimateNote
+     * Why a rough estimate of this line-up is rough (the card, the list sheet) - RoughEstimateNote
      */
-    public function roughNote(): RoughEstimateNote
+    public function roughNote(LineUpEstimate $estimate): RoughEstimateNote
     {
-        return RoughEstimateNote::of($this->guestNames(), 'insights.line_up.rough', 'insights.line_up.rough_guest');
+        return RoughEstimateNote::of($this->guestNames(), $estimate, 'insights.line_up.rough_why', 'insights.line_up.rough_guest');
     }
 
     /**

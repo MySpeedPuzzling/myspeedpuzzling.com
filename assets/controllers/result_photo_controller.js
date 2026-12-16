@@ -157,11 +157,14 @@ export default class extends Controller {
 
         this.hasPhotoValue = true;
         const image = document.createElement('img');
+        const backdrop = document.createElement('img');
         image.className = 'rp-picture__image';
         image.alt = this.textsValue.alt;
-        image.src = URL.createObjectURL(photo);
-        this.pictureTarget.querySelectorAll('.rp-picture__image, .rp-piece').forEach((old) => old.remove());
-        this.pictureTarget.prepend(image);
+        backdrop.className = 'rp-picture__backdrop';
+        backdrop.alt = '';
+        image.src = backdrop.src = URL.createObjectURL(photo);
+        this.pictureTarget.querySelectorAll('.rp-picture__image, .rp-picture__backdrop, .rp-piece').forEach((old) => old.remove());
+        this.pictureTarget.prepend(backdrop, image);
         this.pictureTarget.classList.remove('is-empty');
     }
 

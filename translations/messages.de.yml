@@ -12233,7 +12233,10 @@ insights:
         rough_two: "Für euch zwei"
         rough_team: "Für euer Team"
         rough_label: "Unsere grobe Schätzung"
-        rough: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
+        rough_why:
+            puzzle: "Eine grobe Schätzung · wie schwer ein Puzzle ist, lernen wir aus ersten Solo-Versuchen, und hier gibt es noch zu wenige"
+            together: "Eine grobe Schätzung · es gibt noch zu wenige gemeinsame Ergebnisse"
+            other: "Eine grobe Schätzung"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "Eine grobe Schätzung · %name% ist als Gast dabei, daher haben wir noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
@@ -20204,6 +20207,9 @@ recap_prediction:
         personal_best: "Neue Bestzeit bei diesem Puzzle! Bisher: %time%"
         previous_best: "Deine bisherige Bestzeit bei diesem Puzzle: %time%"
         faster_than_last: "%margin% schneller als beim letzten Mal, stark!"
+        faster_than_last_unboxed: "%margin% schneller als deine letzte Zeit ohne Vorlagenbild, stark!"
+        faster_than_last_and_first: "%margin% schneller als beim letzten Mal und %first% schneller als beim ersten Mal!"
+        faster_than_last_unboxed_and_first: "%margin% schneller als deine letzte Zeit ohne Vorlagenbild und %first% schneller als beim ersten Mal!"
         faster_than_first: "%margin% schneller als beim ersten Mal mit diesem Puzzle!"
         best_at_size: "Neue Bestzeit für %pieces% Teile!"
         faster_than_usual: "Schneller als deine übliche Zeit für %pieces% Teile (%time%)"
@@ -20276,7 +20282,10 @@ recap_prediction:
             team: "Unsere Vorhersage · euer Team"
             pair_other: "Unsere Vorhersage · dieses Paar"
             team_other: "Unsere Vorhersage · dieses Team"
-        rough_label: "Nur eine grobe Schätzung: Es gibt noch zu wenige gemeinsame Ergebnisse oder Ergebnisse bei diesem Puzzle."
+        rough_why:
+            puzzle: "Nur eine grobe Schätzung: Wie schwer ein Puzzle ist, lernen wir aus ersten Solo-Versuchen, und hier gab es zu wenige."
+            together: "Nur eine grobe Schätzung: Es gab noch zu wenige gemeinsame Ergebnisse."
+            other: "Nur eine grobe Schätzung."
         rough_guest:
             one: "Nur eine grobe Schätzung: %name% ist als Gast dabei, daher haben wir keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
             many: "Nur eine grobe Schätzung: In eurem Team sind %count% Gäste, daher haben wir von ihnen keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
@@ -20984,7 +20993,6 @@ start_time_hint:
 
 # The page after a saved result (docs/features/result-page.md)
 result_page:
-    stamp: "MySpeedPuzzling"
     pieces: "%count% Teil|%count% Teile"
     placed_of: "von %count% Teilen"
     your_photo: "Dein Foto vom fertigen Puzzle"

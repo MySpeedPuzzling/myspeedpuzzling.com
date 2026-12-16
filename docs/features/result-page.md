@@ -17,7 +17,8 @@ screenshot: picture, time, warm words, puzzle, up to three facts, "Share your re
 ## The first screen (`RecapHeroBuilder`)
 
 - **Picture**: the result's photo for whoever may edit it, else the photo only where it is shown to others, else the
-  box (`ResultCardPhoto::pathFor()`). No picture = a soft colour.
+  box (`ResultCardPhoto::pathFor()`). No picture = a soft colour. It is always seen **whole**, never cut or covered (Jan
+  2026-12-16): a blurred copy of the same file fills the sides, and only that copy fades into the page under the time.
 - **Time**: `|plainTime` (2:28:50). On phones about four fifths of the width at its longest (Jan: "slightly reduce").
 - **Words** (`result_page.say.<say>`), the first that is true: unfinished, somebody else's, no time, pair / team, personal
   best, alone on the board, faster than last time, solved again, first try, done.

@@ -22,21 +22,22 @@
   }
 }
 
+// The whole picture, never cut (Jan 2026-12-16): its own room on top, below it a strip where only the blurred copy fades
+// into the page - the time stands on that strip, the tags too
 .rp-picture {
-  --rp-height: clamp(11rem, 34vh, 19rem);
+  --rp-height: clamp(11rem, 32vh, 19rem);
+  --rp-strip: 2rem;
   position: relative;
-  height: var(--rp-height);
-  background: tint-color($primary, 82%);
+  height: calc(var(--rp-height) + var(--rp-strip));
   overflow: hidden;
-  // The picture fades into the page, so the time can stand on it
-  -webkit-mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .55) 82%, transparent);
-  mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .55) 82%, transparent);
+
+  &:has(.rp-tags > *) { --rp-strip: 3.125rem; }
 
   // No picture: only room for the tags
   &.is-empty {
-    --rp-height: 6rem;
+    --rp-height: 2rem;
 
-    .rp-stamp { display: none; }
+    background: linear-gradient(tint-color($primary, 82%) 40%, transparent);
   }
 
   @media (min-width: 576px) {
@@ -47,18 +48,19 @@
     height: auto;
     min-height: 16rem;
     border-radius: $border-radius-xl;
+    background: tint-color($primary, 82%);
     box-shadow: 0 1.5rem 3rem -1.25rem rgba($dark, .4);
-    -webkit-mask-image: none;
-    mask-image: none;
+    display: grid;
+    align-items: center;
   }
 }
 
 .rp-picture__image {
+  position: relative;
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 35%;
+  height: var(--rp-height);
+  object-fit: contain;
 
   @media (min-width: 992px) {
     height: auto;
@@ -66,28 +68,28 @@
   }
 }
 
-.rp-stamp {
+.rp-picture__backdrop {
   position: absolute;
-  top: .75rem;
-  right: .75rem;
-  display: flex;
-  align-items: center;
-  gap: .35rem;
-  margin: 0;
-  padding: .3rem .7rem;
-  border-radius: 50rem;
-  background: rgba($white, .92);
-  color: $dark;
-  font-size: .8125rem;
-  font-weight: 600;
-}
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(1.25rem) brightness(1.08);
+  transform: scale(1.15);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent 92%);
+  mask-image: linear-gradient(#000 60%, transparent 92%);
 
-.rp-stamp__icon { color: $primary; }
+  @media (min-width: 992px) {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
 
 .rp-tags {
   position: absolute;
   left: 1rem;
-  bottom: 34%;
+  right: 1rem;
+  bottom: 1.25rem;
   display: flex;
   flex-wrap: wrap;
   gap: .375rem;

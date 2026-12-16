@@ -12480,7 +12480,10 @@ insights:
         rough_two: "For you two"
         rough_team: "For your team"
         rough_label: "Our rough guess"
-        rough: "A rough estimate · not enough data on this line-up or puzzle yet"
+        rough_why:
+            puzzle: "A rough estimate · we learn how hard a puzzle is from people’s first solo tries, and this one has too few so far"
+            together: "A rough estimate · too few results together so far"
+            other: "A rough estimate"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "A rough estimate · %name% is a guest, so we have no solo times for them yet. It gets sharper with every result you add together."
@@ -20462,6 +20465,9 @@ recap_prediction:
         personal_best: "New personal best on this puzzle! Before: %time%"
         previous_best: "Your best time on this puzzle before: %time%"
         faster_than_last: "%margin% faster than last time, nice!"
+        faster_than_last_unboxed: "%margin% faster than your previous unboxed time, nice!"
+        faster_than_last_and_first: "%margin% faster than last time and %first% faster than your first time!"
+        faster_than_last_unboxed_and_first: "%margin% faster than your previous unboxed time and %first% faster than your first time!"
         faster_than_first: "%margin% faster than your first time on this puzzle!"
         best_at_size: "New personal best for %pieces% pieces!"
         faster_than_usual: "Faster than your usual time for %pieces% pieces (%time%)"
@@ -20534,7 +20540,10 @@ recap_prediction:
             team: "Our prediction · your team"
             pair_other: "Our prediction · this pair"
             team_other: "Our prediction · this team"
-        rough_label: "Only a rough guess: there are too few results together or on this puzzle so far."
+        rough_why:
+            puzzle: "Only a rough guess: we learn how hard a puzzle is from people’s first solo tries, and this one had too few."
+            together: "Only a rough guess: there were too few results together."
+            other: "Only a rough guess."
         rough_guest:
             one: "Only a rough guess: %name% is a guest, so we have no solo times for them. It gets better with every result you add together."
             many: "Only a rough guess: your team has %count% guests, so we have no solo times for them. It gets better with every result you add together."
@@ -21243,7 +21252,6 @@ start_time_hint:
 # The page after a saved result (templates/added_time_recap.html.twig, docs/features/result-page.md). Never a word that
 # calls a time slow or a place low.
 result_page:
-    stamp: "MySpeedPuzzling"
     pieces: "%count% piece|%count% pieces"
     placed_of: "of %count% pieces"
     your_photo: "Your photo of the finished puzzle"

@@ -32,6 +32,8 @@ final readonly class RecapGoodNewsFacts
         // This solve included, pairs and teams too
         public int $nthResult = 0,
         public int $nthThisMonth = 0,
+        // The last one was unboxed (said only of an unboxed solve)
+        public bool $previousLastUnboxed = false,
     ) {
     }
 }

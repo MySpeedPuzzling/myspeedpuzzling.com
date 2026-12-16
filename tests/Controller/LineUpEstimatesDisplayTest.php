@@ -302,7 +302,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $roughCard = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_02 . '/estimate-card?tab=pair', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
         self::assertCount(1, $roughCard->filter('[data-testid="estimate-card-line-up-rough"]'), 'No canary: the pair\'s estimate here must be rough');
         self::assertSame('14 together', trim($roughCard->filter('[data-testid="estimate-card-line-up-state"]')->text()));
-        self::assertSame('generic', $roughCard->filter('[data-testid="estimate-card-line-up-rough"]')->attr('data-rough-reason'), 'a registered pair rough by the puzzle: the generic sentence, no guest named');
+        self::assertSame('puzzle', $roughCard->filter('[data-testid="estimate-card-line-up-rough"]')->attr('data-rough-reason'), '14 results together: the puzzle is the reason');
 
         // The team (a guest: the model has no results of it, so its estimate rests on each person's pace and its card
         // prints no count at all - never another number); its chooser row says its own 3, as Insights did
@@ -516,10 +516,10 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringContainsString('with Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
         self::assertStringContainsString('est-card--estimated', (string) $card->filter('[data-testid="estimate-card"]')->attr('class'), 'a new line-up is rough');
         self::assertStringContainsString('Not puzzled together yet', $card->filter('[data-testid="estimate-card-line-up-state"]')->text());
-        // Registered players only: the generic rough sentence, no guest named
+        // Registered players only: few results together, no guest named
         $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]');
-        self::assertSame('generic', $rough->attr('data-rough-reason'));
-        self::assertSame('A rough estimate · not enough data on this line-up or puzzle yet', trim($rough->text()));
+        self::assertSame('together', $rough->attr('data-rough-reason'));
+        self::assertSame('A rough estimate · too few results together so far', trim($rough->text()));
         $chooserUrl = (string) $card->filter('[data-testid="estimate-card-line-up"]')->attr('data-line-up-sheet-url-value');
         self::assertStringContainsString('with=' . $tomCode, $chooserUrl);
 

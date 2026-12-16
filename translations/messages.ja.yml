@@ -12224,7 +12224,10 @@ insights:
         rough_two: "ふたりの予想"
         rough_team: "チームの予想"
         rough_label: "おおまかな予想"
-        rough: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
+        rough_why:
+            puzzle: "おおまかな予想 · パズルの難しさは1人での初挑戦のタイムから判断していますが、このパズルではまだ少なめです"
+            together: "おおまかな予想 · 一緒の記録がまだ少なめです"
+            other: "おおまかな予想"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "おおまかな予想 · %name%さんはゲスト（アカウントなし）なので、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
@@ -20168,6 +20171,9 @@ recap_prediction:
         personal_best: "このパズルの自己ベスト更新！これまで：%time%"
         previous_best: "このパズルのこれまでの自己ベスト：%time%"
         faster_than_last: "前回より%margin%速いです！"
+        faster_than_last_unboxed: "前回の箱の絵なしのタイムより%margin%速いです！"
+        faster_than_last_and_first: "前回より%margin%、初挑戦より%first%速いです！"
+        faster_than_last_unboxed_and_first: "前回の箱の絵なしのタイムより%margin%、初挑戦より%first%速いです！"
         faster_than_first: "このパズルの初挑戦より%margin%速いです！"
         best_at_size: "%pieces%ピースの自己ベスト更新！"
         faster_than_usual: "%pieces%ピースのいつものタイム（%time%）より速いです"
@@ -20240,7 +20246,10 @@ recap_prediction:
             team: "私たちの予測 · あなたのチーム"
             pair_other: "私たちの予測 · このペア"
             team_other: "私たちの予測 · このチーム"
-        rough_label: "おおまかな予想です：一緒の記録か、このパズルの記録がまだ少なめです。"
+        rough_why:
+            puzzle: "おおまかな予想です：パズルの難しさは1人での初挑戦のタイムから判断していますが、このパズルではまだ少なめでした。"
+            together: "おおまかな予想です：一緒の記録がまだ少なめでした。"
+            other: "おおまかな予想です。"
         rough_guest:
             one: "おおまかな予想です：%name%さんはゲスト（アカウントなし）なので、ソロのタイムがありません。一緒に記録を追加するたびに正確になります。"
             many: "おおまかな予想です：チームにゲストが%count%人いるため、ソロのタイムがありません。一緒に記録を追加するたびに正確になります。"
@@ -20948,7 +20957,6 @@ start_time_hint:
 
 # The page after a saved result (docs/features/result-page.md)
 result_page:
-    stamp: "MySpeedPuzzling"
     pieces: "%count%ピース"
     placed_of: "/ %count%ピース"
     your_photo: "完成したパズルの写真"

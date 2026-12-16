@@ -1,8 +1,8 @@
 {#
     The estimate sheet's texts for a line-up's estimate on a list line (estimate_sheet_controller.js fills #estimate-sheet
     with them - _sheet_values.html.twig's twin, docs/features/pair-team-predictions/README.md D4).
-    A rough one says so in the basis row - why, when the line-up has a guest ("A rough estimate · Anna is a guest, so we have
-    no solo times for them yet. …"), else "A rough estimate · not enough data on this line-up or puzzle yet" - not with the solo note, and
+    A rough one says so in the basis row, with the reason ("A rough estimate · Anna is a guest, so we have
+    no solo times for them yet. …") - not with the solo note, and
     shows the wider range only (STATUS.md "Gate verdict").
     Inputs: estimate (LineUpEstimate), line_up (LineUp), name (the puzzle's name, optional)
 #}
@@ -11,8 +11,8 @@
 {%- set range_texts = prediction_window_ranges(window, range80) -%}
 {%- set time_text = (line_up.kind.value == 'pair' ? 'insights.line_up.for_you_two' : 'insights.line_up.for_your_team')|trans({'%time%': estimate.rough ? range_texts[1] : range_texts[0]}) -%}
 {%- if estimate.rough -%}
-    {#- A guest by name, else the generic sentence (LineUp::roughNote()) -#}
-    {%- set rough_note = line_up.roughNote -%}
+    {#- The one reason it is rough (LineUp::roughNote()) -#}
+    {%- set rough_note = line_up.roughNote(estimate) -%}
     {%- set basis_text = rough_note.key|trans(rough_note.params) -%}
 {%- elseif estimate.basis.value == 'together' and line_up.resultsTogether > 0 -%}
     {#- The line-up's "N together" - the card's and the chooser's number, never the model's own count -#}

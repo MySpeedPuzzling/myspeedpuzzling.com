@@ -12231,7 +12231,10 @@ insights:
         rough_two: "Pro vaši dvojici"
         rough_team: "Pro váš tým"
         rough_label: "Náš hrubý odhad"
-        rough: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
+        rough_why:
+            puzzle: "Hrubý odhad · obtížnost puzzle poznáváme z prvních sólo pokusů a tady jich je zatím málo"
+            together: "Hrubý odhad · společných výsledků je zatím málo"
+            other: "Hrubý odhad"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
             one: "Hrubý odhad · %name% je host, takže sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
@@ -20203,6 +20206,9 @@ recap_prediction:
         personal_best: "Nový osobní rekord na tomto puzzle! Dosud: %time%"
         previous_best: "Tvůj dosavadní rekord na tomto puzzle: %time%"
         faster_than_last: "O %margin% rychleji než minule, pěkně!"
+        faster_than_last_unboxed: "O %margin% rychleji než minule bez obrázku, pěkně!"
+        faster_than_last_and_first: "O %margin% rychleji než minule a o %first% rychleji než poprvé!"
+        faster_than_last_unboxed_and_first: "O %margin% rychleji než minule bez obrázku a o %first% rychleji než poprvé!"
         faster_than_first: "O %margin% rychleji než poprvé na tomto puzzle!"
         best_at_size: "Nový osobní rekord na %pieces% dílků!"
         faster_than_usual: "Rychleji než tvůj obvyklý čas na %pieces% dílků (%time%)"
@@ -20275,7 +20281,10 @@ recap_prediction:
             team: "Naše předpověď · váš tým"
             pair_other: "Naše předpověď · tato dvojice"
             team_other: "Naše předpověď · tento tým"
-        rough_label: "Jen hrubý tip: zatím je málo společných výsledků nebo výsledků na tomto puzzle."
+        rough_why:
+            puzzle: "Jen hrubý tip: obtížnost puzzle poznáváme z prvních sólo pokusů a tady jich bylo málo."
+            together: "Jen hrubý tip: společných výsledků bylo zatím málo."
+            other: "Jen hrubý tip."
         rough_guest:
             one: "Jen hrubý tip: %name% je host, takže sólové časy nemáme. S každým vaším společným výsledkem bude přesnější."
             many: "[0,4]Jen hrubý tip: ve vašem týmu jsou %count% hosté, takže jejich sólové časy nemáme. S každým vaším společným výsledkem bude přesnější.|[5,Inf[Jen hrubý tip: ve vašem týmu je %count% hostů, takže jejich sólové časy nemáme. S každým vaším společným výsledkem bude přesnější."
@@ -20983,7 +20992,6 @@ start_time_hint:
 
 # The page after a saved result (docs/features/result-page.md)
 result_page:
-    stamp: "MySpeedPuzzling"
     pieces: "%count% dílek|%count% dílky|%count% dílků"
     placed_of: "z %count% dílků"
     your_photo: "Tvoje fotka složených puzzlí"

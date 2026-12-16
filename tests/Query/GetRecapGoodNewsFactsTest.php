@@ -66,6 +66,11 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
         self::assertNull($this->facts()->previousLast, '"Why?" names the last boxed time');
         self::assertSame(9000, $this->facts()->previousFirst);
         self::assertSame(6000, $this->facts()->previousBestAtSize);
+
+        // An unboxed solve is compared with the unboxed one before it
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET unboxed = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_42]);
+        self::assertSame(6000, $this->facts()->previousLast);
+        self::assertTrue($this->facts()->previousLastUnboxed);
     }
 
     public function testTheUsualTimeOfTheYearAndOfTheYearBefore(): void

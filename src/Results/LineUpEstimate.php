@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\PredictionWindow;
  * One puzzle's time estimate for a line-up (docs/features/pair-team-predictions/README.md, "Contract between the forward
  * path and the UI"): the time, the 50 % and 80 % windows, what it rests on, and `rough` - D5: a low-confidence estimate
  * (a new line-up, guests, teams until their slice proves itself) is always shown, clearly marked: dashed outline, "?"
- * and "A rough estimate · not enough data on this line-up or puzzle yet" - never colour alone.
+ * and the reason (RoughEstimateNote) - never colour alone.
  *
  * Shown like the solo PersonalEstimate: the likely window, rounded by PredictionWindow; a rough one shows the 80 % range.
  */
@@ -30,6 +30,8 @@ readonly final class LineUpEstimate
         // The line-up's "N together" (LineUp::$resultsTogether, Query\ResultsTogether; 0 for a new one) - the frozen
         // prediction's as stored at the add. Never the model's own count
         public int $resultsTogether,
+        // Rough because nobody knows yet how hard the puzzle is, not because of the line-up (RoughEstimateNote says which)
+        public bool $roughByPuzzle = false,
     ) {
     }
 

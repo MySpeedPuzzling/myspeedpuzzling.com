@@ -22,6 +22,7 @@
     // "1", "05", "09" between the colons: hours (only when there are any), minutes, seconds
     var parts = Array.prototype.filter.call(time.childNodes, function (node) { return node.nodeType === 3 && /\d/.test(node.data); });
     var texts = parts.map(function (node) { return node.data; });
+    var markup = time.innerHTML;
     var start = null;
     var done = false;
 
@@ -37,7 +38,14 @@
         if (done) { return; }
         done = true;
         document.removeEventListener('turbo:before-cache', finish);
-        parts.forEach(function (node, index) { node.data = texts[index]; });
+        time.removeAttribute('role');
+        time.removeAttribute('aria-label');
+        // A page translator may have put nodes of its own in the place of ours
+        if (parts.every(function (node) { return node.parentNode === time; })) {
+            parts.forEach(function (node, index) { node.data = texts[index]; });
+        } else {
+            time.innerHTML = markup;
+        }
     }
 
     function frame(now) {
@@ -57,6 +65,9 @@
     }
 
     try {
+        // A screen reader says the true time, never a running one
+        time.setAttribute('role', 'img');
+        time.setAttribute('aria-label', time.textContent.trim());
         show(0);
         document.addEventListener('turbo:before-cache', finish);
         setTimeout(finish, DURATION + 1500);

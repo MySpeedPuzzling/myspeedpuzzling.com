@@ -62,6 +62,9 @@ final class ResultPageScriptTest extends TestCase
             'again' => '28:20',
             'reduced' => '28:20',
             'background' => '28:20',
+            // Said as a whole while it runs, plain text again afterwards
+            'label' => ['28:20', null, null],
+            'translated' => '28:20',
             'left' => ['28:20', '28:20'],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

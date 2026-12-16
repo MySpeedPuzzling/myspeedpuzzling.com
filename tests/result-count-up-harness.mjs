@@ -59,6 +59,17 @@ const background = page('28:20', 1700, { frames: false });
 background.timeOut();
 result.background = background.text();
 
+const translated = page('28:20', 1700);
+translated.at(0);
+result.label = [translated.w.document.querySelector('p').getAttribute('aria-label')];
+const node = translated.w.document.querySelector('p').firstChild;
+const font = translated.w.document.createElement('font');
+font.textContent = node.data;
+node.replaceWith(font);
+[400, 2500].forEach(translated.at);
+result.translated = translated.text();
+result.label.push(translated.w.document.querySelector('p').getAttribute('aria-label'), translated.w.document.querySelector('p').getAttribute('role'));
+
 const left = page('28:20', 1700);
 [0, 400].forEach(left.at);
 left.w.document.dispatchEvent(new left.w.Event('turbo:before-cache'));

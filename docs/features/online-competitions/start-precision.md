@@ -111,26 +111,28 @@ recorded tap against the true one.
 
 | Condition | Before: countdown seen | Before: flip | Before: finish | After: countdown seen | After: flip | After: finish |
 |---|---|---|---|---|---|---|
-| Normal | 10.0 s before GO | +18…+30 (once +82) | −2…+4 | 9.5-10.0 s before GO | +22…+32 (once +72, once +216) | −3…+3 |
-| Push 4 s late | 6.0-6.6 s | +18…+29 | −1…0 | **8.0-9.6 s** (by the heartbeat) | +22…+67 | 0…+2 |
-| Stream open but silent | 0-5.4 s, by luck | up to **+3,469**, first shows 00:03 | −2…+1 | **8.0-8.9 s** | +22…+84 | −1…+1 |
-| No network from before the press to 3 s before GO | 2.8 s | +30…+90 | −1…0 | 2.6-2.8 s | +34…+50 | −9…+2 |
+| Normal | 10.0 s before GO | +18…+30 (once +82) | −2…+4 | 9.5-10.0 s before GO | +22…+32 (+72…+216 in three busy runs) | −6…+7 |
+| Push 4 s late | 6.0-6.6 s | +18…+29 | −1…0 | **8.0-10.0 s** (by the heartbeat) | +22…+67 | 0…+5 |
+| Stream open but silent | 0-5.4 s, by luck | up to **+3,469**, first shows 00:03 | −2…+1 | **8.0-8.9 s** | +22…+84 | −1…+6 |
+| No network from before the press to 3 s before GO | 2.8 s | +30…+90 | −1…0 | 2.6-2.9 s | +22…+50 | −9…+2 |
 | No network through GO, back 10 s later | none | back with the true time, 00:10 | 0…+1 | none | back with the true time, 00:10 | −7…+2 |
-| Phone's wall clock 7 min wrong | 10.0 s | +18…+29 | −1…+1 | 9.5-10.0 s | +22…+52 | 0…+2 |
-| +600 ms round trip, both ways alike | 9.7-10.0 s | +18…+29 | −1…+2 | 9.2-10.0 s | +22…+124 | −1…+3 |
-| +600 ms, all on the way up (after: old window, see below) | 8.8-10.0 s | −36…+72 | **+300** | 8.6-10.0 s | −244…−269 | **+301** |
-| +600 ms, all on the way down (after: old window, see below) | 9.1-9.6 s | −4…+73 | **−300** | 9.1-9.5 s | +315…+392 | **−295…−318** |
+| Phone's wall clock 7 min wrong | 10.0 s | +18…+29 | −1…+1 | 9.5-10.0 s | +22…+52 | 0…+5 |
+| +600 ms round trip, both ways alike | 9.7-10.0 s | +18…+29 | −1…+2 | 9.2-10.0 s | +22…+124 | −1…+4 |
+| +600 ms, all on the way up | 8.8-10.0 s | −36…+72 | **+300** | 9.8-9.9 s | +22…+134 | **−7…−1** |
+| +600 ms, all on the way down | 9.1-9.6 s | −4…+73 | **−300** | 9.2-9.5 s | +23…+124 | **−2…+1** |
 | **"Start" (no countdown)**, normal | none | **+414…+423**; GO was ~300 before the press | −20…−2 | gone | | |
 | "Start", push 4 s late | none | **+4,423** | −20 | gone | | |
 | "Start", stream silent | none | **+11,790** | −19 | gone | | |
 
-The larger "after" flips (+52…+216) come from one run in which the measuring machine itself was busy: all five phones drew
+The larger "after" flips (over +50) come from three runs in which the measuring machine itself was busy: all five phones drew
 late at once, also the one on a good network.
 
 **The uneven rows found a mistake of this change.** The clock kept its newest 16 samples: 4 minutes of beats every 15 s, but
 only 48 s of beats every 3 s, so a network that turned bad a minute before GO pushed the last good sample out. Since the
 follow-up the window covers the full 15 minutes a sample may live (`clock_sync.js` `WINDOW_SIZE`; its age is part of its
-error bound). The finishes were 300 ms off before this change as well: 16 samples also ran out during a round.
+error bound). The finishes were 300 ms off before this change as well: 16 samples also ran out
+during a round. The rows above are the final code, with a good connection until about 25 s before the press; with the old
+window GO was 244-392 ms off and the finish 295-318 ms.
 
 Pressed with the real buttons afterwards: control room GO 9.8 and 10.1 s after the press, full-screen stopwatch page 9.5 s,
 its own clock at GO within 1 ms. With one of three phones cut off before the press the control room said "2 of 3 phones

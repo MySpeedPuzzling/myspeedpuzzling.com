@@ -89,6 +89,8 @@ export default class extends Controller {
         }
 
         this.selectTarget.value = guess;
+        // A guess, nothing the player would lose (native_unsaved_work.js)
+        this.element.dispatchEvent(new CustomEvent('msp:settled', { bubbles: true }));
         const option = this.selectTarget.options[this.selectTarget.selectedIndex];
 
         return option ? option.textContent.trim() : null;

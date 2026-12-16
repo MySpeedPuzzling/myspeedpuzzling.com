@@ -376,6 +376,11 @@ final readonly class NativePathConfiguration
      * properties (AddFlow.swift / AddFlow.kt) replace a pushed form by its result, keep the Add tab's root a form and
      * never stack form → result → form there (Jan 2026-12-02). Shells without them push as before - the presentation
      * of these pages does not change for the installed 1.0.0 build.
+     *
+     * iOS gets `add_form` for the blank form only (blankPatternsFor): for a form opened for one puzzle the shell reset
+     * the Add tab and pushed the form in the same moment, the two loads collided and that puzzle stayed the tab's first
+     * screen - no Back, and a tap on Add only scrolled (2026-12-16, native-chrome.md "The add flow"). Without the property
+     * the form is pushed like any page, and a tab already stuck on one starts over when Add is tapped.
      */
     public const array FORM_RESULT_ROUTES = [
         'added_time_recap',
@@ -492,7 +497,7 @@ final readonly class NativePathConfiguration
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
                 ...($android ? [['patterns' => $this->exactPatternsFor(self::ANDROID_REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']]] : []),
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
-                ['patterns' => $this->patternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],
+                ['patterns' => $android ? $this->patternsFor(self::ADD_FORM_ROUTES) : $this->blankPatternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],
                 [
                     'patterns' => [
                         ...$this->exactPatternsFor([...self::EXTERNAL_ROUTES, ...self::DOWNLOAD_ROUTES, ...self::BROWSER_HANDOFF_ROUTES]),
@@ -599,6 +604,34 @@ final readonly class NativePathConfiguration
 
             foreach ($this->pathVariants($route) as $path) {
                 $patterns[] = $path;
+            }
+        }
+
+        return array_values(array_unique($patterns));
+    }
+
+    /**
+     * Patterns of each route's path without its optional variables and without a query: the blank page only, not the one
+     * opened for something (`/en/puzzle-add`, never `/en/puzzle-add/{puzzleId}` or `/en/puzzle-add?competition=…`).
+     *
+     * @param list<string> $routeNames canonical names - every locale of a localized route is included
+     * @return list<string>
+     */
+    private function blankPatternsFor(array $routeNames): array
+    {
+        $patterns = [];
+
+        foreach ($this->router->getRouteCollection()->all() as $name => $route) {
+            $canonicalName = $route->getDefault('_canonical_route');
+
+            if (!in_array(is_string($canonicalName) ? $canonicalName : $name, $routeNames, true)) {
+                continue;
+            }
+
+            $path = rtrim($route->compile()->getStaticPrefix(), '/');
+
+            foreach ([$path, implode('/', array_map(rawurlencode(...), explode('/', $path)))] as $variant) {
+                $patterns[] = '^' . self::escape($variant) . '/?$';
             }
         }
 

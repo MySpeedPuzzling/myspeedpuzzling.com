@@ -65,8 +65,10 @@ final class NativeEndpointsTest extends WebTestCase
         $drawerRules = array_values(array_filter($android['rules'], static fn (array $rule): bool => ($rule['properties']['uri'] ?? null) === NativePathConfiguration::ANDROID_DRAWER_URI));
         self::assertCount(1, $drawerRules);
         $androidOnly = [['^/native/signed-in(?:\?.*)?$'], $drawerRules[0]['patterns']];
-        self::assertSame(array_column($ios['rules'], 'patterns'), array_values(array_filter(
-            array_column($android['rules'], 'patterns'),
+        // `add_form`: every add form on Android, the blank one only on iOS (NativeNoDeadTapsTest)
+        $sharedRules = static fn (array $rules): array => array_values(array_filter($rules, static fn (array $rule): bool => !isset($rule['properties']['add_form'])));
+        self::assertSame(array_column($sharedRules($ios['rules']), 'patterns'), array_values(array_filter(
+            array_column($sharedRules($android['rules']), 'patterns'),
             static fn (array $patterns): bool => !in_array($patterns, $androidOnly, true),
         )));
         self::assertContains($androidOnly[0], array_column($android['rules'], 'patterns'));

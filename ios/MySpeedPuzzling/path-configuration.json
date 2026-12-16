@@ -647,13 +647,13 @@
         },
         {
             "patterns": [
-                "^/pridat-puzzle(?:/[^?]*)?(?:\\?.*)?$",
-                "^/en/puzzle-add(?:/[^?]*)?(?:\\?.*)?$",
-                "^/es/agregar-puzzle(?:/[^?]*)?(?:\\?.*)?$",
-                "^/ja/パズル追加(?:/[^?]*)?(?:\\?.*)?$",
-                "^/ja/%E3%83%91%E3%82%BA%E3%83%AB%E8%BF%BD%E5%8A%A0(?:/[^?]*)?(?:\\?.*)?$",
-                "^/fr/ajouter-puzzle(?:/[^?]*)?(?:\\?.*)?$",
-                "^/de/puzzle-hinzufuegen(?:/[^?]*)?(?:\\?.*)?$"
+                "^/pridat-puzzle/?$",
+                "^/en/puzzle-add/?$",
+                "^/es/agregar-puzzle/?$",
+                "^/ja/パズル追加/?$",
+                "^/ja/%E3%83%91%E3%82%BA%E3%83%AB%E8%BF%BD%E5%8A%A0/?$",
+                "^/fr/ajouter-puzzle/?$",
+                "^/de/puzzle-hinzufuegen/?$"
             ],
             "properties": {
                 "add_form": true

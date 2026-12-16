@@ -21274,6 +21274,7 @@ month_recap:
     share: "Sdílet %count% stránku|Sdílet %count% stránky|Sdílet %count% stránek"
     save: "Uložit %count% stránku|Uložit %count% stránky|Uložit %count% stránek"
     save_this: "Tuhle stránku"
+    loading: "Načítám obrázky…"
     ready: "Stránky jsou připravené, klepni na Sdílet ještě jednou"
     fallback: "Obrázky se tentokrát nepovedlo otevřít. Všechna čísla najdeš ve statistikách."
     card:

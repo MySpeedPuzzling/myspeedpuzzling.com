@@ -21275,6 +21275,7 @@ month_recap:
     share: "%count% Seite teilen|%count% Seiten teilen"
     save: "%count% Seite speichern|%count% Seiten speichern"
     save_this: "Diese Seite"
+    loading: "Bilder laden…"
     ready: "Deine Seiten sind fertig, tippe noch einmal auf Teilen"
     fallback: "Die Bilder ließen sich gerade nicht öffnen. Alle Zahlen findest du in den Statistiken."
     card:

@@ -21536,6 +21536,7 @@ month_recap:
     share: "Share %count% page|Share %count% pages"
     save: "Save %count% page|Save %count% pages"
     save_this: "This page"
+    loading: "Loading pictures…"
     ready: "Your pages are ready, tap Share once more"
     fallback: "The pictures could not be opened this time. Your numbers are all in Statistics."
     card:

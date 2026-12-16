@@ -21171,7 +21171,7 @@ result_picture:
     ready: "Ton image est prête, touche Partager encore une fois"
     fallback: "L’éditeur n’a pas pu s’ouvrir cette fois. Tu peux quand même partager la carte de ton résultat."
     draw:
-        done: "Terminé !"
+        done: "Terminé\u00a0!"
         pieces: "%number% pièce|%number% pièces"
         pieces_word: "pièce|pièces"
         solved_by: "Par %name%"
@@ -21271,6 +21271,7 @@ month_recap:
     share: "Partager %count% page|Partager %count% pages"
     save: "Enregistrer %count% page|Enregistrer %count% pages"
     save_this: "Cette page"
+    loading: "Chargement des images…"
     ready: "Tes pages sont prêtes, touche Partager encore une fois"
     fallback: "Les images n’ont pas pu s’ouvrir cette fois. Tous tes chiffres sont dans les statistiques."
     card:
@@ -21289,20 +21290,20 @@ month_recap:
         favourite: "Mon préféré"
         mine: "Mon puzzle"
         tough: "Le plus coriace"
-        next: "À bientôt en %month% !"
+        next: "À bientôt en %month%\u00a0!"
         receipt:
             title: "TICKET DE PUZZLES"
-            puzzler: "Puzzle par : %name%"
+            puzzler: "Puzzle par\u00a0: %name%"
             puzzles: "PUZZLES"
             pieces: "PIÈCES"
             refunds: "Pièces perdues non remboursées."
-            thanks: "Merci et à bientôt !"
+            thanks: "Merci et à bientôt\u00a0!"
         line: "%value% %label%"
-        post: "%title% en puzzles : %puzzles%, %pieces%."
+        post: "%title% en puzzles\u00a0: %puzzles%, %pieces%."
         moment:
             fastest: "Les 500 pièces les plus rapides du mois, %puzzle%"
             firsts: "Des puzzles jamais vus avant"
-            bests: "Plus vite que jamais : %puzzle%"
+            bests: "Plus vite que jamais\u00a0: %puzzle%"
             biggest: "Le plus grand, %puzzle%"
             busiest: "%count% en un jour"
         stat:

@@ -21169,7 +21169,7 @@ result_picture:
 
 month_recap:
     back: "統計に戻る"
-    preview: "今月のページ。矢印キーで移動できます。"
+    preview: "この月のページ。矢印キーで移動できます。"
     page_of: "%pages%ページ中%page%ページ目"
     tab:
         sets: "セット"
@@ -21219,9 +21219,9 @@ month_recap:
     words: "テキスト"
     add_title: "タイトルを追加"
     note:
-        moments: "今月のベストシーンを選びます。最速タイム、初挑戦、いちばん大きなパズル、いちばん多く完成した日。"
+        moments: "この月のベストシーンを選びます。最速タイム、初挑戦、いちばん大きなパズル、いちばん多く完成した日。"
         calendar: "完成した日にパズルが並びます。"
-        receipt: "今月のパズルがレシートになります。デザインの「自分のタイム」で、タイムとピース数を切り替えられます。"
+        receipt: "この月のパズルがレシートになります。デザインの「自分のタイム」で、タイムとピース数を切り替えられます。"
     add_page: "ページを追加"
     earlier: "前へ"
     later: "後ろへ"
@@ -21239,6 +21239,7 @@ month_recap:
     share: "%count%ページをシェア"
     save: "%count%ページを保存"
     save_this: "このページ"
+    loading: "画像を読み込み中…"
     ready: "ページの準備ができました。もう一度シェアをタップしてください"
     fallback: "画像を開けませんでした。記録はすべて統計で見られます。"
     card:
@@ -21268,7 +21269,7 @@ month_recap:
         line: "%label% %value%"
         post: "%title%のパズル：%puzzles%、%pieces%"
         moment:
-            fastest: "今月最速の500ピース「%puzzle%」"
+            fastest: "月間最速の500ピース「%puzzle%」"
             firsts: "はじめてのパズル"
             bests: "これまでで最速「%puzzle%」"
             biggest: "いちばん大きい「%puzzle%」"

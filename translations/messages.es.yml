@@ -21278,6 +21278,7 @@ month_recap:
     share: "Compartir %count% página|Compartir %count% páginas"
     save: "Guardar %count% página|Guardar %count% páginas"
     save_this: "Esta página"
+    loading: "Cargando imágenes…"
     ready: "Tus páginas están listas, toca Compartir otra vez"
     fallback: "Las imágenes no se pudieron abrir esta vez. Todos tus números están en las estadísticas."
     card:

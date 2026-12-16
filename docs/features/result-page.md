@@ -32,8 +32,7 @@ screenshot: picture, time, warm words, puzzle, "Share your result" (`docs/featur
   box (`puzzleImageRatio` over 1.15) has Share under it. 576-991 px: one column of 620 px.
 - From lg up, one or two small **prints** of what Share makes stand beside it (`_print.html.twig`, plain HTML); on phones and
   tablets none (Jan 2026-12-16): the same picture and time stand large right above, and the print left an empty strip under the
-  buttons. Not in the apps (they
-  open the share sheet until their editor is on) and not while the puzzle's picture is a secret.
+  buttons. Not while the puzzle's picture is a secret.
 - A personal best beats every other time of the player on the puzzle, also one with a later date.
 - Of a player hidden from the viewer, or out of the rankings, a stranger sees neither the day nor the pills.
 - A time that still needs verification is compared with nothing.

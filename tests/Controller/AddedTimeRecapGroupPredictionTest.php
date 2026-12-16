@@ -181,11 +181,10 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         $twig = $container->get(Environment::class);
         $builder = $container->get(RecapGroupPredictionCardBuilder::class);
         $estimate = static fn (bool $rough): LineUpEstimate => new LineUpEstimate('018d0002-0000-0000-0000-000000000001', 5670, 5280, 6060, 4800, 6600, $rough, LineUpEstimateBasis::Together, 3);
-        $next = static function (null|LineUpEstimate $predicted, LineUpEstimate $nextTry) use ($twig, $builder): Crawler {
-            $html = $twig->render('added_time_recap/_group_prediction_card.html.twig', ['card' => $builder->build($predicted, 5700, 2, $nextTry, full: true)]);
-
-            return (new Crawler($html))->filter('[data-testid="recap-group-prediction-next"]');
-        };
+        $card = static fn (null|LineUpEstimate $predicted, LineUpEstimate $nextTry): Crawler => new Crawler(
+            $twig->render('added_time_recap/_group_prediction_card.html.twig', ['card' => $builder->build($predicted, 5700, 2, $nextTry, full: true)]),
+        );
+        $next = static fn (null|LineUpEstimate $predicted, LineUpEstimate $nextTry): Crawler => $card($predicted, $nextTry)->filter('[data-testid="recap-group-prediction-next"]');
 
         $alone = $next(null, $estimate(false));
         self::assertSame('1:28–1:41 h', $alone->filter('.range-bar .range-bar__range')->text());
@@ -195,6 +194,11 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertCount(1, $next($estimate(true), $estimate(false))->filter('.range-bar'), 'a rough prediction had no bar');
         self::assertCount(0, $next($estimate(false), $estimate(false))->filter('.range-bar'));
         self::assertCount(1, $next(null, $estimate(true))->filter('.range-chip--rough'));
+
+        // "Our prediction" is said once: in the bar where the next try is all there is, above the card elsewhere
+        self::assertCount(0, $card(null, $estimate(false))->filter('.recap-prediction__eyebrow'));
+        self::assertCount(1, $card($estimate(false), $estimate(false))->filter('.recap-prediction__eyebrow'));
+        self::assertCount(1, $card(null, $estimate(true))->filter('.recap-prediction__eyebrow'));
     }
 
     /**

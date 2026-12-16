@@ -18,6 +18,7 @@ final class AddFormListsScriptTest extends TestCase
 {
     private const string RAVENSBURGER = '018d0001-0000-0000-0000-000000000001';
     private const string PUZZLE = '018d0003-0000-0000-0000-000000000001';
+    private const string OTHER_PUZZLE = '018d0003-0000-0000-0000-000000000002';
     private const string EVENT = '018d0041-0000-0000-0000-000000000021';
     private const string SERIES = 'series:018d0040-0000-0000-0000-000000000001';
     private const string HARNESS = __DIR__ . '/add-form-lists-harness.mjs';
@@ -25,6 +26,64 @@ final class AddFormListsScriptTest extends TestCase
     public static function tearDownAfterClass(): void
     {
         ScriptHarnessProcess::stop(self::HARNESS);
+    }
+
+    /**
+     * The cross on the card of the puzzle the form was opened for (docs/features/add-form-change-puzzle.md)
+     */
+    public function testTheCrossSwapsTheChosenPuzzleForTheEmptyPickers(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'cross',
+            'page' => self::cardPage(),
+            'cross' => true,
+            'pickBrand' => self::RAVENSBURGER,
+            'pickPuzzle' => self::PUZZLE,
+        ]);
+
+        self::assertIsArray($facts['before']);
+        self::assertTrue($facts['before']['cardShown']);
+        self::assertFalse($facts['before']['pickersShown']);
+        self::assertSame(self::OTHER_PUZZLE, self::field($facts['before'], 'sent', 'puzzle'), 'left alone, the form sends the puzzle on the card');
+        self::assertSame([], $facts['before']['fetched'], 'nothing is fetched before the cross');
+
+        self::assertIsArray($facts['after']);
+        self::assertFalse($facts['after']['cardShown']);
+        self::assertTrue($facts['after']['pickersShown']);
+        self::assertTrue($facts['after']['puzzleDisabled'], 'the brand comes first, as on the blank form');
+        self::assertSame('', self::field($facts['after'], 'sent', 'brand'));
+        self::assertSame('0', $facts['after']['activePieces'], 'the pace warning forgets the card\'s pieces');
+        self::assertSame(['/en/add-form-brands.json'], $facts['after']['fetched']);
+        self::assertSame(2, $facts['after']['brandOptions']);
+        self::assertSame('1:23', $facts['after']['time'], 'what was filled in stays');
+        self::assertGreaterThan(0, $facts['puzzleChangeEvents'], 'the live checks hear of it');
+        self::assertTrue($facts['brandFocused']);
+
+        self::assertIsArray($facts['picked']);
+        self::assertSame(self::RAVENSBURGER, self::field($facts['picked'], 'sent', 'brand'));
+        self::assertSame(self::PUZZLE, self::field($facts['picked'], 'sent', 'puzzle'));
+        self::assertSame('1:23', $facts['picked']['time']);
+    }
+
+    public function testTheCrossWorksBeforeThePickersHaveLoaded(): void
+    {
+        $facts = $this->scenario(['name' => 'cross-early', 'page' => self::cardPage(), 'crossBeforeTomSelect' => true, 'autocompleteAfterMs' => 500]);
+
+        self::assertIsArray($facts['before']);
+        self::assertFalse($facts['before']['cardShown']);
+        self::assertTrue($facts['before']['pickersShown']);
+        self::assertTrue($facts['before']['puzzleDisabled']);
+        self::assertSame('', self::field($facts['before'], 'sent', 'brand'));
+    }
+
+    public function testAnotherPuzzleRestoredByTheBrowserIsNeverHiddenBehindTheCard(): void
+    {
+        $facts = $this->scenario(['name' => 'restored', 'page' => self::cardPage(), 'restoredPuzzle' => self::PUZZLE]);
+
+        self::assertIsArray($facts['before']);
+        self::assertFalse($facts['before']['cardShown']);
+        self::assertTrue($facts['before']['pickersShown']);
+        self::assertSame(self::PUZZLE, self::field($facts['before'], 'sent', 'puzzle'));
     }
 
     public function testAListHereBeforeTomSelectIsItsStart(): void
@@ -701,5 +760,18 @@ final class AddFormListsScriptTest extends TestCase
 
         /** @var array<string, mixed> $facts */
         return $facts;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function cardPage(): array
+    {
+        return [
+            'card' => true,
+            'brand' => self::RAVENSBURGER,
+            'puzzle' => self::OTHER_PUZZLE,
+            'embeddedBrands' => [['value' => self::RAVENSBURGER, 'text' => '<div>Ravensburger (20)</div>', 'name' => 'Ravensburger', 'eanPrefix' => '']],
+        ];
     }
 }

@@ -27,7 +27,7 @@ const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : 
 export default class extends Controller {
     // newPuzzleExtra: what belongs to a new puzzle outside its block - "+ name in another language" on the puzzle's
     // label line and the rows it adds
-    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'hideOptions'];
+    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'hideOptions', 'chosenCard', 'pickerCard'];
 
     static values = {
         eanSearchUrl: String,
@@ -106,7 +106,10 @@ export default class extends Controller {
         document.addEventListener('barcode-scanner:scanned', this._handleBarcodeScanned);
 
         // Right away, not on the first tap: the list is there by the time the picker is opened
-        this._loadBrandOptions();
+        // - except while a puzzle given is shown as a card: its form most often never opens the pickers
+        if (!this.hasChosenCardTarget) {
+            this._loadBrandOptions();
+        }
 
         // Capture phase so this runs before Turbo, submit-prevention and ppm-validator:
         // a submit must never go out while the puzzle input is disabled or empty
@@ -951,6 +954,12 @@ export default class extends Controller {
         this.initialBrandValue = this.brandTarget.value;
         this.initialPuzzleValue = this.puzzleTarget.value;
 
+        // The browser restored another puzzle than the one on the card (back, a discarded tab): never save one puzzle
+        // while showing another
+        if (this.hasChosenCardTarget && this.optionsOnDemandValue && this.initialPuzzleValue !== this.puzzleTarget.defaultValue) {
+            this._showPickers();
+        }
+
         if (this.initialBrandValue && this.optionsOnDemandValue) {
             // The result's own puzzle stays selected; loadPuzzleOptions() fetches the rest when the picker opens
             return;
@@ -973,6 +982,51 @@ export default class extends Controller {
         } else {
             this.disablePuzzleField();
         }
+    }
+
+    /**
+     * The cross on the card of the puzzle the add form was opened for (docs/features/add-form-change-puzzle.md): the
+     * empty pickers take the card's place, everything else filled in stays
+     */
+    replacePuzzle() {
+        this._showPickers();
+
+        const brandTom = this.brandTarget.tomselect;
+        const puzzleTom = this.puzzleTarget.tomselect;
+
+        // Before Tom Select is there it starts from the emptied inputs (handleInitialValues())
+        if (brandTom) {
+            brandTom.clear(true);
+        } else {
+            this.brandTarget.value = '';
+        }
+
+        this.initialBrandValue = '';
+        this.initialPuzzleValue = '';
+
+        if (puzzleTom) {
+            // With its change event: the first-try, pace and event hints forget the puzzle
+            puzzleTom.clear();
+            this.disablePuzzleField();
+        } else {
+            this.puzzleTarget.value = '';
+            this.puzzleTarget.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        brandTom?.focus();
+    }
+
+    _showPickers() {
+        this.optionsOnDemandValue = false;
+        this.chosenCardTarget.classList.add('hidden');
+        this.pickerCardTarget.classList.remove('hidden');
+
+        // The pace warning (ppm-validator) no longer counts with the card's pieces
+        if (this.formElement) {
+            this.formElement.dataset.ppmValidatorActivePuzzlePiecesValue = '0';
+        }
+
+        this._loadBrandOptions();
     }
 
     loadPuzzleOptions() {

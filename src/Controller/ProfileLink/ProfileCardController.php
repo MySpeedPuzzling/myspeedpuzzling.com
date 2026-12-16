@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetProfileCardFacts;
 use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Services\ProfileLink\GetProfileCard;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkPreview;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,6 +42,7 @@ final class ProfileCardController extends AbstractController
             'cardLocale' => 'cs|en|es|ja|fr|de',
             'version' => '[0-9a-f]{16}',
         ],
+        defaults: [UserLocaleListener::KEEPS_PLAYER_LOCALE => true],
         methods: ['GET'],
     )]
     public function __invoke(Request $request, string $playerId, string $cardLocale, string $version): Response

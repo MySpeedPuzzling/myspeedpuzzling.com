@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PreferredLocale;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkPreview;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\LinkPreviewBot;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,7 +37,7 @@ final class ProfileLinkController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/@{code}', name: 'profile_link', requirements: ['code' => ProfileLinkUrl::CODE_REQUIREMENT], methods: ['GET'])]
+    #[Route(path: '/@{code}', name: 'profile_link', requirements: ['code' => ProfileLinkUrl::CODE_REQUIREMENT], defaults: [UserLocaleListener::KEEPS_PLAYER_LOCALE => true], methods: ['GET'])]
     public function __invoke(Request $request, string $code): Response
     {
         $playerId = $this->getProfileCardFacts->playerIdOfCode($code);

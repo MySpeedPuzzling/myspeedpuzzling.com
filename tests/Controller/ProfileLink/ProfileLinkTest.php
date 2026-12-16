@@ -140,6 +140,20 @@ final class ProfileLinkTest extends WebTestCase
         self::assertSame('no-cache, private', $browser->getResponse()->headers->get('Cache-Control'));
     }
 
+    public function testTheAddressesWithoutALanguageKeepThePlayersOwn(): void
+    {
+        $browser = self::createClient();
+        $this->setCode(self::JOHN, 'johnny');
+        $this->database()->executeStatement("UPDATE player SET locale = 'cs' WHERE id = :id", ['id' => self::JOHN]);
+        TestingLogin::asPlayer($browser, self::JOHN);
+
+        foreach (['/@johnny', '/profile-qr-code/' . self::JOHN . '.png', '/profile-card/' . self::JOHN . '-cs-0000000000000000.jpg'] as $path) {
+            $browser->request('GET', $path);
+            self::assertLessThan(400, $browser->getResponse()->getStatusCode(), $path);
+            self::assertSame('cs', $this->database()->fetchOne('SELECT locale FROM player WHERE id = :id', ['id' => self::JOHN]), $path);
+        }
+    }
+
     public function testACardWhosePhotoIsGoneForGoodIsStillDrawnOnlyOnce(): void
     {
         self::createClient();

@@ -161,9 +161,8 @@ final class InternalApiAuthenticatorTest extends TestCase
     {
         $authenticator = new InternalApiAuthenticator('main-token', 'ai-token', '172.30.0.0/16');
         $trustedProxies = Request::getTrustedProxies();
-        $trustedHeaderSet = Request::getTrustedHeaderSet();
-        self::assertGreaterThanOrEqual(0, $trustedHeaderSet);
-        self::assertLessThanOrEqual(63, $trustedHeaderSet);
+        // -1 ("every header") until a kernel of this process handled its first request: the same as 63, all six
+        $trustedHeaderSet = Request::getTrustedHeaderSet() & 63;
         Request::setTrustedProxies(['0.0.0.0/0'], Request::HEADER_X_FORWARDED_FOR);
 
         try {

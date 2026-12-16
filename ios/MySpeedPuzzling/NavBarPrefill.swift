@@ -57,7 +57,7 @@ enum NavBarPrefill {
                 NavBarItems.switchTab(tab, from: viewController)
             } else {
                 // Replayed by the component once the page connects
-                items?.waitingTap = NavButtonComponent.WaitingTap(id: button.id, at: Date())
+                items?.waitingTap = NavButtonComponent.WaitingTap(id: button.id, at: Date(), stack: viewController?.navigationController)
             }
         }
         items.install(on: viewController.navigationItem)

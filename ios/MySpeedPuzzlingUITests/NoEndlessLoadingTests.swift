@@ -78,7 +78,9 @@ final class NoEndlessLoadingTests: XCTestCase {
     func testAnEmptyFirstPageComesBack() {
         tell("empty")
         app.launch()
-        sleep(4)
+        for _ in 0..<40 where tell("empties") == "0" { usleep(250_000) }
+        XCTAssertNotEqual(tell("empties"), "0", "the first page came empty")
+        sleep(1)
         tell("up")
         assertAPage()
     }

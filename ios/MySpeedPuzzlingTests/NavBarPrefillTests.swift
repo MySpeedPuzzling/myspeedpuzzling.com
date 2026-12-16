@@ -122,7 +122,7 @@ final class NavBarPrefillTests: XCTestCase {
     func testAKeptTapIsPassedOnOnlyWithinItsStackAndAtOnce() {
         let now = Date()
         let stack = UINavigationController()
-        let passed = NavButtonComponent.PassedOnTap(stack: stack, tap: .init(id: "menu", at: now), at: now)
+        let passed = NavButtonComponent.PassedOnTap(tap: .init(id: "menu", at: now, stack: stack), at: now)
         XCTAssertTrue(passed.takes(stack, now: now.addingTimeInterval(1)))
         XCTAssertFalse(passed.takes(stack, now: now.addingTimeInterval(4)))
         XCTAssertFalse(passed.takes(UINavigationController(), now: now))

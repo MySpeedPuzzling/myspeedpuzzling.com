@@ -528,6 +528,16 @@
   text-wrap: balance;
 }
 
+// One line as long as that is readable
+.rp-section__title--line {
+  container-type: inline-size;
+
+  > span {
+    display: block;
+    font-size: clamp(.875rem, 100cqi / var(--em), 1em);
+  }
+}
+
 .rp-section__text {
   display: flex;
   flex-wrap: wrap;
@@ -1104,6 +1114,17 @@
   }
 }
 
+// The tier with its icon, the same one as on the leaderboards
+.rp-stand__tier {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+
+  // Taller than the line: the rating beside it stays on the same one
+  .rank-icon { flex: none; margin-block: -.125rem; }
+  > span { min-width: 0; }
+}
+
 .rp-scale {
   position: relative;
   height: 1.625rem;
@@ -1176,20 +1197,10 @@
 .rp-hero.is-landing {
   .rp-piece { animation: rp-drop 1.15s both; }
   .rp-piece--hole { animation: rp-hole 1.15s both; }
-
-  // The clock's colons blink like a running clock and stop when the piece is in; the digits are true from the first frame
-  .rp-time i { animation: rp-colon .5s 2 ease-in-out; }
-  .rp-time { animation: rp-settle .34s 1.08s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 0 70%; }
-
-  // The time that was just beaten goes away
-  .rp-time[data-before]::after {
-    position: absolute;
-    top: 0;
-    left: 0;
-    animation: rp-before 1.25s ease-in-out both;
-    content: attr(data-before) / "";
-  }
 }
+
+// The time has counted up to the true one (result_page/_count_up.html.twig)
+.rp-time.is-counted { animation: rp-settle .34s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 0 70%; }
 
 @keyframes rp-drop {
   0% { transform: translate(60%, -55%) rotate(16deg) scale(1.14); animation-timing-function: ease-in-out; }
@@ -1204,14 +1215,7 @@
   100% { opacity: 0; }
 }
 
-@keyframes rp-colon { 50% { opacity: .22; } }
-
 @keyframes rp-settle { 40% { transform: scale(1.022); } }
-
-@keyframes rp-before {
-  0%, 45% { opacity: .22; transform: translate(0, -.1em); }
-  100% { opacity: 0; transform: translate(.5em, -.1em); }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .rp-tiles .recap-row-pending .recap-bar-fill { animation: none; }

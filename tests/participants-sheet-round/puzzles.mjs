@@ -4,6 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { officialEdit, officialEdits } from '../../assets/participants_sheet/sheet_results.js';
+import { replacedEntries } from '../../assets/official_results_replace.js';
 import { plannedPuzzle, recordOrPlanned } from '../../assets/planned_puzzles.js';
 import { plannedLabel, recordCellText, serverRecord, sheetPuzzlesPopover, sheetPuzzlesPopoverHtml, withPickRecords } from '../../assets/participants_sheet/sheet_puzzles.js';
 import { SheetModel } from '../../assets/participants_sheet/sheet_model.js';
@@ -270,6 +271,7 @@ export default function (test) {
         ]);
         assert.equal(typed.action.results[0].group, typed.action.results[1].group);
         assert.deepEqual(typed.action.inverseResults.map((change) => [change.field, change.to]), [['result', null], ['puzzles', null]]);
+        assert.deepEqual(replacedEntries(typed.action.results), [], 'a planned puzzle was never saved, so nothing is replaced');
         assert.deepEqual(puzzlesOf(null, { piecesPlaced: 120 }).action.results[1].to, [{ roundPuzzleId: B, done: false, piecesPlaced: 120 }]);
 
         // Did not start, a correction of a result saved without a puzzle, pieces the puzzle does not have: the result alone

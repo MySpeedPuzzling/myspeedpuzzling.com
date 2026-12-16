@@ -62,14 +62,12 @@ readonly final class MonthRecapFacts
         $photos = [];
 
         foreach ($recap->solves as $index => $solve) {
-            if ($solve->image !== null && count($covers) < self::MAX_PICTURES) {
-                $covers[] = [...$this->pictures->addressesOf($solve->image, $player->playerId), 'ratio' => $solve->imageRatio, 'solve' => $index];
+            if ($solve->image !== null) {
+                $covers[] = ['path' => $solve->image, 'ratio' => $solve->imageRatio, 'solve' => $index];
             }
 
             foreach ($solve->photos as $photo) {
-                if (count($photos) < self::MAX_PICTURES) {
-                    $photos[] = [...$this->pictures->addressesOf($photo, $player->playerId), 'ratio' => null, 'solve' => $index];
-                }
+                $photos[] = ['path' => $photo, 'ratio' => null, 'solve' => $index];
             }
         }
 
@@ -88,8 +86,8 @@ readonly final class MonthRecapFacts
                 'pace' => $solve->seconds === null ? null : round($solve->seconds / max(1, $solve->pieces), 3),
                 'day' => $solve->day,
             ], $recap->solves),
-            'covers' => $covers,
-            'photos' => $photos,
+            'covers' => $this->picturesOf($covers, $player->playerId),
+            'photos' => $this->picturesOf($photos, $player->playerId),
             'calendar' => self::calendarOf($recap->month, $locale),
             'stats' => $stats,
             'moments' => $this->momentsOf($recap, $stats, $locale),
@@ -112,6 +110,36 @@ readonly final class MonthRecapFacts
             ],
             'post' => $this->text('post', ['%title%' => $title, '%puzzles%' => $stats['puzzles']['line'], '%pieces%' => $stats['pieces']['line']]),
         ];
+    }
+
+    /**
+     * At most MAX_PICTURES, in the month's order: first every different picture, then - while there is room - the same puzzle
+     * again on its other days
+     *
+     * @param list<array{path: string, ratio: null|float, solve: int}> $pictures
+     * @return list<Picture>
+     */
+    private function picturesOf(array $pictures, string $playerId): array
+    {
+        $first = [];
+        $again = [];
+
+        foreach ($pictures as $position => $picture) {
+            if (isset($first[$picture['path']])) {
+                $again[] = $position;
+            } else {
+                $first[$picture['path']] = $position;
+            }
+        }
+
+        $kept = array_slice([...array_values($first), ...$again], 0, self::MAX_PICTURES);
+        sort($kept);
+
+        return array_map(fn (int $position): array => [
+            ...$this->pictures->addressesOf($pictures[$position]['path'], $playerId),
+            'ratio' => $pictures[$position]['ratio'],
+            'solve' => $pictures[$position]['solve'],
+        ], $kept);
     }
 
     /**

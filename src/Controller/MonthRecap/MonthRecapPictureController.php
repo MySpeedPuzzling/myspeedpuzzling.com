@@ -14,7 +14,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * A picture for the month recap's canvas, from this site on purpose (docs/features/result-picture.md "Why the pictures come
- * from the site"): the image proxy's own rendition, only for the player it was given to.
+ * from the site"): the image proxy's own rendition, only for the player it was given to. The address ends in `.jpg` for every
+ * picture and must stay so (MonthRecapPictures says why); the Content-Type is the file's own.
  */
 final class MonthRecapPictureController extends AbstractController
 {
@@ -34,16 +35,17 @@ final class MonthRecapPictureController extends AbstractController
     }
 
     #[Route(
-        path: '/{_locale}/my-month/picture/{size}/{proof}/{path}',
+        path: '/{_locale}/my-month/picture/{size}/{key}.jpg',
         name: 'month_recap_picture',
-        requirements: ['size' => 'small|large', 'proof' => MonthRecapPictures::PROOF_PATTERN, 'path' => '.+'],
+        requirements: ['size' => 'small|large', 'key' => MonthRecapPictures::KEY_PATTERN],
         methods: ['GET'],
     )]
-    public function __invoke(string $size, string $proof, string $path): Response
+    public function __invoke(string $size, string $key): Response
     {
         $player = $this->retrieveLoggedUserProfile->getProfile();
+        $path = $player !== null ? $this->monthRecapPictures->pathOf($key, $player->playerId) : null;
 
-        if ($player === null || $this->monthRecapPictures->isProven($proof, $path, $player->playerId) === false) {
+        if ($path === null) {
             throw $this->createNotFoundException();
         }
 

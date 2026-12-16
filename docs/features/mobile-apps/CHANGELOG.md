@@ -46,8 +46,8 @@ changes marked "next test build".
   connection, our server does not answer or has trouble, or the page itself got stuck - and what helps. It keeps checking and loads the
   page by itself once it can; a long wait says "This is taking longer than usual" *(iOS; Android in the next test build)* -
   [native-chrome.md](native-chrome.md) "The reason on the error screen"
-- A page that turned empty while the app was away is loaded again by itself, and we get a report of it *(Android, next test
-  build)* - [crash-reporting.md](crash-reporting.md) "Page stays empty"
+- A loaded page that stays white is reported to us; when there is nothing in it at all, it is loaded again by itself
+  *(Android, next test build)* - [crash-reporting.md](crash-reporting.md) "Page stays empty"
 - "Try again" shows the loading logo while it tries; before, nothing on the screen changed *(Android, next test build)*
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)

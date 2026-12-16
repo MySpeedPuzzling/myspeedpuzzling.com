@@ -22,15 +22,29 @@ class EmptyPageTest {
 
     @Test
     fun onlyAPageWithNothingInsideIsLoadedAgain() {
-        assertTrue(EmptyPage.Facts(true, text = 0, readyState = "complete").nothingInside)
-        // There but not painted: it may hold what the player typed
-        assertFalse(EmptyPage.Facts(true, text = 400, readyState = "complete").nothingInside)
-        assertFalse(EmptyPage.Facts(true, text = 0, readyState = "loading").nothingInside)
+        assertTrue(EmptyPage.Facts(true, text = 0, elements = 0, readyState = "complete").nothingInside)
+        // There but not painted: it may hold what the player typed, or a photo being sent
+        assertFalse(EmptyPage.Facts(true, text = 400, elements = 0, readyState = "complete").nothingInside)
+        assertFalse(EmptyPage.Facts(true, text = 0, elements = 1, readyState = "complete").nothingInside)
+        assertFalse(EmptyPage.Facts(true, text = 0, elements = 0, readyState = "loading").nothingInside)
         assertFalse(EmptyPage.Facts(false).nothingInside)
     }
 
     @Test
+    fun theReportSaysWhichKindOfEmpty() {
+        val empty = EmptyPage.Facts(true, text = 0, elements = 0, readyState = "complete")
+        assertEquals("nothing inside", EmptyPage.kind("self", empty))
+        assertEquals("not painted", EmptyPage.kind("self", empty.copy(text = 12)))
+        assertEquals("no answer", EmptyPage.kind("self", EmptyPage.Facts(false)))
+        assertEquals("web view elsewhere", EmptyPage.kind("none", empty))
+    }
+
+    @Test
     fun aPageThatSaysNothingUsableDidNotAnswer() {
+        assertEquals(
+            EmptyPage.Facts(true, text = 3, elements = 1, height = 712, scrollY = 40, readyState = "complete", visibility = "visible"),
+            EmptyPage.parse("\"{\\\"text\\\":3,\\\"elements\\\":1,\\\"height\\\":712,\\\"scroll_y\\\":40,\\\"ready\\\":\\\"complete\\\",\\\"visibility\\\":\\\"visible\\\"}\"")
+        )
         assertEquals(EmptyPage.Facts(false), EmptyPage.parse("null"))
         assertEquals(EmptyPage.Facts(false), EmptyPage.parse(null))
         assertEquals(EmptyPage.Facts(false), EmptyPage.parse("\"{}\""))

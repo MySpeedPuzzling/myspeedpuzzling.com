@@ -76,18 +76,18 @@ when a screen in front had no web view and was loaded again - native-chrome.md "
 
 A player saw a blank page on Android after using other apps; it did not come back by itself and nothing told us why (the
 stuck screen watchdog ends once a page has rendered). `EmptyPage.kt` looks at what is really on the screen 2, 4 and 7 s after
-a page is shown: rendered, its tab selected, or the app back in front. The web view's area is copied into 24 x 48 pixels on
-the phone, never stored or sent. One light colour from edge to edge at all three looks, with no error screen, loading view or
-sheet over it, sends one warning `Page stays empty`, at most one an hour. Tag `empty.kind` (also the fingerprint):
+a page is shown: rendered, its tab selected, or the app back in front. The page's area is copied into 96 x 192 pixels on
+the phone, never stored or sent (PixelCopy reads single points: at 24 x 48 one thin line of text could be missed). One light colour from edge to edge at all three looks, with no error screen, loading view or
+sheet over it, sends one warning `Page stays empty`, at most one an hour of each kind. Tag `empty.kind` (also the fingerprint):
 
 | Kind | Means |
 |---|---|
-| `nothing inside` | the document has no text, picture or field: the page is loaded again by itself, once an hour per address |
-| `not painted` | the page is there but nothing is drawn; left alone, it may hold what the player typed |
+| `nothing inside` | the document has no text, picture or field: the page is loaded again by itself, once, and again only after it was seen with something on it |
+| `not painted` | the page has text or elements but nothing is drawn; only reported, it may hold what the player typed |
 | `no answer` | the page did not answer within 3 s |
-| `web view elsewhere` | another screen holds the tab's web view (`WebViewHandOver`) |
+| `web view elsewhere` | this screen does not hold the tab's web view: another one, a sheet, or none does (`WebViewHandOver`, tag `screen.webview`) |
 
-Context `empty_page`: path template, length of the text (never the text), height, ready state, visibility, the web view's size,
+Context `empty_page`: path template, length of the text (never the text), number of pictures and fields, height, scroll position, ready state, visibility, the web view's size,
 the last loading stage. Walked on the emulator with a page emptied and one made invisible by script; ordinary tabs raise
 nothing. iOS: an ended page is known without looking (native-chrome.md "A page iOS ended").
 

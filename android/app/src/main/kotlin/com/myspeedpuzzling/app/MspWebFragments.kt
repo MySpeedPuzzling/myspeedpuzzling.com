@@ -184,6 +184,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         val webView = navigator.session.webView
         return EmptyPage.Page(
             screen = this,
+            location = location,
+            area = view?.findViewById(dev.hotwire.navigation.R.id.hotwire_webView_container) ?: return null,
             path = ReportScrubber.pathTemplate(location),
             tab = navigator.configuration.name,
             webView = webView,

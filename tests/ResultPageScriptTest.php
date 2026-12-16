@@ -26,16 +26,17 @@ final class ResultPageScriptTest extends TestCase
 
         self::assertSame([], $output['failures']);
         self::assertSame(['adding'], $output['busy']);
-        self::assertSame(4, $output['cleared'], 'the pages Turbo keeps would show the result without the photo');
+        self::assertSame(6, $output['cleared'], 'the pages Turbo keeps would show the result without the photo');
         self::assertSame([
             'fine' => ['stays' => true, 'sent' => ['a', 'b'], 'tokens' => 2, 'picture' => 'blob:a', 'button' => 'more', 'toast' => ['added', 'success']],
             // Room for one more, and its own photo stays on top
-            'full' => ['stays' => true, 'sent' => ['a'], 'tokens' => 1, 'picture' => 'old.jpg', 'button' => 'gone', 'toast' => ['added', 'success']],
+            'full' => ['stays' => true, 'sent' => ['a'], 'tokens' => 1, 'picture' => 'old.jpg', 'button' => 'gone', 'toast' => ['1/2 full', 'info']],
             // Sent again as the same photo
             'lost' => ['stays' => true, 'sent' => ['a', 'a'], 'tokens' => 1, 'picture' => 'blob:a', 'button' => 'more', 'toast' => ['added', 'success']],
             'refused' => ['stays' => true, 'sent' => ['a'], 'tokens' => 1, 'picture' => 'old.jpg', 'button' => 'add', 'toast' => ['failed', 'danger']],
             'broken' => ['stays' => true, 'sent' => [], 'tokens' => 0, 'picture' => 'old.jpg', 'button' => 'add', 'toast' => ['unreadable', 'danger']],
-            'mixed' => ['stays' => true, 'sent' => ['b'], 'tokens' => 1, 'picture' => 'blob:b', 'button' => 'more', 'toast' => ['unreadable', 'danger']],
+            'mixed' => ['stays' => true, 'sent' => ['b'], 'tokens' => 1, 'picture' => 'blob:b', 'button' => 'more', 'toast' => ['1/2 partial', 'danger']],
+            'some' => ['sent' => ['a', 'b', 'c', 'b'], 'tokens' => 3, 'toasts' => [['2/3 partial', 'danger'], ['added', 'success']]],
         ], $output['result']);
     }
 

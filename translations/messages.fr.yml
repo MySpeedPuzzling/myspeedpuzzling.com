@@ -20994,6 +20994,8 @@ result_page:
         added: "Ajoutée à ton résultat. Toi seul(e) la vois."
         added_team: "Ajoutée à ton résultat. Seul(e)s toi et ton équipe la voyez."
         added_public: "Ajoutée à ton résultat. Les autres la voient aussi, comme tes autres photos."
+        partial: "%added% sur %count% ajoutées. Choisis à nouveau les autres."
+        full: "%added% sur %count% ajoutées. Un résultat peut contenir %max% photos."
         failed: "La photo n’a pas pu être ajoutée. Réessaie."
     say:
         unfinished:

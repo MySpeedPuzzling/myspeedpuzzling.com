@@ -730,7 +730,7 @@ RS.instant = {
             named = b.size * 0.98 + (b.lines.length - 1) * b.size * 0.86,
             room = capH - named;
         // It has to end on the card, also under a name of two lines
-        let s2 = block(g, sub, pw - 12, Math.min(st ? 66 : 54, room / 1.35), 500, 1, HAND, 28);
+        let s2 = block(g, sub, pw - 12, Math.min(st ? 66 : 54, room / 1.35), 500, 1, HAND, Math.max(28, Math.min(st ? 66 : 54, room / 2.3)));
         if (s2.lines.length > 1) s2 = block(g, sub, pw - 12, Math.min(st ? 66 : 54, room / 2.3), 500, 2, HAND, 20);
         g.fillStyle = '#5a6375';
         g.font = font(500, s2.size, HAND);
@@ -1496,7 +1496,7 @@ RS.all = {
             T = mainText(d, s),
             hist0 = s.time && d.history?.length > 1,
             hh = st
-                ? foot - 74 - top - 300 - Math.ceil(tiles.length / 2) * 190 - (hist0 ? 320 : 0) - (c.caption ? 90 : 0)
+                ? foot - 74 - top - 300 - Math.ceil(tiles.length / 2) * (tiles.length > 4 ? 150 : 190) - (hist0 ? 320 : 0) - (c.caption ? 90 : 0)
                 : sq
                   ? 300
                   : 360,

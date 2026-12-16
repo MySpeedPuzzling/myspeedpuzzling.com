@@ -20997,6 +20997,8 @@ result_page:
         added: "Přidáno k výsledku. Vidíš to jen ty."
         added_team: "Přidáno k výsledku. Vidíte to jen ty a tvoji spoluhráči."
         added_public: "Přidáno k výsledku. Vidí to i ostatní, stejně jako tvoje další fotky u něj."
+        partial: "Přidáno %added% z %count%. Zbývající prosím vyber znovu."
+        full: "Přidáno %added% z %count%. Víc než %max% fotek se k výsledku nevejde."
         failed: "Fotku se nepodařilo přidat. Zkus to prosím znovu."
     say:
         unfinished:

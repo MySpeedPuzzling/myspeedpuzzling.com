@@ -2,6 +2,8 @@ import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
 import { showToast } from './reactions_controller.js';
 
+const keyOf = (file) => [file.name, file.size, file.lastModified].join('|');
+
 /**
  * "Add your photo" on the result page (templates/result_page/_hero.html.twig, docs/features/result-page.md): the phone's
  * own picker opens right there, the photo is on the page at once and joins the result behind it. The button is a link to
@@ -22,6 +24,9 @@ export default class extends Controller {
 
     connect() {
         this.alive = true;
+        // Photos of this page by file: one that joined is not sent again, one that may have keeps its token
+        this.joined = new Set();
+        this.tokens = new Map();
 
         // Chrome's picker on Android has no camera (docs/features/result-photos.md "Camera on Android")
         if (this.hasTakeTarget && /Android/i.test(navigator.userAgent)) {
@@ -49,9 +54,12 @@ export default class extends Controller {
 
     async add(event) {
         const input = event.currentTarget;
-        const files = [...(input.files ?? [])].slice(0, this.roomValue);
+        const chosen = [...(input.files ?? [])].filter((file) => !this.joined.has(keyOf(file)));
+        const files = chosen.slice(0, this.roomValue);
 
         if (files.length === 0 || this.sending) {
+            input.value = '';
+
             return;
         }
 
@@ -70,8 +78,9 @@ export default class extends Controller {
                 continue;
             }
 
-            if (await this.send(photo)) {
+            if (await this.send(photo, this.tokenOf(file))) {
                 added += 1;
+                this.joined.add(keyOf(file));
                 this.show(photo);
             } else {
                 problem = this.textsValue.failed;
@@ -85,19 +94,37 @@ export default class extends Controller {
             window.Turbo?.cache?.clear();
         }
 
-        if (!this.alive) {
+        if (this.alive) {
+            this.roomValue -= added;
+            this.busy(false);
+        } else if (problem === null) {
             return;
         }
 
-        this.roomValue -= added;
-        this.busy(false);
-        showToast(problem ?? this.textsValue.added, problem === null ? 'success' : 'danger', this.textsValue.close);
+        const counted = (text) => text.replace('%added%', added).replace('%count%', chosen.length);
+
+        if (problem !== null) {
+            showToast(added > 0 ? counted(this.textsValue.partial) : problem, 'danger', this.textsValue.close);
+        } else if (files.length < chosen.length) {
+            showToast(counted(this.textsValue.full), 'info', this.textsValue.close);
+        } else {
+            showToast(this.textsValue.added, 'success', this.textsValue.close);
+        }
     }
 
-    /** Twice at most: the token tells the server that a photo whose answer was lost is the same one */
-    async send(photo) {
-        const token = [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    /** The token tells the server that a photo whose answer was lost is the same one, also when it is chosen again */
+    tokenOf(file) {
+        const key = keyOf(file);
 
+        if (!this.tokens.has(key)) {
+            this.tokens.set(key, [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join(''));
+        }
+
+        return this.tokens.get(key);
+    }
+
+    /** Twice at most */
+    async send(photo, token) {
         for (let attempt = 0; attempt < 2; attempt += 1) {
             const body = new FormData();
             body.append('_token', this.tokenValue);

@@ -21257,6 +21257,8 @@ result_page:
         added: "Added to your result. Only you see it."
         added_team: "Added to your result. Only you and your teammates see it."
         added_public: "Added to your result. Others see it too, like your other photos there."
+        partial: "%added% of %count% added. Please choose the others again."
+        full: "%added% of %count% added. A result has room for %max% photos."
         failed: "The photo could not be added. Please try again."
     say:
         unfinished:

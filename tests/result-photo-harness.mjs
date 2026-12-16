@@ -16,14 +16,14 @@ registerHooks({
     }[specifier]?.() ?? next(specifier, context)),
 });
 
-const texts = JSON.stringify({ first: 'add', more: 'more', adding: 'adding', added: 'added', failed: 'failed', unreadable: 'unreadable', alt: 'mine', close: 'x' });
+const texts = JSON.stringify({ first: 'add', more: 'more', adding: 'adding', added: 'added', partial: '%added%/%count% partial', full: '%added%/%count% full', failed: 'failed', unreadable: 'unreadable', alt: 'mine', close: 'x' });
 const page = (id, room = 5, has = false) => `<section id="${id}" data-controller="result-photo" data-result-photo-url-value="/${id}" data-result-photo-token-value="csrf"
     data-result-photo-room-value="${room}" data-result-photo-has-photo-value="${has}" data-result-photo-texts-value='${texts}'>
     <div class="${has ? '' : 'is-empty'}" data-result-photo-target="picture"><img class="rp-picture__image" src="old.jpg"></div>
     <a href="/edit" data-result-photo-target="button" data-action="result-photo#choose"><span data-result-photo-target="label">${has ? 'more' : 'add'}</span></a>
     <button hidden data-result-photo-target="take" data-action="result-photo#take"></button>
     <input type="file" hidden data-result-photo-target="file" data-action="change->result-photo#add"></section>`;
-const dom = new JSDOM(`<!DOCTYPE html><body>${page('fine')}${page('full', 1, true)}${page('lost')}${page('refused')}${page('broken')}${page('mixed')}</body>`, { url: 'https://msp.test/en/time-added/1' });
+const dom = new JSDOM(`<!DOCTYPE html><body>${page('fine')}${page('full', 1, true)}${page('lost')}${page('refused')}${page('broken')}${page('mixed')}${page('some')}</body>`, { url: 'https://msp.test/en/time-added/1' });
 const w = dom.window;
 for (const key of ['Event', 'CustomEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'MutationObserver', 'KeyboardEvent', 'MouseEvent']) {
     globalThis[key] = w[key];
@@ -46,7 +46,9 @@ globalThis.fetch = async (url, { body }) => {
         throw new TypeError('offline');
     }
 
-    return { ok: url !== '/refused', status: url === '/refused' ? 422 : 200 };
+    const refused = url === '/refused' || (url === '/some' && body.get('photo').name === 'b' && sent.filter(([to]) => to === url).length < 4);
+
+    return { ok: !refused, status: refused ? 422 : 200 };
 };
 
 const failures = [];
@@ -78,5 +80,17 @@ for (const [id, names] of [['fine', ['a', 'b']], ['full', ['a', 'b']], ['lost', 
         toast: toasts.splice(0)[0],
     };
 }
+
+// One of three is refused, then all three are chosen again: only that one goes out, as the same photo
+const again = [];
+for (let i = 0; i < 2; i += 1) {
+    const input = w.document.querySelector('#some input');
+    Object.defineProperty(input, 'files', { configurable: true, value: ['a', 'b', 'c'].map((name) => ({ name })) });
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await settle();
+    again.push(toasts.splice(0)[0]);
+}
+const some = sent.filter(([to]) => to === '/some');
+result.some = { sent: some.map(([, name]) => name), tokens: new Set(some.map(([, , token]) => token)).size, toasts: again };
 
 console.log(JSON.stringify({ failures, result, busy: [...new Set(busy)], cleared }));

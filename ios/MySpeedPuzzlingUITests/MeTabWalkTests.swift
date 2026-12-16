@@ -45,10 +45,14 @@ final class MeTabWalkTests: XCTestCase {
         assertTheMenuAnswers()
     }
 
-    func testTheMenuItselfKeepsItsPlace() {
-        tab("Puzzles")
-        tab("Me")
-        assertTheMenuAnswers()
+    /// Also what a Hotwire update can break: a pop right after the menu itself was shown by a tab tap (its PR #278)
+    func testFromTheMenuItself() {
+        for _ in 0..<2 {
+            tab("Puzzles")
+            sleep(1)
+            tab("Me")
+            assertTheMenuAnswers()
+        }
     }
 
     func testTheOtherTabsKeepTheirPlace() {
@@ -83,6 +87,9 @@ final class MeTabWalkTests: XCTestCase {
 
     func testAnUntouchedFormGoes() {
         openEditProfile()
+        // Read, not changed: the page's own guesses (time zone, country) do not count
+        app.webViews.firstMatch.swipeUp()
+        app.webViews.firstMatch.swipeUp()
         tab("Puzzles")
         sleep(2)
         tab("Me")
@@ -162,10 +169,15 @@ final class MeTabWalkTests: XCTestCase {
         tab("Puzzles")
         sleep(2)
         app.open(try XCTUnwrap(URL(string: "com.myspeedpuzzling.app:/widget/stats/month")))
-        XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 5))
-        let statistics = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'statistics'")).firstMatch
-        XCTAssertTrue(statistics.waitForExistence(timeout: 20), "the statistics opened")
+        sleep(8)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
         XCTAssertTrue(app.tabBars.buttons["Me"].isSelected)
+        XCTAssertTrue(backButton.exists, "a page opened over the menu")
+        // The page it asks for, not the one left there
+        XCTAssertTrue(app.webViews.matching(NSPredicate(format: "label CONTAINS[c] 'statistics'")).firstMatch.exists
+            || app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'statistics'")).firstMatch.exists, "the statistics")
         tab("Puzzles")
         sleep(2)
         tab("Me")

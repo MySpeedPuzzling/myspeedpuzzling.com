@@ -20,13 +20,20 @@ enum MeTab {
         tab == name && screens > 1 && !moving && !unsavedWork
     }
 
-    /// The tab of `stack` was tapped and is not shown yet
+    /// Whether `screen` is in Me's own stack (not in a sheet over it): no other tab's page is ever asked
+    static func holds(_ screen: UIViewController) -> Bool {
+        guard let stack = screen.navigationController, let controller = stack.tabBarController as? HotwireTabBarController,
+              let tab = HotwireTab.all.first(where: { $0.name == name }) else { return false }
+        return controller.navigator(for: tab)?.rootViewController === stack
+    }
+
+    /// The tab of `stack` was tapped and is not shown yet. A page still busy with something has not answered: it stays
     static func willOpen(_ tab: HotwireTab, stack: UINavigationController) {
         guard goesBackToTheMenu(
             tab: tab.name,
             screens: stack.viewControllers.count,
             moving: stack.transitionCoordinator != nil,
-            unsavedWork: (stack.topViewController as? MspWebViewController)?.hadUnsavedWork ?? false
+            unsavedWork: (stack.topViewController as? MspWebViewController).map { $0.hadUnsavedWork ?? true } ?? false
         ) else { return }
         CrashReporting.breadcrumb("tab", "me back to its menu")
         stack.popToRootViewController(animated: false)

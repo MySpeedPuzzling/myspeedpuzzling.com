@@ -540,13 +540,15 @@ four tabs keep their place, as tabs do on both platforms. iOS 1.1.1, Android's n
   where a pop would slide. So the pages go when the player has **left** Me, hidden (as `TabStartOver` clears hidden tabs), and
   the menu has loaded by the time Me is tapped.
 - **Not over work that is not saved**: the shells ask the page in front `window.mspHasUnsavedWork()`
-  (`assets/native_unsaved_work.js`) as the tab is left - at the tap there is no time for an answer. Yes: the player did
-  something in a form and a field differs from what the server sent, a file is chosen, the last save was refused, or the
-  page's own `beforeunload` guard would ask (a running upload, unsent results, the competitor's round). No: a search, a
-  filter, a form only looked at, a closed window, no answer. Then Me shows that page again and a second tap goes to the
-  menu. A new page that must not be lost gets a `beforeunload` guard; nothing to list here.
+  (`assets/native_unsaved_work.js`) as the tab is left - at the tap there is no time for an answer. Yes: the player changed
+  a field, a file is chosen, the last save was refused, or the page's own `beforeunload` guard would ask (a running upload,
+  unsent results, the competitor's round). No: a search, a filter, a form only scrolled (also when a script guessed a value
+  in it), a closed window. Then Me shows that page again and a second tap goes to the menu. A new page that must not be lost
+  gets a `beforeunload` guard, a form that a script saves by itself fires `msp:saved` once it is saved.
 - The question is a `beforeunload` event of our own (`mspAskedOnly`): a listener that takes it as "the page is going" has to
-  skip it (`data_import_reload_guard.js` does).
+  skip it (`data_import_reload_guard.js`, the error beacon in base.html.twig).
+- Android never lets two pops of one hidden tab overlap (`MainActivity.emptyTab`): Hotwire checks for the first screen
+  before it waits for the WebView, so the second one would take the first screen too.
 - Tests: `MeTabTests` / `MeTabTest` (one table), `NativeUnsavedWorkScriptTest` (the page's answer), `MeTabWalkTests` (a
   walk, skipped on CI).
 

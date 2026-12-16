@@ -675,7 +675,7 @@
 
                 window.addEventListener('pagehide', function () { away = true; });
                 window.addEventListener('pageshow', function () { away = false; unloadingUntil = 0; });
-                window.addEventListener('beforeunload', function () { unloadingUntil = now() + 10000; });
+                window.addEventListener('beforeunload', function (event) { if (!event || !event.mspAskedOnly) { unloadingUntil = now() + 10000; } });
                 if (window.document && window.document.addEventListener) {
                     window.document.addEventListener('visibilitychange', function () {
                         away = hidden();

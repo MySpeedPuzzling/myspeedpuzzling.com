@@ -81,6 +81,8 @@ export default class extends Controller {
 
         if (saved) {
             this.stored = sent;
+            // Nothing here waits to be saved any more (native_unsaved_work.js)
+            this.element.dispatchEvent(new CustomEvent('msp:saved', { bubbles: true }));
         } else {
             this.restore();
         }

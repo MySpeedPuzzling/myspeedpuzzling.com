@@ -25,9 +25,10 @@ const answers = JSON.parse(readFileSync(0, 'utf8')).map(({ body, steps = [], for
 
     const field = (id) => doc.getElementById(id);
     const run = {
-        type: (id, value = 'typed') => { field(id).value = value; fire(field(id), 'input'); },
-        choose: (id, index) => { field(id).selectedIndex = index; fire(field(id), 'change'); },
-        file: (id) => { Object.defineProperty(field(id), 'files', { value: [{}] }); fire(field(id), 'change'); },
+        type: (id, value = 'typed') => { fire(field(id), 'pointerdown'); field(id).value = value; fire(field(id), 'input'); },
+        tabInto: (id, value = 'typed') => { fire(field(id), 'focusin'); field(id).value = value; fire(field(id), 'input'); },
+        choose: (id, index) => { fire(field(id), 'pointerdown'); field(id).selectedIndex = index; fire(field(id), 'change'); },
+        file: (id) => { fire(field(id), 'pointerdown'); Object.defineProperty(field(id), 'files', { value: [{}] }); fire(field(id), 'change'); },
         // A date picker, a Live Component: no action of the player
         script: (id) => { field(id).value = 'filled'; },
         tap: (id) => fire(field(id), 'pointerdown'),
@@ -36,6 +37,7 @@ const answers = JSON.parse(readFileSync(0, 'utf8')).map(({ body, steps = [], for
             fire(field(id), 'turbo:submit-end', { success });
             if (html !== null) put(html);
         },
+        autosaved: (id) => fire(field(id), 'msp:saved'),
         load: (html) => { put(html); fire(doc, 'turbo:load'); },
         close: (id) => field(id).classList.remove('show'),
     };

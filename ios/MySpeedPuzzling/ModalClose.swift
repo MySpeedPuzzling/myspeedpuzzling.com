@@ -18,8 +18,8 @@ final class MspWebViewController: HotwireWebViewController {
     /// Sheet opened/closed breadcrumbs (CrashReporting), once each
     private var announcedSheet = false
     private var sheetClosing = false
-    /// Leaving this page for another tab would have lost something not saved (MeTab.swift)
-    private(set) var hadUnsavedWork = false
+    /// Leaving this page for another tab would have lost something not saved (MeTab.swift); nil: it has not answered yet
+    private(set) var hadUnsavedWork: Bool? = false
     /// No page in front after 15 s: one report (StuckScreen.swift, crash-reporting.md)
     private lazy var stuckWatch = StuckScreenWatch(
         isInFront: { [weak self] in self?.isInFront ?? false },
@@ -119,13 +119,17 @@ final class MspWebViewController: HotwireWebViewController {
         // Only while it goes is the sheet "being dismissed"; once gone it has no presenter to tell
         sheetClosing = announcedSheet && (navigationController?.isBeingDismissed == true || isBeingDismissed)
         // Still the top of its stack: the tab goes, not the page
-        if navigationController?.topViewController === self, !isPresentedStack { askForUnsavedWork() }
+        if navigationController?.topViewController === self, MeTab.holds(self) { askForUnsavedWork() }
     }
 
-    /// No answer (the page's process ended, it still loads) is a no
+    /// A page whose process ended answers with an error: a no
     private func askForUnsavedWork() {
-        hadUnsavedWork = false
-        visitableView.webView?.evaluateJavaScript(MeTab.question) { [weak self] answer, _ in
+        guard let webView = visitableView.webView else {
+            hadUnsavedWork = false
+            return
+        }
+        hadUnsavedWork = nil
+        webView.evaluateJavaScript(MeTab.question) { [weak self] answer, _ in
             self?.hadUnsavedWork = answer as? Bool == true
         }
     }

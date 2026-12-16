@@ -1017,6 +1017,16 @@ of its own. Limit 100 steps. An undo/redo action carries the step's `origin` (th
 another tab, nothing changes on screen, so the controller says "Undone on Pairs: the rename." with **Show** (the tab,
 at the cell); on the same tab it is only read out. "Nothing to undo" (Ctrl+Z with an empty stack) is an info toast.
 
+### Replacing saved results
+
+Rules and words: [live-results.md](live-results.md) "Replacing a saved result". `act()` asks **once for the whole action**
+before anything is shown or queued (`askBeforeReplacing()`: typing, fill, cut, clear, phone cards): two or more saved results
+replaced or cleared, or any of a round whose results are published - "12 results of <round> will be replaced", the first
+three old → new, "and 9 more". One cell of an unpublished round stays light (Ctrl+Z). While it asks, `act()` answers
+`{performed: false, asking: true}` and performs the same action with `confirmed: true` after "Replace". Undo, redo and
+"Keep mine" never ask. A paste of results shows the same summary in its preview, whose Save is the answer. A question
+still open keeps the page (`beforeunload`, `turbo:before-visit`); leaving drops it and nothing is replaced.
+
 ### The grid (`SheetGrid`)
 
 `new SheetGrid({container, label, columns, rows, cell, …callbacks})` - views get it through `context.createGrid(options)`

@@ -1,0 +1,23 @@
+{# The words of the question before saved results are replaced (assets/official_results_replace.js ReplaceTexts) - live
+   entry, results desk and participants sheet: one JSON object, every text with its plural forms. #}
+{{- {
+    title_published: browser_translation('results_replace.title_published'),
+    title_saved: browser_translation('results_replace.title_saved'),
+    clear_published: browser_translation('results_replace.clear_published'),
+    clear_saved: browser_translation('results_replace.clear_saved'),
+    round_published: browser_translation('results_replace.round_published'),
+    round_saved: browser_translation('results_replace.round_saved'),
+    public: browser_translation('results_replace.public'),
+    will_replace: browser_translation('results_replace.will_replace'),
+    will_clear: browser_translation('results_replace.will_clear'),
+    will_change: browser_translation('results_replace.will_change'),
+    more: browser_translation('results_replace.more'),
+    no_result: browser_translation('results_replace.no_result'),
+    back: browser_translation('results_replace.back'),
+    confirm: browser_translation('results_replace.confirm'),
+    confirm_clear: browser_translation('results_replace.confirm_clear'),
+    other_round: browser_translation('results_replace.other_round'),
+    count_published: browser_translation('results_replace.count_published'),
+    count_saved: browser_translation('results_replace.count_saved'),
+    not_carried: browser_translation('results_replace.not_carried'),
+}|json_encode|raw -}}

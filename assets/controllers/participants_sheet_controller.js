@@ -5,7 +5,11 @@ import { SheetModel } from '../participants_sheet/sheet_model.js';
 import { changeTarget, isEmpty, refusalDetails } from '../participants_sheet/sheet_changes.js';
 import { SheetSaveQueue } from '../participants_sheet/sheet_save_queue.js';
 import { SheetUndo } from '../participants_sheet/sheet_undo.js';
-import { withPickRecords } from '../participants_sheet/sheet_puzzles.js';
+import { roundPickFormat, withPickRecords } from '../participants_sheet/sheet_puzzles.js';
+import { resultText } from '../participants_sheet/sheet_results.js';
+import { recordChips } from '../official_results_desk_puzzles.js';
+import { replacedEntries, replaceQuestion, ReplaceTexts } from '../official_results_replace.js';
+import { openReplaceDialog } from '../replace_results_dialog.js';
 import { SheetLive } from '../participants_sheet/sheet_live.js';
 import { SheetGrid, escapeHtml } from '../participants_sheet/sheet_grid.js';
 import { PreviewDialog } from '../participants_sheet/preview_dialog.js';
@@ -104,6 +108,7 @@ export default class extends Controller {
         textsCore: Object,
         textsRound: Object,
         textsPeople: Object,
+        replaceTexts: Object,
         tab: String,
     };
 
@@ -114,6 +119,8 @@ export default class extends Controller {
             round: makeTexts(this.textsRoundValue),
             people: makeTexts(this.textsPeopleValue),
         };
+        // Questions before saved results are replaced (askBeforeReplacing()), open or about to open
+        this.replaceQuestions = new Set();
         this.countryCodes = new Set(Object.keys(this.countriesValue ?? {}));
         this.modules = new Map([['people_view', createPeopleView]]);
         this.view = null;
@@ -153,8 +160,17 @@ export default class extends Controller {
         this.cleanups.push(this.model.subscribe((delta) => this.onModelChange(delta)));
         this.cleanups.push(this.queue.subscribe((event) => this.onQueueEvent(event)));
         // Before the leave guards (listeners run in order): an open edit is saved first, so the guard sees it
-        this.listen(window, 'beforeunload', () => this.commitOpenEdits());
-        this.listen(document, 'turbo:before-visit', () => this.commitOpenEdits());
+        for (const [target, type] of [[window, 'beforeunload'], [document, 'turbo:before-visit']]) {
+            this.listen(target, type, (event) => {
+                this.commitOpenEdits();
+
+                // That edit would replace a published result: the question stays on the page, the page stays with it
+                if (this.replaceQuestions.size > 0) {
+                    event.preventDefault();
+                }
+            });
+        }
+
         this.cleanups.push(this.queue.installLeaveGuards({
             window,
             document,
@@ -196,6 +212,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.closeReplaceQuestions();
         this.tabsScrolledTo = undefined;
         this.mountToken++;
 
@@ -643,6 +660,7 @@ export default class extends Controller {
             urls: this.urlsValue,
             csrfToken: this.csrfTokenValue,
             act: (action, options) => this.act(action, options),
+            replaceQuestion: (replaced) => this.replaceQuestion(replaced),
             announce: (text) => this.announce(text),
             notify: (text, options) => this.notify(text, options),
             switchTab: (tab, focus = null) => this.showTab(tab, { focus }),
@@ -779,13 +797,19 @@ export default class extends Controller {
      * @param {{origin?: string, quiet?: boolean, anchor?: {row: string, col: string}|Element}} [options] origin = the
      *        tab it was made on (the problems panel and "Show" jump there); quiet = the caller shows a refusal itself;
      *        anchor = where a refusal's message points (default: the focused element of a dialog, else the active cell)
-     * @returns {{performed: boolean, errors: Array}}
+     *        confirmed = the organiser already said yes to the saved results it replaces
+     * @returns {{performed: boolean, errors: Array, asking?: true}} `asking` = nothing done yet, the question is open
      */
-    act(action, { origin = this.currentTab, quiet = false, anchor = undefined } = {}) {
+    act(action, { origin = this.currentTab, quiet = false, anchor = undefined, confirmed = false } = {}) {
+        const asked = action;
         // A result on a `pick` round takes the per-puzzle record along (competition toolkit A4): never a
         // `puzzles_mismatch` dead end - a record that cannot fit is cleared, said here, and the undo brings it back
         const picked = withPickRecords(action, this.model, (roundId) => this.queue.results(roundId));
         action = picked.action;
+
+        if (!confirmed && this.askBeforeReplacing(action, () => this.act(asked, { origin, confirmed: true }))) {
+            return { performed: false, errors: [], asking: true };
+        }
 
         if (picked.cleared.length > 0) {
             this.notify(this.texts.round.t('puzzles_cleared'), { kind: 'info' });
@@ -838,6 +862,79 @@ export default class extends Controller {
         this.renderUndo();
 
         return { performed: true, errors };
+    }
+
+    /**
+     * Nobody replaces saved results by accident (official_results_replace.js, participants-spreadsheet.md "Replacing
+     * saved results"): before anything of the action is shown or queued, one question for the whole action - when it
+     * replaces or clears two or more saved results, or any of a round whose results are published. One cell of an
+     * unpublished round stays light (Ctrl+Z), and an undo or a redo is the organiser's own answer already.
+     *
+     * @param {function(): void} perform the same action, confirmed
+     * @returns {boolean} the question is asked
+     */
+    askBeforeReplacing(action, perform) {
+        if (action.kind === 'undo' || action.kind === 'redo') {
+            return false;
+        }
+
+        const replaced = replacedEntries(action.results);
+
+        if (replaced.length === 0 || (replaced.length === 1 && this.model.round(replaced[0].roundId)?.resultsPublished !== true)) {
+            return false;
+        }
+
+        const question = { dialog: null };
+        this.replaceQuestions.add(question);
+
+        // After the grid's own key or paste handling ended: it still moves the focus on
+        setTimeout(() => {
+            if (!this.replaceQuestions.has(question)) {
+                return;
+            }
+
+            question.dialog = openReplaceDialog(this.replaceQuestion(replaced), { host: this.element });
+            question.dialog.result.then((answer) => {
+                // (The page gone meanwhile: nothing is done)
+                if (this.replaceQuestions.delete(question) && answer === 'replace') {
+                    perform();
+                }
+            });
+        }, 0);
+
+        return true;
+    }
+
+    /** The question's words: the round (or rounds), that they are public, the first few old → new. */
+    replaceQuestion(replaced) {
+        const rounds = [...new Set(replaced.map((entry) => entry.roundId))].map((id) => this.model.round(id)).filter(Boolean);
+
+        return replaceQuestion(new ReplaceTexts(this.replaceTextsValue), {
+            replaced,
+            roundName: rounds.map((round) => round.name).join(', '),
+            published: rounds.some((round) => round.resultsPublished === true),
+            describe: (values, entry) => this.describeResult(values, entry.roundId),
+            nameOf: (entry) => this.entryName(entry.ref),
+        });
+    }
+
+    /** A saved result in words: "1:24:00", on a `pick` round with its puzzles: "1:24:00 · B". */
+    describeResult({ result = null, puzzles = null }, roundId) {
+        const t = (key) => this.texts.round.t(key);
+        const format = roundPickFormat(this.model, roundId);
+        const text = resultText(result, this.model.round(roundId)?.piecesCount ?? null, {
+            piecesPlaced: t('result_pieces_placed'),
+            piecesPlacedOf: t('result_pieces_placed_of'),
+            didNotStart: t('result_did_not_start'),
+        });
+
+        return [text, format === null ? '' : recordChips(format, puzzles).map((chip) => chip.label).join(' + ')].filter(Boolean).join(' · ');
+    }
+
+    closeReplaceQuestions() {
+        const questions = [...this.replaceQuestions];
+        this.replaceQuestions.clear();
+        questions.forEach((question) => question.dialog?.close());
     }
 
     /** Client refusals marked on their cells ("Not saved" + the reason as the title) for a few seconds. */
@@ -1321,23 +1418,27 @@ export default class extends Controller {
             <ul class="sheet-problems-list list-unstyled mb-0"${this.problemsOpen ? '' : ' hidden'}>${items}</ul>`;
     }
 
+    /** Whose result a `team:…` / `participant_round:…` ref is. */
+    entryName(ref) {
+        if (ref.startsWith('team:')) {
+            const team = this.model.team(ref.slice(5));
+
+            return team?.name || this.model.membersOf(ref.slice(5)).map((person) => person.name).join(' + ') || this.texts.core.t('team_no_name');
+        }
+
+        const place = this.model.placeById(ref.slice('participant_round:'.length));
+
+        return place ? (this.model.person(place.participantId)?.name ?? '') : '';
+    }
+
     /** "Kim Example · Country - changed meanwhile to Canada" - who/what a problem is about. */
     describeProblem(problem) {
         const core = this.texts.core;
 
         if (problem.kind === 'results') {
             const round = this.model.round(problem.roundId)?.name ?? '';
-            const ref = problem.ref ?? '';
-            let who = '';
 
-            if (ref.startsWith('team:')) {
-                who = this.model.team(ref.slice(5))?.name ?? core.t('team_no_name');
-            } else {
-                const place = this.model.placeById(ref.slice('participant_round:'.length));
-                who = place ? (this.model.person(place.participantId)?.name ?? '') : '';
-            }
-
-            return [round, who, core.t(`field_${problem.field}`)].filter(Boolean).join(' · ');
+            return [round, this.entryName(problem.ref ?? ''), core.t(`field_${problem.field}`)].filter(Boolean).join(' · ');
         }
 
         const change = problem.change;
@@ -1424,7 +1525,7 @@ export default class extends Controller {
                 const action = this.queue.keepMineAction(id);
 
                 if (action !== null) {
-                    this.act(action, { origin: action.groups[0]?.origin ?? this.currentTab });
+                    this.act(action, { origin: action.groups[0]?.origin ?? this.currentTab, confirmed: true });
                 }
                 break;
             }

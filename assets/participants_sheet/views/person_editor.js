@@ -1042,7 +1042,7 @@ export class PersonEditor {
             const action = typeof this.context.queue.keepMineAction === 'function' ? this.context.queue.keepMineAction(keep.dataset.problemKeep) : null;
 
             if (action !== null) {
-                this.context.act(action, { origin: action.groups[0]?.origin });
+                this.context.act(action, { origin: action.groups[0]?.origin, confirmed: true });
             } else if (typeof this.context.queue.keepMineAction !== 'function') {
                 this.context.queue.keepMine(keep.dataset.problemKeep);
             }

@@ -1,0 +1,67 @@
+// The question before saved results are replaced (assets/replace_results_dialog.js): live entry, results desk, sheet
+.replace-dialog {
+    width: min(28rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+    border: 0;
+    border-radius: $border-radius-lg;
+    background-color: $white;
+    color: $body-color;
+    box-shadow: 0 1rem 3rem rgba($black, .25);
+
+    &::backdrop {
+        background-color: rgba($black, .45);
+    }
+}
+
+.replace-dialog-round {
+    margin-bottom: .75rem;
+    padding: .625rem .75rem;
+    border-radius: $border-radius;
+    background-color: tint-color($warning, 85%);
+    overflow-wrap: anywhere;
+
+    strong {
+        font-size: 1.0625rem;
+    }
+}
+
+.replace-dialog-lines li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 .75rem;
+    padding: .375rem 0;
+    border-top: 1px solid $border-color;
+}
+
+.replace-dialog-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.replace-dialog-values {
+    font-variant-numeric: tabular-nums;
+}
+
+.replace-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .5rem;
+    margin-top: 1rem;
+
+    .btn {
+        min-height: 2.75rem;
+        white-space: normal;
+    }
+
+    @media (max-width: 575.98px) {
+        flex-direction: column;
+    }
+}
+
+.replace-dialog-actions-stacked {
+    flex-direction: column;
+}

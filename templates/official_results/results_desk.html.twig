@@ -32,6 +32,7 @@
          }|merge(round.usesStopwatchReveal ? {
              missedReveal: path('official_results_missed_reveal', {roundId: round.id}),
          } : {})|json_encode|e('html_attr') }}"
+         data-results-desk-replace-texts-value="{{ include('official_results/_replace_texts.html.twig')|e('html_attr') }}"
          data-results-desk-texts-value="{{ {
              add_result: 'results_desk.table.add_result'|trans,
              no_result: 'results_desk.table.no_result'|trans,

@@ -17,10 +17,12 @@ import {
     saveEditor as saveEditorValue,
 } from '../official_results_pending_changes.js';
 import { chooseTranslation } from '../translation_choice.js';
-import { deskEntryFromQuery, deskRecordChips, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordText } from '../official_results_desk_puzzles.js';
+import { deskEntryFromQuery, deskRecordChips, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordChips, recordText } from '../official_results_desk_puzzles.js';
 import { convertTyped, MISSING, PLACED, typedPieces } from '../official_results_missing.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../official_results_finished_missing.js';
 import { tableLabels, tableText } from '../table_labels.js';
+import { mostlyFilled, replacedEntries, replaceQuestion, ReplaceTexts } from '../official_results_replace.js';
+import { openReplaceDialog } from '../replace_results_dialog.js';
 
 const RESULT = 'result';
 const TABLE = 'table_number';
@@ -60,6 +62,7 @@ export default class extends Controller {
         urls: Object,
         csrfToken: String,
         texts: Object,
+        replaceTexts: Object,
         countries: Object,
         locale: String,
     };
@@ -93,6 +96,10 @@ export default class extends Controller {
         this.divisionFilter = 'all';
 
         this.replaceEntries(this.stateValue.entries ?? []);
+        // Replacing saved results (asksBeforeReplacing()): was the round mostly filled when the desk opened, asked since
+        this.filledAtOpen = mostlyFilled({ total: this.entries.size, withResult: [...this.entries.values()].filter((entry) => (entry.result ?? null) !== null).length });
+        this.replaceConfirmed = false;
+        this.replaceDialog = null;
 
         this.onVisibility = this.onVisibility.bind(this);
         this.onOnline = this.onOnline.bind(this);
@@ -139,6 +146,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.replaceDialog?.close();
         this.unbindTimeEntry?.();
         this.events.close();
         document.removeEventListener('official-results:unsaved-marks', this.onUnsavedMarks);
@@ -1430,7 +1438,13 @@ export default class extends Controller {
 
     saveEditor(event) {
         event.preventDefault();
+        this.saveEditorNow();
+    }
 
+    /**
+     * @param {boolean} confirmed the organiser said yes to the saved result it replaces
+     */
+    saveEditorNow(confirmed = false) {
         if (this.editor === null) {
             return;
         }
@@ -1461,7 +1475,68 @@ export default class extends Controller {
             return;
         }
 
+        if (!confirmed && this.asksBeforeReplacing(outcome.value, outcome.missing)) {
+            return;
+        }
+
         this.commitEditor(outcome.value, outcome.missing);
+    }
+
+    /**
+     * Nobody replaces a saved result by accident (official_results_replace.js, results-desk.md "Replacing a saved
+     * result"): while the round's results are published every replaced or cleared one is asked about; before that only
+     * the first one of a round that was mostly filled when the desk opened. "Go back" leaves the editor open as typed.
+     * "Keep mine" over somebody else's value never comes here - it is that answer already.
+     */
+    asksBeforeReplacing(value, missing) {
+        const { ref, field, pick } = this.editor;
+        const entry = this.entries.get(ref);
+        const published = this.round.resultsPublished === true;
+
+        if (entry === undefined || field !== RESULT || this.replaceDialog !== null || (!published && (!this.filledAtOpen || this.replaceConfirmed))) {
+            return false;
+        }
+
+        const result = pick ? value.result : value;
+        const missingSaved = this.shown(entry, MISSING_PIECES);
+        const missingChange = pick ? null : missingPiecesChange(result, missing, missingSaved);
+        const replaced = replacedEntries([
+            { ref, field: RESULT, from: this.shown(entry, RESULT), to: result },
+            { ref, field: PUZZLES, from: this.shown(entry, PUZZLES), to: pick ? value.puzzles : this.shown(entry, PUZZLES) },
+            // Only a finished result has a count of its own - one cleared with the result is no second change
+            { ref, field: MISSING_PIECES, from: missingSaved, to: missingChange === null ? missingSaved : missingChange.to },
+        ]);
+
+        if (replaced.length === 0) {
+            return false;
+        }
+
+        const labels = (puzzles) => (this.pickFormat() === null ? '' : recordChips(this.pickFormat(), puzzles).map((chip) => chip.label).join(' + '));
+        this.replaceDialog = openReplaceDialog(replaceQuestion(new ReplaceTexts(this.replaceTextsValue), {
+            replaced,
+            roundName: this.round.name ?? '',
+            published,
+            existing: [...this.entries.values()].filter((candidate) => (candidate.result ?? null) !== null).length,
+            describe: (values) => [this.formatResult(values.result, values.missing_pieces), labels(values.puzzles)].filter(Boolean).join(' · '),
+            nameOf: () => entry.displayName ?? '',
+        }));
+        this.replaceDialog.result.then((answer) => {
+            this.replaceDialog = null;
+
+            if (!this.element.isConnected || this.editor === null || this.editor.ref !== ref) {
+                return;
+            }
+
+            if (answer === 'replace') {
+                this.replaceConfirmed = true;
+                this.saveEditorNow(true);
+            } else if (document.activeElement === document.body) {
+                // (The dialog gives the focus back by itself - unless a live update redrew the row under it)
+                this.editorForm()?.querySelector('[data-editor-input]')?.focus();
+            }
+        });
+
+        return true;
     }
 
     commitEditor(value, missing = undefined) {

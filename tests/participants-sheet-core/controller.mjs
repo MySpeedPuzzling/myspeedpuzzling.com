@@ -13,6 +13,12 @@ const TEXTS_CORE = {
     team_no_name: '(no name)',
 };
 
+// Two of the question's texts (the real ones: tests/results-replace-harness.mjs); the rest answer their key
+const REPLACE_TEXTS = {
+    will_replace: { message: '%count% of %round% will be replaced', locale: 'en' },
+    more: { message: 'and %count% more', locale: 'en' },
+};
+
 function attribute(value) {
     return String(value).replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
 }
@@ -33,6 +39,7 @@ async function mount({ state = smallState({ mercure: null }), platform = 'Linux 
         data-participants-sheet-texts-core-value='${attribute(JSON.stringify(TEXTS_CORE))}'
         data-participants-sheet-texts-round-value="{}"
         data-participants-sheet-texts-people-value="{}"
+        data-participants-sheet-replace-texts-value='${attribute(JSON.stringify(REPLACE_TEXTS))}'
         data-participants-sheet-tab-value="people">
         <div data-participants-sheet-target="status"></div>
         <button type="button" data-participants-sheet-target="undo" title="Undo (Ctrl+Z)" disabled></button>
@@ -389,5 +396,76 @@ export default function (test) {
         assert.equal(controller.personEditor, null);
         assert.equal(controller.announceTimer, null);
         assert.equal(controller.view, null);
+    }));
+
+    // Nobody replaces saved results by accident (participants-spreadsheet.md "Replacing saved results")
+    const withResults = (published) => {
+        const state = smallState({ mercure: null });
+        state.rounds = state.rounds.map((round) => ({ ...round, resultsPublished: published && round.id === ROUND_SOLO }));
+        state.places = [...state.places.filter((place) => place.roundId !== ROUND_SOLO), ...['p-ana', 'p-jo', 'p-kim', 'p-lee', 'p-max'].map((id, index) => ({ id: `e-${index}`, participantId: id, roundId: ROUND_SOLO, teamId: null, table: null, result: { seconds: 3600 + index }, qualified: false, enteredAt: null, enteredBy: null }))];
+
+        return state;
+    };
+    const times = (indexes, to = { seconds: 4000 }) => {
+        const results = indexes.map((index) => ({ roundId: ROUND_SOLO, ref: `participant_round:e-${index}`, field: 'result', from: { seconds: 3600 + index }, to }));
+
+        return { label: { key: 'results' }, groups: [], inverse: [], results, inverseResults: results.map((change) => ({ ...change, from: change.to, to: change.from })), errors: [] };
+    };
+    const shownAt = (controller, index) => controller.queue.results(ROUND_SOLO).value(`participant_round:e-${index}`, 'result', { seconds: 3600 + index }).seconds;
+    const question = () => document.querySelector('.replace-dialog');
+    const answer = async (which) => {
+        await new Promise((resolve) => setTimeout(resolve, 360)); // the double-tap guard
+        question().querySelector(`[data-replace-answer="${which}"]`).click();
+        await tick(5);
+    };
+
+    test('one cell of an unpublished round is replaced at once; several ask once for the whole action', page({ state: withResults(false) }, async ({ controller }) => {
+        assert.equal(controller.act(times([0])).performed, true);
+        await tick(5);
+        assert.equal(question(), null);
+
+        const outcome = controller.act(times([1, 2, 3, 4]), { quiet: true });
+        assert.deepEqual(outcome, { performed: false, errors: [], asking: true });
+        await tick(5);
+        assert.match(question().textContent, /4 of Solo will be replaced/);
+        assert.equal(question().querySelectorAll('.replace-dialog-name').length, 3);
+        assert.match(question().textContent, /and 1 more/);
+        assert.equal(shownAt(controller, 1), 3601, 'nothing is shown or queued before the answer');
+        await answer('back');
+        assert.equal(question(), null);
+        assert.equal(shownAt(controller, 1), 3601);
+
+        controller.act(times([1, 2, 3, 4]));
+        await tick(5);
+        await answer('replace');
+        assert.equal(shownAt(controller, 1), 4000);
+        // The undo of it asks nothing
+        controller.undo();
+        await tick(5);
+        assert.equal(question(), null);
+        assert.equal(shownAt(controller, 1), 3601);
+    }));
+
+    test('a published round asks about a single cell, cleared too; a first result never asks', page({ state: withResults(true) }, async ({ controller }) => {
+        controller.act(times([0], null));
+        await tick(5);
+        assert.match(question().textContent, /clear_published/);
+        await answer('back');
+        controller.act({ ...times([0]), results: [{ roundId: ROUND_SOLO, ref: 'participant_round:e-9', field: 'result', from: null, to: { seconds: 10 } }] });
+        await tick(5);
+        assert.equal(question(), null);
+    }));
+
+    test('a question still open keeps the page; disconnecting drops it and replaces nothing', page({ state: withResults(true) }, async ({ controller, stop }) => {
+        controller.act(times([0]));
+        const leaving = new window.Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(leaving);
+        assert.equal(leaving.defaultPrevented, true);
+        await tick(5);
+        assert.ok(question());
+        const results = controller.queue.results(ROUND_SOLO);
+        await stop();
+        assert.equal(question(), null);
+        assert.equal(results.value('participant_round:e-0', 'result', { seconds: 3600 }).seconds, 3600);
     }));
 }

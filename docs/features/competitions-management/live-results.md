@@ -29,7 +29,9 @@ device's own pick wins while it is fresh (12 hours) and that round is not stoppe
 
 Its own lean layout (`templates/live_results/_layout.html.twig`, competition toolkit C2): no site header, footer,
 flashes, banners, modals or Turbo - its own Encore entry `live_entry`; every link is a plain page load. A sticky bar with
-back, the round picker (a switch loads the other round's page) and the **sync pill**, and below it the stopwatch
+back, **the round's name as the page's heading** (the round picker lies transparent over it; its options say day, results
+and "Published"; a switch loads the other round's page) and the **sync pill**; below it the round's line "Tue 1 Dec ·
+21 of 21 entered · Published" (counted on the device, unsent results too) and the stopwatch
 ("Running 0:47:12") and "Tables: 18 / 20" (in-person rounds that use table numbers). **The page carries no data of the
 round, its event or its reader** (C1): it says "Loading the round…" and fills itself from one fetch of
 `official_results_round_state?viewer=1`.
@@ -46,7 +48,10 @@ QR tag kinds: [judge-offline.md](judge-offline.md) (toolkit C1-C8).
    match. **A unique table opens without Enter** (competition toolkit C7, `uniqueTable()`): digits that are the table
    number of exactly one entry while no other table number starts with them open it at once (tables 1-20: `3` opens,
    `1` waits for `1x`, `12` opens) - a per-phone preference (`autoOpenTable` in localStorage `msp.liveResults.prefs`, on by default, a
-   switch in the unsent-results sheet on rounds with tables). With table numbers off (or online) only names. Empty input = **Recent entries** (`recentEntries()`):
+   switch in the unsent-results sheet on rounds with tables). With table numbers off (or online) only names. Empty input = **"Still to enter (N)"** - the entries without a
+   result, tap to enter (`todo()` with no ranges: table order, then name; up to 40 entries all of them, a bigger round 30,
+   10 once results are in, and "Show all N"); a round nobody is in says so, with a link to the participants sheet for
+   organisers - then **Recent entries** (`recentEntries()`, left out while there are none but entries are listed):
    results by `enteredAt` from any device plus this device's unsent ones, newest first, one row per entry, each with its
    sync state (✓ saved / clock = not sent / ⚠ needs you). The "recommended: give every entry a table number" hint
    shows while not everybody is seated and the round's seating step holds (`tablesReadiness`, the one rule of
@@ -74,7 +79,7 @@ QR tag kinds: [judge-offline.md](judge-offline.md) (toolkit C1-C8).
    saved as `piecesPlaced`), **Did not start**, **Clear**. Once the round's time is up an entry without a result opens
    straight in Didn't finish with the focus in the count - a default only, "Back to the time" is one tap.
 3. **Confirm** - on the same entry card (competition toolkit C7): the inputs give way to the result in large type, what it
-   replaces ("Replaces 1:24:00 (Eva, 10:42)") and Save (focused - Enter saves; the time and pieces fields'
+   replaces ("Replacing a saved result" below) and Save (focused - Enter saves; the time and pieces fields'
    `enterkeyhint="done"` goes here) with Change under it. Save ignores a tap that started within 350 ms of the step
    showing up (`confirmTapAllowed()`, the tap's `pointerdown`): a double tap on Finished now never saves a value nobody
    saw. Same value as saved = "Nothing changed", no write. With a finished time the step offers "+ Pieces missing" (competition
@@ -115,6 +120,34 @@ QR tag kinds: [judge-offline.md](judge-offline.md) (toolkit C1-C8).
 
 Views over Find get a history entry of their own (`pushState` - the page has no Turbo),
 so the phone's back button returns to Find instead of leaving. Lists and texts are re-rendered; inputs never are.
+
+## Replacing a saved result
+
+An organiser once typed a whole night's times into an earlier, published night: 20 public results overwritten, each with
+one small line of warning. So nothing saved is replaced without being named first - on the live entry, the results desk
+([results-desk.md](results-desk.md)) and the participants sheet ([participants-spreadsheet.md](participants-spreadsheet.md)).
+One module decides and words it, `assets/official_results_replace.js` (pure; `tests/results-replace-harness.mjs`), one native
+`<dialog>` asks, `assets/replace_results_dialog.js`; texts `results_replace.*` (`official_results/_replace_texts.html.twig`).
+The server is never asked (the round state has `resultsPublished` and every entry), so it works offline; `RecordRoundResults`
+and its three-way `from` are unchanged.
+
+- **What counts** (`replacedEntries()`): a saved result, puzzle record or missing count that gets another value or none. A
+  record only completed (one more puzzle, finished now) is no replacement; a table number or a qualified mark is none.
+- **Every replacement** (`renderReplacing()`): the confirm step shows "Saved now 1:24:00 · A → New 1:25:10 · B" with who saved
+  the old one and when (the day too unless today), from the very fields the Save sends (`saveOf()`), and an orange button
+  "Replace 1:24:00" / "Remove 1:24:00". A value arriving meanwhile changes the box and restarts the 350 ms guard.
+- **The round-level question** (`mayReplace()`, `saveQuestion()`) comes first when the round's results are published, or
+  most entries had a result when the page opened - once per page session, and once more when the round is published since.
+  It names the round, its results, that they are public and old → new; "Go back" has the focus (Escape and the phone's
+  Back are the same). It guards all four ways to write: Save, Confirm on a time proposal, "Save puzzles" and a split.
+  If the saved value changed while it was open, "Replace" goes back to the confirm step instead of saving.
+- **"Enter into <round> instead"** (`otherRound()`): an unpublished round of the same category with no or few results that
+  is under way or starts within 12 hours (running stopwatch first, else the latest; a tie = no offer), online only. A
+  typed time (or pieces) goes along for two minutes in the tab (`assets/live_entry_replace.js`) and is filled in, never
+  saved, on the card of the same people; Finished now, a puzzle choice and a proposal never travel.
+- **A correction of what this device saved moments ago** (the same value, ≤ 10 minutes, this tab, or still unsent) asks
+  nothing beyond the Replace button - never judged by "entered by", which is the same organiser last week too.
+- **The count** "3 published results replaced" stays in the header after the question was answered; Undo takes one off.
 
 ## Referees
 

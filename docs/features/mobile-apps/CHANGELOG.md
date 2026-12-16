@@ -9,6 +9,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 ## 1.1.1 - not sent yet
 
+- A player's short link (`myspeedpuzzling.com/@code`) opens in the app *(Android)*; iOS gets the link shape from the server -
+  [profile-link.md](../profile-link.md)
 - For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back with the first
   version of January *(iOS)* - [tools/store-assets/README.md](../../../tools/store-assets/README.md) "The Santa hat"
 - A tap on ☰, Search or another button of the top bar while the page loads again after iOS ended it is no longer lost: it

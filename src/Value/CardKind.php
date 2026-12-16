@@ -15,4 +15,6 @@ enum CardKind: string
     case Puzzled = 'puzzled';
     // A result's story card (ResultStoryCard, docs/features/home-feed/phase-3-reactions-share.md) - kept under the time's id
     case ResultStory = 'result-story';
+    // A profile link's preview card (docs/features/profile-link.md) - kept under the player's id
+    case Profile = 'profiles';
 }

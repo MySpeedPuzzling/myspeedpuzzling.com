@@ -1,0 +1,27 @@
+{# What a chat app reads to show a shared /@code link (docs/features/profile-link.md) - never a person's page #}
+{% set link = profile_link_url(facts.playerId, facts.code) %}
+{% set profile = url('player_profile', {playerId: facts.playerId, _locale: 'en'}) %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="{{ profile }}">
+    <meta property="og:site_name" content="MySpeedPuzzling">
+    <meta property="og:type" content="profile">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ link }}">
+    <meta property="og:image" content="{{ card_url }}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ card_url }}">
+</head>
+<body><a href="{{ profile }}">{{ title }}</a></body>
+</html>

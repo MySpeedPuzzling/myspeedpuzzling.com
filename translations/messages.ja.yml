@@ -847,7 +847,7 @@
         "short": "難易度と時間で絞り込み"
       "player_code":
         "title": "自分だけのプレイヤーコード"
-        "text": "ランダムなコードではなく、友達が覚えやすいコードを選べます。"
+        "text": "友達が覚えやすいコードを選べます。プロフィールのリンクにもなります：myspeedpuzzling.com/@yourcode"
         "short": "自分で選ぶ"
       "private_profile":
         "title": "非公開プロフィール"
@@ -21385,3 +21385,13 @@ month_recap:
             relax:
                 name: "時計なし"
                 label: "時計なし"
+
+# docs/features/profile-link.md
+profile_link:
+    puzzles: "パズル"
+    pieces: "ピース"
+    median: "500ピースの中央値"
+    newcomer: "パズルを始めたばかり"
+    private: "このプロフィールは非公開です"
+    qr_hint: "読み取るとプロフィールが開きます。"
+    your_link: "あなたのプロフィールの短いリンク："

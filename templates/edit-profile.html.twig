@@ -88,8 +88,13 @@
                 {{ form_end(messaging_settings_form) }}
             </div>
 
-            <div class="card card-body shadow-lg my-3">
+            <div class="card card-body shadow-lg my-3" data-controller="profile-link-hint" data-action="input->profile-link-hint#update">
                 <h3 class="h5">{{ 'edit_profile.player_code_change'|trans }}</h3>
+
+                <p class="mb-3 text-break" data-testid="profile-link">
+                    {{ 'profile_link.your_link'|trans }}<br>
+                    <span class="text-muted">myspeedpuzzling.com/</span><strong data-profile-link-hint-target="code">@{{ player.code|lower }}</strong>
+                </p>
 
                 {% if not player.activeMembership %}
                     <div class="d-flex justify-content-between align-items-center" style="height: 100px;">

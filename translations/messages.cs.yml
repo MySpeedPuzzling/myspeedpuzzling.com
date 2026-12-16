@@ -2759,7 +2759,7 @@ recap_progress:
         "short": "Filtry podle obtížnosti a času"
       "player_code":
         "title": "Vlastní kód hráče"
-        "text": "Vyber si kód, který si kamarádi zapamatují, místo náhodného."
+        "text": "Vyber si kód, který si kamarádi zapamatují. Je to i odkaz na tvůj profil: myspeedpuzzling.com/@tvujkod."
         "short": "Vyber si vlastní"
       "private_profile":
         "title": "Soukromý profil"
@@ -21420,3 +21420,13 @@ month_recap:
             relax:
                 name: "Bez stopek"
                 label: "bez stopek"
+
+# docs/features/profile-link.md
+profile_link:
+    puzzles: "puzzle|puzzle|puzzle"
+    pieces: "dílek|dílky|dílků"
+    median: "medián 500 dílků"
+    newcomer: "Právě začíná s puzzlením"
+    private: "Tento profil je soukromý"
+    qr_hint: "Naskenuj ho a otevře se profil."
+    your_link: "Krátký odkaz na tvůj profil, dá se říct i nahlas:"

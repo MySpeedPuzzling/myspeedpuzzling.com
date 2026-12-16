@@ -119,7 +119,8 @@ final class PlayerHeaderTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('.player-head-chips button.player-chip[data-bs-target="#membersExclusiveModal"]'));
         self::assertCount(1, $crawler->filter('.player-head-actions > a[href*="/en/add-player-to-favorites/"]'));
-        self::assertCount(0, $crawler->filter('.player-head-actions a[data-turbo-frame="modal-frame"]'));
+        // The QR code of the profile's link is for everybody (docs/features/profile-link.md)
+        self::assertCount(0, $crawler->filter('.player-head-actions a[data-turbo-frame="modal-frame"]:not([href*="/profile-qr-code/"])'));
         self::assertCount(0, $crawler->filter('[data-bs-target="#blockPlayerModal"]'));
     }
 

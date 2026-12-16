@@ -508,6 +508,13 @@ return App::config([
                 'interval' => '1 minute',
                 'lock_factory' => null,
             ],
+            // A profile link's preview card (docs/features/profile-link.md, ProfileCardController): like gallery_card
+            'profile_card' => [
+                'policy' => 'sliding_window',
+                'limit' => 600,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+            ],
             // Changes to a player's galleries (docs/features/galleries.md §4.3, GalleryOwnerRequest): add / remove /
             // reorder / cover / visibility / create - per player, generous, it stops only a loop or a script
             'gallery_write' => [

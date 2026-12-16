@@ -3238,7 +3238,7 @@ membership:
                 short: "Filters for difficulty and time"
             player_code:
                 title: "Your own player code"
-                text: "Pick a code friends can remember instead of a random one."
+                text: "Pick a code friends can remember - it is your profile link too: myspeedpuzzling.com/@yourcode."
                 short: "Pick your own"
             private_profile:
                 title: "Private profile"
@@ -21682,3 +21682,13 @@ month_recap:
             relax:
                 name: "No clock"
                 label: "without a clock"
+
+# docs/features/profile-link.md
+profile_link:
+    puzzles: "puzzle|puzzles"
+    pieces: "piece|pieces"
+    median: "median 500 pieces"
+    newcomer: "Just started puzzling"
+    private: "This profile is private"
+    qr_hint: "Scan it to open the profile."
+    your_link: "Your profile link, short enough to say out loud:"

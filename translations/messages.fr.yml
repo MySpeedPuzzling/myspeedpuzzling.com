@@ -2751,7 +2751,7 @@ competition_referees:
         "short": "Filtres de difficulté et de temps"
       "player_code":
         "title": "Votre propre code joueur"
-        "text": "Choisissez un code que vos amis retiendront au lieu d'un code aléatoire."
+        "text": "Choisissez un code que vos amis retiendront. C'est aussi le lien de votre profil : myspeedpuzzling.com/@votrecode."
         "short": "Choisissez le vôtre"
       "private_profile":
         "title": "Profil privé"
@@ -21417,3 +21417,13 @@ month_recap:
             relax:
                 name: "Sans chrono"
                 label: "sans chrono"
+
+# docs/features/profile-link.md
+profile_link:
+    puzzles: "{1}puzzle|[0,Inf[puzzles"
+    pieces: "{1}pièce|[0,Inf[pièces"
+    median: "médiane 500 pièces"
+    newcomer: "Débute tout juste les puzzles"
+    private: "Ce profil est privé"
+    qr_hint: "Scannez-le pour ouvrir le profil."
+    your_link: "Le lien de votre profil, assez court pour être dit à voix haute :"

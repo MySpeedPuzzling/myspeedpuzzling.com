@@ -21,7 +21,8 @@ previous one, no targeting, marked as "displayed" by any HTML response - even wi
 
 1. main request, not an error sub-request; `GET`; no `Turbo-Frame` header, not XHR (a fragment would claim the modal and show nothing)
 2. no `?return=` (a step of a flow), route not on `QUIET_ROUTES` (membership, checkout, voucher, sign-in/registration/password/account, edit profile, add/edit time, stopwatch), not admin / API
-3. web only - native apps sell membership through their stores
+3. web only - native apps sell membership through their stores; nor a page an app's own HTTP client fetched
+   (`PlatformDetector::isAppHttpClient()`): nobody sees it, and it would use up the one time
 4. signed in
 5. no announcement modal shown to this player in the last `COOLDOWN_DAYS` (14) - except a modal whose
    `AnnouncementModal::ignoresCooldown()` says so (the XP launch reveal: the first thing a player sees after the

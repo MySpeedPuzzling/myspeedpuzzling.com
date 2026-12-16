@@ -19,13 +19,6 @@ readonly final class UserLocaleListener
      */
     public const string KEEPS_PLAYER_LOCALE = '_keeps_player_locale';
 
-    /**
-     * The HTTP libraries of the apps' shells, which do not carry the app's user agent: when a page's load is interrupted,
-     * Hotwire Android asks for its address again with the player's cookies, to look for a redirect. Nobody reads that
-     * answer. CFNetwork is the iOS counterpart, skipped as a precaution (not seen doing it).
-     */
-    private const array SHELL_HTTP_CLIENTS = ['okhttp/', 'CFNetwork/'];
-
     public function __construct(
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private MessageBusInterface $messageBus,
@@ -43,9 +36,8 @@ readonly final class UserLocaleListener
             return;
         }
 
-        $userAgent = (string) $event->getRequest()->headers->get('User-Agent');
-
-        if (array_any(self::SHELL_HTTP_CLIENTS, static fn (string $client): bool => str_contains($userAgent, $client))) {
+        // An app's HTTP client repeating an interrupted page load: the address is an old one, not the player's choice
+        if (PlatformDetector::isAppHttpClient($event->getRequest())) {
             return;
         }
 

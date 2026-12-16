@@ -60,6 +60,22 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertSame(1, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
     }
 
+    /**
+     * Hotwire Android repeats an interrupted page load with its own HTTP client: the player's cookies, no app user agent.
+     * Nobody sees that page, so it must not use up the one time.
+     */
+    public function testAPageFetchedByAnAppsHttpClientDoesNotUseTheModalUp(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
+
+        $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_USER_AGENT' => 'okhttp/5.3.2']);
+        $this->assertResponseIsSuccessful();
+        self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
+
+        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_USER_AGENT' => 'Mozilla/5.0']);
+        self::assertCount(1, $crawler->filter(self::MODAL));
+    }
+
     public function testMembersNeverSeeIt(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE, registeredDaysAgo: 40);

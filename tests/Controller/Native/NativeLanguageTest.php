@@ -122,6 +122,7 @@ final class NativeLanguageTest extends WebTestCase
 
         $browser->request('GET', '/en/events', server: ['HTTP_USER_AGENT' => $client, 'HTTP_ACCEPT' => '*/*']);
 
+        self::assertResponseIsSuccessful();
         self::assertSame('cs', $this->savedLocale());
     }
 

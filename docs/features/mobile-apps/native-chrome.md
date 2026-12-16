@@ -542,7 +542,8 @@ old one again. A guest's choice was stored only in localStorage, which no start 
 - **Not every request of an app says it is the app**: when a page's load is interrupted, Hotwire Android asks for its
   address again with OkHttp (`okhttp/5…`, the player's cookies, no app user agent). It was taken for the web and saved the
   old address's language - seen after a sign-in, when the tabs start over
-  (not every time: it depends on the timing). `UserLocaleListener` skips the shells' HTTP clients (iOS' as a precaution).
+  (not every time: it depends on the timing). `PlatformDetector::isAppHttpClient()` knows
+  these requests (iOS' too, not seen doing it); the language, the daily activity and the one-time announcement modals skip them.
 - **One language per app**: `NativeLanguageRedirectSubscriber` redirects a whole page asked for in another language than
   the chosen one (`NativeLanguage::chosen()`: profile, then cookie) to the same page in the chosen one - stale tabs, Back,
   pull-to-refresh, links from elsewhere. Frames, Live Components and scripts' requests are answered as asked. A guest who
@@ -577,7 +578,8 @@ where nobody ever chose follows the phone. The website renders it only for a she
 
 Tests: `NativeLanguageTest`, `NativeLanguageScriptTest`, `AppLanguageTests` (iOS), `AppLanguageTest` (Android). Walked 2026-12-15 on iOS 26.1 and 27.2
 (simulator): switch, all tabs, relaunch, quick actions, four switches in one run; signed in and a placed Community widget on
-26.1. iOS 17 and 18 not walked. Walked 2026-12-16 on Android 16 and 12 (emulator, guest): switch, all tabs, the same
+26.1. iOS 17.5 and 18.6 (simulators on GitHub's Mac, guest): tabs through
+repeated switches, killed about a second after a choice and started again. Walked 2026-12-16 on Android 16 and 12 (emulator, guest): switch, all tabs, the same
 activity, restart, quick actions, the offline screen, dark mode switched in front and behind and the language changed after it, the search screen, a placed "Puzzlers I follow" through repeated switches, Quick add on
 Android 16. Android 14: signed in, a guest's choice kept through the sign-in. The bundle of build 1473, installed with
 bundletool on an English Android 16: tabs and all notification channels in Japanese. Not walked: a download from Google Play itself.

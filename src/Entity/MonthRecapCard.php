@@ -30,6 +30,10 @@ class MonthRecapCard
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $sharedAt = null;
 
+    /** Set with the last of three cards hidden in a row: no card comes any more until the player asks for it in Statistics */
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $leftInPeaceAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -56,8 +60,24 @@ class MonthRecapCard
         $this->sharedAt ??= $now;
     }
 
+    public function isHidden(): bool
+    {
+        return $this->hiddenAt !== null && $this->sharedAt === null;
+    }
+
+    public function isAnswered(): bool
+    {
+        return $this->hiddenAt !== null || $this->sharedAt !== null;
+    }
+
+    public function leaveInPeace(DateTimeImmutable $now): void
+    {
+        $this->leftInPeaceAt ??= $now;
+    }
+
     public function showAgain(): void
     {
         $this->hiddenAt = null;
+        $this->leftInPeaceAt = null;
     }
 }

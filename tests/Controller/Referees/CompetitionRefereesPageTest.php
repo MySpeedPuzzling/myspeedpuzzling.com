@@ -24,8 +24,9 @@ final class CompetitionRefereesPageTest extends WebTestCase
 {
     use QueryCountAssertions;
 
-    // The page's statements before the activity column (counted on main @ 757fcf227) - the column costs none
-    private const int PAGE_STATEMENTS = 14;
+    // The page's statements before the activity column (counted on main @ 757fcf227) - the column costs none.
+    // One more on a session's first page: what the viewer organizes, remembered for the menu (ViewerOrganizing)
+    private const int PAGE_STATEMENTS = 15;
 
     private const string PAGE = '/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP;
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;

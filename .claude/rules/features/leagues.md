@@ -200,6 +200,17 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   zone of another country (the country's one zone, else empty). The overview says "not public yet" once per event
   with its count of nights (grouped in `league_manage/manage.html.twig`; the reader still emits one per night).
 
+- Places step (2026-12-16, creation-wizard.md "Season, sides and start times"): skipped weeks and week numbers come from
+  `LeagueWizardSeason::calendar()` only; the awards night = a last week with `counts = false` and no nights (no column of
+  its own), so anything counting weeks counts the counting ones; typed times through `TypedClockTime` + its JS twin.
+
+## The way to a league (2026-12-16)
+- Public page: "Manage this league" for `LEAGUE_EDIT` only, outside the guest cache. "Your leagues" in the events header
+  and on "You organize"; one menu entry "You organize" for players managing a league or an organization
+  (`ViewerOrganizing`, Twig `viewer_organizing`, remembered in the session - the menu must not query on every page).
+- "Enter times" carries `?return=` + `?return_title=`; the live entry's back arrow keeps it when the round is switched
+  (README "The way to your leagues", `LeagueWayBackLinksTest`).
+
 ## Hardening (H) - checks that stay
 - Translations: every `league*` key in 6 locales with the same placeholders; words per `.claude/rules/translations.md`.
 - Canaries cover page, fragment, JSON, embed, API v1, sitemap and links (draft series/organization/unapproved

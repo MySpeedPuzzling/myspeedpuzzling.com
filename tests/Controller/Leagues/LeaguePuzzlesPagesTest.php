@@ -364,7 +364,7 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
             self::assertResponseIsSuccessful();
             $link = $crawler->filter(sprintf('[data-league-enter-times="%s"]', LeagueFixture::round('a', 'competitive', 1)));
             self::assertCount(1, $link, $url);
-            self::assertSame('/en/live-results/' . LeagueFixture::round('a', 'competitive', 1), $link->attr('href'));
+            self::assertSame('/en/live-results/' . LeagueFixture::round('a', 'competitive', 1) . '?return=' . $url . '&return_title=' . rawurlencode(LeagueFixture::LEAGUE_PAIRS_NAME), $link->attr('href'));
             self::assertSame('false', $link->attr('data-turbo'));
             self::assertCount(0, $crawler->filter(sprintf('[data-league-enter-times="%s"]', CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION)), $url);
         }

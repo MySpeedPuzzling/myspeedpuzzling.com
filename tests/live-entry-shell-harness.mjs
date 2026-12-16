@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseLiveEntryRoute } from '../assets/live_entry_route.js';
-import { currentRound, liveUrlOnceLive, loginUrlWithReturn, shellPlan, snapshotOfTag } from '../assets/live_entry_shell.js';
+import { currentRound, liveUrlOnceLive, loginUrlWithReturn, returnQuery, shellPlan, snapshotOfTag } from '../assets/live_entry_shell.js';
 import { entryOfTag, lineupIdOf, tagPath, uuid5 } from '../assets/live_entry_tag.js';
 import { resolveLanding } from '../assets/live_entry_page.js';
 import { createMemorySnapshotStorage, SnapshotStore } from '../assets/live_entry_snapshot.js';
@@ -67,6 +67,12 @@ const teamRound = snapshot(TEAM_ROUND, COMPETITION, round(TEAM_ROUND, 'Pairs', '
 });
 
 const scenarios = {
+    async 'another round keeps the way back, never the first round\'s table or entry'() {
+        assert.equal(returnQuery('?table=3&return=%2Fen%2Fmanage-league%2Fx&return_title=Frost+Pairs&entry=team%3Ax'), '?return=%2Fen%2Fmanage-league%2Fx&return_title=Frost+Pairs');
+        assert.equal(returnQuery('?table=3&return_title=Nowhere'), '');
+        assert.equal(returnQuery(''), '');
+    },
+
     async 'live_results in every locale'() {
         assert.deepEqual(parseLiveEntryRoute(`/en/live-results/${ROUND_A}`), { kind: 'round', roundId: ROUND_A, locale: 'en' });
         assert.deepEqual(parseLiveEntryRoute(`/zadavani-vysledku/${ROUND_A}`), { kind: 'round', roundId: ROUND_A, locale: 'cs' });

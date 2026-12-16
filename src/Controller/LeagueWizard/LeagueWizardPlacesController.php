@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPlacesPlanner;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Value\League\LeagueWizardPlacesPlan;
 use SpeedPuzzling\Web\Value\League\LeagueWizardStep;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -37,13 +38,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * wizard's Structure step: the answers are a GET form ("Show the nights") answered with a preview of what will be
  * created - each event with its places' first and last nights in their local time - and "Create the nights" POSTs the
  * same answers (read again from the query string, checked again) to SetUpLeagueWizardPlaces, one transaction
- * (LeagueWizardPlacesPlanner). Once the league has weeks the step only shows them (a POST goes on to the next step):
+ * (LeagueWizardPlacesPlanner). While the organiser answers, the week strip is read again for the answers so far (the
+ * turbo frame `league-wizard-season`, league_places_controller.js) - the calendar is counted in one place only,
+ * LeagueWizardSeason. Once the league has weeks the step only shows them (a POST goes on to the next step):
  * nights are changed on the league's weeks page, never re-created here.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class LeagueWizardPlacesController extends AbstractController
 {
     public const string FORM = 'places';
+    public const string SEASON_FRAME = 'league-wizard-season';
+    /** The button "Remove these groups" - the answers without the groups that are sides already */
+    public const string REMOVE_GROUPS = 'removeGroups';
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
@@ -73,7 +79,7 @@ final class LeagueWizardPlacesController extends AbstractController
         $player = $this->access->player();
         $state = $this->pages->state($leagueId);
 
-        if ($state->weeksCount > 0) {
+        if ($state->weeks !== []) {
             // A stale tab or the back button: the nights exist - on to the next step, never a 200 to a POST (Turbo)
             if ($request->isMethod('POST')) {
                 return $this->redirectToRoute(LeagueWizardStep::Scoring->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
@@ -95,6 +101,11 @@ final class LeagueWizardPlacesController extends AbstractController
         $data->divisions = $state->divisions !== [] ? array_map(static fn (array $division): string => $division['name'], $state->divisions) : ['', ''];
 
         $answers = $request->query->all(self::FORM);
+
+        if (isset($answers[self::REMOVE_GROUPS])) {
+            unset($answers[self::REMOVE_GROUPS], $answers['divisions']);
+            $answers['hasDivisions'] = '0';
+        }
 
         // The answers name another country (read through the form - its values are not the codes): its zones are
         // offered first, and a zone of another country (filled in for the country before) is no answer - the place's
@@ -118,6 +129,11 @@ final class LeagueWizardPlacesController extends AbstractController
 
         if ($request->isMethod('POST') || $answers !== []) {
             $form->submit($answers, true);
+        }
+
+        // Read before anything is answered completely: whatever is still missing is no refusal here
+        if ($request->isMethod('GET') && $request->headers->get('Turbo-Frame') === self::SEASON_FRAME) {
+            return LeagueWizardPages::private($this->render('league_wizard/_season.html.twig', ['data' => $data]));
         }
 
         $plan = null;
@@ -147,7 +163,7 @@ final class LeagueWizardPlacesController extends AbstractController
             $plan = null;
         }
 
-        return $this->page($form, $state, $plan, $request);
+        return $this->page($form, $state, $plan, $country, $request);
     }
 
     /**
@@ -173,7 +189,7 @@ final class LeagueWizardPlacesController extends AbstractController
     /**
      * @param FormInterface<LeagueWizardPlacesFormData> $form
      */
-    private function page(FormInterface $form, LeagueWizardState $state, null|LeagueWizardPlacesPlan $plan, Request $request): Response
+    private function page(FormInterface $form, LeagueWizardState $state, null|LeagueWizardPlacesPlan $plan, null|string $country, Request $request): Response
     {
         $response = $this->render('league_wizard/places.html.twig', [
             'form' => $form,
@@ -181,6 +197,8 @@ final class LeagueWizardPlacesController extends AbstractController
             'step' => LeagueWizardStep::Places,
             'plan' => $plan,
             'confirm_url' => $request->getRequestUri(),
+            // What a place without a zone of its own is said to start in (the early-hours hint)
+            'zone' => LeagueWizardTimezones::defaultOf($country) ?? RoundTimezone::resolve(null, null),
         ]);
 
         // A refused POST is a 422 also when the form itself was fine (the transaction refused) - Turbo shows it

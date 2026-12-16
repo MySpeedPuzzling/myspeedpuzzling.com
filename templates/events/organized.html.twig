@@ -6,7 +6,7 @@
     events listed under it - then every other event and series the viewer created or maintains, with its status and its
     actions inline (the ⋯ menu's items).
     Variables: groups (list<{organization: OrganizedEvent, items: list<OrganizedEvent>}>), items (list<OrganizedEvent>,
-    the rest - both sorted by the controller), total (organizations + the rest = the header button's count), today
+    the rest - both sorted by the controller), total (organizations + the rest = the header button's count), today, has_leagues (the viewer manages a league - "Your leagues")
 #}
 
 {% block title %}{{ 'events_organizer.organize.title'|trans }}{% endblock %}
@@ -29,6 +29,7 @@
             <div class="ev-organized-actions">
                 <a class="btn btn-sm btn-primary" href="{{ path('event_wizard') }}" data-add-event>+ {{ 'events_page.add_event'|trans }}</a>
                 <a class="btn btn-sm btn-outline-primary" href="{{ path('add_organization', back) }}" data-add-organization>+ {{ 'organizer_tools.organize.add_organization'|trans }}</a>
+                {% if has_leagues %}<a class="btn btn-sm btn-outline-primary" href="{{ path('league_list') }}" data-your-leagues><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'league_manage.list.title'|trans }}</a>{% endif %}
                 <a class="ev-organized-directory" href="{{ path('organizations') }}">{{ 'organizer_tools.organize.directory'|trans }}</a>
             </div>
         </header>

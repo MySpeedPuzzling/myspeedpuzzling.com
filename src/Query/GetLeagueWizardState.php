@@ -16,7 +16,7 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The league wizard's state, read from the league itself (creation-wizard.md "A league" - nothing of the wizard is
- * stored): the league with its home, divisions, sides and team count (1 statement), and its nights - every round mapped
+ * stored): the league with its home, divisions, sides, weeks and team count (1 statement), and its nights - every round mapped
  * into a week, with its event, start, limit, format and puzzles (1 statement). Organiser tooling behind LEAGUE_EDIT; a
  * night of an event the viewer may not COMPETITION_EDIT is masked before any page sees it (LeagueWizardPages::state():
  * no puzzle, no draft's name). Never fails on rules a later deploy wrote (`LeagueRules::fromArray()` reads
@@ -34,15 +34,20 @@ readonly final class GetLeagueWizardState
      */
     public function byId(string $leagueId): LeagueWizardState
     {
-        /** @var false|array{id: string, name: string, description: null|string, category: string, rules: string, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_draft: bool, home_country: null|string, weeks: int, first_week: null|string, teams: int, divisions: string, sides: string} $league */
+        /** @var false|array{id: string, name: string, description: null|string, category: string, rules: string, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_draft: bool, home_country: null|string, weeks: string, teams: int, divisions: string, sides: string} $league */
         $league = $this->database->fetchAssociative(<<<SQL
 SELECT l.id::text AS id, l.name, l.description, l.category, l.rules::text AS rules, l.published_at IS NOT NULL AS published,
     l.series_id::text AS series_id, l.organization_id::text AS organization_id,
     COALESCE(cs.name, o.name) AS home_name,
     COALESCE(cs.is_draft, o.is_draft) AS home_draft,
     COALESCE(cs.location_country_code, o.country_code) AS home_country,
-    (SELECT COUNT(*) FROM league_week lw WHERE lw.league_id = l.id) AS weeks,
-    (SELECT MIN(lw.starts_on)::text FROM league_week lw WHERE lw.league_id = l.id) AS first_week,
+    COALESCE((
+        SELECT json_agg(json_build_object(
+            'name', lw.name, 'startsOn', lw.starts_on, 'counts', lw.counts,
+            'nights', (SELECT COUNT(*) FROM league_week_round lwr WHERE lwr.week_id = lw.id)
+        ) ORDER BY lw.position, lw.id)
+        FROM league_week lw WHERE lw.league_id = l.id
+    ), '[]') AS weeks,
     (SELECT COUNT(*) FROM league_entrant le WHERE le.league_id = l.id AND le.removed_at IS NULL) AS teams,
     COALESCE((SELECT json_agg(json_build_object('id', d.id::text, 'name', d.name) ORDER BY d.position, d.id) FROM league_division d WHERE d.league_id = l.id), '[]') AS divisions,
     COALESCE((SELECT json_agg(json_build_object('id', g.id::text, 'name', g.name) ORDER BY g.position, g.id) FROM league_group g WHERE g.league_id = l.id), '[]') AS sides
@@ -56,12 +61,12 @@ SQL, ['leagueId' => strtolower($leagueId)]);
             throw new LeagueNotFound();
         }
 
-        /** @var list<array{week_id: string, week: int, round_id: string, round_name: string, competition_id: string, competition_name: string, competition_draft: bool, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, minutes_limit: null|int, division_id: null|string, make_up: bool, place: null|string, puzzle_format: string, puzzles_to_solve: null|int, puzzles: string}> $rows */
+        /** @var list<array{week_id: string, week: int, round_id: string, round_name: string, competition_id: string, competition_name: string, competition_draft: bool, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, minutes_limit: null|int, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, puzzle_format: string, puzzles_to_solve: null|int, puzzles: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT lw.id::text AS week_id, lw.position AS week, cr.id::text AS round_id, cr.name AS round_name,
     c.id::text AS competition_id, c.name AS competition_name, c.is_draft AS competition_draft,
     cr.starts_at, cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country,
-    cr.minutes_limit, lwr.league_division_id::text AS division_id, lwr.make_up, lwr.place, cr.puzzle_format, cr.puzzles_to_solve,
+    cr.minutes_limit, lwr.league_division_id::text AS division_id, lwr.make_up, lwr.place, lwr.league_group_id::text AS side_id, cr.puzzle_format, cr.puzzles_to_solve,
     COALESCE((
         SELECT json_agg(json_build_object('id', p.id::text, 'name', p.name, 'pieces', p.pieces_count) ORDER BY crp.position, crp.id)
         FROM competition_round_puzzle crp
@@ -101,6 +106,7 @@ SQL, ['leagueId' => strtolower($leagueId)]);
                 puzzleIds: array_map(static fn (array $puzzle): string => $puzzle['id'], $puzzles),
                 puzzleNames: array_map(static fn (array $puzzle): string => sprintf('%s (%d)', $puzzle['name'], $puzzle['pieces']), $puzzles),
                 place: $row['place'],
+                sideId: $row['side_id'],
             );
         }
 
@@ -108,6 +114,10 @@ SQL, ['leagueId' => strtolower($leagueId)]);
         $divisions = json_decode($league['divisions'], true);
         /** @var list<array{id: string, name: string}> $sides */
         $sides = json_decode($league['sides'], true);
+
+        /** @var list<array{name: null|string, startsOn: null|string, counts: bool, nights: int}> $weekRows */
+        $weekRows = json_decode($league['weeks'], true);
+        $weeks = array_map(static fn (array $week): array => [...$week, 'startsOn' => $week['startsOn'] === null ? null : new DateTimeImmutable($week['startsOn'])], $weekRows);
 
         $rulesReadable = true;
 
@@ -131,8 +141,8 @@ SQL, ['leagueId' => strtolower($leagueId)]);
             homeName: $league['home_name'],
             homeDraft: (bool) $league['home_draft'],
             homeCountryCode: $league['home_country'],
-            weeksCount: (int) $league['weeks'],
-            firstWeekStartsOn: $league['first_week'] === null ? null : new DateTimeImmutable($league['first_week']),
+            weeksCount: count(array_filter($weeks, static fn (array $week): bool => $week['counts'])),
+            weeks: $weeks,
             teamsCount: (int) $league['teams'],
             divisions: $divisions,
             sides: $sides,

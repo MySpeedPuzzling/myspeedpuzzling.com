@@ -46,7 +46,7 @@ SELECT
     CASE WHEN l.series_id IS NOT NULL THEN 'series' ELSE 'organization' END AS home_kind,
     COALESCE(cs.id, o.id)::text AS home_id,
     COALESCE(cs.name, o.name) AS home_name,
-    (SELECT COUNT(*) FROM league_week lw WHERE lw.league_id = l.id) AS week_count,
+    (SELECT COUNT(*) FROM league_week lw WHERE lw.league_id = l.id AND lw.counts) AS week_count,
     (SELECT COUNT(*) FROM league_entrant le WHERE le.league_id = l.id AND le.removed_at IS NULL) AS team_count,
     EXISTS (
         SELECT 1 FROM league_week_round lwr

@@ -137,15 +137,19 @@ final class LeagueWizardTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-league-wizard-preview-event]'));
         self::assertCount(3, $crawler->filter('[data-league-wizard-preview-place]'));
         // Places against each other: the text says all places share one event
-        self::assertNull($crawler->filter('[data-league-wizard-places-intro="shared"]')->attr('hidden'));
-        self::assertNotNull($crawler->filter('[data-league-wizard-places-intro="own"]')->attr('hidden'));
+        self::assertStringContainsString('All places share one event', $crawler->filter('[data-league-wizard-sides]')->text());
+        // Both places of one side together, the awards night a week after the last night (a Tuesday)
+        self::assertSame(['North', 'South'], $crawler->filter('[data-league-wizard-preview-side]')->extract(['data-league-wizard-preview-side']));
+        self::assertCount(2, $crawler->filter('[data-league-wizard-preview-side="North"] [data-league-wizard-preview-place]'));
+        self::assertStringContainsString('15 Dec 2026', $crawler->filter('[data-league-wizard-awards-night]')->text());
         self::assertStringContainsString('America/Denver', str_replace(' ', '_', $crawler->filter('[data-league-wizard-preview]')->text()));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
         $this->browser->submit($crawler->filter('form[data-league-wizard-create-nights]')->form());
         self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/scoring');
 
         // Places against each other (J16): ONE event holding every place's nights, a night per place per group per week
-        $this->assertShape($leagueId, events: 1, rounds: 36, weeks: 6);
+        // and the awards night as a last week of its own
+        $this->assertShape($leagueId, events: 1, rounds: 36, weeks: 7);
         self::assertSame(['Competitive', 'Development'], $this->database->fetchFirstColumn('SELECT name FROM league_division WHERE league_id = :id ORDER BY position', ['id' => $leagueId]));
         self::assertSame(['North', 'South'], $this->database->fetchFirstColumn('SELECT name FROM league_group WHERE league_id = :id ORDER BY position', ['id' => $leagueId]));
         self::assertSame([90], array_map(self::toInt(...), $this->database->fetchFirstColumn(
@@ -241,7 +245,7 @@ final class LeagueWizardTest extends WebTestCase
         // Sending the nights again (another tab, the back button) creates nothing and goes on
         $this->post($places, $form);
         self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/scoring');
-        $this->assertShape($leagueId, events: 1, rounds: 36, weeks: 6);
+        $this->assertShape($leagueId, events: 1, rounds: 36, weeks: 7);
         $crawler = $this->browser->request('GET', $places);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-league-wizard-places-done]'));
@@ -348,9 +352,9 @@ final class LeagueWizardTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $leagueId = $this->startLeague('Elm Park League', RoundCategory::Team);
         $crawler = $this->browser->request('GET', $this->placesUrl($leagueId));
-        // Without sides each place gets its own event - the text with sides (one shared event) waits hidden
-        self::assertNull($crawler->filter('[data-league-wizard-places-intro="own"]')->attr('hidden'));
-        self::assertNotNull($crawler->filter('[data-league-wizard-places-intro="shared"]')->attr('hidden'));
+        // Nobody is asked for a side before the organiser says that places compete
+        self::assertSame('0', $crawler->filter('[data-league-wizard-sides] input[checked]')->attr('value'));
+        self::assertNotNull($crawler->filter('[data-league-wizard-place] [data-show-field="sides"]')->first()->attr('hidden'));
         $this->createNights($this->placesUrl($leagueId), $this->fill($this->values($crawler, 'form[data-league-wizard-places]'), [
             'places' => [
                 ['name' => 'Elm Park Hall', 'weekday' => '1', 'startTime' => '19:00', 'timezone' => 'Europe/London'],
@@ -687,8 +691,8 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', $this->placesUrl($leagueId));
         $this->showNights($this->placesUrl($leagueId), $this->fill($this->values($crawler, 'form[data-league-wizard-places]'), [
             'places' => [
-                ['name' => 'Birch Hall', 'weekday' => '1', 'startTime' => '7pm'],
-                ['name' => 'Birch Hall', 'weekday' => '2', 'startTime' => '19:00'],
+                ['name' => 'Birch Hall', 'weekday' => '1', 'startTime' => 'evening', 'side' => 'Birch'],
+                ['name' => 'birch hall', 'weekday' => '1', 'startTime' => '19:00'],
             ],
             'firstNight' => self::FIRST_NIGHT,
             'weeks' => '6',
@@ -699,8 +703,11 @@ final class LeagueWizardTest extends WebTestCase
         ]));
         self::assertResponseStatusCodeSame(422);
         $text = (string) $this->browser->getResponse()->getContent();
-        self::assertStringContainsString('Enter the start time as hours:minutes', $text);
-        self::assertStringContainsString('This place is listed twice', $text);
+        self::assertStringContainsString('Enter the start time, e.g. 19:00', $text);
+        // What cannot be read stays as it was typed
+        self::assertStringContainsString('value="evening"', $text);
+        self::assertStringContainsString('Say who this place plays for', $text);
+        self::assertStringContainsString('This place is listed twice for the same day', $text);
         self::assertStringContainsString('Name at least two groups', $text);
         $this->assertNoInternalWords(new Crawler($text, 'http://localhost'));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
@@ -871,7 +878,7 @@ final class LeagueWizardTest extends WebTestCase
     private static function sent(array $values): array
     {
         foreach ($values as $key => $value) {
-            if ($value === '0' && in_array($key, ['awardsNight', 'sides'], true)) {
+            if ($value === '0' && $key === 'awardsNight') {
                 unset($values[$key]);
             }
         }

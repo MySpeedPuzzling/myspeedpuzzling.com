@@ -36,7 +36,7 @@ import { devicePlayerOf, forgetDraftsExcept, samePlayer } from '../live_entry_de
 import { createIndexedDbSnapshotStorage, createMemorySnapshotStorage, PREFETCH_GAP_MS, prefetchRounds, prefetchTargets, SnapshotStore } from '../live_entry_snapshot.js';
 import { clearDraft, readDraft, readPrefs, writeDraft, writePrefs } from '../live_entry_draft.js';
 import { parseLiveEntryRoute } from '../live_entry_route.js';
-import { liveUrlOnceLive, loginUrlWithReturn, shellPlan, snapshotOfTag } from '../live_entry_shell.js';
+import { liveUrlOnceLive, loginUrlWithReturn, returnQuery, shellPlan, snapshotOfTag } from '../live_entry_shell.js';
 import { entryOfTag, tagPath } from '../live_entry_tag.js';
 import { choiceOf, describeChoice, missingChoice, pickFormat, piecesLimit, puzzleChips, saveFields, solveAllOrder, solvesAll, togglePick } from '../live_entry_puzzles.js';
 import { finishesWholeRound, finishFields, finishGate, splitFormat, splitRows, splitStep } from '../live_entry_splits.js';
@@ -573,7 +573,7 @@ export default class extends Controller {
 
             if (target !== this.roundIdValue) {
                 this.confirmLeaving();
-                window.location.replace(this.liveUrl(target));
+                window.location.replace(`${this.liveUrl(target)}${returnQuery(window.location.search)}`);
 
                 return;
             }
@@ -3163,7 +3163,7 @@ export default class extends Controller {
         storageSet(ROUND_KEY + (this.settings.competitionId ?? ''), JSON.stringify({ roundId, at: Date.now() }));
         // Another live entry page: it sends this device's unsent changes too
         this.confirmLeaving();
-        window.location.assign(this.liveUrl(roundId));
+        window.location.assign(`${this.liveUrl(roundId)}${returnQuery(window.location.search)}`);
     }
 
     confirmLeaving() {

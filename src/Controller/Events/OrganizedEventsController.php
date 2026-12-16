@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetEventsViewerData;
 use SpeedPuzzling\Web\Query\GetOrganizedEvents;
 use SpeedPuzzling\Web\Results\OrganizedEvent;
+use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\OrganizerBadge;
 use SpeedPuzzling\Web\Value\SearchText;
@@ -29,6 +30,7 @@ final class OrganizedEventsController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetEventsViewerData $getEventsViewerData,
+        readonly private ViewerOrganizing $viewerOrganizing,
         readonly private GetOrganizedEvents $getOrganizedEvents,
         readonly private ClockInterface $clock,
     ) {
@@ -48,6 +50,8 @@ final class OrganizedEventsController extends AbstractController
         }
 
         $viewer = $this->getEventsViewerData->forPlayer($profile->playerId);
+        // The account menu of this very page is right, without a statement of its own
+        $this->viewerOrganizing->remember($viewer->organizing());
         $today = $this->clock->now();
         $ownOrganizationIds = $viewer->organizedOrganizationIds();
         $items = $this->getOrganizedEvents->byIds(
@@ -84,6 +88,7 @@ final class OrganizedEventsController extends AbstractController
             'groups' => $groups,
             'items' => self::sorted($rest, $today),
             'total' => count($groups) + count($rest),
+            'has_leagues' => $viewer->organizesLeagues,
             'today' => $today,
         ]);
     }

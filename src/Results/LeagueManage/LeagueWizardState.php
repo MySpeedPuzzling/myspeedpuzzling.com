@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\LeagueManage;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -19,6 +20,7 @@ final readonly class LeagueWizardState
      * @param list<array{id: string, name: string}> $divisions in order
      * @param list<array{id: string, name: string}> $sides in order
      * @param list<LeagueWizardNightState> $nights by week, then event, then start
+     * @param list<array{name: null|string, startsOn: null|DateTimeImmutable, counts: bool, nights: int}> $weeks in order
      */
     public function __construct(
         public string $leagueId,
@@ -32,8 +34,9 @@ final readonly class LeagueWizardState
         public string $homeName,
         public bool $homeDraft,
         public null|string $homeCountryCode,
+        // The weeks that count - an awards night kept as a week is none of them
         public int $weeksCount,
-        public null|DateTimeImmutable $firstWeekStartsOn,
+        public array $weeks,
         public int $teamsCount,
         public array $divisions,
         public array $sides,
@@ -63,7 +66,7 @@ final readonly class LeagueWizardState
             homeDraft: $this->homeDraft,
             homeCountryCode: $this->homeCountryCode,
             weeksCount: $this->weeksCount,
-            firstWeekStartsOn: $this->firstWeekStartsOn,
+            weeks: $this->weeks,
             teamsCount: $this->teamsCount,
             divisions: $this->divisions,
             sides: $this->sides,
@@ -85,6 +88,69 @@ final readonly class LeagueWizardState
     public function hasNightsManagedBySomeoneElse(): bool
     {
         return count($this->editableNights()) !== count($this->nights);
+    }
+
+    /**
+     * The weeks without puzzling between two played ones, by their first day
+     *
+     * @return list<DateTimeImmutable>
+     */
+    public function skippedWeeks(): array
+    {
+        $skipped = [];
+        $next = null;
+
+        foreach ($this->weeks as $week) {
+            if ($week['counts'] === false || $week['startsOn'] === null) {
+                continue;
+            }
+
+            // Only whole weeks: weeks moved by a few days on the weeks page leave no week out
+            while ($next !== null && $next->modify('+6 days') < $week['startsOn'] && count($skipped) < League::MAX_WEEKS) {
+                $skipped[] = $next;
+                $next = $next->modify('+7 days');
+            }
+
+            $next = $week['startsOn']->modify('+7 days');
+        }
+
+        return $skipped;
+    }
+
+    /**
+     * The nights that never count and hold no puzzling, named and dated - the awards night
+     *
+     * @return list<array{name: string, date: DateTimeImmutable}>
+     */
+    public function awardsNights(): array
+    {
+        $nights = [];
+
+        foreach ($this->weeks as $week) {
+            if ($week['counts'] === false && $week['nights'] === 0 && $week['name'] !== null && $week['startsOn'] !== null) {
+                $nights[] = ['name' => $week['name'], 'date' => $week['startsOn']];
+            }
+        }
+
+        return $nights;
+    }
+
+    /**
+     * Which places play for each side, in the order of the sides - a night without a place or a side names nothing
+     *
+     * @return list<array{name: string, places: list<string>}>
+     */
+    public function placesOfSides(): array
+    {
+        $places = [];
+
+        foreach ($this->nights as $night) {
+            if ($night->sideId !== null && $night->place !== null && $night->makeUp === false) {
+                $places[$night->sideId][$night->place] = $night->place;
+            }
+        }
+
+        return array_map(static fn (array $side): array => ['name' => $side['name'], 'places' => array_values($places[$side['id']] ?? [])], $this->sides);
     }
 
     public function hasNights(): bool

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Results\League\LeagueHome;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeaguePublicRenderer;
+use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +30,7 @@ final class LeagueDetailController extends AbstractController
     public function __construct(
         private readonly LeaguePublicRenderer $leaguePublicRenderer,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly ViewerOrganizing $viewerOrganizing,
     ) {
     }
 
@@ -65,6 +67,12 @@ final class LeagueDetailController extends AbstractController
                 : $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId),
             'live_topics' => LeaguePublicRenderer::liveTopics($head),
             'preview' => $preview,
+            // "Manage" for whoever may edit the league. Outside the table part, which guests and other players share
+            // (LeagueSnapshots); the voter is asked only for a player who manages a league at all, or an admin
+            'can_manage' => $preview === false
+                && $viewer !== null
+                && ($viewer->isAdmin || $this->viewerOrganizing->leagues())
+                && $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $head->id),
         ]);
 
         if ($preview) {

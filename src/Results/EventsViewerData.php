@@ -34,6 +34,7 @@ readonly final class EventsViewerData
         public array $organizedOrganizationIds = [],
         public array $organizationOfItem = [],
         public array $organizationLinks = [],
+        public bool $organizesLeagues = false,
     ) {
     }
 
@@ -83,6 +84,14 @@ readonly final class EventsViewerData
         usort($organizations, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
 
         return $organizations;
+    }
+
+    /**
+     * What the account menu and the own profile link to (ViewerOrganizing) - already read here
+     */
+    public function organizing(): PlayerOrganizing
+    {
+        return new PlayerOrganizing($this->myOrganizations(), $this->organizesLeagues);
     }
 
     /**

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormType;
 
-use DateTimeImmutable;
-use IntlDateFormatter;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardWeekdays;
+use SpeedPuzzling\Web\Value\TypedClockTime;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -22,6 +23,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class LeagueWizardPlaceFormType extends AbstractType
 {
+    /**
+     * The date picker's time field (`.claude/rules/frontend.md` "one picker") that also takes a typed time
+     */
+    public const string START_TIME_OPTIONS = '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i", "allowInput": true}';
+
     public function __construct(
         private readonly TranslatorInterface $translator,
     ) {
@@ -38,7 +44,7 @@ final class LeagueWizardPlaceFormType extends AbstractType
         $builder->add('weekday', ChoiceType::class, [
             'label' => 'league_wizard.places.weekday',
             'required' => false,
-            'choices' => $this->weekdays(),
+            'choices' => array_flip(LeagueWizardWeekdays::names($this->translator->getLocale())),
             'choice_translation_domain' => false,
             'placeholder' => 'league_wizard.places.weekday_placeholder',
         ]);
@@ -46,8 +52,13 @@ final class LeagueWizardPlaceFormType extends AbstractType
         $builder->add('startTime', TextType::class, [
             'label' => 'league_wizard.places.start_time',
             'required' => false,
-            'attr' => ['type' => 'time', 'placeholder' => '18:30'],
+            'attr' => ['class' => 'date-picker', 'autocomplete' => 'off', 'placeholder' => '18:30', 'data-datepicker-options' => self::START_TIME_OPTIONS],
         ]);
+        // "1800", "6 pm"… = HH:MM, shown back so; what cannot be read stays as typed and is asked again
+        $builder->get('startTime')->addViewTransformer(new CallbackTransformer(
+            static fn (null|string $time): null|string => $time,
+            static fn (null|string $typed): null|string => TypedClockTime::normalize($typed) ?? $typed,
+        ));
 
         // Every IANA zone, the country's own first (preferred) - a country with one zone needs no answer
         $builder->add('timezone', ChoiceType::class, [
@@ -62,7 +73,7 @@ final class LeagueWizardPlaceFormType extends AbstractType
             'label' => 'league_wizard.places.side',
             'help' => 'league_wizard.places.side_help',
             'required' => false,
-            'attr' => ['maxlength' => 60],
+            'attr' => ['maxlength' => 60, 'autocomplete' => 'off', 'placeholder' => 'league_wizard.places.side_placeholder'],
         ]);
     }
 
@@ -74,22 +85,5 @@ final class LeagueWizardPlaceFormType extends AbstractType
             'country' => null,
         ]);
         $resolver->setAllowedTypes('country', ['null', 'string']);
-    }
-
-    /**
-     * @return array<string, int> name => ISO weekday, Monday first
-     */
-    private function weekdays(): array
-    {
-        $formatter = new IntlDateFormatter($this->translator->getLocale(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, 'EEEE');
-        $monday = new DateTimeImmutable('2024-01-01 12:00:00 UTC');
-        $days = [];
-
-        for ($day = 1; $day <= 7; $day++) {
-            $name = $formatter->format($monday->modify(sprintf('+%d days', $day - 1)));
-            $days[is_string($name) ? $name : (string) $day] = $day;
-        }
-
-        return $days;
     }
 }

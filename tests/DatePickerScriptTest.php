@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\FormType\LeagueWizardPlaceFormType;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -306,6 +307,28 @@ final class DatePickerScriptTest extends TestCase
         self::assertTrue($noLabel['native']);
         self::assertNull($noLabel['labelFor']);
         self::assertSame('05.10.2026', $noLabel['afterSetDate'] ?? $noLabel['value']);
+    }
+
+    /**
+     * A time field people may type in (the league wizard's start time): the script reads the same cases as the server
+     * (TypedClockTimeTest), and the real picker writes the time back as it is stored
+     */
+    public function testATypedTimeIsReadAndWrittenBack(): void
+    {
+        /** @var list<array{typed: string, time: null|string}> $cases */
+        $cases = json_decode((string) file_get_contents(__DIR__ . '/fixtures/typed-clock-time-cases.json'), true, flags: JSON_THROW_ON_ERROR);
+        $options = json_decode(LeagueWizardPlaceFormType::START_TIME_OPTIONS, true);
+        $results = $this->runInNodeRaw([
+            'clockTimes' => array_column($cases, 'typed'),
+            'typedInPicker' => [
+                ['options' => $options, 'typed' => ['1800', '6:30 pm', '19:15']],
+                // The page shown again with a time that is the example as well: it is an answer, not the example
+                ['options' => $options, 'given' => '18:30', 'placeholder' => '18:30', 'typed' => [null]],
+            ],
+        ]);
+
+        self::assertSame(array_column($cases, 'time'), $results['clockTimes'] ?? null);
+        self::assertSame([['18:00', '18:30', '19:15'], ['18:30']], $results['typedInPicker'] ?? null);
     }
 
     public function testTouchFirstMeansNoHoverAndACoarsePointer(): void

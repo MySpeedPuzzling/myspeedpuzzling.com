@@ -18,7 +18,11 @@
 {% set rough = predicted is not null and predicted.rough %}
 {% set quiet = set in ['long', 'rough_guess', 'other'] or (set == 'within' and not rough) %}
 <div class="recap-prediction recap-prediction--{{ set }} mb-3" data-testid="recap-group-prediction" data-texts="{{ set }}"{% if predicted is not null %} data-zone="{{ predicted.zone.value|default('') }}" data-rough="{{ predicted.rough ? 'true' : 'false' }}"{% endif %}>
-    <p class="recap-prediction__eyebrow">{{ (g ~ '.eyebrow.' ~ (card.pair ? 'pair' : 'team') ~ (card.full ? '' : '_other'))|trans }}</p>
+    {# The next try alone on its zones says both by itself: "Your next try together" and "Our prediction" in the bar #}
+    {% set next_alone = predicted is null and card.nextTry is not null and not card.nextTry.rough %}
+    {% if not next_alone %}
+        <p class="recap-prediction__eyebrow">{{ (g ~ '.eyebrow.' ~ (card.pair ? 'pair' : 'team') ~ (card.full ? '' : '_other'))|trans }}</p>
+    {% endif %}
 
     {% if predicted is not null %}
         <div class="recap-prediction__head">

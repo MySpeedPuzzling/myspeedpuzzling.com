@@ -278,6 +278,7 @@ $rp-track: #e9ecf2;
         padding: 0;
         background: none;
 
+        &:first-child { margin-top: 0; }
         .recap-prediction__next-icon { background: $rp-soft; }
         .range-bar { flex: 0 0 100%; }
     }

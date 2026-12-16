@@ -55,3 +55,22 @@
 "link_menu.open" = "Abrir";
 "link_menu.copy" = "Copiar enlace";
 "link_menu.share" = "Compartir…";
+
+/* Why a page did not load (LoadReason.swift), and the line under the loading logo (LoadingState.swift) */
+"error.reason.finding.title" = "La página no se ha cargado";
+"error.reason.finding.message" = "Buscando el motivo…";
+"error.reason.offline.title" = "Parece que no tienes conexión";
+"error.reason.offline.message" = "Comprueba que el wifi o los datos móviles estén activados, también para esta app. La página se cargará sola cuando vuelvas a tener conexión.";
+"error.reason.connection.title" = "Ahora mismo no llega nada";
+"error.reason.connection.message" = "Tu teléfono está conectado a una red, pero no responden ni MySpeedPuzzling ni otras direcciones de internet. Cambiar entre wifi y datos móviles puede ayudar. Si este wifi te pide iniciar sesión, hazlo primero.";
+"error.reason.server.title" = "MySpeedPuzzling no responde";
+"error.reason.server.message" = "Otras direcciones de internet responden, así que lo más probable es que sea cosa nuestra. ¡Lo sentimos! Seguimos comprobándolo y la página se cargará sola cuando nuestro servidor responda.";
+"error.reason.page.title" = "Esta página no se ha cargado";
+"error.reason.page.message" = "Tienes conexión y MySpeedPuzzling responde, pero esta página se ha quedado atascada. Inténtalo de nuevo. Si sigue pasando, avísanos y lo revisaremos.";
+"error.reason.trouble.title" = "MySpeedPuzzling tiene problemas";
+"error.reason.trouble.message" = "Nuestro servidor responde con un error, así que el problema es nuestro. ¡Lo sentimos! Seguimos comprobándolo y la página se cargará sola cuando vuelva a funcionar.";
+"error.reason.unclear.title" = "No se puede acceder a MySpeedPuzzling";
+"error.reason.unclear.message" = "Todavía no sabemos por qué. Puede que sea nuestro servidor o que esta red no deje pasar la app. Seguimos comprobándolo y la página se cargará sola cuando sea posible. Mientras tanto, otra red puede ayudar.";
+"loading.slow" = "Está tardando más de lo habitual";
+"error.mail.subject" = "Una página de la app MySpeedPuzzling no se carga";
+"error.mail.intro" = "Hola, una página de la app MySpeedPuzzling no se carga. Los detalles están abajo.";

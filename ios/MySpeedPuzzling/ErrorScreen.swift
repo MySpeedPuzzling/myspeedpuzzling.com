@@ -27,11 +27,14 @@ struct ErrorScreen: ErrorPresentableView {
     private enum Phase: Equatable {
         case checking
         case plain
+        /// Nothing answered: the reason, nil while it is looked for (LoadReason.swift)
+        case reason(LoadReason?)
         case blocked(BlockReport)
     }
 
     @State private var phase: Phase
     @State private var mailFailed = false
+    @State private var showsFinding = false
 
     init(error: HotwireNativeError, pageURL: URL? = nil, handler: ErrorPresenter.Handler?) {
         self.error = error
@@ -43,6 +46,8 @@ struct ErrorScreen: ErrorPresentableView {
             _phase = State(initialValue: .blocked(limit))
         } else if BlockClassifier.shouldProbe(statusCode: error.statusCode, turboMissing: error.isTurboMissing) {
             _phase = State(initialValue: .checking)
+        } else if ConnectionReturn.retries(ErrorKind(error)) {
+            _phase = State(initialValue: .reason(nil))
         } else {
             _phase = State(initialValue: .plain)
         }
@@ -56,6 +61,15 @@ struct ErrorScreen: ErrorPresentableView {
                     .accessibilityLabel(AppLanguage.text("blocked.checking"))
             case .plain:
                 plain
+            case .reason(let reason):
+                // Large text sizes need more than a screen: it scrolls, and stays in the middle while it fits
+                GeometryReader { screen in
+                    ScrollView {
+                        reasonView(reason)
+                            .frame(maxWidth: .infinity, minHeight: screen.size.height)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
             case .blocked(let report):
                 blocked(report)
             }
@@ -64,6 +78,7 @@ struct ErrorScreen: ErrorPresentableView {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
         .task {
+            if case .reason = phase { return await findReason() }
             guard phase == .checking else { return }
             let report = await withCheckedContinuation { continuation in
                 BlockProbe.shared.check(pageURL: pageURL) { continuation.resume(returning: $0) }
@@ -100,6 +115,113 @@ struct ErrorScreen: ErrorPresentableView {
                 primaryButton(AppLanguage.text("error.retry"), action: retry)
                     .padding(.top, 8)
             }
+        }
+    }
+
+    /// What happened as far as the app can tell, what helps, and always a way to try again
+    private func reasonView(_ reason: LoadReason?) -> some View {
+        VStack(spacing: 16) {
+            Group {
+                if let reason {
+                    Image(systemName: reason.symbol)
+                        .font(.system(size: 44, weight: .regular))
+                        .foregroundColor(Brand.primary)
+                } else {
+                    ProgressView().controlSize(.large)
+                }
+            }
+            .frame(height: 52)
+            .accessibilityHidden(true)
+
+            Text(AppLanguage.text(reason?.titleKey ?? "error.reason.finding.title"))
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("error-reason-\(reason?.rawValue ?? "finding")")
+
+            Text(AppLanguage.text(reason?.messageKey ?? "error.reason.finding.message"))
+                .font(.body)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+
+            VStack(spacing: 12) {
+                if handler != nil {
+                    primaryButton(AppLanguage.text("error.retry"), action: retry)
+                }
+                if reason == .page {
+                    secondaryButton(AppLanguage.text("blocked.support"), action: reportPage)
+                }
+            }
+            .padding(.top, 8)
+        }
+        // A server that answers at once loads the page again by itself: no text flashes by before that
+        .opacity(reason == nil && !showsFinding ? 0 : 1)
+    }
+
+    /// Runs while the screen is shown (SwiftUI ends it when it goes): finds the reason, then keeps checking quietly and
+    /// loads the page once the server answers
+    private func findReason() async {
+        Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            showsFinding = true
+        }
+        var attempt = 0
+        var wasDown = false
+        while !Task.isCancelled {
+            // A system prompt over the app, the app in the background: later
+            guard UIApplication.shared.applicationState == .active else {
+                try? await Task.sleep(for: .seconds(1))
+                continue
+            }
+            let reason = await LoadReasonCheck.shared.run(online: ConnectionWatch.isPhoneOnline)
+            guard !Task.isCancelled else { return }
+            if reason == .page {
+                switch await loadByItself(afterOutage: wasDown) {
+                case .loads: return
+                case .waited: continue
+                // The server answers and the page still fails: the player decides from here
+                case .refused: return show(reason)
+                }
+            }
+            show(reason)
+            wasDown = true
+            try? await Task.sleep(for: .seconds(reason == .offline ? LoadRecheck.offlinePause : LoadRecheck.pause(attempt: attempt)))
+            if reason != .offline { attempt += 1 }
+        }
+    }
+
+    private enum ByItself {
+        case loads, refused
+        /// It had to wait: the answer is old, ask again before trying
+        case waited
+    }
+
+    /// Tries the page again by itself when it may: in front (not under a sheet), in the open app, not too soon
+    private func loadByItself(afterOutage: Bool) async -> ByItself {
+        guard let pageURL else { return .refused }
+        var waited = 0
+        while !Task.isCancelled {
+            guard let wait = LoadAutoRetry.wait(pageURL, afterOutage: afterOutage) else { return .refused }
+            if wait == 0, UIApplication.shared.applicationState == .active, LoadAutoRetry.isInFront(pageURL) {
+                if waited > 5 { return .waited }
+                guard LoadAutoRetry.retryInFront(pageURL) else { return .refused }
+                LoadAutoRetry.tried(pageURL)
+                return .loads
+            }
+            try? await Task.sleep(for: .seconds(1))
+            waited += 1
+            // Never left on "Finding out why…"
+            if waited > 5, phase == .reason(nil) { show(.page) }
+        }
+        return .refused
+    }
+
+    private func show(_ reason: LoadReason) {
+        guard phase != .reason(reason) else { return }
+        phase = .reason(reason)
+        CrashReporting.breadcrumb("error-screen", "reason \(reason.rawValue)")
+        // Said without moving VoiceOver away from Try again
+        if let pageURL, LoadAutoRetry.isInFront(pageURL) {
+            UIAccessibility.post(notification: .announcement, argument: AppLanguage.text(reason.titleKey))
         }
     }
 
@@ -181,13 +303,21 @@ struct ErrorScreen: ErrorPresentableView {
         }
     }
 
+    private func reportPage() {
+        mail(report: nil, subject: "error.mail.subject", intro: "error.mail.intro")
+    }
+
     private func contactSupport(_ report: BlockReport) {
+        mail(report: report, subject: "blocked.mail.subject", intro: "blocked.mail.intro")
+    }
+
+    private func mail(report: BlockReport?, subject: String, intro: String) {
         let info = Bundle.main.infoDictionary
         let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
         let details = SupportMail.details(report: report, pageURL: pageURL, platform: "iOS", appVersion: version, now: Date())
         guard let url = SupportMail.url(
-            subject: AppLanguage.text("blocked.mail.subject"),
-            intro: AppLanguage.text("blocked.mail.intro"),
+            subject: AppLanguage.text(subject),
+            intro: AppLanguage.text(intro),
             details: details
         ) else { return }
 

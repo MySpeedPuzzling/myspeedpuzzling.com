@@ -111,28 +111,43 @@ recorded tap against the true one.
 
 | Condition | Before: countdown seen | Before: flip | Before: finish | After: countdown seen | After: flip | After: finish |
 |---|---|---|---|---|---|---|
-| Normal | 10.0 s before GO | +18…+30 (once +82) | −2…+4 | | | |
-| Push 4 s late | 6.0-6.6 s | +18…+29 | −1…0 | | | |
-| Stream open but silent | 0-5.4 s, by luck | up to **+3,469**, first shows 00:03 | −2…+1 | | | |
-| No network from before the press to 3 s before GO | 2.8 s | +30…+90 | −1…0 | | | |
-| No network through GO, back 10 s later | none | back with the true time, 00:10 | 0…+1 | | | |
-| Phone's wall clock 7 min wrong | 10.0 s | +18…+29 | −1…+1 | | | |
-| +600 ms round trip, both ways alike | 9.7-10.0 s | +18…+29 | −1…+2 | | | |
-| +600 ms, all on the way up | 8.8-10.0 s | −36…+72 | **+300** | | | |
-| +600 ms, all on the way down | 9.1-9.6 s | −4…+73 | **−300** | | | |
-| **"Start" (no countdown)**, normal | none | **+423**; GO was 290 before the press | −20 | gone | | |
+| Normal | 10.0 s before GO | +18…+30 (once +82) | −2…+4 | 9.5-10.0 s before GO | +22…+32 (once +72, once +216) | −3…+3 |
+| Push 4 s late | 6.0-6.6 s | +18…+29 | −1…0 | **8.0-9.6 s** (by the heartbeat) | +22…+67 | 0…+2 |
+| Stream open but silent | 0-5.4 s, by luck | up to **+3,469**, first shows 00:03 | −2…+1 | **8.0-8.9 s** | +22…+84 | −1…+1 |
+| No network from before the press to 3 s before GO | 2.8 s | +30…+90 | −1…0 | 2.6-2.8 s | +34…+50 | −9…+2 |
+| No network through GO, back 10 s later | none | back with the true time, 00:10 | 0…+1 | none | back with the true time, 00:10 | −7…+2 |
+| Phone's wall clock 7 min wrong | 10.0 s | +18…+29 | −1…+1 | 9.5-10.0 s | +22…+52 | 0…+2 |
+| +600 ms round trip, both ways alike | 9.7-10.0 s | +18…+29 | −1…+2 | 9.2-10.0 s | +22…+124 | −1…+3 |
+| +600 ms, all on the way up (after: old window, see below) | 8.8-10.0 s | −36…+72 | **+300** | 8.6-10.0 s | −244…−269 | **+301** |
+| +600 ms, all on the way down (after: old window, see below) | 9.1-9.6 s | −4…+73 | **−300** | 9.1-9.5 s | +315…+392 | **−295…−318** |
+| **"Start" (no countdown)**, normal | none | **+414…+423**; GO was ~300 before the press | −20…−2 | gone | | |
 | "Start", push 4 s late | none | **+4,423** | −20 | gone | | |
 | "Start", stream silent | none | **+11,790** | −19 | gone | | |
+
+The larger "after" flips (+52…+216) come from one run in which the measuring machine itself was busy: all five phones drew
+late at once, also the one on a good network.
+
+**The uneven rows found a mistake of this change.** The clock kept its newest 16 samples: 4 minutes of beats every 15 s, but
+only 48 s of beats every 3 s, so a network that turned bad a minute before GO pushed the last good sample out. Since the
+follow-up the window covers the full 15 minutes a sample may live (`clock_sync.js` `WINDOW_SIZE`; its age is part of its
+error bound). The finishes were 300 ms off before this change as well: 16 samples also ran out during a round.
+
+Pressed with the real buttons afterwards: control room GO 9.8 and 10.1 s after the press, full-screen stopwatch page 9.5 s,
+its own clock at GO within 1 ms. With one of three phones cut off before the press the control room said "2 of 3 phones
+online have the start · Not yet: …" with that phone's name.
 
 The rig holds bytes and then releases them all at once; a real dead zone also needs the connection to recover, so a real
 phone may come back a little later than in these rows. The time it then shows is right either way.
 
 ## What physics leaves
 
-- **An uneven connection.** A phone can measure the round trip, not how it splits. When all of an extra 600 ms is on one
-  way, its clock is 300 ms off: it shows GO that much early or late, and its finish time is 300 ms off (the measured rows
-  above). The error is never more than half of the fastest round trip - a few to tens of milliseconds on ordinary Wi-Fi and
-  mobile data. Results are whole seconds.
+- **An uneven connection.** A phone can measure the round trip, not how it splits. With an extra 600 ms all on one way its
+  clock is 300 ms off: it shows GO that much early or late, and its finish is 300 ms off. The error is never more than half
+  of the round trip of the sample it stands on, plus up to 45 ms for that sample's age - a few to tens of milliseconds on
+  ordinary Wi-Fi and mobile data. A phone that had one good moment on a better network keeps that precision for 15 minutes;
+  if the network then stays lopsided, the 300 ms come back. Results are whole seconds.
+- **A phone whose own clock chip runs wrong** by more than 0.005 % or stalls for a moment on a slow network can be up to
+  about 0.1 s (rarely half a second) off until the old sample expires.
 - **A phone without any network from before the press until GO** cannot know. It shows the true elapsed time the moment it
   is back, the control room names it before GO (as long as it still counts as online), and the review marks it.
 - A browser in the background runs no countdown; the page catches up when it is shown again.

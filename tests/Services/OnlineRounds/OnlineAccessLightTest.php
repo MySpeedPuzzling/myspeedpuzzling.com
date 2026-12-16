@@ -141,7 +141,8 @@ final class OnlineAccessLightTest extends KernelTestCase
 
     /**
      * A clock of the event changed: every link is read again (its page may be about that round now) and the round's clock
-     * too - once, then kept as before
+     * too - once, then kept as before. No clear() here on purpose: the rows this request read before the change are still in
+     * the entity manager, and an old clock with a new `asOfMs` would win over the start's push
      */
     public function testAChangedRoundClockIsInEveryPhonesNextBeat(): void
     {
@@ -151,7 +152,6 @@ final class OnlineAccessLightTest extends KernelTestCase
         $connection->executeStatement("UPDATE online_entry SET active_device_id = 'phone-z' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
         $startedAt = TestClock::now()->modify('+10 seconds');
         $connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = :at WHERE id = :id", ['at' => $startedAt->format('Y-m-d H:i:s'), 'id' => self::ROUND]);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         $this->light->roundClockChanged(self::ROUND, $competitionId);
 
@@ -163,7 +163,6 @@ final class OnlineAccessLightTest extends KernelTestCase
         self::assertSame($startedAt->getTimestamp() * 1000, $hashes['clock']['startedAtMs']);
 
         $connection->executeStatement("UPDATE online_entry SET active_device_id = 'phone-y' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertSame('phone-z', $this->light->forToken(self::TOKEN)->activeDeviceId, 'kept again');
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -77,6 +78,8 @@ final readonly class OnlineAccessLight
 
     public function __construct(
         private CacheInterface $cache,
+        // Cleared before a second read: only the heartbeat reads through this class - stateless, nothing to keep or save
+        private EntityManagerInterface $entityManager,
         private OnlineAccess $onlineAccess,
         private OnlineEntryRepository $onlineEntryRepository,
         private CompetitionRoundRepository $competitionRoundRepository,
@@ -108,6 +111,8 @@ final readonly class OnlineAccessLight
                 // Written by another version of this code, or read before the link was last forgotten or a round of the
                 // event last started, stopped or was reset - read again
                 $this->cache->delete(self::cacheKey($token));
+                // The first read may have left the rows in the entity manager - a second one would get the same objects
+                $this->entityManager->clear();
                 $context = OnlineAccessLightContext::fromArray($this->cache->get(self::cacheKey($token), $this->compute($token, $generation, $eventGeneration)));
             }
         } catch (OnlineLinkNotFound $exception) {
@@ -276,6 +281,9 @@ final readonly class OnlineAccessLight
             $item->expiresAfter(self::ROUND_HASH_TTL_SECONDS);
             // Before the round is read: a read from before a start must never look newer than the start's push (asOfMs)
             $asOf = $this->clock->now();
+            // Never from what this request read earlier (the link's lookup): an old clock would get a new `asOfMs` and win over
+            // the start's push on every phone of the round
+            $this->entityManager->clear();
             // One statement: the online round with its round - and one for its puzzle as the public sees it (hashes())
             $onlineRound = $this->onlineRoundRepository->ofRound($roundId);
 

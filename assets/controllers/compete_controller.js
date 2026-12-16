@@ -155,6 +155,8 @@ const NOTICE_MS = 7000;
 // The heartbeat's timer, and the spread of the beat after a start was learned
 const HEARTBEAT_TICK_MS = 250;
 const START_BEAT_JITTER_MS = 1000;
+// The clock samples after a start was learned: spread over this long
+const START_SYNC_SPREAD_MS = 4000;
 // The API answers that are clock samples besides /-/time
 const CLOCK_SAMPLE_REQUESTS = ['heartbeat', 'state'];
 const CLOCK_SCREENS = ['waiting', 'countdown', 'running', 'finished', 'timeup'];
@@ -335,6 +337,7 @@ export default class extends Controller {
         window.clearInterval(this.heartbeatTimer);
         window.clearTimeout(this.firstBeatTimer);
         window.clearTimeout(this.startBeatTimer);
+        window.clearTimeout(this.startSyncTimer);
         window.clearTimeout(this.stateCheckTimer);
         window.clearTimeout(this.noticeTimer);
         window.clearTimeout(this.muteTimer);
@@ -1001,7 +1004,7 @@ export default class extends Controller {
 
         // A start learned (or moved): the clock is checked now, not at the next heartbeat
         if (after?.startedAtMs !== null && after?.startedAtMs !== undefined && after.startedAtMs !== before?.startedAtMs) {
-            this.clock.sync();
+            this.syncForStart(after.startedAtMs);
             this.beatSoon();
         }
 
@@ -1115,6 +1118,22 @@ export default class extends Controller {
     }
 
     /**
+     * The clock checked again before the start that was just learned - spread over a few seconds: the push reaches a whole
+     * hall at the same moment, and one address has a limited number of requests a second. A start that is close: at once.
+     */
+    syncForStart(startedAtMs) {
+        window.clearTimeout(this.startSyncTimer);
+
+        if (startedAtMs - this.clock.serverNow() < START_SYNC_SPREAD_MS + 3000) {
+            this.clock.sync();
+
+            return;
+        }
+
+        this.startSyncTimer = window.setTimeout(() => this.clock.sync({ samples: 4 }), Math.random() * START_SYNC_SPREAD_MS);
+    }
+
+    /**
      * A start learned or moved: the control room hears within a second that this phone has it (spread over it - every
      * phone learns at the same moment)
      */
@@ -1136,8 +1155,18 @@ export default class extends Controller {
             return;
         }
 
-        this.beating = true;
+        // One beat at a time - but before a start a slow one is not waited for longer than HEARTBEAT_TIMEOUT_MS: the next
+        // goes, and the slow one's answer still counts (a phone whose answers take 4 s must hear of its start too)
+        const beat = Symbol('beat');
+        this.beating = beat;
         this.lastBeatAt = performance.now();
+        const release = waitsForStart(this.state, this.view)
+            ? window.setTimeout(() => {
+                if (this.beating === beat) {
+                    this.beating = null;
+                }
+            }, HEARTBEAT_TIMEOUT_MS)
+            : null;
         markAlive(this.storage, this.participantId, this.roundId, Date.now());
 
         try {
@@ -1163,9 +1192,9 @@ export default class extends Controller {
                 startedAtMs: readClock(this.state)?.startedAtMs ?? null,
                 ready: this.progress.ready === true,
                 screen: this.screen,
-            }, waitsForStart(this.state, this.view) ? { timeoutMs: HEARTBEAT_TIMEOUT_MS } : {});
+            });
 
-            if (answer.kind !== 'ok' || answer.data === null || typeof answer.data !== 'object') {
+            if (this.closed || answer.kind !== 'ok' || answer.data === null || typeof answer.data !== 'object') {
                 return;
             }
 
@@ -1173,6 +1202,11 @@ export default class extends Controller {
 
             // The round's clock itself - the push of a start may never have come
             this.adoptClock(data.clock);
+
+            // Overtaken by a later beat: its clock counts when it is the newest, the rest is the later one's to say
+            if (this.beating !== beat) {
+                return;
+            }
 
             // Another round, round clock or online timing settings than the state held
             if (needsStateFetch(this.state, data)) {
@@ -1186,7 +1220,11 @@ export default class extends Controller {
                 this.videoHint('heartbeat', data, sentServerMs);
             }
         } finally {
-            this.beating = false;
+            window.clearTimeout(release);
+
+            if (this.beating === beat) {
+                this.beating = null;
+            }
         }
     }
 

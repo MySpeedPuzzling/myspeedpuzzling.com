@@ -294,9 +294,9 @@ const scenarios = {
             row('Offline', { startReported: true, startedAtMs: null }, START - ONLINE_FRESH_MS - 1),
         ]);
 
-        assert.deepEqual(reach, { have: 1, present: 4, missing: ['The moment before it was moved', 'Has none', 'An older page'] });
+        assert.deepEqual(reach, { have: 1, present: 3, missing: ['The moment before it was moved', 'Has none'] });
         // No start: nobody "has" it
-        assert.equal(participantView(participant(), { serverNowMs: START }).hasStart, false);
+        assert.equal(participantView(participant(), { serverNowMs: START }).hasStart, null);
     },
 
     async 'control room: another device open on the link - shown while it beats, gone when it stops'() {

@@ -18,7 +18,8 @@
  * - another device open on the link (`otherDevice` - a second phone, a laptop: not the one holding the entry) while it
  *   beats, i.e. seen within ONLINE_FRESH_MS like the holder's own heartbeat;
  * - has the start (`hasStart`, the heartbeat's `startedAtMs` against the round's): before GO the moderator sees how many
- *   of the phones online count down, and which do not yet (startReach()) - start-precision.md;
+ *   of the phones online count down, and which do not yet (startReach()) - start-precision.md; null for a page loaded
+ *   before phones said so;
  * - counts and the filters (not ready, offline, finished).
  */
 
@@ -123,7 +124,7 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
         reported: participant?.reported ?? null,
         confirmed: participant?.review === 'confirmed',
         pendingUploads: finite(presence?.outbox?.media) ?? 0,
-        hasStart: Number.isFinite(startedAtMs) && presence?.startReported === true && finite(presence.startedAtMs) === startedAtMs,
+        hasStart: presence?.startReported === true ? Number.isFinite(startedAtMs) && finite(presence.startedAtMs) === startedAtMs : null,
     };
 }
 
@@ -149,13 +150,14 @@ export function countsOf(views) {
 }
 
 /**
- * Before GO: of the phones online now, how many hold the round's start, and the names of those that do not (yet).
+ * Before GO: of the phones online now, how many hold the round's start, and the names of those that do not (yet). A page
+ * loaded before phones said so is in neither number - it must never look like a phone without the start.
  *
  * @param {Array<{name: string, view: ReturnType<typeof participantView>}>} rows
  * @returns {{have: number, present: number, missing: string[]}}
  */
 export function startReach(rows) {
-    const present = rows.filter(({ view }) => view.online === true);
+    const present = rows.filter(({ view }) => view.online === true && view.hasStart !== null);
     const missing = present.filter(({ view }) => !view.hasStart);
 
     return { have: present.length - missing.length, present: present.length, missing: missing.map(({ name }) => name) };

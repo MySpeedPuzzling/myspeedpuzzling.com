@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\ScheduledRoundStart;
 use SpeedPuzzling\Web\Value\ScheduledStartKind;
@@ -49,18 +50,22 @@ readonly final class ScheduleRoundStartHandler
     {
         // First - it clears the entity manager when it locks
         $withReveal = $this->roundStopwatchReveal->lockIfNeeded($message->roundId, $message->revealPuzzles);
+        $round = $this->competitionRoundRepository->get($message->roundId);
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+
+        // Its lead is counted from here on - no wait for another press may eat it up
+        if ($onlineRound !== null && $withReveal === false) {
+            $this->competitionRoundRepository->lockForChange($round);
+        }
+
         // After the lock - a wait for it never leaves the action at a moment already past
         $now = $this->clock->now();
-        $round = $this->competitionRoundRepository->get($message->roundId);
-
-        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
         $startsAt = self::startsAt($message, $round, $onlineRound !== null, $now);
 
         // Every check before anything changes
         if ($withReveal && $message->revealPuzzles) {
             $this->roundStopwatchReveal->checkConfirmed($round, $now, $message->revealListHash, $startsAt);
         }
-
 
         $round->scheduleStopwatchStart(
             $startsAt,
@@ -91,10 +96,13 @@ readonly final class ScheduleRoundStartHandler
      * hear of it (a slow request, a wait for the lock, "Start at" pressed moments before): decided here, after the lock,
      * because only now nothing more can eat the time up. The countdown already set to that very moment stays as it is
      * (a second press never moves it).
+     *
+     * @throws RoundStopwatchRefused the countdown of an online round is in its last seconds - it is not moved any more
      */
     private static function startsAt(ScheduleRoundStart $message, CompetitionRound $round, bool $onlineTiming, DateTimeImmutable $now): DateTimeImmutable
     {
-        $sameAsSet = $round->stopwatchStatusAt($now) === RoundStopwatchStatus::SCHEDULED
+        $status = $round->stopwatchStatusAt($now);
+        $sameAsSet = $status === RoundStopwatchStatus::SCHEDULED
             && $round->stopwatchStartedAt?->getTimestamp() === $message->startsAt->getTimestamp();
 
         $mayMove = match ($message->kind) {
@@ -106,6 +114,11 @@ readonly final class ScheduleRoundStartHandler
 
         if ($mayMove === false || $sameAsSet) {
             return $message->startsAt;
+        }
+
+        // Seconds before GO a phone may not hear in time that it moved - it would show GO and jump back. Cancel still works.
+        if ($onlineTiming && $status === RoundStopwatchStatus::SCHEDULED && $round->stopwatchStartedAt < $now->modify('+' . ScheduledRoundStart::MINIMUM_LEAD_SECONDS . ' seconds')) {
+            throw new RoundStopwatchRefused(RoundStopwatchRefusal::StartScheduled);
         }
 
         return ScheduledRoundStart::withLead($message->startsAt, $now, $onlineTiming ? ScheduledRoundStart::MINIMUM_LEAD_SECONDS : 0);

@@ -27,8 +27,8 @@ What could still go wrong was a phone that heard of the start only **after** GO.
   start, cancel, stop and reset, `RoundStopwatchLiveUpdates` drops the round's cached clock and starts a new cache
   generation for the event's links, so a page showing another round of the event is told of its own too.
 - **The shortest lead is 8 s** (`ScheduledRoundStart::MINIMUM_LEAD_SECONDS`). Worst case with a dead stream **and** one
-  lost beat: 3 s + 0.25 s (the page's tick) until the beat that is lost, 3 s until it is given up, the next one at once:
-  under 7 s. `ScheduledRoundStartTest` keeps the three numbers in step.
+  lost beat: 3 s + 0.25 s (the page's tick) until the beat that is lost, 3 s until it is no longer waited for, the next one
+  at once: under 7 s. A beat that is only slow still counts when its answer comes. `ScheduledRoundStartTest` keeps the three numbers in step.
 - **Does the hub replay?** Not relied on: every (re)connect fetches the state, so whatever was published meanwhile is in it.
 
 Other ways considered: repeating the push during the countdown does nothing for a dead stream; a longer lead only moves
@@ -37,7 +37,8 @@ the problem and makes the organiser wait.
 **Load.** 150 waiting phones = 50 requests a second, spread out (each page starts its rhythm at its own moment), each two
 or three cache reads. The app's limit per IP went from 1,200 to 6,000 a minute, because 150 phones in one hall share an
 address and send 3,000. The edge (Traefik) allows 100 requests a second per address with a burst of 200: the beats fit. At
-GO every phone also takes 8 clock samples and fetches its state twice within ~3 s; from **one** address with more than
+GO every phone also takes 8 clock samples and fetches its state twice within ~3 s (the 4 samples after a start was
+learned are spread over 4 s); from **one** address with more than
 about 30 phones that can exceed the burst, as it could before this change. A refused request there costs nothing but a fresher clock sample - the start is
 known by then.
 
@@ -64,6 +65,8 @@ online round they should call `schedule` (docs/features/api/README.md).
 - **A slow request never eats the countdown.** Under the round's lock, the handler moves GO to the first whole second at
   least 8 s ahead (`ScheduleRoundStartHandler::startsAt()`). Everybody sharing one GO matters more than matching the press.
   "Start at" moves the same way when pressed moments before its time, and is refused once the time has passed.
+- **In its last 8 s a countdown is not moved any more** (`start_scheduled`): a phone that missed the move would show GO and
+  jump back. Cancel still works until GO.
 - **"Start" in person** = the whole second nearest to the press, never one still ahead. It was cut down to the second of
   the request's arrival. Resuming after a Stop counts from the press as well.
 - **Millisecond columns are not needed.** Results are whole seconds, everybody shares the same GO, and the half second left
@@ -94,7 +97,8 @@ every second during the last 10 s.
 ### g. The same start on every screen
 
 All of them do the same arithmetic with the same `startedAtMs`, so a start they know looks the same. The stopwatch page was
-the only one that could wait forever behind a half-open stream: it now asks every 5 s while nothing runs. Hall displays ask
+the only one that could wait forever behind a half-open stream: an organiser's one (the projector is) now asks every 5 s while
+nothing runs. Visitors' pages do not, because a hall on one Wi-Fi shares the website's requests per minute. Hall displays ask
 every 60 s and competitor pages every 5 min while their stream looks alive; only a half-open stream makes them late, and
 nobody's time depends on them. Left as they are.
 
@@ -139,6 +143,8 @@ phone may come back a little later than in these rows. The time it then shows is
   get ready for their own yet. They do hear of their own start in time now (the 3 s beat).
 - **Pairs and teams** are one row in the control room: it shows what the phone that beat last holds.
 - The API's immediate `start` (see b).
+- A page left open after its round keeps beating every 3 s while the event has another online round, even when that one is
+  over too (20 small requests a minute, no database).
 - A heartbeat that read the clock just before the commit and stored it just after can leave the old clock in the cache for
   2 s; the next beat brings the new one - inside the lead.
 

@@ -227,7 +227,8 @@ no-store` (`ManagedCompetitionApiNoStoreSubscriber`; API Platform's cache header
   then. With the tick, a start whose moment (+ the round's delay) comes after another round's hide of a listed puzzle
   has ended is refused - `409 /errors/reveal_wider_at_scheduled_start`, nothing scheduled: the puzzle would come out on
   the whole site while the round's list (judged for a start now) says otherwise. A countdown already scheduled is moved
-  (as on the website; with the tick its reveal moves with it). A retried
+  (as on the website; with the tick its reveal moves with it) - but `countdown_seconds` does not move an online round's
+  countdown in its last 8 s: `409 /errors/start_scheduled`. A retried
   `countdown_seconds` moves the start again (later by the time between the calls) - a client that retries sends
   `starts_at`: the same moment again is `unchanged`.
 - **Cancel** `{}` - a countdown called off before its moment; its reveal ahead is taken back. `409 too_late_to_cancel`

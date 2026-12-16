@@ -14,7 +14,8 @@ import {
 
 const POLL_FALLBACK_MS = 3000;
 // Before the start the state is asked for even while the live updates look fine: a half-open connection looks alive and
-// delivers nothing, and a projector without the countdown is noticed by the whole hall
+// delivers nothing. Only on an organiser's page (with a start form - the projector is one): a hall of visitors on one
+// Wi-Fi shares the website's requests per minute, the organiser's own Start included
 // (docs/features/online-competitions/start-precision.md)
 const POLL_BEFORE_START_MS = 5000;
 // Around a scheduled start the state is asked for again - a cancel whose live update got lost is seen before the start,
@@ -82,8 +83,9 @@ export default class extends Controller {
         };
         document.addEventListener('visibilitychange', this.onVisibility);
 
+        const organiserPage = this.element.querySelector('[data-stopwatch-start]') !== null;
         this.waitingPoll = setInterval(() => {
-            if (this.pollId === null && this.lastPhase === 'idle' && document.visibilityState === 'visible') {
+            if (organiserPage && this.pollId === null && this.lastPhase === 'idle' && document.visibilityState === 'visible') {
                 this.refetch();
             }
         }, POLL_BEFORE_START_MS);

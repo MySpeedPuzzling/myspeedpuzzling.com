@@ -448,7 +448,7 @@ export const HEARTBEAT_WITHOUT_STREAM_MS = 5000;
 // within HEARTBEAT_BEFORE_START_MS + HEARTBEAT_TIMEOUT_MS even when one beat gets lost - less than the shortest time the
 // server gives the phones (ScheduledRoundStart::MINIMUM_LEAD_SECONDS, start-precision.md)
 export const HEARTBEAT_BEFORE_START_MS = 3000;
-// A beat without an answer for this long is given up before the start, and the next one goes at once
+// Before the start the next beat waits for an answer at most this long - then it goes, and the late answer still counts
 export const HEARTBEAT_TIMEOUT_MS = 3000;
 
 /**

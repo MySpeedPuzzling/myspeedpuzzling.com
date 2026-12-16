@@ -104,6 +104,10 @@ final class ScheduleRoundStartHandlerTest extends KernelTestCase
 
         $this->assertRefused(RoundStopwatchRefusal::StartInThePast, fn () => $this->schedule($this->wholeSecond('-1 second'), $online, ScheduledStartKind::Moment));
 
+        // Another moment in the countdown's last seconds: a phone that misses the move would show GO and jump back
+        $this->assertRefused(RoundStopwatchRefusal::StartScheduled, fn () => $this->schedule($this->wholeSecond('+10 seconds'), $online, ScheduledStartKind::Countdown));
+        self::assertSame($soon->format('Y-m-d H:i:s'), $this->row($online)['stopwatch_started_at']);
+
         // In person nobody waits for a phone
         $this->schedule($soon, kind: ScheduledStartKind::Countdown);
         self::assertSame($soon->format('Y-m-d H:i:s'), $this->row()['stopwatch_started_at']);

@@ -66,3 +66,7 @@ The tester numbers are those of 2026-12-16 (activity by day: `/admin/apps`).
   real Android phone, then switch on.
 - Build: 1495 (commit `2e53c5ecd`, closed test since 2026-12-16) or newer, never 1462 or 1473. First look in Sentry (project
   `android`) for "Page stays empty", a report new in that build: if ordinary pages raise it, fix that before the release.
+- Main moves to 1.2.0 (share studio, approved by Jan, merged after 2026-12-17): no Android 1.1.1 build is ever made, its
+  Android lines (short profile link, Me menu) ride in 1.2.0. Neither the access request nor the release needs a 1.1.1.
+  The first production release is either 1.1.0 build 1495 or a 1.2.0 build that has run in the closed test for a few
+  days first - Jan picks.

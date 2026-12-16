@@ -659,6 +659,7 @@ update, like the pages.
 | `POST` | `…/entrants/merge` | "Same team as …" (`MergeLeagueEntrants`) | `fromEntrantId`, `intoEntrantId` → the team merged into |
 | `POST` | `…/entrants/from-entries` | "Add as a new team" (`AddLeagueEntrantsFromEntries`) | `teams` [{entry, name, divisionId?, groupId?}] → `201 {entrantIds}` |
 | `POST` / `DELETE` | `…/links` | "Link to …" / "Not this team" | `participantId`, `entrantId`, `substitute` (POST) → the stored links |
+| `POST` | `…/links/partners` | "Link N partners to their teams" (`LinkLeaguePartners`) | `dryRun` (required) → `{dryRun, linkedCount, leftOutCount, linked: [{participantIds, name, entrantId, team}], leftOut: [… + reason, otherTeams]}` - everybody who plays with one team without being linked to it; left out: `refused`, `two_teams`, `pair_full` (a third person in a pair - link one by one with `…/links`). The same call again links nobody. **On production show the dry run first** |
 | `PUT` / `DELETE` | `…/entry-links` | "Counts for team …" (`LinkLeagueEntry`) | `entry`, `entrantId` (null = not in this league), `substitute`, `weekId` / `entry` → the overrides |
 | `POST` | `…/roster` | the roster upload | multipart `files[]` (1-3 exports) → `201` the preview with `token`, `fingerprint` |
 | `GET` / `DELETE` | `…/roster/{token}` | the preview / "Discard" | the preview / `204` |

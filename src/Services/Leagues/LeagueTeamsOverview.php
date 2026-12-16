@@ -16,13 +16,14 @@ use SpeedPuzzling\Web\Results\LeagueManage\LeagueTeamsPage;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
+use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
  * What the teams page shows around LeagueReader::organiserView() (plan v2 LINK, README "Who is which team"): the links
  * derived on every read (same ticket, same MSP player - the view's LeagueIdentity::teamsOf(), never re-implemented),
- * weeks played and "partner not linked yet" per team, "Needs a look" (conflicts, wrong division, played twice, removed
- * team, make-up results that make up for nothing yet), the entries set by hand (with Undo) and the entries not in the
- * league yet grouped per division for "Add all as new teams".
+ * weeks played per team, the partners not linked yet (LeagueUnlinkedPartners), the pairs with one person, "Needs a
+ * look" (conflicts, wrong division, played twice, removed team, make-up results that make up for nothing yet), the
+ * entries set by hand (with Undo) and the entries not in the league yet grouped per division for "Add all as new teams".
  *
  * Make-ups follow the handler and the reader: a night is a make-up per (round, division) mapping, and a make-up counts
  * only for an EARLIER week than its own (J15) - the week choices offered are those.
@@ -133,10 +134,16 @@ readonly final class LeagueTeamsOverview
 
         /** @var array<string, array<string, true>> $storedOf participant id => team ids with a stored link (or refusal) */
         $storedOf = [];
+        /** @var array<string, array<string, true>> $refusedOf the refusals alone ("Not this team") */
+        $refusedOf = [];
 
         foreach ($storedLinks as $links) {
             foreach ($links as $link) {
                 $storedOf[strtolower($link->participantId)][strtolower($link->entrantId)] = true;
+
+                if ($link->refused) {
+                    $refusedOf[strtolower($link->participantId)][strtolower($link->entrantId)] = true;
+                }
             }
         }
 
@@ -173,24 +180,12 @@ readonly final class LeagueTeamsOverview
             }
         }
 
-        // The warnings: "partner not linked yet" on the team, the rest in "Needs a look"
-        $partners = [];
+        // The warnings for "Needs a look" (the partners not linked yet: LeagueUnlinkedPartners)
         $needsLook = [];
 
         foreach ($view->result->warnings as $warning) {
             $round = $warning->roundId !== null ? $rounds[$warning->roundId] ?? null : null;
             $own = $round !== null && $round['own'];
-
-            if ($warning->kind === LeagueWarningKind::PartnerNotLinked && $warning->entrantId !== null) {
-                $ids = $warning->participantIds;
-                sort($ids);
-                $partners[$warning->entrantId][implode('|', $ids)] = [
-                    'names' => $own ? $names($warning->participantIds) : [],
-                    'competitionId' => $own ? $round['competitionId'] : null,
-                ];
-
-                continue;
-            }
 
             if (!in_array($warning->kind, [LeagueWarningKind::Conflict, LeagueWarningKind::WrongDivision, LeagueWarningKind::PlayedTwice, LeagueWarningKind::RemovedTeam], true)) {
                 continue;
@@ -207,6 +202,26 @@ readonly final class LeagueTeamsOverview
                 'substitute' => false,
                 'teamDivisionIds' => $round['divisionIds'] ?? [],
             ];
+        }
+
+        // Pairs with one person: the partner is missing on the participants sheet - nothing to link yet
+        $onePerson = [];
+
+        foreach ($view->category === RoundCategory::Duo ? $peopleOfEntry : [] as $ref => $people) {
+            $round = $rounds[$entries[$ref]['roundId']] ?? null;
+
+            if (count($people) !== 1 || $round === null || $round['own'] === false) {
+                continue;
+            }
+
+            $resolution = $identity->resolve($ref, $people, $round['divisionIds']);
+
+            if ($resolution->outcome === LeagueEntryResolution::TEAM) {
+                $onePerson[(string) $resolution->entrantId] = [
+                    'nights' => ($onePerson[(string) $resolution->entrantId]['nights'] ?? 0) + 1,
+                    'competitionId' => $onePerson[(string) $resolution->entrantId]['competitionId'] ?? $round['competitionId'],
+                ];
+            }
         }
 
         // Set by hand: the overrides, named only for the viewer's events; a week only while its night is a make-up of
@@ -338,7 +353,8 @@ readonly final class LeagueTeamsOverview
             storedLinks: $storedLinks,
             derivedLinks: $derived,
             weeksPlayed: $weeksPlayed,
-            partnersNotLinked: array_map(array_values(...), $partners),
+            partners: LeagueUnlinkedPartners::of($view, $identity, $participants, $refusedOf),
+            onePerson: $onePerson,
             needsLook: $needsLook,
             byHand: $byHand,
             unlinked: $unlinked,

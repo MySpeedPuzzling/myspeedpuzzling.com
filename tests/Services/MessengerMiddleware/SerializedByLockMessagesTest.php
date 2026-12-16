@@ -169,6 +169,7 @@ use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\EditLeagueEntrant;
 use SpeedPuzzling\Web\Message\LinkLeagueEntry;
 use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
+use SpeedPuzzling\Web\Message\LinkLeaguePartners;
 use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
 use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Message\PlanLeaguePuzzles;
@@ -484,6 +485,7 @@ final class SerializedByLockMessagesTest extends TestCase
             new RemoveLeagueEntrant('entrant', $leagueId),
             new UpsertLeagueEntrants($leagueId, []),
             new LinkLeagueParticipant($leagueId, 'participant', 'entrant'),
+            new LinkLeaguePartners($leagueId),
             new UnlinkLeagueParticipant($leagueId, 'participant', 'entrant'),
             new RestoreLeagueEntrant('entrant', $leagueId),
             new MergeLeagueEntrants($leagueId, 'from', 'into'),

@@ -137,8 +137,9 @@ when it lands.
   Undo = `LinkLeagueEntry` `clear`, a make-up's week changeable), "Linked automatically" per team (derived through
   the view's `LeagueIdentity::teamsOf()` - `LeagueView::$identity`, organiser only, never read twice or
   re-implemented - minus the stored links; "by the ticket …" / "the same MySpeedPuzzling player"; "Not this team"
-  stores a refusal), weeks played (`LeagueRow::$played`), "partner not linked yet" (from `partner_not_linked`, with a
-  link to the event's participants sheet - J18), and "Add all N as new teams" per division (the night's division
+  stores a refusal), weeks played (`LeagueRow::$played`), the partners not linked yet (from `partner_not_linked`, once
+  per person, with "Link" and "Link N partners to their teams" - `LinkLeaguePartners`, 2026-12-17; the link to the
+  event's participants sheet - J18 - only for pairs with one person), and "Add all N as new teams" per division (the night's division
   preselected; one team per group of entries with the same people or the same name, carrying every entry of the
   group - `LeagueEntrantFromEntry::$alsoEntries`; nameless entries never). The team select lists only the night's
   divisions' teams.

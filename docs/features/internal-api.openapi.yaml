@@ -4780,6 +4780,42 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/links/partners:
+    post:
+      summary: Link every partner who plays with one team without being linked to it
+      operationId: linkLeaguePartners
+      description: '"Link N partners to their teams" of the teams page (`LinkLeaguePartners`, via `api`). Idempotent.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                dryRun:
+                  type: boolean
+                  description: true = only answer who would be linked
+              required:
+              - dryRun
+      responses:
+        '200':
+          description: Who was (dry run - would be) linked and who was left out
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, dryRun, linkedCount, leftOutCount, linked: [{participantIds, name, entrantId, team}],
+                  leftOut: [{participantIds, name, entrantId, team, reason: refused|two_teams|pair_full, otherTeams: [{entrantId,
+                  team}]}]}'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /internal-api/leagues/{leagueId}/entry-links:
     get:
       summary: A league's entry-links

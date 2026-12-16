@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\LeagueManage;
 
 /**
- * A participant of a league's event the viewer manages, as the teams page needs it: its name and event, its ticket key
- * and its entries in the league's rounds (entry ref => its round, whether a result is entered).
+ * A participant of a league's event the viewer manages, as the teams page needs it: its name and event, its ticket key,
+ * its MySpeedPuzzling player and its entries in the league's rounds (entry ref => its round, whether a result is entered).
  */
 readonly final class LeagueLinkParticipant
 {
@@ -20,6 +20,7 @@ readonly final class LeagueLinkParticipant
         public string $competitionName,
         public null|string $ticket,
         public array $entries = [],
+        public null|string $playerId = null,
     ) {
     }
 }

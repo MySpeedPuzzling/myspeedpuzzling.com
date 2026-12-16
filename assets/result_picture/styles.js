@@ -180,6 +180,11 @@ addLabel('sticker', {
                         g.font = font(row.weight, row.size);
                         g.lineWidth = row.edge;
                         g.strokeText(row.text, w / 2, row.y);
+                        // Chromium leaves a pinhole in the small round of an 8 under a wide line
+                        if (!shaded) {
+                            g.lineWidth = row.edge / 2;
+                            g.strokeText(row.text, w / 2, row.y);
+                        }
                     }
                     g.fillStyle = t.edge;
                     rr(g, (w - wide) / 2, h - 88, wide, 76, 38);

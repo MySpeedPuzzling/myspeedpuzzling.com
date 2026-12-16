@@ -57,8 +57,13 @@ readonly final class GetProfileCard
                 return $kept;
             }
 
-            $content = $this->draw($facts, $locale);
-            $this->cardCache->write($path, $content);
+            $avatar = $this->avatar($facts);
+            $content = $this->draw($facts, $locale, $avatar);
+
+            // Storage did not answer: this request gets the initial, the next one tries the photo again
+            if ($avatar !== null || $facts->avatar === null) {
+                $this->cardCache->write($path, $content);
+            }
 
             return new KeptResultImage($content, $this->clock->now());
         } finally {
@@ -81,7 +86,7 @@ readonly final class GetProfileCard
         }
     }
 
-    private function draw(ProfileCardFacts $facts, string $locale): string
+    private function draw(ProfileCardFacts $facts, string $locale, null|string $avatar): string
     {
         if ($facts->isPrivate) {
             return $this->renderer->drawPrivate(
@@ -95,7 +100,7 @@ readonly final class GetProfileCard
             'myspeedpuzzling.com/',
             '@' . strtolower($facts->code),
             $facts->country,
-            $this->avatar($facts),
+            $avatar,
             $this->preview->cardFacts($facts, $locale),
             $facts->isNewcomer() ? $this->translator->trans('profile_link.newcomer', locale: $locale) : null,
         );

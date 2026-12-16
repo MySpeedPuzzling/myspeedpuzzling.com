@@ -6,9 +6,7 @@
 // Only a visit's own page request (a GET): never a form's submission, a frame, nor the first page of a web view (the shell
 // loads that one before any script runs). And never a refresh of the page on screen: it hangs unseen, while a failure
 // would put the error screen over a good page and lose what the player typed into it. The same page at another address (a
-// filter, a tab: Turbo calls it a refresh too) is what the player asked for: limited, unless the page holds their work.
-
-import { BUSY, hasTouchedField } from './native_page_cache.js';
+// filter, a tab) is a refresh for Turbo only: the shells open it as a new screen, so the old page is gone with the tap.
 
 /**
  * Without the first byte of an answer. Production, 7 days in December 2026: 99.9 % of ~14,800 visits were loaded within
@@ -31,37 +29,18 @@ function report(win, visit) {
     }
 }
 
-const isAndroid = (win) => /Hotwire Native Android|Turbo Native Android|MySpeedPuzzling Android/.test(win.navigator.userAgent);
-
-/** Two addresses of the same page in the same state */
-function sameAddress(a, b) {
-    return a.split('#')[0] === b.split('#')[0];
-}
-
-/** Something typed or a text field in use, a field for files (an upload may run), a component at work. A search's or filter's own form is no work */
-export function holdsWork(doc) {
-    if (doc.activeElement?.matches('textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"])')
-        && doc.activeElement.closest('form[method="get" i]') === null) {
-        return true;
-    }
-    // In <body>: Turbo marks <html> as busy during every visit
-    return doc.body.querySelector(`input[type="file"], ${BUSY}`) !== null || hasTouchedField(doc.body, 'form[method="get" i]');
-}
-
 export function installNativeVisitLimit(Turbo, win = window) {
     const doc = win.document;
     let watch = null;
 
-    // The address of the page on screen, read before the visit: both shells change it at once when a visit starts, before
-    // `turbo:visit`. While one still runs the address is already its own, so a second tap on the same filter keeps the
-    // first one's. Two sources: a Live Component writes its filters into the window's address only, and its late answer
-    // can put an older one back there.
-    let shown = [];
+    // Whether the running visit leaves its page on the screen: only one to exactly Turbo's own address does (both shells'
+    // turbo.js; any other goes to the app, which opens a new screen). Read before the visit changes that address. A visit
+    // that still runs may have taken the page away already: a second tap does not bring it back.
+    let keepsPage = false;
     const startVisit = Turbo.navigator.startVisit;
     Turbo.navigator.startVisit = function (...args) {
-        if (!this.currentVisit) {
-            shown = [win.location.href, this.location?.href].filter(Boolean);
-        }
+        const pageLeft = this.currentVisit && this.currentVisit.state !== 'completed' && !keepsPage;
+        keepsPage = !pageLeft && new URL(args[0], win.location.href).href === this.location?.href;
         return startVisit.apply(this, args);
     };
 
@@ -91,10 +70,6 @@ export function installNativeVisitLimit(Turbo, win = window) {
         }
 
         stop();
-        // Android took the page off the screen with the tap: keeping it would be endless loading
-        if (visit.isPageRefresh && !isAndroid(win) && holdsWork(doc)) {
-            return;
-        }
         report(win, visit);
         visit.request.cancel();
         // Turbo says nothing about a cancelled request, the shell has to hear that the visit failed
@@ -106,7 +81,7 @@ export function installNativeVisitLimit(Turbo, win = window) {
         stop();
         win.setTimeout(() => {
             const visit = Turbo.navigator.currentVisit;
-            if (!visit || (visit.isPageRefresh && shown.some((address) => sameAddress(visit.location.href, address)))) {
+            if (!visit || (visit.isPageRefresh && keepsPage)) {
                 return;
             }
             // Two visits started in one go: the first one's watch ends here

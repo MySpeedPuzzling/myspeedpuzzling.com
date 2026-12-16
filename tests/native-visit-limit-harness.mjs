@@ -3,8 +3,8 @@
 // happened as JSON. tests/Controller/Native/NativeVisitLimitScriptTest.php runs it with `--serve`; the fresh window, fresh
 // Turbo and virtual clock per scenario are explained in tests/native-page-cache-harness.mjs.
 //
-// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'filter'|'filter-twice'|'refresh-of-filtered'|'refresh-address-put-back'|'with-response'|'form'|'superseded'|'at-once',
-//         hidden: [from, to] ms, wait: ms, extra: HTML on the first page, typed: text put into #typed, focus: id, android: bool}
+// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'filter'|'filter-twice'|'filter-and-back'|'refresh-of-filtered'|'refresh-address-put-back'|'with-response'|'form'|'superseded'|'at-once',
+//         hidden: [from, to] ms, wait: ms}
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -47,7 +47,7 @@ async function run(input) {
 
     const page = (text) => `<!DOCTYPE html><html><head><title>t</title></head><body><main><p id="text">${text}</p>`
         + '<form id="form" method="post" action="/en/save"><button>Save</button></form></main></body></html>';
-    const dom = new JSDOM(page('first').replace('</main>', `${input.extra ?? ''}</main>`), { url: 'https://msp.test/en/faq', pretendToBeVisual: true });
+    const dom = new JSDOM(page('first'), { url: 'https://msp.test/en/faq', pretendToBeVisual: true });
     const w = dom.window;
     previousWindow = w;
     windowKeys ??= Object.getOwnPropertyNames(w).filter((key) => !(key in globalThis));
@@ -70,9 +70,6 @@ async function run(input) {
     globalThis.window = w;
     globalThis.document = w.document;
 
-    if (input.android) {
-        Object.defineProperty(w.navigator, 'userAgent', { configurable: true, value: 'MySpeedPuzzling Android/1.1.0; Hotwire Native Android' });
-    }
     let visibility = 'visible';
     Object.defineProperty(w.document, 'visibilityState', { configurable: true, get: () => visibility });
 
@@ -160,13 +157,6 @@ async function run(input) {
         setTimeout(() => { visibility = 'visible'; }, input.hidden[1]);
     }
 
-    if (input.typed) {
-        w.document.getElementById('typed').value = input.typed;
-    }
-    if (input.focus) {
-        w.document.getElementById(input.focus).focus();
-    }
-
     switch (input.kind ?? 'visit') {
         case 'visit':
             visit('/en/puzzle');
@@ -183,6 +173,11 @@ async function run(input) {
         case 'filter-twice':
             visit('/en/faq?brand=1', { action: 'replace' });
             setTimeout(() => visit('/en/faq?brand=1', { action: 'replace' }), 5000);
+            break;
+        // Another filter, then the first one again while that hangs
+        case 'filter-and-back':
+            visit('/en/faq?brand=1', { action: 'replace' });
+            setTimeout(() => visit('/en/faq', { action: 'replace' }), 5000);
             break;
         // A late answer of a Live Component put another address into the window; the page refreshes with Turbo's own
         case 'refresh-address-put-back':

@@ -625,9 +625,8 @@ and answers none). Now it ends in the error screen with Try again.
   and the visit fails as Turbo's timeout (-1). Only a visit's own GET: never a form or a frame, and never a
   refresh of the page on screen (the app back after 15 minutes, a saved edit): that one hangs unseen, a failure would put
   the error screen over a good page with what was typed into it. The same page at another address (a filter or
-  tab that is a link or a `Turbo.visit`, not a submitted form) has the limit, unless the page still shows the player's work when
-  it runs out: something typed, a text field in use, a field for files, a component at work (`holdsWork`, iOS only: Android
-  takes the page off the screen with the tap).
+  tab that is a link or a `Turbo.visit`, not a submitted form) has the limit: the shells open it as a new screen, so the
+  old page is off the screen with the tap.
   **Why 12 s**: 7 days of "Navigation timing" in December 2026, ~14,800 visits: 99.9 % had their page within 3.8 s, one took
   longer than 12 s (loads that never end are not in that data).
 - **A web view's first page on iOS** (the start, a tab, a sheet, a reload): `LoadLimit.silence`, 15 s without any data

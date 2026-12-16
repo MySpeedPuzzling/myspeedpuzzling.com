@@ -62,3 +62,5 @@ differ. Every answer is under 300 characters, in case the fields are short. Refr
   says that no data is shared with third parties.
 - The verified social sign-in callback (`NATIVE_AUTH_HTTPS_CALLBACK_ANDROID`, STATUS.md "MUST before the public launch"): walk on a
   real Android phone, then switch on.
+- Build: 1495 (commit `2e53c5ecd`, closed test since 2026-12-16) or newer, never 1462 or 1473. First look in Sentry (project
+  `android`) for "Page stays empty", a report new in that build: if ordinary pages raise it, fix that before the release.

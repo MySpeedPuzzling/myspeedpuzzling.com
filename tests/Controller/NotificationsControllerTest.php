@@ -257,6 +257,7 @@ final class NotificationsControllerTest extends WebTestCase
         yield 'Purpose (older browsers)' => ['HTTP_PURPOSE', 'prefetch'];
         yield 'X-Purpose: preview (old Safari Top Sites)' => ['HTTP_X_PURPOSE', 'preview'];
         yield 'Purpose: preview' => ['HTTP_PURPOSE', 'preview'];
+        yield 'an app\'s HTTP client repeating an interrupted load' => ['HTTP_USER_AGENT', 'okhttp/5.3.2'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('providePrefetchHeaders')]

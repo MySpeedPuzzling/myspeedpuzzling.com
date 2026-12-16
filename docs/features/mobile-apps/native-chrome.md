@@ -543,7 +543,8 @@ old one again. A guest's choice was stored only in localStorage, which no start 
   address again with OkHttp (`okhttp/5…`, the player's cookies, no app user agent). It was taken for the web and saved the
   old address's language - seen after a sign-in, when the tabs start over
   (not every time: it depends on the timing). `PlatformDetector::isAppHttpClient()` knows
-  these requests (iOS' too, not seen doing it); the language, the daily activity and the one-time announcement modals skip them.
+  these requests (iOS' too, not seen doing it); the language, the daily activity, the one-time announcement modals and the read marks of
+  messages and notifications (`PrefetchRequest`) skip them. Still open: a flash message can be used up by one (docs/TODO.md).
 - **One language per app**: `NativeLanguageRedirectSubscriber` redirects a whole page asked for in another language than
   the chosen one (`NativeLanguage::chosen()`: profile, then cookie) to the same page in the chosen one - stale tabs, Back,
   pull-to-refresh, links from elsewhere. Frames, Live Components and scripts' requests are answered as asked. A guest who
@@ -1458,12 +1459,12 @@ Considered and not done:
 - **Prefetch**: off three times over - the site's `turbo-prefetch` meta is `false`, both Hotwire Native adapters
   return false from `linkPrefetchingIsEnabledForLocation`, and Turbo 8.0.23 prefetches on `mouseenter` only (touch
   handlers were removed), which a touch fires right before `click` anyway. A GET of the Notifications page, the
-  notifications dropdown and a conversation marks things read - except on a prefetch or prerender
+  notifications dropdown and a conversation (also on the two "write a message" pages) marks things read - except on a prefetch or prerender
   (`Value\PrefetchRequest`: `Sec-Purpose`, Turbo's `X-Sec-Purpose` or `Purpose` carrying `prefetch`, old Safari's `X-Purpose: preview`; pinned by
-  `NotificationsControllerTest` and `ConversationDetailControllerTest`, 2026-12-06). A prefetched or prerendered page can still be
+  `NotificationsControllerTest`, `ConversationDetailControllerTest` and `StartMarketplaceConversationControllerTest`). A prefetched or prerendered page can still be
   shown later without a second request - Chrome already prerenders some URLs typed into its address bar - so such a
   visit marks nothing until the next one; switching any prefetch of ours on needs its own mark-read trigger for those
-  three pages (a POST once the page is shown, `document.prerendering` / `prerenderingchange`), and the activity
+  pages (a POST once the page is shown, `document.prerendering` / `prerenderingchange`), and the activity
   analytics would count the prefetches. The snapshot cache:
   "Page cache, stage A" below.
 - **Holding the push until the page has drawn**: Hotwire Native moves the tab's one web view to the new screen when

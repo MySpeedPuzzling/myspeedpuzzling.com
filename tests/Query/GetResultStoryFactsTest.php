@@ -41,4 +41,22 @@ final class GetResultStoryFactsTest extends KernelTestCase
         self::assertStringNotContainsString(self::MEMBER_NAME, $drawn);
         self::assertStringNotContainsStringIgnoringCase('player2', $drawn);
     }
+
+    public function testOnlyAPublicPlayersAddressIsOnTheCard(): void
+    {
+        self::bootKernel();
+        $connection = self::getContainer()->get(Connection::class);
+        $query = self::getContainer()->get(GetResultStoryFacts::class);
+        $owner = $connection->fetchOne('SELECT player_id FROM puzzle_solving_time WHERE id = :id', ['id' => self::PAIR_TIME]);
+
+        $connection->executeStatement("UPDATE player SET is_private = false, code = 'Simonka' WHERE id = :id", ['id' => $owner]);
+        self::assertSame('myspeedpuzzling.com/@simonka', $query->byTimeId(self::PAIR_TIME)?->address);
+
+        // From before the rule of 3-8 letters and digits: the short link does not take it
+        $connection->executeStatement("UPDATE player SET code = 'simonka-cz' WHERE id = :id", ['id' => $owner]);
+        self::assertNull($query->byTimeId(self::PAIR_TIME)?->address);
+
+        $connection->executeStatement("UPDATE player SET is_private = true, code = 'simonka' WHERE id = :id", ['id' => $owner]);
+        self::assertNull($query->byTimeId(self::PAIR_TIME)?->address);
+    }
 }

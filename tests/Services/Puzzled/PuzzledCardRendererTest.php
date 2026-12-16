@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Puzzled;
 
 use Imagick;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardText;
 use SpeedPuzzling\Web\Results\Puzzled\RecapPersonalityReason;
 use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
@@ -225,6 +226,22 @@ final class PuzzledCardRendererTest extends PuzzledCardTestCase
         self::assertSame('#PZCARD', $drawn[0]);
         self::assertContains(PuzzledCardRenderer::SITE, $drawn);
         self::assertCount(1, array_filter($drawn, static fn (string $text): bool => str_contains($text, 'PZCARD')));
+    }
+
+    /**
+     * The short address takes 3-8 letters and digits: a code from before that rule stays written after the site
+     */
+    public function testAnOldCodeWithoutAShortAddressStaysOnTheCard(): void
+    {
+        $facts = self::facts(PuzzledTier::Full);
+        self::assertSame(PuzzledCardRenderer::SITE . '/@pzcard', PuzzledCardRenderer::siteLine($facts));
+
+        $old = new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, '#OLD-CODE-1', $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, $facts->covers, $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
+
+        foreach ([[PuzzledCardVariant::Story, PuzzledCardRenderer::SITE . ' · #OLD-CODE-1'], [PuzzledCardVariant::Og, PuzzledCardRenderer::SITE]] as [$variant, $line]) {
+            $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $this->renderer()->draw($old, $variant, PuzzledCardStyle::Light, 'en', [])->texts);
+            self::assertContains($line, $drawn);
+        }
     }
 
     /**

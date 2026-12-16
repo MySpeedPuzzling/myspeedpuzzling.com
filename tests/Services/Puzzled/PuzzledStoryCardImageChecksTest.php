@@ -58,7 +58,7 @@ final class PuzzledStoryCardImageChecksTest extends PuzzledCardTestCase
         $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
         self::assertContains(PuzzledCardRenderer::BRAND, $drawn, 'The brand is never translated');
         self::assertContains($facts->name, $drawn);
-        self::assertContains(PuzzledCardRenderer::SITE . ' · ' . $facts->code, $drawn);
+        self::assertContains(PuzzledCardRenderer::SITE . '/@pzcard', $drawn);
 
         $canvas->clear();
     }

@@ -179,7 +179,7 @@ app.handleError = (error) => failures.push(String(error?.stack ?? error));
 app.register('result-picture', (await import('../assets/controllers/result_picture_controller.js')).default);
 
 const FACTS = {
-    puzzle: 'Old Harbour', brand: 'Ravensburger', pieces: '500', piecesLine: '500 pieces', piecesWord: 'pieces', player: 'Anna',
+    puzzle: 'Old Harbour', brand: 'Ravensburger', pieces: '500', piecesLine: '500 pieces', piecesWord: 'pieces', player: 'Anna', address: '/@anna',
     solvedBy: 'Solved by Anna', seconds: 1700, unfinished: null, stampTop: 'solved in', best: true,
     facts: { best: 'Personal best', rank: '#4 of 60', ppm: '17.6 PPM' }, tiles: { best: ['Personal best', '3:20 faster'], rank: ['#4', 'of 60'], ppm: ['17.6', 'a minute'] },
     history: [{ label: '1/10', seconds: 2200 }, { label: '4/10', seconds: 1700 }], historyTitle: '8:20 faster', historyLine: '2 solves in',
@@ -678,7 +678,7 @@ const TEAM = 'Maximiliana Featherstone-Haugh, Bartholomew Longbottom, Cecilia Mo
 const PROUD = { ...FACTS, facts: { ...FACTS.facts, event: EVENT, round: 'Semifinal B', first: 'First try', date: '14 Dec 2026' }, tiles: { ...FACTS.tiles, event: ['Competition', EVENT], round: ['Semifinal B', 'round'] } };
 const BRAND = 'Harbourtown Puzzle Company and Friends';
 const LONG = {
-    ...PROUD, brand: BRAND, puzzle: 'The Extraordinarily Long Name of a Puzzle by the Sea, Limited Edition', player: 'Maximiliana Featherstone-Haugh of Harbourtown', solvedBy: 'Solved by Maximiliana Featherstone-Haugh of Harbourtown',
+    ...PROUD, brand: BRAND, puzzle: 'The Extraordinarily Long Name of a Puzzle by the Sea, Limited Edition', player: 'Maximiliana Featherstone-Haugh of Harbourtown', address: '/@wwmmww88', solvedBy: 'Solved by Maximiliana Featherstone-Haugh of Harbourtown',
     facts: { ...PROUD.facts, team: TEAM }, tiles: { ...PROUD.tiles, team: ['Team of 4', TEAM] }, news: { name: 'The Puzzle News', headline: 'The Extraordinarily Long Name of a Puzzle by the Sea, Limited Edition: solved!' },
 };
 // The time is in these as figures of light, or of the picture
@@ -720,6 +720,23 @@ for (const style of Object.keys(engine.STYLES)) {
     }
 }
 results.places = { drawn, wrong };
+
+// ---------- the player's own address goes with their name, and never takes the name's room
+const signed = (d, changes = {}) => Object.fromEntries(Object.keys(engine.STYLES).map((style) => {
+    const { notes, canvas } = paper();
+    const pic = shape(900, 1200);
+    engine.render(canvas, { style, fmt: 'story', d: { ...PROUD, ...d }, show: { ...few, ...changes }, pic, picKey: style, art: pic, view: {}, caption: '', ov: {}, more: [pic, shape(1200, 900)] });
+
+    return [style, { address: notes.words.some(({ text }) => text.startsWith('/@')), words: notes.words.map(({ text }) => text) }];
+}));
+const without = (pictures) => Object.keys(pictures).filter((style) => !pictures[style].address);
+const longName = signed({ player: LONG.player, address: LONG.address });
+results.address = {
+    missing: without(signed({})),
+    nameOff: Object.values(signed({}, { name: false })).filter(({ address, words }) => address || words.some((text) => /anna/i.test(text))).length,
+    noShortLink: Object.values(signed({ address: null })).filter(({ address }) => address).length,
+    besideALongName: ['full', 'poster', 'instant', 'on_card'].filter((style) => longName[style].address),
+};
 
 // ---------- "Full picture": words lie on a table, never on a puzzle that is as calm as one
 const photoOf = (address, width = 900, height = 1200) => Object.assign(shape(width, height), { address });

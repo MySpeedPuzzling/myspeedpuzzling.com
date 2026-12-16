@@ -504,20 +504,29 @@ let logo = null;
 const setLogo = (i) => {
     logo = i;
 };
-function brand(g, x, y, color, align = 'left', s = 1) {
-    const t = 'MySpeedPuzzling.com',
-        L = 52 * s;
-    g.font = font(500, 32 * s, RUBIK);
-    const w = L + 14 * s + g.measureText(t).width;
+const SITE = 'MySpeedPuzzling.com';
+// `address` is the player's own ("/@anna") after the site's name - only ever beside their name (addressOf)
+function brand(g, x, y, color, align = 'left', s = 1, address = '') {
+    const L = 52 * s,
+        w = brandWidth(g, s, address);
     let X = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
     if (logo) g.drawImage(logo, X, y - L * 0.73, L, (L * size(logo)[1]) / size(logo)[0]);
     g.fillStyle = color;
     g.textAlign = 'left';
-    g.fillText(t, X + L + 14 * s, y);
-}
-const brandWidth = (g, s) => {
+    X += L + 14 * s;
     g.font = font(500, 32 * s, RUBIK);
-    return 66 * s + g.measureText('MySpeedPuzzling.com').width;
+    g.fillText(SITE, X, y);
+    if (!address) return;
+    X += g.measureText(SITE).width;
+    g.font = font(700, 32 * s, RUBIK);
+    g.fillText(address, X, y);
+}
+const brandWidth = (g, s, address = '') => {
+    g.font = font(500, 32 * s, RUBIK);
+    const w = 66 * s + g.measureText(SITE).width;
+    if (!address) return w;
+    g.font = font(700, 32 * s, RUBIK);
+    return w + g.measureText(address).width;
 };
 // As much of a text as a line takes, in the letters that are set
 function shorten(g, text, max) {
@@ -542,12 +551,29 @@ function within(g, list, max, size, weight, rows, min, family, between = ' · ')
     return null;
 }
 // The player's name beside the mark: a long one gets smaller, then shorter - it never runs into the mark
-function signed(g, text, x, y, width, size, markScale, weight = 600, fam = undefined, min = 20) {
-    const max = width - brandWidth(g, markScale) - 28;
+function signed(g, text, x, y, width, size, markScale, weight = 600, fam = undefined, min = 20, address = '') {
+    const max = width - brandWidth(g, markScale, address) - 28;
     g.font = font(weight, fit(g, text, max, size, weight, fam, min), fam);
     const t = shorten(g, text, max);
     g.textAlign = 'left';
     g.fillText(t, x, y);
+}
+// The player's address goes with their name: switched off, the picture says nothing about who made it
+const addressOf = (c) => (who(c.d, c.show) && c.d.address) || '';
+// The foot of a picture: the player's name on the left, the mark on the right (alone: where `alone` says). The address is
+// there while the whole name still fits beside it in a size that can be read
+function signature(g, c, x, y, width, ink, size, s, o = {}) {
+    const p = who(c.d, c.show),
+        { weight = 600, fam, min = 20, markY = y, markInk = ink, alone = 'left' } = o;
+    let address = addressOf(c);
+    if (address) {
+        const room = width - brandWidth(g, s, address) - 28;
+        g.font = font(weight, Math.max(min, 26), fam);
+        if (g.measureText(p).width > room) address = '';
+    }
+    g.fillStyle = ink;
+    if (p) signed(g, p, x, y, width, size, s, weight, fam, min, address);
+    brand(g, p ? x + width : alone === 'center' ? x + width / 2 : x, markY, markInk, p ? 'right' : alone, s, address);
 }
 // What the player chose to show, as short facts - the texts come ready from the server (ResultPictureFacts)
 const FACTS = ['event', 'round', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date'];
@@ -774,13 +800,7 @@ function textOf(g, W, H, c, M, sB, o, k) {
                 g.font = font(400, cap.size);
                 cap.lines.forEach((l, i) => g.fillText(l, M, capY - (cap.lines.length - 1 - i) * cap.lh));
             }
-            const p = who(c.d, c.show);
-            brand(g, p ? W - M : M, foot, ink, p ? 'right' : 'left', 0.96);
-            if (p) {
-                g.textAlign = 'left';
-                g.fillStyle = ink;
-                signed(g, p, M, foot, W - 2 * M, 36, 0.96);
-            }
+            signature(g, c, M, foot, W - 2 * M, ink, 36, 0.96);
         },
     };
 }
@@ -851,7 +871,9 @@ function column(g, c, x, width, most, o = {}) {
                 g.font = font(600, fit(g, p, width, 36, 600, undefined, 24));
                 g.fillText(shorten(g, p, width), x, top + tall - 62);
             }
-            brand(g, x, top + tall - 8, ink, 'left', Math.min(0.9, width / brandWidth(g, 1)));
+            // On a line of its own: the address while the letters stay large enough to be read
+            const address = width / brandWidth(g, 1, addressOf(c)) < 0.66 ? '' : addressOf(c);
+            brand(g, x, top + tall - 8, ink, 'left', Math.min(0.9, width / brandWidth(g, 1, address)), address);
         },
     };
 }
@@ -931,12 +953,7 @@ RS.poster = {
             fl.lines.forEach((l, i) => g.fillText(l, M, fY - (fl.lines.length - 1 - i) * fl.lh));
             g.globalAlpha = 1;
         }
-        const p = who(c.d, c.show);
-        if (p) {
-            g.fillStyle = t.ink;
-            signed(g, p, M, foot, W - 2 * M, 34, 0.92);
-        }
-        brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.92);
+        signature(g, c, M, foot, W - 2 * M, t.ink, 34, 0.92);
     },
 };
 function tone(c, def) {
@@ -1074,11 +1091,7 @@ RS.digits = {
             fl.lines.forEach((l, i) => g.fillText(l, M, fY - (fl.lines.length - 1 - i) * fl.lh));
             g.globalAlpha = 1;
         }
-        const p = who(c.d, c.show);
-        if (p) {
-            signed(g, p, M, foot, W - 2 * M, 36, 0.96);
-        }
-        brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.96);
+        signature(g, c, M, foot, W - 2 * M, t.ink, 36, 0.96);
     },
 };
 
@@ -1161,14 +1174,7 @@ RS.instant = {
             s2.lines.forEach((l, i) => g.fillText(l, X, y0 + named + s2.size * 1.12 + i * s2.size * 0.96));
         }
         g.restore();
-        const foot = H - (st ? sB + 4 : 52),
-            p = who(c.d, c.show);
-        if (p) {
-            g.fillStyle = t.ink;
-            g.textAlign = 'left';
-            signed(g, p, 72, foot, W - 144, 34, 0.94);
-        }
-        brand(g, p ? W - 72 : W / 2, foot, t.ink, p ? 'right' : 'center', 0.94);
+        signature(g, c, 72, H - (st ? sB + 4 : 52), W - 144, t.ink, 34, 0.94, { alone: 'center' });
     },
 };
 
@@ -1304,7 +1310,7 @@ RS.box = {
             g.fillText(c.d.stampTop, 0, -z * 0.62);
         }
         g.restore();
-        brand(g, W / 2, H - (st ? sB - 4 : 38), pal.deep, 'center', 0.9);
+        brand(g, W / 2, H - (st ? sB - 4 : 38), pal.deep, 'center', 0.9, addressOf(c));
     },
 };
 
@@ -1464,12 +1470,7 @@ RS.faster = {
             g.font = font(400, Math.min(32, hh * 0.44));
             g.fillText(e.label, M + 24, yy + hh * 0.66);
         });
-        const p = who(c.d, c.show);
-        if (p) {
-            g.fillStyle = t.ink;
-            signed(g, p, M, foot, W - 2 * M, 34, 0.94);
-        }
-        brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.94);
+        signature(g, c, M, foot, W - 2 * M, t.ink, 34, 0.94);
     },
 };
 
@@ -1493,15 +1494,7 @@ const lines = (g, b, x, y, w, fam) => {
     b.lines.forEach((l, i) => g.fillText(l, x, y + b.size * 0.8 + i * b.lh));
     return y + b.lines.length * b.lh;
 };
-const foot2 = (g, c, x, w, y, ink) => {
-    const p = who(c.d, c.show);
-    if (p) {
-        g.fillStyle = ink;
-        g.textAlign = 'left';
-        signed(g, p, x, y, w, 32, 0.88, 600, undefined, 24);
-    }
-    brand(g, p ? x + w : x, y, ink, p ? 'right' : 'left', 0.88);
-};
+const foot2 = (g, c, x, w, y, ink) => signature(g, c, x, y, w, ink, 32, 0.88, { min: 24 });
 const OV = {
     card: {
         tones: true,
@@ -1809,12 +1802,7 @@ const OV = {
                         g.font = font(500, fl.size, HAND);
                         fl.lines.forEach((l, i) => g.fillText(l, P, y + fl.size * 0.78 + i * fl.size * 0.98));
                     }
-                    const p = who(c.d, c.show);
-                    if (p) {
-                        g.fillStyle = '#28303f';
-                        signed(g, p, P, h - 36, w - 2 * P, 46, 0.8, 700, HAND);
-                    }
-                    brand(g, p ? w - P : P, h - 38, INK, p ? 'right' : 'left', 0.8);
+                    signature(g, c, P, h - 36, w - 2 * P, '#28303f', 46, 0.8, { weight: 700, fam: HAND, markY: h - 38, markInk: INK });
                 },
             };
         },
@@ -2151,13 +2139,7 @@ RS.all = {
             });
             g.textAlign = 'left';
         }
-        const p = who(d, s);
-        if (p) {
-            g.fillStyle = t.ink;
-            g.textAlign = 'left';
-            signed(g, p, M, foot, W - 2 * M, 36, 0.96);
-        }
-        brand(g, p ? W - M : M, foot, t.ink, p ? 'right' : 'left', 0.96);
+        signature(g, c, M, foot, W - 2 * M, t.ink, 36, 0.96);
     },
 };
 
@@ -2231,4 +2213,4 @@ export { FORMATS, RS as STYLES, TYPES, size, startsWhole, sticker, render, prepa
 // For the month's carousel (carousel.js), which draws with the same hand
 export { CORAL, INK, RUBIK, HAND, font, mk, rr, fit, block, hsl, cover, contain, shadow, noShadow, scratch, brand, signed };
 // For the styles of styles.js
-export { column, emptyFoot, HEAD, NAVY, SAFE, SERIF, TALL, OT, addLabel, brandWidth, facts, foot2, mainText, metaText, mg, pills, shorten, textBlock, tone, who, within, FACTS };
+export { addressOf, column, emptyFoot, HEAD, NAVY, SAFE, SERIF, TALL, OT, addLabel, brandWidth, facts, foot2, mainText, metaText, mg, pills, shorten, textBlock, tone, who, within, FACTS };

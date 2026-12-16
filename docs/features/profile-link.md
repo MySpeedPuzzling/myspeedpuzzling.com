@@ -38,6 +38,13 @@ A dev-mode container on a busy Mac (load ~800), so an upper bound: first drawing
 preview page and the redirect 0.08-0.25 s, 100 requests at once for a new card all 200 in 1.8-4.4 s. Both code lookups
 use existing indexes at production size (`custom_player_search_trgm`; `player_code_change` has ~100 rows).
 
+## On the shared pictures
+`ProfileLinkUrl::drawn()` = the address without its scheme, null for a code the short link does not take (the picture then
+stays as it was). A code says who somebody is as well as a name does, so it is never on a picture that hides the name.
+- "Share your result" (drawn in the browser): `/@code` behind the site's name, only while the player's name is switched on
+  (`addressOf()` in `engine.js`). A name that would get too small beside it keeps the plain site; the round stamp has no room.
+- The result's story card and square picture: a public player's address; a private player's cards stay without it.
+- Puzzled 2026: both cards, instead of `· #CODE`. Where `#CODE` stands in place of the name, the site alone.
+
 ## Later
-- `/@code` on the shared result pictures and Puzzled cards.
 - A "Track your puzzles too" strip for guests who come through a short link.

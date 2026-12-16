@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\ResultSocial\ResultStoryFacts;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -30,7 +31,7 @@ readonly final class GetResultStoryFacts
             return null;
         }
 
-        /** @var false|array{time_id: string, puzzle_id: string, puzzle_name: string, brand_name: null|string, pieces_count: int, seconds: null|int, first_attempt: bool, unboxed: bool, puzzling_type: string, tracker_id: string, tracker_name: null|string, tracker_code: string, tracker_avatar: null|string, finished_photo: null|string, puzzle_image: null|string, team_name: null|string, members: null|string, subject_best: null|int} $row */
+        /** @var false|array{time_id: string, puzzle_id: string, puzzle_name: string, brand_name: null|string, pieces_count: int, seconds: null|int, first_attempt: bool, unboxed: bool, puzzling_type: string, tracker_id: string, tracker_name: null|string, tracker_code: string, tracker_is_private: bool, tracker_avatar: null|string, finished_photo: null|string, puzzle_image: null|string, team_name: null|string, members: null|string, subject_best: null|int} $row */
         $row = $this->database->executeQuery(<<<SQL
 SELECT
     pst.id AS time_id,
@@ -45,6 +46,7 @@ SELECT
     tracker.id AS tracker_id,
     tracker.name AS tracker_name,
     tracker.code AS tracker_code,
+    tracker.is_private AS tracker_is_private,
     tracker.avatar AS tracker_avatar,
     pst.finished_puzzle_photo AS finished_photo,
     p.image AS puzzle_image,
@@ -106,6 +108,7 @@ SQL, ['timeId' => $timeId])->fetchAssociative();
             teamName: $row['team_name'],
             photoPath: $row['finished_photo'] ?? $row['puzzle_image'],
             isPhoto: $row['finished_photo'] !== null,
+            address: $row['tracker_is_private'] ? null : ProfileLinkUrl::drawn($row['tracker_code']),
         );
     }
 

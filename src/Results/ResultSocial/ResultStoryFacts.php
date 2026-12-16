@@ -35,6 +35,8 @@ readonly final class ResultStoryFacts
         // The finish photo of this result (the owner shares it themself, D-q10), else the puzzle's box image
         public null|string $photoPath,
         public bool $isPhoto,
+        // Their short address without its scheme (ProfileLinkUrl::drawn()) - null for a private player
+        public null|string $address = null,
     ) {
     }
 

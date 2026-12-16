@@ -2,7 +2,7 @@
 // to its list: two labels over the photo and four whole pictures. Only the picture editor loads them. As in the engine
 // there are no words here, and every picture is drawn whole: its frame takes its shape, never the other way round.
 import {
-    CORAL, FACTS, HAND, HEAD, INK, NAVY, OT, RUBIK, SAFE, SERIF, STYLES, TALL, addLabel, block, brand, brandWidth, column, contain, cover, facts, fit, font, foot2,
+    CORAL, FACTS, HAND, HEAD, INK, NAVY, OT, RUBIK, SAFE, SERIF, STYLES, TALL, addLabel, addressOf, block, brand, brandWidth, column, contain, cover, facts, fit, font, foot2,
     mainText, metaText, mg, noShadow, palette, pills, rr, shadow, shorten, size, textBlock, tone, who, within,
 } from './engine.js';
 
@@ -118,7 +118,7 @@ addLabel('bib', {
                     g.globalAlpha = 1;
                 }
                 if (event && runner && !low) foot2(g, c, P + 6, iw - 12, h - 34, INK);
-                else brand(g, w / 2, h - 34, INK, 'center', low ? 1.2 : 0.88);
+                else brand(g, w / 2, h - 34, INK, 'center', Math.min(low ? 1.2 : 0.88, iw / brandWidth(g, 1, addressOf(c))), addressOf(c));
             },
         };
     },
@@ -163,7 +163,7 @@ addLabel('sticker', {
                 return g.measureText(row.text).width;
             }),
             // The bar with the name ends where the widest line above it does
-            signs = brandWidth(g, 0.88),
+            signs = brandWidth(g, 0.88, addressOf(c)),
             wide = Math.min(iw, Math.max(signs + (who(c.d, c.show) ? 190 : 60), ...widths.map((width) => width + 50))),
             // A short line between two wide ones gets their width, no bays with a shadow in them
             plates = rows.map((row, i) => (i ? Math.max(widths[i] + 10, Math.min(Math.max(...widths.slice(0, i)), Math.max(wide - 50, ...widths.slice(i + 1)))) : 0));

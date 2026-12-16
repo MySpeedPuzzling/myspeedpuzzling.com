@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardImage;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardText;
 use SpeedPuzzling\Web\Services\ImageMetadata;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 use SpeedPuzzling\Web\Value\PuzzledPersonality;
@@ -65,7 +66,7 @@ readonly final class PuzzledCardRenderer
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 15;
+    public const int VERSION = 16;
 
     public const int STORY_MAX_BYTES = 1_500_000;
     public const int OG_MAX_BYTES = 300_000;
@@ -359,9 +360,7 @@ readonly final class PuzzledCardRenderer
             $this->drawNumbers($canvas, $texts, $numbers, $left + self::PANEL_INSET, $panelTop + $panelPadding, $column - 2 * self::PANEL_INSET, $palette);
         }
 
-        // A private player's code is already the name: it is not repeated
-        $footer = $facts->name === $facts->code ? self::SITE : self::SITE . ' · ' . $facts->code;
-        $texts[] = $this->line($canvas, $footer, PuzzledCardFonts::SEMIBOLD, $footerSize, $left, $footerTop, $column, 'center', $palette['muted']);
+        $texts[] = $this->line($canvas, self::siteLine($facts) ?? self::SITE . ' · ' . $facts->code, PuzzledCardFonts::SEMIBOLD, $footerSize, $left, $footerTop, $column, 'center', $palette['muted']);
 
         return $canvas;
     }
@@ -505,9 +504,18 @@ readonly final class PuzzledCardRenderer
         $y += $titleSize * 0.76 + $gap;
         $this->drawIdentity($canvas, $texts, $facts, $style, $identity, $disc, $left, $y, $identityHeight, $identityWidth);
         $y += $identityHeight + $gap;
-        $texts[] = $this->line($canvas, self::SITE, $palette['small'], $siteSize, $left, $y, $width, 'left', $palette['muted']);
+        $texts[] = $this->line($canvas, self::siteLine($facts) ?? self::SITE, $palette['small'], $siteSize, $left, $y, $width, 'left', $palette['muted']);
 
         return $canvas;
+    }
+
+    /**
+     * The player's own address (docs/features/profile-link.md), null for a code the short link does not take. Where the
+     * code already stands in place of the name (a private player) it is not repeated: the site alone
+     */
+    public static function siteLine(PuzzledCardFacts $facts): null|string
+    {
+        return $facts->name === $facts->code ? self::SITE : ProfileLinkUrl::drawn(ltrim($facts->code, '#'));
     }
 
     /**

@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Results\ResultImage;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\UnfinishedPace;
@@ -109,7 +110,8 @@ readonly final class GetResultImage
         $brandName = $solvingTime->manufacturerName;
         // $puzzleName = 'Foul Play & Cabernet - A Mystery Jigsaw Thriller with a Secret Puzzle Image';
         // $brandName = 'San Francisco Museum of Modern Art';
-        $signature = sprintf('#%s on MySpeedPuzzling.com', $player->code);
+        // A private player's card keeps the code it has instead of the name, without the way to the profile
+        $signature = ($isPrivateProfile ? null : ProfileLinkUrl::drawn($player->code)) ?? sprintf('#%s on MySpeedPuzzling.com', $player->code);
         $ppmText = sprintf('%s PPM', $ppm);
 
         if ($solvingTime->piecesPlaced !== null) {

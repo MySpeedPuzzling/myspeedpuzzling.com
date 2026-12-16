@@ -52,3 +52,5 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
 - Long texts wrap or stay out, they are never squeezed over the edge: `pills()`, `within()`, `shorten()`.
 - The other photos of a result are fetched only when "All my photos" is chosen; one that failed is asked for again by the next
   tap. `makeFile()` stops when the style changed while it waited - never save or share another style than the one tapped on.
+- The player's short address (`/@code`) stands behind the site's name only together with their name (`addressOf()`); the foot of a
+  style is drawn with `signature()`, which leaves the address out where the name would get too small.

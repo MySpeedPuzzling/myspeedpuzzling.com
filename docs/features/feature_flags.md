@@ -286,6 +286,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 - **Feature:** a player with a percentage voucher buys a discounted store product (`docs/features/mobile-apps/in-app-discounts.md`).
 - **Flag:** env vars with percentages separated by commas (`5,10,15,20`, default empty) → `StoreBillingSettings::discountsIn()`,
   read by `InAppDiscounts` for the paywall, which also asks for app 1.1.0 or newer.
+- **Production:** iOS on with `5,10,15,20` since 2026-12-16, Android empty until the app is in Google Play.
 - **Off (empty):** the paywall says that the discount cannot be used in the app and sells the standard products.
 - **Display only:** `StoreDiscountAuthorization` decides who gets a discounted membership, whatever is listed here.
 - **Turn on** a percentage only once that store's products of it can be bought.

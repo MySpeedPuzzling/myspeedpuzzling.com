@@ -49,6 +49,16 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The Christmas voucher modal's snow animates `top` (layout every frame while open) - `transform` if it comes back
 - [ ] First real reports of IOS-3 / ANDROID-3 after this ships: still only background reclaim?
 
+## Online timing - everybody starts at the same instant (`docs/features/online-competitions/start-precision.md`, 2026-12-16)
+
+- [ ] Jan decides: while a round a person is not entered in runs, their page stays on it, so they can't get ready for their
+  own round until its countdown begins. Show their own waiting round instead?
+- [ ] No automated test covers the pages' wiring (the press sent as `clicked_at`, a heartbeat's clock adopted behind a
+  silent stream) - only the sandbox measurement did.
+- [ ] Real phones, and a load run of 150 phones on one address: the burst at GO against the edge's limit is calculated only.
+- [ ] A page left open after its round beats every 3 s while the event has another online round, even a finished one - the
+  state could say whether another start may come.
+
 ## Online timing - links from a page view, automatic results' "entered by" (`docs/features/online-competitions/join-link.md` "As built: no links from a page view, automatic results entered by nobody", 2026-12-12)
 
 - [ ] Production, ask Jan first: join-link partners (typed in or picked) who got a personal link when the organiser

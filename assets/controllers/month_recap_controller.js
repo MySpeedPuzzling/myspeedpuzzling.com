@@ -21,6 +21,10 @@ const AT_ONCE = 4;
 // What the first page needs; the editor does not wait longer than this for them
 const FIRST_PICTURES = 4;
 const FIRST_WAIT = 2500;
+// Of the places at once, those for pictures no page shows yet: the pages never stand in a line behind them
+const BEHIND = 2;
+// Share and Save wait this long for the pictures of the pages, then go without those that did not come
+const OUT_WAIT = 8000;
 // Large pictures kept in memory, each some 4 MB
 const MAX_LARGE = 14;
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -60,7 +64,10 @@ export default class extends Controller {
         // Once: Stimulus reads a value out of the page's JSON each time it is asked for
         this.facts = this.factsValue;
         this.asking = 0;
-        this.waiting = [];
+        this.waiting = [[], [], []];
+        this.asked = new Map();
+        this.queue = [];
+        this.version = 0;
         const { covers, photos } = this.facts;
         this.covers = covers.map((_, i) => `c${i}`);
         this.photos = photos.map((_, i) => `p${i}`);
@@ -113,98 +120,112 @@ export default class extends Controller {
 
     // ---------- pictures: refs are c<n> (a puzzle's), p<n> (the player's photos of it) and n<n> (a photo added here)
 
-    library() {
+    /** `there`: only the pictures that are here by now, the same ones for all the pages of one file */
+    library(there = null) {
         const controller = this;
+        const solveOf = (ref) => controller.facts.solves[controller.pictures.get(ref)?.solve];
 
         return {
-            get covers() { return controller.covers; },
-            get photos() { return controller.photos; },
-            get colours() { return controller.covers.map((ref) => controller.pictures.get(ref)?.small_image).find(Boolean) ?? null; },
+            get covers() { return there ? there.covers : controller.covers; },
+            get photos() { return there ? there.photos : controller.photos; },
+            get colours() { return this.covers.map((ref) => controller.pictures.get(ref)?.small_image).find(Boolean) ?? null; },
             picture(ref, big = false) {
                 const picture = controller.pictures.get(ref);
 
-                return picture ? (big && picture.large_image) || picture.small_image || picture.stand : null;
+                return picture ? (big && picture.large_image) || picture.small_image || (there ? null : picture.stand) : null;
             },
             solve: (ref) => controller.pictures.get(ref)?.solve,
+            samePuzzle: (ref, other) => solveOf(ref)?.puzzle === solveOf(other)?.puzzle,
             /** The slowest for its pieces, once there are two times to compare */
             get tough() {
-                const pace = (ref) => controller.facts.solves[this.solve(ref)].pace;
-                const timed = controller.covers.filter((ref) => pace(ref));
+                const pace = (ref) => solveOf(ref).pace;
+                const timed = this.covers.filter((ref) => pace(ref));
 
                 return timed.length > 1 ? timed.reduce((a, b) => (pace(b) > pace(a) ? b : a)) : null;
             },
-            coverOfSolve: (index) => controller.covers.find((ref) => controller.pictures.get(ref).solve === index),
+            coverOfSolve(index) { return this.covers.find((ref) => this.solve(ref) === index); },
         };
     }
 
     /** All of them, a few at a time. Resolves when the first ones are there (or will not come) */
     loadAll(order) {
-        const queue = [...order];
-        const first = new Set(order.slice(0, FIRST_PICTURES));
-        // The same puzzle twice in a month is one picture
-        const asked = new Map();
+        this.queue = order.slice(FIRST_PICTURES);
+        const first = Promise.all(order.slice(0, FIRST_PICTURES).map((ref) => this.small(ref)));
+        Array.from({ length: BEHIND }, () => this.loadRest());
 
-        return new Promise((resolve) => {
-            if (first.size === 0) {
-                resolve();
-            }
-
-            const next = async () => {
-                const ref = queue.shift();
-
-                if (ref === undefined || !this.alive) {
-                    return;
-                }
-
-                const picture = this.pictures.get(ref);
-
-                try {
-                    if (!asked.has(picture.small)) {
-                        asked.set(picture.small, this.ask(picture.small));
-                    }
-
-                    picture.small_image = await asked.get(picture.small);
-                } catch {
-                    this.leaveOut(ref);
-                }
-
-                first.delete(ref);
-
-                if (first.size === 0) {
-                    resolve();
-                }
-
-                this.pending = queue.length;
-
-                if (this.state) {
-                    this.later('arrived', 250, () => this.redraw());
-                    this.later('thumbnails', 900, () => this.buildPanel());
-                }
-
-                await next();
-            };
-            this.loading = Promise.all(Array.from({ length: AT_ONCE }, next));
-        });
+        return first;
     }
 
-    /** Small and large together, never more than AT_ONCE under way: each is a request our server works on */
-    async ask(address) {
-        while (this.asking >= AT_ONCE) {
-            await new Promise((resolve) => { this.waiting.push(resolve); });
+    /** What the pages do not show yet, behind everything they do */
+    async loadRest() {
+        while (this.alive && this.queue.length) {
+            let ref;
+
+            try {
+                // Chosen when its turn comes: meanwhile the pages may have asked for it themselves
+                await this.slot(2, async () => {
+                    ref = this.queue.shift();
+                    const { small } = this.pictures.get(ref) ?? {};
+
+                    if (small && !this.asked.has(small)) {
+                        this.asked.set(small, engine.load(small));
+                        await this.asked.get(small).catch(() => {});
+                    }
+                });
+            } catch {
+                return;
+            }
+
+            if (ref) {
+                await this.small(ref);
+            }
+        }
+    }
+
+    /** A picture the pages show, or wait for. The same puzzle twice in a month is one picture */
+    async small(ref) {
+        const picture = this.pictures.get(ref);
+
+        if (!picture || picture.small_image) {
+            return;
         }
 
+        if (!this.asked.has(picture.small)) {
+            this.asked.set(picture.small, this.slot(0, () => engine.load(picture.small)));
+        }
+
+        try {
+            picture.small_image = await this.asked.get(picture.small);
+        } catch {
+            this.leaveOut(ref);
+        }
+
+        if (this.state) {
+            this.later('arrived', 250, () => this.redraw());
+            this.later('thumbnails', 900, () => this.buildPanel(true));
+        }
+    }
+
+    /** Small and large together, never more than AT_ONCE under way: each is a request our server works on. 0 goes first */
+    async slot(place, run) {
+        while (this.asking >= AT_ONCE) {
+            await new Promise((resolve) => { this.waiting[place].push(resolve); });
+        }
+
+        const next = () => this.waiting.find((line) => line.length)?.shift()();
+
         if (!this.alive) {
-            this.waiting.shift()?.();
+            next();
             throw new Error('The editor is closed');
         }
 
         this.asking += 1;
 
         try {
-            return await engine.load(address);
+            return await run();
         } finally {
             this.asking -= 1;
-            this.waiting.shift()?.();
+            next();
         }
     }
 
@@ -215,9 +236,17 @@ export default class extends Controller {
     }
 
     /** The pages that show few pictures show them large */
+    large(only = null) {
+        const shown = (pages) => pages.filter(carousel.showsBig).flatMap((page) => carousel.picturesOf(page, this.lib));
+        const { pages } = this.state.set;
+        const wanted = [...new Set(shown(pages))].slice(0, MAX_LARGE);
+        const asked = only === null ? wanted : shown([pages[only]]);
+
+        return { wanted, missing: wanted.filter((ref) => asked.includes(ref) && this.pictures.get(ref)?.large && !this.pictures.get(ref).large_image) };
+    }
+
     async loadLarge() {
-        const wanted = [...new Set(this.state.set.pages.filter(carousel.showsBig).flatMap((page) => carousel.picturesOf(page, this.lib)))].slice(0, MAX_LARGE);
-        const missing = wanted.filter((ref) => this.pictures.get(ref) && !this.pictures.get(ref).large_image && this.pictures.get(ref).large);
+        const { wanted, missing } = this.large();
         const kept = [...this.pictures.entries()].filter(([ref, picture]) => picture.large && picture.large_image && !wanted.includes(ref));
 
         kept.slice(0, Math.max(0, kept.length + wanted.length - MAX_LARGE)).forEach(([, picture]) => { picture.large_image = null; });
@@ -225,7 +254,7 @@ export default class extends Controller {
         await Promise.all(missing.map(async (ref) => {
             const picture = this.pictures.get(ref);
             // One request for a picture asked for twice
-            picture.asking ??= this.ask(picture.large).catch(() => null);
+            picture.asking ??= this.slot(1, () => engine.load(picture.large)).catch(() => null);
             const image = await picture.asking;
             picture.asking = null;
 
@@ -240,6 +269,49 @@ export default class extends Controller {
         return missing.length > 0;
     }
 
+    /** The small pictures the pages (or one of them) show that are not here yet */
+    missing(only = null) {
+        return carousel.usedBy(this.state.set, this.facts, this.lib, only).filter((ref) => !this.pictures.get(ref)?.small_image);
+    }
+
+    /** Waits for the pictures of the pages, not for the rest of the month. False: some did not come in time */
+    async allHere(only) {
+        let late = false;
+        let cap;
+        const enough = new Promise((resolve) => { cap = setTimeout(() => { late = true; resolve(); }, OUT_WAIT); });
+        const hint = setTimeout(() => this.tellLoading(true), 400);
+
+        try {
+            while (this.alive && !late) {
+                const coming = this.missing(only).map((ref) => this.small(ref));
+
+                if (this.large(only).missing.length) {
+                    coming.push(this.loadLarge());
+                }
+
+                if (coming.length === 0) {
+                    return true;
+                }
+
+                // Once more after it: one that is left out gives its place to another
+                await Promise.race([Promise.all(coming), enough]);
+            }
+
+            return false;
+        } finally {
+            clearTimeout(cap);
+            clearTimeout(hint);
+            this.tellLoading(false);
+        }
+    }
+
+    tellLoading(loading) {
+        if (this.alive && this.waits !== loading) {
+            this.waits = loading;
+            this.mark();
+        }
+    }
+
     // ---------- drawing
 
     make(key, format, show = { name: !this.facts.private, times: true }) {
@@ -248,6 +320,8 @@ export default class extends Controller {
 
     /** Everything after a change of the state */
     refresh(panel = true) {
+        this.version += 1;
+        this.ready = null;
         this.state.current = Math.min(this.state.current, this.state.set.pages.length - 1);
         this.formatTargets.forEach((button) => button.setAttribute('aria-pressed', String(button.value === this.state.set.format)));
         this.undoTarget.disabled = this.history.length === 0;
@@ -260,20 +334,29 @@ export default class extends Controller {
 
     redraw() {
         this.revision = (this.revision ?? 0) + 1;
-        this.ready = null;
         cancelAnimationFrame(this.frame);
         this.frame = requestAnimationFrame(() => {
             this.draw();
             this.mark();
         });
         this.later('large', 120, async () => {
+            if (this.queue.length) {
+                // These pages' pictures before the rest of the month
+                this.missing().forEach((ref) => this.small(ref));
+            }
+
             if (await this.loadLarge() && this.alive) {
                 this.redraw();
             }
         });
 
         if (this.sharesFiles) {
-            this.later('files', 1200, () => this.makeFiles().catch(() => {}));
+            this.later('files', 1200, () => {
+                // Not yet: the last picture to come is back here
+                if (this.missing().length + this.large().missing.length === 0) {
+                    this.makeFiles().catch(() => {});
+                }
+            });
         }
     }
 
@@ -346,7 +429,7 @@ export default class extends Controller {
         [...this.stripTarget.children].forEach((page, i) => page.classList.toggle('is-current', i === current));
         this.dotsTarget.replaceChildren(...set.pages.map((_, i) => node('i', { class: i === current ? 'is-on' : null })));
         this.dotsTarget.setAttribute('aria-label', this.textsValue.pageOf.replace('%page%', current + 1).replace('%pages%', count));
-        this.mainTextTarget.textContent = (this.sharesFiles ? this.textsValue.share : this.textsValue.save)[count - 1];
+        this.mainTextTarget.textContent = this.waits ? this.textsValue.loading : (this.sharesFiles ? this.textsValue.share : this.textsValue.save)[count - 1];
         this.mainTarget.querySelector('i').className = `bi bi-${this.sharesFiles ? 'share' : 'download'}`;
         // A phone's Safari keeps a download among the files - there "Save Image" is in the share window
         this.oneTarget.hidden = count === 1 || (this.sharesFiles && isAppleTouch());
@@ -520,12 +603,12 @@ export default class extends Controller {
             this.typing = true;
         }
 
-        const page = this.state.set.pages[this.state.current];
-        page.text = currentTarget.value.trim() || undefined;
+        // The page the field was made for: the strip may have been swiped to another meanwhile
+        this.writing.text = currentTarget.value.trim() || undefined;
         this.later('text', 120, async () => {
             this.refresh(false);
             // Letters no other text had
-            await engine.fonts(page.text ?? '', carousel.FONTS);
+            await engine.fonts(currentTarget.value, carousel.FONTS);
 
             if (this.alive) {
                 this.refresh(false);
@@ -814,12 +897,14 @@ export default class extends Controller {
         }
     }
 
-    buildPanel() {
-        // Somebody is writing, or holds a page: nothing is taken from under their hands
-        if (this.panelTarget.querySelector('.is-lifted') || (this.tab === 'page' && this.panelTarget.querySelector('input:focus') && this.typing)) {
+    /** `behind`: only because a picture came, nobody asked for it */
+    buildPanel(behind = false) {
+        // Somebody holds a page, or is about to write: nothing is taken from under their hands
+        if (this.panelTarget.querySelector('.is-lifted') || (behind && this.panelTarget.querySelector('input:focus'))) {
             return;
         }
 
+        this.typing = false;
         this.tabTargets.forEach((tab) => tab.setAttribute('aria-selected', String(tab.value === this.tab)));
         this.panelTarget.setAttribute('aria-labelledby', `mre-tab-${this.tab}`);
         const scrolled = this.panelTarget.querySelector('.rpe-rail')?.scrollLeft ?? 0;
@@ -904,6 +989,7 @@ export default class extends Controller {
                 'data-action': 'focus->month-recap#startTyping input->month-recap#type',
             });
             input.value = page.text ?? '';
+            this.writing = page;
             words.push(label(texts.words), input);
         }
 
@@ -918,7 +1004,7 @@ export default class extends Controller {
 
         if (type.stats) {
             const chosen = carousel.statsOf(set, page, this.facts);
-            statistics.push(label(texts.statistics, texts.statisticsHint[type.maxStats - 1]), node('div', { class: 'rpe-facts' }, ...Object.entries(this.facts.stats).map(([key, stat]) => node(
+            statistics.push(label(texts.statistics, texts.statisticsHint[type.maxStats - 1]), node('div', { class: 'rpe-facts' }, ...carousel.statsFor(set, this.facts).map((key) => [key, this.facts.stats[key]]).map(([key, stat]) => node(
                 'button',
                 { type: 'button', class: 'rpe-chip', value: key, 'aria-pressed': String(chosen.includes(key)), 'data-action': 'month-recap#toggleStat' },
                 node('i', { class: 'rpe-chip__check' }),
@@ -955,15 +1041,16 @@ export default class extends Controller {
 
     /** Every page as a file of its own, named so that any list keeps their order */
     async makeFiles(only = null) {
-        const { revision } = this;
+        const { version } = this;
 
-        if (this.ready && only === null) {
+        // Made without a picture: good until that one is here too
+        if (only === null && this.ready && (this.whole || this.missing().length + this.large().missing.length > 0)) {
             return this.ready;
         }
 
-        // Nothing half-loaded goes out
-        await this.loading;
-        await this.loadLarge();
+        const whole = await this.allHere(only);
+        const here = (ref) => Boolean(this.pictures.get(ref)?.small_image);
+        const lib = this.library({ covers: this.covers.filter(here), photos: this.photos.filter(here) });
         const { set } = this.state;
         const files = [];
 
@@ -972,20 +1059,20 @@ export default class extends Controller {
                 continue;
             }
 
-            if (!this.alive || (only === null && revision !== this.revision)) {
+            if (!this.alive || (only === null && version !== this.version)) {
                 throw new Error('Changed meanwhile');
             }
 
             const canvas = document.createElement('canvas');
-            carousel.renderPage(canvas, set, i, this.facts, this.lib, 1);
+            carousel.renderPage(canvas, set, i, this.facts, lib, 1);
             const blob = await blobOf(canvas, 'image/jpeg');
             // Phones give a page little canvas memory
             canvas.width = 0;
             files.push(new File([blob], `myspeedpuzzling-${this.monthValue}-${String(i + 1).padStart(2, '0')}-${page.type}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
         }
 
-        if (only === null && revision === this.revision) {
-            this.ready = files;
+        if (only === null && version === this.version) {
+            Object.assign(this, { ready: files, whole });
         }
 
         return files;
@@ -1009,7 +1096,7 @@ export default class extends Controller {
         }
     }
 
-    /** A picture that came while the files were made starts them again - the newest pages go out */
+    /** A change made while the files were made starts them again - the newest pages go out */
     async currentFiles() {
         for (let attempt = 0; attempt < 5; attempt += 1) {
             try {
@@ -1026,7 +1113,7 @@ export default class extends Controller {
 
     lead() {
         return this.busy(this.mainTarget, async () => {
-            const files = this.ready ?? await this.currentFiles();
+            const files = await this.currentFiles();
 
             if (this.sharesFiles && navigator.canShare({ files })) {
                 try {
@@ -1076,7 +1163,9 @@ export default class extends Controller {
         this.told = true;
         const body = new FormData();
         body.append('_token', this.tokenValue);
-        fetch(this.sharedUrlValue, { method: 'POST', body, credentials: 'same-origin', keepalive: true }).catch(() => { this.told = false; });
+        fetch(this.sharedUrlValue, { method: 'POST', body, credentials: 'same-origin', keepalive: true })
+            .then((response) => { this.told = response.ok; })
+            .catch(() => { this.told = false; });
     }
 
     toast(message, type = 'success') {

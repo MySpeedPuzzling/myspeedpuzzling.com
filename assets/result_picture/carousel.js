@@ -2,8 +2,20 @@
 // Drawn with the picture engine's hand (engine.js). No words here: every text is in the facts the server sends
 // (MonthRecapFacts), already in the player's language with its plurals.
 import {
-    CORAL, FORMATS, HAND, INK, RUBIK, block, brand, contain, cover, fit, fmt, font, hsl, mk, noShadow, palette, rr, scratch, shadow, signed, size,
+    CORAL, FORMATS, HAND, INK, RUBIK, block, brand, contain, cover as paint, fit, fmt, font, hsl, mk, noShadow, palette as coloursOf, rr, scratch, shadow, signed, size,
 } from './engine.js';
+
+// Every picture of a page is drawn, or gives its colours, through these two: usedBy() listens here
+let used = null;
+const cover = (g, image, ...rest) => {
+    used?.add(image);
+    paint(g, image, ...rest);
+};
+const palette = (image) => {
+    used?.add(image);
+
+    return coloursOf(image);
+};
 
 const NAVY = '#1c2333',
     // What phones and computers have themselves, with figures of one height
@@ -809,7 +821,17 @@ const makeSet = (key, facts, lib, format, show) => {
         pages: (types.length ? types : ['numbers']).map(makePage),
     };
 };
-const statsOf = (set, page, facts) => (page.stats ?? (page.type === 'cover' && set.look === 'big' ? ['pieces', 'hours'] : PAGES[page.type].stats) ?? []).filter((key) => facts.stats[key]);
+// "My times" off: these are not even offered
+const TIMES = ['hours', 'fastest'];
+const statsFor = (set, facts) => Object.keys(facts.stats).filter((key) => set.show.times || !TIMES.includes(key));
+const statsOf = (set, page, facts) => {
+    const offered = statsFor(set, facts),
+        own = (page.type === 'cover' && set.look === 'big' ? ['pieces', 'hours'] : PAGES[page.type].stats) ?? [],
+        chosen = (page.stats ?? own).filter((key) => offered.includes(key));
+
+    // The page of numbers is never without one
+    return chosen.length || page.type !== 'numbers' ? chosen : own.filter((key) => offered.includes(key));
+};
 
 /** The pictures of a page: the player's choice, else their own photos first and puzzles from a different place on each page */
 function picturesOf(page, lib) {
@@ -825,16 +847,42 @@ function picturesOf(page, lib) {
     }
 
     const start = { favourite: 3, photos: 1 }[page.type] ?? 0,
-        covers = lib.covers.map((_, k) => lib.covers[(k + start) % lib.covers.length]);
+        covers = lib.covers.map((_, k) => lib.covers[(k + start) % lib.covers.length]),
+        // The favourite is not at the same time the one that fought back, while there is another
+        others = page.type === 'favourite' && lib.tough ? covers.filter((ref) => !lib.samePuzzle(ref, lib.tough)) : covers;
 
-    return (page.type === 'photos' || page.type === 'favourite' ? [...lib.photos, ...covers] : covers).slice(0, pictures);
+    return (page.type === 'photos' || page.type === 'favourite' ? [...lib.photos, ...(others.length ? others : covers)] : covers).slice(0, pictures);
+}
+
+/** The refs of the pictures a set draws (or one page of it): drawn once very small, so it can never differ from the real thing */
+function usedBy(set, facts, lib, only = null) {
+    const canvas = document.createElement('canvas'),
+        images = new Set();
+
+    set.pages.forEach((page, i) => {
+        if (only !== null && only !== i) return;
+        used = images;
+        try {
+            renderPage(canvas, set, i, facts, lib, 0.05);
+        } catch {
+            // Told where the page itself is drawn
+        } finally {
+            used = null;
+        }
+    });
+
+    const chosen = set.pages.flatMap((page) => page.pictures ?? []),
+        // The colours come from the first
+        first = set.theme === 'covers' ? lib.covers.slice(0, 1) : [];
+
+    return [...new Set([...first, ...[...lib.covers, ...lib.photos, ...chosen].filter((ref) => images.has(lib.picture(ref)))])];
 }
 
 /** Whether a page shows its pictures big enough to need the large ones */
 const showsBig = (page) => (PAGES[page.type].pictures ?? 0) > 0;
 
 /**
- * Draws one page of a set. `lib`: covers and photos (lists of refs that can be had), tough (the ref of the slowest for its pieces, or null), picture(ref, big), solve(ref) (index in
+ * Draws one page of a set. `lib`: covers and photos (lists of refs that can be had), tough (the ref of the slowest for its pieces, or null), samePuzzle(ref, ref), picture(ref, big), solve(ref) (index in
  * facts.solves), coverOfSolve(index) (a ref), colours (the picture the colours come from, or null).
  */
 function renderPage(canvas, set, i, facts, lib, scale = 1) {
@@ -917,4 +965,4 @@ function placeholder(shape) {
     return canvas;
 }
 
-export { FONTS, LOOKS, MAX_PAGES, PAGES, SETS, THEMES, groundOf, makePage, makeSet, picturesOf, placeholder, renderLetters, renderPage, showsBig, statsOf, usable };
+export { FONTS, LOOKS, MAX_PAGES, PAGES, SETS, THEMES, groundOf, makePage, makeSet, picturesOf, placeholder, renderLetters, renderPage, showsBig, statsFor, statsOf, usable, usedBy };

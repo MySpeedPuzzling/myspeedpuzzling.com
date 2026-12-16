@@ -78,6 +78,44 @@ final class MonthRecapScriptTest extends TestCase
         self::assertFalse(self::scenario('private')['name'], 'a private player\'s name only when they ask for it');
     }
 
+    public function testWordsStayOnThePageTheyWereWrittenOn(): void
+    {
+        $typing = self::scenario('typing');
+        self::assertTrue($typing['kept'], 'a picture that comes never takes the field from under a finger');
+        self::assertSame([1, true, true, ''], $typing['left'], 'the next page has a field of its own, empty and not yet tapped');
+        self::assertSame(['one more', 'two', null, null], $typing['texts']);
+    }
+
+    public function testMyTimesOffMeansNone(): void
+    {
+        $times = self::scenario('timesOff');
+        self::assertGreaterThan(6, $times['on'], 'with them on they are seen');
+        self::assertSame([], $times['off']);
+        self::assertSame(['puzzles', 'pieces', 'days', 'streak', 'firsts', 'bests'], $times['offered']);
+    }
+
+    public function testThePagesWaitForTheirOwnPicturesOnly(): void
+    {
+        $slow = self::scenario('slow');
+        self::assertGreaterThan(0, $slow['unused']);
+        self::assertSame([true, 1, 'save 4'], $slow['others'], 'the rest of the month is still on its way');
+        self::assertSame([0, 'loading'], $slow['waiting']);
+        self::assertSame([1, 'save 4', ['success: downloaded'], false], $slow['without'], 'after the longest wait without it');
+        self::assertSame([2, true], $slow['whole'], 'made anew once it is here');
+        self::assertSame([1, true, 'save 4'], $slow['inTime']);
+    }
+
+    public function testTheFavouriteIsNotTheOneThatFoughtBack(): void
+    {
+        $favourite = self::scenario('favourite');
+        self::assertSame([['c4', 'c3'], ['c5', 'c3'], ['c3', 'c1']], [$favourite['another'], $favourite['twice'], $favourite['other']]);
+    }
+
+    public function testTheServerIsToldAgainOnlyWhenItDidNotKeepIt(): void
+    {
+        self::assertSame([1, 2], self::out('told', 'kept', 'refused'));
+    }
+
     public function testEveryBrowserHasItsWayOut(): void
     {
         $files = ['myspeedpuzzling-2026-12-01-cover.jpg', 'myspeedpuzzling-2026-12-02-numbers.jpg', 'myspeedpuzzling-2026-12-03-favourite.jpg', 'myspeedpuzzling-2026-12-04-tough.jpg'];
@@ -109,7 +147,7 @@ final class MonthRecapScriptTest extends TestCase
         self::assertSame([true, false], $card['bare'], 'no picture at all: the letters in one colour');
         self::assertSame([true, true, true], $card['without'], 'the lazy part did not come: the title and its link stay');
         self::assertSame([true, [['/hidden', 'token']], ['info: hidden']], $card['hidden']);
-        self::assertFalse($card['notKept'], 'a × the server did not keep is not shown as kept');
+        self::assertSame([false, ['danger: failed']], $card['notKept'], 'a × the server did not keep is not shown as kept, and said');
     }
 
     /**

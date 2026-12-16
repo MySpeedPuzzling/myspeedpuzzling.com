@@ -129,13 +129,13 @@ const carousel = await import('../assets/result_picture/carousel.js');
 const stat = (key, value) => ({ name: `«name ${key}»`, value: `«${value}»`, label: `«label ${key}»`, line: `«line ${key}»` });
 const solve = (i) => ({ puzzle: `«P${i}»`, brand: `«B${i}»`, pieces: `«500»`, seconds: 3000 + i, pace: i === 1 ? 9 : 6 + i / 100, day: (i % 28) + 1 });
 const picture = (name, i, kind = '') => ({ small: `/small/${kind}${name}${i}.jpg`, large: `/large/${name}${i}.jpg`, ratio: 1.4, solve: i });
-const facts = (count, { covers = count, photos = 0, kind = '' } = {}) => ({
+const facts = (count, { covers = count, photos = 0, kind = '', kindOf = (i) => (i === 1 ? kind : '') } = {}) => ({
     month: '«Month»', title: '«Title»', word: 'MAY', player: '«Anna»', private: false,
     solves: Array.from({ length: count }, (_, i) => solve(i)),
-    covers: Array.from({ length: covers }, (_, i) => picture('cover', i, i === 1 ? kind : '')),
+    covers: Array.from({ length: covers }, (_, i) => picture('cover', i, kindOf(i))),
     photos: Array.from({ length: photos }, (_, i) => picture('photo', i)),
     calendar: { offset: 2, days: 31, weekdays: ['«m»', '«t»', '«w»', '«h»', '«f»', '«s»', '«u»'] },
-    stats: Object.fromEntries(['puzzles', 'pieces', 'hours', 'days', 'streak', 'firsts', 'bests'].map((key, i) => [key, stat(key, i)])),
+    stats: Object.fromEntries(['puzzles', 'pieces', 'hours', 'days', 'streak', 'firsts', 'bests', 'fastest'].map((key, i) => [key, stat(key, i)])),
     moments: count < 4 ? [] : [0, 1, 2].map((i) => ({ big: `«big${i}»`, text: `«text${i}»`, solve: i, time: i === 0 })),
     words: Object.fromEntries(['inPuzzles', 'numbers', 'moments', 'favourite', 'mine', 'tough', 'next'].map((key) => [key, `«${key}»`])),
     receipt: Object.fromEntries(['title', 'puzzler', 'puzzles', 'pieces', 'refunds', 'thanks'].map((key) => [key, `«r-${key}»`])),
@@ -145,7 +145,7 @@ const texts = new Proxy({}, { get: () => undefined });
 const named = (keys) => Object.fromEntries(keys.map((key) => [key, key]));
 const counted = (word) => Array.from({ length: 10 }, (_, i) => `${word} ${i + 1}`);
 const TEXTS = {
-    ...named(['colour', 'name', 'times', 'surprise', 'statistics', 'pictures', 'choose', 'words', 'addTitle', 'addPage', 'earlier', 'later', 'remove', 'full', 'keepPage', 'keepOne', 'ready', 'failed', 'downloaded', 'textCopied', 'close']),
+    ...named(['colour', 'name', 'times', 'surprise', 'statistics', 'pictures', 'choose', 'words', 'addTitle', 'addPage', 'earlier', 'later', 'remove', 'full', 'keepPage', 'keepOne', 'ready', 'loading', 'failed', 'downloaded', 'textCopied', 'close']),
     sets: named(Object.keys(carousel.SETS)), looks: named(Object.keys(carousel.LOOKS)), flows: named(Object.keys(carousel.LOOKS)), colours: named(carousel.THEMES),
     pages: named(Object.keys(carousel.PAGES)), notes: {}, pageOf: '%page% of %pages%', statisticsHint: counted('hint'), fits: counted('fits'), share: counted('share'), save: counted('save'),
     picker: { one: 'one', many: 'many', mine: 'mine', covers: 'covers', use: counted('use') }, photo: { add: 'add', failed: 'photo failed' },
@@ -301,6 +301,110 @@ await scenario('changes', async () => {
     return steps;
 });
 
+// The field belongs to its page: another page swiped into view never gets its words
+await scenario('typing', async () => {
+    await open(facts(8, { kindOf: (i) => (i === 7 ? 'late' : '') }));
+    await pass(2500);
+    await click('button[value=page]');
+    const field = () => $('.rpe-caption');
+    const write = (input, text) => { input.value = text; input.dispatchEvent(new w.Event('input', { bubbles: true })); };
+    const first = field();
+    first.focus();
+    // A picture that comes now leaves the field alone, though nothing is written yet
+    late.forEach((come) => come());
+    await pass(900);
+    const kept = field() === first && w.document.activeElement === first;
+    write(first, 'one');
+    await pass(700);
+    const strip = $('[data-month-recap-target=strip]');
+    [...strip.children].forEach((page, i) => Object.defineProperty(page, 'offsetLeft', { value: i * 300 }));
+    strip.scrollLeft = 105;
+    strip.dispatchEvent(new w.Event('scroll'));
+    write(first, 'one more');
+    await pass(700);
+    const second = field();
+    const left = [editor().state.current, second !== first, w.document.activeElement !== first, second.value];
+    second.focus();
+    write(second, 'two');
+    await pass(700);
+
+    return { kept, left, texts: editor().state.set.pages.map((page) => page.text ?? null) };
+});
+
+// "My times" off: no page, look or list of numbers has one left
+await scenario('timesOff', async () => {
+    const given = facts(8);
+    const times = [given.stats.hours.value, given.stats.hours.line, given.stats.fastest.value, given.stats.fastest.line, given.moments[0].big, '50:00', '50:01', '50:03', '50:07'];
+    await open(given);
+    const seen = (show) => {
+        drawn.length = 0;
+        for (const look of Object.keys(carousel.LOOKS)) {
+            for (const type of Object.keys(carousel.PAGES)) {
+                for (const stats of [undefined, ['hours', 'fastest'], ['fastest', 'pieces']]) {
+                    const set = { look, theme: 'light', flow: false, format: 'post', show: { name: true, times: show }, pages: [{ type, stats }] };
+                    carousel.renderPage(w.document.createElement('canvas'), set, 0, given, editor().lib, 1);
+                }
+            }
+        }
+
+        return times.filter((time) => drawn.some((word) => word.includes(time)));
+    };
+    const on = seen(true);
+    const off = seen(false);
+    await click('button[value=design]');
+    await click('[data-action="month-recap#toggle"][value=times]');
+    editor().go(1, false);
+    await click('button[value=page]');
+
+    return { on: on.length, off, offered: all('[data-action="month-recap#toggleStat"]').map((button) => button.value) };
+});
+
+// A month of 40 on a slow line: the pages go out when THEIR pictures are here, whatever the others do
+await scenario('slow', async () => {
+    const main = () => $('[data-month-recap-target=mainText]').textContent;
+    await open(facts(40, { kindOf: (i) => (i >= 25 ? 'late' : '') }));
+    const unused = w.asked.filter((address) => address.includes('late')).length;
+    await click('[data-month-recap-target=main]');
+    const others = [late.length > 0, globalThis.downloads.length, main()];
+
+    // One the pages do show: said while it is waited for, then left out
+    await open(facts(40, { kindOf: (i) => (i === 2 ? 'late' : '') }));
+    await pass(2500);
+    await click('[data-month-recap-target=main]');
+    const waiting = [globalThis.downloads.length, main()];
+    await pass(8000);
+    const without = [globalThis.downloads.length, main(), [...globalThis.messages], editor().whole];
+    late.forEach((come) => come());
+    await pass(900);
+    await click('[data-month-recap-target=main]');
+    const whole = [globalThis.downloads.length, editor().whole];
+
+    // The same, and it comes in time
+    await open(facts(40, { kindOf: (i) => (i === 2 ? 'late' : '') }));
+    await pass(2500);
+    await click('[data-month-recap-target=main]');
+    late.forEach((come) => come());
+    await pass(0);
+
+    return { unused, others, waiting, without, whole, inTime: [globalThis.downloads.length, editor().whole, main()] };
+});
+
+await scenario('favourite', async () => {
+    const pick = async (given) => { await open(given); const { lib, state: { set } } = editor(); return [set.pages.find((page) => page.type === 'favourite'), lib.tough].map((one) => (typeof one === 'object' ? carousel.picturesOf(one, lib)[0] : one)); };
+    const tough = (count, slow) => ({ ...facts(count), solves: facts(count).solves.map((one, i) => ({ ...one, pace: i === slow ? 9 : 6 })) });
+    // c3 and c4 are the same puzzle, solved twice
+    const twice = tough(8, 3);
+    twice.solves[4].puzzle = twice.solves[3].puzzle;
+
+    return { another: await pick(tough(8, 3)), twice: await pick(twice), other: await pick(tough(8, 1)) };
+});
+
+await scenario('told', async () => {
+    const tell = async (refuse) => { await open(facts(3), { refuse }); await click('[data-month-recap-target=main]'); await click('[data-month-recap-target=main]'); return globalThis.posts.length; };
+
+    return { kept: await tell(false), refused: await tell(true) };
+});
+
 await scenario('private', async () => { await open({ ...facts(4), private: true }); return { name: words().join('').includes('«Anna»') }; });
 
 const out = () => ({ shared: globalThis.shared, downloads: globalThis.downloads, posts: globalThis.posts, messages: globalThis.messages });
@@ -320,7 +424,7 @@ await scenario('noBlob', async () => { w.noBlob = true; await open(facts(3)); aw
 // ---------- the card on Home
 const card = async (inside, options = {}) => {
     await open(facts(1), options);
-    w.document.body.innerHTML = `<div class="month-card" data-controller="month-card" data-month-card-url-value="/hidden" data-month-card-token-value="token" data-month-card-hidden-text-value="hidden" data-month-card-close-text-value="close" data-action="turbo:frame-missing->month-card#without"><a href="/month">Title</a><turbo-frame>${inside}</turbo-frame><button data-action="month-card#hide"></button></div>`;
+    w.document.body.innerHTML = `<div class="month-card" data-controller="month-card" data-month-card-url-value="/hidden" data-month-card-token-value="token" data-month-card-hidden-text-value="hidden" data-month-card-failed-text-value="failed" data-month-card-close-text-value="close" data-action="turbo:frame-missing->month-card#without"><a href="/month">Title</a><turbo-frame>${inside}</turbo-frame><button data-action="month-card#hide"></button></div>`;
     await pass(0);
 };
 const letters = (pictures, colours) => `<canvas data-month-card-target="letters" data-word="MAY" data-pictures='${JSON.stringify(pictures)}' data-colours="${colours}"></canvas>`;
@@ -337,7 +441,7 @@ await scenario('card', async () => {
     await card('', { refuse: true });
     await click('button');
 
-    return { drawn: cardDrawn, bare, without, hidden, notKept: $('.month-card').hidden };
+    return { drawn: cardDrawn, bare, without, hidden, notKept: [$('.month-card').hidden, globalThis.messages] };
 });
 
 process.stdout.write(JSON.stringify(results));

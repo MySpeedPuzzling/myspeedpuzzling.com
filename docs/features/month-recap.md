@@ -60,7 +60,12 @@ of the shells (`docs/TODO.md`).
 - Pictures: small ones (400 px) for walls and letters, the 1200 px rendition only for pages showing few of them. They come
   from this site (`month_recap_picture`) - a canvas that drew a picture of the images host can not
   always be saved (result-picture.md "Why the pictures come from the site"). The editor opens with what is there after the
-  first pictures; a picture that does not come is left out. Never more than four requests at once, small and large together.
+  first pictures; a picture that does not come is left out. Never more than four requests at once, small and large together; the
+  pictures the pages show go first (`carousel.usedBy()` draws the set very small and listens), the rest of the month takes two
+  places behind them.
+- **Share and Save wait for the pictures of the pages only**, at most 8 s ("Loading pictures…" on the button), then go without
+  those that did not come; once they are here the next tap makes the pages anew.
+- The service worker leaves these pictures alone (and the result picture's): its image cache has no owner and holds 200.
 - **A picture's address** is its stored path, encrypted for the player (`MonthRecapPictures`): a teammate's photo carries the
   teammate's id in its path. It **always ends in `.jpg`**, whatever the file is - CrowdSec's `http-crawl-non_statics` bans an
   IP after about 40 different addresses without a static ending - and is the same every time, so the browser keeps the

@@ -44,6 +44,9 @@ Design of record: `docs/features/month-recap.md`. Free for everybody. The first 
 - **A picture's address must end in `.jpg`**, whatever the file is, and hold nothing readable: CrowdSec's
   `http-crawl-non_statics` bans an IP after about 40 different non-static GETs (one editor asks for up to 240), and a stored
   path carries the uploader's player id. Same address every time (a day in the browser's cache). `MonthRecapPictures` only.
+- Share and Save wait for the pictures the set draws (`usedBy()`), 8 s at most, never for the whole month. A picture that comes
+  never rebuilds the panel while a field is focused; a field writes to the page it was made for (`this.writing`).
+- "My times" off takes every time away: a new statistic that is a time goes into `TIMES` in `carousel.js`.
 - The Twig functions run inside Home, the profile and Statistics: they catch everything, log and show nothing.
 - `engine.js` is shared with the live picture editor: after a change there run `ResultPictureScriptTest` too.
 - No notification and no e-mail about it without Jan's yes.

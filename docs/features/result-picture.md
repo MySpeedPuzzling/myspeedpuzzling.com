@@ -34,7 +34,7 @@ your result" and opens the share sheet.
 |---|---|
 | Page, styles | `templates/result_picture/editor.html.twig`, `assets/styles/_result-picture.scss` |
 | Controls | `assets/controllers/result_picture_controller.js` |
-| Drawing | `assets/result_picture/engine.js`: 8 whole pictures (`STYLES`) and 5 labels over a photo (`overlay`); colours from the puzzle's picture (`palette`); the label's calm place (`calm`); straightening by four corners. "Big time" (`digits`) keeps the time in one line, hours too, the picture going on under it, on a ground chosen by what is behind the digits |
+| Drawing | `assets/result_picture/engine.js`: the first 8 whole pictures (`STYLES`) and 5 labels over a photo (`overlay`); `assets/result_picture/styles.js`: 5 whole pictures and 2 labels more, see "Styles" (only the picture editor loads it, the month recap does not); colours from the puzzle's picture (`palette`); the label's calm place (`calm`); straightening by four corners. "Big time" (`digits`) keeps the time in one line, hours too, the picture going on under it, on a ground chosen by what is behind the digits |
 | Texts and numbers | `src/Services/ResultPicture/ResultPictureFacts.php` |
 | Pictures | `result_picture_source` - from this site's own address: a canvas with a picture of another host cannot be saved, and the image host's CDN answers without the header that would allow it |
 | New photo | `result_picture_photo` → `AddPhotoToResult` (checks, stores, outside a transaction) → `AppendResultPhoto` (cover or the next of 5, never instead of another; sent twice = there once) |
@@ -42,6 +42,31 @@ your result" and opens the share sheet.
 
 The editor's page declares its own `"Rubik Picture"` with weights up to 900: the same files as the site's Rubik, which stops
 at 700. Names of controller methods: `context`, `element`, `data`, `scope` belong to Stimulus.
+
+## Styles
+
+Order in the strip: `LABELS` and `POSTERS` in the controller. On an own photo the labels come first, on the box the whole
+pictures. One tap gives a finished picture; letters and colour are one row under it, filters are under "Photo".
+
+| Added 2026-12-16 | What it is |
+|---|---|
+| Race number `on_bib` | a label like a runner's start number; the competition is its band, else "solved in" |
+| Sticker `on_sticker` | big letters with one white edge, also a good "Label only" |
+| Front page `news` | a newspaper: the time is the headline, the facts are its columns (texts `draw.news.*`; an unfinished puzzle is never called solved) |
+| Postage stamp `letter` | the picture as a stamp on an air-mail letter, the pieces in the postmark |
+| Stopwatch `timer` | the time on a seven-bar display drawn as paths, no font. Only with a time |
+| All my photos `mosaic` | every photo of the result whole, the box only when it is the one in hand. Offered from two photos; the others come after the first picture, at most 1000 px |
+
+- **The picture is drawn whole in every one of them**: the frame takes the picture's shape, text stands beside it. In a square
+  an upright picture gets the text at its side. The two labels start with the whole photo (`whole: true`) and the photo moves
+  up or aside to make room for them (`room`).
+- **Letters** (`TYPES`): Rubik, high (Bebas Neue, the file the competition displays use), classic (the device's own serif),
+  handwriting. Only styles with `types: true`; `font()` without a family takes the letters in hand. The site's address is
+  always written in Rubik. Letters and colour belong to the style in hand, a new style starts with its own.
+- **Colours**: "another colour from the puzzle" (`second`) and paper (`sand`) beside the first ones.
+- **Filters** (`LOOKS`): no `ctx.filter` (Safari), only pixel arithmetic; `tint` mixes in colours of the dark, middle and light
+  parts (Film, Retro, Coral). The buttons show the player's own photo with the filter on.
+- Bebas Neue (14 kB) and the other photos are fetched after the first picture is drawn.
 
 ## The ways out
 

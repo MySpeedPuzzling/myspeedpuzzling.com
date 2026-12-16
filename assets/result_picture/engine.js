@@ -4,12 +4,20 @@ const CORAL = '#fe696a',
     // The page's own Rubik stops at bold - the editor's page declares the whole range of the same files. Japanese comes
     // from the phone: fonts with real bold weights first
     RUBIK = '"Rubik Picture", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", sans-serif',
-    HAND = '"Caveat", "Hiragino Maru Gothic ProN", "Klee One", cursive';
+    HAND = '"Caveat", "Hiragino Maru Gothic ProN", "Klee One", cursive',
+    // High and narrow: a race number, a headline
+    TALL = '"Bebas Neue Picture", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", sans-serif',
+    // What phones and computers have themselves, with figures of one height
+    SERIF = 'Baskerville, "Palatino Linotype", Palatino, "Times New Roman", "Hiragino Mincho ProN", "Noto Serif JP", "Yu Mincho", serif',
+    TYPES = { modern: RUBIK, tall: TALL, serif: SERIF, hand: HAND };
+// The letters the player chose for the picture being drawn (render) - back to Rubik as soon as it is drawn
+let TYPE = RUBIK;
 const FORMATS = { story: [1080, 1920], post: [1080, 1440], square: [1080, 1080] };
 const SAFE = { story: [250, 280], post: [78, 78], square: [64, 64] };
 
 // ---------- small helpers
-const font = (w, s, f = RUBIK) => `${w} ${s}px ${f}`;
+// Without a family: the letters of this picture. Handwriting is small for its size, so it gets more of it
+const font = (w, s, f) => `${w} ${f || TYPE !== HAND ? s : s * 1.18}px ${f || TYPE}`;
 const fmt = (s) => {
     const h = Math.floor(s / 3600),
         m = Math.floor((s % 3600) / 60),
@@ -51,7 +59,7 @@ function wrap(g, text, max) {
     return out.map((l) => l.trim().replace(/^· /, '').replace(/ ·$/, ''));
 }
 // a name is never cut: the size goes down until it fits the allowed lines
-function block(g, text, max, size, weight, lines, fam = RUBIK, min = 30) {
+function block(g, text, max, size, weight, lines, fam = undefined, min = 30) {
     for (;;) {
         g.font = font(weight, size, fam);
         const l = wrap(g, text, max);
@@ -170,9 +178,12 @@ function palette(img) {
             .filter((b) => !warm(b.h))
             .sort((a, b) => b.w - a.w)[0] || { h: 222, s: 34 }; // dark grounds never brown or olive
     const a = top[0],
+        apart = (h) => Math.abs(((h - a.h + 540) % 360) - 180),
         cs = Math.min(52, Math.max(30, cool.s));
     const p = {
         hues: top,
+        // A puzzle of one colour: the one across from it
+        second: top.find((x) => apart(x.h) > 40) || { h: (a.h + 180) % 360, s: a.s },
         lum: lum / 1296,
         deep: hsl(cool.h, cs, 18),
         mid: hsl(cool.h, cs, 40),
@@ -253,6 +264,11 @@ const LOOKS = {
     vivid: { c: 1.16, s: 1.42, b: 2 },
     soft: { c: 0.84, s: 0.86, b: 26, r: 4 },
     mono: { c: 1.12, s: 0, b: 4 },
+    // `tint`: the colours of the dark, middle and light parts, mixed in by `a`
+    cool: { c: 1.06, s: 1.02, b: 6, r: -12, bl: 14 },
+    film: { c: 1.02, s: 0.92, b: 4, tint: [[24, 62, 70], [150, 142, 118], [255, 238, 204]], a: 0.36 },
+    retro: { c: 0.96, s: 0.6, b: 6, tint: [[58, 34, 26], [186, 134, 88], [255, 238, 204]], a: 0.58 },
+    duo: { c: 1.16, s: 0, b: 2, tint: [[28, 35, 51], [254, 105, 106], [255, 244, 230]], a: 1 },
 };
 function look(img, name) {
     const k = LOOKS[name];
@@ -267,6 +283,13 @@ function look(img, name) {
         const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
         for (let j = 0; j < 3; j++)
             d[i + j] = (l + (d[i + j] - l) * k.s - 128) * k.c + 128 + k.b + (j === 0 ? k.r || 0 : j === 2 ? k.bl || 0 : 0);
+        if (k.tint) {
+            const t = Math.max(0, Math.min(2, ((l - 128) * k.c + 128 + k.b) / 127.5)),
+                from = k.tint[t < 1 ? 0 : 1],
+                to = k.tint[t < 1 ? 1 : 2],
+                part = t < 1 ? t : t - 1;
+            for (let j = 0; j < 3; j++) d[i + j] += (from[j] + (to[j] - from[j]) * part - d[i + j]) * k.a;
+        }
     }
     g.putImageData(D, 0, 0);
     return c;
@@ -309,7 +332,7 @@ const setLogo = (i) => {
 function brand(g, x, y, color, align = 'left', s = 1) {
     const t = 'MySpeedPuzzling.com',
         L = 52 * s;
-    g.font = font(500, 32 * s);
+    g.font = font(500, 32 * s, RUBIK);
     const w = L + 14 * s + g.measureText(t).width;
     let X = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
     if (logo) g.drawImage(logo, X, y - L * 0.73, L, (L * size(logo)[1]) / size(logo)[0]);
@@ -318,11 +341,11 @@ function brand(g, x, y, color, align = 'left', s = 1) {
     g.fillText(t, X + L + 14 * s, y);
 }
 const brandWidth = (g, s) => {
-    g.font = font(500, 32 * s);
+    g.font = font(500, 32 * s, RUBIK);
     return 66 * s + g.measureText('MySpeedPuzzling.com').width;
 };
 // The player's name beside the mark: a long one gets smaller, then shorter - it never runs into the mark
-function signed(g, text, x, y, width, size, markScale, weight = 600, fam = RUBIK) {
+function signed(g, text, x, y, width, size, markScale, weight = 600, fam = undefined) {
     const max = width - brandWidth(g, markScale) - 28;
     g.font = font(weight, fit(g, text, max, size, weight, fam, 20), fam);
     let t = text;
@@ -388,6 +411,7 @@ const RS = {};
 
 // 1 Full picture
 RS.full = {
+    types: true,
     draw(g, W, H, c) {
         const [sT, sB] = SAFE[c.fmt],
             M = 72,
@@ -427,12 +451,13 @@ RS.full = {
         L.draw('#fff');
     },
 };
-function textBlock(g, W, H, c, M, sB) {
+// `time: false` leaves the time out (a style that shows it its own way), `pill` are the colours of the facts
+function textBlock(g, W, H, c, M, sB, o = {}) {
     const max = W - 2 * M,
         sq = c.fmt === 'square',
         foot = H - sB - (c.fmt === 'story' ? 20 : 6),
         list = facts(c.d, c.show),
-        ph = pills(g, list, M, 0, max, { measure: true });
+        ph = pills(g, list, M, 0, max, { ...o.pill, measure: true });
     let y = foot - 82;
     const cap = c.caption ? block(g, c.caption, max, 40, 400, 2) : null;
     const capY = y;
@@ -440,9 +465,9 @@ function textBlock(g, W, H, c, M, sB) {
     const pY = y - ph;
     if (ph) y = pY - 34;
     const T = mainText(c.d, c.show),
-        ts = fit(g, T, max, sq ? 168 : 208, 700);
+        ts = o.time === false ? 0 : fit(g, T, max, o.size || (sq ? 168 : 208), 700);
     const tY = y;
-    y -= ts * 0.74 + 34;
+    if (ts) y -= ts * 0.74 + 34;
     const mt = metaText(c.d, c.show),
         mY = y;
     if (mt) y -= 60;
@@ -465,9 +490,11 @@ function textBlock(g, W, H, c, M, sB) {
                 g.fillText(mt, M, mY);
                 g.globalAlpha = 1;
             }
-            g.font = font(700, ts);
-            g.fillText(T, M - ts * 0.03, tY);
-            if (ph) pills(g, list, M, pY, max);
+            if (ts) {
+                g.font = font(700, ts);
+                g.fillText(T, M - ts * 0.03, tY);
+            }
+            if (ph) pills(g, list, M, pY, max, o.pill);
             g.fillStyle = ink;
             if (cap) {
                 g.font = font(400, cap.size);
@@ -486,6 +513,7 @@ function textBlock(g, W, H, c, M, sB) {
 
 // 2 Gallery poster
 RS.poster = {
+    types: true,
     tones: true,
     draw(g, W, H, c) {
         const [sT, sB] = SAFE[c.fmt],
@@ -504,7 +532,7 @@ RS.poster = {
         const tw = g.measureText(T).width,
             X = M + tw + 52,
             bw = W - M - X;
-        const n = hasName ? block(g, c.d.puzzle, bw, 44, 600, 3, RUBIK, 24) : null,
+        const n = hasName ? block(g, c.d.puzzle, bw, 44, 600, 3, undefined, 24) : null,
             mt = [c.show.brand && c.d.brand, c.show.pieces && c.d.piecesLine].filter(Boolean),
             rh = n ? n.lines.length * n.lh + mt.length * 42 + 4 : 0,
             colH = Math.max(ts * 0.74, rh);
@@ -576,6 +604,9 @@ function tone(c, def) {
         white: { bg: '#fff', ink: INK },
         night: { bg: NAVY, ink: '#fff' },
         coral: { bg: CORAL, ink: '#2a1015' },
+        // Another colour of the puzzle than its strongest one, and warm paper
+        second: { bg: hsl(p.second.h, Math.min(64, Math.max(34, p.second.s)), 80), ink: p.deep },
+        sand: { bg: '#f5eedf', ink: '#2a251d' },
     }[k];
 }
 
@@ -768,6 +799,7 @@ RS.instant = {
 
 // 5 Puzzle box
 RS.box = {
+    types: true,
     tones: true,
     draw(g, W, H, c) {
         const [sT, sB] = SAFE[c.fmt],
@@ -792,8 +824,8 @@ RS.box = {
                     .map((f) => f[0])
                     .join(' · ');
         // One line while it stays readable, else a second one and the band is higher for it
-        let fl = block(g, ft, w - 2 * P, 32, 500, 1, RUBIK, 24);
-        if (fl.lines.length > 1) fl = block(g, ft, w - 2 * P, 28, 500, 2, RUBIK, 16);
+        let fl = block(g, ft, w - 2 * P, 32, 500, 1, undefined, 24);
+        if (fl.lines.length > 1) fl = block(g, ft, w - 2 * P, 28, 500, 2, undefined, 16);
         const band = (st ? 350 : 290) + (fl.lines.length > 1 ? fl.lh : 0);
         g.save();
         shadow(g, 70, 36, 'rgba(10,14,24,.42)');
@@ -836,7 +868,7 @@ RS.box = {
         const bw = x + w - P - X;
         let ny = by + 60;
         if (c.show.puzzle) {
-            const b = block(g, c.d.puzzle, bw, 46, 600, st ? 3 : 2, RUBIK, 26);
+            const b = block(g, c.d.puzzle, bw, 46, 600, st ? 3 : 2, undefined, 26);
             g.font = font(600, b.size);
             ny += b.size * 0.74;
             b.lines.forEach((l, i) => g.fillText(l, X, ny + i * b.lh));
@@ -877,7 +909,7 @@ RS.box = {
         const z = fit(g, T, R * 1.62, 82, 800);
         g.font = font(800, z);
         g.fillText(T, 0, z * 0.42);
-        g.font = font(600, fit(g, c.d.stampTop, R * 1.3, 30, 600, RUBIK, 18));
+        g.font = font(600, fit(g, c.d.stampTop, R * 1.3, 30, 600, undefined, 18));
         g.fillText(c.d.stampTop, 0, -z * 0.62);
         g.restore();
         brand(g, W / 2, H - (st ? sB - 4 : 38), pal.deep, 'center', 0.9);
@@ -886,6 +918,7 @@ RS.box = {
 
 // 6 Box and mine
 RS.both = {
+    types: true,
     needsPhoto: true,
     draw(g, W, H, c) {
         const st = c.fmt === 'story',
@@ -953,6 +986,7 @@ function lab(g, t, x, y) {
 
 // 7 Getting faster
 RS.faster = {
+    types: true,
     tones: true,
     needsHistory: true,
     draw(g, W, H, c) {
@@ -980,7 +1014,7 @@ RS.faster = {
         g.fillStyle = t.ink;
         g.textAlign = 'left';
         if (c.show.puzzle) {
-            const b = block(g, c.d.puzzle, bw, side ? 50 : 54, 600, 3, RUBIK, 30);
+            const b = block(g, c.d.puzzle, bw, side ? 50 : 54, 600, 3, undefined, 30);
             g.font = font(600, b.size);
             b.lines.forEach((l, i) => g.fillText(l, X, y + b.size * 0.8 + i * b.lh));
             y += b.lines.length * b.lh + 12;
@@ -1043,10 +1077,14 @@ const OT = {
     night: { bg: 'rgba(24,31,48,.86)', ink: '#fff', pill: 'rgba(255,255,255,.17)' },
     coral: { bg: CORAL, ink: '#2a1015', pill: 'rgba(255,255,255,.45)' },
 };
-const otone = (c) =>
-    c.tone === 'pale'
-        ? { bg: palette(c.art || c.pic).pale, ink: palette(c.art || c.pic).deep, pill: '#fff' }
-        : OT[c.tone] || OT.white;
+const otone = (c) => {
+    const p = palette(c.art || c.pic);
+
+    if (c.tone === 'pale') return { bg: p.pale, ink: p.deep, pill: '#fff' };
+    if (c.tone === 'mid') return { bg: p.mid, ink: '#fff', pill: 'rgba(255,255,255,.2)' };
+
+    return OT[c.tone] || OT.white;
+};
 const lines = (g, b, x, y, w) => {
     g.font = font(w, b.size);
     b.lines.forEach((l, i) => g.fillText(l, x, y + b.size * 0.8 + i * b.lh));
@@ -1064,6 +1102,7 @@ const foot2 = (g, c, x, w, y, ink) => {
 const OV = {
     card: {
         tones: true,
+        types: true,
         make(c) {
             const g = mg,
                 w = 860,
@@ -1122,6 +1161,7 @@ const OV = {
     },
     box: {
         tones: true,
+        types: true,
         make(c) {
             const g = mg,
                 w = 940,
@@ -1132,7 +1172,7 @@ const OV = {
                 iw = w - X - P - 6,
                 T = mainText(c.d, c.show),
                 ts = fit(g, T, iw, 128, 800),
-                nm = c.show.puzzle && block(g, c.d.puzzle, iw, 40, 600, 3, RUBIK, 26),
+                nm = c.show.puzzle && block(g, c.d.puzzle, iw, 40, 600, 3, undefined, 26),
                 mt = metaText(c.d, c.show),
                 list = facts(c.d, c.show).map((f) => f[0]),
                 cap = [c.caption, ...list].filter(Boolean).join(' · '),
@@ -1177,6 +1217,7 @@ const OV = {
     },
     clear: {
         tones: false,
+        types: true,
         make(c) {
             const g = mg,
                 w = 880,
@@ -1222,6 +1263,8 @@ const OV = {
     },
     stamp: {
         tones: true,
+        auto: CORAL,
+        types: true,
         make(c) {
             const R = 250,
                 w = R * 2,
@@ -1362,11 +1405,18 @@ const OV = {
     },
 };
 // the photo under an overlay: filled, or whole on a soft copy of itself
+// Whether the photo starts whole on its ground instead of filling the picture
+function startsWhole(picture, fmt, style) {
+    const [W, H] = FORMATS[fmt],
+        [iw, ih] = size(picture),
+        r = iw / ih;
+
+    return RS[style]?.whole === true || Math.min(W / H / r, r / (W / H)) < 0.62;
+}
 function photoGround(g, W, H, c) {
     const [iw, ih] = size(c.pic),
         r = iw / ih,
-        keep = Math.min(W / H / r, r / (W / H)),
-        whole = c.whole ?? keep < 0.62;
+        whole = c.whole ?? startsWhole(c.pic, c.fmt, c.style);
     if (!whole) {
         cover(g, c.pic, 0, 0, W, H, c.view);
         return;
@@ -1375,9 +1425,15 @@ function photoGround(g, W, H, c) {
     g.drawImage(blurred(c.pic), -W * 0.18, -H * 0.18, W * 1.36, H * 1.36);
     g.fillStyle = 'rgba(12,16,28,.34)';
     g.fillRect(0, 0, W, H);
-    const [w, h] = contain(c.pic, W, H),
+    const [w, h] = contain(c.pic, W, H);
+    let x = (W - w) / 2,
         y = r > W / H ? Math.max(c.fmt === 'story' ? SAFE.story[0] + 40 : 0, (H - h) * (c.fmt === 'story' ? 0.36 : 0.0)) : 0;
-    cover(g, c.pic, (W - w) / 2, y, w, h, c.view);
+    // The photo makes room for a large label: it goes up or to the side as far as that keeps the puzzle free
+    if (c.room) {
+        x = Math.max(0, Math.min(x, W - w - c.room[0] - 30));
+        y = Math.max(0, Math.min(y, H - SAFE[c.fmt][1] * 0.8 - h - c.room[1] - 20));
+    }
+    cover(g, c.pic, x, y, w, h, c.view);
 }
 // the calmest place: little detail under it, away from the middle where the puzzle usually lies
 const placeCache = new Map();
@@ -1390,7 +1446,7 @@ function calm(W, H, c, bw, bh) {
         c.view?.x,
         c.view?.y,
         c.view?.zoom,
-        c.whole,
+        c.whole ?? RS[c.style]?.whole,
         c.picKey,
     ].join();
     if (placeCache.has(key)) return placeCache.get(key);
@@ -1441,19 +1497,25 @@ function calm(W, H, c, bw, bh) {
     placeCache.set(key, r);
     return r;
 }
-for (const k in OV)
+// A label as a style: over the photo, in a calm place of it, and alone as the see-through sticker
+function addLabel(k, label) {
+    OV[k] = label;
     RS['on_' + k] = {
-        tones: OV[k].tones,
+        tones: label.tones,
+        types: label.types,
+        auto: label.auto,
+        whole: label.whole,
         overlay: k,
         draw(g, W, H, c) {
-            const o = OV[k].make(c),
+            const o = label.make(c),
                 u = c.ov || {},
                 base =
-                    (k === 'stamp' ? 0.46 : k === 'note' ? 0.68 : k === 'clear' ? 0.82 : 0.85) * (c.fmt === 'story' ? 1 : 0.86),
+                    (label.base ? label.base[c.fmt] : k === 'stamp' ? 0.46 : k === 'note' ? 0.68 : k === 'clear' ? 0.82 : 0.85) * (c.fmt === 'story' || label.base ? 1 : 0.86),
                 s = ((W * base) / o.w) * (u.s || 1);
+            if (label.whole) c = { ...c, room: [o.w * (s / (u.s || 1)), o.h * (s / (u.s || 1))] };
             photoGround(g, W, H, c);
             const a = u.x == null ? calm(W, H, c, o.w * s, o.h * s) : u,
-                rot = u.rot ?? OV[k].rot ?? 0;
+                rot = u.rot ?? label.rot ?? 0;
             if (o.clear && c.shade !== false) {
                 const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
                 gr.addColorStop(0, 'rgba(10,14,24,.42)');
@@ -1476,7 +1538,17 @@ for (const k in OV)
             return { x: a.x, y: a.y, w: o.w * s, h: o.h * s, rot, s: u.s || 1 };
         },
     };
+}
+for (const k in OV) addLabel(k, OV[k]);
 function sticker(c, k, width = 1080) {
+    TYPE = (OV[k].types && TYPES[c.type]) || RUBIK;
+    try {
+        return drawSticker(c, k, width);
+    } finally {
+        TYPE = RUBIK;
+    }
+}
+function drawSticker(c, k, width) {
     const o = OV[k].make(c),
         pad = 60,
         rot = OV[k].rot || 0,
@@ -1493,6 +1565,7 @@ function sticker(c, k, width = 1080) {
 
 // 8 All my numbers: for everybody who screenshots the whole result page today
 RS.all = {
+    types: true,
     tones: true,
     draw(g, W, H, c) {
         const st = c.fmt === 'story',
@@ -1542,7 +1615,7 @@ RS.all = {
             const tw = g.measureText(T).width,
                 nx = M + tw + 40,
                 nw = W - M - nx,
-                nm = s.puzzle && block(g, d.puzzle, nw, 46, 600, 3, RUBIK, 26),
+                nm = s.puzzle && block(g, d.puzzle, nw, 46, 600, 3, undefined, 26),
                 col = (nm ? nm.lines.length * nm.lh : 0) + mt.length * 40;
             th = Math.max(ts * 0.74, col);
             y = top + ph + 44;
@@ -1559,7 +1632,7 @@ RS.all = {
             g.globalAlpha = 1;
             th += ph + 44;
         } else {
-            const nm = s.puzzle && block(g, d.puzzle, iw, 50, 600, 4, RUBIK, 28);
+            const nm = s.puzzle && block(g, d.puzzle, iw, 50, 600, 4, undefined, 28);
             th = ts * 0.74 + 26 + (nm ? nm.lines.length * nm.lh + 6 : 0) + mt.length * 44;
             y = top + Math.max(0, (ph - th) / 2);
             g.font = font(800, ts);
@@ -1601,7 +1674,7 @@ RS.all = {
             g.fill();
             g.restore();
             const z = fit(g, a, w - 64, Math.min(86, thh * 0.42), 700),
-                bl = block(g, b, w - 64, Math.min(32, thh * 0.18), 400, 2, RUBIK, 20),
+                bl = block(g, b, w - 64, Math.min(32, thh * 0.18), 400, 2, undefined, 20),
                 hx = z * 0.74 + 16 + bl.lines.length * bl.lh,
                 y0 = yy + (thh - hx) / 2;
             g.fillStyle = t.ink;
@@ -1664,7 +1737,12 @@ function render(canvas, o, scale = 1) {
     g.textBaseline = 'alphabetic';
     g.textAlign = 'left';
     noShadow(g);
-    return RS[o.style].draw(g, W, H, o);
+    TYPE = (RS[o.style].types && TYPES[o.type]) || RUBIK;
+    try {
+        return RS[o.style].draw(g, W, H, o);
+    } finally {
+        TYPE = RUBIK;
+    }
 }
 // Before the first drawing: a canvas never swaps a font in by itself. Only the parts of a font the texts need are fetched
 const fonts = (text, more = []) =>
@@ -1684,14 +1762,14 @@ const FONT_WAIT = 4000;
 const MAX_SIDE = 1600;
 // A picture that does not come must not keep the editor waiting
 const MAX_WAIT = 12000;
-const load = (src) =>
+const load = (src, side = MAX_SIDE) =>
     new Promise((ok, no) => {
         const i = new Image(),
             late = setTimeout(() => no(new DOMException('The picture did not come', 'TimeoutError')), MAX_WAIT);
         i.onload = () => {
             clearTimeout(late);
             const [w, h] = size(i),
-                k = Math.min(1, MAX_SIDE / Math.max(w, h)),
+                k = Math.min(1, side / Math.max(w, h)),
                 c = mk(w * k, h * k),
                 g = c.getContext('2d');
             if (!w || !h || !g) return no(new Error('The picture has no size'));
@@ -1714,6 +1792,8 @@ const forget = () => {
     if (aside) aside.width = 0;
 };
 
-export { FORMATS, RS as STYLES, size, sticker, render, prepare, palette, fonts, load, setLogo, forget, fmt };
+export { FORMATS, RS as STYLES, TYPES, size, startsWhole, sticker, render, prepare, look, palette, fonts, load, setLogo, forget, fmt };
 // For the month's carousel (carousel.js), which draws with the same hand
 export { CORAL, INK, RUBIK, HAND, font, mk, rr, fit, block, hsl, cover, contain, shadow, noShadow, scratch, brand, signed };
+// For the styles of styles.js
+export { NAVY, SAFE, SERIF, TALL, OT, addLabel, facts, foot2, mainText, metaText, mg, pills, textBlock, tone, who, FACTS };

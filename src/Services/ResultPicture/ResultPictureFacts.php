@@ -55,7 +55,7 @@ readonly final class ResultPictureFacts
      *     solvedBy: string, seconds: null|int, unfinished: null|string, stampTop: string,
      *     facts: array<string, string>, tiles: array<string, array{string, string}>, best: bool,
      *     history: list<array{label: string, seconds: int}>, historyTitle: null|string, historyLine: null|string,
-     *     words: array{done: string, box: string, mine: string}, predictionLocked: bool,
+     *     words: array{done: string, box: string, mine: string}, news: array{name: string, headline: string}, predictionLocked: bool,
      * }
      */
     public function of(SolvedPuzzleDetail $result, PlayerProfile $viewer, string $locale): array
@@ -169,6 +169,11 @@ readonly final class ResultPictureFacts
                 'done' => $this->text('done'),
                 'box' => $this->text('the_box'),
                 'mine' => $this->text('my_table'),
+            ],
+            // The front page: an unfinished puzzle is named, not called solved
+            'news' => [
+                'name' => $this->text('news.name'),
+                'headline' => $time === null && $result->piecesPlaced !== null ? $result->puzzleName : $this->text('news.headline', ['%puzzle%' => $result->puzzleName]),
             ],
             'predictionLocked' => $predictionLocked,
         ];

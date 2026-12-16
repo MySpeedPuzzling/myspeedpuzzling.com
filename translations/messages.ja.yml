@@ -21161,6 +21161,12 @@ result_picture:
         box: "パズルの箱"
         both: "箱と完成品"
         faster: "タイムの伸び"
+        bib: "ゼッケン"
+        sticker: "ステッカー"
+        news: "新聞の一面"
+        letter: "切手"
+        timer: "ストップウォッチ"
+        mosaic: "写真をまとめて"
     colour:
         label: "色"
         auto: "自動"
@@ -21170,6 +21176,13 @@ result_picture:
         white: "白"
         night: "ナイト"
         coral: "コーラル"
+        second: "パズルの別の色"
+        sand: "紙の色"
+    type:
+        modern: "モダンな文字"
+        tall: "縦長の文字"
+        serif: "クラシックな文字"
+        hand: "手書き文字"
     photo:
         add: "写真を追加"
         mine: "自分の写真"
@@ -21196,6 +21209,10 @@ result_picture:
         vivid: "鮮やか"
         soft: "やわらか"
         mono: "モノクロ"
+        cool: "クール"
+        film: "フィルム"
+        retro: "レトロ"
+        duo: "コーラル"
     corners:
         title: "パズルをまっすぐにする"
         text: "4つの点をパズルの角に合わせてください。"
@@ -21236,6 +21253,9 @@ result_picture:
         puzzle_word: "パズル"
         the_box: "箱"
         my_table: "わたしの机"
+        news:
+            name: "パズル新聞"
+            headline: "「%puzzle%」完成！"
         fact:
             first: "初挑戦"
             best: "自己ベスト"

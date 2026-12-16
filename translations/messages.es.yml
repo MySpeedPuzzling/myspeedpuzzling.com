@@ -21200,6 +21200,12 @@ result_picture:
         box: "Caja"
         both: "La caja y el mío"
         faster: "Cada vez más rápido"
+        bib: "Dorsal"
+        sticker: "Pegatina"
+        news: "Portada"
+        letter: "Sello postal"
+        timer: "Cronómetro"
+        mosaic: "Todas mis fotos"
     colour:
         label: "Color"
         auto: "Automático"
@@ -21209,6 +21215,13 @@ result_picture:
         white: "Blanco"
         night: "Noche"
         coral: "Coral"
+        second: "Otro color del puzzle"
+        sand: "Papel"
+    type:
+        modern: "Letra moderna"
+        tall: "Letra alta"
+        serif: "Letra clásica"
+        hand: "Letra a mano"
     photo:
         add: "Añadir foto"
         mine: "Mi foto"
@@ -21235,6 +21248,10 @@ result_picture:
         vivid: "Viva"
         soft: "Suave"
         mono: "Blanco y negro"
+        cool: "Fría"
+        film: "Película"
+        retro: "Retro"
+        duo: "Coral"
     corners:
         title: "Enderezar el puzzle"
         text: "Pon los cuatro puntos en las esquinas del puzzle."
@@ -21275,6 +21292,9 @@ result_picture:
         puzzle_word: "puzzle"
         the_box: "La caja"
         my_table: "Mi mesa"
+        news:
+            name: "Diario del Puzzle"
+            headline: "%puzzle%: ¡resuelto!"
         fact:
             first: "Primer intento"
             best: "Récord personal"

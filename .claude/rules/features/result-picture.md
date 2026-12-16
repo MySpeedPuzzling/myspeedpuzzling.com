@@ -37,5 +37,7 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
   saved the result - is never named, a private player's own name starts switched off.
 - The competition and its round (`GetResultEventName`) are named only while everybody may see the event; on from the start,
   each with its own switch. The stamp shows one fact, never the event's long name first.
-- A new style or fact: draw it in the engine, add its name to the template's `texts` and to all 6 languages;
-  `ResultPictureScriptTest` draws every style.
+- A new style: draw it in `assets/result_picture/styles.js`, put it into `LABELS` or `POSTERS` (the controller), its name into
+  the template's `texts` and all 6 languages, and into the list of `results.places` in the harness. **The picture is whole in
+  it** (`place()`, never a fixed frame), no text lies on it, the time is one line; `ResultPictureScriptTest` measures that for
+  every shape of picture. Give `block()`/`fit()`/`font()` no family unless the style has letters of its own.

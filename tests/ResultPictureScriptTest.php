@@ -49,7 +49,7 @@ final class ResultPictureScriptTest extends TestCase
     {
         $drawn = self::scenario('everyStyle')['drawn'];
         self::assertIsArray($drawn);
-        self::assertCount(13, $drawn);
+        self::assertCount(19, $drawn);
         self::assertNotContains(false, $drawn);
 
         // The stamp has room for one fact: what the player is proud of, not the event. "faster" compares two times, no facts
@@ -62,6 +62,30 @@ final class ResultPictureScriptTest extends TestCase
         self::assertSame([true, false, true, false, true], [$facts['before'], $facts['without'], $facts['after'], $facts['rememberedName'], $facts['undoIsOver']]);
         self::assertSame([false, 'square'], [self::scenario('rememberedChoice')['name'], self::scenario('rememberedChoice')['format']]);
         self::assertSame([true, 0], [self::scenario('ownWords')['written'], self::scenario('ownWords')['elements']], 'own words are drawn, never markup');
+    }
+
+    /**
+     * The newer styles (assets/result_picture/styles.js): the picture is never cut or written over, whatever its shape, and
+     * the time stays in one line, hours too
+     */
+    public function testThePictureIsWholeAndTheTimeInOneLine(): void
+    {
+        self::assertSame(['drawn' => 270, 'wrong' => []], self::scenario('places'));
+    }
+
+    public function testColourAndLettersBelongToTheStyleInHand(): void
+    {
+        $letters = self::scenario('letters');
+        self::assertSame([['modern', 'auto'], ['tall', 'night'], ['auto'], ['tall', 'night']], [$letters['start'], $letters['chosen'], $letters['next'], $letters['undone']]);
+        self::assertSame(4, $letters['looks'], 'every filter shows the photo with it on');
+    }
+
+    public function testThePhotosTogetherNeedMoreThanOne(): void
+    {
+        $photos = self::scenario('onePhoto');
+        self::assertSame([false, true, 'mosaic'], [$photos['before'], $photos['after'], $photos['kept']]);
+        self::assertNotContains('mosaic', (array) self::scenario('brokenSecondPhoto')['styles']);
+        self::assertNotContains('timer', (array) self::scenario('unfinished')['styles']);
     }
 
     public function testEveryPlatformHasItsWayOut(): void

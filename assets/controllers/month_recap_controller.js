@@ -59,6 +59,8 @@ export default class extends Controller {
     async open() {
         // Once: Stimulus reads a value out of the page's JSON each time it is asked for
         this.facts = this.factsValue;
+        this.asking = 0;
+        this.waiting = [];
         const { covers, photos } = this.facts;
         this.covers = covers.map((_, i) => `c${i}`);
         this.photos = photos.map((_, i) => `p${i}`);
@@ -158,7 +160,7 @@ export default class extends Controller {
 
                 try {
                     if (!asked.has(picture.small)) {
-                        asked.set(picture.small, engine.load(picture.small));
+                        asked.set(picture.small, this.ask(picture.small));
                     }
 
                     picture.small_image = await asked.get(picture.small);
@@ -185,6 +187,27 @@ export default class extends Controller {
         });
     }
 
+    /** Small and large together, never more than AT_ONCE under way: each is a request our server works on */
+    async ask(address) {
+        while (this.asking >= AT_ONCE) {
+            await new Promise((resolve) => { this.waiting.push(resolve); });
+        }
+
+        if (!this.alive) {
+            this.waiting.shift()?.();
+            throw new Error('The editor is closed');
+        }
+
+        this.asking += 1;
+
+        try {
+            return await engine.load(address);
+        } finally {
+            this.asking -= 1;
+            this.waiting.shift()?.();
+        }
+    }
+
     leaveOut(ref) {
         this.pictures.delete(ref);
         this.covers = this.covers.filter((other) => other !== ref);
@@ -202,7 +225,7 @@ export default class extends Controller {
         await Promise.all(missing.map(async (ref) => {
             const picture = this.pictures.get(ref);
             // One request for a picture asked for twice
-            picture.asking ??= engine.load(picture.large).catch(() => null);
+            picture.asking ??= this.ask(picture.large).catch(() => null);
             const image = await picture.asking;
             picture.asking = null;
 

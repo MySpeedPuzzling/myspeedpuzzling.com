@@ -11,6 +11,7 @@
      data-month-card-url-value="{{ path('answer_month_recap_card', {month: card.month, answer: 'hidden'}) }}"
      data-month-card-token-value="{{ csrf_token('month_recap') }}"
      data-month-card-hidden-text-value="{{ 'month_recap.card.hidden'|trans }}"
+     data-month-card-failed-text-value="{{ 'share_card.action_failed'|trans }}"
      data-month-card-close-text-value="{{ 'forms.close'|trans }}"
      data-action="turbo:frame-missing->month-card#without">
     <div class="month-card__in">

@@ -12,7 +12,7 @@ import { showToast } from './reactions_controller.js';
 export default class extends Controller {
     static targets = ['letters'];
 
-    static values = { url: String, token: String, hiddenText: String, closeText: String };
+    static values = { url: String, token: String, hiddenText: String, failedText: String, closeText: String };
 
     async lettersTargetConnected(canvas) {
         const { word, pictures, colours } = canvas.dataset;
@@ -63,6 +63,7 @@ export default class extends Controller {
         } catch {
             // Not kept, so it would be back on the next page anyway
             this.element.hidden = false;
+            showToast(this.failedTextValue, 'danger', this.closeTextValue);
         }
     }
 }

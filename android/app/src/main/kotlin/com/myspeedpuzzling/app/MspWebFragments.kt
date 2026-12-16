@@ -239,10 +239,19 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     private val errorState = ErrorScreenState()
 
+    // A first page the server never answers ends in the error screen (FirstPageLimit)
+    private val firstPageLimit = FirstPageLimit.Clock(session = { navigator.session }, open = { isResumed })
+
+    override fun onDestroyView() {
+        firstPageLimit.stop()
+        super.onDestroyView()
+    }
+
     override fun retryWhenOnline(online: Boolean): Boolean =
         errorState.retry(showsErrorScreen, online) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        firstPageLimit.stop()
         failedLocation = location
         showsErrorScreen = true
         errorState.failed(error)
@@ -261,6 +270,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         // Hotwire takes the progress view away right after this callback; it is still up only when the page arrives
         // on the blank loading screen (Back shows a screenshot instead and never adds it): it fades away over the page
         // by itself, after the logo's minimum time when the logo is clearly there (PageLoading.reveal)
+        firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
         showsErrorScreen = false
@@ -294,6 +304,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         stuck.watch.progressed(StuckScreen.Progress.VISIT_STARTED)
         super.onVisitStarted(location)
+        firstPageLimit.start()
     }
 
     override fun onColdBootPageStarted(location: String) {
@@ -303,6 +314,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)
         stuck.watch.progressed(StuckScreen.Progress.COLD_BOOT_STARTED)
         super.onColdBootPageStarted(location)
+        firstPageLimit.start()
     }
 
     override fun onVisitRequestFinished(location: String) {
@@ -386,6 +398,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     }
 
     override fun onDestroyView() {
+        firstPageLimit.stop()
         ShellTrail.sheet(opened = false, tab = navigator.configuration.name, location = location)
         super.onDestroyView()
     }
@@ -420,15 +433,18 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         super.onVisitStarted(location)
+        firstPageLimit.start()
     }
 
     override fun onColdBootPageStarted(location: String) {
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)
         super.onColdBootPageStarted(location)
+        firstPageLimit.start()
     }
 
     override fun onVisitRendered(location: String) {
+        firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
         showsErrorScreen = false
@@ -443,10 +459,14 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
 
     private val errorState = ErrorScreenState()
 
+    // A first page the server never answers ends in the error screen (FirstPageLimit)
+    private val firstPageLimit = FirstPageLimit.Clock(session = { navigator.session }, open = { isResumed })
+
     override fun retryWhenOnline(online: Boolean): Boolean =
         errorState.retry(showsErrorScreen, online) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        firstPageLimit.stop()
         failedLocation = location
         showsErrorScreen = true
         errorState.failed(error)

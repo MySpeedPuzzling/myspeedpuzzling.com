@@ -2046,7 +2046,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       #664, follow-up F318).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
-      error screen names the reason and loads the page by itself (iOS). Open on Android: the first page's limit, the
+      error screen names the reason and loads the page by itself (iOS). Open on Android: the
       reason, the hint during a long wait, and reports when a page stays empty (its blank page is unexplained).
       Promised to Allison (MSP #670, follow-up F321).
 

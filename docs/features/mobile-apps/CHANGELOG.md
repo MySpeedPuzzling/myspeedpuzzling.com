@@ -39,6 +39,9 @@ three fixes marked "next test build".
 - No more endless loading: when the server does not answer, the start of the app and a page opened in it end in the error
   screen with Try again, after about 20 and 40 seconds instead of one and more than three minutes
   (iOS 27 repeats the request itself: up to about 40 and 60 seconds) *(iOS)* - [native-chrome.md](native-chrome.md) "No endless loading"
+- No more endless loading at the start: when the server does not answer, the loading logo ends in the error screen with Try
+  again after about 17 seconds instead of more than three minutes *(Android)* - [native-chrome.md](native-chrome.md)
+  "No endless loading"
 - When a page does not load, the app says why as far as it can tell - the phone is offline, nothing gets through the
   connection, our server does not answer or has trouble, or the page itself got stuck - and what helps. It keeps checking and loads the
   page by itself once it can; a long wait says "This is taking longer than usual" *(iOS)* -

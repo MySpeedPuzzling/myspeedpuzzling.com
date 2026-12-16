@@ -176,8 +176,8 @@ final class MeTabWalkTests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Me"].isSelected)
         XCTAssertTrue(backButton.exists, "a page opened over the menu")
         // The page it asks for, not the one left there
-        XCTAssertTrue(app.webViews.matching(NSPredicate(format: "label CONTAINS[c] 'statistics'")).firstMatch.exists
-            || app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'statistics'")).firstMatch.exists, "the statistics")
+        XCTAssertTrue(app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH 'Statistics'")).firstMatch.exists, "the statistics")
+        XCTAssertFalse(tile("My data").exists)
         tab("Puzzles")
         sleep(2)
         tab("Me")

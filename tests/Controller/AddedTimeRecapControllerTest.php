@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AddedTimeRecapControllerTest extends WebTestCase
@@ -458,6 +459,46 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
         self::assertCount(1, $crawler->filter('[data-testid="recap-prediction"]'));
         self::assertCount(0, $crawler->filter($record));
+    }
+
+    public function testManyTriesAreAShortListAfterTheButtons(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $url = '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42;
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach (range(1, 3) as $days) {
+            self::copyTime42($database, $days, ['seconds_to_solve' => 8000 + $days]);
+        }
+
+        $crawler = $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        self::assertCount(4, $crawler->filter('[data-testid="recap-history"] .attempts-history-entry'));
+        self::assertCount(0, $crawler->filter('.recap-try-more, [data-testid="recap-history-more"]'), 'four tries are not many');
+
+        foreach (range(4, 24) as $days) {
+            self::copyTime42($database, $days, ['seconds_to_solve' => $days === 10 ? 6000 : 8000 + $days]);
+        }
+
+        $crawler = $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        $entries = $crawler->filter('[data-testid="recap-history"] .attempts-history-entry');
+        self::assertCount(25, $entries);
+        $shown = $entries->reduce(static fn (Crawler $entry): bool => str_contains((string) $entry->attr('class'), 'recap-try-more') === false);
+        self::assertSame(
+            ['01:56:40', '02:13:21', '01:40:00'],
+            $shown->each(static fn (Crawler $entry): string => $entry->filter('.tabular-nums')->eq(1)->text()),
+            'this one, the one before it and the fastest',
+        );
+        $more = $crawler->filter('[data-testid="recap-history-more"]');
+        self::assertStringContainsString('Show all 25 tries', $more->text());
+        self::assertSame('.recap-try-more', $more->attr('data-bs-target'));
+
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertLessThan(strpos($html, 'data-testid="recap-history"'), strpos($html, 'class="rp-next"'), 'what to do next never waits below the tries');
     }
 
     public function testTheAppsOpenWhyAsTheirSheet(): void

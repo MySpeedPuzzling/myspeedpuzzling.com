@@ -1,10 +1,10 @@
-# Create your picture (the result picture editor)
+# The result picture editor ("Share your result")
 
 Approved by Jan on 2026-12-16 (design: "Result picture maker"). Players photograph their puzzle, paste our square over the
 photo in another app and post it. The editor does that for them, better: their photo (or the puzzle's picture) with our
 label on it, in the shape of a story, a post or a square.
 
-Route `result_picture` (`/{_locale}/result/{timeId}/picture`), opened by "Create your picture" on the result page
+Route `result_picture` (`/{_locale}/result/{timeId}/picture`), opened by "Share your result" on the result page
 (`templates/result_page/_hero.html.twig`). Without any picture, or while the puzzle's picture is a secret, the button stays "Share
 your result" and opens the share sheet.
 
@@ -66,6 +66,9 @@ at 700. Names of controller methods: `context`, `element`, `data`, `scope` belon
   label. That changes the bundled `path-configuration.json` of both shells, and nothing under `ios/` changes while 1.1.0 is in
   Apple's review. Ready on branch `share-maker-apps`; the bridge side is here and tested.
 - Announcement windows stay away (`ResolveAnnouncementModal::QUIET_ROUTES`).
+
+**The competition and its round** (Jan 2026-12-16) are two facts of their own, on from the start, only while everybody may see
+the event (`GetResultEventName`: no draft, nothing waiting for approval). An edition is named with its series.
 
 Remembered on the device (local storage `msp-result-picture`): the shape and which facts are shown. Place, pace, prediction
 and date start switched off, except in "All my numbers".

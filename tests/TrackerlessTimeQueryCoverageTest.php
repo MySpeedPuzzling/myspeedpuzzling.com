@@ -132,6 +132,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetExportableComments.php' => self::PER_PLAYER,
         'Query/GetExportableReactions.php' => self::PER_PLAYER,
         'Query/GetResultReactions.php' => 'Counts reactions on results the caller already decided about (a tracker-less result gets no reactions row - GetReactableResult).',
+        'Query/GetResultEventName.php' => 'The names of one result\'s event and round - reads no player.',
         'Query/GetResultStoryFacts.php' => 'The story card of a result its tracker shares - an INNER JOIN on the tracker leaves a tracker-less result out.',
         'Query/GetPendingPuzzleProposals.php' => self::ADMIN,
         'Query/GetPersonalEstimates.php' => self::OWN,

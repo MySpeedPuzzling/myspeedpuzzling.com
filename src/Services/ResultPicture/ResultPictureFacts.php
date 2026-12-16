@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\ResultPicture;
 use NumberFormatter;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Query\GetResultEventName;
 use SpeedPuzzling\Web\Query\GetResultStoryFacts;
 use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Results\PlayerProfile;
@@ -39,6 +40,7 @@ readonly final class ResultPictureFacts
         private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         private GetPlayerProfile $getPlayerProfile,
         private GetResultStoryFacts $getResultStoryFacts,
+        private GetResultEventName $getResultEventName,
         private GetSolvingTimePrediction $getSolvingTimePrediction,
         private RecapPredictionCards $recapPredictionCards,
         private PuzzlingTimeFormatter $timeFormatter,
@@ -74,6 +76,19 @@ readonly final class ResultPictureFacts
         $public = $this->getResultStoryFacts->byTimeId($result->timeId);
         $facts = [];
         $tiles = [];
+
+        ['event' => $event, 'round' => $round] = $this->getResultEventName->byTimeId($result->timeId);
+
+        if ($event !== null) {
+            $facts['event'] = $event;
+            // Its name may be long: the small line of the tile
+            $tiles['event'] = [$this->text('tile.event'), $event];
+        }
+
+        if ($round !== null) {
+            $facts['round'] = $round;
+            $tiles['round'] = [$round, $this->text('tile.round')];
+        }
 
         if ($result->firstAttempt) {
             $facts['first'] = $this->text('fact.first');

@@ -15,7 +15,7 @@ paths:
   - "docs/features/result-picture.md"
 ---
 
-# "Create your picture" (result picture editor, shipped 2026-12-16)
+# "Share your result" (result picture editor, shipped 2026-12-16 as "Create your picture")
 
 Design of record: `docs/features/result-picture.md`. Opened from the result page's main button; the share sheet
 (`result_social_share`) stays as it is and is the way on when anything here breaks.
@@ -35,5 +35,7 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
   `FULL_SCREEN_STORY_ROUTES` with both bundled path configurations (after iOS 1.1.0 is approved).
 - Names and places go to the world: the place is the public one (`GetResultStoryFacts`), a private teammate - also the one who
   saved the result - is never named, a private player's own name starts switched off.
+- The competition and its round (`GetResultEventName`) are named only while everybody may see the event; on from the start,
+  each with its own switch. The stamp shows one fact, never the event's long name first.
 - A new style or fact: draw it in the engine, add its name to the template's `texts` and to all 6 languages;
   `ResultPictureScriptTest` draws every style.

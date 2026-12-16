@@ -43,12 +43,6 @@
                         </a>
                     </p>
                 {% endif %}
-
-                {# Earlier tries only (the words on top already say that this was the first), and only for the player and an
-                   admin: somebody else's earlier times are not "your history" - least of all a private player's #}
-                {% if (viewer_is_owner or is_granted('ADMIN_ACCESS')) and not player.rankingOptedOut and puzzle_history|filter(result => result.time is not null)|length > 1 %}
-                    {{ include('added_time_recap/_history.html.twig') }}
-                {% endif %}
             {% elseif is_timed_group ?? false %}
                 {# A pair/team result: what was predicted for it + the next try together (D6, docs/features/pair-team-predictions/README.md) #}
                 {{ include('added_time_recap/_group_prediction_summary.html.twig') }}
@@ -74,6 +68,15 @@
                 <turbo-frame id="result-month" class="rp-frame" src="{{ path('result_page_month', {timeId: solved_puzzle.timeId}) }}" loading="lazy" target="_top" data-controller="optional-frame" data-testid="result-month-frame"></turbo-frame>
             {% endif %}
         </div>
+
+        {# Last on a phone: the buttons and the rating never wait below a long list. On a wide screen under the first column.
+           Earlier tries only (the words on top already say that this was the first), and only for the player and an admin:
+           somebody else's earlier times are not "your history" - least of all a private player's #}
+        {% if is_timed_solo and (viewer_is_owner or is_granted('ADMIN_ACCESS')) and not player.rankingOptedOut and puzzle_history|filter(result => result.time is not null)|length > 1 %}
+            <div class="rp-column rp-column--history">
+                {{ include('added_time_recap/_history.html.twig') }}
+            </div>
+        {% endif %}
     </div>
 
     {%~ if is_native_app() and native_bridge_component('haptic') %}

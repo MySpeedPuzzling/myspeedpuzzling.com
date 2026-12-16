@@ -2513,6 +2513,8 @@ competition_referees:
     "new_personal_best": "Nouveau meilleur temps sur ce puzzle !"
     distance_from_best: "%time% de ton meilleur temps sur ce puzzle"
     "current_solve": "actuel"
+    "show_all": "Voir les %count% essais"
+    "show_fewer": "Voir moins"
   "insights":
     "title": "Statistiques du puzzle"
     "difficulty": "Difficulté"
@@ -20986,6 +20988,13 @@ result_page:
     faster_by: "%time% de moins"
     share: "Partager le résultat"
     add_photo: "Ajouter une photo"
+    photo:
+        more: "Ajouter d’autres photos"
+        adding: "Ajout de ta photo…"
+        added: "Ajoutée à ton résultat. Toi seul(e) la vois."
+        added_team: "Ajoutée à ton résultat. Seul(e)s toi et ton équipe la voyez."
+        added_public: "Ajoutée à ton résultat. Les autres la voient aussi, comme tes autres photos."
+        failed: "La photo n’a pas pu être ajoutée. Réessaie."
     say:
         unfinished:
             headline: "Chaque pièce compte"
@@ -21077,7 +21086,6 @@ result_page:
 
 result_picture:
     title: "Ton image"
-    open: "Crée ton image"
     back: "Retour au résultat"
     loading: "Préparation de tes images"
     undo: "Annuler"
@@ -21147,6 +21155,8 @@ result_picture:
         failed: "Place chaque point sur un coin différent du puzzle"
         keep: "Laisser comme avant"
     fact:
+        event: "Compétition"
+        round: "Manche"
         time: "Temps"
         puzzle: "Nom du puzzle"
         pieces: "Pièces"
@@ -21184,9 +21194,11 @@ result_picture:
             best: "Record personnel"
             first_ever: "Tout premier temps"
             place: "{1}%rank%er sur %total%|]-Inf,Inf[%rank%e sur %total%"
-            pace: "%ppm% pièces par minute"
+            pace: "%ppm% PPM"
             prediction: "Prédiction %range%"
         tile:
+            event: "Compétition"
+            round: "manche"
             first: "jamais vu avant"
             best: "%time% de moins que la dernière fois"
             team: "Équipe de %count%"

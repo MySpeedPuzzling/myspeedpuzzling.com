@@ -139,6 +139,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetReactableResult.php' => 'Decides it: an unfinished result (pieces_placed) gets no reactions.',
         'Query/GetResultComments.php' => 'Decides it: an unfinished result (pieces_placed) shows no thread and takes no comments (docs/features/home-feed/phase-4-comments.md D-unfinished).',
         'Query/GetResultReactions.php' => 'Counts reactions per result - nothing about solves.',
+        'Query/GetResultEventName.php' => 'The names of one result\'s event and round - reads no time.',
         'Query/GetResultStoryFacts.php' => 'One result\'s card; the personal best compares timed results only (`seconds_to_solve IS NOT NULL`).',
         'Query/GetParticipantsSheetState.php' => self::NEUTRAL,
         'Query/GetPersonalEstimates.php' => self::PREDICTIONS,

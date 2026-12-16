@@ -2475,6 +2475,8 @@ badges:
     "new_personal_best": "Neue Bestzeit auf diesem Puzzle!"
     "distance_from_best": "%time% von deiner Bestzeit auf diesem Puzzle"
     "current_solve": "aktuell"
+    "show_all": "Alle %count% Versuche anzeigen"
+    "show_fewer": "Weniger anzeigen"
   "insights":
     "title": "Puzzle-Einblicke"
     "difficulty": "Schwierigkeit"
@@ -20990,6 +20992,13 @@ result_page:
     faster_by: "%time% schneller"
     share: "Ergebnis teilen"
     add_photo: "Foto hinzufügen"
+    photo:
+        more: "Weitere Fotos hinzufügen"
+        adding: "Dein Foto wird hinzugefügt…"
+        added: "Zu deinem Ergebnis hinzugefügt. Nur du siehst es."
+        added_team: "Zu deinem Ergebnis hinzugefügt. Nur du und dein Team sehen es."
+        added_public: "Zu deinem Ergebnis hinzugefügt. Auch andere sehen es, wie deine anderen Fotos dort."
+        failed: "Das Foto konnte nicht hinzugefügt werden. Bitte versuche es noch einmal."
     say:
         unfinished:
             headline: "Jedes Teil zählt"
@@ -21081,7 +21090,6 @@ result_page:
 
 result_picture:
     title: "Dein Bild"
-    open: "Bild gestalten"
     back: "Zurück zum Ergebnis"
     loading: "Deine Bilder werden geladen"
     undo: "Rückgängig"
@@ -21151,6 +21159,8 @@ result_picture:
         failed: "Setze jeden Punkt auf eine andere Ecke des Puzzles"
         keep: "So lassen"
     fact:
+        event: "Wettbewerb"
+        round: "Runde"
         time: "Zeit"
         puzzle: "Puzzlename"
         pieces: "Teile"
@@ -21188,9 +21198,11 @@ result_picture:
             best: "Persönliche Bestzeit"
             first_ever: "Allererste Zeit"
             place: "Platz %rank% von %total%"
-            pace: "%ppm% Teile pro Minute"
+            pace: "%ppm% PPM"
             prediction: "Prognose %range%"
         tile:
+            event: "Wettbewerb"
+            round: "Runde"
             first: "nie zuvor gesehen"
             best: "%time% schneller als letztes Mal"
             team: "Team zu %count%"

@@ -2485,6 +2485,8 @@ badges:
     "new_personal_best": "¡Tu mejor tiempo en este puzzle!"
     "distance_from_best": "%time% de tu mejor tiempo en este puzzle"
     "current_solve": "actual"
+    "show_all": "Ver los %count% intentos"
+    "show_fewer": "Ver menos"
   "insights":
     "title": "Información del Puzzle"
     "difficulty": "Dificultad"
@@ -20993,6 +20995,13 @@ result_page:
     faster_by: "%time% más rápido"
     share: "Compartir resultado"
     add_photo: "Añadir foto"
+    photo:
+        more: "Añadir más fotos"
+        adding: "Añadiendo tu foto…"
+        added: "Añadida a tu resultado. Solo la ves tú."
+        added_team: "Añadida a tu resultado. Solo la veis tú y tu equipo."
+        added_public: "Añadida a tu resultado. Los demás también la ven, como tus otras fotos."
+        failed: "No se pudo añadir la foto. Inténtalo de nuevo."
     say:
         unfinished:
             headline: "Cada pieza cuenta"
@@ -21084,7 +21093,6 @@ result_page:
 
 result_picture:
     title: "Tu imagen"
-    open: "Crea tu imagen"
     back: "Volver a tu resultado"
     loading: "Preparando tus imágenes"
     undo: "Deshacer"
@@ -21154,6 +21162,8 @@ result_picture:
         failed: "Pon cada punto en una esquina distinta del puzzle"
         keep: "Dejar como estaba"
     fact:
+        event: "Competición"
+        round: "Ronda"
         time: "Tiempo"
         puzzle: "Nombre del puzzle"
         pieces: "Piezas"
@@ -21191,9 +21201,11 @@ result_picture:
             best: "Récord personal"
             first_ever: "El primer tiempo"
             place: "%rank%.º de %total%"
-            pace: "%ppm% piezas por minuto"
+            pace: "%ppm% PPM"
             prediction: "Predicción %range%"
         tile:
+            event: "Competición"
+            round: "ronda"
             first: "nunca visto antes"
             best: "%time% más rápido que la última vez"
             team: "Equipo de %count%"

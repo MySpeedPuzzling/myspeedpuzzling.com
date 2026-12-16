@@ -6,8 +6,20 @@
 {#- Of somebody whose profile is hidden from the viewer, or who keeps out of the rankings: no day, no how -#}
 {% set show_details = viewer_took_part or not (player.isPrivate or player.rankingOptedOut) %}
 {% set animate = celebrate and viewer_took_part and not picture_is_photo and picture is not null and not solved_puzzle.isUnfinished %}
-<section class="rp-hero" data-controller="result-hero" data-result-hero-celebrate-value="{{ animate ? 'true' : 'false' }}" data-result-hero-time-id-value="{{ solved_puzzle.timeId }}" data-testid="result-hero">
-    <div class="rp-picture{{ picture is null ? ' is-empty' }}" data-result-hero-target="picture">
+{% set photo_count = solved_puzzle.finishedPuzzlePhoto is null ? 0 : 1 + solved_puzzle.extraPhotos|length %}
+{% set adds_photos = can_edit and not solved_puzzle.importedFromEvent and photo_count < max_photos %}
+<section class="rp-hero" data-controller="result-hero{{ adds_photos ? ' result-photo' }}" data-result-hero-celebrate-value="{{ animate ? 'true' : 'false' }}" data-result-hero-time-id-value="{{ solved_puzzle.timeId }}" data-testid="result-hero"{% if adds_photos %}
+
+    data-result-photo-url-value="{{ path('result_picture_photo', {timeId: solved_puzzle.timeId}) }}"
+    data-result-photo-token-value="{{ csrf_token('result_picture') }}"
+    data-result-photo-room-value="{{ max_photos - photo_count }}"
+    data-result-photo-has-photo-value="{{ photo_count > 0 ? 'true' : 'false' }}"
+    data-result-photo-texts-value="{{ {
+        first: 'result_page.add_photo'|trans, more: 'result_page.photo.more'|trans, adding: 'result_page.photo.adding'|trans,
+        added: (solved_puzzle.photosPublic is same as(true) ? 'result_page.photo.added_public' : (solved_puzzle.players is not null ? 'result_page.photo.added_team' : 'result_page.photo.added'))|trans,
+        failed: 'result_page.photo.failed'|trans, unreadable: 'result_picture.photo.failed'|trans, alt: 'result_page.your_photo'|trans, close: 'forms.close'|trans,
+    }|json_encode }}"{% endif %}>
+    <div class="rp-picture{{ picture is null ? ' is-empty' }}" data-result-hero-target="picture"{{ adds_photos ? ' data-result-photo-target="picture"'|raw }}>
         {% if picture is not null %}
             <img class="rp-picture__image" src="{{ picture|thumbnail('puzzle_large') }}" alt="{{ picture_is_photo ? 'result_page.your_photo'|trans : solved_puzzle.puzzleName }}" decoding="async" fetchpriority="high" data-result-hero-target="image" data-action="error->result-hero#withoutPicture">
         {% endif %}
@@ -55,13 +67,20 @@
                 {# The apps get the editor once their path configuration opens it full screen (docs/features/result-picture.md
                    "On each platform") - a pushed screen would go back while a finger moves the label #}
                 {% if picture is not null and is_web() and not solved_puzzle.puzzleImageHidden %}
-                    <a class="btn btn-primary rp-share__main" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" data-testid="result-picture-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_picture.open'|trans }}</a>
+                    <a class="btn btn-primary rp-share__main" href="{{ path('result_picture', {timeId: solved_puzzle.timeId|lower}) }}" rel="nofollow" data-testid="result-picture-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
                 {% else %}
                     {# Also while the puzzle's picture is a secret #}
                     <a class="btn btn-primary rp-share__main" href="{{ result_story_share_url(solved_puzzle.timeId|lower) }}" data-turbo-frame="{{ is_web() ? 'modal-frame' : '_top' }}" rel="nofollow" data-testid="result-share-open"><i class="bi bi-image" aria-hidden="true"></i>{{ 'result_page.share'|trans }}</a>
                 {% endif %}
-                {% if can_edit and solved_puzzle.finishedPuzzlePhoto is null and not solved_puzzle.importedFromEvent %}
-                    <a class="btn btn-outline-secondary rp-share__photo" href="{{ path('edit_time', {timeId: solved_puzzle.timeId, context: 'time-recap'}) }}" rel="nofollow"><i class="bi bi-camera" aria-hidden="true"></i>{{ 'result_page.add_photo'|trans }}</a>
+                {% if adds_photos %}
+                    {# Adds it right here (result_photo_controller.js); without the script the link opens the edit form #}
+                    <a class="btn btn-outline-secondary rp-share__photo" href="{{ path('edit_time', {timeId: solved_puzzle.timeId, context: 'time-recap'}) }}" rel="nofollow" data-result-photo-target="button" data-action="result-photo#choose" data-testid="result-photo-add"><i class="bi bi-camera" aria-hidden="true"></i><span data-result-photo-target="label" aria-live="polite">{{ (photo_count > 0 ? 'result_page.photo.more' : 'result_page.add_photo')|trans }}</span></a>
+                    {# The same inputs as the picture editor's (result_picture/editor.html.twig) #}
+                    {% if is_web() or (is_android() and native_bridge_component('photo-camera')) %}
+                        <button type="button" class="btn btn-outline-secondary rp-share__take" hidden data-result-photo-target="take" data-action="result-photo#take">{{ 'result_photos.take_photo'|trans }}</button>
+                        <input type="file" accept="image/*" capture="environment" hidden aria-label="{{ 'result_photos.take_photo'|trans }}" data-result-photo-target="camera" data-action="change->result-photo#add">
+                    {% endif %}
+                    <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} multiple hidden aria-label="{{ 'result_page.add_photo'|trans }}" data-result-photo-target="file" data-action="change->result-photo#add">
                 {% endif %}
             </div>
         {% endif %}

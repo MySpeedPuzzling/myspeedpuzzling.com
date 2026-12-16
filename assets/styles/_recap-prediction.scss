@@ -273,6 +273,15 @@ $rp-track: #e9ecf2;
         background: $rp-soft;
     }
 
+    // The whole bar on white: its greys would be lost on the soft ground
+    &__next--zones {
+        padding: 0;
+        background: none;
+
+        .recap-prediction__next-icon { background: $rp-soft; }
+        .range-bar { flex: 0 0 100%; }
+    }
+
     &__next-icon {
         display: inline-flex;
         flex: 0 0 auto;

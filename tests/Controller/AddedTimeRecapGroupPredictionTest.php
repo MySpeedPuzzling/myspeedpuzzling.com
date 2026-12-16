@@ -9,16 +9,21 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
+use SpeedPuzzling\Web\Results\LineUpEstimate;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCardBuilder;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Twig\Environment;
 
 /**
  * The recap of a pair/team result (D6, docs/features/pair-team-predictions/README.md): what was predicted for it (its
@@ -158,13 +163,38 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertSame('within', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-texts'));
         self::assertMatchesRegularExpression('/^Our rough guess ?\d+–\d+ min$/', $crawler->filter('[data-testid="recap-group-prediction-rough-range"]')->text());
         self::assertSame('Your time together: 42:00.', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
-        self::assertCount(0, $crawler->filter('.range-bar__zone'));
+        self::assertCount(0, $crawler->filter('.range-bar--rough .range-bar__zone, [data-testid="recap-group-prediction-bar"]'));
 
         // Another member of MSP: the guest too, in neutral words
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', '/en/time-added/' . $withGuest);
         $this->assertResponseIsSuccessful();
         self::assertSame('Only a rough guess: Grandma is a guest, so there are no solo times for them. It gets better with every result added together.', trim($crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]')->text()));
+    }
+
+    /**
+     * The only range of a card is drawn on its zones; a rough one has none, and under the result's own bar a box is enough
+     */
+    public function testTheNextTryAloneIsDrawnOnItsZones(): void
+    {
+        $container = self::getContainer();
+        $twig = $container->get(Environment::class);
+        $builder = $container->get(RecapGroupPredictionCardBuilder::class);
+        $estimate = static fn (bool $rough): LineUpEstimate => new LineUpEstimate('018d0002-0000-0000-0000-000000000001', 5670, 5280, 6060, 4800, 6600, $rough, LineUpEstimateBasis::Together, 3);
+        $next = static function (null|LineUpEstimate $predicted, LineUpEstimate $nextTry) use ($twig, $builder): Crawler {
+            $html = $twig->render('added_time_recap/_group_prediction_card.html.twig', ['card' => $builder->build($predicted, 5700, 2, $nextTry, full: true)]);
+
+            return (new Crawler($html))->filter('[data-testid="recap-group-prediction-next"]');
+        };
+
+        $alone = $next(null, $estimate(false));
+        self::assertSame('1:28–1:41 h', $alone->filter('.range-bar .range-bar__range')->text());
+        self::assertGreaterThan(1, $alone->filter('.range-bar__zone')->count());
+        self::assertCount(0, $alone->filter('.range-chip'));
+
+        self::assertCount(1, $next($estimate(true), $estimate(false))->filter('.range-bar'), 'a rough prediction had no bar');
+        self::assertCount(0, $next($estimate(false), $estimate(false))->filter('.range-bar'));
+        self::assertCount(1, $next(null, $estimate(true))->filter('.range-chip--rough'));
     }
 
     /**

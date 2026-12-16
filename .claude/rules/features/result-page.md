@@ -21,5 +21,8 @@ Design of record: `docs/features/result-page.md`.
 - Words and facts are decided in `RecapHeroBuilder`, never in Twig. Never "slow", never a low place.
 - `SolvedPuzzleDetail::$players` are the **others** of a pair/team: people = 1 + count.
 - Board: solo, the player only, names only followed people who are not private. Month: whoever took part. Else 404.
+- Nothing long stands above "What next": the list of tries is last, short, the rest behind a button.
 - Members-only: prediction, the list of tries (player or admin only), rating and skill. No lock on the first screen.
+- "Add your photo" (`result_photo_controller.js`) sends through the picture editor's route and never leaves the page; without the
+  script it is a link to the edit form. Only for who may edit the result, up to `ResultPhoto::MAX_PHOTOS`, never an imported one.
 - The add form and its handlers are never touched for this page.

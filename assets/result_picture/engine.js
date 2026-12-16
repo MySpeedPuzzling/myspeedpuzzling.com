@@ -336,10 +336,10 @@ function signed(g, text, x, y, width, size, markScale, weight = 600, fam = RUBIK
     g.fillText(t, x, y);
 }
 // What the player chose to show, as short facts - the texts come ready from the server (ResultPictureFacts)
-const FACTS = ['first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date'];
+const FACTS = ['event', 'round', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date'];
 function facts(d, show) {
     return FACTS.filter((k) => show[k] && d.facts[k]).map((k) => [
-        k === 'team' ? d.facts[k] : d.facts[k].replace(/ /g, '\u00a0'),
+        k === 'team' || k === 'event' || k === 'round' ? d.facts[k] : d.facts[k].replace(/ /g, '\u00a0'),
         k,
     ]);
 }
@@ -727,11 +727,15 @@ RS.instant = {
         const sub = [big !== T && T, c.show.pieces && c.d.piecesLine, ...facts(c.d, c.show).map((f) => f[0])]
                 .filter(Boolean)
                 .join(', '),
-            s2 = block(g, sub, pw - 12, st ? 66 : 54, 500, 2, HAND, 28);
+            named = b.size * 0.98 + (b.lines.length - 1) * b.size * 0.86,
+            room = capH - named;
+        // It has to end on the card, also under a name of two lines
+        let s2 = block(g, sub, pw - 12, Math.min(st ? 66 : 54, room / 1.35), 500, 1, HAND, 28);
+        if (s2.lines.length > 1) s2 = block(g, sub, pw - 12, Math.min(st ? 66 : 54, room / 2.3), 500, 2, HAND, 20);
         g.fillStyle = '#5a6375';
         g.font = font(500, s2.size, HAND);
         s2.lines.forEach((l, i) =>
-            g.fillText(l, X, y0 + b.size * 0.98 + (b.lines.length - 1) * b.size * 0.86 + s2.size * 1.12 + i * s2.size * 0.96),
+            g.fillText(l, X, y0 + named + s2.size * 1.12 + i * s2.size * 0.96),
         );
         g.restore();
         const foot = H - (st ? sB + 4 : 52),
@@ -764,7 +768,16 @@ RS.box = {
             w = W - 140,
             y = st ? sT - 30 : 54,
             h = (st ? H - sB - 74 : H - 124) - y,
-            band = st ? 350 : 290;
+            P = 44,
+            ft =
+                c.caption ||
+                facts(c.d, c.show)
+                    .map((f) => f[0])
+                    .join(' · ');
+        // One line while it stays readable, else a second one and the band is higher for it
+        let fl = block(g, ft, w - 2 * P, 32, 500, 1, RUBIK, 24);
+        if (fl.lines.length > 1) fl = block(g, ft, w - 2 * P, 28, 500, 2, RUBIK, 16);
+        const band = (st ? 350 : 290) + (fl.lines.length > 1 ? fl.lh : 0);
         g.save();
         shadow(g, 70, 36, 'rgba(10,14,24,.42)');
         g.fillStyle = t.bg;
@@ -787,8 +800,7 @@ RS.box = {
         g.fillStyle = e;
         g.fillRect(x, y, w, h);
         g.restore();
-        const P = 44,
-            by = y + h - band;
+        const by = y + h - band;
         g.fillStyle = t.ink;
         g.textAlign = 'left';
         const n = c.d.pieces,
@@ -821,15 +833,9 @@ RS.box = {
             ny += 42;
         }
         g.globalAlpha = 1;
-        const ft =
-            c.caption ||
-            facts(c.d, c.show)
-                .map((f) => f[0])
-                .join(' · ');
         if (ft) {
-            const fl = block(g, ft, w - 2 * P, 32, 500, 1, RUBIK, 20);
             g.font = font(500, fl.size);
-            g.fillText(fl.lines.join(' '), x + P, y + h - 34);
+            fl.lines.forEach((l, i) => g.fillText(l, x + P, y + h - 34 - (fl.lines.length - 1 - i) * fl.lh));
         }
         const T = mainText(c.d, c.show),
             R = st ? 168 : 142,
@@ -1257,7 +1263,9 @@ const OV = {
                     g.fillText(T, 0, z * 0.36);
                     g.font = font(500, 32);
                     if (c.show.pieces) g.fillText(c.d.piecesLine, 0, -z * 0.36 - 24);
-                    const f = facts(c.d, c.show)[0];
+                    const list = facts(c.d, c.show),
+                        // A competition's name is too long for a stamp
+                        f = list.find(([, k]) => k !== 'event' && k !== 'round') ?? list.find(([, k]) => k === 'round') ?? list[0];
                     const s = c.caption || (f && f[0]);
                     if (s) {
                         const q = fit(g, s, (R - 90) * 1.5, 32, 600);

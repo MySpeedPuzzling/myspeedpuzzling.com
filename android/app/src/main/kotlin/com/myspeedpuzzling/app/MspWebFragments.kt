@@ -314,7 +314,6 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)
         stuck.watch.progressed(StuckScreen.Progress.COLD_BOOT_STARTED)
         super.onColdBootPageStarted(location)
-        firstPageLimit.start()
     }
 
     override fun onVisitRequestFinished(location: String) {
@@ -440,7 +439,6 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)
         super.onColdBootPageStarted(location)
-        firstPageLimit.start()
     }
 
     override fun onVisitRendered(location: String) {

@@ -174,7 +174,11 @@ class MspSearchFragment : HotwireWebFragment() {
     override fun createErrorView(error: VisitError): View =
         ErrorScreen.create(layoutInflater, error, failedLocation) { refresh(displayProgress = true) }
 
+    // A first page the server never answers ends in the error screen (FirstPageLimit)
+    private val firstPageLimit = FirstPageLimit.Clock(session = { navigator.session }, open = { isResumed })
+
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        firstPageLimit.stop()
         failedLocation = location
         VisitErrorBeacon.send(location, error)
         ShellTrail.visitFailed(navigator.configuration.name, location, ErrorKind.of(error).key, (error as? dev.hotwire.core.turbo.errors.HttpError)?.statusCode)
@@ -183,6 +187,7 @@ class MspSearchFragment : HotwireWebFragment() {
     }
 
     override fun onVisitRendered(location: String) {
+        firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
     }
@@ -190,6 +195,7 @@ class MspSearchFragment : HotwireWebFragment() {
     override fun onVisitStarted(location: String) {
         OverlayComponent.releaseFor(this)
         super.onVisitStarted(location)
+        firstPageLimit.start()
     }
 
     override fun onColdBootPageStarted(location: String) {
@@ -212,6 +218,7 @@ class MspSearchFragment : HotwireWebFragment() {
     }
 
     override fun onDestroyView() {
+        firstPageLimit.stop()
         field?.let { hideKeyboard(it) }
         field = null
         scanLock = null

@@ -18,10 +18,16 @@ object FirstPageLimit {
     /** Without any answer; the same as on iOS */
     const val ANSWER_MS = 16_000L
 
-    /** Once the page comes in: without anything new. A slow connection that still delivers is never cut off */
+    /**
+     * Once the page comes in: without any progress. WebView's progress leaves out pictures and scripts of low priority, so
+     * this is long: only a very slow connection loads those alone for more than 40 s
+     */
     const val STALL_MS = 40_000L
 
     const val TICK_MS = 1_000L
+
+    /** One tick never counts more: a sleeping phone was not waiting */
+    private const val MAX_STEP_MS = 2_000L
 
     /** WebView reports this much before the server has answered */
     private const val PROGRESS_BEFORE_ANSWER = 10
@@ -42,12 +48,15 @@ object FirstPageLimit {
                 return false
             }
             if (!open || last == null) return false
-            waitedMs += (now - last).coerceAtLeast(0)
+            waitedMs += (now - last).coerceIn(0, MAX_STEP_MS)
             return waitedMs >= if (progress > PROGRESS_BEFORE_ANSWER) STALL_MS else ANSWER_MS
         }
     }
 
-    /** The limit of one screen's loads: [start] with each visit, [stop] once it rendered, failed or the screen is gone */
+    /**
+     * The limit of one screen's loads: [start] with each visit, [stop] once it rendered, failed or the screen is gone. Never
+     * started by `onColdBootPageStarted`: an error answer's own page reports that after the error screen is there
+     */
     class Clock(
         private val session: () -> Session,
         private val open: () -> Boolean,
@@ -82,7 +91,7 @@ object FirstPageLimit {
             Log.i("FirstPageLimit", "no answer, progress ${session.webView.progress}")
             session.webView.stopLoading()
             session.reset()
-            session.currentVisit?.callback?.onReceivedError(WebError.Timeout)
+            session.currentVisit?.callback?.takeIf { it.visitDestination().isActive() }?.onReceivedError(WebError.Timeout)
         }
     }
 }

@@ -638,12 +638,12 @@ and answers none). Now it ends in the error screen with Try again.
 - **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
   error screen comes after about 42 s, with the text "No connection".
 - **The first page on Android** (`FirstPageLimit.kt`, 1.1.0): its WebView has no limit of its own. 16 s without an answer, or
-  40 s without anything new once the page comes in, end the load as Hotwire ends a failed one. Every load from the start has
+  40 s without progress once the page comes in, end the load as Hotwire ends a failed one. Every load from the start has
   it, Try again included; only time with the app open counts. A web view that never showed a page has no address and
   Hotwire's `refresh` does nothing without one, so Try again was dead: `MspWebView` answers about:blank. Walked on the
   emulator: start, Try again, pulling down, other tabs, the app left meanwhile, a server answering after 12 s.
 - **Counted**: `POST /native/visit-error` with kind `no_answer` (Loki, channel `native_app`) for each visit given up, also
-  when iOS then loads the page by itself.
+  when iOS then loads the page by itself. Android's first page: kind `timeout`.
 - **Tests**: `NativeVisitLimitScriptTest` (real Turbo, virtual clock), `LoadLimitTests`; walks `NoEndlessLoadingTests`
   through `ios/ci/deploy_probe_proxy.py` (CI has no site and skips them): the start, a link, a late answer, Back, a form sent
   once.

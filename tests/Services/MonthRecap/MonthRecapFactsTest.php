@@ -57,7 +57,20 @@ final class MonthRecapFactsTest extends KernelTestCase
     }
 
     /**
-     * @return array{month: string, title: string, word: string, stats: array<string, array{name: string, value: string, label: string, line: string}>, calendar: array{offset: int, days: int, weekdays: list<string>}, moments: list<array{big: string, text: string, solve: int, time: bool}>, ...}
+     * 130 times the same puzzle and three others at the end of the month: those three are in
+     */
+    public function testARepeatedPuzzleNeverTakesTheRoomOfAnother(): void
+    {
+        $solves = [...array_map(static fn (int $i): MonthRecapSolve => self::solve(0, seconds: 3000, day: 1), range(1, 130)), ...array_map(static fn (int $i): MonthRecapSolve => self::solve($i, seconds: 3000, day: 28), [1, 2, 3])];
+        $covers = $this->factsOf(new MonthRecap(new DateTimeImmutable('2026-12-01'), $solves, 66500, 399000, 1), 'en')['covers'];
+
+        self::assertCount(120, $covers);
+        self::assertCount(4, array_unique(array_column($covers, 'small')));
+        self::assertSame([...range(0, 116), 130, 131, 132], array_column($covers, 'solve'), 'in the order of the month');
+    }
+
+    /**
+     * @return array{covers: list<array{small: string, large: string, ratio: null|float, solve: int}>, month: string, title: string, word: string, stats: array<string, array{name: string, value: string, label: string, line: string}>, calendar: array{offset: int, days: int, weekdays: list<string>}, moments: list<array{big: string, text: string, solve: int, time: bool}>, ...}
      */
     private function factsOf(MonthRecap $recap, string $locale): array
     {

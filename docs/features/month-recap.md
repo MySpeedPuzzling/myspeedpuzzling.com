@@ -41,9 +41,11 @@ room kept, so a slow or broken answer costs the page nothing and the card still 
 
 - Never two cards: the month goes before Puzzled.
 - × = `month_recap_card.hidden_at` for this month, on all devices. Sharing or saving the recap = `shared_at`.
-- **Left in peace**: when the newest three cards the player answered were all hidden (a shared one in between starts the count
-  again). Counted in answered cards, not calendar months, so it also works for somebody who puzzles every other month.
-  Statistics then offers "Show the card again", which clears the hidden marks.
+- **Left in peace**: the third card hidden in a row is the last (a shared one before it starts the count again). Counted in
+  answered cards, not calendar months, so it also works for somebody who puzzles every other month. Kept as
+  `left_in_peace_at` on that third card, so nothing but the player's own wish ends it - sharing a month from Statistics does
+  not. Statistics then offers "Show the card again", which clears the marks.
+- A failure of any of its questions is logged (a warning) and the page is shown without the card.
 
 ## The editor
 
@@ -56,9 +58,14 @@ of the shells (`docs/TODO.md`).
 - `assets/result_picture/carousel.js` draws, `assets/controllers/month_recap_controller.js` is the editor. Neither knows a
   word: every text comes from `MonthRecapFacts` (written into pictures) or the template (buttons), with the plurals done.
 - Pictures: small ones (400 px) for walls and letters, the 1200 px rendition only for pages showing few of them. They come
-  from this site (`month_recap_picture`, signed for the player) - a canvas that drew a picture of the images host can not
+  from this site (`month_recap_picture`) - a canvas that drew a picture of the images host can not
   always be saved (result-picture.md "Why the pictures come from the site"). The editor opens with what is there after the
-  first pictures; a picture that does not come is left out.
+  first pictures; a picture that does not come is left out. Never more than four requests at once, small and large together.
+- **A picture's address** is its stored path, encrypted for the player (`MonthRecapPictures`): a teammate's photo carries the
+  teammate's id in its path. It **always ends in `.jpg`**, whatever the file is - CrowdSec's `http-crawl-non_statics` bans an
+  IP after about 40 different addresses without a static ending - and is the same every time, so the browser keeps the
+  picture for a day.
+- At most 120 covers and 120 photos; a puzzle solved again gives way to one not shown yet.
 - "The one that fought back" is always the slowest puzzle for its pieces (from two times on, else the page is not offered);
   the player may put another picture there.
 - Out: a phone that shares files gets all the pages in order in its share window; any other browser saves one zip (one page =

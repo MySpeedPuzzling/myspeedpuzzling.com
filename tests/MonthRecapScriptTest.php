@@ -55,6 +55,9 @@ final class MonthRecapScriptTest extends TestCase
         self::assertSame(8, $pictures['small'], 'each asked for once');
         self::assertLessThan(8, $pictures['large'], 'the large ones only for the pages that show them large');
 
+        self::assertGreaterThan(4, self::scenario('atOnce')['large']);
+        self::assertSame(4, self::scenario('atOnce')['most'], 'each is a request our server works on');
+
         $broken = self::scenario('noCanvas');
         self::assertSame([true, false, true, 1], [$broken['broken'], $broken['loading'], $broken['fallback'], $broken['reported']], 'a browser that can not draw is led to Statistics');
     }

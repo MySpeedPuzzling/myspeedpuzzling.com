@@ -40,6 +40,10 @@ Design of record: `docs/features/month-recap.md`. Free for everybody. The first 
   in every look and fails on a word the server did not send. New page or look: add its names in all 6 languages.
 - The card's pictures come from the image host and lock their canvas: `renderLetters()` draws on canvases of its own, never on
   the engine's shared `scratch` ones, or the editor's export would fail afterwards. The editor's come from this site
-  (`month_recap_picture`, signed for the player).
+  (`month_recap_picture`).
+- **A picture's address must end in `.jpg`**, whatever the file is, and hold nothing readable: CrowdSec's
+  `http-crawl-non_statics` bans an IP after about 40 different non-static GETs (one editor asks for up to 240), and a stored
+  path carries the uploader's player id. Same address every time (a day in the browser's cache). `MonthRecapPictures` only.
+- The Twig functions run inside Home, the profile and Statistics: they catch everything, log and show nothing.
 - `engine.js` is shared with the live picture editor: after a change there run `ResultPictureScriptTest` too.
 - No notification and no e-mail about it without Jan's yes.

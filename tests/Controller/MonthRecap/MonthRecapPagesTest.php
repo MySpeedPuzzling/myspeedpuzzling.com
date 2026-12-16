@@ -6,11 +6,17 @@ namespace SpeedPuzzling\Web\Tests\Controller\MonthRecap;
 
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
+use PHPUnit\Framework\Attributes\TestWith;
+use Ramsey\Uuid\Uuid;
+use ReflectionClass;
+use SpeedPuzzling\Web\Query\GetMonthRecapCardAnswers;
+use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapAvailability;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\MonthRecapSeeding;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +29,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class MonthRecapPagesTest extends WebTestCase
 {
     use MonthRecapSeeding;
+    use QueryCountAssertions;
 
     private const string PROFILE = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
     private const string STATISTICS = '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR;
@@ -93,18 +100,38 @@ final class MonthRecapPagesTest extends WebTestCase
 
     /**
      * Here and not in PrivateProfileCanaryTest / BlocklistCanaryTest: their clock stands before the first recap, where these
-     * pages are closed. Nobody but the player is ever named, so blocked and private are one case.
+     * pages are closed. The teammate is private and blocked by the player at once (PlayerFixture, UserBlockFixture), and one
+     * of the results is saved by them: their id is in the stored path of its photos.
      */
     public function testATeammateIsCountedAndNeverNamed(): void
     {
         $browser = $this->browserOn('2027-01-02 12:00');
         $this->cloneSolvingTime(PuzzleSolvingTimeFixture::TIME_12, ['finished_at' => '2026-12-14 10:00:00', 'tracked_at' => '2026-12-14 10:00:00', 'suspicious' => false]);
+        $photo = 'players/' . PlayerFixture::PLAYER_PRIVATE . '/finished.webp';
+        $theirs = $this->cloneSolvingTime(PuzzleSolvingTimeFixture::TIME_12, [
+            'player_id' => PlayerFixture::PLAYER_PRIVATE, 'finished_at' => '2026-12-15 10:00:00', 'tracked_at' => '2026-12-15 10:00:00', 'suspicious' => false, 'finished_puzzle_photo' => $photo,
+        ]);
+        $database = self::getContainer()->get(Connection::class);
+        $database->insert('result_photo', ['id' => Uuid::uuid7()->toString(), 'path' => str_replace('finished', 'extra', $photo), 'position' => 1, 'created_at' => '2026-12-15 10:00:00', 'puzzle_solving_time_id' => $theirs]);
+        $database->executeStatement("UPDATE puzzle SET image = 'tests/month-box.png', hide_image_until = NULL");
 
-        foreach (['/en/my-month/2026-12' => 'puzzle with friends', '/en/my-month/2026-12/card' => '1 puzzle'] as $url => $said) {
+        /** @var array{covers: list<array{small: string, large: string}>, photos: list<array{small: string, large: string}>} $facts */
+        $facts = self::value($browser->request('GET', '/en/my-month/2026-12'), 'facts');
+        self::assertSame([2, 2], [count($facts['covers']), count($facts['photos'])], 'the photos of a result saved by the teammate are offered');
+
+        // CrowdSec bans whoever asks for some forty addresses without a static file's ending: .jpg, whatever the file is
+        foreach ([...$facts['covers'], ...$facts['photos']] as $picture) {
+            self::assertMatchesRegularExpression('~^/en/my-month/picture/small/[\w-]+\.jpg$~', $picture['small']);
+            self::assertMatchesRegularExpression('~^/en/my-month/picture/large/[\w-]+\.jpg$~', $picture['large']);
+        }
+
+        self::assertSame($facts['photos'], self::value($browser->request('GET', '/en/my-month/2026-12'), 'facts')['photos'], 'the same address every time, or no browser could keep a picture');
+
+        foreach (['/en/my-month/2026-12' => 'puzzles with friends', '/en/my-month/2026-12/card' => '2 puzzles'] as $url => $said) {
             $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             $page = (string) $browser->getResponse()->getContent();
-            self::assertStringContainsStringIgnoringCase($said, $page, 'the pair is in the month');
+            self::assertStringContainsStringIgnoringCase($said, $page, 'both pairs are in the month');
 
             foreach (['Jane Smith', 'player2', PlayerFixture::PLAYER_PRIVATE] as $teammate) {
                 self::assertStringNotContainsStringIgnoringCase($teammate, $page, $url);
@@ -142,6 +169,8 @@ final class MonthRecapPagesTest extends WebTestCase
         // Two hidden after a shared one: it comes again. The third in a row is the last
         $this->itIs('2027-04-02 12:00');
         self::answer($browser, self::card($browser), '/en/my-month/2027-03/hidden');
+        // ... and stays the last: the month shared from Statistics all the same is no wish for the card
+        self::answer($browser, $card, '/en/my-month/2027-03/shared');
         $this->itIs('2027-05-02 12:00');
         self::assertNoTrace($browser, '/en/hub', 'left in peace');
 
@@ -189,7 +218,7 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNotFalse(getimagesizefromstring((string) $browser->getResponse()->getContent()));
         self::assertStringContainsString('private', (string) $browser->getResponse()->headers->get('Cache-Control'));
-        $browser->request('GET', str_replace('month-box', 'other-box', $address));
+        $browser->request('GET', str_replace('/small/', '/small/A', $address));
         self::assertResponseStatusCodeSame(404);
 
         $card = $browser->request('GET', '/en/my-month/2026-12/card')->filter('turbo-frame#month-recap-card');
@@ -206,6 +235,42 @@ final class MonthRecapPagesTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $browser->request('GET', $address);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * @param class-string $broken
+     */
+    #[TestWith([MonthRecapAvailability::class])]
+    #[TestWith([GetMonthRecapCardAnswers::class])]
+    public function testAFailureOfTheRecapNeverTakesThePageWithIt(string $broken): void
+    {
+        $browser = $this->browserOn('2027-01-02 12:00');
+        $this->solvedOn('2026-12-14 10:00:00');
+        // Without its dependencies whatever it is asked throws
+        self::getContainer()->set($broken, new ReflectionClass($broken)->newInstanceWithoutConstructor());
+
+        self::assertCount(0, self::card($browser));
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $browser->getCrawler()->filter('[data-testid="puzzled-entry-hub"]'), 'the rest of the page is there');
+        self::assertNoTrace($browser, self::PROFILE, 'the profile without it');
+        $statistics = $browser->request('GET', self::STATISTICS . '?year=2026&month=12');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $statistics->filter('[data-testid="month-card-off"]'));
+    }
+
+    public function testTheCardCostsThePageTwoShortQuestions(): void
+    {
+        $browser = $this->browserOn('2027-01-02 12:00');
+        $this->solvedOn('2026-12-14 10:00:00');
+
+        foreach (['/en/hub', self::PROFILE] as $url) {
+            $this->startCountingQueries($browser);
+            self::assertCount(1, $browser->request('GET', $url)->filter('[data-testid^="month-card-"]'));
+            $asked = array_values(array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'month_recap_card') || str_contains($sql, "IS DISTINCT FROM 'year') AS result")));
+            self::assertCount(2, $asked, $url . ': whether it was answered, whether there is a solve');
+            self::assertStringStartsWith('SELECT EXISTS', $asked[0]);
+            self::assertStringStartsWith('SELECT EXISTS', $asked[1], 'the month itself is read in the lazy frame');
+        }
     }
 
     private static function card(KernelBrowser $browser): Crawler

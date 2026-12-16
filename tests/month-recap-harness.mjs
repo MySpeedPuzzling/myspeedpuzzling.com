@@ -99,11 +99,14 @@ w.Image = class {
         this.width = this.naturalWidth = 800;
         this.height = this.naturalHeight = 600;
         w.asked.push(address);
+        w.underWay += 1;
+        w.most = Math.max(w.most, w.underWay);
+        const done = (come) => { w.underWay -= 1; come?.call(this); };
 
         if (address.includes('late')) {
-            late.push(() => this.onload?.());
+            late.push(() => done(this.onload));
         } else {
-            setImmediate(() => (address.includes('broken') ? this.onerror?.() : this.onload?.()));
+            setImmediate(() => done(address.includes('broken') ? this.onerror : this.onload));
         }
     }
 
@@ -165,7 +168,7 @@ const words = () => all('.mre-page canvas').flatMap((canvas) => canvas.words ?? 
 const editor = () => app.getControllerForElementAndIdentifier($('.rpe'), 'month-recap');
 
 async function open(given, { share, refuse, touch = false } = {}) {
-    Object.assign(w, { touch, asked: [], reported: 0 });
+    Object.assign(w, { touch, asked: [], underWay: 0, most: 0, reported: 0 });
     late = [];
     timers = new Map();
     globalThis.messages = [];
@@ -241,6 +244,17 @@ await scenario('pictures', async () => {
     await pass(900);
 
     return { withoutOne, tough, relaxed, before: before.loading, opened: opened.loading, large: w.asked.filter((address) => address.startsWith('/large/')).length, small: w.asked.filter((address) => address.startsWith('/small/')).length };
+});
+
+// The album shows its pictures large: a server with a hundred editors open on 1 January has to keep up
+await scenario('atOnce', async () => {
+    await open(facts(40, { photos: 20 }));
+    w.asked = [];
+    w.most = 0;
+    await click('[data-action="month-recap#pickSet"][value=album]');
+    await click('[data-month-recap-target=main]');
+
+    return { large: w.asked.filter((address) => address.startsWith('/large/')).length, most: w.most };
 });
 
 await scenario('noCanvas', async () => { w.noCanvas = true; await open(facts(3)); w.noCanvas = false; return state(); });

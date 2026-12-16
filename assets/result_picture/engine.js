@@ -579,16 +579,20 @@ function tone(c, def) {
     }[k];
 }
 
-// How light the top of the picture is, where the digits of Big time are. Not where the player moved it: the ground would
-// change under their finger
-function topLight(img, w, h, part) {
-    const c = mk(40, (40 * h) / w),
+// How light the top of the picture is, where the digits of Big time are. One answer per picture, whatever is typed or
+// moved: the ground must not change under the player's finger
+const topCache = new WeakMap();
+function topLight(img) {
+    if (topCache.has(img)) return topCache.get(img);
+    const c = mk(40, 44),
         g = c.getContext('2d', { willReadFrequently: true });
-    cover(g, img, 0, 0, c.width, c.height);
-    const d = g.getImageData(0, 0, c.width, Math.max(1, Math.round(c.height * part))).data;
+    cover(g, img, 0, 0, 40, 44);
+    const d = g.getImageData(0, 0, 40, 10).data;
     let sum = 0;
-    for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-    return sum / (d.length / 4) / 255;
+    for (let k = 0; k < d.length; k += 4) sum += 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2];
+    const light = sum / (d.length / 4) / 255;
+    topCache.set(img, light);
+    return light;
 }
 
 // 3 Big time: the picture inside the digits, and going on under them
@@ -645,7 +649,7 @@ RS.digits = {
         }
         q.globalCompositeOperation = 'source-in';
         cover(q, c.pic, 0, top, W, room, c.view);
-        const t = tone(c, topLight(c.pic, W, room, th / room) > 0.5 ? 'deep' : 'pale');
+        const t = tone(c, topLight(c.pic) > 0.5 ? 'deep' : 'pale');
         g.fillStyle = t.bg;
         g.fillRect(0, 0, W, H);
         // A thin edge: the digits hold together also where the picture is as dark or light as the ground

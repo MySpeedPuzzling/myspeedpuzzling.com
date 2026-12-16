@@ -7,7 +7,7 @@
         {%- else -%}{{ 'result_page.history.yours'|trans }}{%- endif -%}
     </h2>
     <p class="rp-section__text">
-        {%- if tries.fasterThanLast is not null and tries.fasterThanFirst is not null and tries.fasterThanFirst != tries.fasterThanLast %}<i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{{ 'result_page.history.faster_than_first'|trans({'%time%': tries.fasterThanFirst|plainTime}) }}{% endif -%}
+        {%- if tries.fasterThanLast is not null and tries.fasterThanFirst is not null and tries.fasterThanFirst != tries.fasterThanLast %}<span><i class="bi bi-arrow-down rp-faster" aria-hidden="true"></i>{{ 'result_page.history.faster_than_first'|trans({'%time%': tries.fasterThanFirst|plainTime}) }}</span>{% endif -%}
     </p>
     <div class="rp-box">
         <ol class="rp-tries">

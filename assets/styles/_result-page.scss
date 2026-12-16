@@ -608,9 +608,6 @@
 .rp-faster {
   margin-right: .25rem;
   color: #0a8f52;
-
-  // That line has a gap of its own
-  .rp-section__text & { margin-right: -.375rem; }
 }
 
 // Everything below the first screen lies on the same card
@@ -863,6 +860,11 @@
 // The bars need the room more
 @media (max-width: 359.98px) {
   .rp-tries { grid-template-columns: 4.25rem minmax(0, 1fr) auto; }
+
+  @supports not (grid-template-columns: subgrid) {
+    .rp-try:not(.collapse:not(.show)) { grid-template-columns: 4.25rem minmax(0, 1fr) 4.5rem; }
+  }
+
   .rp-try__edit { display: none; }
 }
 

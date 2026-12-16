@@ -118,6 +118,8 @@ final class ParticipantsSheetController extends AbstractController
             'state' => $state,
             'version' => $this->generateUrl('participants_sheet_version', ['competitionId' => $competitionId]),
             'changes' => $this->generateUrl('participants_sheet_changes', ['competitionId' => $competitionId]),
+            // Whom copying a round's people to the other rounds would add (always a preview - the sheet saves it itself)
+            'copyPeople' => $this->generateUrl('participants_sheet_copy_people', ['competitionId' => $competitionId]),
             'registration' => $this->generateUrl('participants_sheet_registration', ['competitionId' => $competitionId]),
             // A person's personal claim link and its QR (participant-linking.md §7.1)
             'claimLink' => $this->generateUrl('participants_sheet_claim_link', ['competitionId' => $competitionId]),

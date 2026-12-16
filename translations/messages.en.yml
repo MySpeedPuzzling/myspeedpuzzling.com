@@ -9587,6 +9587,17 @@ participants_sheet_server:
         team_has_result_emptied: "The result of %team% in %round% is recorded - keep at least one person in the pair/team, or clear the result in this round's Result column or on the Results desk first."
         team_has_result_waitlisted_only: "The result of %team% in %round% is recorded - keep at least one person in it who is not on the waitlist."
         invalid_team_size: "A team has %min% to %max% people."
+    # Why somebody is left out of "Copy people to other rounds" - after the pair's/team's name, RoundPeopleSkipReason
+    copy_people:
+        not_there: "not in this round"
+        people_apart: "its people are in different pairs/teams here"
+        same_name: "several pairs/teams have this name"
+        two_match: "two pairs/teams would go into the same one here"
+        in_another_team: "already with %other% here"
+        full: "no free place"
+        not_enough_places: "more people than free places"
+        other_league_team: "plays for another team in %other%"
+        not_saved: "cannot be added - look at this round's tab"
     warning:
         team_result_line_up_changed: "%team% already has a result in %round% - it now belongs to the new line-up."
         same_name_as_existing: "%other% is on the list already - %name% is probably the same person."

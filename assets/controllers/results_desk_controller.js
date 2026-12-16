@@ -1050,8 +1050,10 @@ export default class extends Controller {
         cell.innerHTML = field === RESULT ? (this.editor.pick ? this.puzzlesEditorHtml(entry) : this.resultEditorHtml(entry)) : this.tableEditorHtml(entry);
         this.editorPreview();
         this.renderEditorMeanwhile();
-        cell.querySelector('[data-editor-input]:not([hidden])')?.focus();
-        cell.querySelector('[data-editor-input]:not([hidden])')?.select?.();
+        // The planned puzzle stands there already: the time is what is missing
+        const first = cell.querySelector('[data-puzzle-row]:has([data-planned]) [data-row-at]:not([hidden])') ?? cell.querySelector('[data-editor-input]:not([hidden])');
+        first?.focus();
+        first?.select?.();
     }
 
     resultEditorHtml(entry) {

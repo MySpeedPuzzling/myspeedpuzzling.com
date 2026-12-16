@@ -1090,9 +1090,12 @@ export class RoundResultsCells {
         const open = `<span class="sheet-puzzles-open" data-puzzles-open title="${escapeHtml(title)}" aria-hidden="true"><i class="bi bi-list-ol"></i></span>`;
 
         const planned = plannedLabel(this.model, this.roundId, ref, this.pending());
-        const shown = planned === null ? escapeHtml(text) : `<span class="sheet-muted" data-planned>${escapeHtml(this.t('puzzles_planned', { puzzle: planned }))}</span>`;
+        // "planned" stays readable when the name is cut short
+        const shown = planned === null
+            ? `<span class="sheet-puzzles-text" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`
+            : `<span class="sheet-puzzles-planned sheet-muted" data-planned title="${escapeHtml(planned)}"><span class="sheet-puzzles-text">${escapeHtml(planned)}</span><small>${escapeHtml(this.t('puzzles_planned'))}</small></span>`;
 
-        return { text, html: `${open}<span class="sheet-puzzles-text" title="${escapeHtml(planned === null ? text : this.t('puzzles_planned', { puzzle: planned }))}">${shown}</span>`, copy: text, kind: 'action', className: 'sheet-col-puzzles' };
+        return { text, html: `${open}${shown}`, copy: text, kind: 'action', className: 'sheet-col-puzzles' };
     }
 
     /** The options of the Puzzles cell's read-only popover (RoundDialog) for an entry - `name` = who it is. */

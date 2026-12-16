@@ -2687,10 +2687,12 @@ export default class extends Controller {
             const { fields, record } = saveFields(format, this.choice, value, entry, items, confirming ? this.notDone(value) : null);
             const missing = confirming && value && (Number.isInteger(value.seconds) || Number.isInteger(value.piecesPlaced)) && record === null;
             const planned = plannedPuzzle(format, this.plannedPuzzles, entry.ref);
-            const chips = puzzleChips(format, this.choice).map((chip) => `<button type="button" class="lr-chip${chip.order > 0 ? ' lr-chip-on' : ''}" data-action="live-results#pickPuzzle" data-id="${escapeHtml(chip.id)}" aria-pressed="${chip.order > 0}">
+            const options = puzzleChips(format, this.choice);
+            const plannedChip = options.find((chip) => chip.id === planned);
+            const chips = options.map((chip) => `<button type="button" class="lr-chip${chip.order > 0 ? ' lr-chip-on' : ''}" data-action="live-results#pickPuzzle" data-id="${escapeHtml(chip.id)}" aria-pressed="${chip.order > 0}">
                     ${chip.order > 0 ? `<span class="lr-chip-order">${format.toSolve > 1 ? chip.order : '<i class="bi bi-check-lg" aria-hidden="true"></i>'}</span>` : ''}
                     ${chip.imageUrl ? `<img src="${escapeHtml(chip.imageUrl)}" alt="" width="48" height="48" loading="lazy">` : ''}
-                    <span class="lr-chip-text"><strong>${escapeHtml(chip.label)}</strong>${chip.name ? `<span class="lr-chip-name" title="${escapeHtml(chip.name)}">${escapeHtml(chip.name)}</span>` : ''}${chip.id === planned ? `<span class="lr-chip-planned" data-planned>${escapeHtml(this.t('puzzlePlanned'))}</span>` : ''}</span>
+                    <span class="lr-chip-text"><strong>${escapeHtml(chip.label)}</strong>${chip.name ? `<span class="lr-chip-name" title="${escapeHtml(chip.name)}">${escapeHtml(chip.name)}</span>` : ''}</span>
                     ${chip.hidden ? `<i class="bi bi-lock" title="${escapeHtml(this.t('puzzleHidden'))}" aria-label="${escapeHtml(this.t('puzzleHidden'))}"></i>` : ''}
                 </button>`).join('');
             const allSolved = solvesAll(format);
@@ -2703,7 +2705,7 @@ export default class extends Controller {
                 && !(this.choicePlanned && (value === null || value === undefined))
                 && !(allSolved && (value === null || value === undefined));
 
-            html = `<div class="small fw-medium mb-1${missing ? ' text-warning-emphasis' : ' text-muted'}">${escapeHtml(missing ? this.t('puzzlesMissingNote') : head)}</div>
+            html = `<div class="small fw-medium mb-1${missing ? ' text-warning-emphasis' : ' text-muted'}">${escapeHtml(missing ? this.t('puzzlesMissingNote') : head)}${plannedChip ? ` <span class="text-nowrap" data-planned>· ${escapeHtml(this.t('puzzlePlanned', { '%puzzle%': plannedChip.label }))}</span>` : ''}</div>
                 ${note !== null ? `<div class="small fw-semibold text-info-emphasis mb-1" data-proposal-choice="${note.key}">${escapeHtml(this.t(note.key, { '%labels%': note.labels ?? '' }))}</div>` : ''}
                 <div class="lr-chips">${chips}</div>
                 ${canSaveChoice ? `<button type="button" class="btn btn-outline-primary w-100 mt-2" data-action="live-results#saveChoice">${escapeHtml(this.t(allSolved ? 'puzzlesSaveOrder' : 'puzzlesSave'))}</button>` : ''}`;

@@ -604,6 +604,15 @@
   &:empty { display: none; }
 }
 
+// The same arrow as the green label by the time: down = less time
+.rp-faster {
+  margin-right: .25rem;
+  color: #0a8f52;
+
+  // That line has a gap of its own
+  .rp-section__text & { margin-right: -.375rem; }
+}
+
 // Everything below the first screen lies on the same card
 .rp-box,
 .rp-tile,
@@ -785,21 +794,28 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.rp-try:not(.collapse:not(.show)) {
   display: grid;
   grid-template-columns: minmax(4.75rem, auto) minmax(0, 1fr) auto 1.75rem;
-  gap: .625rem;
+  column-gap: .625rem;
+
+  @media (min-width: 992px) {
+    grid-template-columns: minmax(7rem, auto) minmax(0, 1fr) auto 1.75rem;
+    column-gap: 1rem;
+  }
+}
+
+// One set of columns for all rows: every bar starts and can end at the same place, whatever its date and time
+.rp-try:not(.collapse:not(.show)) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 5.75rem minmax(0, 1fr) 4.5rem 1.75rem;
+  column-gap: inherit;
   align-items: center;
   min-height: 2.5rem;
 
   &.collapsing { min-height: 0; }
 
-  @media (min-width: 992px) {
-    grid-template-columns: 7rem minmax(0, 1fr) auto 1.75rem;
-    gap: 1rem;
-  }
+  @supports (grid-template-columns: subgrid) { grid-template-columns: subgrid; }
 }
 
 .rp-try__date {
@@ -846,7 +862,7 @@
 
 // The bars need the room more
 @media (max-width: 359.98px) {
-  .rp-try:not(.collapse:not(.show)) { grid-template-columns: 4.25rem minmax(0, 1fr) auto; }
+  .rp-tries { grid-template-columns: 4.25rem minmax(0, 1fr) auto; }
   .rp-try__edit { display: none; }
 }
 

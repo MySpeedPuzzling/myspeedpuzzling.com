@@ -29,6 +29,7 @@ final class ResultPictureScriptTest extends TestCase
         self::assertNotContains('on_box', (array) self::scenario('noBox')['styles']);
         self::assertContains('312 / 500', (array) self::scenario('unfinished')['words']);
         self::assertNotContains('digits', (array) self::scenario('unfinished')['styles'], 'no time to show big');
+        self::assertContains('1:13:08', (array) self::scenario('bigTime')['words'], 'hours, minutes and seconds in one line');
 
         foreach (['ownPhoto', 'boxOnly', 'brokenPhoto', 'noBox', 'unfinished', 'brokenMemory'] as $name) {
             self::assertSame([false, false, false], [self::scenario($name)['broken'], self::scenario($name)['loading'], self::scenario($name)['fallback']], $name);

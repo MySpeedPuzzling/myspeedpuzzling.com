@@ -579,29 +579,26 @@ function tone(c, def) {
     }[k];
 }
 
-// 3 Big time: the picture inside the digits
+// How light the top of the picture is, where the digits of Big time are. Not where the player moved it: the ground would
+// change under their finger
+function topLight(img, w, h, part) {
+    const c = mk(40, (40 * h) / w),
+        g = c.getContext('2d', { willReadFrequently: true });
+    cover(g, img, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, Math.max(1, Math.round(c.height * part))).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+    return sum / (d.length / 4) / 255;
+}
+
+// 3 Big time: the picture inside the digits, and going on under them
 RS.digits = {
     tones: true,
     needsTime: true,
     draw(g, W, H, c) {
         const [sT, sB] = SAFE[c.fmt],
             M = 64,
-            max = W - 2 * M,
-            pal = palette(c.pic),
-            t = tone(c, pal.lum > 0.52 ? 'deep' : 'pale');
-        g.fillStyle = t.bg;
-        g.fillRect(0, 0, W, H);
-        const s = c.d.seconds,
-            h = s ? Math.floor(s / 3600) : 0,
-            mm = s ? Math.floor((s % 3600) / 60) : 0,
-            ss = s ? String(s % 60).padStart(2, '0') : '',
-            rows =
-                !s || !c.show.time
-                    ? [c.d.pieces, c.d.words.done]
-                    : h
-                      ? [`${h}:${String(mm).padStart(2, '0')}`, ss]
-                      : [String(mm), ss];
-        const L = [];
+            max = W - 2 * M;
         const top = c.fmt === 'story' ? sT - 30 : 64,
             foot = H - (c.fmt === 'story' ? sB + 4 : 70),
             list = facts(c.d, c.show),
@@ -617,32 +614,48 @@ RS.digits = {
         const nY = y;
         if (nm) y -= nm.lines.length * nm.lh + 8;
         const room = y - 40 - top;
-        for (const r of rows) {
-            g.font = font(900, 400);
-            const m = g.measureText(r),
-                w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
-                hh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
-                k = max / w;
-            L.push({ r, fs: 400 * k, h: hh * k, l: m.actualBoundingBoxLeft * k, a: m.actualBoundingBoxAscent * k });
-        }
-        const gap = 34,
-            tot = L.reduce((a, b) => a + b.h, 0) + gap * (L.length - 1),
-            k = Math.min(1, room / tot),
+        // Always one line, hours too - never the seconds bigger than the hours
+        const text = mainText(c.d, c.show);
+        g.font = font(900, 400);
+        const m = g.measureText(text),
+            k = max / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight),
+            full = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) * k,
+            // A short room flattens the digits a little instead of cutting them
+            sy = Math.min(1, room / full),
+            th = full * sy,
+            gap = 34,
+            // The same picture goes on under the digits, as high as there is room for
+            under = room - th - gap,
+            panel = under >= 140,
             o = scratch(W, H),
             q = o.getContext('2d');
-        let yy = top + (room - tot * k) / 2;
-        q.textAlign = 'left';
-        for (const l of L) {
+        const digits = (how) => {
             q.save();
-            q.translate(W / 2, yy);
-            q.scale(1, k);
-            q.font = font(900, l.fs);
-            q.fillText(l.r, -max / 2 + l.l, l.a);
+            q.translate(M + m.actualBoundingBoxLeft * k, top + (panel ? 0 : (room - th) / 2) + m.actualBoundingBoxAscent * k * sy);
+            q.scale(1, sy);
+            q.font = font(900, 400 * k);
+            q.textAlign = 'left';
+            q[how](text, 0, 0);
             q.restore();
-            yy += (l.h + gap) * k;
+        };
+        digits('fillText');
+        if (panel) {
+            rr(q, M, top + th + gap, max, under, 28);
+            q.fill();
         }
         q.globalCompositeOperation = 'source-in';
         cover(q, c.pic, 0, top, W, room, c.view);
+        const t = tone(c, topLight(c.pic, W, room, th / room) > 0.5 ? 'deep' : 'pale');
+        g.fillStyle = t.bg;
+        g.fillRect(0, 0, W, H);
+        // A thin edge: the digits hold together also where the picture is as dark or light as the ground
+        q.globalCompositeOperation = 'source-over';
+        q.globalAlpha = 0.5;
+        q.strokeStyle = t.ink;
+        q.lineWidth = 4;
+        q.lineJoin = 'round';
+        digits('strokeText');
+        q.globalAlpha = 1;
         g.drawImage(o, 0, 0);
         g.fillStyle = t.ink;
         g.textAlign = 'left';

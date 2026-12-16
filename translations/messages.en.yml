@@ -21309,9 +21309,24 @@ result_page:
             headline: "Puzzle done!"
             line: "Every piece found its place."
     fact:
+        month:
+            value: "%nth% puzzle"
+            label: "in %month%"
+        month_pieces:
+            value: "%count% pieces"
+            label: "in %month%"
         prediction:
             value: "%range%"
             label: "our prediction"
+        prediction_pace:
+            value: "As predicted"
+            label: "%range%"
+        prediction_great:
+            value: "Great"
+            label: "beat %range%"
+        prediction_wow:
+            value: "Wow"
+            label: "beat %range%"
         faster_than_first:
             value: "%time% faster"
             label: "than your first try"
@@ -21330,6 +21345,8 @@ result_page:
         pace:
             value: "%ppm%"
             label: "pieces per minute"
+            # On a phone
+            short: "PPM"
         pieces_left:
             value: "%count%"
             label: "piece to go|pieces to go"
@@ -21340,6 +21357,10 @@ result_page:
         all: "All results"
         edit: "Edit this result"
     board:
+        puzzlers: "%count% puzzler|%count% puzzlers"
+        later: "%count% later"
+        dot: "1 dot = %count% puzzlers"
+        room: "room for everybody after you"
         place: "#%rank% of %total% on this puzzle"
         took_longer: "%count% puzzler took longer than you|%count% puzzlers took longer than you"
         with_others: "On the board with %count% other puzzler|On the board with %count% others"
@@ -21354,8 +21375,32 @@ result_page:
         all: "All %count% results"
         loading: "Loading the times on this puzzle"
     month:
+        # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
+        nth: "%nth% puzzle"
         solves: "%count% puzzle|%count% puzzles"
         pieces: "in %month%, %count% pieces"
+    history:
+        faster_than_last: "%time% faster than last time"
+        faster_than_first: "%time% faster than your first try"
+        yours: "Your times on this puzzle"
+        fastest: "your fastest"
+        saved: "time saved since the try before"
+    stand:
+        title: "Where you stand"
+        rating: "MSP Rating"
+        rank: "#%rank% of %total%"
+        soon: "On its way"
+        rating_progress: "%first% of %first_needed% first tries, %solves% of %solves_needed% puzzles"
+        skill: "Skill at %pieces% pieces"
+        top: "Top %percent% %"
+    locked:
+        title: "What did we predict for you?"
+        solo: "Members see our prediction next to every time, all their tries side by side and their MSP Rating."
+        group: "Members see our prediction next to every time, also in a pair or a team."
+    unfinished:
+        squares: "Every square is a piece"
+        big_squares: "Every square is %count% pieces"
+        open: "The open ones are still in the box."
 
 # The picture editor (docs/features/result-picture.md); `draw.*` is written into the picture itself
 result_picture:

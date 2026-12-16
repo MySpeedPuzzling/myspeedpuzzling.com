@@ -19,6 +19,8 @@ readonly final class PlayerMonthSoFar
         public int $solves,
         public int $pieces,
         public array $pictures,
+        // The last picture's result: the month's newest solve with a picture of its puzzle
+        public null|string $newestTimeId = null,
     ) {
     }
 }

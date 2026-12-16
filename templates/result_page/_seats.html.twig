@@ -1,0 +1,7 @@
+{# A board too small for a chart: everybody so far, then free places (docs/features/result-page.md). Inputs: rank, total, seconds #}
+<div class="rp-seats" role="img" aria-label="{{ 'result_page.board.chart'|trans({'%total%': total, '%time%': seconds|plainTime}) }}">
+    <p class="rp-seats__row" aria-hidden="true">
+        {%- for place in 1..9 -%}<i class="{{ place == rank ? 'is-own' : (place <= total ? 'is-taken') }}">{% if place == rank %}<b class="tabular-nums">{{ seconds|plainTime }}</b>{% endif %}</i>{%- endfor -%}
+    </p>
+    <p class="rp-seats__text" aria-hidden="true">{{ 'result_page.board.room'|trans }}</p>
+</div>

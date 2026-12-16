@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Recap;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
+use SpeedPuzzling\Web\Results\RecapBoardColumn;
 use SpeedPuzzling\Web\Results\RecapBoardPerson;
 use SpeedPuzzling\Web\Services\Recap\RecapBoardBuilder;
 
@@ -27,7 +28,7 @@ final class RecapBoardBuilderTest extends TestCase
         self::assertNotNull($board);
         self::assertSame([2, 3, 1300, 1, 400], [$board->rank, $board->total, $board->seconds, $board->slowerPlayers, $board->secondsToNextPlace]);
         self::assertSame(['fast', 'me'], array_map(static fn (RecapBoardPerson $person): string => $person->playerId, $board->people));
-        self::assertSame([], $board->columns, 'Three players are a list, not a chart');
+        self::assertNull($board->field, 'Three players are a row of dots, not a chart');
     }
 
     public function testAPrivatePlayerStillHasTheirOwnPlace(): void
@@ -47,22 +48,16 @@ final class RecapBoardBuilderTest extends TestCase
         self::assertSame([2, 0], [$board->rank, $board->slowerPlayers]);
     }
 
-    public function testEveryPlayerIsInExactlyOneColumn(): void
+    public function testTheSmallPictureHasEverybodyInExactlyOneColumn(): void
     {
         foreach ([5, 38, 401] as $players) {
             foreach ([0, 1] as $spread) {
-                $times = [self::time('me', 1000 + 20 * $spread)];
+                $times = array_map(static fn (int $i): int => 1000 + $i * 37 * $spread, range(0, $players - 1));
+                $columns = RecapBoardBuilder::columns($times, $times[2]);
 
-                for ($i = 1; $i < $players; $i++) {
-                    $times[] = self::time('p' . $i, 1000 + $i * 37 * $spread);
-                }
-
-                $board = RecapBoardBuilder::build($times, 'me', []);
-
-                self::assertNotNull($board);
-                self::assertSame($players, array_sum(array_map(static fn ($column): int => $column->players, $board->columns)));
-                self::assertCount(1, array_filter($board->columns, static fn ($column): bool => $column->hasPlayer));
-                self::assertLessThanOrEqual(RecapBoardBuilder::MAX_COLUMNS, count($board->columns));
+                self::assertCount(RecapBoardBuilder::COLUMNS, $columns);
+                self::assertSame($players, array_sum(array_map(static fn (RecapBoardColumn $column): int => $column->players, $columns)));
+                self::assertCount(1, array_filter($columns, static fn (RecapBoardColumn $column): bool => $column->hasPlayer));
             }
         }
     }

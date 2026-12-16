@@ -28,6 +28,8 @@ final class ResultPageTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
+        $this->database($browser)->executeStatement("UPDATE puzzle SET image = 'made-up.jpg' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_02]);
+
         // John's third try and best time of it
         $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_08);
         self::assertResponseIsSuccessful();
@@ -36,13 +38,19 @@ final class ResultPageTest extends WebTestCase
         self::assertSame('personal_best', $crawler->filter('h1')->attr('data-say'));
         self::assertSame('3:20 faster', $crawler->filter('[data-testid="result-faster"]')->text());
         self::assertGreaterThanOrEqual(2, $crawler->filter('[data-testid="result-facts"] li')->count());
-        self::assertCount(1, $crawler->filter('[data-testid="result-share-entry"] [data-testid="result-share-open"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="result-share-entry"] [data-testid="result-picture-open"]'));
         // Editing it, or adding a photo there, leads back here
         $edits = $crawler->filter('.rp-hero a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"][href*="edit"], .rp-next a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"]');
         self::assertGreaterThanOrEqual(1, $edits->count());
         foreach ($edits->each(static fn($link): string => (string) $link->attr('href')) as $href) {
             self::assertStringContainsString('context=time-recap', $href);
         }
+
+        // The picture's own colours and what Share makes, all of them the one file of the picture
+        self::assertCount(1, $crawler->filter('.rp-glow img'));
+        self::assertCount(2, $crawler->filter('a.rp-prints[aria-hidden="true"] .rp-print'));
+        self::assertCount(1, array_unique($crawler->filter('.rp-picture img, .rp-glow img, .rp-print__back, .rp-print__picture')->each(static fn ($image): string => (string) $image->attr('src'))));
+        self::assertCount($crawler->filter('[data-testid="result-facts"] li')->count(), $crawler->filter('[data-testid="result-facts"] li > svg.rp-fact-picture'));
 
         // A picture that fails is put away, and nothing waits for the old drawn square
         self::assertCount(0, $crawler->filter('img[src*="/result-image/"]'));
@@ -87,7 +95,8 @@ final class ResultPageTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_46_RELAX_NO_FINISHED_AT);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="result-time"], [data-testid="result-facts"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="result-time"], [data-fact="place"], [data-fact="pace"]'));
+        self::assertGreaterThanOrEqual(1, $crawler->filter('[data-fact^="month"]')->count(), 'the month stands where a time has its facts');
         self::assertSame('relax', $crawler->filter('h1')->attr('data-say'));
     }
 
@@ -176,6 +185,7 @@ final class ResultPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $browser->getResponse()->getContent();
 
+        self::assertCount(1, $crawler->filter('.rp-field[role="img"] path, .rp-seats[role="img"]'));
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $crawler->filter('.rp-people-list')->text());
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $html, 'a private player is never named, not even by an id');
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $html, 'nobody the viewer does not follow');

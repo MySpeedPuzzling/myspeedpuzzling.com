@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\ResultPhoto;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerDuplicateCases;
+use SpeedPuzzling\Web\Query\GetPlayerMonthSoFar;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
 use SpeedPuzzling\Web\Query\GetPlayerSkill;
@@ -30,7 +31,9 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
+use SpeedPuzzling\Web\Services\Recap\RecapTriesBuilder;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\RecapProgress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -70,6 +73,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private CountPlayerSolves $countPlayerSolves,
         readonly private HasUsedAppSince $hasUsedAppSince,
         readonly private RecapHeroBuilder $recapHeroBuilder,
+        readonly private GetPlayerMonthSoFar $getPlayerMonthSoFar,
         #[Autowire(param: 'resultPhotos')]
         readonly private bool $resultPhotos,
     ) {
@@ -210,6 +214,14 @@ final class AddedTimeRecapController extends AbstractController
 
         $celebrate = $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now());
 
+        $viewerTookPart = $solvingPuzzle->isOwnedBy($viewer?->playerId);
+        $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $predictionCard ?? $groupPredictionCard, $puzzleHistory, $viewerTookPart);
+        $solvedOn = $solvingPuzzle->finishedAt ?? $solvingPuzzle->trackedAt;
+
+        if ($hero->hasRoomForFacts() && $viewerTookPart && $viewer !== null && $solvedOn !== null && $solvingPuzzle->datePrecision !== DatePrecision::Year) {
+            $hero = $hero->withMoreFacts(RecapHeroBuilder::monthFacts(($this->getPlayerMonthSoFar)($viewer->playerId, $solvedOn), $solvingPuzzle->timeId));
+        }
+
         // The store's own rating window in the apps: the solver, right after a save, with enough results, after weeks with
         // the app - never depending on how the result went. The phone decides the rest
         // (docs/features/mobile-apps/review-prompt.md)
@@ -231,7 +243,9 @@ final class AddedTimeRecapController extends AbstractController
             'can_edit' => $cardForEditor,
             // "Add your photo" keeps it through the picture editor's upload
             'max_photos' => $this->resultPhotos ? ResultPhoto::MAX_PHOTOS : 0,
-            'hero' => $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $predictionCard, $puzzleHistory, $solvingPuzzle->isOwnedBy($viewer?->playerId)),
+            'hero' => $hero,
+            'tries' => RecapTriesBuilder::build($puzzleHistory, $solvingPuzzle->timeId),
+            'solved_on' => $solvedOn,
             'puzzle_difficulty' => $puzzleDifficulty,
             'time_prediction' => $timePrediction,
             'prediction_card' => $predictionCard,

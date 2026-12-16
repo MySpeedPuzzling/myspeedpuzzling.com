@@ -323,6 +323,8 @@ SELECT
     rank,
     total_players,
     slower_players,
+    -- The small picture over the place on the result page: the board is read here anyway (1,939 players at most, 2026-12)
+    (SELECT STRING_AGG(best_time::text, ',' ORDER BY best_time) FROM BestTimes) AS board_times,
     best_time AS time,
     puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
@@ -345,6 +347,7 @@ SQL;
          *     rank: int,
          *     total_players: int,
          *     slower_players: int,
+         *     board_times: string,
          *     time: int,
          *     puzzle_id: string,
          *     puzzle_name: string,

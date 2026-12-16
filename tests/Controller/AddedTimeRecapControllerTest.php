@@ -470,16 +470,16 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         self::copyTime42($database, 1, ['seconds_to_solve' => 999999]);
         $history = static fn (): Crawler => $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42)->filter('[data-testid="recap-history"]');
-        self::assertStringContainsString('New fastest', $history()->text());
+        self::assertStringContainsString('faster than last time', $history()->text());
 
         $database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_42]);
         $waiting = $history();
-        self::assertStringNotContainsString('New fastest', $waiting->text());
-        self::assertCount(2, $waiting->filter('.attempts-history-entry'), 'both are still listed');
-        self::assertCount(0, $waiting->filter('.text-success'), 'and not compared');
+        self::assertStringNotContainsString('faster', $waiting->text());
+        self::assertCount(2, $waiting->filter('[data-testid="recap-try"]'), 'both are still listed');
+        self::assertCount(0, $waiting->filter('s, .is-current .bi-star-fill'), 'and not compared');
     }
 
-    public function testManyTriesAreAShortListAfterTheButtons(): void
+    public function testManyTriesAreAsShortAsFour(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -494,7 +494,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertCount(4, $crawler->filter('[data-testid="recap-history"] .attempts-history-entry'));
+        self::assertCount(4, $crawler->filter('[data-testid="recap-try"]'));
         self::assertCount(0, $crawler->filter('.recap-try-more, [data-testid="recap-history-more"]'), 'four tries are not many');
 
         foreach (range(4, 24) as $days) {
@@ -503,20 +503,17 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        $entries = $crawler->filter('[data-testid="recap-history"] .attempts-history-entry');
+        $entries = $crawler->filter('[data-testid="recap-try"]');
         self::assertCount(25, $entries);
         $shown = $entries->reduce(static fn (Crawler $entry): bool => str_contains((string) $entry->attr('class'), 'recap-try-more') === false);
         self::assertSame(
-            ['01:56:40', '02:13:21', '01:40:00'],
-            $shown->each(static fn (Crawler $entry): string => $entry->filter('.tabular-nums')->eq(1)->text()),
-            'this one, the one before it and the fastest',
+            ['2:13:44', '1:40:00', '2:13:21', '1:56:40'],
+            $shown->each(static fn (Crawler $entry): string => trim(str_replace('your fastest', '', $entry->filter('.rp-try__time')->text()))),
+            'the first, the fastest, the one before and this one',
         );
         $more = $crawler->filter('[data-testid="recap-history-more"]');
         self::assertStringContainsString('Show all 25 tries', $more->text());
         self::assertSame('.recap-try-more', $more->attr('data-bs-target'));
-
-        $html = (string) $browser->getResponse()->getContent();
-        self::assertLessThan(strpos($html, 'data-testid="recap-history"'), strpos($html, 'class="rp-next"'), 'what to do next never waits below the tries');
     }
 
     public function testTheAppsOpenWhyAsTheirSheet(): void

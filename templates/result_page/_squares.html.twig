@@ -1,0 +1,14 @@
+{# Every piece a square, the open ones still in the box: three shapes over two patterns, not a thousand elements.
+   Inputs: squares, placed #}
+{% set rows = (squares / 50)|round(0, 'ceil') %}
+{% set full = placed // 50 %}
+{% set rest = placed % 50 %}
+{% set last = squares - (rows - 1) * 50 %}
+<svg class="rp-squares" viewBox="0 0 500 {{ rows * 10 }}" aria-hidden="true">
+    <defs>
+        <pattern id="rp-open" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="is-open" x="1" y="1" width="8" height="8" rx="1.5"/></pattern>
+        <pattern id="rp-placed" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="is-placed" x="1" y="1" width="8" height="8" rx="1.5"/></pattern>
+    </defs>
+    <path fill="url(#rp-open)" d="M0 {{ full * 10 }}{% if full < rows - 1 %}{% if rest > 0 %}m{{ rest * 10 }} 0H500V{{ (full + 1) * 10 }}H{{ rest * 10 }}zM0 {{ (full + 1) * 10 }}{% endif %}{% if full + (rest > 0 ? 1 : 0) < rows - 1 %}H500V{{ (rows - 1) * 10 }}H0z{% endif %}M0 {{ (rows - 1) * 10 }}h{{ last * 10 }}v10h-{{ last * 10 }}z{% elseif full < rows %}m{{ rest * 10 }} 0h{{ (last - rest) * 10 }}v10h-{{ (last - rest) * 10 }}z{% endif %}"/>
+    {% if placed > 0 %}<path fill="url(#rp-placed)" d="M0 0H500V{{ full * 10 }}H0zM0 {{ full * 10 }}h{{ rest * 10 }}v10h-{{ rest * 10 }}z"/>{% endif %}
+</svg>

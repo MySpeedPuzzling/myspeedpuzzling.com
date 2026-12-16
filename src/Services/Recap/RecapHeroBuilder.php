@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Recap;
 
+use SpeedPuzzling\Web\Results\PlayerMonthSoFar;
 use SpeedPuzzling\Web\Results\PlayerRanking;
+use SpeedPuzzling\Web\Results\RecapBoardColumn;
+use SpeedPuzzling\Web\Results\RecapGroupPredictionCard;
 use SpeedPuzzling\Web\Results\RecapHero;
 use SpeedPuzzling\Web\Results\RecapHeroFact;
 use SpeedPuzzling\Web\Results\RecapPredictionCard;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Value\PredictionZone;
+use SpeedPuzzling\Web\Value\RecapTextSet;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\UnfinishedPace;
 
@@ -34,7 +39,7 @@ readonly final class RecapHeroBuilder
     public function build(
         SolvedPuzzleDetail $solve,
         null|PlayerRanking $ranking,
-        null|RecapPredictionCard $prediction,
+        null|RecapPredictionCard|RecapGroupPredictionCard $prediction,
         array $history,
         bool $isOwn,
     ): RecapHero {
@@ -114,13 +119,13 @@ readonly final class RecapHeroBuilder
     private function facts(
         SolvedPuzzleDetail $solve,
         null|PlayerRanking $ranking,
-        null|RecapPredictionCard $prediction,
+        null|RecapPredictionCard|RecapGroupPredictionCard $prediction,
         array $earlier,
     ): array {
         $facts = [];
 
         if ($solve->piecesPlaced !== null) {
-            $facts[] = new RecapHeroFact('pieces_left', ['%count%' => max(0, $solve->piecesCount - $solve->piecesPlaced)]);
+            $facts[] = new RecapHeroFact('pieces_left', ['%count%' => max(0, $solve->piecesCount - $solve->piecesPlaced)], [$solve->piecesPlaced, max(1, $solve->piecesCount)]);
 
             // Placed within the limit: over the limit, never over the later total
             $pace = UnfinishedPace::ppm($solve->piecesPlaced, $solve->timeLimitSeconds, self::people($solve));
@@ -136,27 +141,88 @@ readonly final class RecapHeroBuilder
             return [];
         }
 
-        if ($prediction !== null) {
-            $facts[] = new RecapHeroFact('prediction', ['%range%' => $prediction->rangeText]);
+        $predicted = self::prediction($prediction);
+
+        if ($predicted !== null) {
+            $facts[] = $predicted;
         } elseif ($earlier !== [] && $solve->time < $earlier[0]) {
-            $facts[] = new RecapHeroFact('faster_than_first', ['%time%' => $this->timeFormatter->plainTime($earlier[0] - $solve->time)]);
+            $facts[] = new RecapHeroFact('faster_than_first', ['%time%' => $this->timeFormatter->plainTime($earlier[0] - $solve->time)], [$earlier[0], $solve->time]);
         }
 
         // The place is the player's best time on the puzzle: said here only where this solve is that best
         if ($ranking !== null && $ranking->time === $solve->time) {
             $slower = $ranking->slowerPlayers ?? 0;
+            $crowd = self::crowd($ranking);
 
             $facts[] = match (true) {
-                $ranking->totalPlayers === 1 => new RecapHeroFact('first_ever'),
-                $ranking->rank * 2 > $ranking->totalPlayers && $slower > 1 => new RecapHeroFact('took_longer', ['%count%' => $slower]),
-                $ranking->rank * 2 <= $ranking->totalPlayers => new RecapHeroFact('place', ['%rank%' => $ranking->rank, '%total%' => $ranking->totalPlayers]),
-                default => new RecapHeroFact('board', ['%count%' => $ranking->totalPlayers]),
+                $ranking->totalPlayers === 1 => new RecapHeroFact('first_ever', numbers: $crowd),
+                $ranking->rank * 2 > $ranking->totalPlayers && $slower > 1 => new RecapHeroFact('took_longer', ['%count%' => $slower], $crowd),
+                $ranking->rank * 2 <= $ranking->totalPlayers => new RecapHeroFact('place', ['%rank%' => $ranking->rank, '%total%' => $ranking->totalPlayers], $crowd),
+                default => new RecapHeroFact('board', ['%count%' => $ranking->totalPlayers], $crowd),
             };
         }
 
         $facts[] = self::pace((new SolvingTime($solve->time))->calculatePpm($solve->piecesCount, self::people($solve)));
 
         return array_slice($facts, 0, RecapHero::MAX_FACTS);
+    }
+
+    /**
+     * A pair, a relax or a repeated solve has little to say about itself: the month it belongs to fills the row
+     *
+     * @return list<RecapHeroFact>
+     */
+    public static function monthFacts(PlayerMonthSoFar $month, string $timeId): array
+    {
+        $facts = [];
+
+        // "5th puzzle" is the month's newest one only
+        if ($month->newestTimeId === $timeId) {
+            $facts[] = new RecapHeroFact('month', ['%count%' => $month->solves], [min($month->solves, 7)]);
+        }
+
+        if ($month->pieces > 0) {
+            $facts[] = new RecapHeroFact('month_pieces', ['%count%' => $month->pieces]);
+        }
+
+        return $facts;
+    }
+
+    /**
+     * Where the time landed on our prediction, in the words of its bar - no verdict on a result added later, on a rough
+     * prediction or on a time that waits for verification
+     */
+    private static function prediction(null|RecapPredictionCard|RecapGroupPredictionCard $card): null|RecapHeroFact
+    {
+        $predicted = $card instanceof RecapGroupPredictionCard ? $card->predicted : $card;
+
+        if ($predicted === null) {
+            return null;
+        }
+
+        // As on the bar ("1:50–2:02 h"): the long form breaks in two beside two other facts
+        $short = $predicted->bar->range ?? '';
+        $isPlain = $card instanceof RecapPredictionCard
+            && ($card->backDated || ($card->zone === PredictionZone::Wow && $card->textSet !== RecapTextSet::Wow && $card->textSet !== null));
+
+        return new RecapHeroFact(
+            $predicted->zone !== null && $predicted->zone->hasName() && !$isPlain ? 'prediction_' . $predicted->zone->value : 'prediction',
+            ['%range%' => $short === '' ? $predicted->rangeText : $short],
+        );
+    }
+
+    /**
+     * The board in fourteen columns and which of them is the player's: [own column, players in column 0, 1, …]. Too small
+     * for columns: [how many are in front, how many there are], drawn as single people
+     *
+     * @return list<int>
+     */
+    private static function crowd(PlayerRanking $ranking): array
+    {
+        $columns = RecapBoardBuilder::columns($ranking->boardTimes, $ranking->time);
+        $own = array_find_key($columns, static fn (RecapBoardColumn $column): bool => $column->hasPlayer);
+
+        return $own === null ? [$ranking->rank - 1, $ranking->totalPlayers] : [$own, ...array_map(static fn (RecapBoardColumn $column): int => $column->players, $columns)];
     }
 
     /** `players` are the others of a pair or team: whoever saved the result is not among them */
@@ -168,6 +234,6 @@ readonly final class RecapHeroBuilder
     /** Per person in a pair or team, as everywhere on the site */
     private static function pace(float $ppm): RecapHeroFact
     {
-        return new RecapHeroFact('pace', ['%ppm%' => (string) round($ppm, 1)]);
+        return new RecapHeroFact('pace', ['%ppm%' => (string) round($ppm, 1)], [round($ppm, 1)]);
     }
 }

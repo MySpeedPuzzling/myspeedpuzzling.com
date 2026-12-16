@@ -21014,9 +21014,24 @@ result_page:
             headline: "パズル完成！"
             line: "すべてのピースが収まりました。"
     fact:
+        month:
+            value: "%count%個目"
+            label: "%month%のパズル"
+        month_pieces:
+            value: "%count%ピース"
+            label: "%month%"
         prediction:
             value: "%range%"
             label: "予測"
+        prediction_pace:
+            value: "予測どおり"
+            label: "%range%"
+        prediction_great:
+            value: "好調"
+            label: "予測%range%より速い"
+        prediction_wow:
+            value: "最高"
+            label: "予測%range%より速い"
         faster_than_first:
             value: "%time% 短縮"
             label: "初回と比べて"
@@ -21035,6 +21050,8 @@ result_page:
         pace:
             value: "%ppm%"
             label: "ピース/分"
+            # On a phone
+            short: "PPM"
         pieces_left:
             value: "%count%"
             label: "残りピース"
@@ -21045,6 +21062,10 @@ result_page:
         all: "すべての結果"
         edit: "結果を編集"
     board:
+        puzzlers: "%count%人"
+        later: "以降%count%人"
+        dot: "1つの点 = %count%人"
+        room: "続く人の席も空いています"
         place: "このパズルで%total%人中%rank%位"
         took_longer: "%count%人より速いタイムです"
         with_others: "ほか%count%人と並んでランキング入り"
@@ -21059,8 +21080,32 @@ result_page:
         all: "%count%件の結果をすべて見る"
         loading: "このパズルの記録を読み込み中"
     month:
+        # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
+        nth: "%count%個目のパズル"
         solves: "%count%個のパズル"
         pieces: "%month%、%count%ピース"
+    history:
+        faster_than_last: "前回より%time%速い"
+        faster_than_first: "初挑戦より%time%速い"
+        yours: "このパズルでのあなたのタイム"
+        fastest: "自己最速"
+        saved: "前回から縮めた時間"
+    stand:
+        title: "あなたの現在地"
+        rating: "MSP Rating"
+        rank: "%total%人中%rank%位"
+        soon: "もうすぐ"
+        rating_progress: "初挑戦 %first%/%first_needed%、パズル %solves%/%solves_needed%"
+        skill: "%pieces%ピースのスキル"
+        top: "上位%percent%%"
+    locked:
+        title: "あなたへの予測は？"
+        solo: "メンバーは、すべてのタイムの予測、これまでの挑戦の比較、MSP Ratingを見られます。"
+        group: "メンバーは、ペアやチームも含め、すべてのタイムの予測を見られます。"
+    unfinished:
+        squares: "四角1つが1ピース"
+        big_squares: "四角1つが%count%ピース"
+        open: "空いている分はまだ箱の中です。"
 
 result_picture:
     title: "画像を作る"

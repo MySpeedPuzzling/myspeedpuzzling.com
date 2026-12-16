@@ -21050,9 +21050,24 @@ result_page:
             headline: "Puzzle geschafft!"
             line: "Jedes Teil hat seinen Platz gefunden."
     fact:
+        month:
+            value: "%nth% Puzzle"
+            label: "im %month%"
+        month_pieces:
+            value: "%count% Teile"
+            label: "im %month%"
         prediction:
             value: "%range%"
             label: "unsere Prognose"
+        prediction_pace:
+            value: "Wie vorhergesagt"
+            label: "%range%"
+        prediction_great:
+            value: "Super"
+            label: "schneller als %range%"
+        prediction_wow:
+            value: "Wow"
+            label: "schneller als %range%"
         faster_than_first:
             value: "%time% schneller"
             label: "als beim ersten Mal"
@@ -21071,6 +21086,8 @@ result_page:
         pace:
             value: "%ppm%"
             label: "Teile pro Minute"
+            # On a phone
+            short: "PPM"
         pieces_left:
             value: "%count%"
             label: "Teil übrig|Teile übrig"
@@ -21081,6 +21098,10 @@ result_page:
         all: "Alle Ergebnisse"
         edit: "Bearbeiten"
     board:
+        puzzlers: "%count% Puzzler|%count% Puzzler"
+        later: "%count% später"
+        dot: "1 Punkt = %count% Puzzler"
+        room: "Platz für alle nach dir"
         place: "#%rank% von %total% bei diesem Puzzle"
         took_longer: "%count% Puzzler brauchte länger als du|%count% Puzzler brauchten länger als du"
         with_others: "In der Liste mit %count% weiteren Person|In der Liste mit %count% weiteren"
@@ -21095,8 +21116,32 @@ result_page:
         all: "Alle %count% Ergebnisse"
         loading: "Zeiten bei diesem Puzzle werden geladen"
     month:
+        # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
+        nth: "%nth% Puzzle"
         solves: "%count% Puzzle|%count% Puzzles"
         pieces: "im %month%, %count% Teile"
+    history:
+        faster_than_last: "%time% schneller als letztes Mal"
+        faster_than_first: "%time% schneller als beim ersten Versuch"
+        yours: "Deine Zeiten bei diesem Puzzle"
+        fastest: "deine schnellste"
+        saved: "gesparte Zeit seit dem Versuch davor"
+    stand:
+        title: "Wo du stehst"
+        rating: "MSP Rating"
+        rank: "#%rank% von %total%"
+        soon: "Unterwegs"
+        rating_progress: "%first% von %first_needed% ersten Versuchen, %solves% von %solves_needed% Puzzles"
+        skill: "Niveau bei %pieces% Teilen"
+        top: "Top %percent% %"
+    locked:
+        title: "Was haben wir für dich vorhergesagt?"
+        solo: "Mitglieder sehen unsere Vorhersage neben jeder Zeit, alle ihre Versuche nebeneinander und ihr MSP Rating."
+        group: "Mitglieder sehen unsere Vorhersage neben jeder Zeit, auch im Paar oder Team."
+    unfinished:
+        squares: "Jedes Quadrat ist ein Teil"
+        big_squares: "Jedes Quadrat steht für %count% Teile"
+        open: "Die offenen liegen noch in der Schachtel."
 
 result_picture:
     title: "Dein Bild"

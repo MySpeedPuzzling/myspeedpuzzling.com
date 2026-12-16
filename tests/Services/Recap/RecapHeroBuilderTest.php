@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Recap;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Results\PlayerMonthSoFar;
 use SpeedPuzzling\Web\Results\PlayerRanking;
+use SpeedPuzzling\Web\Results\PredictionZoneBar;
 use SpeedPuzzling\Web\Results\RecapHero;
+use SpeedPuzzling\Web\Results\RecapPredictionCard;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
+use SpeedPuzzling\Web\Value\PredictionZone;
 use SpeedPuzzling\Web\Value\Puzzler;
 
 /**
@@ -106,7 +111,7 @@ final class RecapHeroBuilderTest extends TestCase
      * @param list<int> $earlier
      * @param list<int> $later
      */
-    private function build(array $solve, null|array $ranking, array $earlier, bool $isOwn, bool $suspicious = false, null|int $slower = null, array $later = []): RecapHero
+    private function build(array $solve, null|array $ranking, array $earlier, bool $isOwn, bool $suspicious = false, null|int $slower = null, array $later = [], null|RecapPredictionCard $prediction = null): RecapHero
     {
         $detail = self::with(SolvedPuzzleDetail::class, [
             'timeId' => 'this', 'time' => 3600, 'piecesCount' => 500, 'players' => null, 'firstAttempt' => false,
@@ -125,11 +130,70 @@ final class RecapHeroBuilderTest extends TestCase
 
         return (new RecapHeroBuilder(new PuzzlingTimeFormatter()))->build(
             $detail,
-            $ranking === null ? null : self::with(PlayerRanking::class, ['rank' => $ranking[0], 'totalPlayers' => $ranking[1], 'time' => $ranking[2], 'slowerPlayers' => $slower ?? $ranking[1] - $ranking[0]]),
-            null,
+            $ranking === null ? null : self::with(PlayerRanking::class, ['rank' => $ranking[0], 'totalPlayers' => $ranking[1], 'time' => $ranking[2], 'slowerPlayers' => $slower ?? $ranking[1] - $ranking[0], 'boardTimes' => self::board($ranking)]),
+            $prediction,
             $history,
             $isOwn,
         );
+    }
+
+    /**
+     * @param array{int, int, int} $ranking
+     * @return list<int>
+     */
+    private static function board(array $ranking): array
+    {
+        [$rank, $total, $own] = $ranking;
+
+        return array_map(static fn (int $place): int => $own + ($place - $rank) * 10, range(1, $total));
+    }
+
+    public function testThePlaceBringsItsSmallPicture(): void
+    {
+        [$faster, $place, $pace] = $this->build([], [10, 100, 3600], [5000, 4000], true)->facts;
+        self::assertSame([5000, 3600], $faster->numbers);
+        self::assertSame([8.3], $pace->numbers);
+
+        // Which column is the player's, then everybody in fourteen columns
+        self::assertCount(15, $place->numbers);
+        self::assertSame(100, array_sum(array_slice($place->numbers, 1)));
+        self::assertSame(1, $place->numbers[0], 'the tenth of a hundred stands in the second column');
+
+        // Four are drawn one by one
+        self::assertSame([1, 4], $this->build([], [2, 4, 3600], [], true)->facts[0]->numbers);
+    }
+
+    #[DataProvider('provideZones')]
+    public function testThePredictionSaysWhereTheTimeLanded(PredictionZone $zone, bool $backDated, string $kind): void
+    {
+        $bar = self::with(PredictionZoneBar::class, ['range' => '53–58 min']);
+        $card = self::with(RecapPredictionCard::class, ['zone' => $zone, 'backDated' => $backDated, 'textSet' => null, 'bar' => $bar, 'rangeText' => '53 min – 58 min']);
+        $fact = $this->build([], null, [], true, prediction: $card)->facts[0];
+
+        self::assertSame([$kind, ['%range%' => '53–58 min']], [$fact->kind, $fact->parameters]);
+    }
+
+    /**
+     * @return iterable<string, array{PredictionZone, bool, string}>
+     */
+    public static function provideZones(): iterable
+    {
+        yield 'wow' => [PredictionZone::Wow, false, 'prediction_wow'];
+        yield 'great' => [PredictionZone::Great, false, 'prediction_great'];
+        yield 'pace' => [PredictionZone::Pace, false, 'prediction_pace'];
+        yield 'longer: no word about it' => [PredictionZone::Long, false, 'prediction'];
+        yield 'added later: no verdict' => [PredictionZone::Wow, true, 'prediction'];
+    }
+
+    public function testTheMonthFillsARowThatHasLittleToSay(): void
+    {
+        $month = new PlayerMonthSoFar(new DateTimeImmutable('2026-12-01'), 5, 3000, ['a.jpg'], 'this');
+        self::assertSame(['month', 'month_pieces'], array_map(static fn ($fact): string => $fact->kind, RecapHeroBuilder::monthFacts($month, 'this')));
+        self::assertSame(['month_pieces'], array_map(static fn ($fact): string => $fact->kind, RecapHeroBuilder::monthFacts($month, 'an older one')));
+
+        $hero = $this->build([], [10, 100, 3600], [5000, 4000], true);
+        self::assertFalse($hero->hasRoomForFacts());
+        self::assertCount(RecapHero::MAX_FACTS, $hero->withMoreFacts(RecapHeroBuilder::monthFacts($month, 'this'))->facts);
     }
 
     private static function puzzler(): Puzzler

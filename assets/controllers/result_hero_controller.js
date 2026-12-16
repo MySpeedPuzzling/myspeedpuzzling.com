@@ -13,7 +13,7 @@ const LANDING_MS = 1300;
  * picture that fails leaves a soft colour in its place.
  */
 export default class extends Controller {
-    static targets = ['picture', 'image', 'backdrop'];
+    static targets = ['picture', 'image', 'copy'];
 
     static values = {
         celebrate: Boolean,
@@ -48,7 +48,7 @@ export default class extends Controller {
     withoutPicture() {
         this.pictureTarget.classList.add('is-empty');
         this.imageTarget.hidden = true;
-        this.backdropTargets.forEach((backdrop) => { backdrop.hidden = true; });
+        this.element.classList.add('is-plain');
     }
 
     async land() {

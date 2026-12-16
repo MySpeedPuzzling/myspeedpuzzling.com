@@ -21049,9 +21049,24 @@ result_page:
             headline: "Puzzle složené!"
             line: "Každý dílek našel své místo."
     fact:
+        month:
+            value: "%nth% puzzle"
+            label: "%month%"
+        month_pieces:
+            value: "%count% dílků"
+            label: "%month%"
         prediction:
             value: "%range%"
             label: "naše předpověď"
+        prediction_pace:
+            value: "Přesně podle tipu"
+            label: "%range%"
+        prediction_great:
+            value: "Skvělé"
+            label: "rychleji než %range%"
+        prediction_wow:
+            value: "Fofr"
+            label: "rychleji než %range%"
         faster_than_first:
             value: "o %time% rychleji"
             label: "než napoprvé"
@@ -21070,6 +21085,8 @@ result_page:
         pace:
             value: "%ppm%"
             label: "dílků za minutu"
+            # On a phone
+            short: "PPM"
         pieces_left:
             value: "%count%"
             label: "dílek zbývá|dílky zbývají|dílků zbývá"
@@ -21080,6 +21097,10 @@ result_page:
         all: "Všechny výsledky"
         edit: "Upravit výsledek"
     board:
+        puzzlers: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
+        later: "%count% později"
+        dot: "1 tečka = %count% puzzlerů"
+        room: "místo pro všechny po tobě"
         place: "%rank%. z %total% na těchto puzzlích"
         took_longer: "%count% puzzler skládal déle než ty|%count% puzzleři skládali déle než ty|%count% puzzlerů skládalo déle než ty"
         with_others: "V žebříčku s %count% dalším puzzlerem|V žebříčku s %count% dalšími puzzlery|V žebříčku s %count% dalšími puzzlery"
@@ -21094,8 +21115,32 @@ result_page:
         all: "Všechny výsledky (%count%)"
         loading: "Načítáme časy na těchto puzzlích"
     month:
+        # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
+        nth: "%nth% puzzle"
         solves: "%count% puzzle|%count% puzzle|%count% puzzlí"
         pieces: "%month%, %count% dílků"
+    history:
+        faster_than_last: "O %time% rychleji než minule"
+        faster_than_first: "O %time% rychleji než napoprvé"
+        yours: "Tvoje časy na těchto puzzlích"
+        fastest: "tvůj nejrychlejší"
+        saved: "čas ušetřený od předchozího pokusu"
+    stand:
+        title: "Jak si stojíš"
+        rating: "MSP Rating"
+        rank: "%rank%. z %total%"
+        soon: "Už se blíží"
+        rating_progress: "%first% z %first_needed% prvních pokusů, %solves% z %solves_needed% puzzlí"
+        skill: "Úroveň na %pieces% dílcích"
+        top: "Nejlepších %percent% %"
+    locked:
+        title: "Co jsme ti předpověděli?"
+        solo: "Členové vidí naši předpověď u každého času, všechny své pokusy vedle sebe a svůj MSP Rating."
+        group: "Členové vidí naši předpověď u každého času, i ve dvojici nebo v týmu."
+    unfinished:
+        squares: "Každý čtvereček je dílek"
+        big_squares: "Každý čtvereček je %count% dílků"
+        open: "Prázdné jsou ještě v krabici."
 
 result_picture:
     title: "Tvůj obrázek"

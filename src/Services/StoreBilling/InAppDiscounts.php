@@ -33,8 +33,11 @@ final readonly class InAppDiscounts
             return null;
         }
 
+        $sold = in_array($voucher->percentageDiscount, $this->settings->discountsIn($platform), true)
+            || $this->settings->previewsDiscounts($player->id->toString());
+
         $availability = match (true) {
-            in_array($voucher->percentageDiscount, $this->settings->discountsIn($platform), true) === false => InAppDiscountAvailability::NotInThisStore,
+            $sold === false => InAppDiscountAvailability::NotInThisStore,
             $appVersion === null || version_compare($appVersion, self::MINIMUM_APP_VERSION, '<') => InAppDiscountAvailability::AppUpdateNeeded,
             default => InAppDiscountAvailability::Offered,
         };

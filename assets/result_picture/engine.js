@@ -134,27 +134,152 @@ function blurred(img) {
     return c;
 }
 
-// How much of a photo's foot is only the table: the rows from the bottom up in which nothing stands out. A part of its
-// height, never more than a third - what cannot be told counts as the puzzle
+// How much of a photo's foot is only the table, a part of its height and never more than a third. Snow, the sea and a night
+// sky are as calm as a table, so calm is not enough: the table must also lie on both sides of the puzzle, and the puzzle must
+// end above it in one straight edge. Whatever is not sure counts as the puzzle - then nothing is laid over the photo
 const emptyCache = new WeakMap();
 function emptyFoot(img) {
     if (emptyCache.has(img)) return emptyCache.get(img);
-    const n = 48,
-        c = mk(n, n),
-        g = c.getContext('2d', { willReadFrequently: true });
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(img, 0, 0, n, n);
-    const d = g.getImageData(0, 0, n, n).data,
-        step = (a, b) => Math.max(...[0, 1, 2].map((k) => Math.abs(d[a * 4 + k] - d[b * 4 + k])));
-    let y = n - 1;
-    for (; y > 0; y--) {
-        let most = 0;
-        for (let x = 1; x < n; x++) most = Math.max(most, step(y * n + x, y * n + x - 1), step(y * n + x, (y - 1) * n + x));
-        if (most > 12) break;
+    const n = 192;
+    // Halved step by step: in one step Safari leaves out most of the pixels, and the grain of a table looks rough
+    // (None of them is emptied before the last one is read: Safari would draw it roughly again)
+    const steps = [];
+    let g;
+    for (const side of [n * 4, n * 2, n]) {
+        const c = mk(side, side);
+        g = c.getContext('2d', { willReadFrequently: side === n });
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(steps.at(-1) ?? img, 0, 0, side, side);
+        steps.push(c);
     }
-    const part = Math.min(0.34, Math.max(0, (n - 1 - y) / n));
+    const part = tableUnder(g.getImageData(0, 0, n, n).data, n);
+    steps.forEach((step) => {
+        step.width = 0;
+    });
     emptyCache.set(img, part);
     return part;
+}
+// `d` are the pixels of a photo drawn as a square of n x n. A table is seldom one colour: wood has its grain, also beside the
+// puzzle, and the light changes across it. So each column is compared with the table below it, as finely as the grain allows
+function tableUnder(d, n) {
+    const soft = softened(d, n),
+        at = (x, y) => (y * n + x) * 3,
+        start = n - 2,
+        stay = Math.round(n * 0.04),
+        limit = Math.max(15, Math.min(34, grain(soft, n, Math.round(n * 0.9), start) * 3.2)),
+        // Where every column leaves the table for good; a line of the grain is soon over
+        ends = Array.from({ length: n }, (_, x) => {
+            const table = [0, 1, 2].map((k) => (soft[at(x, start) + k] + soft[at(x, start - 3) + k] + soft[at(x, start - 6) + k]) / 3);
+            let since = 0;
+            for (let y = start - 1; y > n * 0.4; y--) {
+                const i = at(x, y),
+                    far = Math.max(...[0, 1, 2].map((k) => Math.abs(soft[i + k] - table[k])));
+                since = far > limit ? since + 1 : 0;
+                if (since >= stay) return y + stay - 1;
+                if (far <= limit) for (let k = 0; k < 3; k++) table[k] += (soft[i + k] - table[k]) * 0.08;
+            }
+            return null;
+        }),
+        line = straightLine(ends, n);
+    if (!line) return 0;
+    const { first, last, slope, base } = line,
+        lowest = Math.ceil(Math.max(base + slope * first, base + slope * last));
+    // The table on both sides of the puzzle, and enough of it below
+    if (first < n * 0.012 || n - 1 - last < n * 0.012 || n - lowest < n * 0.05) return 0;
+    if ([first * 0.35, last + (n - 1 - last) * 0.65].some((x) => ends[Math.round(x)] !== null && ends[Math.round(x)] > lowest - n * 0.2)) return 0;
+    if (cutBothWays(d, n, first, last, lowest + 4)) return 0;
+    return Math.min(0.34, (n - 2 - lowestEdge(d, n, line, lowest)) / n);
+}
+const lightAt = (d, i) => 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+// Every pixel with the two around it on each side: the noise of a camera goes, the edge of a puzzle stays
+function softened(d, n) {
+    const blur = (from, size, step, lineOf) => {
+        const to = new Float32Array(n * n * 3);
+        for (let a = 0; a < n; a++)
+            for (let b = 0; b < n; b++)
+                for (let k = 0; k < 3; k++) {
+                    let [sum, of] = [0, 0];
+                    for (let c = Math.max(0, b - 2); c <= Math.min(n - 1, b + 2); c++, of++) sum += from[(a * lineOf + c * step) * size + k];
+                    to[(a * lineOf + b * step) * 3 + k] = sum / of;
+                }
+        return to;
+    };
+    return blur(blur(d, 4, 1, n), 3, n, 1);
+}
+// How much a column of the table itself goes up and down
+function grain(soft, n, from, to) {
+    let sum = 0;
+    for (let x = 0; x < n; x++) {
+        const column = Array.from({ length: to - from + 1 }, (_, i) => soft[((from + i) * n + x) * 3 + 1]),
+            mean = column.reduce((a, b) => a + b) / column.length;
+        sum += column.reduce((a, b) => a + (b - mean) ** 2, 0) / column.length;
+    }
+    return Math.sqrt(sum / n);
+}
+// The one line most columns end on: the lower edge of a puzzle, at least half the photo wide
+function straightLine(ends, n) {
+    const points = ends.map((y, x) => [x, y]).filter(([, y]) => y !== null);
+    let best = null;
+    for (let i = 0; i < points.length; i += 5)
+        for (let j = points.length - 1; j > i && points[j][0] - points[i][0] >= n * 0.4; j -= 5) {
+            const [[x1, y1], [x2, y2]] = [points[i], points[j]],
+                slope = (y2 - y1) / (x2 - x1),
+                base = y1 - slope * x1;
+            if (Math.abs(slope) > 0.09) continue;
+            const on = points.filter(([x, y]) => Math.abs(y - base - slope * x) <= 2);
+            if (on.length > (best?.on.length ?? 0)) best = { slope, base, on };
+        }
+    if (!best) return null;
+    const [first, last] = [best.on[0][0], best.on.at(-1)[0]];
+    return last - first >= n * 0.5 && best.on.length >= (last - first) * 0.8 ? { ...best, first, last } : null;
+}
+// The pieces of a puzzle are cut both ways, the grain of wood goes one way. A foot with both is a puzzle filling the photo;
+// on a calm one a little grain across is allowed
+function cutBothWays(d, n, first, last, from) {
+    const rough = (line) => line.slice(1, -1).reduce((sum, v, i) => sum + Math.abs(v - (line[i] + line[i + 2]) / 2), 0) / (line.length - 2),
+        rows = new Array(n - 1 - from).fill(0),
+        columns = new Array(last - first + 1).fill(0);
+    rows.forEach((_, y) => columns.forEach((__, x) => {
+        const v = lightAt(d, (from + y) * n + first + x);
+        rows[y] += v / columns.length;
+        columns[x] += v / rows.length;
+    }));
+    const [less, more] = [rough(rows), rough(columns)].sort((a, b) => a - b);
+    // In glaring white and in black the cuts cannot be seen, unless the grain of the table can
+    const light = rows.reduce((sum, v) => sum + v, 0) / rows.length;
+    if ((light < 40 || light > 236) && more < 0.22) return true;
+    return less > 0.2 && less > more * 0.57 || less > 0.34 && (less > 0.55 || !calmFoot(d, n));
+}
+// The lowest fifth in squares of 4 x 4: no step between two of them
+function calmFoot(d, n) {
+    const m = n / 4,
+        cell = (x, y, k) => {
+            let sum = 0;
+            for (let i = 0; i < 16; i++) sum += d[((y * 4 + (i >> 2)) * n + x * 4 + (i & 3)) * 4 + k] / 16;
+            return sum;
+        };
+    for (let y = Math.ceil(m * 0.8); y < m; y++)
+        for (let x = 1; x < m; x++)
+            for (let k = 0; k < 3; k++) if (Math.max(Math.abs(cell(x, y, k) - cell(x - 1, y, k)), Math.abs(cell(x, y, k) - cell(x, y - 1, k))) > 12) return false;
+    return true;
+}
+// A puzzle can end in the colour of its table, then the line found is inside it. Its true edge is as long as the puzzle and
+// does not go on in the table beside it
+function lowestEdge(d, n, { first, last, slope }, lowest) {
+    const along = (y, from, to) => {
+            let [sum, of] = [0, 0];
+            for (let x = from; x <= to; x++, of++) sum += lightAt(d, Math.max(0, Math.min(n - 1, Math.round(y + slope * (x - (first + last) / 2)))) * n + x);
+            return sum / of;
+        },
+        rows = Array.from({ length: Math.max(0, n - 6 - lowest) }, (_, i) => lowest + 3 + i),
+        under = rows.map((y) => along(y, first + 3, last - 3)),
+        beside = rows.map((y) => (along(y, 0, Math.max(1, first - 3)) + along(y, Math.min(n - 2, last + 3), n - 1)) / 2),
+        step = (l, i) => Math.abs((l[i - 2] + l[i - 1] - l[i + 1] - l[i + 2]) / 2) + Math.abs(l[i] - (l[i - 2] + l[i + 2]) / 2);
+    let end = lowest;
+    // A line of the grain may lie a little higher or lower beside the puzzle
+    const near = (i) => Math.max(...[-2, -1, 0, 1, 2].map((by) => step(beside, Math.max(2, Math.min(rows.length - 3, i + by)))));
+    for (let i = 2; i < rows.length - 2; i++) if (step(under, i) - near(i) * 1.2 > 7) end = rows[i] + 2 + Math.ceil((Math.abs(slope) * (last - first)) / 2);
+    return end;
 }
 
 // the picture's own colours
@@ -481,6 +606,28 @@ const who = (d, show) => (show.name ? d.player : '');
 // ---------- RESULT STYLES: draw(g, W, H, ctx) - ctx: {d, show, pic, art, view, tone, caption, fmt}
 const RS = {};
 
+const softGround = (g, W, H, img) => {
+    g.drawImage(blurred(img), -40, -40, W + 80, H + 80);
+    g.fillStyle = 'rgba(12,16,28,.52)';
+    g.fillRect(0, 0, W, H);
+};
+// The soft ground comes over a photo from `from` on and covers it at `to`
+function melt(g, W, H, img, from, to) {
+    const part = mk(W / 4, H / 4),
+        q = part.getContext('2d'),
+        gr = q.createLinearGradient(0, from, 0, to);
+    q.scale(part.width / W, part.height / H);
+    softGround(q, W, H, img);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(0.7, 'rgba(0,0,0,.94)');
+    gr.addColorStop(1, '#000');
+    q.globalCompositeOperation = 'destination-in';
+    q.fillStyle = gr;
+    q.fillRect(0, 0, W, H);
+    g.drawImage(part, 0, 0, W, H);
+    part.width = 0;
+}
+
 // 1 Full picture
 RS.full = {
     types: true,
@@ -489,11 +636,7 @@ RS.full = {
         const [sT, sB] = SAFE[c.fmt],
             M = 72,
             whole = c.whole ?? true;
-        if (whole) {
-            g.drawImage(blurred(c.pic), -40, -40, W + 80, H + 80);
-            g.fillStyle = 'rgba(12,16,28,.52)';
-            g.fillRect(0, 0, W, H);
-        }
+        if (whole) softGround(g, W, H, c.pic);
         const [pw, ph] = size(c.pic),
             framed = (x, y, w, h) => {
                 g.save();
@@ -508,28 +651,36 @@ RS.full = {
                 g.restore();
             };
         let L = textBlock(g, W, H, c, M, sB),
-            wide = false;
+            wide = false,
+            under = 0;
         const m = 40,
             [w, h] = contain(c.pic, W - 2 * m - 36 - 300, H - 2 * m);
-        // An upright photo stands beside the writing in a square, in a post when so much is told that it would be tiny above it
-        if (whole && pw / ph < 1.15 && (c.fmt === 'square' || (c.fmt === 'post' && h > 1.5 * (L.top - 44 - 64)))) {
+        // An upright photo stands beside the writing in a square, in a post when it is larger there and the writing is not small
+        if (whole && pw / ph < 1.15 && c.fmt !== 'story') {
             const x = m + w + 36,
                 side = column(g, c, x, W - m - x, H - 2 * m, { time: 190, least: h }),
-                y = (H - side.tall) / 2;
-            framed(m, y + (side.tall - h) / 2, w, h);
-            side.draw(y, '#fff');
-            return;
+                y = (H - side.tall) / 2,
+                above = Math.max(0, L.top - 44 - 64);
+            if (c.fmt === 'square' || h > 1.5 * above || (side.k >= 0.8 && h > 1.08 * contain(c.pic, W - 2 * 56, above)[1])) {
+                framed(m, y + (side.tall - h) / 2, w, h);
+                side.draw(y, '#fff');
+                return;
+            }
         }
         if (whole && c.fmt === 'story') {
             // As wide as the page when only the empty table of it comes to lie under the writing
             const h = (W * ph) / pw,
-                ends = h * (1 - emptyFoot(c.pic));
+                table = h * emptyFoot(c.pic),
+                ends = h - table;
             for (const size of [208, 180, 156]) {
                 const text = textBlock(g, W, H, c, M, sB, { size });
                 if (ends > text.top) continue;
                 [L, wide] = [text, true];
                 const y = Math.max(0, Math.min(sT + 40, text.top - 44 - h, (text.top - h) / 2));
                 cover(g, c.pic, 0, y, W, h, c.view);
+                under = y + ends;
+                // The table melts into the ground: no edge of the photo under the words
+                if (y + h > text.top) melt(g, W, H, c.pic, under, Math.min(H, y + h));
                 break;
             }
         }
@@ -538,9 +689,17 @@ RS.full = {
                 room = L.top - 44 - top,
                 [w, h] = contain(c.pic, W - 2 * 56, room);
             framed((W - w) / 2, top + (room - h) / 2, w, h);
+            // White words on the soft copy of a snowy picture
+            const gr = g.createLinearGradient(0, L.top - 44, 0, H);
+            gr.addColorStop(0, 'rgba(10,14,24,0)');
+            gr.addColorStop(0.25, 'rgba(10,14,24,.32)');
+            gr.addColorStop(1, 'rgba(10,14,24,.4)');
+            g.fillStyle = gr;
+            g.fillRect(0, L.top - 44, W, H - L.top + 44);
         } else if (!whole) cover(g, c.pic, 0, 0, W, H, c.view);
         if (!whole || wide) {
-            const a = L.top - 220,
+            // The shade begins under the puzzle
+            const a = Math.max(L.top - 220, Math.min(under, L.top - 60)),
                 gr = g.createLinearGradient(0, a, 0, H);
             gr.addColorStop(0, 'rgba(10,14,24,0)');
             gr.addColorStop(0.3, 'rgba(10,14,24,.56)');
@@ -656,6 +815,13 @@ function column(g, c, x, width, most, o = {}) {
         parts.forEach((part) => {
             part.high ??= part.b.lines.length * part.b.lh;
         });
+        // The characters of some scripts are higher than figures: the first line never goes over the top
+        if (parts[0]?.b) {
+            const { b, weight, family, rise = 0.8 } = parts[0];
+            g.font = font(weight, b.size, family);
+            parts[0].rise = Math.max(rise, g.measureText(b.lines[0]).actualBoundingBoxAscent / b.size);
+            parts[0].high += (parts[0].rise - rise) * b.size;
+        }
         if (parts.reduce((sum, part) => sum + part.high, space()) <= room || k < 0.5) break;
         k -= 0.05;
     }
@@ -667,6 +833,7 @@ function column(g, c, x, width, most, o = {}) {
         gap = Math.max(8, (tall - above - markH - text - close * 8) / Math.max(1, loose));
     return {
         tall,
+        k,
         draw(top, ink, pill) {
             let y = top + above;
             g.textAlign = 'left';
@@ -684,7 +851,7 @@ function column(g, c, x, width, most, o = {}) {
                 g.font = font(600, fit(g, p, width, 36, 600, undefined, 24));
                 g.fillText(shorten(g, p, width), x, top + tall - 62);
             }
-            brand(g, x, top + tall - 8, ink, 'left', Math.min(0.9, width / 400));
+            brand(g, x, top + tall - 8, ink, 'left', Math.min(0.9, width / brandWidth(g, 1)));
         },
     };
 }

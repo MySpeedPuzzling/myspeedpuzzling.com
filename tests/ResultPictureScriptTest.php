@@ -154,11 +154,33 @@ final class ResultPictureScriptTest extends TestCase
         self::assertTrue(self::scenario('noPictureMade')['usable'], 'it can be tried again');
     }
 
+    public function testInTheAppsPhotosJoinOnlyOnceThePictureIsSaved(): void
+    {
+        self::assertSame([['a', 'b'], ['[a!]', 'b!', '/mine!']], [self::scenario('app-saved')['sent'], self::scenario('app-saved')['shown']]);
+        $left = self::scenario('appLeft-saved');
+        self::assertSame([[], true, ['a', 'slower-b', 'slower-c'], 1], [$left['before'], $left['stillToCome'], $left['sent'], $left['openedAfter']], 'the rest still follows after the page was left');
+
+        foreach (['denied', 'failed'] as $result) {
+            $app = self::scenario('app-' . $result);
+            self::assertSame([[], ['[a+]', 'b+', '/mine!']], [$app['sent'], $app['shown']], $result);
+            self::assertContains('danger: ' . $result, (array) $app['messages']);
+            self::assertSame([[], 0], [self::scenario('appLeft-' . $result)['sent'], self::scenario('appLeft-' . $result)['openedAfter']], $result . ': nothing sent, no more photos opened');
+        }
+
+        foreach (['hidden', 'silent'] as $way) {
+            $app = self::scenario('appNoAnswer-' . $way);
+            self::assertSame([['sent' => [], 'busy' => true], ['a', 'b'], false], [$app['before'], $app['sent'], $app['busy']], $way . ': no answer keeps no photo back');
+        }
+
+        // "share" gets no answer from the app: handed over is as far as we know
+        self::assertSame(['a', 'b'], self::scenario('appShared')['sent']);
+    }
+
     public function testANewPhotoJoinsTheResultBesideThePicture(): void
     {
         $kept = [['url' => '/keep', 'fields' => ['_token', 'photo_token', 'photo']]];
 
-        self::assertTrue(self::scenario('added')['note'], 'the player is told before');
+        self::assertSame('joins 1', self::scenario('added')['note'], 'the player is told before');
         self::assertSame($kept, self::scenario('added')['posts'], 'once, however often the picture is saved');
         self::assertSame($kept, self::scenario('addedOffline')['posts']);
         self::assertSame(['success: downloaded', 'danger: text notKept'], self::scenario('addedOffline')['messages'], 'the picture is saved all the same');
@@ -167,7 +189,117 @@ final class ResultPictureScriptTest extends TestCase
             self::assertSame([], self::scenario($name)['posts'], $name);
         }
 
-        self::assertFalse(self::scenario('addedNotMine')['note']);
+        self::assertNull(self::scenario('addedNotMine')['note']);
+    }
+
+    public function testSeveralPhotosComeOneAfterAnother(): void
+    {
+        $several = self::scenario('several');
+        self::assertSame(['[a+]', 'b+', 'c+', '/mine!'], $several['shown'], 'the first one is in hand, the others in the order they were picked; the old one is in the result already');
+        self::assertSame(1, $several['opened'], 'never two photos open at once');
+        self::assertTrue($several['sameStyle']);
+        self::assertSame(['info: text together'], $several['hint']);
+        self::assertSame(['joins 3', 'joins 3'], [$several['atOnce'], $several['told']], 'told by the number picked, also while they are coming');
+        self::assertSame('text keep', $several['beside'], 'not said twice');
+        self::assertSame(['text keep: text new 1', 'text keep: text new 2', 'text keep: text new 3'], $several['ticks']);
+
+        // Saved twice: sent once, in order, never two at a time, and one word about it. Then they carry the mark of the others
+        self::assertSame([['a', 'b', 'c'], 1], [$several['sent'], $several['mostSending']]);
+        self::assertSame([['[a!]', 'b!', 'c!', '/mine!'], null, 'text keeptext kept'], $several['after']);
+        self::assertCount(1, array_keys((array) $several['messages'], 'success: kept 3', true));
+
+        $hurry = self::scenario('severalInAHurry');
+        self::assertSame([['[c!]', 'a!', 'b!', '/mine!'], ['a', 'b', 'c']], [$hurry['shown'], $hurry['sent']]);
+        self::assertEqualsCanonicalizing(['mine.jpg', 'mine-2.jpg', 'a.jpg', 'b.jpg'], array_map(static fn(mixed $from): string => ltrim(is_string($from) ? $from : '', '/'), (array) self::scenario('severalTogether')['drawn']));
+        self::assertSame([], self::scenario('severalTogether')['messages'], 'they are in the picture of all photos already');
+    }
+
+    public function testOnlyAsManyPhotosAsTheResultHolds(): void
+    {
+        // Two places left: the first two that can be opened, one word about the broken ones and one about the rest
+        $tooMany = self::scenario('severalTooMany');
+        self::assertSame(['joins 2', ['[b+]', 'd+', '/1!', '/2!', '/3!'], ['b', 'd']], [$tooMany['atOnce'], $tooMany['shown'], $tooMany['sent']]);
+        self::assertSame(['danger: text failedSome', 'info: text leftOut'], array_slice((array) $tooMany['messages'], 0, 2));
+        self::assertNotContains('info: text together', (array) $tooMany['messages']);
+
+        // No place left: the first one, for the picture alone
+        self::assertSame(['[a-]', [], [null, null]], [((array) self::scenario('severalFull')['shown'])[0] ?? null, self::scenario('severalFull')['posts'], self::scenario('severalFull')['told']]);
+        self::assertSame(['info: text onlyFirst', 'success: downloaded'], self::scenario('severalFull')['messages']);
+        self::assertContains('info: text full', (array) self::scenario('addedFull')['messages']);
+
+        // An event's own result takes no photos, the picture still does
+        $notMine = self::scenario('severalNotMine');
+        self::assertSame([['[a]', 'b', 'c', 'd', 'e', '/mine!'], [], null, false], [$notMine['shown'], $notMine['posts'], $notMine['told'], $notMine['note']]);
+        $broken = self::scenario('severalBroken');
+        self::assertSame([['[/mine!]'], null, false, ['danger: text failedSome']], [$broken['shown'], $broken['told'], $broken['waits'], $broken['messages']]);
+    }
+
+    public function testEachPhotoHasItsChoiceAndOneThatFailsStopsNoOther(): void
+    {
+        $choice = self::scenario('severalChoice');
+        self::assertSame([['[a+]', 'b-', 'c+', '/1!', '/2!'], 'joins 2', 'text keep'], $choice['off'], 'the tick switches its photo, the one in hand stays');
+        self::assertSame('text keeptext onlyHere', $choice['inHand']);
+        self::assertSame(['[d+]', 'a+', 'b-', 'c+', '/1!', '/2!'], $choice['full'], 'no sixth photo');
+        self::assertContains('info: text full', (array) $choice['messages']);
+        self::assertSame([['d-', 'a+', 'b-', 'c+', '[/1!]', '/2!'], 'joins 2', true], $choice['told'], 'also told with another photo in hand');
+        self::assertSame('photo', $choice['opens'], 'the line leads to the photos');
+        self::assertSame(['a', 'c'], $choice['sent']);
+
+        // The next saving sends only the one that failed
+        $fails = self::scenario('severalOneFails');
+        self::assertSame(['a', 'b', 'c', 'b'], $fails['sent']);
+        self::assertContains('danger: text notKeptSome', (array) $fails['first']);
+        self::assertContains('success: text kept', (array) $fails['messages']);
+
+        // One the server refuses for good loses its tick and is not sent again, one it was too busy for is
+        $refused = self::scenario('severalOneRefused');
+        self::assertSame([['[a!]', 'b-', 'c!', '/mine!'], ['a', 'b', 'c', 'c']], [$refused['shown'], $refused['sent']]);
+    }
+
+    public function testAPhotoTakenBackDoesNotJoinTheResult(): void
+    {
+        $undone = self::scenario('severalUndone');
+        self::assertSame([['a-', 'b-', '[/mine!]'], null], $undone['undone']);
+        self::assertSame([[], ['a+', 'b-', '[/mine!]']], [$undone['posts'], $undone['after']]);
+
+        // Those that were still coming neither
+        $coming = self::scenario('undoneWhileComing');
+        self::assertSame([['[a+]', '/mine!'], 'joins 2'], $coming['before']);
+        self::assertSame([[['a-', 'slow-b-', '[/mine!]'], null], []], [$coming['after'], $coming['posts']]);
+
+        self::assertSame(['a!', '[/mine!]'], self::scenario('undoneAfterSaving')['shown'], 'in the result it stays');
+    }
+
+    public function testWhoeverSavesAndLeavesGetsAllThePhotosIntoTheResult(): void
+    {
+        $left = self::scenario('leftAfterSaving');
+        self::assertSame([['a', 'slow-b', 'slow-d'], true], [$left['sent'], $left['untouched']]);
+        // Four were picked, three saved: no more is claimed
+        self::assertSame(['success: downloaded', 'danger: text failedSome', 'success: kept 3'], $left['messages']);
+
+        $without = self::scenario('leftWithoutSaving');
+        self::assertSame([[], [], 1], [$without['sent'], $without['messages'], $without['opened']], 'nothing saved: nothing sent, no more photos opened');
+    }
+
+    /**
+     * Snow, the sea and a night sky are as calm as a table: only a table seen on both sides of the puzzle, under one straight
+     * edge, may lie under the words
+     */
+    public function testWordsNeverLieOnACalmPartOfThePuzzle(): void
+    {
+        $foot = self::scenario('calmFoot');
+        self::assertSame(['wood', 'woodTurned', 'table', 'crookedTable'], array_keys(array_filter($foot, static fn(mixed $one): bool => is_array($one) && $one['wide'] === true)));
+
+        foreach ($foot as $name => $one) {
+            self::assertIsArray($one);
+            self::assertLessThan(in_array($name, ['wood', 'woodTurned', 'table', 'crookedTable'], true) ? 0.31 : 0.01, $one['covered'], $name);
+        }
+    }
+
+    public function testAnUprightPhotoIsLargeInAPostAndNothingGoesOverItsTop(): void
+    {
+        self::assertSame([['high' => 885, 'beside' => true, 'least' => true], ['high' => 885, 'beside' => true, 'least' => true]], self::scenario('upright')['besideInPost']);
+        self::assertSame([true, true, true, true], self::scenario('upright')['underTheTop']);
     }
 
     /**

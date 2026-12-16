@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\ResultPicture;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use SpeedPuzzling\Web\Message\AppendResultPhoto;
+use SpeedPuzzling\Web\Message\ArrangeResultPhotos;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Services\ResultPicture\SharedPictures;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -134,6 +135,27 @@ final class ResultPictureUploadsTest extends WebTestCase
 
         self::assertSame('first.jpg', $connection->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => self::RESULT]));
         self::assertSame(['second.jpg'], $connection->fetchFirstColumn('SELECT path FROM result_photo WHERE puzzle_solving_time_id = :id', ['id' => self::RESULT]));
+
+        // Two at the same moment wait for each other, so the last free place is taken once
+        self::assertSame(new AppendResultPhoto(strtoupper(self::RESULT), '', 'a.jpg', null)->lockKey(), new ArrangeResultPhotos(self::RESULT, '', [])->lockKey());
+    }
+
+    /**
+     * Several photos are sent one after another: one that is no picture leaves no gap and stops no other
+     */
+    public function testAPhotoThatFailsInTheMiddleStopsNoOther(): void
+    {
+        $browser = $this->browser();
+        $this->sql($browser, 'UPDATE puzzle_solving_time SET finished_puzzle_photo = NULL WHERE id = :id', ['id' => self::RESULT]);
+
+        foreach (['1' => true, '2' => false, '3' => true] as $token => $good) {
+            $answer = $this->send($browser, '/photo', ['photo' => self::file($good ? self::picture(60, 40) : 'no picture')], ['photo_token' => str_repeat((string) $token, 32)]);
+            self::assertSame(['kept' => $good], $answer);
+        }
+
+        // The same photo again, good this time, comes behind the others
+        $this->send($browser, '/photo', ['photo' => self::file(self::picture(60, 40))], ['photo_token' => str_repeat('2', 32)]);
+        self::assertSame(['1', '3', '2'], array_map(static fn(string $path): string => substr(pathinfo($path, PATHINFO_FILENAME), -1), $this->photos($browser)));
     }
 
     public function testOnlyWhoeverMayEditTheResultAddsAPhoto(): void

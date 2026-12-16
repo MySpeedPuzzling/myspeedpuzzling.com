@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -76,6 +77,10 @@ final class ResultPicturePageTest extends WebTestCase
         self::assertSame('than my first try, 3 solves in', $facts['historyLine']);
         self::assertIsArray($facts['history']);
         self::assertCount(3, $facts['history']);
+
+        // Several photos at once from the library, one from the camera
+        self::assertCount(1, $crawler->filter('[data-result-picture-target="file"][multiple]'));
+        self::assertCount(0, $crawler->filter('[data-result-picture-target="camera"][multiple]'));
 
         // His own photo: from this site, or the browser would not let the canvas out again
         $photos = json_decode((string) $crawler->filter('.rpe')->attr('data-result-picture-photos-value'), true, flags: JSON_THROW_ON_ERROR);
@@ -226,6 +231,36 @@ final class ResultPicturePageTest extends WebTestCase
         self::assertTrue($facts['private']);
         self::assertIsArray($facts['facts']);
         self::assertSame('Team of 2', $facts['facts']['team'] ?? null);
+    }
+
+    /**
+     * Beside the button, from every tab: how many photos the player is about to add and who will see them
+     */
+    public function testThePlayerIsToldWhoWillSeeTheAddedPhotos(): void
+    {
+        [$browser, $connection] = self::browserWithBoxes();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $told = static function (string $timeId) use ($browser): array {
+            $crawler = $browser->request('GET', '/en/result/' . $timeId . '/picture');
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter('.rpe-actions button[data-testid="result-picture-joins"][hidden] > span'));
+            $texts = json_decode((string) $crawler->filter('.rpe')->attr('data-result-picture-texts-value'), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($texts);
+            self::assertIsArray($texts['photo']);
+            self::assertIsArray($texts['photo']['joins']);
+            self::assertIsArray($texts['photo']['keptMany']);
+            self::assertSame('3 photos added to your result', $texts['photo']['keptMany'][2] ?? null);
+            self::assertSame([5, 5], [count($texts['photo']['joins']), count($texts['photo']['keptMany'])], 'one sentence for each number a result holds');
+
+            return [$texts['photo']['joins'][0] ?? null, $texts['photo']['joins'][4] ?? null];
+        };
+
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) SELECT id, false, ' . TestClock::SQL_NOW . ' FROM puzzle_solving_time ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = excluded.photos_public');
+        self::assertSame(['Adds 1 photo to your result. Only you see it.', 'Adds 5 photos to your result. Only you see them.'], $told(self::JOHNS_BEST));
+        self::assertSame(['Adds 1 photo to your result. Only you and your teammates see it.', 'Adds 5 photos to your result. Only you and your teammates see them.'], $told(self::PAIR));
+
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) SELECT id, true, ' . TestClock::SQL_NOW . ' FROM puzzle_solving_time ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = excluded.photos_public');
+        self::assertSame(['Adds 1 photo to your result. Others see it too.', 'Adds 5 photos to your result. Others see them too.'], $told(self::PAIR));
     }
 
     /**

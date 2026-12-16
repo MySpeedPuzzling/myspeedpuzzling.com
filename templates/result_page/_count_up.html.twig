@@ -7,7 +7,8 @@
     The server's markup stays the truth: the same text nodes are put back at the end - and at once when the page is
     cached on the way out, when frames do not come (a tab in the background) or when anything here fails. No motion for
     whoever asked for none; once per result until the page is loaded again, so Back never counts. Must stand right after
-    the time's element. Executed by ResultPageScriptTest.
+    the time's element. In the apps it waits at zero until the page is loaded: their loading screen lies over it till then.
+    Executed by ResultPageScriptTest.
 #}
 <script data-result-count-up>
 (function () {
@@ -25,6 +26,7 @@
     var markup = time.innerHTML;
     var start = null;
     var done = false;
+    var running = false;
 
     function show(value) {
         var units = [value % 60, Math.floor(value / 60) % 60, Math.floor(value / 3600)];
@@ -64,14 +66,25 @@
         requestAnimationFrame(frame);
     }
 
+    function run() {
+        if (running || done) { return; }
+        running = true;
+        setTimeout(finish, DURATION + 1500);
+        requestAnimationFrame(frame);
+    }
+
     try {
         // A screen reader says the true time, never a running one
         time.setAttribute('role', 'img');
         time.setAttribute('aria-label', time.textContent.trim());
         show(0);
         document.addEventListener('turbo:before-cache', finish);
-        setTimeout(finish, DURATION + 1500);
-        requestAnimationFrame(frame);
+        if (/Hotwire Native/.test(navigator.userAgent)) {
+            document.addEventListener('turbo:load', run, { once: true });
+            setTimeout(run, 2000);
+        } else {
+            run();
+        }
     } catch (error) {
         finish();
     }

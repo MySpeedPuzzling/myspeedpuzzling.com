@@ -154,6 +154,20 @@ final class ResultPictureScriptTest extends TestCase
         self::assertTrue(self::scenario('noPictureMade')['usable'], 'it can be tried again');
     }
 
+    public function testTheSamePictureIsHandedToTheAppAgainOnlyWhileItsAddressIsGood(): void
+    {
+        $counts = static fn(string $case): array => [count((array) self::scenario($case)['sent']), count((array) self::scenario($case)['posts']), self::scenario($case)['messages']];
+        self::assertSame([2, 1, []], $counts('appAgain-200'));
+        self::assertSame([2, 2, []], $counts('appAgain-404'), 'made again');
+        self::assertSame([1, 1, ['danger: failed']], $counts('appAgain-offline'), 'said, not handed to a shell that would give up without a word');
+    }
+
+    public function testAndroidsSystemButtonsDoNotLieOverShare(): void
+    {
+        self::assertSame([true, false], self::scenario('appBar-android')['bar'], 'room is kept only while the WebView does not say how much');
+        self::assertSame([false, false], self::scenario('appBar-ios')['bar']);
+    }
+
     public function testInTheAppsPhotosJoinOnlyOnceThePictureIsSaved(): void
     {
         self::assertSame([['a', 'b'], ['[a!]', 'b!', '/mine!']], [self::scenario('app-saved')['sent'], self::scenario('app-saved')['shown']]);
@@ -165,6 +179,11 @@ final class ResultPictureScriptTest extends TestCase
             self::assertSame([[], ['[a+]', 'b+', '/mine!']], [$app['sent'], $app['shown']], $result);
             self::assertContains('danger: ' . $result, (array) $app['messages']);
             self::assertSame([[], 0], [self::scenario('appLeft-' . $result)['sent'], self::scenario('appLeft-' . $result)['openedAfter']], $result . ': nothing sent, no more photos opened');
+        }
+
+        foreach (['main', 'save'] as $button) {
+            $app = self::scenario('appClosedAtOnce-' . $button);
+            self::assertSame([['a', 'b'], '/keep'], [$app['sent'], $app['told']], $button . ': closed before the picture had its address');
         }
 
         foreach (['hidden', 'silent'] as $way) {

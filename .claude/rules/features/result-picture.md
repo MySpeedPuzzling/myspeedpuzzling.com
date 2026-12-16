@@ -43,7 +43,8 @@ Design of record: `docs/features/result-picture.md`. Opened from the result page
 - Words never lie on the puzzle: `emptyFoot()` counts only what is surely the table (seen on both sides, one straight edge, wood by its one-way grain); not
   sure = nothing is covered. Its made-up photos are `SCENES` in the harness.
 - `result_picture` is in `QUIET_ROUTES` (no announcement windows). The apps open it full screen
-  (`FULL_SCREEN_STORY_ROUTES` and both bundled path configurations) and only with the `share` bridge.
+  (`FULL_SCREEN_STORY_ROUTES` and both bundled path configurations) and only with the `share` bridge. A photo that
+  joined tells the result page under it (`assets/result_picture/joined.js`).
 - Names and places go to the world: the place is the public one (`GetResultStoryFacts`), a private teammate - also the one who
   saved the result - is never named, a private player's own name starts switched off.
 - The competition and its round (`GetResultEventName`) are named only while everybody may see the event; on from the start,

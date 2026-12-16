@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
+import { tellPhotoJoined } from '../result_picture/joined.js';
 import { blobOf, canShareFiles, download, icon, isAppleTouch, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
 import { FONTS } from '../result_picture/styles.js';
@@ -32,14 +33,15 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
 /**
- * iOS takes the bridge away with the screen, so an answer after that never comes: left, or silent for too long, counts as
- * handed over - only "refused" and "failed" keep the photos here.
+ * What the app says about a picture. iOS takes the bridge away with the screen, so an answer after that never comes: left
+ * (also before the picture was handed over), or silent for too long, counts as handed over - only "refused" and "failed"
+ * keep the photos here.
  */
 function answerFromApp() {
-    const reply = {};
+    let late = null;
+    const reply = { wait: () => { late = setTimeout(() => reply.resolve(true), ANSWER_MS); } };
     reply.promise = new Promise((resolve) => {
         const left = () => document.hidden && reply.resolve(true);
-        const late = setTimeout(() => reply.resolve(true), ANSWER_MS);
         reply.resolve = (saved) => {
             clearTimeout(late);
             document.removeEventListener('visibilitychange', left);
@@ -96,6 +98,8 @@ export default class extends Controller {
         // Chrome's photo picker on Android has no camera (docs/features/result-photos.md "Camera on Android")
         this.camera = this.hasCameraTarget && /Android/i.test(navigator.userAgent);
         this.showActions();
+        this.clearSystemBar();
+        this.later('bar', 1000, () => this.clearSystemBar());
 
         try {
             await this.open();
@@ -114,6 +118,17 @@ export default class extends Controller {
         this.small.clear();
         this.looked.clear();
         engine.forget();
+    }
+
+    /**
+     * Older Android WebViews do not say how high the system's buttons at the bottom are, and those lay over Share: then
+     * their room is kept free (_result-picture.scss)
+     */
+    clearSystemBar() {
+        if (this.native && /Android/i.test(navigator.userAgent)) {
+            this.element.classList.remove('is-over-bar');
+            this.element.classList.toggle('is-over-bar', (Number.parseFloat(getComputedStyle(this.element).paddingBottom) || 0) === 0);
+        }
     }
 
     async open() {
@@ -1115,6 +1130,10 @@ export default class extends Controller {
             }
         }
 
+        if (answers.includes(true)) {
+            tellPhotoJoined(this.photoUrlValue);
+        }
+
         if (answers.length > 0) {
             const { photo: texts } = this.textsValue;
             const allKept = !answers.includes(false);
@@ -1553,7 +1572,12 @@ export default class extends Controller {
         const { revision } = this;
 
         if (this.address?.revision === revision && Date.now() - this.address.at < 15 * 60 * 1000) {
-            return this.address.url;
+            // Still to be had? The shells give up without a word when it is not; offline, this throws
+            const { ok } = await fetch(this.address.url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout?.(10000) });
+
+            if (ok) {
+                return this.address.url;
+            }
         }
 
         const body = new FormData();
@@ -1595,14 +1619,8 @@ export default class extends Controller {
     share() {
         return this.busy(this.mainTarget, async () => {
             if (this.native) {
-                const imageUrl = await this.makeAddress();
-
-                if (!await sendToNative('share', 'share', { imageUrl, title: this.titleValue })) {
-                    throw new Error('The app does not share');
-                }
-
                 // The app never says whether it was shared: handed over counts
-                this.keepPhotos();
+                await this.handOver('share', 'share', (reply) => reply.resolve(true));
 
                 return;
             }
@@ -1623,27 +1641,38 @@ export default class extends Controller {
         });
     }
 
+    /** Gives the picture to the app's shell; the photos join as soon as it is out, or the player left meanwhile */
+    async handOver(component, event, sent, answered = null) {
+        const reply = answerFromApp();
+        this.keepPhotos(reply.promise);
+
+        try {
+            const imageUrl = await this.makeAddress();
+
+            if (!await sendToNative(component, event, { imageUrl, title: this.titleValue }, answered && ((data) => answered(reply, data)))) {
+                throw new Error('The app does not take the picture');
+            }
+
+            sent(reply);
+        } catch (error) {
+            reply.resolve(false);
+            throw error;
+        }
+
+        await reply.promise;
+    }
+
     savePicture() {
         const button = this.mainTarget.dataset.does === 'save' ? this.mainTarget : this.saveTarget;
 
         return this.busy(button, async () => {
             if (this.nativeImage) {
-                const imageUrl = await this.makeAddress();
-                // The app says how it went: refused or failed, the photos stay here too
-                const reply = answerFromApp();
-                const sent = await sendToNative('image-actions', 'save', { imageUrl, title: this.titleValue }, ({ result }) => {
+                await this.handOver('image-actions', 'save', (reply) => reply.wait(), (reply, { result }) => {
+                    // Refused or failed: the photos stay here too
                     reply.resolve(result === 'saved');
                     const text = { saved: this.textsValue.saved, denied: this.textsValue.denied }[result] ?? this.textsValue.failed;
                     this.toast(text, result === 'saved' ? 'success' : 'danger');
                 });
-
-                if (!sent) {
-                    reply.resolve(false);
-                    throw new Error('The app does not save');
-                }
-
-                this.keepPhotos(reply.promise);
-                await reply.promise;
             } else {
                 download(await this.makeFile());
                 this.toast(this.textsValue.downloaded);

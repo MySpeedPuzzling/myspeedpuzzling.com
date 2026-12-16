@@ -75,7 +75,7 @@
 {% endblock %}
 
 {% block full_content %}
-<section class="rpe is-loading{{ is_native_app() ? ' rpe--app' }}"
+<section class="rpe is-loading{{ is_native_app() ? ' rpe--app' }}"{# An Android app started before the full-screen rule: a drag down would load the page again #}{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %}
     data-controller="result-picture"
     data-result-picture-facts-value="{{ facts|json_encode }}"
     data-result-picture-texts-value="{{ texts|json_encode }}"

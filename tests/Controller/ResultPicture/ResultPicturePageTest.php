@@ -56,6 +56,7 @@ final class ResultPicturePageTest extends WebTestCase
             $editor = $browser->request('GET', (string) $app->filter('[data-testid="result-picture-open"]')->attr('href'), server: ['HTTP_USER_AGENT' => $shell]);
             self::assertResponseIsSuccessful();
             self::assertSame('/en/result/' . self::JOHNS_BEST . '/picture/share', $editor->filter('.rpe')->attr('data-result-picture-share-url-value'));
+            self::assertCount(1, $editor->filter('.rpe[data-native-prevent-pull-to-refresh]'));
         }
 
         $crawler = $browser->request('GET', (string) $open->attr('href'), server: ['HTTP_USER_AGENT' => 'Mozilla/5.0']);

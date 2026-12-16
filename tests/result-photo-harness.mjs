@@ -30,6 +30,7 @@ for (const key of ['Event', 'CustomEvent', 'EventTarget', 'Node', 'Element', 'HT
 }
 globalThis.window = w;
 globalThis.document = w.document;
+globalThis.localStorage = w.localStorage;
 globalThis.toasts = [];
 let cleared = 0;
 w.Turbo = { cache: { clear: () => { cleared += 1; } } };
@@ -92,5 +93,22 @@ for (let i = 0; i < 2; i += 1) {
 }
 const some = sent.filter(([to]) => to === '/some');
 result.some = { sent: some.map(([, name]) => name), tokens: new Set(some.map(([, , token]) => token)).size, toasts: again };
+
+// A photo joined in the picture editor over this page: shown again once, and only when the page is seen
+const visits = [];
+w.Turbo.visit = (to, { action }) => visits.push(`${action} ${to}`);
+const tell = async (address, at, hidden) => {
+    w.localStorage.setItem('msp-result-photo-joined', JSON.stringify({ address, at }));
+    Object.defineProperty(w.document, 'hidden', { configurable: true, value: hidden });
+    w.dispatchEvent(new w.Event('storage'));
+    await settle();
+
+    return visits.length;
+};
+result.joinedInEditor = [await tell('/another', Date.now() + 5, false), await tell('/refused', 1, false), await tell('/refused', Date.now() + 5, true)];
+Object.defineProperty(w.document, 'hidden', { configurable: true, value: false });
+w.document.dispatchEvent(new w.Event('visibilitychange'));
+w.document.dispatchEvent(new w.Event('visibilitychange'));
+result.joinedInEditor.push(...visits);
 
 console.log(JSON.stringify({ failures, result, busy: [...new Set(busy)], cleared }));

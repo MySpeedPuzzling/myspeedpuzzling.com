@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
+import { onPhotoJoined } from '../result_picture/joined.js';
 import { showToast } from './reactions_controller.js';
 
 const keyOf = (file) => [file.name, file.size, file.lastModified].join('|');
@@ -32,10 +33,19 @@ export default class extends Controller {
         if (this.hasTakeTarget && /Android/i.test(navigator.userAgent)) {
             this.takeTarget.hidden = false;
         }
+
+        // Added in the picture editor over this page
+        this.stopWaiting = onPhotoJoined(this.urlValue, () => {
+            if (!this.sending) {
+                window.Turbo?.cache?.clear();
+                window.Turbo?.visit(window.location.href, { action: 'replace' });
+            }
+        });
     }
 
     disconnect() {
         this.alive = false;
+        this.stopWaiting?.();
     }
 
     choose(event) {

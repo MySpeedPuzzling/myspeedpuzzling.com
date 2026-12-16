@@ -50,6 +50,8 @@ final class ResultPictureUploadsTest extends WebTestCase
 
         // The apps fetch it without any sign-in
         $browser->getCookieJar()->clear();
+        $browser->request('HEAD', $url);
+        self::assertResponseIsSuccessful('the editor asks so before it hands the same picture over again');
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertSame('image/jpeg', $browser->getResponse()->headers->get('Content-Type'));

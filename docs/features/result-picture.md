@@ -146,6 +146,12 @@ filters are under "Photo".
 - **iOS / Android**: a full-screen modal with the shell's own way out (`NativePathConfiguration::FULL_SCREEN_STORY_ROUTES`,
   also in both bundled `path-configuration.json`): a pushed screen goes back, a sheet closes, while a finger moves the label.
   Linked where the shell has the `share` bridge, else the share sheet stays.
+- Found by walking both apps (2026-12-16): an editor closed right after the tap still sends the photos (`handOver()`); the
+  same picture shared again first asks whether its address is still good (the shells give up without a word); `.rpe` keeps
+  Android's pull-to-refresh away (an app started before the full-screen rule opens it as an ordinary page); an Android WebView
+  that does not report the system's buttons gets 3rem of room for them (`clearSystemBar()`).
+- The result page under the editor shows itself again once a photo joined (`assets/result_picture/joined.js`, told through the
+  storage: on iOS the two pages live in two WebViews).
 - Announcement windows stay away (`ResolveAnnouncementModal::QUIET_ROUTES`).
 
 **The competition and its round** (Jan 2026-12-16) are two facts of their own, on from the start, only while everybody may see

@@ -25,6 +25,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
         'native/confirm_sign_in.html.twig' => 'the system browser\'s page of the social sign-in',
         'native/auth_callback.html.twig' => 'the system browser\'s page of the social sign-in (native_auth_callback / native_auth_start), never a link in an app page',
         'native/browser_ticket_used.html.twig' => 'the system browser\'s page of a used one-time link (native_browser_ticket_open, listed)',
+        'profile_link/preview.html.twig' => 'answered by /@code only to apps that preview a link; a tap in the apps is redirected to the profile, an app page',
         'oauth2/consent.html.twig' => 'a third-party app\'s OAuth consent in that app\'s browser',
         'sandbox/gate.html.twig' => 'the sandbox gate before the site',
         'competition_display/not_found.html.twig' => 'answered by competition_display (listed)',

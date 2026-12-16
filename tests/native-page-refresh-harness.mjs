@@ -435,6 +435,8 @@ async function run(input) {
         launcherClass: w.document.body.classList.contains('has-comparison-launcher'),
         spacers: w.document.querySelectorAll('body > .comparison-launcher-spacer').length,
         launcherAway: $('.comparison-launcher')?.classList.contains('is-away') ?? null,
+        // The card above the feed, as its markup is after the refresh
+        card: $('#card-slot')?.innerHTML ?? null,
         // The very element that was there before the refresh (null when the scenario did not mark one)
         launcherKept: launcherBefore !== null ? $('.comparison-launcher') === launcherBefore : null,
     });

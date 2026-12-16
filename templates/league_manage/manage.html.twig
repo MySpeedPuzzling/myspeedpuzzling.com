@@ -3,7 +3,8 @@
 {#
     A league's organiser page (ManageLeagueController): the publish switch with the J17 explainer, the warnings, the
     preview of the tables (LeagueReader::organiserView() - every number is CORE's; this page formats them by their
-    LeagueValueFormat only), the side tables and award lines, and "Add these nights". Variables: league (LeagueView).
+    LeagueValueFormat only), the side tables and award lines, and "Add these nights". Variables: league (LeagueView),
+    partners_to_link (people the organiser can link to their team on the teams page).
 #}
 
 {% set league_id = league.leagueId %}
@@ -64,7 +65,7 @@
             {# Warnings (organiser only) #}
             {# "Puzzles this season": a shared night's puzzle no division shows yet (league-division-puzzles) #}
             {% set puzzles_not_assigned = league.divisions is not empty ? league.puzzles.notAssigned|length : 0 %}
-            {% if league.result.warnings is not empty or published_empty is not empty or unplaced is not empty or puzzles_not_assigned > 0 %}
+            {% if league.result.warnings|filter(w => w.kind.value != 'partner_not_linked') is not empty or partners_to_link > 0 or published_empty is not empty or unplaced is not empty or puzzles_not_assigned > 0 %}
                 <div class="alert alert-warning" data-league-warnings>
                     <h2 class="h6">{{ 'league_manage.overview.warnings'|trans }}</h2>
                     <ul class="mb-0 ps-3">
@@ -74,7 +75,14 @@
                         {% if not_public_unnamed > 0 %}
                             <li data-league-warning="round_not_public" data-league-event-not-public="">{{ 'league_manage.overview.events_not_public'|trans({'%count%': not_public_unnamed}) }}</li>
                         {% endif %}
-                        {% for warning in league.result.warnings|filter(w => w.kind.value != 'round_not_public') %}
+                        {# Once for the league, not per team and night - with the way to the button #}
+                        {% if partners_to_link > 0 %}
+                            <li data-league-warning="partner_not_linked">
+                                {{ 'league_manage.warnings.partner_not_linked'|trans({'%count%': partners_to_link}) }}
+                                <a href="{{ path('league_teams', {leagueId: league_id}) }}#partners">{{ 'league_manage.overview.link_partners'|trans }}</a>
+                            </li>
+                        {% endif %}
+                        {% for warning in league.result.warnings|filter(w => w.kind.value not in ['round_not_public', 'partner_not_linked']) %}
                             <li data-league-warning="{{ warning.kind.value }}">
                                 {%- if warning.kind.value == 'waiting_for_night' %}<i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{% endif -%}
                                 {{ include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels}) }}

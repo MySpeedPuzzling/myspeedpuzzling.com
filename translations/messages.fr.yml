@@ -20235,7 +20235,7 @@ recap_prediction:
     next_try:
         label: "Ton prochain essai"
         # The next try is expected no faster than the player's best time here
-        bar_high: "ton record de %time% a mis la barre très haut !"
+        bar_high: "ton record a mis la barre très haut !"
     # The dots inside "Why?": our last predictions next to the player's times
     record:
         title: "%good% de tes %count% derniers temps étaient dans notre fourchette ou plus rapides"
@@ -20988,7 +20988,6 @@ result_page:
         text: "Prête pour une story ou une publication."
     your_photo: "Ta photo du puzzle terminé"
     tries: "Fait %count%×"
-    faster_by: "%time% de moins"
     share: "Partager le résultat"
     add_photo: "Ajouter une photo"
     photo:
@@ -21077,12 +21076,10 @@ result_page:
         puzzlers: "%count% puzzleur|%count% puzzleurs"
         later: "%count% après"
         dot: "1 point = %count% puzzleurs"
-        room: "de la place pour tous les suivants"
         place: "#%rank% sur %total% sur ce puzzle"
         took_longer: "%count% puzzleur a mis plus de temps que toi|%count% puzzleurs ont mis plus de temps que toi"
         with_others: "Au classement avec %count% autre puzzleur|Au classement avec %count% autres puzzleurs"
-        first: "Le classement commence avec toi"
-        first_text: "La prochaine personne aura un temps à regarder."
+        first: "De la place pour tous les suivants"
         best_time: "Ton meilleur temps ici est %time%."
         next_place: "La place suivante n’est qu’à %time%."
         chart: "%total% temps sur ce puzzle, le tien est %time%"
@@ -21120,6 +21117,7 @@ result_page:
         squares: "Chaque carré est une pièce"
         big_squares: "Chaque carré vaut %count% pièces"
         open: "Les vides sont encore dans la boîte."
+        estimate: "À ce rythme, environ %low%–%high% h"
 
 result_picture:
     title: "Ton image"

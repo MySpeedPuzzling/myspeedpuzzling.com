@@ -1,5 +1,5 @@
 {# The recap's prediction card - members: the card (_prediction_card.html.twig), opted out or nothing to predict from:
-   a quiet card of the same look; everybody else: the locked teaser (made-up numbers behind the blur, never real ones).
+   one line of text (_prediction_quiet.html.twig). Everybody else has the locked teaser at the end of the page.
    Another member looking at a player whose profile is hidden from them or who keeps out of the rankings: nothing
    (prediction_hidden, AddedTimeRecapController) #}
 {% if logged_user.profile is not null and logged_user.profile.activeMembership %}

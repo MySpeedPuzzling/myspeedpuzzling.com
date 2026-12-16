@@ -117,7 +117,8 @@
   .rp-picture:not(.is-empty) & { align-self: center; }
 
   @media (min-width: 992px) {
-    max-height: 36rem;
+    // The prediction below comes into sight
+    max-height: clamp(20rem, 100svh - 17rem, 36rem);
     border-radius: $border-radius-xl;
     box-shadow: 0 1.75rem 3.5rem -1.25rem rgba($dark, .5);
   }
@@ -453,6 +454,9 @@
 }
 
 .rp-columns {
+  // Over the first screen's glow, which reaches down here
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
@@ -462,6 +466,8 @@
   @media (min-width: 992px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2.5rem 3rem;
+    // Tab follows what is seen (the buttons stand above the columns)
+    reading-flow: grid-rows;
     margin-top: 1rem;
 
     > .rp-next {
@@ -470,8 +476,6 @@
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
       order: -1;
-
-      > * { grid-column: auto; }
     }
 
     // Nothing to compare (a relax): the other one takes the whole width
@@ -480,6 +484,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 3rem;
       align-items: start;
+
+      // A relax has nothing else
+      > .rp-tiles:only-child { grid-column: 1 / -1; }
     }
   }
 
@@ -711,11 +718,6 @@
   }
 }
 
-.rp-seats__text {
-  font-size: .8125rem;
-  text-align: right;
-}
-
 // ------------------------------------------------------------------ the tries as bars
 
 .rp-tries {
@@ -868,7 +870,7 @@
   }
 
   // Beside each other where there is room, read row by row like the proposal
-  @media (min-width: 992px) {
+  @media (min-width: 1200px) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 1rem;
@@ -918,11 +920,10 @@
   &:hover { background: tint-color($primary, 92%); }
 }
 
-.rp-next__wide { grid-column: 1 / -1; }
-
 // An odd button never stands beside an empty place
-.rp-next__item:nth-child(odd):last-child,
-.rp-next__item:nth-child(odd):has(+ .rp-next__wide) { grid-column: 1 / -1; }
+@media (max-width: 991.98px) {
+  .rp-next > :nth-child(odd):last-child { grid-column: 1 / -1; }
+}
 
 .recap-tries-more {
   min-height: 2.75rem;

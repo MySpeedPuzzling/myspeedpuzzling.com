@@ -27,8 +27,6 @@ final readonly class RecapPredictionCard
         public null|RecapTextSet $textSet,
         public null|string $headlineKey,
         public null|string $messageKey,
-        public bool $firstTry,
-        public null|int $attempt,
         public string $timeText,
         public string $rangeText,
         public PredictionZoneBar $bar,
@@ -47,7 +45,7 @@ final readonly class RecapPredictionCard
         public null|string $nextTryRangeText,
         // The player's best time here, where the next try is expected no faster than it: the range leads then, with a word
         // about the best time instead of a number that reads as "you will be slower" (OwnBestOutlook)
-        public null|string $nextTryBestText,
+        public bool $nextTryBarIsHigh,
         // The whole card (message, good news, basis line, "Why?" facts, next try) - for the player themselves and for an
         // admin. Anybody else sees the time, our prediction and the bar only: the rest is the player's own history
         public bool $full = true,

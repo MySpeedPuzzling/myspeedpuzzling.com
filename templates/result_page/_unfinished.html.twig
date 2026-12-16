@@ -13,7 +13,8 @@
         {% if solved_puzzle.finishedLaterSeconds is null and solved_puzzle.timeLimitSeconds is not null %}
             {#- In place of a later total: when it would have been finished at the pace within the limit (no PPM
                 here - the recap shows none for a finished time either) -#}
-            <p class="small mt-3 mb-0" data-testid="recap-unfinished-estimate">{{ include('_unfinished_result_estimate.html.twig', {placed: solved_puzzle.piecesPlaced, total: solved_puzzle.piecesCount, limit_seconds: solved_puzzle.timeLimitSeconds}) }}</p>
+            {%- set estimate = unfinished_finish_estimate(solved_puzzle.piecesPlaced, solved_puzzle.piecesCount, solved_puzzle.timeLimitSeconds, null) -%}
+            {% if estimate is not null %}<p class="mt-3 mb-0" data-testid="recap-unfinished-estimate">{{ 'result_page.unfinished.estimate'|trans({'%low%': estimate.lowSeconds|hoursMinutes, '%high%': estimate.highSeconds|hoursMinutes}) }}</p>{% endif %}
         {% endif %}
         {% if solved_puzzle.roundSlug is not null and solved_puzzle.roundCompetitionSlug is not null %}
             <p class="small mt-3 mb-0">{{ solved_puzzle.roundName }}</p>

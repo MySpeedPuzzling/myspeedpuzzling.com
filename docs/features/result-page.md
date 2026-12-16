@@ -52,12 +52,11 @@ rule (`YearRecapPersonResults`) and leaves out held back pictures.
 ## Free players and members
 
 Everybody: picture, time, words, place, pace, personal best and by how much, the board, the month, the level. How much faster than last
-time and the first try is for everybody too. Members also: the prediction, all tries side by side, MSP Rating and skill tier. No lock on the first screen. The tries are only
+time is for everybody too. Members also: the prediction, all tries side by side, MSP Rating and skill tier. No lock on the first screen. The tries are only
 for the player and an admin (until 2026-12-16 any member opening somebody's result saw it as "Your history").
 
 Left out on purpose (2026-12-16): the drawn square (now in the share sheet), and the place row of the progress card. When
-this solve is not the player's best, the place is on the board only, which a stranger does not get. The share ("top
-14.7 %") moved to the board.
+this solve is not the player's best, the place is on the board only, which a stranger does not get.
 
 ## Below the first screen (the approved drawing, built 2026-12-16 after Jan missed it on the live page)
 
@@ -70,8 +69,10 @@ Each is said once, in the place that has its picture:
 |---|---|---|
 | Our prediction and this time on it | the prediction card | not on the first screen |
 | What it rested on | one short line in the card, the whole sentence in "Why?" | no "attempt 21" above |
-| Faster than last time / the first try | the tries' heading (and the pill under the picture) | not among the card's good news (`RecapGoodNews::isToldBelow()`) |
-| The place | the board's heading | not on the first screen |
+| Faster than last time | the green pill under the picture | not in the tries' heading, not among the card's good news (`RecapGoodNews::isToldBelow()`) |
+| Faster than the first try | the tries' heading, from three tries on | the same |
+| The place | the board's heading | not on the first screen, no "top 17.6 %" beside it |
+| The way to all results | the link in the board | a button in "What next" only where there is no board |
 
 Every section has the same shape: a heading, at most one line under it, a box with the picture. The prediction's one line is the
 first of: made afterwards, a long break, a good fact the page shows nowhere else, a kind word.

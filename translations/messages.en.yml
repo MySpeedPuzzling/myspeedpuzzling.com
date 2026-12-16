@@ -20497,7 +20497,7 @@ recap_prediction:
     next_try:
         label: "Your next try"
         # The next try is expected no faster than the player's best time here
-        bar_high: "your best, %time%, set the bar high!"
+        bar_high: "your best set the bar high!"
     # The dots inside "Why?": our last predictions next to the player's times
     record:
         title: "%good% of your last %count% times were in our range or faster"
@@ -21251,7 +21251,6 @@ result_page:
         text: "Ready for a story or a post."
     your_photo: "Your photo of the finished puzzle"
     tries: "Solved %count%×"
-    faster_by: "%time% faster"
     share: "Share your result"
     add_photo: "Add your photo"
     photo:
@@ -21340,12 +21339,10 @@ result_page:
         puzzlers: "%count% puzzler|%count% puzzlers"
         later: "%count% later"
         dot: "1 dot = %count% puzzlers"
-        room: "room for everybody after you"
         place: "#%rank% of %total% on this puzzle"
         took_longer: "%count% puzzler took longer than you|%count% puzzlers took longer than you"
         with_others: "On the board with %count% other puzzler|On the board with %count% others"
-        first: "The board starts with you"
-        first_text: "The next puzzler will have a time to look at."
+        first: "Room for everybody after you"
         best_time: "Your best time here is %time%."
         next_place: "The next place is only %time% away."
         chart: "%total% times on this puzzle, yours is %time%"
@@ -21383,6 +21380,7 @@ result_page:
         squares: "Every square is a piece"
         big_squares: "Every square is %count% pieces"
         open: "The open ones are still in the box."
+        estimate: "At this pace about %low%–%high% h"
 
 # The picture editor (docs/features/result-picture.md); `draw.*` is written into the picture itself
 result_picture:

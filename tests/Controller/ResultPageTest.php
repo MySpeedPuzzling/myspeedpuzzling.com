@@ -36,7 +36,7 @@ final class ResultPageTest extends WebTestCase
 
         self::assertSame('28:20', $crawler->filter('[data-testid="result-time"]')->text());
         self::assertSame('personal_best', $crawler->filter('h1')->attr('data-say'));
-        self::assertSame('3:20 faster', $crawler->filter('[data-testid="result-faster"]')->text());
+        self::assertSame('3:20 faster than last time', $crawler->filter('[data-testid="result-faster"]')->text());
         self::assertSame('17.7 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="result-share-entry"] [data-testid="result-picture-open"]'));
         // Editing it, or adding a photo there, leads back here
@@ -45,6 +45,10 @@ final class ResultPageTest extends WebTestCase
         foreach ($edits->each(static fn($link): string => (string) $link->attr('href')) as $href) {
             self::assertStringContainsString('context=time-recap', $href);
         }
+
+        // Without membership: the tries are named in the one teaser, never an empty heading
+        self::assertCount(0, $crawler->filter('[data-testid="recap-history"]'));
+        self::assertCount(0, $crawler->filter('.rp-next a:contains("All results")'), 'the board has that link');
 
         // The picture's own colours and what Share makes, all of them the one file of the picture
         self::assertCount(1, $crawler->filter('.rp-glow img'));

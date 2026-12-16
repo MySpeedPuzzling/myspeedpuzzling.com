@@ -20203,7 +20203,7 @@ recap_prediction:
     next_try:
         label: "次の挑戦"
         # The next try is expected no faster than the player's best time here
-        bar_high: "自己ベスト%time%は高いハードルです！"
+        bar_high: "自己ベストは高いハードルです！"
     # The dots inside "Why?": our last predictions next to the player's times
     record:
         title: "直近%count%回のうち%good%回が、予測の範囲内かそれより速いタイムでした"
@@ -20956,7 +20956,6 @@ result_page:
         text: "ストーリーにも投稿にもそのまま使えます。"
     your_photo: "完成したパズルの写真"
     tries: "%count%回完成"
-    faster_by: "%time% 短縮"
     share: "結果をシェア"
     add_photo: "写真を追加"
     photo:
@@ -21045,12 +21044,10 @@ result_page:
         puzzlers: "%count%人"
         later: "以降%count%人"
         dot: "1つの点 = %count%人"
-        room: "続く人の席も空いています"
         place: "このパズルで%total%人中%rank%位"
         took_longer: "%count%人より速いタイムです"
         with_others: "ほか%count%人と並んでランキング入り"
-        first: "ランキングはあなたから始まります"
-        first_text: "次の人には目安のタイムができました。"
+        first: "続く人の席も空いています"
         best_time: "このパズルでの自己ベストは%time%です。"
         next_place: "次の順位まであと%time%です。"
         chart: "このパズルの記録%total%件、あなたは%time%"
@@ -21088,6 +21085,7 @@ result_page:
         squares: "四角1つが1ピース"
         big_squares: "四角1つが%count%ピース"
         open: "空いている分はまだ箱の中です。"
+        estimate: "このペースなら約%low%〜%high%"
 
 result_picture:
     title: "画像を作る"

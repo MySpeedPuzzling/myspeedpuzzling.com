@@ -29,7 +29,7 @@
             {# What the player wants to know, each once and with its picture (docs/features/result-page.md "Every fact once"):
                our prediction, their own earlier tries, the others #}
             {# Somebody else's earlier times are not "your times", least of all a private player's #}
-            {% set shows_tries = tries is not null and (viewer_is_owner or is_granted('ADMIN_ACCESS')) %}
+            {% set shows_tries = viewer_is_member and tries is not null and (viewer_is_owner or is_granted('ADMIN_ACCESS')) %}
             {% set shows_board = (is_timed_solo and viewer_is_owner and not player.rankingOptedOut and ranking is not null) or ((is_timed_group ?? false) and viewer_took_part and not logged_user.profile.rankingOptedOut) %}
 
             {% if viewer_is_member and is_timed_solo %}
@@ -39,7 +39,7 @@
                 {{ include('added_time_recap/_group_prediction_summary.html.twig') }}
             {% endif %}
 
-            {% if shows_tries and (viewer_is_member or tries.fasterThanLast is not null or tries.fasterThanFirst is not null) %}
+            {% if shows_tries %}
                 {{ include('added_time_recap/_history.html.twig') }}
             {% endif %}
 
@@ -51,10 +51,9 @@
                     </turbo-frame>
                 {% endif %}
             {% endset %}
-            {% set board_beside = shows_tries and viewer_is_member %}
-            {% if not board_beside %}{{ board }}{% endif %}
+            {% if not shows_tries %}{{ board }}{% endif %}
 
-            {# In the card for whoever has one; the player's own Insights are there for everybody #}
+            {# Inside the card's "Why?" for whoever has one #}
             {% if viewer_is_member and is_timed_solo and viewer_is_owner and not (prediction_card.full ?? false) %}
                 <p class="recap-see-why small mb-0"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}</a></p>
             {% endif %}
@@ -64,7 +63,7 @@
         {{ include('result_page/_next.html.twig') }}
 
         <div class="rp-column">
-            {% if board_beside %}{{ board }}{% endif %}
+            {% if shows_tries %}{{ board }}{% endif %}
 
             {# XP and achievements only while the progression is visible to the viewer (xp-system, launch ready or admin) #}
             {% set progression_visible = xp_system_visible() %}
@@ -87,9 +86,6 @@
             {# What members see here, named once and last: a saved result comes before any offer #}
             {% if not viewer_is_member and (is_timed_solo or (is_timed_group ?? false)) %}
                 {{ include('added_time_recap/_prediction_locked.html.twig') }}
-                {% if is_timed_solo and viewer_is_owner %}
-                    <p class="recap-see-why small mb-0"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}</a></p>
-                {% endif %}
             {% endif %}
         </div>
     </div>

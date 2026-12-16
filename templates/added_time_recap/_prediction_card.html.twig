@@ -64,7 +64,7 @@
 
         {% if card.nextTry is not null %}
             <p class="recap-prediction__next" data-testid="recap-prediction-next">
-                <span class="recap-prediction__next-text"><b>{{ 'recap_prediction.next_try.label'|trans }}</b>{% if card.nextTryBestText is not null %} <span>{{ 'recap_prediction.next_try.bar_high'|trans({'%time%': card.nextTryBestText}) }}</span>{% endif %}</span>
+                <span class="recap-prediction__next-text"><b>{{ 'recap_prediction.next_try.label'|trans }}</b>{% if card.nextTryBarIsHigh %} <span>{{ 'recap_prediction.next_try.bar_high'|trans }}</span>{% endif %}</span>
                 <span class="recap-prediction__next-time range-chip range-chip--large">{{ card.nextTryRangeText }}</span>
             </p>
         {% endif %}

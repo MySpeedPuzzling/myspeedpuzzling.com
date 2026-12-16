@@ -20228,7 +20228,7 @@ recap_prediction:
         solves: "Z tvého tempa a %count% dalšího času tady|Z tvého tempa a %count% dalších časů tady|Z tvého tempa a %count% dalších časů tady"
         shrunk: "Z tvého tempa a podobných puzzlí"
         image: "Z tvého tempa a obrázku"
-        general: "Z tvého tempa a obtížnosti těchto puzzlí"
+        general: "Z tvého tempa a obtížnosti tohoto puzzle"
     why: "Proč?"
     hide: "Skrýt"
     why_title: "Proč tahle předpověď"
@@ -20238,7 +20238,7 @@ recap_prediction:
     next_try:
         label: "Tvůj další pokus"
         # The next try is expected no faster than the player's best time here
-        bar_high: "tvůj rekord %time% nasadil laťku vysoko!"
+        bar_high: "tvůj rekord nasadil laťku vysoko!"
     # The dots inside "Why?": our last predictions next to the player's times
     record:
         title: "%good% z tvých posledních %count% časů bylo v našem rozmezí nebo rychlejších"
@@ -20991,7 +20991,6 @@ result_page:
         text: "Připravená do příběhu i příspěvku."
     your_photo: "Tvoje fotka složených puzzlí"
     tries: "Složeno %count%×"
-    faster_by: "o %time% rychleji"
     share: "Sdílet výsledek"
     add_photo: "Přidat fotku"
     photo:
@@ -21080,12 +21079,10 @@ result_page:
         puzzlers: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
         later: "%count% později"
         dot: "1 tečka = %count% puzzler|1 tečka = %count% puzzleři|1 tečka = %count% puzzlerů"
-        room: "místo pro všechny po tobě"
         place: "%rank%. z %total% na těchto puzzlích"
         took_longer: "%count% puzzler skládal déle než ty|%count% puzzleři skládali déle než ty|%count% puzzlerů skládalo déle než ty"
         with_others: "V žebříčku s %count% dalším puzzlerem|V žebříčku s %count% dalšími puzzlery|V žebříčku s %count% dalšími puzzlery"
-        first: "Žebříček začíná tebou"
-        first_text: "Další puzzler už se bude mít na co dívat."
+        first: "Místo pro všechny po tobě"
         best_time: "Tvůj nejlepší čas je tu %time%."
         next_place: "Další místo je vzdálené jen %time%."
         chart: "Časy na těchto puzzlích: %total%, tvůj je %time%"
@@ -21123,6 +21120,7 @@ result_page:
         squares: "Každý čtvereček je dílek"
         big_squares: "Každý čtvereček je %count% dílek|Každý čtvereček jsou %count% dílky|Každý čtvereček je %count% dílků"
         open: "Prázdné jsou ještě v krabici."
+        estimate: "Tímhle tempem asi %low%–%high% h"
 
 result_picture:
     title: "Tvůj obrázek"

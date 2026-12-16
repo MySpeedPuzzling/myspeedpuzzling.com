@@ -90,9 +90,7 @@ readonly final class RecapPredictionCardBuilder
             headlineKey: $texts['headline'] ?? null,
             messageKey: $texts['message'] ?? null,
             // A first try for the prediction, yet the player has an unboxed time here: "first try" would be wrong
-            firstTry: $firstTry && $goodNewsFacts?->previousBest === null,
-            attempt: $prediction->isPersonalized ? $prediction->predictedAttemptNumber : null,
-            timeText: $this->timeFormatter->shortTime($timeSeconds),
+            timeText: $this->timeFormatter->plainTime($timeSeconds),
             rangeText: PredictionWindowFormatter::unbroken($this->windowFormatter->range($window, PredictionWindowFormatter::inMinutes($zones))),
             bar: $this->zoneBarFactory->create($zones, $timeSeconds),
             goodNews: $full && !$backDated && $goodNewsFacts !== null
@@ -110,26 +108,26 @@ readonly final class RecapPredictionCardBuilder
             facts: $full ? $this->facts($prediction, $basis, $piecesCount, $zones, $lastSolveDate) : [],
             nextTry: $full ? $nextTry : null,
             nextTryRangeText: $full && $nextTry !== null ? $this->windowFormatter->compact(PredictionWindowTwigExtension::windowOf($nextTry)) : null,
-            nextTryBestText: $full && $nextTry !== null ? $this->bestHardToBeat($nextTry, $timeSeconds, $nextTryBest) : null,
+            nextTryBarIsHigh: $full && $nextTry !== null && $this->isBestHardToBeat($nextTry, $timeSeconds, $nextTryBest),
             full: $full,
             record: $full && !$backDated ? $record : null,
         );
     }
 
     /**
-     * The player's best time on the puzzle as of now, where the next try is expected no faster than it. Not under a faster
+     * Whether the player has a best time on the puzzle as of now that the next try is expected no faster than. Not under a faster
      * time on this very card: one waiting for verification does not count as the best yet.
      */
-    private function bestHardToBeat(TimePredictionResult $nextTry, int $timeSeconds, null|int $best): null|string
+    private function isBestHardToBeat(TimePredictionResult $nextTry, int $timeSeconds, null|int $best): bool
     {
         if ($best === null || $best > $timeSeconds) {
-            return null;
+            return false;
         }
 
         // As shown: whole minutes
         $shown = (int) round($nextTry->predictedSeconds / 60) * 60;
 
-        return OwnBestOutlook::of($nextTry->predictedSeconds, $shown, $best) === OwnBestOutlook::BarHigh ? $this->timeFormatter->shortTime($best) : null;
+        return OwnBestOutlook::of($nextTry->predictedSeconds, $shown, $best) === OwnBestOutlook::BarHigh;
     }
 
     /**

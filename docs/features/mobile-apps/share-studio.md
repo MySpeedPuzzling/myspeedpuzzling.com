@@ -98,11 +98,12 @@ goes as two layers, a whole picture as the background alone.
 
 ## Release notes - for whoever merges
 
-1. **Nothing that changes `ios/` or `android/` reaches main until Apple has approved 1.1.1** (build 1425 is in review against
-   the live site). So the website part and the shell part are separate commits, in this order: website, shells, version. The
-   website part does nothing in any installed app: no shell announces `picture-share` yet.
+1. Apple approved iOS 1.1.1 (build 1425), so `ios/` and `android/` may change in main again. The website part and the shell part are
+   still separate commits, in this order: website, shells, version. The website part alone does nothing in any installed app:
+   no shell announces `picture-share` yet.
 2. The rule that opens the recap full screen is in the **shell** part: `BundledPathConfigurationTest` wants the server's rules
    and both bundled files to be the same, so they cannot be merged apart. So are the pins in `NativeContractTest`.
-3. **The version bump is one commit of its own, the last one**, for both platforms. It can be left out, or taken for one platform -
-   then `AppVersionTest` has to be changed with it: it wants one number in both apps and in the changelog.
+3. **The version bump is one commit of its own, the last one**, for both platforms. **Check the Android number with whoever
+   publishes on Google Play before it goes to main.** It can be left out, or taken for one platform - then `AppVersionTest` has to
+   be changed with it: it wants one number in both apps and in the changelog. In the changelog 1.2.0 stands above 1.1.1.
 4. Store billing is untouched, and so is the icon.

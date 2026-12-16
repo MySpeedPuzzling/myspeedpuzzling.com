@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The images ShareComponent hands to the share sheet (cache/shared only) -->
+<!-- The images ShareComponent (cache/shared) and PictureShareComponent (cache/shared-pictures) hand to other apps - nothing else -->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <cache-path name="shared-pictures" path="shared-pictures/" />
 </paths>

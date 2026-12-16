@@ -281,6 +281,23 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertNotSame('hotwire://fragment/web', $this->propertiesFor($configuration, '/en/result/018d0006-0000-0000-0000-000000000008/share')['uri'] ?? null);
     }
 
+    /** The month recap's editor (docs/features/month-recap.md) like the picture editor; what lies under its address is no screen */
+    public function testTheMonthRecapOpensAsAFullScreenModal(): void
+    {
+        $browser = self::createClient();
+        $ios = $this->pathConfiguration($browser, 'ios');
+        $android = $this->pathConfiguration($browser, 'android');
+
+        foreach (['/en/my-month/2026-12', '/cs/my-month/2026-12'] as $url) {
+            $properties = $this->propertiesFor($ios, $url);
+            self::assertSame(['modal', 'full', false, false], [$properties['context'], $properties['modal_style'] ?? null, $properties['modal_dismiss_gesture_enabled'] ?? null, $properties['pull_to_refresh_enabled']]);
+            $properties = $this->propertiesFor($android, $url);
+            self::assertSame(['modal', 'hotwire://fragment/web', false], [$properties['context'], $properties['uri'], $properties['pull_to_refresh_enabled']]);
+        }
+
+        self::assertSame('default', $this->propertiesFor($ios, '/en/my-month/2026-12/card')['context']);
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */

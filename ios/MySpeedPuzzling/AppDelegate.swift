@@ -16,6 +16,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Brand.primaryUIColor
         TabBarStyle.applyAppearance()
         configureHotwire()
+        // Pictures shared an hour ago or earlier
+        Task.detached(priority: .background) { PictureInbox.removeOld() }
         // Before launch ends, so a tap that launched the app reaches it (PushNotifications)
         UNUserNotificationCenter.current().delegate = PushNotifications.shared
         // Renewals, Ask to Buy approvals and interrupted purchases are finished from launch on (H section 15.3).
@@ -118,6 +120,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             ShareComponent.self,
             // A result's share sheet: Copy image, Save image (ImageActionsComponent.swift, native-chrome.md "Image actions")
             ImageActionsComponent.self,
+            // Pictures straight from the page, several at once (PictureShareComponent.swift, share-studio.md)
+            PictureShareComponent.self,
             HapticComponent.self,
             PushComponent.self,
             AppSettingsComponent.self,

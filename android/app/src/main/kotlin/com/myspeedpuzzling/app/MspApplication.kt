@@ -29,6 +29,9 @@ class MspApplication : Application() {
         // First, so a crash anywhere after this is reported (crash-reporting.md; release builds - debug only with a DSN)
         CrashReporting.start(this)
 
+        // Pictures shared an hour ago or earlier
+        Thread { PictureInbox.removeOld(cacheDir) }.start()
+
         // The site recognises the app by this prefix (AppUserAgent.kt, src/Services/PlatformDetector.php)
         Hotwire.config.makeCustomWebView = { context -> MspWebView(context) }
         Hotwire.config.applicationUserAgentPrefix = AppUserAgent.prefix(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
@@ -71,6 +74,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("image-menu", ::ImageMenuComponent), // = ImageMenuComponent.NAME
             // A result's share sheet: Copy image, Save image (ImageActionsComponent.kt, native-chrome.md "Image actions")
             BridgeComponentFactory("image-actions", ::ImageActionsComponent), // = ImageActionsComponent.NAME
+            // Pictures straight from the page, several at once (PictureShareComponent.kt, share-studio.md)
+            BridgeComponentFactory("picture-share", ::PictureShareComponent), // = PictureShareComponent.NAME
             // The file picker's camera works: the add form's "Take photo" tile (PhotoCamera.kt, docs/features/result-photos.md)
             BridgeComponentFactory("photo-camera", ::PhotoCameraCapability), // = PhotoCameraCapability.NAME
         )

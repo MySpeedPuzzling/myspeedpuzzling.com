@@ -1455,12 +1455,12 @@ Considered and not done:
 - **Prefetch**: off three times over - the site's `turbo-prefetch` meta is `false`, both Hotwire Native adapters
   return false from `linkPrefetchingIsEnabledForLocation`, and Turbo 8.0.23 prefetches on `mouseenter` only (touch
   handlers were removed), which a touch fires right before `click` anyway. A GET of the Notifications page, the
-  notifications dropdown and a conversation marks things read - except on a prefetch or prerender
+  notifications dropdown and a conversation (also on the two "write a message" pages) marks things read - except on a prefetch or prerender
   (`Value\PrefetchRequest`: `Sec-Purpose`, Turbo's `X-Sec-Purpose` or `Purpose` carrying `prefetch`, old Safari's `X-Purpose: preview`; pinned by
-  `NotificationsControllerTest` and `ConversationDetailControllerTest`, 2026-12-06). A prefetched or prerendered page can still be
+  `NotificationsControllerTest`, `ConversationDetailControllerTest` and `StartMarketplaceConversationControllerTest`). A prefetched or prerendered page can still be
   shown later without a second request - Chrome already prerenders some URLs typed into its address bar - so such a
   visit marks nothing until the next one; switching any prefetch of ours on needs its own mark-read trigger for those
-  three pages (a POST once the page is shown, `document.prerendering` / `prerenderingchange`), and the activity
+  pages (a POST once the page is shown, `document.prerendering` / `prerenderingchange`), and the activity
   analytics would count the prefetches. The snapshot cache:
   "Page cache, stage A" below.
 - **Holding the push until the page has drawn**: Hotwire Native moves the tab's one web view to the new screen when

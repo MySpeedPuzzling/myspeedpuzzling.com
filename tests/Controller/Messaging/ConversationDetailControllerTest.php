@@ -59,9 +59,16 @@ final class ConversationDetailControllerTest extends WebTestCase
             }
         }
 
-        $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED);
-        $this->assertResponseIsSuccessful();
-        self::assertSame(0, $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN));
+        // A visit does, on either page
+        foreach (['/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, '/en/messages/new/' . PlayerFixture::PLAYER_REGULAR] as $page) {
+            $connection->executeStatement(
+                'UPDATE chat_message SET read_at = NULL WHERE conversation_id = :conversation AND sender_id <> :reader',
+                ['conversation' => ConversationFixture::CONVERSATION_ACCEPTED, 'reader' => PlayerFixture::PLAYER_ADMIN],
+            );
+            $browser->request('GET', $page);
+            $this->assertResponseIsSuccessful();
+            self::assertSame(0, $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN), $page);
+        }
     }
 
     private function unreadFor(Connection $connection, string $readerId): int

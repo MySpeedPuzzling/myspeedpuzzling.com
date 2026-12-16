@@ -748,7 +748,7 @@ every modal and sheet on the site and in the apps and unify:
 - [x] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
       a test - `Value\PrefetchRequest` (also Turbo's `X-Sec-Purpose` and `Purpose`), 2026-12-06
 - [ ] A prefetched or prerendered page is shown without a second request (Chrome prerenders some typed URLs today), so
-      those three pages need a mark-read POST once shown - before any prefetch or preload of ours is switched on
+      those pages (and the two "write a message" ones) need a mark-read POST once shown - before any prefetch or preload of ours is switched on
       (native-chrome.md "Considered and not done")
 
 ## Ladder Times boards - "Show more" (`docs/performance-optimizations.md` "Server time of the lazy parts", 2026-12-05)
@@ -831,7 +831,7 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 - [ ] Hotwire Android repeats an interrupted page load with its own HTTP client (`PlatformDetector::isAppHttpClient()`),
   and that copy consumes the session's flash messages: a warning after a save, or the new personal access token on the
-  edit-profile page, would never be seen. Found by reading, not seen happening. Needs one central solution (keep the flash
+  edit-profile page, could be lost unseen. Found by reading, not seen happening. Needs one central solution (keep the flash
   bag for such a request), not a check per template.
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)

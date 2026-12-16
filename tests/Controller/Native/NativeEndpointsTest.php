@@ -262,6 +262,24 @@ final class NativeEndpointsTest extends WebTestCase
     }
 
     /**
+     * The picture editor (docs/features/result-picture.md): over the whole screen, and a finger that moves the label or
+     * the photo down never closes it. The share sheet beside it stays a sheet.
+     */
+    public function testThePictureEditorOpensAsAFullScreenModal(): void
+    {
+        $browser = self::createClient();
+        $editor = '/en/result/018d0006-0000-0000-0000-000000000008/picture';
+
+        $ios = $this->propertiesFor($this->pathConfiguration($browser, 'ios'), $editor);
+        self::assertSame(['modal', 'full', false, false], [$ios['context'], $ios['modal_style'] ?? null, $ios['modal_dismiss_gesture_enabled'] ?? null, $ios['pull_to_refresh_enabled']]);
+
+        $configuration = $this->pathConfiguration($browser, 'android');
+        $android = $this->propertiesFor($configuration, $editor);
+        self::assertSame(['modal', 'hotwire://fragment/web', false], [$android['context'], $android['uri'], $android['pull_to_refresh_enabled']]);
+        self::assertNotSame('hotwire://fragment/web', $this->propertiesFor($configuration, '/en/result/018d0006-0000-0000-0000-000000000008/share')['uri'] ?? null);
+    }
+
+    /**
      * @return iterable<string, array{string, string}>
      */
     public static function guestTabs(): iterable

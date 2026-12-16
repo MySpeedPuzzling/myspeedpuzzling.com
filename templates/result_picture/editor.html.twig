@@ -78,6 +78,8 @@
     data-result-picture-logo-value="{{ asset('img/speedpuzzling-logo-mini.png') }}"
     data-result-picture-max-photos-value="{{ max_photos }}"
     data-result-picture-can-keep-value="{{ can_keep_photos ? 'true' : 'false' }}"
+    {% if is_native_app() %}data-result-picture-share-url-value="{{ path('result_picture_share', {timeId: result.timeId}) }}"{% endif %}
+
     data-result-picture-photo-url-value="{{ path('result_picture_photo', {timeId: result.timeId}) }}"
     data-result-picture-token-value="{{ csrf_token('result_picture') }}"
     data-result-picture-title-value="{{ 'share_card.text'|trans({'%puzzle%': result.puzzleName}) }}"

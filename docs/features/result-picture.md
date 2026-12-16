@@ -38,7 +38,7 @@ your result" and opens the share sheet.
 | Texts and numbers | `src/Services/ResultPicture/ResultPictureFacts.php` |
 | Pictures | `result_picture_source` - from this site's own address: a canvas with a picture of another host cannot be saved, and the image host's CDN answers without the header that would allow it |
 | New photo | `result_picture_photo` → `AddPhotoToResult` (checks, stores, outside a transaction) → `AppendResultPhoto` (cover or the next of 5, never instead of another; sent twice = there once) |
-| Picture for the apps | branch `share-maker-apps`: `result_picture_share` → `SharedPictures` → `shared_picture` |
+| Picture for the apps | `result_picture_share` → `SharedPictures` → `shared_picture` |
 
 The editor's page declares its own `"Rubik Picture"` with weights up to 900: the same files as the site's Rubik, which stops
 at 700. Names of controller methods: `context`, `element`, `data`, `scope` belong to Stimulus.
@@ -93,8 +93,8 @@ filters are under "Photo".
 | Our apps | Share (the shell's share window) | Save (into Photos), Text |
 
 - Safari lets a page share only right after a tap, so the file is made half a second after the last change, not in the tap.
-- For the apps (not live yet): the installed shells (1.0) take a picture only from a path of this site, without cookies. So the app's picture is sent to
-  the server, drawn again with Imagick (nothing hidden in the file survives; exactly 1080 wide, at most 1920 high), stored
+- The installed shells take a picture only from a path of this site, without cookies. So the app's picture is sent to the
+  server, drawn again with Imagick (nothing hidden in the file survives; exactly 1080 wide, at most 1920 high), stored
   under `tmp-uploads/shared-pictures/` and served for **30 minutes** from a signed address. The daily `PhotoStash` prune
   removes it. App 1.2.0 can take the picture straight from the page.
 - `result_picture` limiter: 120 uploads an hour per player.
@@ -102,10 +102,9 @@ filters are under "Photo".
 ## On each platform
 
 - **Web**: over the whole screen, a cross leads back to the result. Wide screens have the controls beside the picture.
-- **iOS / Android**: not linked yet, the apps keep "Share your result". The editor needs a full-screen modal there
-  (`NativePathConfiguration::FULL_SCREEN_STORY_ROUTES`): a pushed screen goes back, a sheet closes, while a finger moves the
-  label. That changes the bundled `path-configuration.json` of both shells, and nothing under `ios/` changes while 1.1.0 is in
-  Apple's review. Ready on branch `share-maker-apps`; the bridge side is here and tested.
+- **iOS / Android**: a full-screen modal with the shell's own way out (`NativePathConfiguration::FULL_SCREEN_STORY_ROUTES`,
+  also in both bundled `path-configuration.json`): a pushed screen goes back, a sheet closes, while a finger moves the label.
+  Linked where the shell has the `share` bridge, else the share sheet stays.
 - Announcement windows stay away (`ResolveAnnouncementModal::QUIET_ROUTES`).
 
 **The competition and its round** (Jan 2026-12-16) are two facts of their own, on from the start, only while everybody may see
@@ -119,7 +118,7 @@ and date start switched off, except in "All my numbers".
 `tests/Controller/ResultPicture/*` (who, facts, languages, prediction, uploads), `tests/ResultPictureScriptTest.php` (the real
 scripts in jsdom: every start, every style, every way out; every style with five shapes of a picture and the longest texts:
 the picture whole, no text cut or over it, the stopwatch's bars lit, the chosen letters drawn and gone for the next picture,
-every filter another picture).
+every filter another picture), `NativeEndpointsTest::testThePictureEditorOpensAsAFullScreenModal`.
 
 ## Nothing waits for ever
 

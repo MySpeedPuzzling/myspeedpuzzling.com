@@ -23,6 +23,9 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
   other buttons or its address leads to another one; nothing opens any more when you went elsewhere meanwhile, or after 30 seconds *(iOS)*
 - A loaded page with nothing in it is reported to us and loaded again by itself *(iOS)* -
   [crash-reporting.md](crash-reporting.md) "Page stays empty"
+- The bundled path configuration knows the picture editor ("Share your result"); the installed apps get the rule from the
+  server, so it needs no new version. Merged after the iOS 1.1.1 build was started from 046ed0157 *(both)* -
+  [result-picture.md](../result-picture.md)
 
 ## 1.1.0 - App Store 2026-12-16 (build 1386)
 

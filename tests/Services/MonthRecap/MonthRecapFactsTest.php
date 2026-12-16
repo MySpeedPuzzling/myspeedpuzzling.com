@@ -71,7 +71,7 @@ final class MonthRecapFactsTest extends KernelTestCase
     }
 
     /**
-     * @return array{covers: list<array{small: string, large: string, ratio: null|float, solve: int}>, month: string, title: string, word: string, stats: array<string, array{name: string, value: string, label: string, line: string}>, calendar: array{offset: int, days: int, weekdays: list<string>}, moments: list<array{big: string, text: string, solve: int, time: bool}>, ...}
+     * @return array{address: null|string, covers: list<array{small: string, large: string, ratio: null|float, solve: int}>, month: string, title: string, word: string, stats: array<string, array{name: string, value: string, label: string, line: string}>, calendar: array{offset: int, days: int, weekdays: list<string>}, moments: list<array{big: string, text: string, solve: int, time: bool}>, ...}
      */
     private function factsOf(MonthRecap $recap, string $locale): array
     {

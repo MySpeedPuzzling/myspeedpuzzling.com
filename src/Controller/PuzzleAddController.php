@@ -82,6 +82,7 @@ use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -128,6 +129,9 @@ final class PuzzleAddController extends AbstractController
         readonly private HiddenResultRepository $hiddenResultRepository,
         readonly private SearchPuzzle $searchPuzzle,
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
+        // Kill switch ADD_FORM_CHANGE_PUZZLE (docs/features/feature_flags.md): off = a puzzle given stays fixed
+        #[Autowire(param: 'addFormChangePuzzle')]
+        readonly private bool $changePuzzleEnabled,
     ) {
     }
 
@@ -397,6 +401,17 @@ final class PuzzleAddController extends AbstractController
         // A photo kept from a refused submit goes back into its empty file input first (FormPhotoStash)
         $restoredPhotos = $this->formPhotoStash->restore($request, $addTimeForm, $userProfile->playerId);
         $addTimeForm->handleRequest($request);
+
+        // The cross on the puzzle's card: another puzzle was sent than the one this URL opens with. From here on the form
+        // is one without a puzzle given - every check looks at the one sent, and a refused submit shows that one in the
+        // pickers (docs/features/add-form-change-puzzle.md)
+        if (
+            $activePuzzle !== null
+            && $addTimeForm->isSubmitted()
+            && strtolower(trim((string) $data->puzzle)) !== strtolower($activePuzzle->puzzleId)
+        ) {
+            $activePuzzle = null;
+        }
 
         // A refused submit opens in the mode it was sent in - else the switch showed Speed puzzling over a form sent as
         // "Puzzle to collection", its error (e.g. no collection chosen) hidden with the collection section (player
@@ -811,6 +826,8 @@ final class PuzzleAddController extends AbstractController
         return $this->render('puzzle_add.html.twig', [
             'active_stopwatch' => $activeStopwatch,
             'active_puzzle' => $activePuzzle,
+            // "Add to my profile" of an official result is that puzzle's entry - nothing to change there
+            'can_replace_puzzle' => $this->changePuzzleEnabled && $officialEntryRef === null,
             'solving_time_form' => $addTimeForm,
             'filled_group_players' => $groupPlayers,
             // Only the old co-puzzler rows list favorites up front; the picker fetches its suggestions on demand

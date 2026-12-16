@@ -177,6 +177,11 @@ final class OfficialRoundResultsPageTest extends WebTestCase
         self::assertSame(OfficialResultsFixture::ENTRY_A_ANNA, explode(':', (string) $links->closest('tr')?->attr('data-official-entry'))[1]);
         self::assertStringContainsString('table-active-player', (string) $links->closest('tr')?->attr('class'));
 
+        // The form it opens is this puzzle's entry: no cross to choose another one (add-form-change-puzzle.md)
+        $form = $browser->request('GET', (string) $links->attr('href'));
+        self::assertCount(1, $form->filter('[data-official-entry-notice]'));
+        self::assertCount(0, $form->filter('[data-time-form-autocomplete-target="chosenCard"]'));
+
         // Once the time is on the profile
         $this->addTime(self::ADMIN_USER_ID, '01:00:00');
         $crawler = $browser->request('GET', self::GROUP_A_URL);

@@ -14,6 +14,7 @@ readonly final class ProfileLinkUrl
 {
     public const int CODE_MIN_LENGTH = 3;
     public const int CODE_MAX_LENGTH = 8;
+    public const string SITE = 'myspeedpuzzling.com';
     public const string CODE_REQUIREMENT = '[0-9A-Za-z]{3,8}';
 
     public function __construct(
@@ -24,6 +25,15 @@ readonly final class ProfileLinkUrl
     public static function fits(string $code): bool
     {
         return preg_match('/^' . self::CODE_REQUIREMENT . '$/D', $code) === 1;
+    }
+
+    /**
+     * The address as it is drawn into a picture, without its scheme ("myspeedpuzzling.com/@anna") - null for a code the
+     * short link does not take. Always the real site: a picture outlives the place it was made at
+     */
+    public static function drawn(string $code): null|string
+    {
+        return self::fits($code) ? self::SITE . '/@' . strtolower($code) : null;
     }
 
     public function of(string $playerId, string $code): string

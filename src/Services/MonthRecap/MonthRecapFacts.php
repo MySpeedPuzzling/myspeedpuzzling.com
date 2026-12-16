@@ -11,6 +11,7 @@ use IntlDatePatternGenerator;
 use SpeedPuzzling\Web\Results\MonthRecap;
 use SpeedPuzzling\Web\Results\MonthRecapSolve;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundedDownCount;
@@ -43,7 +44,7 @@ readonly final class MonthRecapFacts
 
     /**
      * @return array{
-     *     month: string, title: string, word: string, player: string, private: bool,
+     *     month: string, title: string, word: string, player: string, address: null|string, private: bool,
      *     solves: list<array{puzzle: string, brand: null|string, pieces: string, seconds: null|int, pace: null|float, day: null|int}>,
      *     covers: list<Picture>, photos: list<Picture>,
      *     calendar: array{offset: int, days: int, weekdays: list<string>},
@@ -76,6 +77,8 @@ readonly final class MonthRecapFacts
             'title' => $title,
             'word' => mb_strtoupper(self::monthName($recap->month, $locale)),
             'player' => $name,
+            // Drawn only together with the name (engine.js, addressOf())
+            'address' => ProfileLinkUrl::path($player->code),
             'private' => $player->isPrivateProfile,
             'solves' => array_map(fn (MonthRecapSolve $solve): array => [
                 'puzzle' => $solve->puzzle,

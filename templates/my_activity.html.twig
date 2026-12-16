@@ -300,7 +300,7 @@
             <div class="mb-4">
                 <button type="button" class="btn btn-outline-secondary"
                     {{ stimulus_controller('share-link', {
-                        url: url('player_profile', {playerId: profile.playerId}),
+                        url: profile_link_url(profile.playerId, profile.code),
                         title: ('my_activity.share_title.' ~ length)|trans({'%puzzles%': activity.puzzlesCount, '%pieces%': activity.piecesCount|plain_number}),
                         copiedLabel: 'my_activity.share_copied'|trans,
                     }) }}

@@ -63,6 +63,8 @@ final class MyActivityControllerTest extends WebTestCase
         self::assertStringContainsString('/en/puzzle/' . PuzzleFixture::PUZZLE_500_04, (string) $browser->getResponse()->getContent());
         self::assertCount(0, $crawler->filter('[data-testid="my-activity-next"]'), 'No next period while this one is running');
         self::assertCount(1, $crawler->filter('[data-testid="my-activity-previous"]'));
+        // Shared is the short profile link with its card
+        self::assertMatchesRegularExpression('~/@[0-9a-z]{3,8}$~', (string) $crawler->filter('[data-controller="share-link"][data-share-link-title-value*="1"]')->attr('data-share-link-url-value'));
     }
 
     public function testEveryPeriodLengthRenders(): void

@@ -79,7 +79,7 @@ final class ResultPictureScriptTest extends TestCase
      */
     public function testTheAddressGoesWithTheName(): void
     {
-        self::assertSame(['missing' => ['on_stamp'], 'nameOff' => 0, 'noShortLink' => 0, 'besideALongName' => []], self::scenario('address'), 'only the round stamp has no room for it');
+        self::assertSame(['missing' => [], 'nameOff' => 0, 'noShortLink' => 0, 'stamp' => ['full' => false, 'overlap' => false], 'besideALongName' => []], self::scenario('address'));
     }
 
     public function testColourAndLettersBelongToTheStyleInHand(): void

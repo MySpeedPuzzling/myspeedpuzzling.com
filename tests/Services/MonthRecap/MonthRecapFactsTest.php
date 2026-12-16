@@ -36,6 +36,7 @@ final class MonthRecapFactsTest extends KernelTestCase
             self::assertSame([$month, $title, $word, $eight], [$facts['month'], $facts['title'], $facts['word'], $facts['stats']['puzzles']['line']], $locale);
             self::assertSame($one, $this->factsOf(self::recap(1), $locale)['stats']['puzzles']['line'], $locale);
             self::assertCount(7, array_filter($facts['calendar']['weekdays']), $locale);
+            self::assertSame('/@player1', $facts['address'], $locale);
             // Neither a key nor a placeholder left in a picture
             self::assertDoesNotMatchRegularExpression('/month_recap\.|result_picture\.|statistics\.page|%[a-z_]+%/', json_encode($facts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $locale);
         }

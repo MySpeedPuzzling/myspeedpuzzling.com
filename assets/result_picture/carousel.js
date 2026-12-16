@@ -2,7 +2,7 @@
 // Drawn with the picture engine's hand (engine.js). No words here: every text is in the facts the server sends
 // (MonthRecapFacts), already in the player's language with its plurals.
 import {
-    CORAL, FORMATS, HAND, INK, RUBIK, block, brand, contain, cover as paint, fit, fmt, font, hsl, mk, noShadow, palette as coloursOf, rr, scratch, shadow, signed, size,
+    CORAL, FORMATS, HAND, INK, RUBIK, block, contain, cover as paint, fit, fmt, font, hsl, mk, noShadow, palette as coloursOf, rr, scratch, shadow, signature, size,
 } from './engine.js';
 
 // Every picture of a page is drawn, or gives its colours, through these two: usedBy() listens here
@@ -936,9 +936,7 @@ function renderPage(canvas, set, i, facts, lib, scale = 1) {
     if (flows) L.along(g, W, H, t, c, y, high);
     PAGES[page.type].draw(g, { x: M, y: top, w: W - 2 * M, h: (flows ? y - 40 : bottom) - top }, t, c);
 
-    g.fillStyle = t.ink;
-    if (set.show.name) signed(g, facts.player, M, foot, W - 2 * M, 34, 0.92);
-    brand(g, set.show.name ? W - M : W / 2, foot, t.ink, set.show.name ? 'right' : 'center', 0.92);
+    signature(g, { d: facts, show: set.show }, M, foot, W - 2 * M, t.ink, 34, 0.92, { alone: 'center' });
 
     return { hits };
 }

@@ -368,6 +368,7 @@
     line-height: 1.25;
     overflow-wrap: anywhere;
     padding: 0;
+    position: relative;
     text-align: center;
     width: 4.25rem;
 
@@ -399,6 +400,44 @@
         display: grid;
         font-size: 1.5rem;
         place-items: center;
+    }
+
+    .rpe-thumb__add--wait {
+        background: var(--rpe-ground);
+        color: var(--rpe-muted);
+        font-size: 1rem;
+    }
+
+    // Joins the result with the picture; green once it is there
+    .rpe-thumb__tick {
+        background: var(--rpe-coral-text);
+        border: 2px solid #fff;
+        border-radius: 50%;
+        display: grid;
+        height: 1.375rem;
+        place-items: center;
+        position: absolute;
+        right: .25rem;
+        top: .25rem;
+        width: 1.375rem;
+
+        &::after {
+            border: solid #fff;
+            border-width: 0 2px 2px 0;
+            content: '';
+            height: .5625rem;
+            margin-top: -.125rem;
+            transform: rotate(45deg);
+            width: .3125rem;
+        }
+
+        &.is-kept {
+            background: #198754;
+        }
+
+        &.is-busy {
+            opacity: .55;
+        }
     }
 
     .rpe &[aria-pressed="true"] {
@@ -617,10 +656,16 @@
     align-items: center;
     color: var(--rpe-muted);
     display: flex;
+    flex-wrap: wrap;
     font-size: .8125rem;
-    gap: .625rem;
+    gap: .375rem .625rem;
     line-height: 1.35;
     margin: .125rem 0 .5rem;
+
+    // Beside the switch while there is room for a few words, else under it
+    span {
+        flex: 1 1 9.5rem;
+    }
 }
 
 .rpe-actions {

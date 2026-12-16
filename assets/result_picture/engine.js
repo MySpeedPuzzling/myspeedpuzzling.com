@@ -134,27 +134,66 @@ function blurred(img) {
     return c;
 }
 
-// How much of a photo's foot is only the table: the rows from the bottom up in which nothing stands out. A part of its
-// height, never more than a third - what cannot be told counts as the puzzle
+// How much of a photo's foot is only the table, a part of its height and never more than a third. Snow, the sea and a night
+// sky are as calm as a table, so calm is not enough: the table must also lie on both sides of the puzzle, and the puzzle must
+// end above it in one straight edge. Whatever is not sure counts as the puzzle - then nothing is laid over the photo
 const emptyCache = new WeakMap();
 function emptyFoot(img) {
     if (emptyCache.has(img)) return emptyCache.get(img);
-    const n = 48,
+    const n = 192,
         c = mk(n, n),
         g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high';
     g.drawImage(img, 0, 0, n, n);
-    const d = g.getImageData(0, 0, n, n).data,
-        step = (a, b) => Math.max(...[0, 1, 2].map((k) => Math.abs(d[a * 4 + k] - d[b * 4 + k])));
-    let y = n - 1;
-    for (; y > 0; y--) {
-        let most = 0;
-        for (let x = 1; x < n; x++) most = Math.max(most, step(y * n + x, y * n + x - 1), step(y * n + x, (y - 1) * n + x));
-        if (most > 12) break;
-    }
-    const part = Math.min(0.34, Math.max(0, (n - 1 - y) / n));
+    const part = tableUnder(g.getImageData(0, 0, n, n).data, n);
     emptyCache.set(img, part);
     return part;
+}
+// `d` are the pixels of a photo drawn as a square of n x n
+function tableUnder(d, n) {
+    const apart = (x, y, x2, y2) => {
+            const [a, b] = [(y * n + x) * 4, (y2 * n + x2) * 4];
+            return Math.max(Math.abs(d[a] - d[b]), Math.abs(d[a + 1] - d[b + 1]), Math.abs(d[a + 2] - d[b + 2]));
+        },
+        calmRow = (y) => {
+            let loud = 0;
+            for (let x = 1; x < n; x++) {
+                const step = Math.max(apart(x, y, x - 1, y), apart(x, y, x, y - 1));
+                if (step > 14) return false;
+                if (step > 6) loud++;
+            }
+            return loud <= n * 0.03;
+        };
+    let edge = n - 1;
+    while (edge > 0 && calmRow(edge)) edge--;
+    const foot = n - 1 - edge;
+    if (edge === 0 || foot < n * 0.04) return 0;
+    // In glaring white and in black the cuts of a puzzle cannot be seen
+    let light = 0;
+    for (let i = (edge + 1) * n * 4; i < d.length; i += 4) light += (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / (foot * n);
+    if (light < 40 || light > 236) return 0;
+    // Where every column leaves the table: the lowest row that has another colour
+    const low = Math.min(n - 1, edge + 2),
+        high = Math.max(0, edge - Math.round(n * 0.08)),
+        ends = Array.from({ length: n }, (_, x) => {
+            for (let y = edge + 1; y >= high; y--) if (apart(x, y, x, low) > 16) return y;
+            return null;
+        }),
+        first = ends.findIndex((y) => y !== null),
+        last = ends.findLastIndex((y) => y !== null),
+        side = n * 0.015;
+    if (first < side || n - 1 - last < side || last - first < n * 0.45) return 0;
+    const points = ends.map((y, x) => [x, y]).filter(([, y]) => y !== null);
+    if (points.length < (last - first + 1) * 0.94) return 0;
+    const mean = (i) => points.reduce((sum, point) => sum + point[i], 0) / points.length,
+        [mx, my] = [mean(0), mean(1)],
+        slope = points.reduce((sum, [x, y]) => sum + (x - mx) * (y - my), 0) / points.reduce((sum, [x]) => sum + (x - mx) ** 2, 0),
+        straight = points.filter(([x, y]) => Math.abs(y - my - slope * (x - mx)) <= 1.5).length;
+    if (straight < points.length * 0.94) return 0;
+    // And the table goes on beside the puzzle
+    for (const x of [Math.floor(first / 2), Math.ceil((last + n - 1) / 2)])
+        for (let y = edge; y > edge - n * 0.2; y--) if (y < 0 || apart(x, y, x, low) > 26) return 0;
+    return Math.min(0.34, (foot - 1) / n);
 }
 
 // the picture's own colours
@@ -481,6 +520,27 @@ const who = (d, show) => (show.name ? d.player : '');
 // ---------- RESULT STYLES: draw(g, W, H, ctx) - ctx: {d, show, pic, art, view, tone, caption, fmt}
 const RS = {};
 
+const softGround = (g, W, H, img) => {
+    g.drawImage(blurred(img), -40, -40, W + 80, H + 80);
+    g.fillStyle = 'rgba(12,16,28,.52)';
+    g.fillRect(0, 0, W, H);
+};
+// The soft ground comes over a photo from `from` on and covers it at `to`
+function melt(g, W, H, img, from, to) {
+    const part = mk(W / 4, H / 4),
+        q = part.getContext('2d'),
+        gr = q.createLinearGradient(0, from, 0, to);
+    q.scale(part.width / W, part.height / H);
+    softGround(q, W, H, img);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(0.7, 'rgba(0,0,0,.94)');
+    gr.addColorStop(1, '#000');
+    q.globalCompositeOperation = 'destination-in';
+    q.fillStyle = gr;
+    q.fillRect(0, 0, W, H);
+    g.drawImage(part, 0, 0, W, H);
+}
+
 // 1 Full picture
 RS.full = {
     types: true,
@@ -489,11 +549,7 @@ RS.full = {
         const [sT, sB] = SAFE[c.fmt],
             M = 72,
             whole = c.whole ?? true;
-        if (whole) {
-            g.drawImage(blurred(c.pic), -40, -40, W + 80, H + 80);
-            g.fillStyle = 'rgba(12,16,28,.52)';
-            g.fillRect(0, 0, W, H);
-        }
+        if (whole) softGround(g, W, H, c.pic);
         const [pw, ph] = size(c.pic),
             framed = (x, y, w, h) => {
                 g.save();
@@ -508,28 +564,36 @@ RS.full = {
                 g.restore();
             };
         let L = textBlock(g, W, H, c, M, sB),
-            wide = false;
+            wide = false,
+            under = 0;
         const m = 40,
             [w, h] = contain(c.pic, W - 2 * m - 36 - 300, H - 2 * m);
-        // An upright photo stands beside the writing in a square, in a post when so much is told that it would be tiny above it
-        if (whole && pw / ph < 1.15 && (c.fmt === 'square' || (c.fmt === 'post' && h > 1.5 * (L.top - 44 - 64)))) {
+        // An upright photo stands beside the writing in a square, in a post when it is larger there and the writing is not small
+        if (whole && pw / ph < 1.15 && c.fmt !== 'story') {
             const x = m + w + 36,
                 side = column(g, c, x, W - m - x, H - 2 * m, { time: 190, least: h }),
-                y = (H - side.tall) / 2;
-            framed(m, y + (side.tall - h) / 2, w, h);
-            side.draw(y, '#fff');
-            return;
+                y = (H - side.tall) / 2,
+                above = Math.max(0, L.top - 44 - 64);
+            if (c.fmt === 'square' || h > 1.5 * above || (side.k >= 0.8 && h > 1.08 * contain(c.pic, W - 2 * 56, above)[1])) {
+                framed(m, y + (side.tall - h) / 2, w, h);
+                side.draw(y, '#fff');
+                return;
+            }
         }
         if (whole && c.fmt === 'story') {
             // As wide as the page when only the empty table of it comes to lie under the writing
             const h = (W * ph) / pw,
-                ends = h * (1 - emptyFoot(c.pic));
+                table = h * emptyFoot(c.pic),
+                ends = h - table;
             for (const size of [208, 180, 156]) {
                 const text = textBlock(g, W, H, c, M, sB, { size });
                 if (ends > text.top) continue;
                 [L, wide] = [text, true];
                 const y = Math.max(0, Math.min(sT + 40, text.top - 44 - h, (text.top - h) / 2));
                 cover(g, c.pic, 0, y, W, h, c.view);
+                under = y + ends;
+                // The table melts into the ground: no edge of the photo under the words
+                if (y + h > text.top) melt(g, W, H, c.pic, under, Math.min(H, y + h));
                 break;
             }
         }
@@ -538,9 +602,17 @@ RS.full = {
                 room = L.top - 44 - top,
                 [w, h] = contain(c.pic, W - 2 * 56, room);
             framed((W - w) / 2, top + (room - h) / 2, w, h);
+            // White words on the soft copy of a snowy picture
+            const gr = g.createLinearGradient(0, L.top - 44, 0, H);
+            gr.addColorStop(0, 'rgba(10,14,24,0)');
+            gr.addColorStop(0.25, 'rgba(10,14,24,.32)');
+            gr.addColorStop(1, 'rgba(10,14,24,.4)');
+            g.fillStyle = gr;
+            g.fillRect(0, L.top - 44, W, H - L.top + 44);
         } else if (!whole) cover(g, c.pic, 0, 0, W, H, c.view);
         if (!whole || wide) {
-            const a = L.top - 220,
+            // The shade begins under the puzzle
+            const a = Math.max(L.top - 220, Math.min(under, L.top - 60)),
                 gr = g.createLinearGradient(0, a, 0, H);
             gr.addColorStop(0, 'rgba(10,14,24,0)');
             gr.addColorStop(0.3, 'rgba(10,14,24,.56)');
@@ -656,6 +728,13 @@ function column(g, c, x, width, most, o = {}) {
         parts.forEach((part) => {
             part.high ??= part.b.lines.length * part.b.lh;
         });
+        // The characters of some scripts are higher than figures: the first line never goes over the top
+        if (parts[0]?.b) {
+            const { b, weight, family, rise = 0.8 } = parts[0];
+            g.font = font(weight, b.size, family);
+            parts[0].rise = Math.max(rise, g.measureText(b.lines[0]).actualBoundingBoxAscent / b.size);
+            parts[0].high += (parts[0].rise - rise) * b.size;
+        }
         if (parts.reduce((sum, part) => sum + part.high, space()) <= room || k < 0.5) break;
         k -= 0.05;
     }
@@ -667,6 +746,7 @@ function column(g, c, x, width, most, o = {}) {
         gap = Math.max(8, (tall - above - markH - text - close * 8) / Math.max(1, loose));
     return {
         tall,
+        k,
         draw(top, ink, pill) {
             let y = top + above;
             g.textAlign = 'left';
@@ -684,7 +764,7 @@ function column(g, c, x, width, most, o = {}) {
                 g.font = font(600, fit(g, p, width, 36, 600, undefined, 24));
                 g.fillText(shorten(g, p, width), x, top + tall - 62);
             }
-            brand(g, x, top + tall - 8, ink, 'left', Math.min(0.9, width / 400));
+            brand(g, x, top + tall - 8, ink, 'left', Math.min(0.9, width / brandWidth(g, 1)));
         },
     };
 }

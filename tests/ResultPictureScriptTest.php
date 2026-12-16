@@ -170,6 +170,81 @@ final class ResultPictureScriptTest extends TestCase
         self::assertFalse(self::scenario('addedNotMine')['note']);
     }
 
+    public function testSeveralPhotosComeOneAfterAnother(): void
+    {
+        $several = self::scenario('several');
+        self::assertSame(['[a+]', 'b+', 'c+'], $several['shown'], 'the first one is in hand, the others in the order they were picked');
+        self::assertSame(1, $several['opened'], 'never two photos open at once');
+        self::assertTrue($several['sameStyle']);
+        self::assertSame(['info: text together'], $several['hint']);
+        self::assertSame('text keeptext keepNoteMany', $several['note']);
+
+        // Saved twice: sent once, in order, never two at a time, and one word about it
+        self::assertSame([['a', 'b', 'c'], 1], [$several['sent'], $several['mostSending']]);
+        self::assertSame(['text keeptext kept', 3], $several['after']);
+        self::assertCount(1, array_keys((array) $several['messages'], 'success: text keptAll', true));
+
+        $hurry = self::scenario('severalInAHurry');
+        self::assertSame([['[c+]', 'a+', 'b+'], ['a', 'b', 'c']], [$hurry['shown'], $hurry['sent']]);
+        self::assertEqualsCanonicalizing(['mine.jpg', 'mine-2.jpg', 'a.jpg', 'b.jpg'], array_map(static fn(mixed $from): string => ltrim(is_string($from) ? $from : '', '/'), (array) self::scenario('severalTogether')['drawn']));
+        self::assertSame([], self::scenario('severalTogether')['messages'], 'they are in the picture of all photos already');
+    }
+
+    public function testOnlyAsManyPhotosAsTheResultHolds(): void
+    {
+        // Two places left: the first two that can be opened, one word about the broken ones and one about the rest
+        $tooMany = self::scenario('severalTooMany');
+        self::assertSame([['[b+]', 'd+'], ['b', 'd']], [$tooMany['shown'], $tooMany['sent']]);
+        self::assertSame(['danger: text failedSome', 'info: text leftOut'], array_slice((array) $tooMany['messages'], 0, 2));
+        self::assertNotContains('info: text together', (array) $tooMany['messages']);
+
+        // No place left: the first one, for the picture alone
+        self::assertSame([['[a]'], []], [self::scenario('severalFull')['shown'], self::scenario('severalFull')['posts']]);
+        self::assertSame(['info: text onlyFirst', 'success: downloaded'], self::scenario('severalFull')['messages']);
+        self::assertContains('info: text full', (array) self::scenario('addedFull')['messages']);
+
+        // An event's own result takes no photos, the picture still does
+        self::assertSame([['[a]', 'b', 'c', 'd', 'e'], [], false], [self::scenario('severalNotMine')['shown'], self::scenario('severalNotMine')['posts'], self::scenario('severalNotMine')['note']]);
+        self::assertSame([[], false, ['danger: text failedSome']], [self::scenario('severalBroken')['shown'], self::scenario('severalBroken')['waits'], self::scenario('severalBroken')['messages']]);
+    }
+
+    public function testEachPhotoHasItsChoiceAndOneThatFailsStopsNoOther(): void
+    {
+        $choice = self::scenario('severalChoice');
+        self::assertSame([['a+', '[b]', 'c+'], 'text keeptext keepNoteMany'], $choice['off']);
+        self::assertSame(['d+', 'a+', '[b]', 'c+'], $choice['full'], 'no sixth photo');
+        self::assertContains('info: text full', (array) $choice['messages']);
+        self::assertSame('text keepNoteMany', $choice['words'], 'also said with another photo in hand');
+        self::assertSame(['a', 'c', 'd'], $choice['sent']);
+
+        // The next saving sends only the one that failed
+        $fails = self::scenario('severalOneFails');
+        self::assertSame(['a', 'b', 'c', 'b'], $fails['sent']);
+        self::assertContains('danger: text notKeptSome', (array) $fails['first']);
+        self::assertContains('success: text kept', (array) $fails['messages']);
+    }
+
+    /**
+     * Snow, the sea and a night sky are as calm as a table: only a table seen on both sides of the puzzle, under one straight
+     * edge, may lie under the words
+     */
+    public function testWordsNeverLieOnACalmPartOfThePuzzle(): void
+    {
+        $foot = self::scenario('calmFoot');
+        self::assertSame(['table', 'crookedTable'], array_keys(array_filter($foot, static fn(mixed $one): bool => is_array($one) && $one['wide'] === true)));
+
+        foreach ($foot as $name => $one) {
+            self::assertIsArray($one);
+            self::assertLessThan(in_array($name, ['table', 'crookedTable'], true) ? 0.31 : 0.01, $one['covered'], $name);
+        }
+    }
+
+    public function testAnUprightPhotoIsLargeInAPostAndNothingGoesOverItsTop(): void
+    {
+        self::assertSame([['high' => 885, 'beside' => true, 'least' => true], ['high' => 885, 'beside' => true, 'least' => true]], self::scenario('upright')['besideInPost']);
+        self::assertSame([true, true, true, true], self::scenario('upright')['underTheTop']);
+    }
+
     /**
      * @return array{mixed, mixed, mixed}
      */

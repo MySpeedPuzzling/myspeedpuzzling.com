@@ -69,6 +69,10 @@ final class ResultPicturePageTest extends WebTestCase
         self::assertIsArray($facts['history']);
         self::assertCount(3, $facts['history']);
 
+        // Several photos at once from the library, one from the camera
+        self::assertCount(1, $crawler->filter('[data-result-picture-target="file"][multiple]'));
+        self::assertCount(0, $crawler->filter('[data-result-picture-target="camera"][multiple]'));
+
         // His own photo: from this site, or the browser would not let the canvas out again
         $photos = json_decode((string) $crawler->filter('.rpe')->attr('data-result-picture-photos-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($photos);

@@ -39,6 +39,11 @@
         add: 'result_picture.photo.add'|trans, take: 'result_photos.take_photo'|trans, mine: 'result_picture.photo.mine'|trans, new: 'result_picture.photo.new'|trans,
         box: 'result_picture.photo.box'|trans, keep: 'result_picture.photo.keep'|trans,
         keepNote: (result.photosPublic is same as(true) ? 'result_picture.photo.keep_note_public' : (result.players is not null ? 'result_picture.photo.keep_note_team' : 'result_picture.photo.keep_note'))|trans,
+        keepNoteMany: (result.photosPublic is same as(true) ? 'result_picture.photo.keep_note_many_public' : (result.players is not null ? 'result_picture.photo.keep_note_many_team' : 'result_picture.photo.keep_note_many'))|trans,
+        keptAll: 'result_picture.photo.kept_all'|trans, notKeptSome: 'result_picture.photo.not_kept_some'|trans,
+        failedSome: 'result_picture.photo.failed_some'|trans, leftOut: 'result_picture.photo.left_out'|trans({'%count%': max_photos}),
+        onlyFirst: 'result_picture.photo.only_first'|trans({'%count%': max_photos}),
+        together: 'result_picture.photo.together'|trans({'%style%': 'result_picture.style.mosaic'|trans}),
         kept: 'result_picture.photo.kept'|trans, notKept: 'result_picture.photo.not_kept'|trans,
         onlyHere: 'result_picture.photo.only_here'|trans, full: 'result_picture.photo.full'|trans({'%count%': max_photos}),
         failed: 'result_picture.photo.failed'|trans,
@@ -121,9 +126,9 @@
                 {# Android (docs/features/result-photos.md "Camera on Android"): Chrome's picker has no camera, so it gets a tile of
                    its own; in the app `accept` would offer a camera that fails without a word #}
                 {% if is_web() or (is_android() and native_bridge_component('photo-camera')) %}
-                    <input type="file" accept="image/*" capture="environment" hidden aria-label="{{ 'result_photos.take_photo'|trans }}" data-result-picture-target="camera" data-action="change->result-picture#addPhoto">
+                    <input type="file" accept="image/*" capture="environment" hidden aria-label="{{ 'result_photos.take_photo'|trans }}" data-result-picture-target="camera" data-action="change->result-picture#addPhotos">
                 {% endif %}
-                <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} hidden aria-label="{{ 'result_picture.photo.add'|trans }}" data-result-picture-target="file" data-action="change->result-picture#addPhoto">
+                <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} multiple hidden aria-label="{{ 'result_picture.photo.add'|trans }}" data-result-picture-target="file" data-action="change->result-picture#addPhotos">
             </div>
             <div class="rpe-panel" id="rpe-panel-label" role="tabpanel" aria-labelledby="rpe-tab-label" data-panel="label" hidden data-result-picture-target="panel">
                 <div class="rpe-facts" data-result-picture-target="facts"></div>

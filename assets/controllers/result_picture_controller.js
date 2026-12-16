@@ -15,7 +15,7 @@ import { showToast } from './reactions_controller.js';
  * - What is pressed is what moves: the label, or the photo under it; two fingers (or the round corner) size and tilt it.
  * - Out: the apps get a temporary address of the site (their shells take nothing else), a browser that shares files gets
  *   the file, made ahead of the tap (Safari forgets the tap across a slow wait), any other saves it.
- * - A photo added here joins the result when the picture is shared or saved - beside it, never in its way.
+ * - Photos added here join the result when the picture is shared or saved - beside it, one after another, never in its way.
  * - Anything that breaks shows the way to the share sheet, which needs nothing of this.
  */
 const REMEMBERED = 'msp-result-picture';
@@ -55,6 +55,10 @@ export default class extends Controller {
         this.placed = null;
         this.history = [];
         this.added = [];
+        this.coming = 0;
+        this.comingAt = 0;
+        this.adding = Promise.resolve();
+        this.keeping = Promise.resolve();
         this.pointers = new Map();
         this.pictures = new Map();
         this.small = new Map();
@@ -196,7 +200,8 @@ export default class extends Controller {
     async fetchGallery() {
         let slow = false;
 
-        for (const source of this.missing()) {
+        // A photo may be added meanwhile
+        for (let [source] = this.missing(); source !== undefined; [source] = this.missing()) {
             try {
                 if (slow) {
                     throw new Error('The connection is too slow for more photos');
@@ -543,28 +548,41 @@ export default class extends Controller {
     }
 
     buildPhotos() {
-        const tile = (value, url, text) => node(
+        const tile = (value, url, text, ...marks) => node(
             'button',
             { type: 'button', class: 'rpe-thumb rpe-thumb--square', value, 'data-action': 'result-picture#pickPhoto', 'aria-pressed': String(value === this.state.source) },
             node('img', { src: url, alt: '', decoding: 'async', loading: 'lazy' }),
+            ...marks,
             text,
         );
+        // The tick of a photo that joins the result, the sign of one on its way
+        const marks = (photo) => (this.canKeepValue && photo.keep ? [node('i', { class: `rpe-thumb__tick${photo.kept ? ' is-kept' : ''}${photo.sending ? ' is-busy' : ''}`, 'aria-hidden': 'true' })] : []);
+        const { photo: texts } = this.textsValue;
 
         rebuild(this.photosTarget,
             node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#choosePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('plus-lg')), this.textsValue.photo.add),
             ...(this.camera ? [node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#takePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('camera')), this.textsValue.photo.take)] : []),
-            ...this.added.map((photo) => tile(photo.url, photo.url, this.textsValue.photo.new)),
+            ...this.added.slice(0, this.comingAt).map((photo) => tile(photo.url, photo.url, texts.new, ...marks(photo))),
+            ...Array.from({ length: this.coming }, () => node('span', { class: 'rpe-thumb rpe-thumb--square' }, node('span', { class: 'rpe-thumb__add rpe-thumb__add--wait' }, node('span', { class: 'spinner-border spinner-border-sm' })), texts.new)),
+            ...this.added.slice(this.comingAt).map((photo) => tile(photo.url, photo.url, texts.new, ...marks(photo))),
             ...this.photosValue.map((url) => tile(url, url, this.textsValue.photo.mine)),
             ...(this.box !== null ? [tile('box', this.boxValue, this.textsValue.photo.box)] : []),
         );
 
+        // The switch is for the photo in hand, the words beside it say what becomes of all the new ones
         const current = this.added.find((photo) => photo.url === this.state.source);
-        this.keepTarget.hidden = !current || !this.canKeepValue;
+        const waiting = this.added.filter((photo) => photo.keep && !photo.kept);
+        this.keepTarget.hidden = !this.canKeepValue || (!current && waiting.length === 0);
 
-        if (current) {
-            const toggle = node('button', { type: 'button', class: 'rpe-chip', 'aria-pressed': String(current.keep), 'data-action': 'result-picture#toggleKeep' }, node('i', { class: 'rpe-chip__check' }), this.textsValue.photo.keep);
-            toggle.disabled = current.kept === true;
-            rebuild(this.keepTarget, toggle, node('span', {}, current.kept ? this.textsValue.photo.kept : current.keep ? this.textsValue.photo.keepNote : this.textsValue.photo.onlyHere));
+        if (!this.keepTarget.hidden) {
+            const toggle = current && node('button', { type: 'button', class: 'rpe-chip', 'aria-pressed': String(current.keep), 'data-action': 'result-picture#toggleKeep' }, node('i', { class: 'rpe-chip__check' }), texts.keep);
+
+            if (toggle) {
+                toggle.disabled = current.kept || current.sending;
+            }
+
+            const note = waiting.length > 1 || (waiting.length === 1 && waiting[0] !== current) ? texts.keepNoteMany : current.kept ? texts.kept : current.keep ? texts.keepNote : texts.onlyHere;
+            rebuild(this.keepTarget, ...(toggle ? [toggle] : []), node('span', {}, note));
         }
     }
 
@@ -857,47 +875,116 @@ export default class extends Controller {
         this.cameraTarget.click();
     }
 
-    async addPhoto(event) {
+    /** One photo or more of them. Picked again before the first ones are ready: those wait for their turn */
+    addPhotos(event) {
         const input = event.currentTarget;
-        const file = input.files?.[0];
+        const files = [...(input.files ?? [])];
 
-        if (!file) {
+        if (files.length === 0) {
             return;
         }
 
-        let photo;
-        this.waitFor('photo', true);
+        this.picked = files;
+        this.adding = this.adding.then(() => this.takeIn(files)).catch((error) => {
+            window.reportError?.(error);
+        }).finally(() => {
+            this.coming = 0;
+            this.waitFor('adding', false);
 
-        try {
-            // Always drawn again: smaller, upright, and without where and when it was taken
-            photo = await compressImage(file);
-            input.value = '';
-        } catch {
-            input.value = '';
-            this.waitFor('photo', false);
-            this.toast(this.textsValue.photo.failed, 'danger');
+            if (this.picked === files) {
+                input.value = '';
+            }
+        });
+    }
 
-            return;
+    /** How many more photos the result holds, with those that are to join it */
+    room() {
+        return this.maxPhotosValue - (this.canKeepValue ? this.keptBefore + this.added.filter((photo) => photo.keep).length : this.added.length);
+    }
+
+    /**
+     * One after another: a phone has no memory for many open photos. The first that is ready is the photo in hand, the others
+     * join the strip in the order they were picked. No more than the result holds - but one always, for the picture alone
+     */
+    async takeIn(files) {
+        const most = Math.max(1, this.room());
+        const hadRoom = this.room() > 0;
+        let [ready, failed, next] = [0, 0, 0];
+        this.waitFor('adding', true);
+
+        while (this.alive && next < files.length && ready < most) {
+            const file = files[next];
+            next += 1;
+            this.comingAt = ready;
+            this.coming = ready === 0 ? 0 : Math.min(files.length - next + 1, most - ready);
+
+            if (ready > 0) {
+                this.buildPhotos();
+            }
+
+            let photo;
+
+            try {
+                // Always drawn again: smaller, upright, and without where and when it was taken
+                photo = await compressImage(file);
+            } catch {
+                failed += 1;
+                continue;
+            }
+
+            if (!this.alive) {
+                return;
+            }
+
+            const url = URL.createObjectURL(photo);
+            const token = [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+            this.order = (this.order ?? 0) + 1;
+            this.added.splice(ready, 0, { url, file: photo, keep: this.canKeepValue && this.room() > 0, kept: false, sending: false, token, order: this.order });
+            ready += 1;
+
+            if (ready === 1) {
+                await this.usePhoto(url);
+                this.waitFor('adding', false);
+            }
         }
 
         if (!this.alive) {
             return;
         }
 
-        const hasRoom = this.canKeepValue && this.keptBefore + this.added.filter((other) => other.keep).length < this.maxPhotosValue;
-        const url = URL.createObjectURL(photo);
-        this.added.unshift({ url, file: photo, keep: hasRoom, kept: false, token: [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('') });
-        await this.usePhoto(url);
+        this.coming = 0;
 
-        if (this.canKeepValue && !hasRoom) {
-            this.toast(this.textsValue.photo.full, 'info');
+        if (ready > 1) {
+            this.buildPhotos();
+            this.buildStyles();
+            // With the picture of all of them in hand: the new ones are in it too
+            this.loadGallery();
+        }
+
+        this.tellAdded(files.length, ready, failed, files.length - next, hadRoom);
+    }
+
+    /** Once for all of them: what could not be opened, what had no room, and where several photos make one picture */
+    tellAdded(picked, ready, failed, leftOut, hadRoom) {
+        const { photo: texts } = this.textsValue;
+
+        if (failed > 0) {
+            this.toast(picked === 1 ? texts.failed : texts.failedSome, 'danger');
+        }
+
+        if (leftOut > 0) {
+            this.toast(hadRoom ? texts.leftOut : texts.onlyFirst, 'info');
+        } else if (ready === 1 && this.canKeepValue && !hadRoom) {
+            this.toast(texts.full, 'info');
+        } else if (ready > 1 && this.state.style !== 'mosaic') {
+            this.toast(texts.together, 'info');
         }
     }
 
     toggleKeep() {
         const photo = this.added.find((other) => other.url === this.state.source);
 
-        if (!photo.keep && this.keptBefore + this.added.filter((other) => other.keep).length >= this.maxPhotosValue) {
+        if (!photo.keep && this.room() <= 0) {
             this.toast(this.textsValue.photo.full, 'info');
 
             return;
@@ -907,15 +994,45 @@ export default class extends Controller {
         this.buildPhotos();
     }
 
-    /** Beside the share: a photo that cannot be kept never stops it */
-    async keepPhoto() {
-        const photo = this.added.find((other) => other.url === this.state.source);
+    /** Beside the share: photos that cannot be kept never stop it. Asked again meanwhile, it waits for the first round */
+    keepPhotos() {
+        const { adding } = this;
+        this.keeping = this.keeping.then(() => adding).then(() => this.sendPhotos()).catch((error) => {
+            window.reportError?.(error);
+        });
+    }
 
-        if (!this.canKeepValue || !photo?.keep || photo.kept || photo.sending) {
-            return;
+    /** One after another, in the order they were picked: the first one may become the cover. One that fails stops no other */
+    async sendPhotos() {
+        const photos = this.canKeepValue ? this.added.filter((photo) => photo.keep && !photo.kept).sort((one, other) => one.order - other.order) : [];
+        const answers = [];
+
+        for (const photo of photos) {
+            // Switched off while the others were on their way
+            if (photo.keep) {
+                photo.sending = true;
+                this.showPhotos();
+                photo.kept = await this.sendPhoto(photo);
+                photo.sending = false;
+                answers.push(photo.kept);
+                this.showPhotos();
+            }
         }
 
-        photo.sending = true;
+        if (answers.length > 0) {
+            const { photo: texts } = this.textsValue;
+            const allKept = !answers.includes(false);
+            this.toast(answers.length === 1 ? (allKept ? texts.kept : texts.notKept) : (allKept ? texts.keptAll : texts.notKeptSome), allKept ? 'success' : 'danger');
+        }
+    }
+
+    showPhotos() {
+        if (this.alive) {
+            this.buildPhotos();
+        }
+    }
+
+    async sendPhoto(photo) {
         const body = new FormData();
         body.append('_token', this.tokenValue);
         body.append('photo_token', photo.token);
@@ -923,16 +1040,10 @@ export default class extends Controller {
 
         try {
             const response = await fetch(this.photoUrlValue, { method: 'POST', body, credentials: 'same-origin', signal: AbortSignal.timeout?.(90000) });
-            photo.kept = response.ok;
-            this.toast(response.ok ? this.textsValue.photo.kept : this.textsValue.photo.notKept, response.ok ? 'success' : 'danger');
-        } catch {
-            this.toast(this.textsValue.photo.notKept, 'danger');
-        } finally {
-            photo.sending = false;
 
-            if (this.alive) {
-                this.buildPhotos();
-            }
+            return response.ok;
+        } catch {
+            return false;
         }
     }
 
@@ -1312,6 +1423,11 @@ export default class extends Controller {
     async makeFile() {
         // Nobody sends a picture with half of the photos - nor another style than the one in sight when they tapped
         const { style } = this.state;
+
+        if (style === 'mosaic') {
+            await this.adding;
+        }
+
         await this.loadGallery();
 
         if (this.state.style !== style) {
@@ -1391,7 +1507,7 @@ export default class extends Controller {
                     throw new Error('The app does not share');
                 }
 
-                this.keepPhoto();
+                this.keepPhotos();
 
                 return;
             }
@@ -1400,7 +1516,7 @@ export default class extends Controller {
 
             try {
                 await navigator.share({ files: [file] });
-                this.keepPhoto();
+                this.keepPhotos();
             } catch (error) {
                 if (error?.name === 'NotAllowedError') {
                     // The picture took longer than the tap lasts - it is ready now
@@ -1431,7 +1547,7 @@ export default class extends Controller {
                 this.toast(this.textsValue.downloaded);
             }
 
-            this.keepPhoto();
+            this.keepPhotos();
         });
     }
 

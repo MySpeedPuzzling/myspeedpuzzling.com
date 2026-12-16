@@ -65,8 +65,13 @@ filters are under "Photo".
   the photo, which moves up or aside as far as it can (`room`). They are as large as in a story where the puzzle stays free
   and smaller where it would not; on an upright photo in Post and Square they still cover a corner. Never higher than half
   of the picture.
-- **The empty table** (`emptyFoot()`): the rows at the foot of a photo in which nothing stands out, a third at most. "Full
-  picture" is as wide as a story when only this part comes to lie under the writing, else a smaller photo above it.
+- **"Full picture" in a post**: an upright photo stands beside the writing, as in a square, when it is larger there than above
+  it and the writing is not small (`column()` says how much it had to shrink, `k`).
+- **The empty table** (`emptyFoot()`): how much of a photo's foot is only the table, a third at most. Snow, the sea and a night
+  sky are as calm as a table, so it counts only when the table is seen on both sides of the puzzle too, the puzzle ends in one
+  straight edge, nothing in the foot looks like the cuts of a puzzle, and it is neither glaring white nor black. Not sure =
+  nothing (wood with a strong grain as well). "Full picture" is as wide as a story when only this part comes to lie under the
+  writing - it melts into the ground there, no edge behind the words - else a smaller photo stands above the writing.
 - **"Big time"**: the digits are filled with the upper part of the picture, large and mostly soft, with a light edge.
 - **Long texts** (a team of four, an event of 45 characters) go on more lines, also inside a pill (`pills()`), then everything
   gets smaller (`textBlock()`), and the picture keeps its third of the height. Where a style has room for a few lines only,
@@ -83,6 +88,26 @@ filters are under "Photo".
 - **Filters** (`LOOKS`): no `ctx.filter` (Safari), only pixel arithmetic; `tint` mixes in colours of the dark, middle and light
   parts (Retro). The buttons show the player's own photo with the filter on.
 - The high and the classic letters are fetched after the first picture is drawn.
+
+## Several photos at once
+
+"Add photo" takes more than one (`multiple`; "Take photo" stays one). As built:
+
+- **One after another**: a photo is made smaller before the next one is opened, a phone has no memory for five. The first that
+  is ready is the photo in hand, the others come behind it in the order they were picked, each with its place in the strip
+  already there. Photos picked meanwhile wait for their turn.
+- **As many as the result holds** (5 with those it has): of a larger pick the first ones that can be opened, the rest stays out
+  and is said once. With no place left one photo still comes, only for the picture. A result whose photos are not the player's
+  to change (an event's own) takes 5 for the picture alone.
+- **The choice** stays with each photo: a tick on its tile says that it joins the result, "Keep with my result" switches it for
+  the photo in hand, and with more than one the words beside it speak of "the ticked photos" - also while another photo is in
+  hand. Since then every ticked photo joins, not only the one in hand.
+- **After the picture is out** they are sent one by one, the first picked first (it may become the cover). One that fails stops no
+  other, one word at the end says how it went, and the next saving sends only what is missing. Saved twice = sent once. The
+  server takes two requests at the same moment one after the other (`SerializedByLock`), so a sixth photo never comes in.
+- Two or more added: the toast names "All my photos". The style never changes by itself.
+- The shells: Hotwire Native Android 1.4.1 passes `multiple` on (`BrowseFilesDelegate`: `EXTRA_ALLOW_MULTIPLE`, answer from
+  `ClipData`), iOS does it in WebKit. Where it is ignored, one photo comes. Read in the library, not walked on a phone.
 
 ## The ways out
 

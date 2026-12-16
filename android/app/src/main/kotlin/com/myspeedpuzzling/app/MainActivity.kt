@@ -111,9 +111,9 @@ class MainActivity : HotwireActivity() {
     private var resetPendingSignedOut = false
 
     override fun onStart() {
-        super.onStart()
         // The system may have changed the configuration while the app was behind, without telling the activity
         AppLanguage.keep(this)
+        super.onStart()
         // Back in front: the tab in front's page brings itself up to date (ShownAgain) - never the hidden tabs' pages
         if (::bottomNavigationController.isInitialized) tellShownAgain(bottomNavigationController.currentTab)
         resetPendingReporter?.let { reporter ->
@@ -188,8 +188,9 @@ class MainActivity : HotwireActivity() {
      * takes the new texts here; every other native text is read when it is shown. The second recreates it, as ever.
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
+        // First: AppCompat remembers the language it finds here, and compares the next choice with it
         AppLanguage.keep(this)
+        super.onConfigurationChanged(newConfig)
         val language = resources.configuration.locales[0].language
         if (language == shownLanguage) return
         shownLanguage = language

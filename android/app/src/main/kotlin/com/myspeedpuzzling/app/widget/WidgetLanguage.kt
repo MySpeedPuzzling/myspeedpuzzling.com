@@ -31,14 +31,14 @@ fun InAppLanguage(content: @Composable () -> Unit) {
 suspend fun redrawWidgets(context: Context, language: String) {
     val manager = GlanceAppWidgetManager(context)
     for (widget in listOf(CommunityWidget(), StatsWidget(), FollowingWidget(), QuickAddWidget())) {
-        for (id in manager.getGlanceIds(widget.javaClass)) {
-            try {
+        try {
+            for (id in manager.getGlanceIds(widget.javaClass)) {
                 updateAppWidgetState(context, id) { it[LANGUAGE_KEY] = language }
                 widget.update(context, id)
-            } catch (e: IOException) {
-                // A full disk: this widget keeps the old language until its next refresh
-                Log.w("WidgetLanguage", "Widget not redrawn", e)
             }
+        } catch (e: IOException) {
+            // A full disk: they keep the old language until their next refresh
+            Log.w("WidgetLanguage", "Widgets not redrawn", e)
         }
     }
 }

@@ -42,6 +42,7 @@ class MspSearchFragment : HotwireWebFragment() {
     private var scanLock: ImageView? = null
     private var scanButton: ImageButton? = null
     private var clearButton: ImageButton? = null
+    private var shownLanguage: String? = null
     private var component: SearchComponent? = null
     // The page's `fill` sets the field: not sent back to it
     private var filling = false
@@ -199,12 +200,12 @@ class MspSearchFragment : HotwireWebFragment() {
     /** A search left open in a tab takes the language chosen since (the scan icon's name comes from the page) */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        // The fragments are told before MainActivity puts the chosen language back
-        activity?.let(AppLanguage::keep)
-        showTexts()
+        // Only then: the page may have set a hint of its own
+        if (resources.configuration.locales[0].language != shownLanguage) showTexts()
     }
 
     private fun showTexts() {
+        shownLanguage = resources.configuration.locales[0].language
         toolbarForNavigation()?.navigationContentDescription = getString(R.string.search_close)
         field?.hint = getString(R.string.search_placeholder)
         clearButton?.contentDescription = getString(R.string.search_clear)

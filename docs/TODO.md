@@ -4,11 +4,6 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
-## Apps: the language form of older shells
-
-- [ ] The in-page menu of shells without the native ☰ reloads the page under it even when something is typed
-  (`templates/native/_menu_items.html.twig` sends no `keep`; review of #913) - native-chrome.md "Choosing the language"
-
 ## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
 
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Our prediction ≈ 50 %)? The methodology page says so.

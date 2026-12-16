@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Message\UpdatePlayerLocale;
+use SpeedPuzzling\Web\Services\Native\NativeLanguage;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -43,9 +44,13 @@ readonly final class UserLocaleListener
 
             // In the apps the language is chosen in the menu (NativeLanguageController), never by opening a page: the
             // tabs keep pages of the language before, and the next request of one of them undid the choice. Only a
-            // player without a language yet takes the page's
-            if ($profile->locale !== null && PlatformDetector::fromRequest($request)->isNativeApp()) {
-                return;
+            // player without a language yet takes one: what they chose before signing in, else the page's
+            if (PlatformDetector::fromRequest($request)->isNativeApp()) {
+                if ($profile->locale !== null) {
+                    return;
+                }
+
+                $locale = NativeLanguage::chosen($profile, $request) ?? $locale;
             }
 
             if ($locale !== $profile->locale) {

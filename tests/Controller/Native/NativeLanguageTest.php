@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Native\NativeSnapshotPolicy;
@@ -86,6 +87,24 @@ final class NativeLanguageTest extends WebTestCase
         self::assertResponseRedirects('/puzzle');
         $browser->request('GET', '/en/events', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
         self::assertResponseRedirects('/eventy');
+    }
+
+    /**
+     * An account without a language yet (made before they were saved) gets the one the guest had chosen - not the language
+     * of whatever asked first: pushes and e-mails are written in it, and the app follows it.
+     */
+    #[DataProvider('apps')]
+    public function testAGuestsChoiceIsSavedOnAnAccountWithoutALanguage(string $app): void
+    {
+        $browser = $this->app($app);
+        $this->choose($browser, 'cs');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET locale = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+
+        // A tab still on a page of the language before asks in the background
+        $browser->request('GET', '/en/events', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+
+        self::assertSame('cs', $this->savedLocale());
     }
 
     public function testSigningOutKeepsTheLanguage(): void

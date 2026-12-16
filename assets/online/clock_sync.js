@@ -32,7 +32,7 @@ export const SYNC_SAMPLES = 8;
 export const SYNC_GAP_MS = 150;
 // Samples kept for the estimate - the newest WINDOW_SIZE, none older than MAX_SAMPLE_AGE_MS (but always the newest one)
 // - 15 minutes of heartbeats every 3 s and some: a smaller window lets a minute of a worse network push the best sample
-// out (drift is already counted in its error bound, so an old one is never trusted too much)
+// out (drift up to DRIFT_PPM is counted in its error bound, so a fresh sample as good replaces an old one)
 export const WINDOW_SIZE = 400;
 export const MAX_SAMPLE_AGE_MS = 15 * 60 * 1000;
 // How fast the phone's monotonic clock and the server's may drift apart - a sample's error bound grows with its age

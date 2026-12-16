@@ -454,9 +454,13 @@ const scenarios = {
         for (let beat = 0; beat < 200; beat++) {
             sim.advance(3_000);
             heartbeat(sim, clock, { up: 620, down: 20 });
+
+            // The estimate itself (a finish is stamped with it), and the clock shown
+            const stamped = clock.stamp().clientMs - sim.server();
+            assert.ok(Math.abs(stamped) < 5, `beat ${beat}: a tap would be ${stamped} ms off`);
+            assert.ok(Math.abs(errorOf(clock, sim)) < 5, `beat ${beat}: the clock is ${errorOf(clock, sim)} ms off`);
         }
 
-        assert.ok(Math.abs(errorOf(clock, sim)) < 5, `off by ${errorOf(clock, sim)} ms`);
         clock.close();
     },
 

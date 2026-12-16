@@ -195,7 +195,7 @@ final class LeaguePuzzlePlanner
     {
         $copies = $this->copies[$night];
 
-        for ($level = 1; $level < max($copies); $level++) {
+        for ($level = 1; $level < max(0, ...$copies); $level++) {
             $free = 0;
 
             foreach ($copies as $puzzle => $count) {

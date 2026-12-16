@@ -48,17 +48,16 @@ final class LeaguePuzzlePlanInternalApiTest extends WebTestCase
         self::assertSame([], $plan['issues']);
         // The puzzles are on the first night only
         self::assertSame([false, true, true], array_column(self::list($plan, 'nights'), 'lacksPuzzles'));
-        self::assertSame([1, 1, 1], array_column(self::list($plan, 'nights')[0]['used'] ?? [], 'teams'));
+        self::assertSame([1, 1, 1], array_column(self::list(self::list($plan, 'nights')[0], 'used'), 'teams'));
 
         // The same puzzle twice: saved and told
-        $place = self::list($plan, 'teams')[0]['places'];
-        self::assertIsArray($place);
+        $place = self::list(self::list($plan, 'teams')[0], 'places')[0];
         $plan = self::callInternalApi($browser, 'PUT', $url . '/places', ['choices' => [
-            ['entrantId' => $season->teams['Amber Owls'], 'roundId' => $season->rounds['Monday'][2], 'puzzleId' => $place[0]['puzzleId']],
+            ['entrantId' => $season->teams['Amber Owls'], 'roundId' => $season->rounds['Monday'][2], 'puzzleId' => $place['puzzleId']],
         ]]);
         self::assertResponseIsSuccessful();
         self::assertContains('repeat', array_column(self::list($plan, 'issues'), 'kind'));
-        self::assertTrue(self::list($plan, 'teams')[0]['places'][1]['byHand']);
+        self::assertTrue(self::list(self::list($plan, 'teams')[0], 'places')[1]['byHand']);
 
         $plan = self::callInternalApi($browser, 'POST', $url . '/nights');
         self::assertResponseIsSuccessful();
@@ -101,8 +100,7 @@ final class LeaguePuzzlePlanInternalApiTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_02, $content);
         self::assertStringNotContainsString($name, $content);
-        $puzzles = self::list($plan, 'sets')[0]['puzzles'];
-        self::assertIsArray($puzzles);
+        $puzzles = self::list(self::list($plan, 'sets')[0], 'puzzles');
         self::assertSame([false, true, false], array_column($puzzles, 'secret'));
     }
 

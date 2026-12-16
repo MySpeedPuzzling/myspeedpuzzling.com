@@ -7,7 +7,8 @@ The name **"Puzzled 2026"** is the brand and is never translated.
 Status (2026-12-11): **live for everybody** - built dark behind `PUZZLED_2026` (2026-12-08), launched by removing the
 flag on 2026-12-11 (`docs/features/feature_flags.md` "Retired: `PUZZLED_2026`"). Loose ends and cuts: `docs/TODO.md`
 "Puzzled 2026". No announcement modal: the Hub card announces it (feature_flags.md "Retired:
-`PUZZLED_2026_ANNOUNCEMENT`"). Rule file for sessions: `.claude/rules/features/puzzled.md`.
+`PUZZLED_2026_ANNOUNCEMENT`"). On 1-10 January the month recap's card takes its place until it is shared or hidden
+(month-recap.md). Rule file for sessions: `.claude/rules/features/puzzled.md`.
 
 ## The gate
 

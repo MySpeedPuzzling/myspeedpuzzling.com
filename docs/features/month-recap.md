@@ -59,6 +59,8 @@ of the shells (`docs/TODO.md`).
   from this site (`month_recap_picture`, signed for the player) - a canvas that drew a picture of the images host can not
   always be saved (result-picture.md "Why the pictures come from the site"). The editor opens with what is there after the
   first pictures; a picture that does not come is left out.
+- "The one that fought back" is always the slowest puzzle for its pieces (from two times on, else the page is not offered);
+  the player may put another picture there.
 - Out: a phone that shares files gets all the pages in order in its share window; any other browser saves one zip (one page =
   one jpg). Making the files waits for the pictures still on their way.
 

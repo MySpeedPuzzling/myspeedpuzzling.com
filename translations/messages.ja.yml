@@ -21166,3 +21166,151 @@ result_picture:
         history:
             title: "%time%短縮"
             line: "初回から、%count%回目で"
+
+month_recap:
+    back: "統計に戻る"
+    preview: "今月のページ。矢印キーで移動できます。"
+    page_of: "%pages%ページ中%page%ページ目"
+    tab:
+        sets: "セット"
+        design: "デザイン"
+        page: "ページ"
+        pages: "順番"
+    set:
+        letters: "大きな文字"
+        story: "まるごと"
+        album: "アルバム"
+        show: "展覧会"
+        one: "1ページだけ"
+    look:
+        clean: "シンプル"
+        scrap: "スクラップ"
+        gallery: "展覧会"
+        big: "大きな文字"
+    flow:
+        clean: "下にパズルを並べる"
+        scrap: "ひもに写真"
+        gallery: "壁に絵を飾る"
+        big: "全ページに月の名前"
+    colour:
+        label: "色"
+        covers: "自分のパズルの色"
+        light: "ライト"
+        night: "ナイト"
+        coral: "コーラル"
+        winter: "冬"
+    times: "自分のタイム"
+    surprise: "おまかせ"
+    page:
+        cover: "表紙"
+        numbers: "数字"
+        moments: "ベストシーン"
+        favourite: "お気に入り"
+        tough: "手ごわかった"
+        photos: "写真"
+        wall: "全パズル"
+        calendar: "カレンダー"
+        receipt: "レシート"
+        words: "ひとこと"
+    statistics: "統計"
+    statistics_hint: "%count%個まで、タップした順"
+    pictures: "画像"
+    choose: "選ぶ"
+    words: "テキスト"
+    add_title: "タイトルを追加"
+    note:
+        moments: "今月のベストシーンを選びます。最速タイム、初挑戦、いちばん大きなパズル、いちばん多く完成した日。"
+        calendar: "完成した日にパズルが並びます。"
+        receipt: "今月のパズルがレシートになります。デザインの「自分のタイム」で、タイムとピース数を切り替えられます。"
+    add_page: "ページを追加"
+    earlier: "前へ"
+    later: "後ろへ"
+    remove: "削除"
+    full: "1つの投稿は10ページまでです"
+    keep_page: "1ページは残してください"
+    keep_one: "1つは残してください"
+    fits: "このページには%count%個まで入ります"
+    picker:
+        one: "画像を選ぶ"
+        many: "画像を選ぶ"
+        mine: "自分の写真"
+        covers: "パズルの画像"
+        use: "%count%枚を使う"
+    share: "%count%ページをシェア"
+    save: "%count%ページを保存"
+    save_this: "このページ"
+    ready: "ページの準備ができました。もう一度シェアをタップしてください"
+    fallback: "画像を開けませんでした。記録はすべて統計で見られます。"
+    card:
+        title: "%month%のまとめができました"
+        hide: "このカードを隠す"
+        hidden: "非表示にしました。この月はいつでも統計で見られます。"
+    from_statistics: "この月をシェア用の画像にする"
+    off:
+        text: "3回続けて非表示にしたため、月のまとめカードは表示されません。"
+        again: "もう一度表示する"
+        done: "月が終わるたびに、またカードが表示されます。"
+    draw:
+        in_puzzles: "のパズル"
+        numbers: "数字で見る"
+        moments: "ベストシーン"
+        favourite: "お気に入り"
+        mine: "わたしのパズル"
+        tough: "手ごわかったパズル"
+        next: "%month%もパズル！"
+        receipt:
+            title: "パズルレシート"
+            puzzler: "パズラー: %name%"
+            puzzles: "パズル"
+            pieces: "ピース"
+            refunds: "なくしたピースは返品できません"
+            thanks: "またのご来店をお待ちしています"
+        line: "%label% %value%"
+        post: "%title%のパズル：%puzzles%、%pieces%"
+        moment:
+            fastest: "今月最速の500ピース「%puzzle%」"
+            firsts: "はじめてのパズル"
+            bests: "これまでで最速「%puzzle%」"
+            biggest: "いちばん大きい「%puzzle%」"
+            busiest: "1日で%count%個"
+        stat:
+            puzzles:
+                name: "パズル"
+                label: "完成したパズル"
+                line: "パズル%number%個"
+            pieces:
+                name: "ピース"
+                label: "はめたピース"
+            hours:
+                name: "時間"
+                label: "パズルをした時間"
+            days:
+                name: "パズルをした日"
+                label: "パズルをした日数"
+            streak:
+                name: "最長連続"
+                label: "連続日数"
+            firsts:
+                name: "初挑戦"
+                label: "初挑戦"
+            bests:
+                name: "自己ベスト"
+                label: "自己ベスト"
+            fastest:
+                name: "最速500"
+                label: "最速の500ピース"
+            biggest:
+                name: "最大のパズル"
+                label: "最大のパズルのピース数"
+            busiest:
+                name: "いちばん多い日"
+                label: "1日の最多"
+            brands:
+                name: "ブランド"
+                label: "ブランドの数"
+            people:
+                name: "仲間と"
+                label: "仲間と完成"
+            relax:
+                name: "時計なし"
+                label: "時計なし"

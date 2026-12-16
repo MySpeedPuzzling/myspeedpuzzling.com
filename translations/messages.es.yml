@@ -21205,3 +21205,151 @@ result_picture:
         history:
             title: "%time% más rápido"
             line: "que la primera vez, tras %count% intento|que la primera vez, tras %count% intentos"
+
+month_recap:
+    back: "Volver a las estadísticas"
+    preview: "Las páginas de tu mes. Las flechas cambian de página."
+    page_of: "Página %page% de %pages%"
+    tab:
+        sets: "Listos"
+        design: "Diseño"
+        page: "Página"
+        pages: "Orden"
+    set:
+        letters: "Letras grandes"
+        story: "Toda la historia"
+        album: "Álbum de fotos"
+        show: "Exposición"
+        one: "Una sola página"
+    look:
+        clean: "Limpio"
+        scrap: "Cuaderno"
+        gallery: "Exposición"
+        big: "Letras grandes"
+    flow:
+        clean: "Puzzles en la parte de abajo"
+        scrap: "Fotos en una cuerda"
+        gallery: "Cuadros en la pared"
+        big: "El mes por todas las páginas"
+    colour:
+        label: "Color"
+        covers: "De mis puzzles"
+        light: "Claro"
+        night: "Noche"
+        coral: "Coral"
+        winter: "Invierno"
+    times: "Mis tiempos"
+    surprise: "Sorpréndeme"
+    page:
+        cover: "Portada"
+        numbers: "Números"
+        moments: "Mejores momentos"
+        favourite: "Mi favorito"
+        tough: "Dio guerra"
+        photos: "Fotos"
+        wall: "Todos mis puzzles"
+        calendar: "Calendario"
+        receipt: "Tique"
+        words: "Mis palabras"
+    statistics: "Estadísticas"
+    statistics_hint: "hasta %count%, en el orden en que las tocas"
+    pictures: "Imágenes"
+    choose: "Elegir"
+    words: "Texto"
+    add_title: "Añade un título"
+    note:
+        moments: "Elegimos los mejores momentos de tu mes: el tiempo más rápido, los primeros intentos, el puzzle más grande, el día más intenso."
+        calendar: "Tus puzzles en los días en que los terminaste."
+        receipt: "Todos los puzzles del mes en un tique. «Mis tiempos» en Diseño cambia entre tiempos y piezas."
+    add_page: "Añadir página"
+    earlier: "Antes"
+    later: "Después"
+    remove: "Quitar"
+    full: "Diez páginas bastan para una publicación"
+    keep_page: "Deja al menos una página"
+    keep_one: "Deja al menos una"
+    fits: "En esta página cabe %count%|En esta página caben %count%"
+    picker:
+        one: "Elige una imagen"
+        many: "Elige imágenes"
+        mine: "Mis fotos"
+        covers: "Imágenes de los puzzles"
+        use: "Usar %count% imagen|Usar %count% imágenes"
+    share: "Compartir %count% página|Compartir %count% páginas"
+    save: "Guardar %count% página|Guardar %count% páginas"
+    save_this: "Esta página"
+    ready: "Tus páginas están listas, toca Compartir otra vez"
+    fallback: "Las imágenes no se pudieron abrir esta vez. Todos tus números están en las estadísticas."
+    card:
+        title: "Tu %month% está listo"
+        hide: "Ocultar esta tarjeta"
+        hidden: "Oculta. Encontrarás el mes en las estadísticas cuando quieras."
+    from_statistics: "Crea imágenes de este mes para compartir"
+    off:
+        text: "La tarjeta de tu mes ya no aparece, porque la ocultaste tres veces seguidas."
+        again: "Mostrarla de nuevo"
+        done: "La tarjeta volverá a aparecer después de cada mes terminado."
+    draw:
+        in_puzzles: "en puzzles"
+        numbers: "En números"
+        moments: "Mejores momentos"
+        favourite: "Mi favorito"
+        mine: "Mi puzzle"
+        tough: "El que dio guerra"
+        next: "¡Nos vemos en %month%!"
+        receipt:
+            title: "TIQUE DE PUZZLES"
+            puzzler: "Puzzler: %name%"
+            puzzles: "PUZZLES"
+            pieces: "PIEZAS"
+            refunds: "No se admiten piezas perdidas."
+            thanks: "¡Gracias por tu visita!"
+        line: "%value% %label%"
+        post: "%title% en puzzles: %puzzles%, %pieces%."
+        moment:
+            fastest: "Las 500 más rápidas del mes, %puzzle%"
+            firsts: "Puzzles que nunca había visto"
+            bests: "Más rápido que nunca: %puzzle%"
+            biggest: "El más grande, %puzzle%"
+            busiest: "%count% en un día"
+        stat:
+            puzzles:
+                name: "Puzzles"
+                label: "puzzle terminado|puzzles terminados"
+                line: "%number% puzzle|%number% puzzles"
+            pieces:
+                name: "Piezas"
+                label: "pieza colocada|piezas colocadas"
+            hours:
+                name: "Tiempo"
+                label: "en la mesa"
+            days:
+                name: "Días de puzzles"
+                label: "día de puzzles|días de puzzles"
+            streak:
+                name: "Racha más larga"
+                label: "día seguido|días seguidos"
+            firsts:
+                name: "Primeros intentos"
+                label: "primer intento|primeros intentos"
+            bests:
+                name: "Récords personales"
+                label: "récord personal|récords personales"
+            fastest:
+                name: "500 más rápidas"
+                label: "las 500 piezas más rápidas"
+            biggest:
+                name: "Puzzle más grande"
+                label: "pieza, el más grande|piezas, el más grande"
+            busiest:
+                name: "Día más intenso"
+                label: "puzzle en un día|puzzles en un día"
+            brands:
+                name: "Marcas"
+                label: "marca|marcas distintas"
+            people:
+                name: "Con amigos"
+                label: "puzzle con amigos|puzzles con amigos"
+            relax:
+                name: "Sin reloj"
+                label: "sin reloj"

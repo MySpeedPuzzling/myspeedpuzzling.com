@@ -21462,3 +21462,152 @@ result_picture:
         history:
             title: "%time% faster"
             line: "than my first try, %count% solve in|than my first try, %count% solves in"
+
+# The month recap (docs/features/month-recap.md); `draw.*` is written into the pictures themselves
+month_recap:
+    back: "Back to Statistics"
+    preview: "Pages of your month. The arrow keys move between them."
+    page_of: "Page %page% of %pages%"
+    tab:
+        sets: "Ready sets"
+        design: "Design"
+        page: "This page"
+        pages: "Pages"
+    set:
+        letters: "Big letters"
+        story: "The whole story"
+        album: "Photo album"
+        show: "Exhibition"
+        one: "Just one page"
+    look:
+        clean: "Clean"
+        scrap: "Scrapbook"
+        gallery: "Exhibition"
+        big: "Big letters"
+    flow:
+        clean: "Puzzles along the bottom"
+        scrap: "Photos on a string"
+        gallery: "Pictures on the wall"
+        big: "The month across the pages"
+    colour:
+        label: "Colour"
+        covers: "From my puzzles"
+        light: "Light"
+        night: "Night"
+        coral: "Coral"
+        winter: "Winter"
+    times: "My times"
+    surprise: "Surprise me"
+    page:
+        cover: "Cover"
+        numbers: "Numbers"
+        moments: "Best moments"
+        favourite: "My favourite"
+        tough: "It fought back"
+        photos: "Photos"
+        wall: "All my puzzles"
+        calendar: "Calendar"
+        receipt: "Receipt"
+        words: "My own words"
+    statistics: "Statistics"
+    statistics_hint: "up to %count%, in the order you tap them"
+    pictures: "Pictures"
+    choose: "Choose"
+    words: "Words"
+    add_title: "Add a title"
+    note:
+        moments: "We pick the best moments of your month: the fastest time, first tries, the biggest puzzle, the busiest day."
+        calendar: "Your puzzles on the days you finished them."
+        receipt: "Every puzzle of the month on a till receipt. \"My times\" in Design switches between times and pieces."
+    add_page: "Add page"
+    earlier: "Earlier"
+    later: "Later"
+    remove: "Remove"
+    full: "Ten pages are enough for one post"
+    keep_page: "Keep at least one page"
+    keep_one: "Keep at least one"
+    fits: "%count% fits on this page|%count% fit on this page"
+    picker:
+        one: "Choose a picture"
+        many: "Choose pictures"
+        mine: "My photos"
+        covers: "Pictures of the puzzles"
+        use: "Use %count% picture|Use %count% pictures"
+    share: "Share %count% page|Share %count% pages"
+    save: "Save %count% page|Save %count% pages"
+    save_this: "This page"
+    ready: "Your pages are ready, tap Share once more"
+    fallback: "The pictures could not be opened this time. Your numbers are all in Statistics."
+    card:
+        title: "Your %month% is ready"
+        hide: "Hide this card"
+        hidden: "Hidden. You can find the month in Statistics any time."
+    from_statistics: "Make pictures of this month to share"
+    off:
+        text: "The card about your finished month stays away, because you hid it three times in a row."
+        again: "Show it again"
+        done: "The card will come again after every finished month."
+    draw:
+        in_puzzles: "in puzzles"
+        numbers: "In numbers"
+        moments: "Best moments"
+        favourite: "My favourite"
+        mine: "My puzzle"
+        tough: "The one that fought back"
+        next: "See you in %month%!"
+        receipt:
+            title: "PUZZLE RECEIPT"
+            puzzler: "Puzzler: %name%"
+            puzzles: "PUZZLES"
+            pieces: "PIECES"
+            refunds: "No refunds on lost pieces."
+            thanks: "Thank you for puzzling!"
+        line: "%value% %label%"
+        post: "%title% in puzzles: %puzzles%, %pieces%."
+        moment:
+            fastest: "Fastest 500 of the month, %puzzle%"
+            firsts: "Puzzles I had never seen before"
+            bests: "Faster than ever before: %puzzle%"
+            biggest: "The biggest one, %puzzle%"
+            busiest: "%count% in one day"
+        stat:
+            puzzles:
+                name: "Puzzles"
+                label: "puzzle finished|puzzles finished"
+                line: "%number% puzzle|%number% puzzles"
+            pieces:
+                name: "Pieces"
+                label: "piece placed|pieces placed"
+            hours:
+                name: "Time"
+                label: "at the table"
+            days:
+                name: "Puzzling days"
+                label: "puzzling day|puzzling days"
+            streak:
+                name: "Longest streak"
+                label: "day in a row|days in a row"
+            firsts:
+                name: "First tries"
+                label: "first try|first tries"
+            bests:
+                name: "Personal bests"
+                label: "personal best|personal bests"
+            fastest:
+                name: "Fastest 500"
+                label: "fastest 500 pieces"
+            biggest:
+                name: "Biggest puzzle"
+                label: "piece, my biggest one|pieces, my biggest one"
+            busiest:
+                name: "Busiest day"
+                label: "puzzle in one day|puzzles in one day"
+            brands:
+                name: "Brands"
+                label: "brand|different brands"
+            people:
+                name: "With friends"
+                label: "puzzle with friends|puzzles with friends"
+            relax:
+                name: "No clock"
+                label: "without a clock"

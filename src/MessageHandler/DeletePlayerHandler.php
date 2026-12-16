@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Entity\Gallery;
 use SpeedPuzzling\Web\Entity\GalleryViewer;
 use SpeedPuzzling\Web\Entity\DigestEmailLog;
 use SpeedPuzzling\Web\Entity\DismissedHint;
+use SpeedPuzzling\Web\Entity\MonthRecapCard;
 use SpeedPuzzling\Web\Entity\FeatureRequest;
 use SpeedPuzzling\Web\Entity\FeatureRequestComment;
 use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
@@ -458,6 +459,7 @@ final class DeletePlayerHandler
         $em->createQuery('DELETE FROM ' . Stopwatch::class . ' s WHERE s.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . Notification::class . ' n WHERE n.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . DismissedHint::class . ' d WHERE d.player = :p')->setParameter('p', $playerId)->execute();
+        $em->createQuery('DELETE FROM ' . MonthRecapCard::class . ' c WHERE c.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . DigestEmailLog::class . ' d WHERE d.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . WishListItem::class . ' w WHERE w.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . SellSwapListItem::class . ' s WHERE s.player = :p')->setParameter('p', $playerId)->execute();

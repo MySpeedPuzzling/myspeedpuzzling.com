@@ -39,7 +39,7 @@ final class ResolveAnnouncementModal implements ResetInterface
      */
     public const array QUIET_ROUTES = [
         // The picture editor: somebody is in the middle of making something
-        'result_picture',
+        'result_picture', 'month_recap',
         'membership', 'buy_membership', 'billing_portal', 'stripe_checkout_success', 'claim_voucher',
         'free_trial_started',
         'login', 'logout', 'register', 'registration_welcome', 'getting_started', 'verify_email',

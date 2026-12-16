@@ -69,6 +69,8 @@ const pass = async (time) => {
 };
 
 // ---------- a canvas that remembers its words
+// On any canvas, also one drawn aside first
+const written = [];
 const contexts = new WeakMap();
 w.HTMLCanvasElement.prototype.getContext = function () {
     if (w.noCanvas) {
@@ -81,7 +83,7 @@ w.HTMLCanvasElement.prototype.getContext = function () {
         const pixels = (width, height) => ({ width, height, data: new Uint8ClampedArray(Math.max(1, Math.round(width) * Math.round(height) * 4)).fill(120) });
         const own = {
             canvas: this,
-            fillText: (text) => words.push(String(text)),
+            fillText: (text) => { words.push(String(text)); written.push(String(text)); },
             measureText: (text) => ({ width: String(text).length * 18, actualBoundingBoxAscent: 20, actualBoundingBoxDescent: 4 }),
             getImageData: (x, y, width, height) => pixels(width, height),
             createImageData: pixels,
@@ -217,6 +219,13 @@ await scenario('ownPhoto', {}, async ({ words }) => ({ words: words() }));
 await scenario('boxOnly', { photos: [] }, async ({ words }) => ({ words: words() }));
 await scenario('brokenPhoto', { photos: ['/broken.jpg', '/mine.jpg'] });
 await scenario('noBox', { box: '/broken-box.jpg' });
+// Big time: hours, minutes and seconds in one line
+await scenario('bigTime', { facts: { seconds: 4388 } }, async ({ click }) => {
+    written.length = 0;
+    await click('[data-result-picture-target="styles"] button[value="digits"]');
+
+    return { words: [...written] };
+});
 await scenario('unfinished', { photos: [], facts: { seconds: null, unfinished: '312 / 500', history: [], facts: {}, tiles: {} } }, async ({ words }) => ({ words: words() }));
 // Nothing works: the way to the share sheet
 await scenario('nothingToDraw', { photos: ['/broken.jpg'], box: '/broken-box.jpg' });

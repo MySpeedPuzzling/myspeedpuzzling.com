@@ -507,9 +507,9 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertCount(25, $entries);
         $shown = $entries->reduce(static fn (Crawler $entry): bool => str_contains((string) $entry->attr('class'), 'recap-try-more') === false);
         self::assertSame(
-            ['2:13:44', '1:40:00', '2:13:21', '1:56:40'],
+            ['1:56:40', '2:13:21', '1:40:00', '2:13:44'],
             $shown->each(static fn (Crawler $entry): string => trim(str_replace('your fastest', '', $entry->filter('.rp-try__time')->text()))),
-            'the first, the fastest, the one before and this one',
+            'newest first: this one, the one before, the fastest, the first',
         );
         $more = $crawler->filter('[data-testid="recap-history-more"]');
         self::assertStringContainsString('Show all 25 tries', $more->text());

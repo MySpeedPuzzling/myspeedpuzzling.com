@@ -10,7 +10,7 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class RecapTries
 {
     /**
-     * @param list<RecapTry> $tries oldest first
+     * @param list<RecapTry> $tries newest first
      */
     public function __construct(
         public array $tries,

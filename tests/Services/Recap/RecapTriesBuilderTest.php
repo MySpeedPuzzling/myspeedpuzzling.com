@@ -18,8 +18,9 @@ final class RecapTriesBuilderTest extends TestCase
 
         self::assertNotNull($tries);
         self::assertSame([1500, 2000], [$tries->fasterThanLast, $tries->fasterThanFirst]);
-        self::assertSame([100.0, 75.0, 87.5, 50.0], array_map(static fn (RecapTry $try): float => $try->share, $tries->tries));
-        self::assertSame([0.0, 25.0, 0.0, 37.5], array_map(static fn (RecapTry $try): float => $try->savedShare, $tries->tries));
+        self::assertSame(['d', 'c', 'b', 'a'], self::ids($tries->tries, static fn (): bool => true), 'newest first');
+        self::assertSame([50.0, 87.5, 75.0, 100.0], array_map(static fn (RecapTry $try): float => $try->share, $tries->tries));
+        self::assertSame([37.5, 0.0, 25.0, 0.0], array_map(static fn (RecapTry $try): float => $try->savedShare, $tries->tries));
         self::assertSame(['d'], self::ids($tries->tries, static fn (RecapTry $try): bool => $try->isBest));
         self::assertFalse($tries->hasMore());
     }
@@ -34,7 +35,7 @@ final class RecapTriesBuilderTest extends TestCase
 
         $tries = RecapTriesBuilder::build($history, 't25');
         self::assertNotNull($tries);
-        self::assertSame(['t1', 't10', 't24', 't25'], self::ids($tries->tries, static fn (RecapTry $try): bool => $try->shownFirst));
+        self::assertSame(['t25', 't24', 't10', 't1'], self::ids($tries->tries, static fn (RecapTry $try): bool => $try->shownFirst));
         self::assertTrue($tries->hasMore());
         self::assertNull($tries->fasterThanLast, 'a longer one is compared with nothing');
 

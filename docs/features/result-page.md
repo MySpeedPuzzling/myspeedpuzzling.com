@@ -69,7 +69,7 @@ this solve is not the player's best, the place is on the board only, which a str
 Order: first column the tries, the board, the prediction (without earlier tries: the prediction, the board); second column
 what next, achievements, level + month, where you stand, the one lock. Empty first column (a relax): what next | tiles. A phone shows the first column, then the second. Everything lies on the same card (`.rp-box`, radius 20 px).
 
-- **Tries as bars** (`RecapTriesBuilder`, members): each bar is part of the longest one, the hatched green end is what it
+- **Tries as bars** (`RecapTriesBuilder`, members), newest first: each bar is part of the longest one, the hatched green end is what it
   saved on the one before. Never more than **four** (the first, the fastest, the one before, this one), the rest behind
   "Show all 25 tries" - Jan's first note was that the buttons waited below 25 of them.
 - **Everybody as dots** (`RecapFieldBuilder`, `_field.html.twig`, in the board's frame): the player's time is the coral

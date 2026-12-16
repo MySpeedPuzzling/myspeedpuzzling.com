@@ -68,7 +68,8 @@ final class RecapTriesBuilder
         $isCompared = !$timed[$current]->suspicious;
 
         return new RecapTries(
-            tries: $tries,
+            // What each saved was counted in the order they were solved
+            tries: array_reverse($tries),
             fasterThanLast: $isCompared && $before !== null ? self::faster((int) $timed[$before]->time, $own) : null,
             fasterThanFirst: $isCompared && $first !== null && $first < $current ? self::faster((int) $timed[$first]->time, $own) : null,
         );

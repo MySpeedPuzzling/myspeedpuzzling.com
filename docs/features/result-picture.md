@@ -34,7 +34,7 @@ your result" and opens the share sheet.
 |---|---|
 | Page, styles | `templates/result_picture/editor.html.twig`, `assets/styles/_result-picture.scss` |
 | Controls | `assets/controllers/result_picture_controller.js` |
-| Drawing | `assets/result_picture/engine.js`: 8 whole pictures (`STYLES`) and 5 labels over a photo (`overlay`); colours from the puzzle's picture (`palette`); the label's calm place (`calm`); straightening by four corners |
+| Drawing | `assets/result_picture/engine.js`: 8 whole pictures (`STYLES`) and 5 labels over a photo (`overlay`); colours from the puzzle's picture (`palette`); the label's calm place (`calm`); straightening by four corners. "Big time" (`digits`) keeps the time in one line, hours too, the picture going on under it, on a ground chosen by what is behind the digits |
 | Texts and numbers | `src/Services/ResultPicture/ResultPictureFacts.php` |
 | Pictures | `result_picture_source` - from this site's own address: a canvas with a picture of another host cannot be saved, and the image host's CDN answers without the header that would allow it |
 | New photo | `result_picture_photo` → `AddPhotoToResult` (checks, stores, outside a transaction) → `AppendResultPhoto` (cover or the next of 5, never instead of another; sent twice = there once) |

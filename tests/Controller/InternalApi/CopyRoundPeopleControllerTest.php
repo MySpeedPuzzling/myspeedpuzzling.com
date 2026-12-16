@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetLeagueParticipantEntrants;
 use SpeedPuzzling\Web\Results\League\LeagueEntryResolution;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture as League;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as Cup;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
@@ -33,6 +34,8 @@ final class CopyRoundPeopleControllerTest extends WebTestCase
         // The import knew the captains only
         self::takeOut($database, $week2, League::PARTICIPANT_B_BLUE_2, League::PARTICIPANT_B_QUICK_2);
         self::takeOut($database, $week4, League::PARTICIPANT_B_QUICK_2);
+        // One of them has an account - the published result they join must not tell them by itself
+        $database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => PlayerFixture::PLAYER_REGULAR, 'id' => League::PARTICIPANT_B_BLUE_2]);
 
         $before = self::everythingElse($database, $week2, $week4);
         $blueTeam2 = self::teamOf($database, $week2, League::PARTICIPANT_B_BLUE_1);
@@ -214,6 +217,7 @@ final class CopyRoundPeopleControllerTest extends WebTestCase
             'teams' => $database->fetchAllAssociative('SELECT * FROM competition_team WHERE round_id IN (:first, :second) ORDER BY id', ['first' => $first, 'second' => $second]),
             'entries' => $database->fetchAllAssociative('SELECT * FROM competition_participant_round WHERE round_id IN (:first, :second) AND participant_id NOT IN (:blue, :quick) ORDER BY id', $rounds),
             'notifications' => $database->fetchOne('SELECT COUNT(*) FROM notification'),
+            'feed events' => $database->fetchOne('SELECT COUNT(*) FROM feed_event'),
             'solving times' => $database->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time'),
             'entrant links' => $database->fetchAllAssociative('SELECT * FROM league_entrant_link ORDER BY id'),
             'entry links' => $database->fetchAllAssociative('SELECT * FROM league_entry_link ORDER BY id'),

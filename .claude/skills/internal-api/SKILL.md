@@ -68,6 +68,7 @@ Official round results (an organiser's results sent by e-mail / spreadsheet), cr
 | `GET /internal-api/rounds/{id}/results` | Entries of the round (`entry`, `participantIds` - a pair/team is one entry), status, seconds, pieces, `puzzleId`, `published` |
 | `PUT /internal-api/rounds/{id}/results` | `{"results": [{participantId \| entry, puzzleId?, finished, seconds?, missingPieces? \| piecesPlaced?, absent?, clear?}]}` - idempotent, all or nothing (422 `results_refused` + `problems`, 409 `changed_meanwhile`); `puzzleId` required on a pick-one round |
 | `POST /internal-api/rounds/{id}/publish-results` / `…/unpublish-results` | The results desk's Publish / Unpublish |
+| `POST /internal-api/rounds/{id}/copy-people` | `{"roundIds": [...], "dryRun": true}` (both required) - the round's partners into the same pairs/teams of other rounds, only adds; dry run first, show it, then `false` |
 
 Vouchers: `POST /internal-api/vouchers` `{"type": "percentage_discount", "percentage": 10, "validUntil": "2027-12-31", "maxUses": 1, "count": 1, "note": "…"}`
 (or `"type": "free_months", "months": 3`) - `201` with the codes, shown only this once. Give them to the user, never

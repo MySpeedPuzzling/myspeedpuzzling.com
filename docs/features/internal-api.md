@@ -448,7 +448,7 @@ the participants sheet (`participants-spreadsheet.md` "People to other rounds" h
   the round without a pair/team, `teamHasResult` = the pair/team already has a result there, which now counts for them
   too) and `skipped` (`reason`, the reason in words, `team`, `sourceTeamId`, `teamId`, `people`, `other`). Reasons:
   `not_there`, `people_apart`, `same_name`, `two_match`, `in_another_team`, `full`, `not_enough_places`,
-  `other_league_team`, `not_saved` (only with `dryRun: false`: the sheet's rules refused that pair/team).
+  `other_league_team`, `not_saved` (the sheet's own rules refused that pair/team - asked in the dry run too).
 - `dryRun: true` answers the same without writing. **Always first, and on production show it to Jan.**
 - `404` unknown round or a round of another event, `422` for another category, a solo round or the source round, `409`
   when the event changed meanwhile (send it again), `400` invalid body.

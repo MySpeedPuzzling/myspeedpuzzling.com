@@ -65,6 +65,9 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   person per division, `LeagueDivisionLinks`, 409 `TWO_TEAMS_IN_DIVISION`) > same ticket (`league_entrant_ticket`,
   trim/lower) > same MSP player (one level); `refused` vetoes; names are suggestions only; conflicts are left out with
   a warning; unlinked entries are organiser-only. A team with a ticket is removed as a tombstone (`removed_at`).
+- **In the sheet and the desk:** "Copy people to other rounds" never makes an entry's team unclear
+  (`RoundPeopleLeagueGuard`); Qualified is left out on a league night without marks (`RoundIsLeagueNight` - not a round
+  an advancement step starts from).
 - **One league write runs outside `LeagueLock`:** `ParticipantImportApplier` re-points a regrouped team's
   `league_entry_link` (under the event's lock).
 - **"Not this team" is a stored `refused` link** (never a delete), so nothing derives the pair again; a merge relinks it.

@@ -27,7 +27,7 @@ const added = (participantId, name, teamId, extra = {}) => ({ participantId, nam
 
 const PLAN = [
     { roundId: WEEK_2, name: 'Week 2', added: [added('p-pat', 'Pat Sample', 't-w2')], skipped: [{ reason: 'not_there', message: 'not in this round', team: 'Edges', sourceTeamId: 'x', teamId: null, people: [], other: null }] },
-    { roundId: WEEK_3, name: 'Week 3', added: [added('p-pat', 'Pat Sample', 't-w3', { wasInRound: true, teamHasResult: true })], skipped: [{ reason: 'full', message: 'no free place', team: 'Bats', sourceTeamId: 'y', teamId: 'z', people: [{ participantId: 'p-lee', name: 'Lee <Mock>' }], other: null }] },
+    { roundId: WEEK_3, name: 'Week 3', added: [added('p-pat', 'Pat Sample', 't-w3', { wasInRound: true, teamHasResult: true })], skipped: [{ reason: 'full', message: 'no free place', team: 'Bats <b>', sourceTeamId: 'y', teamId: 'z', people: [{ participantId: 'p-lee', name: 'Lee <Mock>' }], other: null }] },
 ];
 
 async function mounted(viewName, rounds, options = {}) {
@@ -65,7 +65,7 @@ export default function (test) {
             assert.match(week2.textContent, /copy_people_absent/, 'a pair that does not play there is no "left out"');
             assert.doesNotMatch(week2.textContent, /copy_people_left_out|copy_people_results/);
             assert.match(week3.textContent, /copy_people_left_out 1/);
-            assert.match(week3.textContent, /Bats: Lee <Mock> - no free place/);
+            assert.match(week3.textContent, /Bats <b>: Lee <Mock> - no free place/);
             assert.match(week3.textContent, /copy_people_results/);
 
             // Without any round there is nothing to confirm

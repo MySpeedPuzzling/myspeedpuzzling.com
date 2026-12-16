@@ -1389,7 +1389,8 @@ The partners typed into one night of a league join the same pairs on the other n
   different pairs/teams there, the name is there several times, two would go into the same one, the person is with
   another pair/team already, no free place (a pair has 2, a team its set size; no set size = no limit), more people than
   free places (nobody is chosen for the organiser), a person who plays for another team of the league
-  (`RoundPeopleLeagueGuard` - the entry's league team would become unclear, leagues J6). Removed people are ignored.
+  (`RoundPeopleLeagueGuard` - the entry's league team would become unclear, leagues J6), the sheet's own rules refused it
+  (`not_saved`; the dry run asks them too). Removed people are ignored.
 - **`CopyRoundPeople`** (message + handler) does it or only says what it would do (`dryRun`); the internal API's
   `POST /internal-api/rounds/{roundId}/copy-people` runs it. **The sheet only asks** (`participants_sheet_copy_people`,
   always a dry run, through the save queue = after every save before it) and sends the confirmed people as its own

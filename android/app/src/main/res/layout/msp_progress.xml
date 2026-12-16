@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A web screen while its page loads (PageLoading.kt, Jan's F6/F7 2026-12-05): the page's own white with the loading
      logo (A-sweep) in the middle of the content area. The logo shows only after PageLoading's delay. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:colorBackground">
@@ -10,9 +10,24 @@
         android:id="@+id/msp_progress_indicator"
         android:layout_width="52dp"
         android:layout_height="52dp"
-        android:layout_gravity="center"
+        android:layout_centerInParent="true"
         android:scaleType="fitCenter"
         android:visibility="invisible"
         android:importantForAccessibility="no" />
 
-</FrameLayout>
+    <!-- After PageLoading's SLOW_HINT_DELAY_MS -->
+    <TextView
+        android:id="@+id/msp_progress_slow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/msp_progress_indicator"
+        android:layout_marginHorizontal="32dp"
+        android:layout_marginTop="16dp"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center_horizontal"
+        android:text="@string/msp_loading_slow"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?android:textColorSecondary"
+        android:visibility="gone" />
+
+</RelativeLayout>

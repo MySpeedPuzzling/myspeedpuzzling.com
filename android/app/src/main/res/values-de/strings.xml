@@ -46,4 +46,27 @@
     <string name="image_menu_copied">Bild kopiert</string>
     <string name="image_menu_saved">Bild unter „Bilder“ gespeichert</string>
     <string name="image_menu_failed">Das Bild konnte nicht geladen werden</string>
+
+    <!-- The top bar's ← and ✕ for a screen reader -->
+    <string name="nav_back">Zurück</string>
+    <string name="nav_close">Schließen</string>
+
+    <!-- The reason on the error screen (LoadReason.kt), the slow hint under the loading logo: iOS Localizable.strings word for word -->
+    <string name="msp_reason_finding_title">Die Seite wurde nicht geladen</string>
+    <string name="msp_reason_finding_message">Wir suchen den Grund …</string>
+    <string name="msp_reason_offline_title">Du bist anscheinend offline</string>
+    <string name="msp_reason_offline_message">Prüfe, ob WLAN oder mobile Daten eingeschaltet sind, auch für diese App. Sobald du wieder online bist, lädt die Seite von selbst.</string>
+    <string name="msp_reason_connection_title">Gerade kommt nichts durch</string>
+    <string name="msp_reason_connection_message">Du bist mit einem Netzwerk verbunden, aber weder MySpeedPuzzling noch andere Adressen im Internet antworten. Ein Wechsel zwischen WLAN und mobilen Daten kann helfen. Falls dieses WLAN eine Anmeldung verlangt, melde dich zuerst dort an.</string>
+    <string name="msp_reason_server_title">MySpeedPuzzling antwortet nicht</string>
+    <string name="msp_reason_server_message">Andere Adressen im Internet antworten, es liegt also wahrscheinlich an uns. Das tut uns leid! Wir prüfen weiter, und die Seite lädt von selbst, sobald unser Server antwortet.</string>
+    <string name="msp_reason_page_title">Diese Seite wurde nicht geladen</string>
+    <string name="msp_reason_page_message">Du bist online und MySpeedPuzzling antwortet, aber diese Seite ist hängen geblieben. Bitte versuche es erneut. Falls es weiterhin passiert, sag uns Bescheid, dann sehen wir es uns an.</string>
+    <string name="msp_reason_trouble_title">MySpeedPuzzling hat gerade Probleme</string>
+    <string name="msp_reason_trouble_message">Unser Server antwortet mit einem Fehler, das Problem liegt also bei uns. Das tut uns leid! Wir prüfen weiter, und die Seite lädt von selbst, sobald es wieder funktioniert.</string>
+    <string name="msp_reason_unclear_title">MySpeedPuzzling ist nicht erreichbar</string>
+    <string name="msp_reason_unclear_message">Wir wissen noch nicht, warum. Es kann an unserem Server liegen oder daran, dass dieses Netzwerk die App nicht durchlässt. Wir prüfen weiter, und die Seite lädt von selbst, sobald es geht. In der Zwischenzeit kann ein anderes Netzwerk helfen.</string>
+    <string name="msp_loading_slow">Das dauert länger als sonst</string>
+    <string name="msp_reason_mail_subject">Eine Seite in der MySpeedPuzzling-App lädt nicht</string>
+    <string name="msp_reason_mail_intro">Hallo, eine Seite in der MySpeedPuzzling-App lädt nicht. Die Details stehen unten.</string>
 </resources>

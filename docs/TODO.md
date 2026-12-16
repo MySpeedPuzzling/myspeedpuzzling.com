@@ -49,6 +49,16 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The Christmas voucher modal's snow animates `top` (layout every frame while open) - `transform` if it comes back
 - [ ] First real reports of IOS-3 / ANDROID-3 after this ships: still only background reclaim?
 
+## Online timing - everybody starts at the same instant (`docs/features/online-competitions/start-precision.md`, 2026-12-16)
+
+- [ ] Jan decides: while a round a person is not entered in runs, their page stays on it, so they can't get ready for their
+  own round until its countdown begins. Show their own waiting round instead?
+- [ ] No automated test covers the pages' wiring (the press sent as `clicked_at`, a heartbeat's clock adopted behind a
+  silent stream) - only the sandbox measurement did.
+- [ ] Real phones, and a load run of 150 phones on one address: the burst at GO against the edge's limit is calculated only.
+- [ ] A page left open after its round beats every 3 s while the event has another online round, even a finished one - the
+  state could say whether another start may come.
+
 ## Online timing - links from a page view, automatic results' "entered by" (`docs/features/online-competitions/join-link.md` "As built: no links from a page view, automatic results entered by nobody", 2026-12-12)
 
 - [ ] Production, ask Jan first: join-link partners (typed in or picked) who got a personal link when the organiser
@@ -65,7 +75,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Comparison launcher out of the way (`docs/features/player-comparison.md` "Launcher out of the way", 2026-12-12)
 
 - [ ] Walk it on a real Android phone (3-button and gesture navigation) and an iPhone: the pill 12 px above the tab bar, slips away on scroll down, aside tab + back, remembered across tabs; the web on a phone and a desktop
-- [ ] Android shell: consume the bottom system-bar inset in `SideInsets.kt` while the tab bar is shown, so `env(safe-area-inset-bottom)` is 0 in the tab WebViews (today every fixed bottom bar of the site keeps a navigation bar's height too much in the Android app; the launcher works around it on the server with `is-android-app`). Needs a release + a walk of the pages with bottom bars (home feed, chat composer, selection bars, multiscan); then the `is-android-app` workaround can go once old binaries are gone
+- [ ] The `is-android-app` workaround of the launcher can go once no Android build up to 1473 is in use; the shell passes no bottom inset since 2026-12-16 (android-quality.md "The bottom inset")
 - [ ] Confirm the inferred cause with a probe page (`env(safe-area-inset-bottom)` printed) on a 3-button-navigation phone
 
 ## Pair/team model v3 - v2 corrected by explicit terms, side by side (`docs/features/pair-team-predictions/README.md` "Model v3", 2026-12-13)
@@ -334,12 +344,6 @@ every modal and sheet on the site and in the apps and unify:
   Android signal `DeadScroll` added (needs a new build)
 - [ ] After the web fix deploys: ask the two testers whether the page still freezes; after the next Android build, look
   for `Page does not scroll` in Sentry `android` (a report means another lock: its tags say page-made or shell-made)
-- [ ] Android Back after leaving the app with a web modal open (e.g. the puzzle page's locked difficulty → "Members
-  exclusive"): HOME, open the app again, Back pops the page instead of closing the modal (reproduced twice on the
-  emulator 2026-12-11). Likely cause: Hotwire's activity Back callback (`HotwireActivityDelegate`, owner = the
-  activity) is removed on stop and added again on start after our `overlay` callback (owner = the page's view), so it
-  runs first; fix idea: `OverlayComponent.onStart` re-registers its callback a moment later. No scroll lock is left
-  (the body goes with the page)
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
@@ -714,7 +718,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Android: walk an account switch by the e-mailed link (signed in as A, B's link) with the `/native/signed-in`
       landing - expected B's You page as the Me tab's only screen, one start-over per other tab (not walked: the local
       mail server stopped answering)
-- [ ] Android's toolbar Back button has no content description (TalkBack reads nothing; seen in the uiautomator dump)
 - [ ] Android emulator (Android 16, guest, local server): Start solving on a puzzle row - from the ⋯ menu as well as
       from the long-press menu, against the normal dev server too - opens the sign-in sheet that stays blank and leaves
       a pushed copy of the puzzle list with ← under it (iOS: the sign-in sheet, nothing pushed). Seen 2026-12-08
@@ -755,7 +758,7 @@ every modal and sheet on the site and in the apps and unify:
 - [x] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
       a test - `Value\PrefetchRequest` (also Turbo's `X-Sec-Purpose` and `Purpose`), 2026-12-06
 - [ ] A prefetched or prerendered page is shown without a second request (Chrome prerenders some typed URLs today), so
-      those three pages need a mark-read POST once shown - before any prefetch or preload of ours is switched on
+      those pages (and the two "write a message" ones) need a mark-read POST once shown - before any prefetch or preload of ours is switched on
       (native-chrome.md "Considered and not done")
 
 ## Ladder Times boards - "Show more" (`docs/performance-optimizations.md` "Server time of the lazy parts", 2026-12-05)
@@ -834,13 +837,15 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       logged time; trial starts jumping well above the pre-change weekly rate without a matching rise in
       registrations. Otherwise, after the month: close this section and note "no abuse seen" in the free-trial doc
 
+## Apps - a page load repeated by the shell uses up a flash message (`docs/features/mobile-apps/native-chrome.md` "Choosing the language", 2026-12-16)
+
+- [ ] Hotwire Android repeats an interrupted page load with its own HTTP client (`PlatformDetector::isAppHttpClient()`),
+  and that copy consumes the session's flash messages: a warning after a save, or the new personal access token on the
+  edit-profile page, could be lost unseen. Found by reading, not seen happening. Needs one central solution (keep the flash
+  bag for such a request), not a check per template.
+
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
-- [ ] Android shell: stop passing the system navigation bar's bottom inset to the WebView (the tab bar sits under it,
-      so `env(safe-area-inset-bottom)` should be 0). Newer WebViews report it (3-button navigation: 48 px) and every
-      bottom bar of the site floats over an empty strip; the Puzzles filter sheet has a server-side override
-      (`docs/features/puzzle-search-filters.md` "Tester fixes"), the others wait for a shell build. Allison's report
-      2026-12-09 (MSP).
 - [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
       let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
       today's community view. Android: done - Puzzlers I follow (2026-12-12) and My puzzling (2026-12-15) are widgets of
@@ -2058,8 +2063,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       #664, follow-up F318).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
-      error screen names the reason and loads the page by itself (iOS). Open on Android: the first page's limit, the
-      reason, the hint during a long wait, and reports when a page stays empty (its blank page is unexplained).
+      error screen names the reason and loads the page by itself (both). Open: reports when a page stays empty (the blank
+      page on Android is unexplained).
       Promised to Allison (MSP #670, follow-up F321).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)

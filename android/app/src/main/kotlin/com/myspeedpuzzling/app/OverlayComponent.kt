@@ -79,9 +79,19 @@ class OverlayComponent(
         delegate.destination.fragment.activity?.onBackPressedDispatcher?.onBackPressed()
     }
 
+    /**
+     * Coming back to the app, the page's view starts before the activity does, so Hotwire's callback (added again by the
+     * activity's start) would be asked first and Back would leave the page under an open window. Ours is added again once
+     * the whole start is done.
+     */
     override fun onStart() {
         started = true
         refresh()
+        handler.post {
+            if (!started || registeredFor == null) return@post
+            registeredFor = null
+            register()
+        }
     }
 
     override fun onStop() {
@@ -89,7 +99,7 @@ class OverlayComponent(
         refresh()
     }
 
-    /** After the callback of Hotwire's activity delegate, so ours goes first; gone with the page's view */
+    /** After the callback of Hotwire's activity delegate: the last one added is asked first; gone with the page's view */
     private fun register() {
         val fragment = delegate.destination.fragment
         val owner = fragment.viewLifecycleOwnerLiveData.value ?: return

@@ -73,6 +73,29 @@ final class NativeVisitLimitScriptTest extends TestCase
         self::assertSame('first', $result['text']);
     }
 
+    public function testARefreshKeepsThePageAlsoWhenTheWindowsAddressIsAnotherOne(): void
+    {
+        $result = $this->harness(['kind' => 'refresh-address-put-back', 'answerAfter' => null]);
+
+        self::assertCount(1, $result['requests']);
+        self::assertSame([], $result['log']);
+        self::assertSame('first', $result['text']);
+    }
+
+    /**
+     * The shells open the same page at another address as a new screen: the old page is gone, waiting would never end
+     */
+    public function testAFilterNeverAnsweredFails(): void
+    {
+        // A second tap is counted from that tap. A Live Component's filter is in the window's address, Turbo does not know it
+        foreach (['filter' => 12000, 'filter-twice' => 17000, 'filter-and-back' => 17000, 'refresh-of-filtered' => 12000] as $kind => $at) {
+            $result = $this->harness(['kind' => $kind, 'answerAfter' => null]);
+
+            self::assertSame(['failed'], array_column($result['log'], 'event'), $kind);
+            self::assertEqualsWithDelta($at, $result['log'][0]['at'], 1500, $kind);
+        }
+    }
+
     public function testAFormIsNeverCutOff(): void
     {
         $result = $this->harness(['kind' => 'form', 'answerAfter' => 30000, 'wait' => 29000]);

@@ -3,6 +3,7 @@ package com.myspeedpuzzling.app
 import android.animation.ValueAnimator
 import android.app.Dialog
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -30,6 +31,7 @@ import dev.hotwire.core.turbo.nav.PresentationContext
 import dev.hotwire.core.turbo.visit.VisitAction
 import dev.hotwire.core.turbo.webview.HotwireWebChromeClient
 import dev.hotwire.core.turbo.webview.HotwireWebView
+import dev.hotwire.navigation.destinations.HotwireDestination
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebBottomSheetFragment
 import dev.hotwire.navigation.fragments.HotwireWebFragment
@@ -46,9 +48,10 @@ interface ShowsErrorScreen {
 }
 
 /** What a web screen's error screen shows and whether a try of its own runs (ConnectionReturn) */
-private class ErrorScreenState {
+class ErrorScreenState {
     private var kind: ErrorKind? = null
     private var retrying = false
+    private var onTry: (() -> Unit)? = null
 
     fun failed(error: VisitError) {
         kind = ErrorKind.of(error)
@@ -58,6 +61,7 @@ private class ErrorScreenState {
     fun rendered() {
         kind = null
         retrying = false
+        onTry = null
     }
 
     fun retry(showsError: Boolean, online: Boolean, refresh: () -> Unit): Boolean {
@@ -67,9 +71,35 @@ private class ErrorScreenState {
     }
 
     /** The error screen's own "Try again" counts as the running try too */
-    fun tryAgain(refresh: () -> Unit) {
-        retrying = true
+    private fun tryAgain(refresh: () -> Unit) {
+        started()
         refresh()
+    }
+
+    /** A visit of this screen starts: also one Hotwire starts itself (pulled down, a sheet closed over the screen) */
+    fun started() {
+        retrying = true
+        onTry?.invoke()
+    }
+
+    /** The screen's view is gone, and the error view with it */
+    fun viewGone() {
+        onTry = null
+    }
+
+    /** What the error screen needs to know of [page] */
+    fun host(page: HotwireDestination, limit: FirstPageLimit.Clock, inSheet: Boolean = false, refresh: () -> Unit): ErrorScreenHost {
+        val shown = { page.fragment.isResumed && (page.fragment.activity as? MainActivity)?.isFrontNavigator(page.navigator) == true }
+        return ErrorScreenHost(
+            isInFront = { shown() && page.navigator.currentDestination === page },
+            isShown = shown,
+            isTrying = { retrying },
+            onTry = { onTry = it },
+            isLimited = { limit.isRunning },
+            tryIsLost = { retrying = false },
+            inSheet = inSheet,
+            retry = { tryAgain(refresh) }
+        )
     }
 }
 
@@ -176,12 +206,29 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         stuck.armed()
         // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)
         appBar?.let { TopBarLift.rest(it) }
+        // Once: while a sheet or the drawer is open over it, a tab's first screen does not count as one
+        hasBack = !navigator.isAtStartDestination()
+        nameBack()
         // The tab's last known actions until this page sends its own (R2-2)
         toolbarForNavigation()?.let { toolbar ->
             NavBarPrefill.show(toolbar, navigator.configuration.name, navigator.isAtStartDestination()) { tab ->
                 (activity as? MainActivity)?.selectTabNamed(tab)
             }
         }
+    }
+
+    private var hasBack = false
+
+    /** Hotwire's ← (or ✕ of a modal screen) has no name for TalkBack. A tab's first screen names its own icon */
+    private fun nameBack() {
+        if (!hasBack || navigator.isAtStartDestination()) return
+        toolbarForNavigation()?.navigationContentDescription = getString(if (isModal) R.string.nav_close else R.string.nav_back)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The language may have changed (AppLanguage)
+        if (view != null) nameBack()
     }
 
     override fun onWebViewAttached(webView: HotwireWebView) {
@@ -217,14 +264,24 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     private var failedLocation: String? = null
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation) { errorState.tryAgain { refresh(displayProgress = true) } }
+        ErrorScreen.create(layoutInflater, error, failedLocation, errorState.host(this, firstPageLimit) { refresh(displayProgress = true) })
 
     private val errorState = ErrorScreenState()
+
+    // A first page the server never answers ends in the error screen (FirstPageLimit)
+    private val firstPageLimit = FirstPageLimit.Clock(session = { navigator.session }, open = { isResumed })
+
+    override fun onDestroyView() {
+        firstPageLimit.stop()
+        errorState.viewGone()
+        super.onDestroyView()
+    }
 
     override fun retryWhenOnline(online: Boolean): Boolean =
         errorState.retry(showsErrorScreen, online) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        firstPageLimit.stop()
         failedLocation = location
         showsErrorScreen = true
         errorState.failed(error)
@@ -243,6 +300,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         // Hotwire takes the progress view away right after this callback; it is still up only when the page arrives
         // on the blank loading screen (Back shows a screenshot instead and never adds it): it fades away over the page
         // by itself, after the logo's minimum time when the logo is clearly there (PageLoading.reveal)
+        firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
         showsErrorScreen = false
@@ -276,6 +334,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         stuck.watch.progressed(StuckScreen.Progress.VISIT_STARTED)
         super.onVisitStarted(location)
+        errorState.started()
+        firstPageLimit.start()
     }
 
     override fun onColdBootPageStarted(location: String) {
@@ -347,6 +407,8 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         ShellTrail.sheet(opened = true, tab = navigator.configuration.name, location = location)
+        // Hotwire's ✕ has no name for TalkBack
+        toolbarForNavigation()?.navigationContentDescription = getString(R.string.nav_close)
         // Too little room with the keyboard up (a phone in landscape): the top bar steps aside until it goes down
         val appBar = view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar) ?: return
         val handle = view.findViewById<View>(R.id.msp_sheet_handle)
@@ -366,6 +428,8 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     }
 
     override fun onDestroyView() {
+        firstPageLimit.stop()
+        errorState.viewGone()
         ShellTrail.sheet(opened = false, tab = navigator.configuration.name, location = location)
         super.onDestroyView()
     }
@@ -400,6 +464,8 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         super.onVisitStarted(location)
+        errorState.started()
+        firstPageLimit.start()
     }
 
     override fun onColdBootPageStarted(location: String) {
@@ -409,6 +475,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     }
 
     override fun onVisitRendered(location: String) {
+        firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
         showsErrorScreen = false
@@ -419,14 +486,18 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     private var failedLocation: String? = null
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation) { errorState.tryAgain { refresh(displayProgress = true) } }
+        ErrorScreen.create(layoutInflater, error, failedLocation, errorState.host(this, firstPageLimit, inSheet = true) { refresh(displayProgress = true) })
 
     private val errorState = ErrorScreenState()
+
+    // A first page the server never answers ends in the error screen (FirstPageLimit)
+    private val firstPageLimit = FirstPageLimit.Clock(session = { navigator.session }, open = { isResumed })
 
     override fun retryWhenOnline(online: Boolean): Boolean =
         errorState.retry(showsErrorScreen, online) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        firstPageLimit.stop()
         failedLocation = location
         showsErrorScreen = true
         errorState.failed(error)

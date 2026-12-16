@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ConversationStatus;
+use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -86,7 +87,8 @@ final class StartConversationController extends AbstractController
 
             $messages = $this->getMessages->forConversation($existingConversation->id->toString(), $loggedPlayer->playerId)->messages;
 
-            if ($existingConversation->status === ConversationStatus::Accepted) {
+            // Not on a prefetch: nobody has opened the conversation yet
+            if ($existingConversation->status === ConversationStatus::Accepted && !PrefetchRequest::is($request)) {
                 $this->messageBus->dispatch(new MarkMessagesAsRead(
                     conversationId: $existingConversation->id->toString(),
                     playerId: $loggedPlayer->playerId,

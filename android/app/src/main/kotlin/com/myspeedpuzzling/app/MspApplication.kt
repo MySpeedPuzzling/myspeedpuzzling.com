@@ -30,6 +30,7 @@ class MspApplication : Application() {
         CrashReporting.start(this)
 
         // The site recognises the app by this prefix (AppUserAgent.kt, src/Services/PlatformDetector.php)
+        Hotwire.config.makeCustomWebView = { context -> MspWebView(context) }
         Hotwire.config.applicationUserAgentPrefix = AppUserAgent.prefix(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         Hotwire.config.webViewDebuggingEnabled = BuildConfig.DEBUG
         Hotwire.config.logger.logLevel = if (BuildConfig.DEBUG) HotwireLogLevel.DEBUG else HotwireLogLevel.NONE

@@ -113,6 +113,11 @@ final class ResolveAnnouncementModal implements ResetInterface
             return null;
         }
 
+        // Nobody sees a page that an app's HTTP client fetched - it must not use up the one time
+        if (PlatformDetector::isAppHttpClient($request)) {
+            return null;
+        }
+
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($viewer === null) {

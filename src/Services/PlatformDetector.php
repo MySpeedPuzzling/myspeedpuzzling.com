@@ -67,6 +67,17 @@ final readonly class PlatformDetector
     }
 
     /**
+     * Whether an app shell's own HTTP client asks, beside its web view. Hotwire Native Android shares the web view's
+     * cookies with OkHttp and repeats an interrupted page load with it, to look for a redirect: such a request is signed
+     * in but carries no app user agent, so it looks like the web - while nobody sees the page. Whatever a page view
+     * changes or uses up for a player (language, activity, a one-time modal) leaves these requests out.
+     */
+    public static function isAppHttpClient(Request $request): bool
+    {
+        return preg_match('~okhttp/|CFNetwork/|Dalvik/~', (string) $request->headers->get('User-Agent', '')) === 1;
+    }
+
+    /**
      * The app's own version from our user-agent prefix (`MySpeedPuzzling iOS/1.0.0;`), null for a browser or a shell
      * without it (the prototype builds). The format is part of the native contract (V1-PLAN.md §5.3).
      */

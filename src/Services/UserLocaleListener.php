@@ -36,6 +36,11 @@ readonly final class UserLocaleListener
             return;
         }
 
+        // An app's HTTP client repeating an interrupted page load: the address is an old one, not the player's choice
+        if (PlatformDetector::isAppHttpClient($event->getRequest())) {
+            return;
+        }
+
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile !== null) {

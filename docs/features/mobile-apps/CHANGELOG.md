@@ -14,8 +14,8 @@ taken back the same evening, before the review began, to get the fixes for blank
 the app's language in (Jan). It was 1.0.1 until the quick-add widget
 came: 1.0.1 never goes out, everything below ships as 1.1.0, a new native feature (Jan, 2026-12-15).
 
-iOS: build 1386 (2026-12-16, everything below). Android: closed test build 1462 (2026-12-15) - without the app's language and
-the discounted memberships, they come with the next test build.
+iOS: build 1386 (2026-12-16, everything below). Android: closed test build 1473 (2026-12-16), without the
+changes marked "next test build".
 
 - The tab labels, the native screens, the quick actions and the home-screen widgets follow the language chosen in the app's
   menu instead of the phone's *(both)* - [native-chrome.md](native-chrome.md) "Choosing the language"
@@ -39,13 +39,22 @@ the discounted memberships, they come with the next test build.
 - No more endless loading: when the server does not answer, the start of the app and a page opened in it end in the error
   screen with Try again, after about 20 and 40 seconds instead of one and more than three minutes
   (iOS 27 repeats the request itself: up to about 40 and 60 seconds) *(iOS)* - [native-chrome.md](native-chrome.md) "No endless loading"
+- No more endless loading at the start: when the server does not answer, the loading logo ends in the error screen with Try
+  again after about 17 seconds instead of more than three minutes *(Android, next test build)* - [native-chrome.md](native-chrome.md)
+  "No endless loading"
 - When a page does not load, the app says why as far as it can tell - the phone is offline, nothing gets through the
   connection, our server does not answer or has trouble, or the page itself got stuck - and what helps. It keeps checking and loads the
-  page by itself once it can; a long wait says "This is taking longer than usual" *(iOS)* -
+  page by itself once it can; a long wait says "This is taking longer than usual" *(iOS; Android in the next test build)* -
   [native-chrome.md](native-chrome.md) "The reason on the error screen"
+- "Try again" shows the loading logo while it tries; before, nothing on the screen changed *(Android, next test build)*
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)
 - The bundled path configuration knows the "Add existing events" form of a series *(both)*
+- Bars at the bottom of a page (filters, selection, the chat's field) sit right on the tab bar, no empty strip under them
+  any more; next test build *(Android)* - [android-quality.md](android-quality.md)
+- Back closes an open window of the page also after leaving the app and coming back; it left the page under the window; next
+  test build *(Android)*
+- The Back arrow and the ✕ of sheets have a name for screen readers; next test build *(Android)*
 - The app icon on the phone shows the logo; it was an empty light square since the first build *(Android)*
 - The logo on the launch screen is sharp, no longer blurry on Android 12 and newer *(Android)*
 - Store page: the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese, new subtitles and keywords *(iOS;

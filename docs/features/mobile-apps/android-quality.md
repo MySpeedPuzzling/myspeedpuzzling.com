@@ -96,6 +96,14 @@ at the sides by `systemBars | displayCutout` and passes the reduced insets on. T
 `applyDefaultImeWindowInsets`) and the tab bar are unchanged. Bottom sheets (Material's `BottomSheetDialog`) handle their own insets
 (the keyboard in sheets and the focused field: [keyboard.md](keyboard.md)).
 
+**The bottom inset** (2026-12-16, a tester's report of 2026-12-09). The hosts end on the tab bar, yet the page was still told
+about the system's navigation bar under it: 126 px with three buttons, 63 px with gestures (logged on the emulator, Android
+16). Newer WebViews report that as `env(safe-area-inset-bottom)`, so the site's bottom bars floated over an empty strip. The
+hosts now pass on 0 for the navigation bar while the tab bar or the keyboard is under them, and the real inset on a modal screen
+without a tab bar (the Puzzled story, search), which reaches the bottom of the phone. The page with the keyboard open looks the
+same as before. Not seen on a phone with such a WebView: the emulator's WebView 133 does not report the inset to pages.
+The website's own workarounds (`is-android-app`, `.puzzle-filters-sheet-android`) stay for older builds.
+
 ## Verified (emulator `msp_pixel`, Android 16 / API 36, 2026-12-02)
 
 Signed release APK with R8, pointed at production, as a guest (read-only browsing):

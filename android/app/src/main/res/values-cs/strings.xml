@@ -46,4 +46,27 @@
     <string name="image_menu_copied">Obrázek zkopírován</string>
     <string name="image_menu_saved">Obrázek uložen do Obrázků</string>
     <string name="image_menu_failed">Obrázek se nepodařilo načíst</string>
+
+    <!-- The top bar's ← and ✕ for a screen reader -->
+    <string name="nav_back">Zpět</string>
+    <string name="nav_close">Zavřít</string>
+
+    <!-- The reason on the error screen (LoadReason.kt), the slow hint under the loading logo: iOS Localizable.strings word for word -->
+    <string name="msp_reason_finding_title">Stránka se nenačetla</string>
+    <string name="msp_reason_finding_message">Zjišťujeme proč…</string>
+    <string name="msp_reason_offline_title">Vypadá to, že jste offline</string>
+    <string name="msp_reason_offline_message">Zkontrolujte, že máte zapnutou Wi-Fi nebo mobilní data, i pro tuto aplikaci. Jakmile budete zase online, stránka se načte sama.</string>
+    <string name="msp_reason_connection_title">Teď se nedaří nic načíst</string>
+    <string name="msp_reason_connection_message">Jste připojeni k síti, ale neodpovídá MySpeedPuzzling ani jiné adresy na internetu. Může pomoct přepnout mezi Wi-Fi a mobilními daty. Pokud tato Wi-Fi vyžaduje přihlášení, nejdřív se přihlaste.</string>
+    <string name="msp_reason_server_title">MySpeedPuzzling neodpovídá</string>
+    <string name="msp_reason_server_message">Jiné adresy na internetu odpovídají, takže je chyba nejspíš na naší straně. Omlouváme se! Zkoušíme to dál a stránka se načte sama, jakmile náš server odpoví.</string>
+    <string name="msp_reason_page_title">Tato stránka se nenačetla</string>
+    <string name="msp_reason_page_message">Jste online a MySpeedPuzzling odpovídá, ale tato stránka se zasekla. Zkuste to prosím znovu. Pokud se to bude opakovat, dejte nám vědět a podíváme se na to.</string>
+    <string name="msp_reason_trouble_title">MySpeedPuzzling má potíže</string>
+    <string name="msp_reason_trouble_message">Náš server odpovídá chybou, takže je problém na naší straně. Omlouváme se! Zkoušíme to dál a stránka se načte sama, jakmile to bude zase fungovat.</string>
+    <string name="msp_reason_unclear_title">Nedaří se spojit s MySpeedPuzzling</string>
+    <string name="msp_reason_unclear_message">Zatím nevíme proč. Může to být naším serverem, nebo tím, že tato síť aplikaci nepouští dál. Zkoušíme to dál a stránka se načte sama, jakmile to půjde. Mezitím může pomoct jiná síť.</string>
+    <string name="msp_loading_slow">Trvá to déle než obvykle</string>
+    <string name="msp_reason_mail_subject">Stránka v aplikaci MySpeedPuzzling se nenačítá</string>
+    <string name="msp_reason_mail_intro">Dobrý den, v aplikaci MySpeedPuzzling se mi nenačítá stránka. Podrobnosti jsou níže.</string>
 </resources>

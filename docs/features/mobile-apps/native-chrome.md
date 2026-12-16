@@ -539,6 +539,12 @@ old one again. A guest's choice was stored only in localStorage, which no start 
   The pushed `/more` page and the old shells' header menu send `return` instead.
 - **Opening a page never chooses** in the apps: `UserLocaleListener` only fills in a player without a language - with the
   one chosen before signing in (the cookie), else the page's. The web is as before - there the URL is the language.
+- **Not every request of an app says it is the app**: when a page's load is interrupted, Hotwire Android asks for its
+  address again with OkHttp (`okhttp/5…`, the player's cookies, no app user agent). It was taken for the web and saved the
+  old address's language - seen after a sign-in, when the tabs start over
+  (not every time: it depends on the timing). `PlatformDetector::isAppHttpClient()` knows
+  these requests (iOS' too, not seen doing it); the language, the daily activity, the one-time announcement modals and the read marks of
+  messages and notifications (`PrefetchRequest`) skip them. Still open: a flash message can be used up by one (docs/TODO.md).
 - **One language per app**: `NativeLanguageRedirectSubscriber` redirects a whole page asked for in another language than
   the chosen one (`NativeLanguage::chosen()`: profile, then cookie) to the same page in the chosen one - stale tabs, Back,
   pull-to-refresh, links from elsewhere. Frames, Live Components and scripts' requests are answered as asked. A guest who
@@ -573,9 +579,11 @@ where nobody ever chose follows the phone. The website renders it only for a she
 
 Tests: `NativeLanguageTest`, `NativeLanguageScriptTest`, `AppLanguageTests` (iOS), `AppLanguageTest` (Android). Walked 2026-12-15 on iOS 26.1 and 27.2
 (simulator): switch, all tabs, relaunch, quick actions, four switches in one run; signed in and a placed Community widget on
-26.1. iOS 17 and 18 not walked. Walked 2026-12-16 on Android 16 and 12 (emulator, guest): switch, all tabs, the same
+26.1. iOS 17.5 and 18.6 (simulators on GitHub's Mac, guest): tabs through
+repeated switches, killed about a second after a choice and started again. Walked 2026-12-16 on Android 16 and 12 (emulator, guest): switch, all tabs, the same
 activity, restart, quick actions, the offline screen, dark mode switched in front and behind and the language changed after it, the search screen, a placed "Puzzlers I follow" through repeated switches, Quick add on
-Android 16. Not walked on Android: signed in, the notification channels (the debug build has no Firebase), a Play install.
+Android 16. Android 14: signed in, a guest's choice kept through the sign-in. The bundle of build 1473, installed with
+bundletool on an English Android 16: tabs and all notification channels in Japanese. Not walked: a download from Google Play itself.
 
 ## Back after a deploy (the frozen Me tab, 2026-12-13)
 
@@ -624,7 +632,9 @@ and answers none). Now it ends in the error screen with Try again.
   once the server answers, only time with the page visible. Then the request is cancelled (a late answer changes nothing)
   and the visit fails as Turbo's timeout (-1). Only a visit's own GET: never a form or a frame, and never a
   refresh of the page on screen (the app back after 15 minutes, a saved edit): that one hangs unseen, a failure would put
-  the error screen over a good page with what was typed into it.
+  the error screen over a good page with what was typed into it. The same page at another address (a filter or
+  tab that is a link or a `Turbo.visit`, not a submitted form) has the limit: the shells open it as a new screen, so the
+  old page is off the screen with the tap.
   **Why 12 s**: 7 days of "Navigation timing" in December 2026, ~14,800 visits: 99.9 % had their page within 3.8 s, one took
   longer than 12 s (loads that never end are not in that data).
 - **A web view's first page on iOS** (the start, a tab, a sheet, a reload): `LoadLimit.silence`, 15 s without any data
@@ -634,15 +644,19 @@ and answers none). Now it ends in the error screen with Try again.
   the check has no session, is redirected, and the error screen shows at once).
 - **Measured** (iOS 26.1 simulator): the start ~21 s, a page from a link 36-38 s.
 - **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
-  error screen comes after about 42 s, with the text "No connection".
-- **Not covered**: the first page on Android (still over 3 minutes) and its Try again, which loads the same way.
+  error screen comes after about 42 s.
+- **The first page on Android** (`FirstPageLimit.kt`, 1.1.0): its WebView has no limit of its own. 16 s without an answer, or
+  40 s without progress once the page comes in, end the load as Hotwire ends a failed one. Every load from the start has
+  it, Try again included; only time with the app open counts. A web view that never showed a page has no address and
+  Hotwire's `refresh` does nothing without one, so Try again was dead: `MspWebView` answers about:blank. Walked on the
+  emulator: start, Try again, pulling down, other tabs, the app left meanwhile, a server answering after 12 s.
 - **Counted**: `POST /native/visit-error` with kind `no_answer` (Loki, channel `native_app`) for each visit given up, also
-  when iOS then loads the page by itself.
+  when iOS then loads the page by itself. Android's first page: kind `timeout`.
 - **Tests**: `NativeVisitLimitScriptTest` (real Turbo, virtual clock), `LoadLimitTests`; walks `NoEndlessLoadingTests`
   through `ios/ci/deploy_probe_proxy.py` (CI has no site and skips them): the start, a link, a late answer, Back, a form sent
   once.
 
-## The reason on the error screen (2026-12-16, iOS)
+## The reason on the error screen (2026-12-16)
 
 Jan: "transparency and honesty" - the player learns what is wrong and what helps, in kind words, never blamed, and the app
 never claims more than it knows. Only for failures without an answer (`ErrorKind` offline / timeout); a 404, a refusal, a
@@ -671,11 +685,17 @@ under a sheet waits until the sheet is gone.
 - A Wi-Fi's sign-in page cannot answer for Cloudflare or Apple over https, so it is never "our side".
 - Checks while the screen is shown and the app active: after 15, 30, then every 60 s, each ±20 % so that phones do not ask
   all at once; offline every 5 s. Try again is always there, offline too: iOS can be wrong about the network.
-- Under the loading logo after 8 s: "This is taking longer than usual" (`LoadingState.slowHintDelay`).
+- Under the loading logo after 8 s: "This is taking longer than usual" (`LoadingState.slowHintDelay`, `PageLoading.SLOW_HINT_DELAY_MS`).
 - Tests: `LoadReasonTests`; walks `NoEndlessLoadingTests.testTheReasonIs…` (the proxy's `hang` / `stuck`; `MSPProbeNoInternet`
   / `MSPProbeNoCloudflare` / `MSPProbeOffline` cut the simulator off, debug builds only). Not walked: a page that fails under a
   sheet (the menu does not open while a page loads, so a walk cannot make one).
-- **Not yet**: Android (its error screen says "No connection" for a server that does not answer).
+- **Android** (`LoadReason.kt`, the same texts, pinned by `LoadReasonTest`): instead of Apple's page it asks the address
+  Android itself uses (`connectivitycheck.gstatic.com/generate_204`, over https). It checks only in the open app with the
+  page's tab in front. Hotwire leaves the error screen up while a try runs, so "Try again" looked dead for up to 17 s: a try
+  now shows the loading logo (`ErrorScreen.showLoading`), for every kind of error and whoever started it (pulled down, the
+  system's spinner says it). A try nothing ends (`LostTry`, 60 s seen) gives the error screen back. Walked on the emulator: the five reasons
+  server, trouble, page, connection (a broken private DNS) and offline, loading by itself, Try again, double text size. Not
+  walked: unclear, a sheet, the search screen.
 
 ## A page iOS ended (the blank white tabs, 2026-12-15)
 
@@ -1445,12 +1465,12 @@ Considered and not done:
 - **Prefetch**: off three times over - the site's `turbo-prefetch` meta is `false`, both Hotwire Native adapters
   return false from `linkPrefetchingIsEnabledForLocation`, and Turbo 8.0.23 prefetches on `mouseenter` only (touch
   handlers were removed), which a touch fires right before `click` anyway. A GET of the Notifications page, the
-  notifications dropdown and a conversation marks things read - except on a prefetch or prerender
+  notifications dropdown and a conversation (also on the two "write a message" pages) marks things read - except on a prefetch or prerender
   (`Value\PrefetchRequest`: `Sec-Purpose`, Turbo's `X-Sec-Purpose` or `Purpose` carrying `prefetch`, old Safari's `X-Purpose: preview`; pinned by
-  `NotificationsControllerTest` and `ConversationDetailControllerTest`, 2026-12-06). A prefetched or prerendered page can still be
+  `NotificationsControllerTest`, `ConversationDetailControllerTest` and `StartMarketplaceConversationControllerTest`). A prefetched or prerendered page can still be
   shown later without a second request - Chrome already prerenders some URLs typed into its address bar - so such a
   visit marks nothing until the next one; switching any prefetch of ours on needs its own mark-read trigger for those
-  three pages (a POST once the page is shown, `document.prerendering` / `prerenderingchange`), and the activity
+  pages (a POST once the page is shown, `document.prerendering` / `prerenderingchange`), and the activity
   analytics would count the prefetches. The snapshot cache:
   "Page cache, stage A" below.
 - **Holding the push until the page has drawn**: Hotwire Native moves the tab's one web view to the new screen when

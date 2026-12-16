@@ -284,7 +284,7 @@ export default class extends Controller {
                 studioAnswer: this.videoConfig?.urls?.studioAnswer ?? null,
             },
             // The light requests only (Redis, a few reads): events and photos write to the database and come in bursts -
-            // their slow answers would push the precise samples out of the clock's window (the newest 16 count)
+            // their slow answers would push the precise samples out of the clock's window (only the newest WINDOW_SIZE count)
             onSample: (sample, name) => {
                 if (CLOCK_SAMPLE_REQUESTS.includes(name)) {
                     this.clock.observe(sample);

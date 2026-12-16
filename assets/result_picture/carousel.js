@@ -48,6 +48,10 @@ const ratio = (image) => {
 
 // Whole pictures in even rows, nothing cropped more than a few per cent
 function rows(images, W, H, gap) {
+    if (images.length === 0) {
+        return [];
+    }
+
     const ratios = images.map((image) => {
         const [w, h] = size(image);
 
@@ -835,10 +839,12 @@ const statsOf = (set, page, facts) => {
 
 /** The pictures of a page: the player's choice, else their own photos first and puzzles from a different place on each page */
 function picturesOf(page, lib) {
-    const { pictures = 0 } = PAGES[page.type];
+    const { pictures = 0 } = PAGES[page.type],
+        chosen = (page.pictures ?? []).filter((ref) => lib.picture(ref));
 
-    if (page.pictures) {
-        return page.pictures.filter((ref) => lib.picture(ref));
+    // None of the chosen ones can be had: what the page would show by itself, never an empty one
+    if (chosen.length) {
+        return chosen;
     }
 
     // Its words say something about the puzzle: never any other

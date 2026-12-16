@@ -65,6 +65,8 @@ of the shells (`docs/TODO.md`).
   places behind them.
 - **Share and Save wait for the pictures of the pages only**, at most 8 s ("Loading pictures…" on the button), then go without
   those that did not come; once they are here the next tap makes the pages anew.
+  A change made meanwhile counts at once and shares the same 8 s. A page whose chosen pictures did not come shows its own
+  default ones, never an empty page.
 - The service worker leaves these pictures alone (and the result picture's): its image cache has no owner and holds 200.
 - **A picture's address** is its stored path, encrypted for the player (`MonthRecapPictures`): a teammate's photo carries the
   teammate's id in its path. It **always ends in `.jpg`**, whatever the file is - CrowdSec's `http-crawl-non_statics` bans an

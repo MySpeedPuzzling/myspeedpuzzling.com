@@ -89,7 +89,7 @@ w.HTMLCanvasElement.prototype.getContext = function () {
 
     return contexts.get(this);
 };
-w.HTMLCanvasElement.prototype.toBlob = function (done, type) { done(w.noBlob ? null : new w.Blob(['picture'], { type })); };
+w.HTMLCanvasElement.prototype.toBlob = function (done, type) { w.made?.push((this.words ?? []).join(' ')); done(w.noBlob ? null : new w.Blob(['picture'], { type })); };
 
 // ---------- pictures: good ones come, broken ones fail, late ones wait to be let in
 let late = [];
@@ -387,6 +387,69 @@ await scenario('slow', async () => {
     await pass(0);
 
     return { unused, others, waiting, without, whole, inTime: [globalThis.downloads.length, editor().whole, main()] };
+});
+
+// Autocorrect writes its word in the moment Share is tapped: the old pages, made ahead, must not go
+await scenario('typedAndShared', async () => {
+    w.made = [];
+    const went = [];
+    await open(facts(8), { touch: true, share: async ({ files }) => { went.push(w.made.slice(-files.length)); } });
+    await pass(1200);
+    const ahead = editor().ready?.length;
+    await click('button[value=page]');
+    await pass(1200);
+    const input = $('.rpe-caption');
+    input.value = 'corrected';
+    input.dispatchEvent(new w.Event('input', { bubbles: true }));
+    $('[data-month-recap-target=main]').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+    await pass(0);
+    await pass(1200);
+    w.made = null;
+
+    return { ahead, went: went.map((pages) => [pages.length, pages[0].includes('corrected')]) };
+});
+
+await scenario('without', async () => {
+    // Not one cover came: the wall goes out without them
+    await open(facts(8, { kindOf: () => 'late' }));
+    await pass(2500);
+    await click('[data-action="month-recap#pickSet"][value=one]');
+    await click('[data-month-recap-target=main]');
+    const before = globalThis.downloads.length;
+    await pass(8000);
+    const wall = [before, pagesShown(), globalThis.downloads, [...globalThis.messages], w.reported];
+
+    await open(facts(8));
+    const page = { type: 'favourite', pictures: ['c2'] };
+    const { covers } = editor();
+    const pick = () => carousel.picturesOf(page, editor().library({ covers: covers.filter((ref) => editor().pictures.get(ref).small_image), photos: [] }));
+    const chosen = [pick()];
+    editor().pictures.get('c2').small_image = null;
+    chosen.push(pick());
+
+    return { wall, chosen };
+});
+
+// A change while the pictures are waited for: it counts at once, and the wait does not begin again
+await scenario('changedWhileWaiting', async () => {
+    const limit = () => [...timers].filter(([, timer]) => timer.delay === 8000).map(([id]) => id);
+    await open(facts(40, { photos: 20, kindOf: (i) => (i === 2 ? 'late' : '') }));
+    await pass(2500);
+    await click('button[value=page]');
+    await click('[data-month-recap-target=main]');
+    const first = limit();
+    const input = $('.rpe-caption');
+    for (const text of ['a', 'ab', 'abc', 'abcd', 'abcde', 'abcdef', 'abcdefg']) {
+        input.value = text;
+        input.dispatchEvent(new w.Event('input', { bubbles: true }));
+        await pass(700);
+    }
+    const typed = [limit().length, limit()[0] === first[0], globalThis.downloads.length, [...globalThis.messages]];
+    // These pages do not show the late one
+    await click('button[value=sets]');
+    await click('[data-action="month-recap#pickSet"][value=album]');
+
+    return { typed, then: [globalThis.downloads.length, limit().length, $('[data-month-recap-target=mainText]').textContent] };
 });
 
 await scenario('favourite', async () => {

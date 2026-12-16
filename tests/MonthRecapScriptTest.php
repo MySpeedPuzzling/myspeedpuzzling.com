@@ -105,6 +105,24 @@ final class MonthRecapScriptTest extends TestCase
         self::assertSame([1, true, 'save 4'], $slow['inTime']);
     }
 
+    public function testTheNewestPagesGoOut(): void
+    {
+        $typed = self::scenario('typedAndShared');
+        self::assertSame(4, $typed['ahead'], 'the pages were made ahead of the tap');
+        self::assertSame([[4, true]], $typed['went'], 'a word written in the moment of the tap is on them');
+
+        $changed = self::scenario('changedWhileWaiting');
+        self::assertSame([1, true, 0, []], $changed['typed'], 'one wait for all the changes, and no number of them is a failure');
+        self::assertSame([1, 0, 'save 5'], $changed['then'], 'the new pages do not wait for a picture of the old ones');
+    }
+
+    public function testNoPageGoesOutBroken(): void
+    {
+        $without = self::scenario('without');
+        self::assertSame([0, ['wall'], ['myspeedpuzzling-2026-12-01-wall.jpg'], ['success: downloaded'], 0], $without['wall']);
+        self::assertSame([['c2'], ['c4']], $without['chosen'], 'the chosen picture did not come: the one the page shows by itself');
+    }
+
     public function testTheFavouriteIsNotTheOneThatFoughtBack(): void
     {
         $favourite = self::scenario('favourite');

@@ -68,6 +68,7 @@ export default class extends Controller {
         this.asked = new Map();
         this.queue = [];
         this.version = 0;
+        this.wakes = new Set();
         const { covers, photos } = this.facts;
         this.covers = covers.map((_, i) => `c${i}`);
         this.photos = photos.map((_, i) => `p${i}`);
@@ -275,14 +276,15 @@ export default class extends Controller {
     }
 
     /** Waits for the pictures of the pages, not for the rest of the month. False: some did not come in time */
-    async allHere(only) {
-        let late = false;
-        let cap;
-        const enough = new Promise((resolve) => { cap = setTimeout(() => { late = true; resolve(); }, OUT_WAIT); });
-        const hint = setTimeout(() => this.tellLoading(true), 400);
+    async allHere(only, limit) {
+        const { version } = this;
+        let wake;
+        const changed = new Promise((resolve) => { wake = resolve; });
+        this.wakes.add(wake);
+        const hint = limit && setTimeout(() => this.tellLoading(true), 400);
 
         try {
-            while (this.alive && !late) {
+            while (this.alive && version === this.version) {
                 const coming = this.missing(only).map((ref) => this.small(ref));
 
                 if (this.large(only).missing.length) {
@@ -293,15 +295,18 @@ export default class extends Controller {
                     return true;
                 }
 
+                if (limit?.late) {
+                    break;
+                }
+
                 // Once more after it: one that is left out gives its place to another
-                await Promise.race([Promise.all(coming), enough]);
+                await Promise.race([Promise.all(coming), changed, ...(limit ? [limit.over] : [])]);
             }
 
             return false;
         } finally {
-            clearTimeout(cap);
+            this.wakes.delete(wake);
             clearTimeout(hint);
-            this.tellLoading(false);
         }
     }
 
@@ -318,10 +323,16 @@ export default class extends Controller {
         return carousel.makeSet(key, this.facts, this.lib, format, show);
     }
 
-    /** Everything after a change of the state */
-    refresh(panel = true) {
+    /** Pages made before this are old, and whoever waits for their pictures starts again */
+    changed() {
         this.version += 1;
         this.ready = null;
+        this.wakes.forEach((wake) => wake());
+    }
+
+    /** Everything after a change of the state */
+    refresh(panel = true) {
+        this.changed();
         this.state.current = Math.min(this.state.current, this.state.set.pages.length - 1);
         this.formatTargets.forEach((button) => button.setAttribute('aria-pressed', String(button.value === this.state.set.format)));
         this.undoTarget.disabled = this.history.length === 0;
@@ -605,6 +616,8 @@ export default class extends Controller {
 
         // The page the field was made for: the strip may have been swiped to another meanwhile
         this.writing.text = currentTarget.value.trim() || undefined;
+        // At once, only the drawing waits: a tap on Share may be the very thing that ends the typing
+        this.changed();
         this.later('text', 120, async () => {
             this.refresh(false);
             // Letters no other text had
@@ -1040,15 +1053,21 @@ export default class extends Controller {
     // ---------- out
 
     /** Every page as a file of its own, named so that any list keeps their order */
-    async makeFiles(only = null) {
+    async makeFiles(only = null, limit = null) {
         const { version } = this;
+        const stillTheSame = () => {
+            if (!this.alive || version !== this.version) {
+                throw new Error('Changed meanwhile');
+            }
+        };
 
         // Made without a picture: good until that one is here too
         if (only === null && this.ready && (this.whole || this.missing().length + this.large().missing.length > 0)) {
             return this.ready;
         }
 
-        const whole = await this.allHere(only);
+        const whole = await this.allHere(only, limit);
+        stillTheSame();
         const here = (ref) => Boolean(this.pictures.get(ref)?.small_image);
         const lib = this.library({ covers: this.covers.filter(here), photos: this.photos.filter(here) });
         const { set } = this.state;
@@ -1059,19 +1078,16 @@ export default class extends Controller {
                 continue;
             }
 
-            if (!this.alive || (only === null && version !== this.version)) {
-                throw new Error('Changed meanwhile');
-            }
-
             const canvas = document.createElement('canvas');
             carousel.renderPage(canvas, set, i, this.facts, lib, 1);
             const blob = await blobOf(canvas, 'image/jpeg');
             // Phones give a page little canvas memory
             canvas.width = 0;
             files.push(new File([blob], `myspeedpuzzling-${this.monthValue}-${String(i + 1).padStart(2, '0')}-${page.type}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
+            stillTheSame();
         }
 
-        if (only === null && version === this.version) {
+        if (only === null) {
             Object.assign(this, { ready: files, whole });
         }
 
@@ -1096,19 +1112,25 @@ export default class extends Controller {
         }
     }
 
-    /** A change made while the files were made starts them again - the newest pages go out */
-    async currentFiles() {
-        for (let attempt = 0; attempt < 5; attempt += 1) {
-            try {
-                return await this.makeFiles();
-            } catch (error) {
-                if (!this.alive || attempt === 4 || error?.message !== 'Changed meanwhile') {
-                    throw error;
+    /** A change made while the files were made starts them again - the newest pages go out. One wait for them all */
+    async currentFiles(only = null) {
+        const limit = { late: false };
+        limit.over = new Promise((resolve) => { limit.timer = setTimeout(() => { limit.late = true; resolve(); }, OUT_WAIT); });
+
+        try {
+            for (;;) {
+                try {
+                    return await this.makeFiles(only, limit);
+                } catch (error) {
+                    if (!this.alive || error?.message !== 'Changed meanwhile') {
+                        throw error;
+                    }
                 }
             }
+        } finally {
+            clearTimeout(limit.timer);
+            this.tellLoading(false);
         }
-
-        return [];
     }
 
     lead() {
@@ -1139,7 +1161,7 @@ export default class extends Controller {
 
     saveThis() {
         return this.busy(this.oneTarget, async () => {
-            download((await this.makeFiles(this.state.current))[0]);
+            download((await this.currentFiles(this.state.current))[0]);
             this.toast(this.textsValue.downloaded);
             this.tellShared();
         });

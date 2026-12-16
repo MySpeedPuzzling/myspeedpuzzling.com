@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## iOS icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
+
+- [ ] 1.1.1 not approved by about 2026-12-23: take the hat out again before it goes live.
+- [ ] First days of January 2027: the normal icon back (`build_icons.py --install prism --ios-only`) and a new iOS version sent to Apple, also when nothing else is ready.
+
 ## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
 
 - [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Our prediction ≈ 50 %)? The methodology page says so.

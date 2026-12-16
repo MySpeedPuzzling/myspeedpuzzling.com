@@ -9,6 +9,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 ## 1.1.1 - not sent yet
 
+- For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back with the first
+  version of January *(iOS)* - [tools/store-assets/README.md](../../../tools/store-assets/README.md) "The Santa hat"
 - A tap on ☰, Search or another button of the top bar while the page loads again after iOS ended it is no longer lost: it
   opens once the page is there *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
 - When the server does not answer, the error screen comes on iOS 27 as soon as on iOS 26: after about 20 seconds at the

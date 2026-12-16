@@ -23,6 +23,11 @@ Per candidate:
                                       single-colour version is unavoidable)
   *.svg                 sources (they reference logo.svg / logo-outline.svg copied next to them)
 
+The Santa hat (Jan, 2026-12-16, iOS 1.1.1): the same icon, the logo untouched but a little smaller, a hat drawn over it.
+
+    $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only --santa   # the hat on
+    $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only           # the normal icon back
+
 --install writes the iOS asset catalog (Any + Tinted, + Dark with --dark), the Android adaptive icon per density
 (+ legacy ic_launcher/_round PNGs, mipmap-anydpi-v26 XML, roundIcon in the manifest) and the Play listing icon
 android/fastlane/metadata/android/en-US/images/icon.png.
@@ -246,6 +251,48 @@ CANDIDATES = {
 }
 
 
+# --------------------------------------------------------------------------------------------- Santa hat
+
+HAT_STROKE = 22  # the logo's own outline width at frac 0.84 on a 1024 tile
+HAT_DEFS = ('<linearGradient id="red" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#FF4B55"/>'
+            '<stop offset="1" stop-color="#CF1533"/></linearGradient>')
+# The logo and the hat together on the tile: smaller and lower, so the hat has room above the watch.
+SANTA_PLACE = "translate(512 570) scale(0.9) translate(-512 -512)"
+
+
+def santa_hat():
+    """The hat in the 1024 space of the normal icon (frac 0.84). The fur follows the round watch case (centre 519, 518),
+    and the bottom of the red part follows the fur: a straight one shows below it."""
+    body = ("M 372 284 C 378 160 455 52 585 46 C 690 42 770 92 806 168 C 740 150 684 200 668 285 "
+            "A 290 290 0 0 0 372 284 Z")
+    fur, w = "M 383 278 A 290 290 0 0 1 655 278", 64
+    px, py, pr = 812, 180, 40
+    line = 'fill="none" stroke-linejoin="round" stroke-linecap="round"'
+    return (f'<g transform="rotate(-4 519 518) translate(0 -16)">'
+            f'<path d="{body}" {line} stroke="{NAVY}" stroke-width="{2 * HAT_STROKE}"/><path d="{body}" fill="url(#red)"/>'
+            f'<path d="M 418 206 C 438 146 486 100 552 86" {line} stroke="#fff" stroke-opacity=".5" stroke-width="15"/>'
+            f'<path d="M 707 197 C 694 162 664 138 626 126" {line} stroke="{NAVY}" stroke-width="{HAT_STROKE}"/>'
+            f'<path d="{fur}" {line} stroke="{NAVY}" stroke-width="{w + 2 * HAT_STROKE}"/>'
+            f'<path d="{fur}" {line} stroke="#BFC3E3" stroke-width="{w}"/>'
+            f'<path d="{fur}" {line} stroke="#fff" stroke-width="{w * .68}" transform="translate(0 {-w * .16})"/>'
+            f'<circle cx="{px}" cy="{py}" r="{pr + HAT_STROKE}" fill="{NAVY}"/>'
+            f'<circle cx="{px}" cy="{py}" r="{pr}" fill="#BFC3E3"/>'
+            f'<circle cx="{px - pr * .14}" cy="{py - pr * .14}" r="{pr * .8}" fill="#fff"/></g>')
+
+
+def santa_tile(spec, tinted=False):
+    """The 1024 iOS tile with the hat. tinted: logo and hat in grayscale on transparency, as the normal tinted icon."""
+    P = Place(1024, 0.84)
+    art = f'<g transform="{SANTA_PLACE}">{P.image()}{santa_hat()}</g>'
+    if tinted:
+        return svg_doc(1024, HAT_DEFS + '<filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>',
+                       f'<g filter="url(#gray)">{art}</g>')
+    gd, gb = spec["ground"]()
+    shadow = art.replace("<g ", '<g filter="url(#shadow)" ', 1)
+    return svg_doc(1024, gd + logo_shadow(P, 0.18)[0] + HAT_DEFS,
+                   f'{gb}<g transform="translate(0 14)">{shadow}</g>{art}')
+
+
 # --------------------------------------------------------------------------------------------- rendering
 
 def svg_doc(size, defs, body):
@@ -359,12 +406,17 @@ ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 PLAY_ICON = ROOT / "android/fastlane/metadata/android/en-US/images/icon.png"
 
 
-def install(cid: str, dark: str | None = None):
-    """dark: None = no dark appearance in the asset catalog (iOS then shows the light icon in dark mode),
+def install(cid: str, dark: str | None = None, ios_only=False, santa=False):
+    """ios_only: leave the Android app and the Play icon alone. santa: the iOS icon with the hat.
+    dark: None = no dark appearance in the asset catalog (iOS then shows the light icon in dark mode),
     "default" = the generic dark ground, or a key of the candidate's dark_options."""
     tmp = ROOT / "tools/store-assets/out/icon" / cid
     build(cid, tmp)
     check(tmp)
+    if santa:
+        raster(santa_tile(CANDIDATES[cid]), 1024, tmp / "ios-1024.png", flatten=CANDIDATES[cid]["bg_hex"])
+        raster(santa_tile(CANDIDATES[cid], tinted=True), 1024, tmp / "ios-tinted-1024.png")
+        check(tmp)
     cat = ROOT / "ios/MySpeedPuzzling/Assets.xcassets/AppIcon.appiconset"
     cat.mkdir(parents=True, exist_ok=True)
     shutil.copy(tmp / "ios-1024.png", cat / "AppIcon.png")
@@ -381,6 +433,9 @@ def install(cid: str, dark: str | None = None):
     images.append(img("AppIcon-tinted.png", "tinted"))
     (cat / "Contents.json").write_text(json.dumps({"images": images, "info": {"author": "xcode", "version": 1}},
                                                   indent=2) + "\n")
+    if ios_only:
+        print(f"installed {cid}{' with the Santa hat' if santa else ''}: iOS asset catalog only")
+        return
     res = ROOT / "android/app/src/main/res"
     for d, f in DENSITIES.items():
         px = round(108 * f)
@@ -419,9 +474,13 @@ def main():
     ap.add_argument("--out", type=Path, help="lab folder for candidates")
     ap.add_argument("--install", metavar="ID", help="write this candidate into the iOS/Android projects")
     ap.add_argument("--dark", help="with --install: dark appearance (default | a dark_options key); none if omitted")
+    ap.add_argument("--ios-only", action="store_true", help="with --install: only the iOS asset catalog")
+    ap.add_argument("--santa", action="store_true", help="with --install --ios-only: the Christmas icon with the hat")
     a = ap.parse_args()
+    if a.santa and not (a.install and a.ios_only and not a.dark):
+        ap.error("--santa needs --install and --ios-only, and has no dark appearance")
     if a.install:
-        install(a.install, a.dark)
+        install(a.install, a.dark, a.ios_only, a.santa)
         return
     out = a.out or ROOT / "tools/store-assets/out/icon"
     for cid in a.ids or CANDIDATES:

@@ -1,5 +1,6 @@
 package com.myspeedpuzzling.app
 
+import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
@@ -43,6 +44,21 @@ object AppLanguage {
         // Names of months and numbers come from the process's default, which Android 13+ sets by itself
         Locale.setDefault(locale)
         return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) })
+    }
+
+    /**
+     * Before Android 13 the choice is only written into the activity's resources, and the next change of the system's
+     * configuration (dark mode, folding, split screen) writes the phone's language over it. AppCompat puts it back only
+     * when it creates the activity, and MainActivity is not created again for those.
+     */
+    @Suppress("DEPRECATION")
+    fun keep(activity: Activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+        val chosen = AppCompatDelegate.getApplicationLocales()[0] ?: return
+        val resources = activity.resources
+        if (resources.configuration.locales[0].language == chosen.language) return
+        Locale.setDefault(chosen)
+        resources.updateConfiguration(Configuration(resources.configuration).apply { setLocale(chosen) }, resources.displayMetrics)
     }
 
     private fun phoneRegion(): String = android.content.res.Resources.getSystem().configuration.locales[0].country

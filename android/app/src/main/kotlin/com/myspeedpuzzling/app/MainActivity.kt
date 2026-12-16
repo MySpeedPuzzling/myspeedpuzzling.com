@@ -112,6 +112,8 @@ class MainActivity : HotwireActivity() {
 
     override fun onStart() {
         super.onStart()
+        // The system may have changed the configuration while the app was behind, without telling the activity
+        AppLanguage.keep(this)
         // Back in front: the tab in front's page brings itself up to date (ShownAgain) - never the hidden tabs' pages
         if (::bottomNavigationController.isInitialized) tellShownAgain(bottomNavigationController.currentTab)
         resetPendingReporter?.let { reporter ->
@@ -187,6 +189,7 @@ class MainActivity : HotwireActivity() {
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        AppLanguage.keep(this)
         val language = resources.configuration.locales[0].language
         if (language == shownLanguage) return
         shownLanguage = language

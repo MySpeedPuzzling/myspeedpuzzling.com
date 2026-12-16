@@ -1,6 +1,7 @@
 package com.myspeedpuzzling.app.widget
 
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -10,6 +11,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import com.myspeedpuzzling.app.AppLanguage
+import java.io.IOException
 
 /** The language the widgets were last told to draw in: a running session composes again only when its state changed */
 private val LANGUAGE_KEY = stringPreferencesKey("language")
@@ -30,8 +32,13 @@ suspend fun redrawWidgets(context: Context, language: String) {
     val manager = GlanceAppWidgetManager(context)
     for (widget in listOf(CommunityWidget(), StatsWidget(), FollowingWidget(), QuickAddWidget())) {
         for (id in manager.getGlanceIds(widget.javaClass)) {
-            updateAppWidgetState(context, id) { it[LANGUAGE_KEY] = language }
-            widget.update(context, id)
+            try {
+                updateAppWidgetState(context, id) { it[LANGUAGE_KEY] = language }
+                widget.update(context, id)
+            } catch (e: IOException) {
+                // A full disk: this widget keeps the old language until its next refresh
+                Log.w("WidgetLanguage", "Widget not redrawn", e)
+            }
         }
     }
 }

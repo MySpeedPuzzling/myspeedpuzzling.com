@@ -1,6 +1,7 @@
 package com.myspeedpuzzling.app
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputFilter
@@ -40,6 +41,7 @@ class MspSearchFragment : HotwireWebFragment() {
     private var field: EditText? = null
     private var scanLock: ImageView? = null
     private var scanButton: ImageButton? = null
+    private var clearButton: ImageButton? = null
     private var component: SearchComponent? = null
     // The page's `fill` sets the field: not sent back to it
     private var filling = false
@@ -66,7 +68,6 @@ class MspSearchFragment : HotwireWebFragment() {
         toolbar.title = ""
         toolbar.menu.clear()
         toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.ic_search_back)
-        toolbar.navigationContentDescription = getString(R.string.search_close)
         toolbar.setNavigationOnClickListener { close() }
 
         // Material 3's search view: ← and the bare input in the bar (no pill, no leading icon), the trailing clear
@@ -77,12 +78,11 @@ class MspSearchFragment : HotwireWebFragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val clear = borderlessIcon(context, R.drawable.ic_search_clear, getString(R.string.search_clear)).apply {
+        val clear = borderlessIcon(context, R.drawable.ic_search_clear, "").apply {
             visibility = View.GONE
         }
         val input = EditText(context).apply {
             id = R.id.search_field
-            hint = getString(R.string.search_placeholder)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             setTextColor(TEXT_COLOR)
             setHintTextColor(ContextCompat.getColor(context, R.color.msp_text_secondary))
@@ -111,6 +111,8 @@ class MspSearchFragment : HotwireWebFragment() {
             }
         }
         field = input
+        clearButton = clear
+        showTexts()
         clear.setOnClickListener {
             input.setText("")
             input.requestFocus()
@@ -194,11 +196,26 @@ class MspSearchFragment : HotwireWebFragment() {
         super.onColdBootPageStarted(location)
     }
 
+    /** A search left open in a tab takes the language chosen since (the scan icon's name comes from the page) */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The fragments are told before MainActivity puts the chosen language back
+        activity?.let(AppLanguage::keep)
+        showTexts()
+    }
+
+    private fun showTexts() {
+        toolbarForNavigation()?.navigationContentDescription = getString(R.string.search_close)
+        field?.hint = getString(R.string.search_placeholder)
+        clearButton?.contentDescription = getString(R.string.search_clear)
+    }
+
     override fun onDestroyView() {
         field?.let { hideKeyboard(it) }
         field = null
         scanLock = null
         scanButton = null
+        clearButton = null
         component = null
         super.onDestroyView()
     }

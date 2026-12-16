@@ -43,6 +43,12 @@ final class MonthRecapScriptTest extends TestCase
         self::assertGreaterThan(100, self::scenario('everyPage')['count']);
     }
 
+    public function testTheAddressGoesWithTheName(): void
+    {
+        $address = self::scenario('address');
+        self::assertSame([true, false, false], [$address['named'], $address['unnamed'], $address['old']]);
+    }
+
     public function testAPictureThatDoesNotComeIsNoneOfItsBusiness(): void
     {
         $pictures = self::scenario('pictures');

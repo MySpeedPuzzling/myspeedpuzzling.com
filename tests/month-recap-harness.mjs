@@ -130,7 +130,7 @@ const stat = (key, value) => ({ name: `«name ${key}»`, value: `«${value}»`, 
 const solve = (i) => ({ puzzle: `«P${i}»`, brand: `«B${i}»`, pieces: `«500»`, seconds: 3000 + i, pace: i === 1 ? 9 : 6 + i / 100, day: (i % 28) + 1 });
 const picture = (name, i, kind = '') => ({ small: `/small/${kind}${name}${i}.jpg`, large: `/large/${name}${i}.jpg`, ratio: 1.4, solve: i });
 const facts = (count, { covers = count, photos = 0, kind = '', kindOf = (i) => (i === 1 ? kind : '') } = {}) => ({
-    month: '«Month»', title: '«Title»', word: 'MAY', player: '«Anna»', private: false,
+    month: '«Month»', title: '«Title»', word: 'MAY', player: '«Anna»', address: '/@anna', private: false,
     solves: Array.from({ length: count }, (_, i) => solve(i)),
     covers: Array.from({ length: covers }, (_, i) => picture('cover', i, kindOf(i))),
     photos: Array.from({ length: photos }, (_, i) => picture('photo', i)),
@@ -219,12 +219,26 @@ await scenario('everyPage', async () => {
                 carousel.renderPage(w.document.createElement('canvas'), set, 0, given, lib, 1);
                 count += 1;
                 // A line may be broken anywhere: what is left beside the marked words are figures and the site's name
-                drawn.join('').replaceAll('MySpeedPuzzling.com', '').replace(/«[^»]*»/g, '').split(/[\d:·+… MAY]+/).filter(Boolean).forEach((word) => strange.add(word));
+                drawn.join('').replaceAll('MySpeedPuzzling.com', '').replaceAll('/@anna', '').replace(/«[^»]*»/g, '').split(/[\d:·+… MAY]+/).filter(Boolean).forEach((word) => strange.add(word));
             }
         }
     }
 
     return { strange: [...strange], count };
+});
+
+// The player's own address goes with their name: on every page, or on none
+await scenario('address', async () => {
+    const given = facts(8);
+    await open(given);
+    const on = (name, of = given) => Object.keys(carousel.LOOKS).map((look) => {
+        drawn.length = 0;
+        carousel.renderPage(w.document.createElement('canvas'), { look, theme: 'night', flow: false, format: 'post', show: { name, times: true }, pages: [carousel.makePage('cover')] }, 0, of, editor().lib, 1);
+
+        return drawn.includes('/@anna') && drawn.includes('MySpeedPuzzling.com');
+    });
+
+    return { named: on(true).every(Boolean), unnamed: on(false).some(Boolean), old: on(true, { ...given, address: null }).some(Boolean) };
 });
 
 await scenario('pictures', async () => {

@@ -33,7 +33,17 @@ readonly final class ProfileLinkUrl
      */
     public static function drawn(string $code): null|string
     {
-        return self::fits($code) ? self::SITE . '/@' . strtolower($code) : null;
+        $path = self::path($code);
+
+        return $path === null ? null : self::SITE . $path;
+    }
+
+    /**
+     * "/@anna" - null for a code the short link does not take
+     */
+    public static function path(string $code): null|string
+    {
+        return self::fits($code) ? '/@' . strtolower($code) : null;
     }
 
     public function of(string $playerId, string $code): string

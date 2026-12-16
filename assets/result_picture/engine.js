@@ -1700,10 +1700,13 @@ const OV = {
                     g.globalAlpha = 1;
                     g.fillStyle = t.ink;
                     g.textAlign = 'center';
-                    const arc = (txt, top, sz) => {
+                    const r = R - 48;
+                    const long = (txt, sz) => {
                         g.font = font(600, sz);
-                        const r = R - 48,
-                            tot = [...txt].reduce((a, ch) => a + g.measureText(ch).width + 1.5, 0);
+                        return [...txt].reduce((a, ch) => a + g.measureText(ch).width + 1.5, 0);
+                    };
+                    const arc = (txt, top, sz) => {
+                        const tot = long(txt, sz);
                         let a = (top ? -Math.PI / 2 : Math.PI / 2) + ((top ? -1 : 1) * tot) / r / 2;
                         for (const ch of txt) {
                             const q = (g.measureText(ch).width + 1.5) / r;
@@ -1716,12 +1719,18 @@ const OV = {
                         }
                     };
                     const nm = c.show.puzzle ? c.d.puzzle : c.show.name ? c.d.player : '';
+                    let left = 2 * Math.PI * r - 70; // round the edge, with a gap on both sides
                     if (nm) {
                         g.font = font(600, 34);
                         const tw = g.measureText(nm).width;
-                        arc(nm, true, Math.min(34, (34 * (R * 3.3)) / Math.max(tw, 1)));
+                        let sz = Math.min(34, (34 * (R * 3.3)) / Math.max(tw, 1));
+                        // A very long one never runs into the site's name
+                        while (sz > 8 && long(nm, sz) > left - long(SITE, 30)) sz -= 0.5;
+                        left -= long(nm, sz);
+                        arc(nm, true, sz);
                     }
-                    arc('MySpeedPuzzling.com', false, 30);
+                    const site = SITE + addressOf(c);
+                    arc(long(site, 30) <= left ? site : SITE, false, 30);
                     const z = fit(g, T, (R - 80) * 1.86, 116, 800, HEAD);
                     g.font = font(800, z, HEAD);
                     g.fillText(T, 0, z * 0.36);
@@ -2211,6 +2220,6 @@ const forget = () => {
 
 export { FORMATS, RS as STYLES, TYPES, size, startsWhole, sticker, render, prepare, look, looksSame, palette, fonts, load, setLogo, forget, fmt };
 // For the month's carousel (carousel.js), which draws with the same hand
-export { CORAL, INK, RUBIK, HAND, font, mk, rr, fit, block, hsl, cover, contain, shadow, noShadow, scratch, brand, signed };
+export { CORAL, INK, RUBIK, HAND, font, mk, rr, fit, block, hsl, cover, contain, shadow, noShadow, scratch, signature };
 // For the styles of styles.js
-export { addressOf, column, emptyFoot, HEAD, NAVY, SAFE, SERIF, TALL, OT, addLabel, brandWidth, facts, foot2, mainText, metaText, mg, pills, shorten, textBlock, tone, who, within, FACTS };
+export { addressOf, brand, column, emptyFoot, HEAD, NAVY, SAFE, SERIF, TALL, OT, addLabel, brandWidth, facts, foot2, mainText, metaText, mg, pills, shorten, textBlock, tone, who, within, FACTS };

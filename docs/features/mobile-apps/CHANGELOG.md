@@ -9,6 +9,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 ## 1.1.1 - not sent yet
 
+- A tap on Me from another tab always opens the Me menu, not the page you left there; only a form with something not saved
+  stays. The other tabs keep their place *(both)* - [native-chrome.md](native-chrome.md) "Me always opens the menu"
 - For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back with the first
   version of January *(iOS)* - [tools/store-assets/README.md](../../../tools/store-assets/README.md) "The Santa hat"
 - A tap on ☰, Search or another button of the top bar while the page loads again after iOS ended it is no longer lost: it

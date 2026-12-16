@@ -527,6 +527,29 @@ would keep the scrolling" (F11).
   tab, iOS `NavBarPrefill` and the page cache (You page and profile are class C) are untouched - the push is an
   ordinary link visit.
 
+## Me always opens the menu (Jan 2026-12-16)
+
+Jan: "it is for me confusing that when i click to profile, it takes me back where i have been, i would like to ALWAYS end
+up in the profile menu tapping on the profile". Me is a menu to pick from, not a place to return to. **Only Me**: the other
+four tabs keep their place, as tabs do on both platforms. iOS 1.1.1, Android's next build; nothing changes on the web.
+
+- **iOS** (`MeTab.swift`): at the tap on Me from another tab (`MspTabBarController`, the delegate's "should select") its
+  pages over the menu are popped without animation, before the tab is shown. The menu comes as after Back: its picture at
+  once, its page fresh. A push, a link or a widget selects the tab itself and never gets there: the page it asks for opens.
+- **Android** (`MeTab.kt`, `MainActivity.backToTheMenuOnceLeft`): the bottom bar tells of a tap only once the tab is shown,
+  where a pop would slide. So the pages go when the player has **left** Me, hidden (as `TabStartOver` clears hidden tabs), and
+  the menu has loaded by the time Me is tapped.
+- **Not over work that is not saved**: the shells ask the page in front `window.mspHasUnsavedWork()`
+  (`assets/native_unsaved_work.js`) as the tab is left - at the tap there is no time for an answer. Yes: the player did
+  something in a form and a field differs from what the server sent, a file is chosen, the last save was refused, or the
+  page's own `beforeunload` guard would ask (a running upload, unsent results, the competitor's round). No: a search, a
+  filter, a form only looked at, a closed window, no answer. Then Me shows that page again and a second tap goes to the
+  menu. A new page that must not be lost gets a `beforeunload` guard; nothing to list here.
+- The question is a `beforeunload` event of our own (`mspAskedOnly`): a listener that takes it as "the page is going" has to
+  skip it (`data_import_reload_guard.js` does).
+- Tests: `MeTabTests` / `MeTabTest` (one table), `NativeUnsavedWorkScriptTest` (the page's answer), `MeTabWalkTests` (a
+  walk, skipped on CI).
+
 ## Choosing the language
 
 Jan, 2026-12-15 (iOS): a language picked in the ☰ changed only the menu; a refresh or a restart brought the old one back.

@@ -16,7 +16,7 @@ final class BackAfterDeployTests: XCTestCase {
         tell("up")
         app = XCUIApplication()
         app.launch()
-        signInIfNeeded()
+        signInIfNeeded(app)
         app.tabBars.buttons["Me"].tap()
         XCTAssertTrue(tile("My data").waitForExistence(timeout: 30))
         sleep(3)
@@ -153,8 +153,11 @@ final class BackAfterDeployTests: XCTestCase {
         URLSession.shared.dataTask(with: url) { _, _, _ in done.fulfill() }.resume()
         wait(for: [done], timeout: 10)
     }
+}
 
-    private func signInIfNeeded() {
+extension XCTestCase {
+    /// With MSP_WALK_EMAIL / MSP_WALK_PASSWORD, for the walks that need an account (MeTabWalkTests too)
+    func signInIfNeeded(_ app: XCUIApplication) {
         let environment = ProcessInfo.processInfo.environment
         let signIn = app.navigationBars.buttons["Sign in"].firstMatch
         guard signIn.waitForExistence(timeout: 12) else { return }

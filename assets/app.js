@@ -49,6 +49,7 @@ import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativeLanguage } from './native_language.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
+import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installViewerLockRelease } from './viewer_lock.js';
@@ -145,6 +146,8 @@ if (window.isNativeApp) {
     installNativeLanguage(Turbo);
     // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)
     installNativePageRefresh(Turbo, window, getComponent);
+    // The Me tab opens its menu again, except over work that is not saved (native_unsaved_work.js)
+    installNativeUnsavedWork(window);
     // A page the server never answers ends in the shell's "Try again", not in endless loading (native_visit_limit.js)
     installNativeVisitLimit(Turbo, window);
 }

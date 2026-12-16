@@ -67,9 +67,12 @@ class MainActivity : HotwireActivity() {
             lazyLoadTabs = true
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
+        var shownTab = bottomNavigationController.currentTab
         // Back closes a page's open overlay only on the tab in front (OverlayComponent)
         bottomNavigationController.setOnTabSelectedListener { _, tab ->
             ShellTrail.tabSelected(tab.configuration.name)
+            backToTheMenuOnceLeft(left = shownTab, shown = tab)
+            shownTab = tab
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
             OverlayComponent.refreshAll()
@@ -655,6 +658,18 @@ class MainActivity : HotwireActivity() {
     /** A visit (or cold boot) starts in [navigator]'s tab - a page, a sheet (MspWebFragments): in front, the tab is the player's again */
     fun visitStarted(navigator: dev.hotwire.navigation.navigator.Navigator) {
         if (isFrontNavigator(navigator)) loadedHidden -= navigator.configuration.name
+    }
+
+    /** The player went from [left] to [shown]: Me goes back to its menu while it is hidden (MeTab) */
+    private fun backToTheMenuOnceLeft(left: dev.hotwire.navigation.tabs.HotwireBottomTab, shown: dev.hotwire.navigation.tabs.HotwireBottomTab) {
+        val navigator = delegate.findNavigatorHost(left.configuration.navigatorHostId)?.navigator?.takeIf { it.isReady() } ?: return
+        if (!MeTab.asks(left = left.configuration.name, shown = shown.configuration.name, atMenu = navigator.isAtStartDestination())) return
+        navigator.session.webView.evaluateJavascript(MeTab.QUESTION) { answer ->
+            if (!MeTab.goesBackToTheMenu(answer, inFront = isFrontNavigator(navigator), canNavigate = canNavigate())) return@evaluateJavascript
+            // The menu loads hidden, by the app's own doing (AuthStateTracker.counts)
+            loadedHidden += MeTab.NAME
+            navigator.clearAll()
+        }
     }
 
     /**

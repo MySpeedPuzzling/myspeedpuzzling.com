@@ -307,6 +307,8 @@ final class NoEndlessLoadingTests: XCTestCase {
         XCTAssertTrue(events.waitForExistence(timeout: 40))
         // The other tabs load in the background first
         sleep(6)
+        // At the largest text it is below the screen
+        for _ in 0..<4 where !events.isHittable { app.swipeUp() }
         tell(state)
         events.tap()
     }

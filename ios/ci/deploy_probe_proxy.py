@@ -77,6 +77,7 @@ class Probe(BaseHTTPRequestHandler):
         site.request(self.command, self.path, body or None, headers)
         response = site.getresponse()
         content = response.read()
+        empty = False
         if (response.getheader("Content-Type") or "").startswith("text/html"):
             own = "own-" if self.path.startswith("/en/import") else ""
             tracked = f'<meta name="deploy-probe" content="{own}{state["version"]}" data-turbo-track="reload">'
@@ -84,12 +85,15 @@ class Probe(BaseHTTPRequestHandler):
                 content = content.replace(b'data-ios-image="magnifyingglass"', b'data-ios-image="magnifyingglass.circle"')
             if state["limited"]:
                 return self.answer(429, [("Content-Type", "text/html")], b"<html><body>Limited</body></html>")
-            if state["empty"] and response.status == 200:
-                state["empties"] += 1
+            empty = state["empty"] and response.status == 200
+            if empty:
                 content = re.sub(rb"(<body[^>]*>).*</body>", rb"\1</body>", content, flags=re.S)
             content = content.replace(b"</head>", tracked.encode() + SCRIPT.encode() + b"</head>", 1)
             print(f"v{state['version']} {response.status} {self.command} {self.path}", flush=True)
         self.answer(response.status, [(k, v) for k, v in response.getheaders() if k.lower() not in HOP_BY_HOP], content)
+        # Only what arrived: iOS asks again by itself when a connection drops
+        if empty:
+            state["empties"] += 1
 
     def answer(self, status, headers, content):
         self.send_response_only(status)

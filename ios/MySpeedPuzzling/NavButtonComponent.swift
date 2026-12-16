@@ -34,6 +34,21 @@ final class NavButtonComponent: BridgeComponent {
         }
     }
 
+    /// A kept tap whose page was gone before it could answer: a redirected address is replaced by a second screen right
+    /// after the first one connects (RedirectAfterTransition) - that one makes the tap
+    struct PassedOnTap {
+        static let patience: TimeInterval = 3
+        weak var stack: UINavigationController?
+        let tap: WaitingTap
+        let at: Date
+
+        func takes(_ other: UINavigationController?, now: Date) -> Bool {
+            stack != nil && stack === other && now.timeIntervalSince(at) <= Self.patience
+        }
+    }
+
+    @MainActor private static var passedOn: PassedOnTap?
+
     deinit {
         if let badgeObserver {
             NotificationCenter.default.removeObserver(badgeObserver)
@@ -80,7 +95,7 @@ final class NavButtonComponent: BridgeComponent {
         waitingTap = nil
         defer {
             if let waiting, waiting.replays(now: Date(), inFront: page?.isInFront == true, buttons: visible) {
-                tapped(waiting.id)
+                make(waiting, in: viewController.navigationController)
             }
         }
 
@@ -89,6 +104,13 @@ final class NavButtonComponent: BridgeComponent {
             shown = prefilled
             waiting = prefilled.waitingTap ?? waiting
             prefilled.waitingTap = nil
+        }
+
+        if let passed = Self.passedOn {
+            if waiting == nil, passed.takes(viewController.navigationController, now: Date()) {
+                waiting = passed.tap
+            }
+            Self.passedOn = nil
         }
 
         // The bar shows these buttons already (a pre-fill, or the page connecting again on Back): keep every item - no
@@ -130,6 +152,15 @@ final class NavButtonComponent: BridgeComponent {
             return
         }
         tapped(button.id)
+    }
+
+    @MainActor private func make(_ tap: WaitingTap, in stack: UINavigationController?) {
+        Task { @MainActor in
+            let made = (try? await reply(to: "connect", with: Tap(id: tap.id))) ?? false
+            if !made {
+                Self.passedOn = PassedOnTap(stack: stack, tap: tap, at: Date())
+            }
+        }
     }
 
     private func tapped(_ id: String) {

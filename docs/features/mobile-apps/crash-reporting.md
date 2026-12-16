@@ -91,10 +91,10 @@ Context `empty_page`: path template, length of the text (never the text), number
 the last loading stage. Walked on the emulator with a page emptied and one made invisible by script; ordinary tabs raise
 nothing.
 
-**iOS (1.1.1, `EmptyPage.swift`):** the page itself is asked instead of the screen being looked at, at the same 2, 4 and 7 s
-after it is shown, because a page whose process iOS ended is known without asking (native-chrome.md "A page iOS ended").
+**iOS (1.1.1, `EmptyPage.swift`):** the page itself is asked instead of the screen being looked at, about 2, 4 and 7 s
+after it is shown (later while its pictures still load or a sheet is over it; a page that gives no answer is reported after about 16 s), because a page whose process iOS ended is known without asking (native-chrome.md "A page iOS ended").
 So it knows `nothing inside` (loaded again, the same rule) and `no answer` (3 s, only reported); a page that is there but not
-painted is not noticed on iOS. Walks: `NoEndlessLoadingTests.testAnEmptyPageComesBack` and
+painted, or one with its layout and nothing in the middle, is not noticed on iOS. Walks: `NoEndlessLoadingTests.testAnEmptyPageComesBack` and
 `testAPageThatStaysEmptyIsLoadedAgainOnce`, through the proxy's `/__probe/empty`.
 
 ### Page does not scroll (Android, our own)

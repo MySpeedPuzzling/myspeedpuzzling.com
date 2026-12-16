@@ -3,12 +3,15 @@ import WebKit
 
 /// A page that counts as loaded and has nothing in it, or does not answer at all (docs/features/mobile-apps/
 /// crash-reporting.md "Page stays empty"). The stuck-screen watchdog ends once a page rendered, and a page whose process
-/// iOS ended is known without asking (EndedPage); this one asks the page in front 2, 4 and 7 s after it is shown
+/// iOS ended is known without asking (EndedPage); this one asks the page in front about 2, 4 and 7 s after it is shown
 /// (rendered, its tab or screen opened, the app back in front). Empty every time → one report, and a page with nothing in it
 /// is loaded again, once. Android: EmptyPage.kt, which looks at the screen itself.
 enum EmptyPage {
     static let looksAt: [TimeInterval] = [2, 4, 7]
     static let answerLimit: TimeInterval = 3
+    /// The page cannot be asked yet (pictures still load, a sheet is over it): again after this long, this often at most
+    static let retryPause: TimeInterval = 2
+    static let retries = 30
     /// One report of each kind an hour
     static let reportPause: TimeInterval = 3600
 
@@ -55,11 +58,13 @@ enum EmptyPage {
 final class EmptyPageWatch {
     private static var memory = EmptyPage.Memory()
 
-    /// The page in front to ask, nil: none to judge (an error screen, a load running, a sheet over it)
+    /// The page in front to ask, nil: none to judge (an error screen, a load running, a sheet over it, the app not in front)
     private let page: () -> (webView: WKWebView, url: URL)?
     private let loadAgain: () -> Void
     /// Answers of an older look count no more
     private var generation = 0
+    /// Between the screen's appearing and disappearing: a hidden tab or a screen pushed over is not asked
+    private var onScreen = false
     private var observer: NSObjectProtocol?
 
     init(page: @escaping () -> (webView: WKWebView, url: URL)?, loadAgain: @escaping () -> Void) {
@@ -74,21 +79,31 @@ final class EmptyPageWatch {
         if let observer { NotificationCenter.default.removeObserver(observer) }
     }
 
-    /// The page is shown: looks from now on
+    func appeared() {
+        onScreen = true
+        shown()
+    }
+
+    /// The page is shown (rendered, the app back in front): looks from now on
     func shown() {
+        guard onScreen else { return }
         generation += 1
-        guard page() != nil else { return }
         look(0, generation)
     }
 
-    func stop() {
+    func disappeared() {
+        onScreen = false
         generation += 1
     }
 
-    private func look(_ index: Int, _ mine: Int) {
+    private func look(_ index: Int, _ mine: Int, retry: Int = 0) {
         let pause = EmptyPage.looksAt[index] - (index == 0 ? 0 : EmptyPage.looksAt[index - 1])
-        after(pause, mine) { [weak self] in
-            guard let self, let (webView, url) = self.page() else { return }
+        after(retry > 0 ? EmptyPage.retryPause : pause, mine) { [weak self] in
+            guard let self else { return }
+            guard let (webView, url) = self.page() else {
+                if retry < EmptyPage.retries { self.look(index, mine, retry: retry + 1) }
+                return
+            }
             self.ask(webView, mine) { [weak self] answer in
                 guard let self else { return }
                 guard let kind = EmptyPage.kind(answer: answer) else { return Self.memory.seenFine(url) }

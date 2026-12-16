@@ -7,7 +7,7 @@ build's files; `/en/import` always has a version of its own, like a page with fi
 `/__probe/hang` takes every request and answers none until `/__probe/up` (late, if the app still waits), `/__probe/stuck` does
 the same but for the health address, `/__probe/trouble` answers that one 503; `/__probe/empty` gives every page an empty
 body until `/__probe/up`, `/__probe/empties` is how many it gave; `/__probe/otherbar` answers again, with another icon among the
-top bar's buttons, `/__probe/missing` answers pages 404; `/__probe/posts` is
+top bar's buttons, `/__probe/limited` answers pages 429; `/__probe/posts` is
 the number of POSTs of forms since the last hang.
 
 With a third argument - this checkout's `assets/native_visit_limit.js` - the pages run that file too, for a site whose
@@ -31,7 +31,7 @@ if len(sys.argv) > 3:
         SCRIPT = ('<script type="module">if (!window.mspProbeLimit) { window.mspProbeLimit = true;\n'
                   + file.read().replace("export ", "") + "\ninstallNativeVisitLimit(window.Turbo, window); }</script>")
 HOP_BY_HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-encoding", "upgrade"}
-state = {"version": 1, "down": False, "hang": False, "stuck": False, "trouble": False, "posts": 0, "empty": False, "empties": 0, "otherbar": False, "missing": False}
+state = {"version": 1, "down": False, "hang": False, "stuck": False, "trouble": False, "posts": 0, "empty": False, "empties": 0, "otherbar": False, "limited": False}
 
 
 class Probe(BaseHTTPRequestHandler):
@@ -44,13 +44,13 @@ class Probe(BaseHTTPRequestHandler):
                 state["version"] += 1
             elif action in ("down", "up"):
                 state["down"] = action == "down"
-                state["hang"] = state["stuck"] = state["trouble"] = state["empty"] = state["otherbar"] = state["missing"] = False
+                state["hang"] = state["stuck"] = state["trouble"] = state["empty"] = state["otherbar"] = state["limited"] = False
             elif action in ("hang", "stuck", "trouble"):
                 state["hang"] = True
                 state["stuck"] = action == "stuck"
                 state["trouble"] = action == "trouble"
                 state["posts"] = 0
-            elif action in ("otherbar", "missing"):
+            elif action in ("otherbar", "limited"):
                 state["hang"] = False
                 state[action] = True
             elif action == "empty":
@@ -82,8 +82,8 @@ class Probe(BaseHTTPRequestHandler):
             tracked = f'<meta name="deploy-probe" content="{own}{state["version"]}" data-turbo-track="reload">'
             if state["otherbar"]:
                 content = content.replace(b'data-ios-image="magnifyingglass"', b'data-ios-image="magnifyingglass.circle"')
-            if state["missing"]:
-                return self.answer(404, [("Content-Type", "text/html")], b"<html><body>Missing</body></html>")
+            if state["limited"]:
+                return self.answer(429, [("Content-Type", "text/html")], b"<html><body>Limited</body></html>")
             if state["empty"] and response.status == 200:
                 state["empties"] += 1
                 content = re.sub(rb"(<body[^>]*>).*</body>", rb"\1</body>", content, flags=re.S)

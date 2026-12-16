@@ -74,6 +74,15 @@ final class NoEndlessLoadingTests: XCTestCase {
         assertAPage()
     }
 
+    /// The first page of a start: it counts as loaded before its pictures are there
+    func testAnEmptyFirstPageComesBack() {
+        tell("empty")
+        app.launch()
+        sleep(4)
+        tell("up")
+        assertAPage()
+    }
+
     /// The server keeps sending an empty page: loaded again once, never in a loop, not after another app either
     func testAPageThatStaysEmptyIsLoadedAgainOnce() {
         openTheEvents(while: "empty")
@@ -94,11 +103,19 @@ final class NoEndlessLoadingTests: XCTestCase {
 
     /// ☰ tapped before the page is there, and the page comes with other buttons than the ones it was tapped among
     func testATapBeforeAPageWithOtherButtons() {
+        assertATapIsKept(whenThePageComes: "otherbar")
+    }
+
+    func testATapBeforeThePage() {
+        assertATapIsKept(whenThePageComes: "up")
+    }
+
+    private func assertATapIsKept(whenThePageComes answer: String) {
         openTheEventsWhileNothingAnswers()
         sleep(2)
         app.navigationBars.buttons["More"].firstMatch.tap()
         sleep(1)
-        tell("otherbar")
+        tell(answer)
         XCTAssertTrue(app.webViews.staticTexts["Explore"].firstMatch.waitForExistence(timeout: 20), "the menu opens with the page")
     }
 
@@ -231,17 +248,19 @@ final class NoEndlessLoadingTests: XCTestCase {
         assertAPage()
     }
 
-    /// The other error screens scroll too: here a page that is not there
-    func testAMissingPageAtTheLargestText() {
+    /// The other error screens scroll too: here too many requests, the longest one
+    func testTheOtherErrorScreensAtTheLargestText() {
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         assertAPage()
-        openTheEvents(while: "missing", launch: false)
-        XCTAssertTrue(app.staticTexts["Page not found"].waitForExistence(timeout: 20))
-        keepScreenshot("missing-large")
-        XCTAssertTrue(app.scrollViews.firstMatch.exists, "it scrolls")
-        app.swipeUp()
-        keepScreenshot("missing-large-scrolled")
+        openTheEvents(while: "limited", launch: false)
+        let support = app.buttons["Contact support"].firstMatch
+        XCTAssertTrue(support.waitForExistence(timeout: 20))
+        keepScreenshot("limited-large")
+        XCTAssertFalse(support.isHittable, "longer than the screen, or this walk shows nothing")
+        for _ in 0..<6 where !support.isHittable { app.swipeUp() }
+        XCTAssertTrue(support.isHittable, "reached by scrolling")
+        keepScreenshot("limited-large-scrolled")
     }
 
     // MARK: - Steps

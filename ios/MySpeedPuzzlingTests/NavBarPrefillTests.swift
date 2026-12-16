@@ -118,6 +118,17 @@ final class NavBarPrefillTests: XCTestCase {
         XCTAssertFalse(tap.replays(now: now.addingTimeInterval(8), inFront: true, buttons: [icon("search")]))
     }
 
+    /// The page that should make a kept tap was replaced by the one its address redirects to
+    func testAKeptTapIsPassedOnOnlyWithinItsStackAndAtOnce() {
+        let now = Date()
+        let stack = UINavigationController()
+        let passed = NavButtonComponent.PassedOnTap(stack: stack, tap: .init(id: "menu", at: now), at: now)
+        XCTAssertTrue(passed.takes(stack, now: now.addingTimeInterval(1)))
+        XCTAssertFalse(passed.takes(stack, now: now.addingTimeInterval(4)))
+        XCTAssertFalse(passed.takes(UINavigationController(), now: now))
+        XCTAssertFalse(passed.takes(nil, now: now))
+    }
+
     func testSheetsScreensWithItemsAndOtherAccountsAreNotPrefilled() {
         let root = UIViewController()
         let stack = UINavigationController(rootViewController: root)

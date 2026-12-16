@@ -42,7 +42,7 @@ final class MspWebViewController: HotwireWebViewController {
     /// A page that counts as loaded and has nothing in it (EmptyPage.swift)
     private lazy var emptyPage = EmptyPageWatch(
         page: { [weak self] in
-            guard let self, self.isInFront, self.loading.pageOnScreen, !ErrorScreen.isShown(on: self),
+            guard let self, UIApplication.shared.applicationState == .active, self.isInFront, self.loading.pageOnScreen, !ErrorScreen.isShown(on: self),
                   let webView = self.visitableView.webView as? MspWebView, !webView.hasEnded, !webView.isLoading else { return nil }
             return (webView, self.currentVisitableURL)
         },
@@ -109,7 +109,7 @@ final class MspWebViewController: HotwireWebViewController {
         if !ErrorScreen.isShown(on: self) { loading.screenAppeared() }
         lostPage.check()
         loadEndedPage()
-        emptyPage.shown()
+        emptyPage.appeared()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -120,7 +120,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        emptyPage.stop()
+        emptyPage.disappeared()
         stuckWatch.screenDisappeared()
         if sheetClosing {
             sheetClosing = false

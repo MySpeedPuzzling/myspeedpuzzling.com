@@ -5,7 +5,8 @@
 //
 // Only a visit's own page request (a GET): never a form's submission, a frame, nor the first page of a web view (the shell
 // loads that one before any script runs). And never a refresh of the page on screen: it hangs unseen, while a failure
-// would put the error screen over a good page and lose what the player typed into it.
+// would put the error screen over a good page and lose what the player typed into it. The same page at another address (a
+// filter, a tab) is a refresh for Turbo only: the shells open it as a new screen, so the old page is gone with the tap.
 
 /**
  * Without the first byte of an answer. Production, 7 days in December 2026: 99.9 % of ~14,800 visits were loaded within
@@ -31,6 +32,17 @@ function report(win, visit) {
 export function installNativeVisitLimit(Turbo, win = window) {
     const doc = win.document;
     let watch = null;
+
+    // Whether the running visit leaves its page on the screen: only one to exactly Turbo's own address does (both shells'
+    // turbo.js; any other goes to the app, which opens a new screen). Read before the visit changes that address. A visit
+    // that still runs may have taken the page away already: a second tap does not bring it back.
+    let keepsPage = false;
+    const startVisit = Turbo.navigator.startVisit;
+    Turbo.navigator.startVisit = function (...args) {
+        const pageLeft = this.currentVisit && this.currentVisit.state !== 'completed' && !keepsPage;
+        keepsPage = !pageLeft && new URL(args[0], win.location.href).href === this.location?.href;
+        return startVisit.apply(this, args);
+    };
 
     const stop = () => {
         if (watch) {
@@ -69,7 +81,7 @@ export function installNativeVisitLimit(Turbo, win = window) {
         stop();
         win.setTimeout(() => {
             const visit = Turbo.navigator.currentVisit;
-            if (!visit || visit.isPageRefresh) {
+            if (!visit || (visit.isPageRefresh && keepsPage)) {
                 return;
             }
             // Two visits started in one go: the first one's watch ends here

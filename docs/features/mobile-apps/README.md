@@ -165,5 +165,6 @@ Guideline numbers in brackets.
    release on launch day.
 
 **Google Play**
-- [ ] **Jan** - merchant payment method verified before 2027-01-01; production access after 14 days of the closed test;
+- [x] Merchant payment method verified 2026-12-07
+- [ ] Production access (applied for 2026-12-16, Google answers by e-mail);
   App access with `app-review@` and the pre-launch report with `play-review@` (releasing.md).

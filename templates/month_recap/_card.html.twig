@@ -8,6 +8,7 @@
 <div class="month-card mb-3"
      data-testid="month-card-{{ placement }}"
      data-controller="month-card"
+     data-month-card-month-value="{{ card.month }}"
      data-month-card-url-value="{{ path('answer_month_recap_card', {month: card.month, answer: 'hidden'}) }}"
      data-month-card-token-value="{{ csrf_token('month_recap') }}"
      data-month-card-hidden-text-value="{{ 'month_recap.card.hidden'|trans }}"

@@ -5,6 +5,7 @@
 
 import { createRequire, registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pictureShell } from './picture-share-shell.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -19,12 +20,16 @@ registerHooks({
             return { url: `data:text/javascript,${encodeURIComponent('export const showToast = (message, type) => globalThis.messages.push(`${type}: ${message}`);')}`, shortCircuit: true };
         }
 
+        if (specifier === '@hotwired/hotwire-native-bridge') {
+            return { url: `data:text/javascript,${encodeURIComponent("window.HotwireNative = { web: { send(message) { globalThis.shell.receive(message); return 'id'; } } };")}`, shortCircuit: true };
+        }
+
         return next(specifier, context);
     },
 });
 
 const w = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'https://msp.test/en/my-month/2026-12', pretendToBeVisual: true }).window;
-for (const key of ['Event', 'CustomEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'MutationObserver', 'KeyboardEvent', 'MouseEvent', 'FormData', 'File', 'Blob', 'DOMException', 'getComputedStyle']) {
+for (const key of ['Event', 'CustomEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'MutationObserver', 'KeyboardEvent', 'MouseEvent', 'FormData', 'File', 'Blob', 'DOMException', 'getComputedStyle', 'FileReader', 'localStorage']) {
     globalThis[key] = w[key];
 }
 globalThis.window = w;
@@ -147,7 +152,7 @@ const counted = (word) => Array.from({ length: 10 }, (_, i) => `${word} ${i + 1}
 const TEXTS = {
     ...named(['colour', 'name', 'times', 'surprise', 'statistics', 'pictures', 'choose', 'words', 'addTitle', 'addPage', 'earlier', 'later', 'remove', 'full', 'keepPage', 'keepOne', 'ready', 'loading', 'failed', 'downloaded', 'textCopied', 'close']),
     sets: named(Object.keys(carousel.SETS)), looks: named(Object.keys(carousel.LOOKS)), flows: named(Object.keys(carousel.LOOKS)), colours: named(carousel.THEMES),
-    pages: named(Object.keys(carousel.PAGES)), notes: {}, pageOf: '%page% of %pages%', statisticsHint: counted('hint'), fits: counted('fits'), share: counted('share'), save: counted('save'),
+    pages: named(Object.keys(carousel.PAGES)), notes: {}, pageOf: '%page% of %pages%', statisticsHint: counted('hint'), fits: counted('fits'), share: counted('share'), save: counted('save'), saved: counted('saved'), denied: 'denied',
     picker: { one: 'one', many: 'many', mine: 'mine', covers: 'covers', use: counted('use') }, photo: { add: 'add', failed: 'photo failed' },
 };
 void texts;
@@ -157,7 +162,7 @@ const markup = `${['post', 'story'].map((format) => target('format', 'button', `
     ${target('undo', 'button', 'data-action="month-recap#undo"')}
     <div data-month-recap-target="work">${target('strip', 'div', 'data-action="scroll->month-recap#scrolled keydown->month-recap#step"')}${target('dots')}
     ${['sets', 'design', 'page', 'pages'].map((tab) => target('tab', 'button', `value="${tab}" data-action="month-recap#openTab"`)).join('')}${target('panel')}
-    ${target('main', 'button', 'data-action="month-recap#lead"', `<i></i>${target('mainText', 'span')}`)}${target('one', 'button', 'data-action="month-recap#saveThis"')}</div>
+    ${target('main', 'button', 'data-action="month-recap#lead"', `<i></i>${target('mainText', 'span')}`)}${target('one', 'button', 'data-action="month-recap#saveThis"')}${target('save', 'button', 'data-action="month-recap#saveAll"')}</div>
     ${target('file', 'input', 'type="file" data-action="change->month-recap#addPhotos"')}${target('fallback', 'div', 'hidden')}${target('sheet', 'div', 'hidden', target('sheetBody'))}`;
 
 const $ = (selector) => w.document.querySelector(selector);
@@ -167,7 +172,9 @@ const pagesShown = () => all('.mre-page canvas').map((canvas) => canvas.getAttri
 const words = () => all('.mre-page canvas').flatMap((canvas) => canvas.words ?? []);
 const editor = () => app.getControllerForElementAndIdentifier($('.rpe'), 'month-recap');
 
-async function open(given, { share, refuse, touch = false } = {}) {
+async function open(given, { share, refuse, touch = false, shell = null } = {}) {
+    globalThis.shell = shell;
+    w.isNativeApp = shell !== null;
     Object.assign(w, { touch, asked: [], underWay: 0, most: 0, reported: 0 });
     late = [];
     timers = new Map();
@@ -176,7 +183,7 @@ async function open(given, { share, refuse, touch = false } = {}) {
     globalThis.shared = [];
     globalThis.downloads = [];
     globalThis.fetch = async (url, { body }) => { globalThis.posts.push([url, body.get('_token')]); return { ok: refuse !== true, status: refuse ? 500 : 204 }; };
-    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Test', maxTouchPoints: touch ? 5 : 0, canShare: touch ? () => true : undefined, share: share ?? (async ({ files }) => { globalThis.shared.push(files.map((file) => file.name)); }) } });
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: shell === null ? 'Test' : 'Hotwire Native iOS; bridge-components: [share picture-share]', maxTouchPoints: touch ? 5 : 0, canShare: touch ? () => true : undefined, share: share ?? (async ({ files }) => { globalThis.shared.push(files.map((file) => file.name)); }) } });
     w.HTMLAnchorElement.prototype.click = function () { globalThis.downloads.push(this.download); };
     const section = w.document.createElement('section');
     section.className = 'rpe is-loading';
@@ -498,10 +505,32 @@ await scenario('computer', async () => {
 });
 await scenario('noBlob', async () => { w.noBlob = true; await open(facts(3)); await click('[data-month-recap-target=main]'); w.noBlob = false; return out(); });
 
+// An app from 1.2.0 takes all the pages, in their order
+const inApp = async (name, says, run) => scenario(`app-${name}`, async () => {
+    const shell = pictureShell(says);
+    await open(facts(8), { shell, touch: true });
+    localStorage.clear();
+    const value = await run(shell);
+    await settle();
+
+    return { ...value, ...out(), main: state().main, busy: $('[data-month-recap-target=main]').disabled, one: !$('[data-month-recap-target=one]').hidden, save: !$('[data-month-recap-target=save]').hidden, asked: shell.asked.map(([event, pictures]) => [event, pictures.length, pictures[0]?.[0]]), told: localStorage.getItem('msp-month-shared') !== null };
+});
+const shareIt = () => click('[data-month-recap-target=main]');
+const saveIt = () => click('[data-month-recap-target=save]');
+await inApp('completed', {}, async (shell) => { await shareIt(); const open = [globalThis.posts.length, $('[data-month-recap-target=main]').disabled]; shell.later[0](); return { open }; });
+await inApp('cancelled', { share: ['opened', 'cancelled'] }, async (shell) => { await shareIt(); shell.later[0](); });
+await inApp('android', { share: ['opened'], tells: false }, shareIt);
+await inApp('failed', { share: ['failed'] }, shareIt);
+await inApp('silent', { share: [null] }, async () => { await shareIt(); await pass(10000); });
+await inApp('refused', { picture: () => 'refused' }, shareIt);
+await inApp('saved', {}, saveIt);
+await inApp('denied', { save: ['denied'] }, saveIt);
+await inApp('cannotSave', { can: { saves: false } }, async () => {});
+
 // ---------- the card on Home
 const card = async (inside, options = {}) => {
     await open(facts(1), options);
-    w.document.body.innerHTML = `<div class="month-card" data-controller="month-card" data-month-card-url-value="/hidden" data-month-card-token-value="token" data-month-card-hidden-text-value="hidden" data-month-card-failed-text-value="failed" data-month-card-close-text-value="close" data-action="turbo:frame-missing->month-card#without"><a href="/month">Title</a><turbo-frame>${inside}</turbo-frame><button data-action="month-card#hide"></button></div>`;
+    w.document.body.innerHTML = `<div class="month-card" data-controller="month-card" data-month-card-month-value="2026-12" data-month-card-url-value="/hidden" data-month-card-token-value="token" data-month-card-hidden-text-value="hidden" data-month-card-failed-text-value="failed" data-month-card-close-text-value="close" data-action="turbo:frame-missing->month-card#without"><a href="/month">Title</a><turbo-frame>${inside}</turbo-frame><button data-action="month-card#hide"></button></div>`;
     await pass(0);
 };
 const letters = (pictures, colours) => `<canvas data-month-card-target="letters" data-word="MAY" data-pictures='${JSON.stringify(pictures)}' data-colours="${colours}"></canvas>`;
@@ -517,8 +546,15 @@ await scenario('card', async () => {
     const hidden = [$('.month-card') === null, globalThis.posts, globalThis.messages];
     await card('', { refuse: true });
     await click('button');
+    const notKept = [$('.month-card').hidden, globalThis.messages];
+    // Shared in the editor over this page
+    await card('');
+    const { tellMonthShared } = await import('../assets/result_picture/joined.js');
+    tellMonthShared('2026-11');
+    const other = $('.month-card') !== null;
+    tellMonthShared('2026-12');
 
-    return { drawn: cardDrawn, bare, without, hidden, notKept: [$('.month-card').hidden, globalThis.messages] };
+    return { drawn: cardDrawn, bare, without, hidden, notKept, shared: [other, $('.month-card') === null] };
 });
 
 process.stdout.write(JSON.stringify(results));

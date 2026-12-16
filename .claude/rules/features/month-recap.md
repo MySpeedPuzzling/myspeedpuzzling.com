@@ -29,8 +29,10 @@ Design of record: `docs/features/month-recap.md`. Free for everybody. The first 
 
 - **Nothing before its day**: `Value\MonthRecapCalendar` is the only place that decides (the player's own day; without a zone
   the last one of their country, without a country of the world). The card: days 1-10. No env switch: the date is the gate.
-- **No trace**: without a solve in the month, in the apps, after × or sharing, `month_recap_card()` is null and neither the card
+- **No trace**: without a solve in the month, in an app before 1.2.0, after × or sharing, `month_recap_card()` is null and neither the card
   nor its address is in the page (`MonthRecapPagesTest::assertNoTrace`).
+- The apps: only a shell with the `picture-share` component (`MonthRecapAvailability::canShareAMonth()`,
+  `docs/features/mobile-apps/share-studio.md`); all pages go to it at once, iOS says whether they were shared, Android never.
 - One card at a time: the month before Puzzled, on Home and on the own profile. A new card there joins that order.
 - The line and the letters come in a **lazy frame**; the title and the link never wait for it. Nothing slow in the page itself.
 - Counting is Puzzled's (`YearRecapPersonResults`) through the one class `GetPlayerMonthRecap`; a held back picture takes the

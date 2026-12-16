@@ -34,13 +34,14 @@ to its year is in no month. Hidden results are not in `puzzle_solving_time` unti
 
 ## The card
 
-`month_recap/_card.html.twig` on Home and on the own profile (web), behind the Twig function `month_recap_card()`: null for a
-visitor, in the apps, outside days 1-10, without a solve in the month, after × or after sharing - and then nothing of it is in
+`month_recap/_card.html.twig` on Home and on the own profile (web, and the apps from 1.2.0), behind the Twig function `month_recap_card()`: null for a
+visitor, in an older app, outside days 1-10, without a solve in the month, after × or after sharing - and then nothing of it is in
 the page, not even the address. The title and the link are in the page; the line and the letters come in a lazy frame with its
 room kept, so a slow or broken answer costs the page nothing and the card still opens the recap.
 
 - Never two cards: the month goes before Puzzled.
-- × = `month_recap_card.hidden_at` for this month, on all devices. Sharing or saving the recap = `shared_at`.
+- × = `month_recap_card.hidden_at` for this month, on all devices. Sharing or saving the recap = `shared_at`; a card on the page
+  under the editor goes at the same moment (`tellMonthShared()`).
 - **Left in peace**: the third card hidden in a row is the last (a shared one before it starts the count again). Counted in
   answered cards, not calendar months, so it also works for somebody who puzzles every other month. Kept as
   `left_in_peace_at` on that third card, so nothing but the player's own wish ends it - sharing a month from Statistics does
@@ -50,8 +51,9 @@ room kept, so a slow or broken answer costs the page nothing and the card still 
 ## The editor
 
 `/{_locale}/my-month/{YYYY-MM}` (`month_recap`), the owner only - there is no player in the address. A month that is not
-finished or has no solve leads to Statistics. In the apps it leads to Statistics too: several pictures at once need a change
-of the shells (`docs/TODO.md`).
+finished or has no solve leads to Statistics. So does an app before 1.2.0: it takes one picture at a time. An app with the
+`picture-share` component has all of it ([share-studio.md](mobile-apps/share-studio.md)): Share gives it all the pages, Save
+puts them into Photos in their order.
 
 - **Ready sets** (Big letters, The whole story, Photo album, Exhibition, Just one page), **Design** (look, colour, the layer
   running through the pages, name and times), **This page** (statistics, pictures, words) and **Pages** (order, add, remove).
@@ -81,4 +83,4 @@ of the shells (`docs/TODO.md`).
 ## Left out on purpose
 
 - The notification and any e-mail: waits for Jan.
-- The apps (card, link, editor): `docs/TODO.md`.
+- "Instagram story" for a recap: Instagram's story editor takes one background, not ten pages. The share window has Instagram.

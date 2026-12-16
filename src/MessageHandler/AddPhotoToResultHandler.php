@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\AddPhotoToResult;
 use SpeedPuzzling\Web\Message\AppendResultPhoto;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\DeleteUnreferencedStoredFiles;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Value\FinishedPuzzlePhoto;
@@ -27,6 +28,7 @@ readonly final class AddPhotoToResultHandler
     public function __construct(
         private PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
         private PlayerRepository $playerRepository,
+        private ResultPhotoRepository $resultPhotoRepository,
         private ValidatorInterface $validator,
         private ImageOptimizer $imageOptimizer,
         private Filesystem $filesystem,
@@ -58,6 +60,11 @@ readonly final class AddPhotoToResultHandler
 
         $path = sprintf('players/%s/%s-%s.%s', $solvingTime->tracker()->id->toString(), $solvingTime->id->toString(), $message->token, $extension);
 
+        // Sent again after a lost answer: a stored picture never changes
+        if ($solvingTime->finishedPuzzlePhoto === $path || in_array($path, array_column($this->resultPhotoRepository->ofSolvingTime($solvingTime), 'path'), true)) {
+            return true;
+        }
+
         $stream = fopen($message->photo->getPathname(), 'rb');
 
         if ($stream === false) {
@@ -72,19 +79,21 @@ readonly final class AddPhotoToResultHandler
             }
         }
 
-        $envelope = $this->messageBus->dispatch(new AppendResultPhoto(
-            solvingTimeId: $message->solvingTimeId,
-            playerId: $message->playerId,
-            path: $path,
-            metadata: $metadata?->toArray(),
-        ));
+        $appended = false;
 
-        if ($envelope->last(HandledStamp::class)?->getResult() === true) {
-            return true;
+        try {
+            $appended = $this->messageBus->dispatch(new AppendResultPhoto(
+                solvingTimeId: $message->solvingTimeId,
+                playerId: $message->playerId,
+                path: $path,
+                metadata: $metadata?->toArray(),
+            ))->last(HandledStamp::class)?->getResult() === true;
+        } finally {
+            if ($appended === false) {
+                ($this->deleteUnreferencedStoredFiles)([$path]);
+            }
         }
 
-        ($this->deleteUnreferencedStoredFiles)([$path]);
-
-        return false;
+        return $appended;
     }
 }

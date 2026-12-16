@@ -113,8 +113,9 @@ export default class extends Controller {
         this.state = {
             format: engine.FORMATS[remembered.format] ? remembered.format : 'story',
             style: source === null ? 'full' : this.box === null ? 'on_card' : 'on_box',
-            show: { time: true, puzzle: true, pieces: true, brand: true, name: true, first: true, best: true, team: true, ...remembered.show },
-            all: { time: true, puzzle: true, pieces: true, brand: true, name: true, first: true, best: true, team: true, rank: true, ppm: true, prediction: true, date: true, ...remembered.all },
+            // Somebody who keeps a private profile puts their name on it only by their own choice
+            show: { time: true, puzzle: true, pieces: true, brand: true, name: !this.factsValue.private, first: true, best: true, team: true, ...remembered.show },
+            all: { time: true, puzzle: true, pieces: true, brand: true, name: !this.factsValue.private, first: true, best: true, team: true, rank: true, ppm: true, prediction: true, date: true, ...remembered.all },
             caption: '',
             view: {},
             label: {},
@@ -368,7 +369,7 @@ export default class extends Controller {
         const tile = (value, url, text) => node(
             'button',
             { type: 'button', class: 'rpe-thumb rpe-thumb--square', value, 'data-action': 'result-picture#pickPhoto', 'aria-pressed': String(value === this.state.source) },
-            node('img', { src: url, alt: '', decoding: 'async' }),
+            node('img', { src: url, alt: '', decoding: 'async', loading: 'lazy' }),
             text,
         );
 

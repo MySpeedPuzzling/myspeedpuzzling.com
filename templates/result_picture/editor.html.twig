@@ -30,7 +30,7 @@
     photo: {
         add: 'result_picture.photo.add'|trans, mine: 'result_picture.photo.mine'|trans, new: 'result_picture.photo.new'|trans,
         box: 'result_picture.photo.box'|trans, keep: 'result_picture.photo.keep'|trans,
-        keepNote: (result.photosPublic is same as(true) ? 'result_picture.photo.keep_note_public' : 'result_picture.photo.keep_note')|trans,
+        keepNote: (result.photosPublic is same as(true) ? 'result_picture.photo.keep_note_public' : (result.players is not null ? 'result_picture.photo.keep_note_team' : 'result_picture.photo.keep_note'))|trans,
         kept: 'result_picture.photo.kept'|trans, notKept: 'result_picture.photo.not_kept'|trans,
         onlyHere: 'result_picture.photo.only_here'|trans, full: 'result_picture.photo.full'|trans({'%count%': max_photos}),
         failed: 'result_picture.photo.failed'|trans,
@@ -74,7 +74,6 @@
     data-result-picture-max-photos-value="{{ max_photos }}"
     data-result-picture-can-keep-value="{{ can_keep_photos ? 'true' : 'false' }}"
     data-result-picture-photo-url-value="{{ path('result_picture_photo', {timeId: result.timeId}) }}"
-    data-result-picture-share-url-value="{{ path('result_picture_share', {timeId: result.timeId}) }}"
     data-result-picture-token-value="{{ csrf_token('result_picture') }}"
     data-result-picture-title-value="{{ 'share_card.text'|trans({'%puzzle%': result.puzzleName}) }}"
     data-testid="result-picture-editor">

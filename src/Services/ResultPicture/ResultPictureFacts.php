@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\ResultPicture;
 
 use NumberFormatter;
+use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
-use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Query\GetResultStoryFacts;
 use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
+use SpeedPuzzling\Web\Results\ResultSocial\ResultStoryFacts;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
@@ -36,7 +37,7 @@ readonly final class ResultPictureFacts
 
     public function __construct(
         private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
-        private GetRanking $getRanking,
+        private GetPlayerProfile $getPlayerProfile,
         private GetResultStoryFacts $getResultStoryFacts,
         private GetSolvingTimePrediction $getSolvingTimePrediction,
         private RecapPredictionCards $recapPredictionCards,
@@ -48,7 +49,7 @@ readonly final class ResultPictureFacts
 
     /**
      * @return array{
-     *     puzzle: string, brand: string, pieces: string, piecesLine: string, piecesWord: string, player: string,
+     *     puzzle: string, brand: string, pieces: string, piecesLine: string, piecesWord: string, player: string, private: bool,
      *     solvedBy: string, seconds: null|int, unfinished: null|string, stampTop: string,
      *     facts: array<string, string>, tiles: array<string, array{string, string}>, best: bool,
      *     history: list<array{label: string, seconds: int}>, historyTitle: null|string, historyLine: null|string,
@@ -70,6 +71,7 @@ readonly final class ResultPictureFacts
         $earlier = array_slice($own, 0, -1);
         $best = $earlier !== [] && self::isBestOfAll($result, $solves);
 
+        $public = $this->getResultStoryFacts->byTimeId($result->timeId);
         $facts = [];
         $tiles = [];
 
@@ -85,22 +87,20 @@ readonly final class ResultPictureFacts
         }
 
         if ($solo === false) {
-            $facts['team'] = $this->peopleOf($result, $name, $people);
+            $facts['team'] = $this->peopleOf($result, $public, $viewer, $name, $people);
             $tiles['team'] = [$this->text('tile.team', ['%count%' => $people]), $facts['team']];
         }
 
-        $place = $solo && $time !== null && $viewer->rankingOptedOut === false
-            ? $this->getRanking->ofPuzzleForPlayer($result->puzzleId, $viewer->playerId)
-            : null;
-
-        if ($place !== null && $place->time === $time) {
-            $first = $place->totalPlayers === 1;
-            $facts['rank'] = $first
-                ? $this->text('fact.first_ever')
-                : $this->text('fact.place', ['%rank%' => $number($place->rank), '%total%' => $number($place->totalPlayers)]);
-            $tiles['rank'] = $first
-                ? [$this->text('tile.first_ever'), $this->text('tile.first_ever_line')]
-                : ['#' . $number($place->rank), $this->text('tile.place', ['%count%' => $place->totalPlayers])];
+        // The place everybody sees, as on the share card - never the player's own view of the leaderboard (without the
+        // people they blocked, with friends whose profile is private)
+        if ($solo && $public?->personalBest === true && $own !== [] && $viewer->rankingOptedOut === false) {
+            if ($public->rank !== null && $public->total !== null) {
+                $facts['rank'] = $this->text('fact.place', ['%count%' => $public->rank, '%rank%' => $number($public->rank), '%total%' => $number($public->total)]);
+                $tiles['rank'] = ['#' . $number($public->rank), $this->text('tile.place', ['%count%' => $public->total])];
+            } elseif ($this->getResultStoryFacts->isAloneOnTheBoard($result->puzzleId, $viewer->playerId)) {
+                $facts['rank'] = $this->text('fact.first_ever');
+                $tiles['rank'] = [$this->text('tile.first_ever'), $this->text('tile.first_ever_line')];
+            }
         }
 
         if ($time !== null) {
@@ -139,6 +139,7 @@ readonly final class ResultPictureFacts
             'piecesLine' => $this->text('pieces', ['%count%' => $result->piecesCount, '%number%' => $number($result->piecesCount)]),
             'piecesWord' => $this->text('pieces_word', ['%count%' => $result->piecesCount]),
             'player' => $name,
+            'private' => $viewer->isPrivateProfile,
             'solvedBy' => $this->text('solved_by', ['%name%' => $name]),
             'seconds' => $time,
             'unfinished' => $result->piecesPlaced !== null ? $number($result->piecesPlaced) . ' / ' . $number($result->piecesCount) : null,
@@ -210,10 +211,16 @@ readonly final class ResultPictureFacts
     }
 
     /** Everybody by name, or only how many they were when one of them may not be named to the world */
-    private function peopleOf(SolvedPuzzleDetail $result, string $name, int $people): string
+    private function peopleOf(SolvedPuzzleDetail $result, null|ResultStoryFacts $public, PlayerProfile $viewer, string $name, int $people): string
     {
-        $public = $this->getResultStoryFacts->byTimeId($result->timeId);
-        $names = $public === null ? [] : array_values(array_unique([$name, $public->playerName, ...$public->withNames]));
+        $names = [$name, ...($public->withNames ?? [])];
+
+        // Whoever saved the result is left to the caller by GetResultStoryFacts
+        if ($public !== null && $result->playerId !== $viewer->playerId && $this->getPlayerProfile->byId($result->playerId)->isPrivateProfile === false) {
+            $names[] = $public->playerName;
+        }
+
+        $names = array_values(array_unique($names));
 
         return count($names) === $people ? implode(', ', $names) : $this->text('tile.team', ['%count%' => $people]);
     }

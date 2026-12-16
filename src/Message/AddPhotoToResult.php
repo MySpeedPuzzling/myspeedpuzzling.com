@@ -19,6 +19,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 readonly final class AddPhotoToResult implements HandledOutsideTransaction
 {
+    public const string TOKEN_PATTERN = '[0-9a-f]{32}';
+
     public function __construct(
         public string $solvingTimeId,
         public string $playerId,

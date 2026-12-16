@@ -21122,6 +21122,7 @@ result_picture:
         box: "La boîte"
         keep: "Garder avec mon résultat"
         keep_note: "Elle rejoint ton résultat quand tu partages ou enregistres. Toi seul(e) la vois."
+        keep_note_team: "Elle rejoint ton résultat quand tu partages ou enregistres. Seul(e)s toi et ton équipe la voyez."
         keep_note_public: "Elle rejoint ton résultat quand tu partages ou enregistres. Les autres la voient aussi, comme tes autres photos."
         kept: "Photo ajoutée à ton résultat"
         not_kept: "La photo n’a pas pu être ajoutée à ton résultat. Ton image, elle, est prête."
@@ -21180,7 +21181,7 @@ result_picture:
             first: "Premier essai"
             best: "Record personnel"
             first_ever: "Tout premier temps"
-            place: "%rank%e sur %total%"
+            place: "{1}%rank%er sur %total%|]1,Inf]%rank%e sur %total%"
             pace: "%ppm% pièces par minute"
             prediction: "Prédiction %range%"
         tile:

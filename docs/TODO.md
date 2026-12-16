@@ -6,6 +6,11 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Result picture editor (docs/features/result-picture.md)
 
+- [ ] As soon as Apple approves iOS 1.1.0: the editor in the apps - `result_picture` into `FULL_SCREEN_STORY_ROUTES` with the
+  test (branch `share-maker-apps`), both bundled `path-configuration.json`, drop `is_web()` in `_hero.html.twig`,
+  the signed picture address
+- [ ] Watch the uploads: the added photo goes through PHP (made smaller first); move it to the add form's direct upload if it
+  ever holds workers (docs/features/photo-uploads/README.md)
 - [ ] App 1.2.0: hand the picture to the shells straight from the page (no temporary address), Instagram stories with the
   photo and the label as two layers, several pictures at once
 - [ ] Walk it on a real iPhone and a real Android phone, in the browser and in the app

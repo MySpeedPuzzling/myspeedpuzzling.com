@@ -21386,6 +21386,7 @@ result_picture:
         box: "The box"
         keep: "Keep with my result"
         keep_note: "It joins your result when you share or save. Only you see it."
+        keep_note_team: "It joins your result when you share or save. Only you and your teammates see it."
         keep_note_public: "It joins your result when you share or save. Others see it too, like your other photos there."
         kept: "Photo added to your result"
         not_kept: "The photo could not be added to your result. Your picture is fine."

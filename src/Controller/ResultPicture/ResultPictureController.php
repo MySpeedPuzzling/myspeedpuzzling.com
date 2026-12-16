@@ -48,7 +48,8 @@ final class ResultPictureController extends AbstractController
         $box = ResultPictureSources::boxOf($result);
         $photos = ResultPictureSources::photosOf($result, $viewer->playerId);
 
-        if ($box === null && $photos === []) {
+        // Nothing to draw on - or a puzzle whose picture is still kept secret: the player's photo would show it
+        if (($box === null && $photos === []) || $result->puzzleImageHidden) {
             return $this->redirectToRoute('result_social_share', ['timeId' => $result->timeId], Response::HTTP_SEE_OTHER);
         }
 

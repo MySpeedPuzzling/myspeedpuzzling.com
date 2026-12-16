@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\ResultPicture;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\AddPhotoToResult;
 use SpeedPuzzling\Web\Services\ResultPicture\ResultPictureAccess;
-use SpeedPuzzling\Web\Services\ResultPicture\SharedPictures;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -26,6 +25,9 @@ use Symfony\Component\Routing\Requirement\Requirement;
  */
 final class KeepResultPicturePhotoController extends AbstractController
 {
+    /** The editor sends it made smaller (assets/image_compression.js): a few hundred kB */
+    private const int MAX_BYTES = 12 * 1024 * 1024;
+
     public function __construct(
         readonly private ResultPictureAccess $access,
         readonly private MessageBusInterface $messageBus,
@@ -57,7 +59,7 @@ final class KeepResultPicturePhotoController extends AbstractController
         $photo = $request->files->get('photo');
         $token = $request->request->getString('photo_token');
 
-        if (!$photo instanceof UploadedFile || preg_match('/^' . SharedPictures::TOKEN_PATTERN . '$/D', $token) !== 1) {
+        if (!$photo instanceof UploadedFile || $photo->getSize() > self::MAX_BYTES || preg_match('/^' . AddPhotoToResult::TOKEN_PATTERN . '$/D', $token) !== 1) {
             return self::answer(false, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 

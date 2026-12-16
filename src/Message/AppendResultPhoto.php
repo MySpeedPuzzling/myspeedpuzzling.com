@@ -8,8 +8,8 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 
 /**
  * Puts one stored photo behind the photos a result has (the first one is its cover) - never touches the others, unlike
- * ArrangeResultPhotos, which takes off whatever it is not given. Under the same lock as that one, so the edit form saved
- * at the same moment never loses it. The handler answers false when the result has ResultPhoto::MAX_PHOTOS already.
+ * ArrangeResultPhotos, which takes off whatever it is not given. Under the same lock as that one, so two photos added at
+ * the same moment both stay. (An edit form opened before and saved after still takes the photo off: it was not in it.) The handler answers false when the result has ResultPhoto::MAX_PHOTOS already.
  */
 readonly final class AppendResultPhoto implements SerializedByLock
 {

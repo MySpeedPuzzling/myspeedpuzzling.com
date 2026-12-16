@@ -32,6 +32,8 @@ readonly final class AppendResultPhotoHandler
     public function __invoke(AppendResultPhoto $message): bool
     {
         $solvingTime = $this->puzzleSolvingTimeRepository->get($message->solvingTimeId);
+        // Loaded before the lock and before the slow upload: another photo may have come meanwhile
+        $this->puzzleSolvingTimeRepository->reload($solvingTime);
         $player = $this->playerRepository->get($message->playerId);
 
         if ($solvingTime->canBeModifiedBy($player) === false) {

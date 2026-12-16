@@ -132,14 +132,10 @@ final readonly class NativePathConfiguration
      * it opens the same way. Matched by the whole path, so the card images and the colour picture under the same
      * prefix are no modal. Android: the plain web fragment in the modal context (full screen), not the bottom sheet;
      * `modal_style` and `modal_dismiss_gesture_enabled` are iOS properties.
-     *
-     * The picture editor (docs/features/result-picture.md) opens the same way: a creative task over the whole screen where
-     * a finger moves the label and the photo - a sheet's drag down would close it in the middle of that.
      */
     public const array FULL_SCREEN_STORY_ROUTES = [
         'puzzled_story',
         'puzzled_public',
-        'result_picture',
     ];
 
     /**
@@ -351,9 +347,6 @@ final readonly class NativePathConfiguration
         'puzzled_card',
         // A result's story card (docs/features/home-feed/phase-3-reactions-share.md): handed to the `share` bridge or saved
         'result_social_story_card',
-        // The picture editor's temporary address (docs/features/result-picture.md): the same, and the editor's own pictures
-        'shared_picture',
-        'result_picture_source',
     ];
 
     /**

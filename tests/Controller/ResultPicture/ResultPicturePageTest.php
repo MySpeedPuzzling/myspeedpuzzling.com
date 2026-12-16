@@ -43,7 +43,12 @@ final class ResultPicturePageTest extends WebTestCase
         $open = $result->filter('[data-testid="result-picture-open"]');
         self::assertSame('Create your picture', trim($open->text()));
 
-        $crawler = $browser->request('GET', (string) $open->attr('href'));
+        // The apps wait for their full-screen window: today's share button until then
+        $app = $browser->request('GET', '/en/time-added/' . self::JOHNS_BEST, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
+        self::assertCount(0, $app->filter('[data-testid="result-picture-open"]'));
+        self::assertCount(1, $app->filter('[data-testid="result-share-entry"] [data-testid="result-share-open"]'));
+
+        $crawler = $browser->request('GET', (string) $open->attr('href'), server: ['HTTP_USER_AGENT' => 'Mozilla/5.0']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
         self::assertStringContainsString('noindex', $crawler->filter('meta[name="robots"]')->attr('content') ?? '');
@@ -106,9 +111,16 @@ final class ResultPicturePageTest extends WebTestCase
         }
     }
 
-    public function testAPuzzleWithoutAnyPictureKeepsTheShareSheet(): void
+    public function testAPuzzleWithoutAPictureOrWithASecretOneKeepsTheShareSheet(): void
     {
         [$browser, $connection] = self::browserWithBoxes();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'mine.jpg' WHERE id = :id", ['id' => self::JOHNS_BEST]);
+        $connection->executeStatement("UPDATE puzzle SET hide_image_until = '2036-01-01'");
+        $browser->request('GET', '/en/result/' . self::JOHNS_BEST . '/picture');
+        self::assertResponseRedirects('/en/result/' . self::JOHNS_BEST . '/share', 303);
+        $connection->executeStatement('UPDATE puzzle SET hide_image_until = NULL');
+
         $connection->executeStatement('UPDATE puzzle SET image = NULL WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id)', ['id' => self::JOHNS_BEST]);
         $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = NULL WHERE id = :id', ['id' => self::JOHNS_BEST]);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -144,6 +156,48 @@ final class ResultPicturePageTest extends WebTestCase
         self::assertIsArray($facts['facts']);
         self::assertSame('Team of 2', $facts['facts']['team'] ?? null);
         self::assertStringNotContainsString($names[0], (string) json_encode($facts));
+        self::assertFalse($facts['private']);
+
+        // The other way round: whoever saved the result is the private one, the teammate makes the picture
+        $connection->executeStatement('UPDATE player SET is_private = (id = :tracker)', ['tracker' => PlayerFixture::PLAYER_REGULAR]);
+        $tracker = $connection->fetchOne('SELECT name FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $teammate = $connection->fetchOne('SELECT id FROM player WHERE name = :name', ['name' => $names[0]]);
+        self::assertIsString($tracker);
+        self::assertIsString($teammate);
+        TestingLogin::asPlayer($browser, $teammate);
+        $crawler = $browser->request('GET', '/en/result/' . self::PAIR . '/picture');
+        self::assertResponseIsSuccessful();
+        $facts = self::facts($crawler);
+        self::assertIsArray($facts['facts']);
+        self::assertSame('Team of 2', $facts['facts']['team'] ?? null);
+        self::assertStringNotContainsString($tracker, $crawler->filter('.rpe')->outerHtml());
+
+        // A private player's own name is theirs to switch on
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertTrue(self::facts($browser->request('GET', '/en/result/' . self::PAIR . '/picture'))['private']);
+    }
+
+    /**
+     * The place everybody sees: an imported event result counts like any other
+     */
+    public function testThePlaceIsThePublicOne(): void
+    {
+        [$browser, $connection] = self::browserWithBoxes();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $rank = static function () use ($browser): mixed {
+            $facts = self::facts($browser->request('GET', '/en/result/' . self::JOHNS_BEST . '/picture'))['facts'];
+            self::assertIsArray($facts);
+
+            return $facts['rank'] ?? null;
+        };
+        $connection->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id != :john AND puzzle_id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id)', ['john' => PlayerFixture::PLAYER_REGULAR, 'id' => self::JOHNS_BEST]);
+        self::assertSame('First ever time', $rank());
+
+        $connection->executeStatement(
+            "INSERT INTO puzzle_solving_time SELECT (jsonb_populate_record(t, jsonb_build_object('id', gen_uuid_v7()::text, 'player_id', null, 'created_via', 'event_import', 'seconds_to_solve', 1000))).* FROM puzzle_solving_time t WHERE id = :id",
+            ['id' => self::JOHNS_BEST],
+        );
+        self::assertSame('#2 of 2', $rank());
     }
 
     /**

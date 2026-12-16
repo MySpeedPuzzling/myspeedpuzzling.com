@@ -21129,6 +21129,7 @@ result_picture:
         box: "La caja"
         keep: "Guardar con mi resultado"
         keep_note: "Se añade a tu resultado al compartir o guardar. Solo la ves tú."
+        keep_note_team: "Se añade a tu resultado al compartir o guardar. Solo la veis tú y tu equipo."
         keep_note_public: "Se añade a tu resultado al compartir o guardar. Los demás también la ven, como tus otras fotos."
         kept: "Foto añadida a tu resultado"
         not_kept: "No se pudo añadir la foto a tu resultado. Tu imagen está bien."

@@ -35,6 +35,9 @@ final class ResultPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertSame('28:20', $crawler->filter('[data-testid="result-time"]')->text());
+        // It counts up to the true time, which is in the page
+        self::assertSame('1700', $crawler->filter('[data-testid="result-time"][data-time-id]')->attr('data-seconds'));
+        self::assertSame('result-time', $crawler->filter('script[data-result-count-up]')->previousAll()->first()->attr('data-testid'), 'the script looks for the time right before it');
         self::assertSame('personal_best', $crawler->filter('h1')->attr('data-say'));
         self::assertSame('3:20 faster than last time', $crawler->filter('[data-testid="result-faster"]')->text());
         self::assertSame('17.7 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
@@ -115,6 +118,7 @@ final class ResultPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::PAGE . $unfinished);
         self::assertResponseIsSuccessful();
         self::assertSame('479 of 500 pieces in 60 minutes', $crawler->filter('[data-testid="result-time"]')->text());
+        self::assertCount(0, $crawler->filter('script[data-result-count-up]'), 'pieces do not count');
         self::assertSame('finished_later', $crawler->filter('h1')->attr('data-say'));
         self::assertSame('8 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
 

@@ -3,6 +3,7 @@
     RATING_PIECES_COUNTS / SKILL_PIECES_COUNTS, 500 today) and for members; everybody else has them named in the one
     teaser of the page (_prediction_locked.html.twig)
 #}
+{% import 'puzzle_intelligence/_macros.html.twig' as pi %}
 {% set rating_class = 'SpeedPuzzling\\Web\\Services\\PuzzleIntelligence\\MspRatingCalculator' %}
 <section class="rp-section" data-testid="recap-competition">
     <h2 class="rp-section__title">{{ (viewer_is_owner ? 'result_page.stand.title' : 'result_page.stand.title_other')|trans }}</h2>
@@ -27,7 +28,12 @@
             {% set tier = player_skill is not null ? player_skill.skillTier.value : 0 %}
             <span class="rp-stand__one">
                 <span>{{ 'result_page.stand.skill'|trans({'%pieces%': solved_puzzle.piecesCount}) }}</span>
-                <b>{{ player_skill is not null ? ('puzzle_intelligence.skill.tiers.' ~ player_skill.skillTier.name|lower)|trans : 'result_page.stand.soon'|trans }}</b>
+                {% if player_skill is not null %}
+                    {% set tier_name = player_skill.skillTier.name|lower %}
+                    <b class="rp-stand__tier">{{ pi.skill_icon(tier_name, 28) }}<span>{{ ('puzzle_intelligence.skill.tiers.' ~ tier_name)|trans }}</span></b>
+                {% else %}
+                    <b>{{ 'result_page.stand.soon'|trans }}</b>
+                {% endif %}
                 <span class="rp-stairs" aria-hidden="true">{% for step in 1..7 %}<i{{ step == tier ? ' class="is-on"'|raw : (step < tier ? ' class="is-done"'|raw) }}></i>{% endfor %}</span>
                 <span>
                     {%- if player_skill is not null -%}

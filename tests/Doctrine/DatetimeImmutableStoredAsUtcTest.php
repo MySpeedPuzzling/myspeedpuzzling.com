@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Doctrine;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Types\Exception\InvalidType;
 use Doctrine\DBAL\Types\Type;
@@ -87,8 +88,9 @@ final class DatetimeImmutableStoredAsUtcTest extends KernelTestCase
 
     private static function type(): Type
     {
-        // The kernel registers the configured types
-        self::bootKernel();
+        // The configured types are registered with the first connection, not when the kernel boots: without asking for one this
+        // class failed whenever it was the first of its process
+        self::getContainer()->get(Connection::class);
 
         return Type::getType(Types::DATETIME_IMMUTABLE);
     }

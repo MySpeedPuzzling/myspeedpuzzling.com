@@ -94,7 +94,7 @@ Cards have a thin outline and a visible shadow (`%rp-card`): white on white fade
 - **Level and month** are two tiles. The level is still the Live component (`XpRecapCelebration`): its boxes have
   `display: contents`, so the polling, the receipt and the milestone sheet are untouched; the stronger part of the bar is
   what this result added. "5th puzzle" and the ring only when this result is the month's newest.
-- **Where you stand**: MSP Rating on a scale and the skill tier as seven stairs, 500 pieces only, members only. "Top 24 %" is
+- **Where you stand**: MSP Rating on a scale and the skill tier with its icon (the leaderboards' one) and as seven stairs, 500 pieces only, members only. "Top 24 %" is
   said in the upper half only.
 - **One lock**, not three: without membership one teaser names the prediction, the tries and the rating.
 - **Unfinished**: how many pieces were left, every square a piece (`_squares.html.twig`, above 1,000 pieces a square is more of them).
@@ -114,8 +114,13 @@ picker has no camera, so a second button takes a photo.
 
 ## Motion
 
-Right after a save the clock's colons blink while the last piece is on its way and the time settles when it is in; after a
-personal best the beaten time fades away. The digits are true from the first frame. The last piece drops into the box picture: once per result (local storage), only when the picture is
+The big time counts up from zero (00:00, 0:00:00 from an hour on) to the true one in 2.5 s, then settles - for everybody who
+opens the page, once per result until the page is loaded again, so Back never counts
+(`templates/result_page/_count_up.html.twig`, in the page so that it starts before the first paint). It keeps the number of
+digits, so nothing moves. The true time is the server's markup and always comes back: no script, reduced motion, a tab in the
+background, a page Turbo keeps. Pieces of an unfinished puzzle and a result without a time do not count.
+
+Right after a save the last piece drops into the box picture: once per result (local storage), only when the picture is
 there within 1.2 s, never over the player's own photo, never with reduced motion.
 
 ## Tests

@@ -21099,7 +21099,7 @@ result_page:
         pieces: "im %month%, %count% Teile"
     history:
         faster_than_last: "%time% schneller als letztes Mal"
-        faster_than_first: "%time% schneller als beim ersten Versuch"
+        faster_than_first: "%time% schneller als beim 1. Versuch"
         yours: "Deine Zeiten bei diesem Puzzle"
         fastest: "deine schnellste"
         saved: "gesparte Zeit seit dem Versuch davor"

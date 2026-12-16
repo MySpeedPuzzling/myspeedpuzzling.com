@@ -45,7 +45,8 @@ final class MeTabWalkTests: XCTestCase {
         assertTheMenuAnswers()
     }
 
-    /// Also what a Hotwire update can break: a pop right after the menu itself was shown by a tab tap (its PR #278)
+    /// Also what a Hotwire update can break (its PR #278): a pop after the menu itself was shown by a tab tap. LostPage would
+    /// load the frozen menu again after 1.5 s, so look at the recording then
     func testFromTheMenuItself() {
         for _ in 0..<2 {
             tab("Puzzles")

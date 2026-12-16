@@ -93,7 +93,7 @@ const check = async (name, run) => {
 };
 
 const told = [];
-window.document.addEventListener('msp:saved', (event) => told.push(event.target.id));
+window.document.addEventListener('msp:settled', (event) => told.push(event.target.id));
 
 await check('a confirmed save says Saved and keeps the new position', async () => {
     flip('reactions');

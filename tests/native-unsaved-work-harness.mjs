@@ -37,7 +37,7 @@ const answers = JSON.parse(readFileSync(0, 'utf8')).map(({ body, steps = [], for
             fire(field(id), 'turbo:submit-end', { success });
             if (html !== null) put(html);
         },
-        autosaved: (id) => fire(field(id), 'msp:saved'),
+        autosaved: (id) => fire(field(id), 'msp:settled'),
         load: (html) => { put(html); fire(doc, 'turbo:load'); },
         close: (id) => field(id).classList.remove('show'),
     };

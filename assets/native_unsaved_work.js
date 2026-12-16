@@ -16,7 +16,8 @@ import { isTouched, WIDGETS } from './native_page_cache.js';
 
 /** On our own `beforeunload`: a listener that takes the event as "the page is going" must not (data_import_reload_guard.js) */
 export const ASKED_ONLY = 'mspAskedOnly';
-export const SAVED_EVENT = 'msp:saved';
+/** A script saved these fields itself (settings_autosave_controller.js) or guessed a value (the profile's time zone, country) */
+export const SETTLED_EVENT = 'msp:settled';
 /** The server's mark of a page with a typed form, a chat or a live entry (base.html.twig native_keeps_page()) */
 const FORM_PAGE = 'meta[name="msp-language"][data-keeps-page]';
 // Both come before a value can change: a finger anywhere on the page, a field reached by the keyboard
@@ -29,11 +30,11 @@ export function installNativeUnsavedWork(win = window) {
     const doc = win.document;
     // Field → its value before the player did anything, or as last saved
     let known = new WeakMap();
-    // Where the last save was refused: a frame, or the page (<html>: the answer brings a new <body>)
-    let refusedIn = null;
+    // The form whose last save was refused and where: a frame, or the page (<html>: the answer brings a new <body>)
+    let refused = null;
 
-    // Only this form: something may be typed in another one
-    const saved = (form) => form.querySelectorAll(FIELDS).forEach((field) => known.set(field, valueOf(field)));
+    // Only these fields: something may be typed in another form
+    const settled = (part) => part.querySelectorAll(FIELDS).forEach((field) => known.set(field, valueOf(field)));
 
     ACTIONS.forEach((name) => doc.addEventListener(name, () => {
         doc.body.querySelectorAll(FIELDS).forEach((field) => {
@@ -44,25 +45,26 @@ export function installNativeUnsavedWork(win = window) {
     }, { capture: true, passive: true }));
     doc.addEventListener('turbo:load', () => {
         known = new WeakMap();
-        refusedIn = null;
+        refused = null;
     });
     doc.addEventListener('turbo:submit-end', (event) => {
-        if (isFilter(event.target)) {
+        // A form gone from the page meanwhile: Turbo tells <html>
+        if (event.target.tagName !== 'FORM' || isFilter(event.target)) {
             return;
         }
-        const place = event.target.closest('turbo-frame') ?? doc.documentElement;
+        // The answer brings the form anew: told by its name, not by its element
+        const form = event.target.id || event.target.getAttribute('action');
         if (event.detail?.success !== true) {
-            refusedIn = place;
+            refused = { form, place: event.target.closest('turbo-frame') ?? doc.documentElement };
             return;
         }
-        saved(event.target);
-        refusedIn = refusedIn === place ? null : refusedIn;
+        settled(event.target);
+        refused = refused?.form === form ? null : refused;
     });
-    // A form a script saves by itself says so (settings_autosave_controller.js)
-    doc.addEventListener(SAVED_EVENT, (event) => saved(event.target));
+    doc.addEventListener(SETTLED_EVENT, (event) => settled(event.target));
 
     win.mspHasUnsavedWork = () => guardAsks(win)
-        || (refusedIn?.isConnected === true && refusedIn.querySelector('form') !== null && refusedIn.closest(CLOSED) === null)
+        || (refused !== null && refused.place.isConnected && refused.place.querySelector('form') !== null && refused.place.closest(CLOSED) === null)
         || hasUnsavedField(doc, known);
 }
 

@@ -544,7 +544,8 @@ four tabs keep their place, as tabs do on both platforms. iOS 1.1.1, Android's n
   a field, a file is chosen, the last save was refused, or the page's own `beforeunload` guard would ask (a running upload,
   unsent results, the competitor's round). No: a search, a filter, a form only scrolled (also when a script guessed a value
   in it), a closed window. Then Me shows that page again and a second tap goes to the menu. A new page that must not be lost
-  gets a `beforeunload` guard, a form that a script saves by itself fires `msp:saved` once it is saved.
+  gets a `beforeunload` guard, a script that saves a form itself, or guesses a value in it, fires
+  `msp:settled` on it.
 - The question is a `beforeunload` event of our own (`mspAskedOnly`): a listener that takes it as "the page is going" has to
   skip it (`data_import_reload_guard.js`, the error beacon in base.html.twig).
 - Android never lets two pops of one hidden tab overlap (`MainActivity.emptyTab`): Hotwire checks for the first screen

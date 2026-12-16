@@ -4,6 +4,7 @@ import { compressImage } from '../image_compression.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 import { blobOf, canShareFiles, download, icon, isAppleTouch, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
+import { FONTS } from '../result_picture/styles.js';
 import { showToast } from './reactions_controller.js';
 
 /**
@@ -18,7 +19,13 @@ import { showToast } from './reactions_controller.js';
  * - Anything that breaks shows the way to the share sheet, which needs nothing of this.
  */
 const REMEMBERED = 'msp-result-picture';
-const MEMORY = ['format', 'style', 'show', 'all', 'caption', 'view', 'label', 'edit', 'tone', 'whole', 'source'];
+const MEMORY = ['format', 'style', 'show', 'all', 'caption', 'view', 'label', 'edit', 'tone', 'type', 'whole', 'source'];
+// The order in the strip: what most people want first. "faster" is there only for somebody who was faster than before
+const LABELS = ['on_box', 'on_sticker', 'on_card', 'on_stamp', 'on_clear', 'on_bib', 'on_note'];
+const POSTERS = ['all', 'faster', 'mosaic', 'news', 'digits', 'timer', 'poster', 'letter', 'instant', 'box', 'both'];
+const CORAL = '#fe696a';
+// Beside others a photo is never larger than this
+const SMALL_SIDE = 1000;
 const LABEL_SIZE = { min: 0.45, max: 1.35 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
@@ -50,6 +57,11 @@ export default class extends Controller {
         this.added = [];
         this.pointers = new Map();
         this.pictures = new Map();
+        this.small = new Map();
+        this.looked = new Map();
+        this.stale = new Set();
+        this.unreachable = new Set();
+        this.waits = new Set();
         this.keptBefore = this.photosValue.length;
         this.timers = new Map();
         this.native = hasNativeBridgeComponent('share');
@@ -73,6 +85,8 @@ export default class extends Controller {
         this.resizes?.disconnect();
         this.added.forEach((photo) => URL.revokeObjectURL(photo.url));
         this.pictures.clear();
+        this.small.clear();
+        this.looked.clear();
         engine.forget();
     }
 
@@ -107,6 +121,7 @@ export default class extends Controller {
             label: {},
             edit: { look: 'original', turn: 0 },
             tone: undefined,
+            type: undefined,
             whole: undefined,
             source: source ?? 'box',
         };
@@ -124,6 +139,124 @@ export default class extends Controller {
             this.later('hint', 4200, () => { this.hintTarget.hidden = true; });
             this.flash(4200);
         }
+
+        // What only some styles need comes after the first picture
+        engine.fonts(JSON.stringify(this.factsValue), FONTS).then(() => {
+            if (this.alive && this.state) {
+                this.drawThumbnails();
+                this.changed();
+            }
+        });
+    }
+
+    /** The picture of all the photos needs them all - they come only when somebody chooses it */
+    async loadGallery() {
+        const chosen = () => this.state.style === 'mosaic';
+        const fetches = chosen() && this.missing().length > 0;
+        // Also when another style was chosen meanwhile: the sign that something is loading goes
+        this.waitFor('gallery', fetches);
+
+        if (fetches) {
+            this.fetching ??= this.fetchGallery().finally(() => { this.fetching = null; });
+            await this.fetching;
+
+            if (!this.alive) {
+                return;
+            }
+
+            this.waitFor('gallery', false);
+            this.drawThumbnails(['mosaic']);
+        }
+
+        if (!chosen()) {
+            return;
+        }
+
+        if (this.sources().filter((source) => this.pictures.has(source) || this.small.has(source)).length + (this.state.source === 'box' ? 1 : 0) >= 2) {
+            if (fetches) {
+                this.changed();
+            }
+
+            return;
+        }
+
+        // Too few of them came: back to the style before, and the word why. A new tap on this one tries again
+        this.toast(this.textsValue.photo.failed, 'danger');
+        Object.assign(this.state, { style: this.styleBefore, label: {}, tone: undefined, type: undefined });
+        this.refresh();
+    }
+
+    /** The sign over the picture stays while anything is still on its way */
+    waitFor(what, on) {
+        this.waits[on ? 'add' : 'delete'](what);
+        this.element.classList.toggle('is-fetching', this.waits.size > 0);
+    }
+
+    /** One after another, and small */
+    async fetchGallery() {
+        let slow = false;
+
+        for (const source of this.missing()) {
+            try {
+                if (slow) {
+                    throw new Error('The connection is too slow for more photos');
+                }
+
+                const picture = await engine.load(source, SMALL_SIDE);
+
+                if (!this.alive) {
+                    return;
+                }
+
+                this.small.set(source, picture);
+            } catch (error) {
+                slow ||= error?.name === 'TimeoutError';
+                this.unreachable.add(source);
+            }
+        }
+    }
+
+    missing() {
+        return this.sources().filter((source) => !this.pictures.has(source) && !this.small.has(source) && !this.unreachable.has(source));
+    }
+
+    sources() {
+        return [...this.added.map((photo) => photo.url), ...this.photosValue];
+    }
+
+    /**
+     * The photos of the result, the one in hand with its edits, the others with its filter; the box only when it is the one
+     * in hand. For the little picture in the strip the puzzle's picture stands where a photo has not come yet
+     */
+    gallery(current, standIns = false) {
+        const box = this.state.source === 'box' ? [current] : [];
+        const others = this.sources().filter((source) => standIns || !this.unreachable.has(source)).map((source) => {
+            if (source === this.state.source) {
+                return current;
+            }
+
+            const picture = this.pictures.get(source) ?? this.small.get(source);
+
+            return picture ? this.withLook(source, picture) : standIns && (this.box ?? current);
+        });
+        const all = [...box, ...others].filter(Boolean);
+
+        // The one in hand is always among them
+        return all.indexOf(current) < 6 ? all.slice(0, 6) : [current, ...all.filter((picture) => picture !== current)].slice(0, 6);
+    }
+
+    withLook(source, picture) {
+        const { look } = this.state.edit;
+
+        if (look === 'original') {
+            return picture;
+        }
+
+        if (this.looked.get(source)?.look !== look) {
+            this.looked.set(source, { look, picture: engine.look(picture, look, SMALL_SIDE) });
+        }
+
+        return this.looked.get(source).picture;
     }
 
     /** The first photo that can be had, else the editor starts with the box */
@@ -159,7 +292,7 @@ export default class extends Controller {
 
     // ---------- drawing
 
-    drawing(style = this.state.style, changes = {}) {
+    drawing(style = this.state.style, changes = {}, standIns = false) {
         const { edit } = this.state;
         const picture = engine.prepare(this.picture, { look: edit.look, turn: edit.turn, quad: edit.quad ? Object.assign([...edit.quad], { ratio: edit.ratio }) : null });
 
@@ -172,7 +305,9 @@ export default class extends Controller {
             picKey: this.state.source + JSON.stringify(edit),
             art: this.box,
             view: this.state.view,
+            more: engine.STYLES[style].needsMore ? this.gallery(picture, standIns) : [],
             tone: this.state.tone,
+            type: this.state.type,
             whole: this.state.whole,
             caption: this.state.caption,
             ov: this.state.label,
@@ -282,6 +417,7 @@ export default class extends Controller {
         this.captionTarget.value = this.state.caption;
         this.undoTarget.disabled = this.history.length === 0;
         this.changed();
+        this.loadGallery();
     }
 
     press(buttons, isPressed) {
@@ -298,48 +434,58 @@ export default class extends Controller {
         return !(
             (style.needsHistory && this.factsValue.history.length < 2)
             || (style.needsPhoto && (this.state.source === 'box' || this.box === null))
+            || (style.needsMore && this.sources().length + (this.state.source === 'box' ? 1 : 0) < 2)
             || (style.needsTime && !this.factsValue.seconds)
             || (name === 'on_box' && this.box === null)
         );
     }
 
     buildStyles() {
-        const usable = Object.keys(engine.STYLES).filter((name) => this.usable(name));
-        const labels = usable.filter((name) => engine.STYLES[name].overlay !== undefined);
-        const posters = ['all', ...usable.filter((name) => !labels.includes(name) && name !== 'all' && name !== 'full')];
+        const labels = LABELS.filter((name) => this.usable(name));
+        const posters = POSTERS.filter((name) => this.usable(name));
         // On an own photo the labels come first, on the box the posters
-        const groups = this.state.source === 'box' ? [['full', ...posters], labels] : [[...labels, 'full'], posters];
+        const { strip } = this.textsValue;
+        const groups = this.state.source === 'box' ? [[strip.whole, ['full', ...posters]], [strip.box, labels]] : [[strip.photo, [...labels, 'full']], [strip.whole, posters]];
 
-        if (!usable.includes(this.state.style)) {
-            [[this.state.style]] = groups;
+        if (!groups.some(([, names]) => names.includes(this.state.style))) {
+            [[, [this.state.style]]] = groups;
         }
 
-        rebuild(this.stylesTarget, ...groups.flatMap((names, index) => [
-            ...(index > 0 ? [node('span', { class: 'rpe-rail__line' })] : []),
-            ...names.map((name) => node(
+        // A thumbnail already drawn stays until its new one is ready
+        const drawn = new Map([...this.stylesTarget.querySelectorAll('button')].map((button) => [button.value, button.querySelector('canvas')]));
+
+        rebuild(this.stylesTarget, ...groups.filter(([, names]) => names.length > 0).map(([title, names]) => node(
+            'div',
+            { class: 'rpe-strip', role: 'group', 'aria-label': title },
+            node('span', { class: 'rpe-strip__title', 'aria-hidden': 'true' }, title),
+            node('div', { class: 'rpe-strip__row' }, ...names.map((name) => node(
                 'button',
                 { type: 'button', class: 'rpe-thumb', value: name, 'data-action': 'result-picture#pickStyle', 'aria-pressed': String(name === this.state.style) },
-                node('canvas', { width: 205, height: 273 }),
+                drawn.get(name) ?? node('canvas', { width: 205, height: 273 }),
                 this.textsValue.styles[name],
-            )),
-        ]));
+            ))),
+        )));
         this.drawThumbnails();
     }
 
-    /** One after another, between the player's taps */
-    drawThumbnails() {
-        const buttons = [...this.stylesTarget.querySelectorAll('button')];
+    /** One after another, between the player's taps. Each shows what a tap on it gives: only the style in hand has its own colour and letters */
+    drawThumbnails(names = [...LABELS, 'full', ...POSTERS]) {
+        names.forEach((name) => this.stale.add(name));
         const next = () => {
-            const button = buttons.shift();
+            const button = [...this.stylesTarget.querySelectorAll('button')].find(({ value }) => this.stale.has(value));
 
-            if (!button?.isConnected) {
+            if (!button) {
+                this.stale.clear();
+
                 return;
             }
 
+            this.stale.delete(button.value);
             const show = { ...this.shown(button.value), name: false };
+            const { tone, type } = button.value === this.state.style ? this.state : {};
 
             try {
-                engine.render(button.querySelector('canvas'), this.drawing(button.value, { fmt: 'post', ov: {}, view: {}, whole: undefined, show }), 0.19);
+                engine.render(button.querySelector('canvas'), this.drawing(button.value, { fmt: 'post', ov: {}, view: {}, whole: undefined, tone, type, show }, true), 0.19);
             } catch {
                 button.remove();
             }
@@ -353,21 +499,47 @@ export default class extends Controller {
     buildTones() {
         const style = engine.STYLES[this.state.style];
         const colours = engine.palette(this.box ?? this.picture);
-        const tones = style.overlay !== undefined
-            ? { auto: style.overlay === 'stamp' ? '#fe696a' : '#fff', night: '#1c2333', pale: colours.pale, coral: '#fe696a' }
-            : { auto: `linear-gradient(135deg, ${colours.pale} 50%, ${colours.deep} 50%)`, pale: colours.pale, mid: colours.mid, deep: colours.deep, white: '#fff', night: '#1c2333', coral: '#fe696a' };
+        const auto = style.auto ?? (style.overlay !== undefined ? '#fff' : `linear-gradient(135deg, ${colours.pale} 50%, ${colours.deep} 50%)`);
+        const second = `hsl(${colours.second.h}, ${Math.min(64, Math.max(34, colours.second.s))}%, 80%)`;
+        const tones = style.tones !== true ? {} : style.overlay !== undefined
+            ? { auto, night: '#1c2333', pale: colours.pale, mid: colours.mid, coral: CORAL }
+            : { auto, pale: colours.pale, second, mid: colours.mid, deep: colours.deep, sand: '#f5eedf', white: '#fff', night: '#1c2333', coral: CORAL };
+        // One circle for one colour: the second of two that look the same stays away, unless it is the chosen one
+        const shown = Object.entries(tones).filter(([name]) => !style.without?.includes(name)).reduce((chosen, [name, colour]) => {
+            const same = chosen.findIndex(([, other]) => engine.looksSame(other, colour));
 
-        this.tonesTarget.hidden = style.tones !== true;
-        rebuild(this.tonesTarget, this.textsValue.colour, ...Object.entries(tones).map(([name, colour]) => node('button', {
-            type: 'button',
-            class: 'rpe-tone',
-            value: name,
-            style: `background:${colour}`,
-            'aria-label': this.textsValue.tones[name],
-            title: this.textsValue.tones[name],
-            'aria-pressed': String((this.state.tone ?? 'auto') === name),
-            'data-action': 'result-picture#pickTone',
-        })));
+            if (same > 0 && name === this.state.tone) {
+                chosen.splice(same, 1);
+            }
+
+            return same === -1 || name === this.state.tone ? [...chosen, [name, colour]] : chosen;
+        }, []);
+
+        this.tonesTarget.hidden = style.tones !== true && style.types !== true;
+        // The letters first: the colours are many and run on over the edge, where nobody would look for letters
+        rebuild(this.tonesTarget,
+            ...(style.types === true ? Object.keys(engine.TYPES).map((name) => node('button', {
+                type: 'button',
+                class: `rpe-type rpe-type--${name}`,
+                value: name,
+                'aria-label': this.textsValue.types[name],
+                title: this.textsValue.types[name],
+                'aria-pressed': String((this.state.type ?? 'modern') === name),
+                'data-action': 'result-picture#pickType',
+            }, 'Aa')) : []),
+            ...(style.types === true && shown.length > 0 ? [node('span', { class: 'rpe-tones__line' })] : []),
+            ...(shown.length > 0 ? [this.textsValue.colour] : []),
+            ...shown.map(([name, colour]) => node('button', {
+                type: 'button',
+                class: 'rpe-tone',
+                value: name,
+                style: `background:${colour}`,
+                'aria-label': this.textsValue.tones[name],
+                title: this.textsValue.tones[name],
+                'aria-pressed': String((this.state.tone ?? 'auto') === name),
+                'data-action': 'result-picture#pickTone',
+            })),
+        );
     }
 
     buildPhotos() {
@@ -399,9 +571,6 @@ export default class extends Controller {
     buildEdits() {
         const { edit } = this.state;
         const button = (attributes, content, pressed = null) => node('button', { type: 'button', class: 'rpe-chip rpe-chip--tool', ...attributes, 'aria-pressed': pressed === null ? null : String(pressed) }, ...content);
-        const [width, height] = engine.size(this.picture);
-        const [w, h] = engine.FORMATS[this.state.format];
-        const coversLittle = Math.min((w / h) / (width / height), (width / height) / (w / h)) < 0.62;
         const tools = [];
 
         if (this.state.source !== 'box') {
@@ -411,10 +580,36 @@ export default class extends Controller {
         tools.push(button({ 'data-action': 'result-picture#turn' }, [icon('arrow-clockwise'), this.textsValue.edit.turn]));
 
         if (this.label() || this.state.style === 'full') {
-            tools.push(button({ 'data-action': 'result-picture#toggleWhole' }, [icon('arrows-angle-expand'), this.textsValue.edit.whole], this.state.whole ?? coversLittle));
+            tools.push(button({ 'data-action': 'result-picture#toggleWhole' }, [icon('arrows-angle-expand'), this.textsValue.edit.whole], this.state.whole ?? engine.startsWhole(this.picture, this.state.format, this.state.style)));
         }
 
-        rebuild(this.editsTarget, ...tools, ...Object.entries(this.textsValue.looks).map(([name, text]) => button({ value: name, 'data-action': 'result-picture#pickLook' }, [text], edit.look === name)));
+        rebuild(this.editsTarget, ...tools, node('span', { class: 'rpe-tools__line' }), ...Object.entries(this.textsValue.looks).map(([name, text]) => button({ value: name, 'data-action': 'result-picture#pickLook' }, [this.lookPreview(name), text], edit.look === name)));
+    }
+
+    /** The player's own photo with the filter on, as small as a coin */
+    lookPreview(name) {
+        const side = 56;
+        const coin = node('canvas', { class: 'rpe-chip__look', width: side, height: side, 'aria-hidden': 'true' });
+        const [width, height] = engine.size(this.picture);
+        const part = Math.min(width, height) * 0.7;
+        const g = coin.getContext('2d');
+        g.save();
+        g.translate(side / 2, side / 2);
+        g.rotate((this.state.edit.turn * Math.PI) / 2);
+        g.drawImage(this.picture, (width - part) / 2, (height - part) / 2, part, part, -side / 2, -side / 2, side, side);
+        g.restore();
+
+        try {
+            const seen = engine.look(coin, name);
+
+            if (seen !== coin) {
+                g.drawImage(seen, 0, 0);
+            }
+        } catch {
+            // The word alone says it too
+        }
+
+        return coin;
     }
 
     buildFacts() {
@@ -472,6 +667,7 @@ export default class extends Controller {
 
         this.captionStarted = false;
         const source = this.state.source;
+        this.unreachable.clear();
         Object.assign(this.state, before);
 
         if (before.source !== source) {
@@ -498,20 +694,36 @@ export default class extends Controller {
 
     pickStyle(event) {
         this.remember();
-        Object.assign(this.state, { style: event.currentTarget.value, label: {}, tone: undefined });
+        const before = this.state.style;
+        this.styleBefore = before === 'mosaic' ? this.styleBefore : before;
+        // What did not come before may come now
+        this.unreachable.clear();
+        Object.assign(this.state, { style: event.currentTarget.value, label: {}, tone: undefined, type: undefined });
         this.press([...this.stylesTarget.querySelectorAll('button')], (button) => button.value === this.state.style);
         this.buildTones();
         this.buildEdits();
         this.buildFacts();
+        this.drawThumbnails([before, this.state.style]);
+        // The hint speaks of a label
+        this.hintTarget.hidden ||= !this.label();
         this.changed();
         this.flash();
+        this.loadGallery();
     }
 
     pickTone(event) {
         this.remember();
         this.state.tone = event.currentTarget.value === 'auto' ? undefined : event.currentTarget.value;
         this.buildTones();
-        this.drawThumbnails();
+        this.drawThumbnails([this.state.style]);
+        this.changed();
+    }
+
+    pickType(event) {
+        this.remember();
+        this.state.type = event.currentTarget.value === 'modern' ? undefined : event.currentTarget.value;
+        this.buildTones();
+        this.drawThumbnails([this.state.style]);
         this.changed();
     }
 
@@ -548,7 +760,7 @@ export default class extends Controller {
         this.later('caption', 250, async () => {
             this.drawThumbnails();
             // Letters no other text had
-            await engine.fonts(this.state.caption);
+            await engine.fonts(this.state.caption, FONTS);
 
             if (this.alive) {
                 this.changed();
@@ -582,6 +794,7 @@ export default class extends Controller {
 
         if (!this.pictures.has(source)) {
             this.pictures.set(source, await engine.load(source));
+            this.unreachable.delete(source);
         }
 
         return this.pictures.get(source);
@@ -599,7 +812,7 @@ export default class extends Controller {
         // The last one asked for wins, however late an earlier one comes
         const asked = this.asked = (this.asked ?? 0) + 1;
         let picture;
-        this.element.classList.add('is-fetching');
+        this.waitFor('photo', true);
 
         try {
             picture = await this.pictureOf(source);
@@ -608,7 +821,7 @@ export default class extends Controller {
                 return;
             }
 
-            this.element.classList.remove('is-fetching');
+            this.waitFor('photo', false);
             this.toast(this.textsValue.photo.failed, 'danger');
 
             return;
@@ -618,10 +831,11 @@ export default class extends Controller {
             return;
         }
 
-        this.element.classList.remove('is-fetching');
+        this.waitFor('photo', false);
         this.remember();
         this.picture = picture;
-        const keepsStyle = source === 'box' ? !this.label() : this.label();
+        // From one photo to another everything stays; only between photo and box labels and whole pictures change places
+        const keepsStyle = (source === 'box') === (this.state.source === 'box') || (source === 'box' ? !this.label() : this.label());
         Object.assign(this.state, {
             source,
             view: {},
@@ -630,6 +844,7 @@ export default class extends Controller {
             edit: { look: 'original', turn: 0 },
             style: keepsStyle ? this.state.style : source === 'box' ? 'full' : this.box === null ? 'on_card' : 'on_box',
             tone: keepsStyle ? this.state.tone : undefined,
+            type: keepsStyle ? this.state.type : undefined,
         });
         this.refresh();
     }
@@ -651,7 +866,7 @@ export default class extends Controller {
         }
 
         let photo;
-        this.element.classList.add('is-fetching');
+        this.waitFor('photo', true);
 
         try {
             // Always drawn again: smaller, upright, and without where and when it was taken
@@ -659,7 +874,7 @@ export default class extends Controller {
             input.value = '';
         } catch {
             input.value = '';
-            this.element.classList.remove('is-fetching');
+            this.waitFor('photo', false);
             this.toast(this.textsValue.photo.failed, 'danger');
 
             return;
@@ -1095,6 +1310,14 @@ export default class extends Controller {
     }
 
     async makeFile() {
+        // Nobody sends a picture with half of the photos - nor another style than the one in sight when they tapped
+        const { style } = this.state;
+        await this.loadGallery();
+
+        if (this.state.style !== style) {
+            throw Object.assign(new Error('Another style was chosen meanwhile'), { name: 'StyleChanged' });
+        }
+
         const { revision } = this;
 
         if (this.ready?.revision === revision) {
@@ -1148,8 +1371,11 @@ export default class extends Controller {
 
         try {
             await run();
-        } catch {
-            this.toast(this.textsValue.failed, 'danger');
+        } catch (error) {
+            // Stopped, not broken: what there is to say was said where it stopped
+            if (error?.name !== 'StyleChanged') {
+                this.toast(this.textsValue.failed, 'danger');
+            }
         } finally {
             button.disabled = false;
             button.classList.remove('is-busy');

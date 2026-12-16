@@ -128,6 +128,19 @@ final class ResultPicturePageTest extends WebTestCase
         self::assertSame([], $factsNow());
     }
 
+    public function testTheFrontPageCallsOnlyAFinishedPuzzleSolved(): void
+    {
+        [$browser, $connection] = self::browserWithBoxes();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $address = '/en/result/' . self::JOHNS_BEST . '/picture';
+        $facts = self::facts($browser->request('GET', $address));
+        self::assertIsString($facts['puzzle']);
+        self::assertSame(['name' => 'The Puzzle News', 'headline' => $facts['puzzle'] . ': solved!'], $facts['news']);
+
+        $connection->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = NULL, pieces_placed = 12 WHERE id = :id', ['id' => self::JOHNS_BEST]);
+        self::assertSame(['name' => 'The Puzzle News', 'headline' => $facts['puzzle']], self::facts($browser->request('GET', $address))['news']);
+    }
+
     public function testAGuestGetsNothing(): void
     {
         $browser = self::createClient();

@@ -21152,6 +21152,17 @@ result_picture:
         box: "Krabice"
         both: "Krabice a moje"
         faster: "Čím dál rychleji"
+        bib: "Startovní číslo"
+        sticker: "Samolepka"
+        news: "Titulní strana"
+        letter: "Poštovní známka"
+        timer: "Stopky"
+        mosaic: "Všechny fotky"
+    strip:
+        photo: "Na mé fotce"
+        box: "Na krabici"
+        whole: "Celý obrázek"
+    tones: "Písmo a barvy"
     colour:
         label: "Barva"
         auto: "Automaticky"
@@ -21161,6 +21172,13 @@ result_picture:
         white: "Bílá"
         night: "Noční"
         coral: "Korálová"
+        second: "Jiná barva z puzzle"
+        sand: "Papír"
+    type:
+        modern: "Moderní písmo"
+        tall: "Vysoké písmo"
+        serif: "Klasické písmo"
+        hand: "Psané rukou"
     photo:
         add: "Přidat fotku"
         mine: "Moje fotka"
@@ -21187,6 +21205,8 @@ result_picture:
         vivid: "Živá"
         soft: "Jemná"
         mono: "Černobílá"
+        cool: "Studená"
+        retro: "Retro"
     corners:
         title: "Narovnat puzzle"
         text: "Dej čtyři puntíky na rohy puzzle."
@@ -21227,6 +21247,9 @@ result_picture:
         puzzle_word: "puzzle"
         the_box: "Krabice"
         my_table: "Můj stůl"
+        news:
+            name: "Puzzlové noviny"
+            headline: "%puzzle%: složeno!"
         fact:
             first: "První pokus"
             best: "Osobní rekord"

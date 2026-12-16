@@ -71,7 +71,9 @@ const pass = async (time) => {
 // ---------- a canvas that remembers its words
 // On any canvas, also one drawn aside first
 const written = [];
+const letterWidth = (text, font = '30px') => String(text).length * Number(/([\d.]+)px/.exec(font)[1]) * 0.55;
 const contexts = new WeakMap();
+// Where the last pixels of a canvas came from: a filter writes its own
 w.HTMLCanvasElement.prototype.getContext = function () {
     if (w.noCanvas) {
         return null;
@@ -80,16 +82,20 @@ w.HTMLCanvasElement.prototype.getContext = function () {
     if (!contexts.has(this)) {
         const words = [];
         this.words = words;
+        const pictures = [];
+        this.pictures = pictures;
         const pixels = (width, height) => ({ width, height, data: new Uint8ClampedArray(Math.max(1, Math.round(width) * Math.round(height) * 4)).fill(120) });
         const own = {
             canvas: this,
             fillText: (text) => { words.push(String(text)); written.push(String(text)); },
-            measureText: (text) => ({ width: String(text).length * 18, actualBoundingBoxAscent: 20, actualBoundingBoxDescent: 4 }),
+            measureText: (text) => ({ width: letterWidth(text, own.font), actualBoundingBoxAscent: 20, actualBoundingBoxDescent: 4, actualBoundingBoxLeft: 0, actualBoundingBoxRight: letterWidth(text, own.font) }),
             getImageData: (x, y, width, height) => pixels(width, height),
             createImageData: pixels,
             createLinearGradient: () => ({ addColorStop() {} }),
             createRadialGradient: () => ({ addColorStop() {} }),
-            clearRect: () => { words.length = 0; },
+            clearRect: () => { words.length = 0; pictures.length = 0; },
+            putImageData: ({ data }) => { this.filtered = String(data.slice(0, 3)); },
+            drawImage: (image, ...at) => { pictures.push({ address: image.address ?? this.address, filtered: image.filtered ?? null, width: at.length === 4 ? at[2] : at[6] }); this.address ??= image.address; },
         };
         contexts.set(this, new Proxy(own, { get: (target, key) => target[key] ?? (() => {}), set: (target, key, value) => { target[key] = value; return true; } }));
     }
@@ -100,13 +106,17 @@ const blob = (type) => new w.Blob(['picture'], { type });
 w.HTMLCanvasElement.prototype.toBlob = function (done, type) { done(w.noBlob ? null : blob(type)); };
 
 // ---------- pictures: good ones come, broken ones fail, late ones never answer
+const asked = [];
+// Late ones answer after all
+let answers = false;
 w.Image = class {
     set src(address) {
+        asked.push(address);
         this.address = address;
         this.width = this.naturalWidth = 800;
         this.height = this.naturalHeight = 600;
 
-        if (!address.includes('late')) {
+        if (answers || !address.includes('late')) {
             setImmediate(() => (address.includes('broken') ? this.onerror?.(new w.Event('error')) : this.onload?.()));
         }
     }
@@ -130,12 +140,12 @@ const FACTS = {
     solvedBy: 'Solved by Anna', seconds: 1700, unfinished: null, stampTop: 'solved in', best: true,
     facts: { best: 'Personal best', rank: '#4 of 60', ppm: '17.6 PPM' }, tiles: { best: ['Personal best', '3:20 faster'], rank: ['#4', 'of 60'], ppm: ['17.6', 'a minute'] },
     history: [{ label: '1/10', seconds: 2200 }, { label: '4/10', seconds: 1700 }], historyTitle: '8:20 faster', historyLine: '2 solves in',
-    words: { done: 'Done!', box: 'The box', mine: 'My table' }, predictionLocked: false,
+    words: { done: 'Done!', box: 'The box', mine: 'My table' }, news: { name: 'The Puzzle News', headline: 'Old Harbour: solved!' }, predictionLocked: false,
 };
 const names = (keys) => Object.fromEntries(keys.map((key) => [key, `text ${key}`]));
 const TEXTS = {
-    styles: names(['on_card', 'on_box', 'on_clear', 'on_stamp', 'on_note', 'full', 'all', 'poster', 'digits', 'instant', 'box', 'both', 'faster']),
-    colour: 'Colour', tones: names(['auto', 'pale', 'mid', 'deep', 'white', 'night', 'coral']), looks: names(['original', 'bright', 'warm', 'vivid', 'soft', 'mono']),
+    styles: names(['on_card', 'on_box', 'on_clear', 'on_stamp', 'on_note', 'full', 'all', 'poster', 'digits', 'instant', 'box', 'both', 'faster', 'on_bib', 'on_sticker', 'news', 'letter', 'timer', 'mosaic']),
+    strip: names(['photo', 'box', 'whole']), colour: 'Colour', tones: names(['auto', 'pale', 'second', 'mid', 'deep', 'sand', 'white', 'night', 'coral']), types: names(['modern', 'tall', 'serif', 'hand']), looks: names(['original', 'bright', 'warm', 'cool', 'vivid', 'soft', 'retro', 'mono']),
     photo: names(['add', 'mine', 'new', 'box', 'keep', 'keepNote', 'kept', 'notKept', 'onlyHere', 'full', 'failed']), edit: names(['straighten', 'turn', 'whole', 'corner']),
     facts: names(['time', 'puzzle', 'pieces', 'brand', 'event', 'round', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date', 'name']),
     saved: 'saved', downloaded: 'downloaded', denied: 'denied', failed: 'failed', ready: 'ready', textCopied: 'text copied', close: 'close',
@@ -156,6 +166,7 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     Object.assign(w, { touch, noCanvas, noBlob, reported: 0 });
     timers = new Map();
     localStorage.clear();
+    asked.length = 0;
     if (remembered !== null) { localStorage.setItem('msp-result-picture', remembered); }
     const posts = [];
     const shared = [];
@@ -242,30 +253,130 @@ await scenario('latePictures', { photos: ['/late.jpg', '/late-2.jpg'], box: '/la
 });
 
 // Every style draws, each shows only what is pressed
-await scenario('everyStyle', {}, async ({ $, click, part, words }) => {
+await scenario('everyStyle', { photos: ['/mine.jpg', '/mine-2.jpg'] }, async ({ $, click, part, words }) => {
     const drawn = {};
 
     for (const name of [...element('styles', part)]) {
         await click(`[data-result-picture-target="styles"] button[value="${name}"]`);
-        drawn[name] = words().some((word) => word.includes('28:20')) || name === 'digits' || name === 'on_stamp';
+        drawn[name] = words().some((word) => word.includes('28:20')) || ['digits', 'on_stamp', 'timer'].includes(name);
     }
 
     return { drawn };
 });
+// The strip: two groups with their own words, what most people want first
+await scenario('strip', { photos: ['/mine.jpg', '/mine-2.jpg'] }, async ({ part, click }) => {
+    const groups = () => [...part('styles').querySelectorAll('[role="group"]')].map((group) => [group.getAttribute('aria-label'), [...group.querySelectorAll('button')].map((button) => button.value)]);
+    const own = groups();
+    await click('[data-result-picture-target="photos"] button[value="box"]');
+
+    return { own, box: groups().map(([title]) => title) };
+});
 // The longest names there are: every style has a place for them, and for what the player is proud of
-await scenario('competition', { facts: { facts: { ...FACTS.facts, event: 'World Jigsaw Puzzle Championship 2026', round: 'Individual Semifinal B' }, tiles: { ...FACTS.tiles, event: ['Competition', 'World Jigsaw Puzzle Championship 2026'], round: ['Individual Semifinal B', 'round'] } } }, async ({ click, part, words }) => {
+await scenario('competition', { facts: { facts: { ...FACTS.facts, event: 'The Grand Harbour Puzzle Weekend 2026', round: 'Individual Semifinal B' }, tiles: { ...FACTS.tiles, event: ['Competition', 'The Grand Harbour Puzzle Weekend 2026'], round: ['Individual Semifinal B', 'round'] } } }, async ({ click, part, words }) => {
     const said = () => words().join(' ').replace(/\s+/g, ' ');
     const drawn = {};
 
     for (const name of [...element('styles', part)]) {
         await click(`[data-result-picture-target="styles"] button[value="${name}"]`);
-        drawn[name] = ['World Jigsaw Puzzle Championship 2026', 'Individual Semifinal B', 'Personal best'].filter((text) => said().includes(text)).length;
+        drawn[name] = ['The Grand Harbour Puzzle Weekend 2026', 'Individual Semifinal B', 'Personal best'].filter((text) => said().includes(text)).length;
     }
 
     await click('[data-result-picture-target="styles"] button[value="on_card"]');
     await click('[data-result-picture-target="facts"] button[value="event"]');
 
-    return { drawn, without: said().includes('Championship') };
+    return { drawn, without: said().includes('Grand Harbour') };
+});
+// Colour and letters belong to the picture in hand: the next style starts with its own
+await scenario('letters', {}, async ({ click, part }) => {
+    const pressed = () => [...part('tones').querySelectorAll('[aria-pressed="true"]')].map((button) => button.value);
+    await click('[data-result-picture-target="styles"] button[value="on_sticker"]');
+    const start = pressed();
+    await click('[data-result-picture-target="tones"] button[value="night"]');
+    await click('[data-result-picture-target="tones"] button[value="tall"]');
+    const chosen = pressed();
+    await click('[data-result-picture-target="styles"] button[value="news"]');
+    const next = pressed();
+    await click('[data-result-picture-target="undo"]');
+
+    return { start, chosen, next, undone: pressed(), looks: part('edits').querySelectorAll('canvas').length };
+});
+// The photos together need more than one, whenever the second one comes; from photo to photo the style stays
+await scenario('onePhoto', {}, async ({ add, click, part, $ }) => {
+    const has = () => element('styles', part).includes('mosaic');
+    const before = has();
+    await add();
+    const after = has();
+    await click('[data-result-picture-target="styles"] button[value="mosaic"]');
+    await click('[data-result-picture-target="photos"] button[value="/mine.jpg"]');
+
+    return { before, after, kept: $('[data-result-picture-target="styles"] [aria-pressed="true"]').value };
+});
+await scenario('brokenSecondPhoto', { photos: ['/mine.jpg', '/broken.jpg'] }, async ({ click }) => click('[data-result-picture-target="styles"] button[value="mosaic"]'));
+// The other photos come only for the picture that shows them - then all of them, all with the same filter
+await scenario('gallery', { photos: ['/mine.jpg', '/mine-2.jpg', '/mine-3.jpg'] }, async ({ click, part }) => {
+    const shown = () => part('canvas').pictures.filter(({ address }) => address?.startsWith('/mine')).map(({ address, filtered }) => [address, filtered]);
+    const before = asked.filter((address) => address.startsWith('/mine-')).length;
+    await click('[data-result-picture-target="styles"] button[value="mosaic"]');
+    const plain = shown();
+    await click('[data-result-picture-target="edits"] button[value="mono"]');
+
+    return { before, plain, mono: shown() };
+});
+// A photo that failed is asked for again by the next tap; nothing goes out in another style than the one that was chosen
+await scenario('secondChance', { photos: ['/mine.jpg', '/late-mine.jpg'] }, async ({ click, part, element: editor, $ }) => {
+    const style = () => $('[data-result-picture-target="styles"] [aria-pressed="true"]').value;
+    const loads = () => editor.classList.contains('is-fetching');
+    const tap = async (name) => { $(`[data-result-picture-target="styles"] button[value="${name}"]`).click(); await settle(); };
+    // The wait for a picture that does not answer is over
+    const giveUpWaiting = async () => { const late = [...timers].filter(([, timer]) => timer.delay === 12000); late.forEach(([id, timer]) => { timers.delete(id); timer.run(); }); await settle(); await pass(600); };
+    await tap('on_card');
+    await tap('mosaic');
+    const signs = [loads()];
+    await tap('on_card');
+    signs.push(loads());
+    await tap('mosaic');
+    signs.push(loads());
+    part('main').click();
+    await settle();
+    await giveUpWaiting();
+    signs.push(loads());
+    const failed = { style: style(), offered: element('styles', part).includes('mosaic') };
+    answers = true;
+    await click('[data-result-picture-target="styles"] button[value="mosaic"]');
+    const again = { style: style(), photos: part('canvas').pictures.filter(({ address }) => address?.includes('mine')).length };
+    part('main').click();
+    await settle();
+    await pass(600);
+    answers = false;
+
+    return { signs, failed, again };
+});
+// Chosen by itself later, a photo that failed among the others is one of them again
+await scenario('photoReturns', { photos: ['/mine.jpg', '/mine-2.jpg', '/late-mine.jpg'] }, async ({ click, part }) => {
+    const shown = () => part('canvas').pictures.filter(({ address }) => address?.includes('mine')).length;
+    part('styles').querySelector('button[value="mosaic"]').click();
+    await settle();
+    const late = [...timers].filter(([, timer]) => timer.delay === 12000);
+    late.forEach(([id, timer]) => { timers.delete(id); timer.run(); });
+    await settle();
+    await pass(600);
+    const before = shown();
+    answers = true;
+    await click('[data-result-picture-target="photos"] button[value="/late-mine.jpg"]');
+    answers = false;
+
+    return { before, after: shown() };
+});
+// Every filter gives another picture, the first one none
+await scenario('filters', {}, async ({ click, part }) => {
+    const seen = {};
+
+    for (const name of Object.keys(TEXTS.looks)) {
+        await click(`[data-result-picture-target="edits"] button[value="${name}"]`);
+        seen[name] = part('canvas').pictures.filter(({ address }) => address === '/mine.jpg').map(({ filtered }) => filtered).find((filtered) => filtered !== null) ?? null;
+    }
+
+    return { seen };
 });
 function element(name, part) { return [...part(name).querySelectorAll('button')].map((button) => button.value); }
 
@@ -305,6 +416,146 @@ await scenario('addedNotKept', {}, async ({ add, main, click }) => { await add()
 await scenario('addedOffline', { answer: { '/keep': 'offline' } }, async ({ add, main }) => { await add(); await main(); });
 await scenario('addedFull', { photos: ['/1.jpg', '/2.jpg', '/3.jpg', '/4.jpg', '/5.jpg'] }, async ({ add, main }) => { await add(); await main(); });
 await scenario('addedNotMine', { canKeep: false }, async ({ add, main, part }) => { await add(); await main(); return { note: !part('keep').hidden }; });
+
+// ---------- where things land: every style with every shape of a picture, the longest time and texts, and no time
+// A canvas that keeps its transformation and its clip, and notes where pictures and words come to lie
+const engine = await import('../assets/result_picture/engine.js');
+await import('../assets/result_picture/styles.js');
+w.noCanvas = false;
+// The colour of a burning bar of the stopwatch
+const LIT = '#ff8078';
+const paper = () => {
+    let state = { m: [1, 0, 0, 1, 0, 0], clip: null, font: '30px x', textAlign: 'left' };
+    let path = null;
+    const kept = [];
+    const notes = { pictures: [], words: [], lit: 0 };
+    const box = (x, y, width, height) => {
+        const corners = [[x, y], [x + width, y], [x, y + height], [x + width, y + height]].map(([a, b]) => [state.m[0] * a + state.m[2] * b + state.m[4], state.m[1] * a + state.m[3] * b + state.m[5]]);
+        const [xs, ys] = [corners.map(([a]) => a), corners.map(([, b]) => b)];
+
+        // The shape is the thing's own, also when it stands crooked
+        const long = (one, other) => Math.hypot(corners[one][0] - corners[other][0], corners[one][1] - corners[other][1]);
+
+        return Object.assign([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { shape: long(0, 1) / long(0, 2) });
+    };
+    const by = ([a, b, c, d, e, f]) => { const m = state.m; state.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
+    const letters = (text) => letterWidth(text, state.font);
+    const own = {
+        save: () => kept.push({ ...state }),
+        restore: () => { state = kept.pop(); },
+        setTransform: (...m) => { state.m = m; },
+        translate: (x, y) => by([1, 0, 0, 1, x, y]),
+        scale: (x, y) => by([x, 0, 0, y, 0, 0]),
+        rotate: (a) => by([Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]),
+        transform: (...m) => by(m),
+        beginPath: () => { path = null; },
+        fill: () => { notes.lit += state.fillStyle === LIT ? 1 : 0; },
+        getImageData: (x, y, width, height) => ({ width, height, data: new Uint8ClampedArray(Math.max(1, Math.round(width) * Math.round(height) * 4)).fill(120) }),
+        rect: (...at) => { path ??= box(...at); },
+        roundRect: (...at) => { path ??= box(...at); },
+        clip: () => { state.clip = path; },
+        measureText: (text) => ({ width: letters(text), actualBoundingBoxAscent: 20, actualBoundingBoxDescent: 4, actualBoundingBoxLeft: 0, actualBoundingBoxRight: letters(text) }),
+        drawImage: (image, ...at) => { if (image.isPicture) notes.pictures.push({ image, at: box(...at), clip: state.clip }); },
+        fillText: (text, x, y) => {
+            const size = letters('a') / 0.55;
+            const width = letters(text);
+            notes.words.push({ text: String(text), size, font: state.font, at: box(x - { left: 0, center: width / 2, right: width }[state.textAlign], y - size * 0.7, width, size * 0.7) });
+        },
+        createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: () => ({ addColorStop() {} }),
+    };
+    const context = new Proxy(own, {
+        get: (target, key) => target[key] ?? state[key] ?? (() => {}),
+        set: (target, key, value) => { state[key] = value; return true; },
+    });
+
+    return { notes, canvas: { width: 0, height: 0, getContext: () => context } };
+};
+const shape = (width, height) => Object.assign(w.document.createElement('canvas'), { width, height, isPicture: true });
+const within = ([a, b, c, d], [x, y, x2, y2], slack = 1.5) => a >= x - slack && b >= y - slack && c <= x2 + slack && d <= y2 + slack;
+const apart = ([a, b, c, d], [x, y, x2, y2], slack = 2) => c <= x + slack || a >= x2 - slack || d <= y + slack || b >= y2 - slack;
+const wrong = [];
+const all = Object.fromEntries(['time', 'puzzle', 'pieces', 'brand', 'name', 'event', 'round', 'first', 'best', 'team', 'rank', 'ppm', 'prediction', 'date'].map((key) => [key, true]));
+const few = { time: true, puzzle: true, pieces: true, brand: true, name: true, best: true };
+const EVENT = 'The Grand Harbour Jigsaw Puzzle Weekend 2026';
+const TEAM = 'Maximiliana Featherstone-Haugh, Bartholomew Longbottom, Cecilia Montgomery-Smythe, Theodora Winter';
+const PROUD = { ...FACTS, facts: { ...FACTS.facts, event: EVENT, round: 'Semifinal B', first: 'First try', date: '14 Dec 2026' }, tiles: { ...FACTS.tiles, event: ['Competition', EVENT], round: ['Semifinal B', 'round'] } };
+const BRAND = 'Harbourtown Puzzle Company and Friends';
+const LONG = {
+    ...PROUD, brand: BRAND, puzzle: 'The Extraordinarily Long Name of a Puzzle by the Sea, Limited Edition', player: 'Maximiliana Featherstone-Haugh of Harbourtown', solvedBy: 'Solved by Maximiliana Featherstone-Haugh of Harbourtown',
+    facts: { ...PROUD.facts, team: TEAM }, tiles: { ...PROUD.tiles, team: ['Team of 4', TEAM] }, news: { name: 'The Puzzle News', headline: 'The Extraordinarily Long Name of a Puzzle by the Sea, Limited Edition: solved!' },
+};
+// The time is in these as figures of light, or of the picture
+const OWN_FIGURES = ['timer', 'digits'];
+let drawn = 0;
+
+for (const style of Object.keys(engine.STYLES)) {
+    for (const fmt of Object.keys(engine.FORMATS)) {
+        for (const [width, height] of [[900, 1200], [1200, 900], [1000, 1000], [1600, 500], [500, 1400]]) {
+            for (const [facts, seconds, show, caption] of [[PROUD, 43473, few, ''], [PROUD, 43473, all, ''], [PROUD, null, all, ''], [LONG, 43473, all, 'What a lovely evening with good friends and a big pot of tea']]) {
+                if (seconds === null && engine.STYLES[style].needsTime) { continue; }
+
+                const [pic, art] = [shape(width, height), Object.assign(shape(1200, 800), { isArt: true })];
+                const { notes, canvas } = paper();
+                const name = `${style} ${fmt} ${width}x${height} ${seconds ?? 'no time'}${facts === LONG ? ' with long texts' : show.event ? ' with everything' : ''}`;
+                const { FORMATS: { [fmt]: [W, H] } } = engine;
+                engine.render(canvas, { style, fmt, d: { ...facts, seconds }, show, pic, picKey: name, art, view: {}, caption, ov: {}, more: [pic, shape(1200, 900), shape(700, 1000)] });
+                drawn += 1;
+
+                const whole = ({ image, at, clip }) => within(at, [0, 0, W, H]) && (clip === null || within(at, clip)) && Math.abs(Math.log(at.shape / (image.width / image.height))) < 0.02;
+                const own = notes.pictures.filter(({ image }) => image === pic);
+
+                // Once whole. "Big time" has it in its figures as well, a blurred one may fill the ground
+                if (own.filter(whole).length !== 1 || (style === 'mosaic' && notes.pictures.filter(whole).length !== 3)) { wrong.push(`${name}: the picture is not whole`); }
+                if (!OWN_FIGURES.includes(style) && style !== 'faster' && !notes.words.some(({ text }) => text.includes(seconds === null ? 'Done!' : '12:04:33'))) { wrong.push(`${name}: the time is not one line`); }
+                // 12:04:33 is 2 + 5 + 6 + 4 + 5 + 5 bars, drawn twice for its glow (the dots are no bars)
+                if (style === 'timer' && notes.lit < (seconds === null ? 0 : 54)) { wrong.push(`${name}: the stopwatch shows ${notes.lit} bars`); }
+
+                // "Full picture" as wide as a story may have words on the empty table under the puzzle, at most a third of the photo
+                const ground = notes.pictures.filter(whole).map(({ at: [x, y, x2, y2] }) => (style === 'full' && fmt === 'story' ? [x, y, x2, y + (y2 - y) * 0.65] : [x, y, x2, y2]));
+
+                for (const { text, at, size } of notes.words) {
+                    if (!within(at, [0, 0, W, H], 4)) { wrong.push(`${name}: "${text}" is cut`); }
+                    if (style === 'news' && fmt === 'square' && width <= height && size < 23.9) { wrong.push(`${name}: "${text}" is too small`); }
+                    // The instant photo stands crooked, its corners reach further. A label lies on the photo, and so do the words on two pictures; everything else stays beside it
+                    if (!style.startsWith('on_') && style !== 'both' && ground.some((picture) => !apart(at, picture, style === 'instant' ? 30 : 2))) { wrong.push(`${name}: "${text}" lies on the picture`); }
+                }
+            }
+        }
+    }
+}
+results.places = { drawn, wrong };
+
+// ---------- the letters: the chosen ones are drawn, the high ones never for small texts, and the next picture starts anew
+const family = { tall: 'Bebas Neue', serif: 'Picture Serif', hand: 'Caveat' };
+const letters = { wrong: [], leaks: [] };
+
+for (const style of Object.keys(engine.STYLES).filter((key) => engine.STYLES[key].types)) {
+    for (const type of Object.keys(family)) {
+        const { notes, canvas } = paper();
+        const pic = shape(900, 1200);
+        engine.render(canvas, { style, fmt: 'post', type, d: PROUD, show: all, pic, picKey: style, art: pic, view: {}, caption: '', ov: {}, more: [pic, shape(1200, 900)] });
+        const inIt = notes.words.filter(({ font }) => font.includes(family[type])).map(({ text }) => text);
+        const heads = ['28:20', 'Old Harbour'];
+        const isHead = (text) => heads.some((head) => text.includes(head)) || text === FACTS.historyTitle;
+
+        if (!inIt.some(isHead)) { letters.wrong.push(`${style} has no ${type} letters`); }
+        if (type === 'tall') { inIt.filter((text) => !isHead(text)).forEach((text) => letters.wrong.push(`${style}: "${text}" in high letters`)); }
+        if (/Bebas|Serif|Caveat/.test(engine.font(700, 40))) { letters.leaks.push(`${style} ${type}`); }
+    }
+}
+results.lettersDrawn = letters;
+
+// ---------- the chosen photo among the others is never the smallest
+const { mosaic } = await import('../assets/result_picture/styles.js');
+const small = [];
+for (const ratios of [[0.75, 0.75, 1.5], [1.5, 0.75, 0.75], [0.75, 1.5], [1.5, 1.5, 0.6, 0.75], [0.6, 2, 2, 0.75, 1]]) {
+    ratios.forEach((_, main) => {
+        const areas = mosaic(ratios, 936, 900, 16, main).map(({ w: width, h }) => width * h);
+        if (areas[main] <= Math.min(...areas) * 1.001 && Math.max(...areas) > areas[main] * 1.05) { small.push(`${ratios} ${main}`); }
+    });
+}
+results.chosenPhoto = { small };
 
 process.stdout.write(JSON.stringify({ results, failures }));
 process.exit(0);

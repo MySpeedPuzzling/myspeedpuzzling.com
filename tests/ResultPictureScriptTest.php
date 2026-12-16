@@ -49,7 +49,7 @@ final class ResultPictureScriptTest extends TestCase
     {
         $drawn = self::scenario('everyStyle')['drawn'];
         self::assertIsArray($drawn);
-        self::assertCount(13, $drawn);
+        self::assertCount(19, $drawn);
         self::assertNotContains(false, $drawn);
 
         // The stamp has room for one fact: what the player is proud of, not the event. "faster" compares two times, no facts
@@ -62,6 +62,81 @@ final class ResultPictureScriptTest extends TestCase
         self::assertSame([true, false, true, false, true], [$facts['before'], $facts['without'], $facts['after'], $facts['rememberedName'], $facts['undoIsOver']]);
         self::assertSame([false, 'square'], [self::scenario('rememberedChoice')['name'], self::scenario('rememberedChoice')['format']]);
         self::assertSame([true, 0], [self::scenario('ownWords')['written'], self::scenario('ownWords')['elements']], 'own words are drawn, never markup');
+    }
+
+    /**
+     * Every style with a picture of every shape, with few facts, with all of them, without a time and with the longest texts
+     * there are: the picture is whole and never written over, nothing is cut, the time stays in one line, hours too, and the
+     * stopwatch lights its bars
+     */
+    public function testThePictureIsWholeAndTheTimeInOneLine(): void
+    {
+        self::assertSame(['drawn' => 1110, 'wrong' => []], self::scenario('places'));
+    }
+
+    public function testColourAndLettersBelongToTheStyleInHand(): void
+    {
+        $letters = self::scenario('letters');
+        self::assertSame([['modern', 'auto'], ['tall', 'night'], ['auto'], ['tall', 'night']], [$letters['start'], $letters['chosen'], $letters['next'], $letters['undone']]);
+        self::assertSame(8, $letters['looks'], 'every filter shows the photo with it on');
+
+        // Drawn with what was chosen, the high letters only where they are large, and nothing left for the next picture
+        self::assertSame(['wrong' => [], 'leaks' => []], self::scenario('lettersDrawn'));
+    }
+
+    public function testEveryFilterChangesThePhotoItsOwnWay(): void
+    {
+        $seen = self::scenario('filters')['seen'];
+        self::assertIsArray($seen);
+        self::assertSame(['original', 'bright', 'warm', 'cool', 'vivid', 'soft', 'retro', 'mono'], array_keys($seen));
+        self::assertNull($seen['original']);
+        self::assertCount(8, array_unique($seen, SORT_REGULAR));
+    }
+
+    public function testTheStripSaysWhatEachGroupIsFor(): void
+    {
+        $strip = self::scenario('strip');
+        self::assertSame([
+            ['text photo', ['on_box', 'on_sticker', 'on_card', 'on_stamp', 'on_clear', 'on_bib', 'on_note', 'full']],
+            ['text whole', ['all', 'faster', 'mosaic', 'news', 'digits', 'timer', 'poster', 'letter', 'instant', 'box', 'both']],
+        ], $strip['own']);
+        self::assertSame(['text whole', 'text box'], $strip['box'], 'the box itself is shown whole first');
+    }
+
+    public function testThePhotosTogetherNeedMoreThanOne(): void
+    {
+        $photos = self::scenario('onePhoto');
+        self::assertSame([false, true, 'mosaic'], [$photos['before'], $photos['after'], $photos['kept']]);
+
+        // They come only when the style is chosen, then all of them with the one filter, the photo in hand never the smallest
+        $gallery = self::scenario('gallery');
+        self::assertSame(0, $gallery['before']);
+        self::assertSame([['/mine.jpg', null], ['/mine-2.jpg', null], ['/mine-3.jpg', null]], $gallery['plain']);
+        self::assertIsArray($gallery['mono']);
+        self::assertSame(['/mine.jpg', '/mine-2.jpg', '/mine-3.jpg'], array_column($gallery['mono'], 0));
+        self::assertNotContains(null, array_column($gallery['mono'], 1));
+        self::assertCount(1, array_unique(array_column($gallery['mono'], 1), SORT_REGULAR));
+        self::assertSame([], self::scenario('chosenPhoto')['small']);
+
+        // Too few came: the style before and a word about it. It stays in the strip for another try
+        $broken = self::scenario('brokenSecondPhoto');
+        self::assertSame(['on_box', ['danger: text failed']], [$broken['style'], $broken['messages']]);
+        self::assertContains('mosaic', (array) $broken['styles']);
+        self::assertNotContains('timer', (array) self::scenario('unfinished')['styles']);
+    }
+
+    public function testAPhotoThatFailedGetsAnotherChance(): void
+    {
+        $chance = self::scenario('secondChance');
+        self::assertSame([true, false, true, false], $chance['signs'], 'the sign of loading goes with another style and comes back');
+        self::assertSame(['style' => 'on_card', 'offered' => true], $chance['failed']);
+        self::assertSame(['style' => 'mosaic', 'photos' => 2], $chance['again'], 'a new tap asks for it again');
+
+        // Saved while the photos failed: no picture in another style went out, only the second one
+        self::assertSame(['myspeedpuzzling-story.jpg'], $chance['downloads']);
+        self::assertSame(['danger: text failed', 'success: downloaded'], $chance['messages']);
+
+        self::assertSame([2, 3], [self::scenario('photoReturns')['before'], self::scenario('photoReturns')['after']]);
     }
 
     public function testEveryPlatformHasItsWayOut(): void

@@ -21149,6 +21149,17 @@ result_picture:
         box: "Boîte"
         both: "La boîte et le mien"
         faster: "De plus en plus vite"
+        bib: "Dossard"
+        sticker: "Autocollant"
+        news: "À la une"
+        letter: "Timbre-poste"
+        timer: "Chronomètre"
+        mosaic: "Toutes mes photos"
+    strip:
+        photo: "Sur ma photo"
+        box: "Sur la boîte"
+        whole: "Image entière"
+    tones: "Lettres et couleurs"
     colour:
         label: "Couleur"
         auto: "Automatique"
@@ -21158,6 +21169,13 @@ result_picture:
         white: "Blanc"
         night: "Nuit"
         coral: "Corail"
+        second: "Autre couleur du puzzle"
+        sand: "Papier"
+    type:
+        modern: "Lettres modernes"
+        tall: "Lettres hautes"
+        serif: "Lettres classiques"
+        hand: "Écriture manuscrite"
     photo:
         add: "Ajouter une photo"
         mine: "Ma photo"
@@ -21184,6 +21202,8 @@ result_picture:
         vivid: "Vif"
         soft: "Doux"
         mono: "Noir et blanc"
+        cool: "Froid"
+        retro: "Rétro"
     corners:
         title: "Redresser le puzzle"
         text: "Place les quatre points sur les coins du puzzle."
@@ -21224,6 +21244,9 @@ result_picture:
         puzzle_word: "puzzle"
         the_box: "La boîte"
         my_table: "Ma table"
+        news:
+            name: "Le Journal du Puzzle"
+            headline: "%puzzle% : terminé !"
         fact:
             first: "Premier essai"
             best: "Record personnel"

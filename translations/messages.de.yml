@@ -21153,6 +21153,17 @@ result_picture:
         box: "Puzzleschachtel"
         both: "Schachtel und meins"
         faster: "Immer schneller"
+        bib: "Startnr."
+        sticker: "Sticker"
+        news: "Titelseite"
+        letter: "Briefmarke"
+        timer: "Stoppuhr"
+        mosaic: "Alle meine Fotos"
+    strip:
+        photo: "Auf meinem Foto"
+        box: "Auf der Schachtel"
+        whole: "Ganze Bilder"
+    tones: "Schrift und Farben"
     colour:
         label: "Farbe"
         auto: "Automatisch"
@@ -21162,6 +21173,13 @@ result_picture:
         white: "Weiß"
         night: "Nacht"
         coral: "Koralle"
+        second: "Andere Farbe aus dem Puzzle"
+        sand: "Papier"
+    type:
+        modern: "Moderne Schrift"
+        tall: "Hohe Schrift"
+        serif: "Klassische Schrift"
+        hand: "Handschrift"
     photo:
         add: "Foto hinzufügen"
         mine: "Mein Foto"
@@ -21188,6 +21206,8 @@ result_picture:
         vivid: "Kräftig"
         soft: "Sanft"
         mono: "Schwarz-Weiß"
+        cool: "Kühl"
+        retro: "Retro"
     corners:
         title: "Puzzle begradigen"
         text: "Setze die vier Punkte auf die Ecken des Puzzles."
@@ -21228,6 +21248,9 @@ result_picture:
         puzzle_word: "Puzzle"
         the_box: "Die Schachtel"
         my_table: "Mein Tisch"
+        news:
+            name: "Puzzle-Zeitung"
+            headline: "%puzzle%: geschafft!"
         fact:
             first: "Erster Versuch"
             best: "Persönliche Bestzeit"

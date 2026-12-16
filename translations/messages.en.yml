@@ -21413,6 +21413,17 @@ result_picture:
         box: "Puzzle box"
         both: "Box and mine"
         faster: "Getting faster"
+        bib: "Race number"
+        sticker: "Sticker"
+        news: "Front page"
+        letter: "Postage stamp"
+        timer: "Stopwatch"
+        mosaic: "All my photos"
+    strip:
+        photo: "On my photo"
+        box: "On the box"
+        whole: "Whole picture"
+    tones: "Letters and colours"
     colour:
         label: "Colour"
         auto: "Automatic"
@@ -21422,6 +21433,13 @@ result_picture:
         white: "White"
         night: "Night"
         coral: "Coral"
+        second: "Another colour from the puzzle"
+        sand: "Paper"
+    type:
+        modern: "Modern letters"
+        tall: "Tall letters"
+        serif: "Classic letters"
+        hand: "Handwriting"
     photo:
         add: "Add photo"
         mine: "My photo"
@@ -21448,6 +21466,8 @@ result_picture:
         vivid: "Vivid"
         soft: "Soft"
         mono: "Mono"
+        cool: "Cool"
+        retro: "Retro"
     corners:
         title: "Straighten the puzzle"
         text: "Put the four dots on the puzzle’s corners."
@@ -21488,6 +21508,9 @@ result_picture:
         puzzle_word: "puzzle"
         the_box: "The box"
         my_table: "My table"
+        news:
+            name: "The Puzzle News"
+            headline: "%puzzle%: solved!"
         fact:
             first: "First try"
             best: "Personal best"

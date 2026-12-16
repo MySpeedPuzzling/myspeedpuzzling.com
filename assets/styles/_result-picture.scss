@@ -300,9 +300,10 @@
 }
 
 .rpe-panel {
-    height: clamp(8.5rem, 27vh, 13rem);
+    // The strip and the row of letters and colours under it, whole on a usual phone
+    height: clamp(11.25rem, 31vh, 14.5rem);
     overflow: hidden auto;
-    padding: .625rem .875rem;
+    padding: .625rem .875rem .25rem;
 }
 
 .rpe-rail,
@@ -329,6 +330,34 @@
 
 .rpe-tools {
     gap: .5rem;
+}
+
+// Two groups in one strip. The heading stays in sight while its pictures pass under it
+.rpe-strip {
+    flex: none;
+
+    &__title {
+        color: var(--rpe-muted);
+        display: inline-block;
+        font-size: .75rem;
+        font-weight: 500;
+        left: .125rem;
+        line-height: 1;
+        margin-bottom: .375rem;
+        position: sticky;
+        white-space: nowrap;
+    }
+
+    &__row {
+        align-items: flex-start;
+        display: flex;
+        gap: .625rem;
+    }
+
+    + .rpe-strip {
+        border-left: 1px solid var(--rpe-line);
+        padding-left: .75rem;
+    }
 }
 
 .rpe-thumb {
@@ -387,22 +416,94 @@
     align-items: center;
     color: var(--rpe-muted);
     display: flex;
-    flex-wrap: wrap;
     font-size: .875rem;
     gap: .625rem;
-    margin-top: .125rem;
+    // One row that is dragged sideways, its rings not cut off
+    margin: -.1875rem -.875rem 0;
+    overflow: auto hidden;
+    padding: .375rem .875rem;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    &__line {
+        align-self: stretch;
+        background: var(--rpe-line);
+        flex: none;
+        width: 1px;
+    }
 }
 
 .rpe-tone {
     border: 0;
     border-radius: 50%;
     box-shadow: 0 0 0 1px rgba(43, 52, 69, .22) inset;
+    flex: none;
     height: 2rem;
     padding: 0;
     width: 2rem;
 
     &[aria-pressed="true"] {
         box-shadow: 0 0 0 2px #fff, 0 0 0 5px #fe696a;
+    }
+}
+
+// A low screen: smaller pictures, so the row of letters and colours is still whole under them
+@media (max-height: 760px) {
+    .rpe-strip .rpe-thumb canvas {
+        height: 4.375rem;
+        margin: 0 auto .25rem;
+        width: 3.28125rem;
+    }
+}
+
+@media (max-height: 640px) {
+    .rpe-strip .rpe-thumb canvas {
+        height: 3.375rem;
+        margin: 0 auto .25rem;
+        width: 2.53125rem;
+    }
+
+    .rpe-tones {
+        padding-block: .25rem;
+    }
+}
+
+// The letters of the picture, each button written in its own
+.rpe-type {
+    background: var(--rpe-ground);
+    border: 0;
+    border-radius: 10px;
+    flex: none;
+    height: 2rem;
+    line-height: 1;
+    padding: 0 .625rem;
+
+    .rpe & {
+        color: var(--rpe-ink);
+        font-size: 1.125rem;
+        font-weight: 700;
+    }
+
+    .rpe &--tall {
+        font-family: "Bebas Neue Picture", sans-serif;
+        font-size: 1.375rem;
+    }
+
+    .rpe &--serif {
+        font-family: "Picture Serif", serif;
+        font-size: 1.1875rem;
+    }
+
+    .rpe &--hand {
+        font-family: Caveat, cursive;
+        font-size: 1.5rem;
+    }
+
+    &[aria-pressed="true"] {
+        box-shadow: 0 0 0 2px #fff, 0 0 0 4px #fe696a;
     }
 }
 
@@ -455,6 +556,14 @@
         .rpe & {
             color: var(--rpe-muted);
         }
+    }
+
+    &__look {
+        border-radius: 50%;
+        flex: none;
+        height: 1.625rem;
+        margin-left: -.375rem;
+        width: 1.625rem;
     }
 
     &__check {
@@ -525,6 +634,12 @@
         flex: 1;
         margin-right: .375rem;
         min-height: 3.125rem;
+        min-width: 0;
+        white-space: normal;
+
+        @media (max-width: 359.98px) {
+            padding-inline: .5rem;
+        }
 
         .rpe & {
             color: #fff;
@@ -553,6 +668,12 @@
             color: var(--rpe-muted);
             font-size: .75rem;
             font-weight: 500;
+        }
+
+        @media (max-width: 359.98px) {
+            line-height: 1.15;
+            max-width: 4.25rem;
+            min-width: 2.75rem;
         }
 
         i {
@@ -747,6 +868,33 @@ body:has(.rpe) .toast-container {
             height: 1px;
             width: 100%;
         }
+    }
+
+    // One group under the other, all of their pictures in sight
+    .rpe-strip {
+        width: 100%;
+
+        &__row {
+            flex-wrap: wrap;
+        }
+
+        + .rpe-strip {
+            border-left: 0;
+            border-top: 1px solid var(--rpe-line);
+            padding: .75rem 0 0;
+        }
+    }
+
+    .rpe-tones {
+        background: #fff;
+        // Always at hand under the many styles
+        bottom: -1rem;
+        box-shadow: 0 -1px 0 var(--rpe-line);
+        flex-wrap: wrap;
+        margin: 0 -1.25rem -1rem;
+        overflow: visible;
+        padding: .75rem 1.375rem;
+        position: sticky;
     }
 
     .rpe-actions {

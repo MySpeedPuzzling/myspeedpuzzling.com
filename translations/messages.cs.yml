@@ -21192,7 +21192,7 @@ result_picture:
         tile:
             first: "poprvé v ruce"
             best: "o %time% rychleji než minule"
-            team: "{2}Dvojice|[3,4]Tým, %count% lidé|[5,Inf]Tým, %count% lidí"
+            team: "{2}Dvojice|{3,4}Tým, %count% lidé|]-Inf,Inf[Tým, %count% lidí"
             first_ever: "První čas"
             first_ever_line: "první v žebříčku"
             place: "z %count% puzzlera|z %count% puzzlerů|z %count% puzzlerů"

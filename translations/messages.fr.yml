@@ -21183,7 +21183,7 @@ result_picture:
             first: "Premier essai"
             best: "Record personnel"
             first_ever: "Tout premier temps"
-            place: "{1}%rank%er sur %total%|]1,Inf]%rank%e sur %total%"
+            place: "{1}%rank%er sur %total%|]-Inf,Inf[%rank%e sur %total%"
             pace: "%ppm% pièces par minute"
             prediction: "Prédiction %range%"
         tile:

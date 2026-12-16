@@ -100,6 +100,8 @@ export default class extends Controller {
         this.showActions();
         this.clearSystemBar();
         this.later('bar', 1000, () => this.clearSystemBar());
+        this.onWindowSize = () => this.clearSystemBar();
+        window.addEventListener('resize', this.onWindowSize);
 
         try {
             await this.open();
@@ -110,6 +112,7 @@ export default class extends Controller {
 
     disconnect() {
         this.alive = false;
+        window.removeEventListener('resize', this.onWindowSize);
         this.handing?.resolve(true);
         this.timers.forEach((timer) => clearTimeout(timer));
         cancelAnimationFrame(this.frame);
@@ -123,12 +126,13 @@ export default class extends Controller {
 
     /**
      * Older Android WebViews do not say how high the system's buttons at the bottom are, and those lay over Share: then
-     * their room is kept free (_result-picture.scss)
+     * their room is kept free (_result-picture.scss) - not over an open keyboard, which makes the window lower
      */
     clearSystemBar() {
         if (this.native && /Android/i.test(navigator.userAgent)) {
+            this.tallest = Math.max(this.tallest ?? 0, window.innerHeight);
             this.element.classList.remove('is-over-bar');
-            this.element.classList.toggle('is-over-bar', (Number.parseFloat(getComputedStyle(this.element).paddingBottom) || 0) === 0);
+            this.element.classList.toggle('is-over-bar', window.innerHeight > this.tallest - 150 && (Number.parseFloat(getComputedStyle(this.element).paddingBottom) || 0) === 0);
         }
     }
 

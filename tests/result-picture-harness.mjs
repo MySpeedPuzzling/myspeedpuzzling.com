@@ -537,11 +537,13 @@ for (const head of [200, 404, 'offline']) {
 }
 for (const android of [true, false]) {
     await scenario(`appBar-${android ? 'android' : 'ios'}`, { native: ['share'], android }, async ({ element }) => {
-        const unknown = element.classList.contains('is-over-bar');
+        const height = w.innerHeight;
+        const at = (innerHeight) => { w.innerHeight = innerHeight; w.dispatchEvent(new w.Event('resize')); return element.classList.contains('is-over-bar'); };
+        // The keyboard opens, closes, then the WebView says how high the bar is
+        const bar = [element.classList.contains('is-over-bar'), at(height - 300), at(height)];
         element.style.paddingBottom = '24px';
-        app.getControllerForElementAndIdentifier(element, 'result-picture').clearSystemBar();
 
-        return { bar: [unknown, element.classList.contains('is-over-bar')] };
+        return { bar: [...bar, at(height)] };
     });
 }
 // No answer at all: the screen is gone and the bridge with it, or the app stays silent

@@ -164,8 +164,8 @@ final class ResultPictureScriptTest extends TestCase
 
     public function testAndroidsSystemButtonsDoNotLieOverShare(): void
     {
-        self::assertSame([true, false], self::scenario('appBar-android')['bar'], 'room is kept only while the WebView does not say how much');
-        self::assertSame([false, false], self::scenario('appBar-ios')['bar']);
+        self::assertSame([true, false, true, false], self::scenario('appBar-android')['bar'], 'no room over the keyboard, nor once the WebView says how much');
+        self::assertSame([false, false, false, false], self::scenario('appBar-ios')['bar']);
     }
 
     public function testInTheAppsPhotosJoinOnlyOnceThePictureIsSaved(): void

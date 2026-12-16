@@ -92,6 +92,9 @@ const check = async (name, run) => {
     }
 };
 
+const told = [];
+window.document.addEventListener('msp:settled', (event) => told.push(event.target.id));
+
 await check('a confirmed save says Saved and keeps the new position', async () => {
     flip('reactions');
     await tick();
@@ -103,6 +106,7 @@ await check('a confirmed save says Saved and keeps the new position', async () =
     await tick();
     if ($('reactions').checked !== false) return 'the switch moved back after a save';
     if (!savedShown()) return 'no "Saved"';
+    if (told.join() !== 'in-app') return 'the page was not told (native_unsaved_work.js)';
 });
 
 await check('a redirect (signed out → sign-in page, 200) is a failure and puts the switch back', async () => {
@@ -112,6 +116,7 @@ await check('a redirect (signed out → sign-in page, 200) is a failure and puts
     await tick();
     if ($('reactions').checked !== false) return 'the switch kept a value that was not stored';
     if (!failedShown()) return 'no failure shown';
+    if (told.length !== 1) return 'a failed save was told as saved';
 });
 
 await check('a failure stays on screen until the next save succeeds', async () => {

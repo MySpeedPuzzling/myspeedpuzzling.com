@@ -9,6 +9,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 ## 1.1.1 - not sent yet
 
+- A tap on Me from another tab always opens the Me menu, not the page you left there; only a form with something not saved
+  stays. The other tabs keep their place *(both)* - [native-chrome.md](native-chrome.md) "Me always opens the menu"
 - For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back with the first
   version of January *(iOS)* - [tools/store-assets/README.md](../../../tools/store-assets/README.md) "The Santa hat"
 - A tap on ☰, Search or another button of the top bar while the page loads again after iOS ended it is no longer lost: it
@@ -21,6 +23,9 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 - At the largest text sizes every error screen scrolls, so its text is never cut off *(iOS)*
 - A tap on ☰, Search or another button of the top bar before the page is there is kept also when the page comes with
   other buttons or its address leads to another one; nothing opens any more when you went elsewhere meanwhile, or after 30 seconds *(iOS)*
+- The Add tab no longer gets stuck on one puzzle after "Add time" was opened from inside it. The website's path
+  configuration fixes it in every installed version; this build only carries the same file *(iOS)* -
+  [native-chrome.md](native-chrome.md) "The add flow"
 - A loaded page with nothing in it is reported to us and loaded again by itself *(iOS)* -
   [crash-reporting.md](crash-reporting.md) "Page stays empty"
 - "Search puzzles" (long press on the app icon) opens the puzzles with the tab bar again, not in a full-screen window without

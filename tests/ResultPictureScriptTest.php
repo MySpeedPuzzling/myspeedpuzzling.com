@@ -222,6 +222,10 @@ final class ResultPictureScriptTest extends TestCase
         self::assertSame(['a', 'b', 'c', 'b'], $fails['sent']);
         self::assertContains('danger: text notKeptSome', (array) $fails['first']);
         self::assertContains('success: text kept', (array) $fails['messages']);
+
+        // One the server refuses for good loses its tick and is not sent again, one it was too busy for is
+        $refused = self::scenario('severalOneRefused');
+        self::assertSame([['[a+]', 'b', 'c+'], ['a', 'b', 'c', 'c']], [$refused['shown'], $refused['sent']]);
     }
 
     /**

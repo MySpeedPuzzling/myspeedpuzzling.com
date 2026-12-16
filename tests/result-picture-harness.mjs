@@ -495,6 +495,7 @@ await scenario('severalOneFails', { answer: { '/keep': [{}, 'offline', {}] } }, 
 
     return { sent: sentPhotos(), first };
 });
+await scenario('severalOneRefused', { answer: { '/keep': [{}, { status: 422 }, { status: 503 }, {}] } }, async ({ add, main, strip, sentPhotos }) => { await add('a', 'b', 'c'); for (let i = 0; i < 5; i += 1) { await main(); } return { shown: strip(), sent: sentPhotos() }; });
 await scenario('severalChoice', { photos: ['/1.jpg', '/2.jpg'] }, async ({ add, main, strip, click, part, sentPhotos }) => {
     await add('a', 'b', 'c');
     await click('[data-result-picture-target="photos"] button[value$="-b.jpg"]');

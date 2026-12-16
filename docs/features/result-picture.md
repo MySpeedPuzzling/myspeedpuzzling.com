@@ -103,7 +103,8 @@ filters are under "Photo".
   the photo in hand, and with more than one the words beside it speak of "the ticked photos" - also while another photo is in
   hand. Since then every ticked photo joins, not only the one in hand.
 - **After the picture is out** they are sent one by one, the first picked first (it may become the cover). One that fails stops no
-  other, one word at the end says how it went, and the next saving sends only what is missing. Saved twice = sent once. The
+  other, one word at the end says how it went, and the next saving sends only what is missing (one the
+  server refused, 422, loses its tick instead). Saved twice = sent once. The
   server takes two requests at the same moment one after the other (`SerializedByLock`), so a sixth photo never comes in.
 - Two or more added: the toast names "All my photos". The style never changes by itself.
 - The shells: Hotwire Native Android 1.4.1 passes `multiple` on (`BrowseFilesDelegate`: `EXTRA_ALLOW_MULTIPLE`, answer from

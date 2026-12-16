@@ -1012,7 +1012,10 @@ export default class extends Controller {
             if (photo.keep) {
                 photo.sending = true;
                 this.showPhotos();
-                photo.kept = await this.sendPhoto(photo);
+                const { ok, status } = await this.sendPhoto(photo);
+                photo.kept = ok;
+                // Refused for good (the result is full meanwhile, or no photo): the next saving does not ask again
+                photo.keep = status !== 422;
                 photo.sending = false;
                 answers.push(photo.kept);
                 this.showPhotos();
@@ -1039,11 +1042,9 @@ export default class extends Controller {
         body.append('photo', photo.file, 'photo.jpg');
 
         try {
-            const response = await fetch(this.photoUrlValue, { method: 'POST', body, credentials: 'same-origin', signal: AbortSignal.timeout?.(90000) });
-
-            return response.ok;
+            return await fetch(this.photoUrlValue, { method: 'POST', body, credentials: 'same-origin', signal: AbortSignal.timeout?.(90000) });
         } catch {
-            return false;
+            return { ok: false };
         }
     }
 

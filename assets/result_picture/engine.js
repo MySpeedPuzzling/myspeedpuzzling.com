@@ -140,12 +140,22 @@ function blurred(img) {
 const emptyCache = new WeakMap();
 function emptyFoot(img) {
     if (emptyCache.has(img)) return emptyCache.get(img);
-    const n = 192,
-        c = mk(n, n),
-        g = c.getContext('2d', { willReadFrequently: true });
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(img, 0, 0, n, n);
+    const n = 192;
+    // Halved step by step: in one step Safari leaves out most of the pixels, and the grain of a table looks rough
+    // (None of them is emptied before the last one is read: Safari would draw it roughly again)
+    const steps = [];
+    let g;
+    for (const side of [n * 4, n * 2, n]) {
+        const c = mk(side, side);
+        g = c.getContext('2d', { willReadFrequently: side === n });
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(steps.at(-1) ?? img, 0, 0, side, side);
+        steps.push(c);
+    }
     const part = tableUnder(g.getImageData(0, 0, n, n).data, n);
+    steps.forEach((step) => {
+        step.width = 0;
+    });
     emptyCache.set(img, part);
     return part;
 }
@@ -539,6 +549,7 @@ function melt(g, W, H, img, from, to) {
     q.fillStyle = gr;
     q.fillRect(0, 0, W, H);
     g.drawImage(part, 0, 0, W, H);
+    part.width = 0;
 }
 
 // 1 Full picture

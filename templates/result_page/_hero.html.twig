@@ -1,6 +1,6 @@
 {#
-    The first screen of the result page (docs/features/result-page.md): the picture with the time on it, words, up to
-    three facts (RecapHeroBuilder) and Share. A picture that is late or fails leaves a soft colour - the text never waits.
+    The first screen of the result page (docs/features/result-page.md): the picture, the time, words
+    (RecapHeroBuilder) and Share. A picture that is late or fails leaves a soft colour - the text never waits.
 #}
 {% set time_text = solved_puzzle.isUnfinished ? solved_puzzle.piecesPlaced|plain_number : (solved_puzzle.time is not null ? solved_puzzle.time|plainTime : null) %}
 {#- Of somebody whose profile is hidden from the viewer, or who keeps out of the rankings: no day, no how -#}
@@ -59,7 +59,8 @@
                 <p class="rp-name"><a href="{{ path('puzzle_detail', {puzzleId: solved_puzzle.puzzleId}) }}">{{ solved_puzzle.puzzleName }}</a></p>
                 <p class="rp-meta">
                     {{- solved_puzzle.manufacturerName }}, {{ 'result_page.pieces'|trans({'%count%': solved_puzzle.piecesCount}) -}}
-                    {%- if show_details and solved_puzzle.finishedAt is not null %}, {{ result_date(solved_puzzle.finishedAt, solved_puzzle.datePrecision, 'medium') }}{% endif -%}
+                    {%- if hero.ppm is not null %}, <abbr title="{{ 'result_page.pace.label'|trans }}" data-testid="result-pace">{{ 'result_page.pace.short'|trans({'%ppm%': hero.ppm}) }}</abbr>{% endif -%}
+                    {%- if show_details and solved_puzzle.finishedAt is not null %}, <span class="text-nowrap">{{ result_date(solved_puzzle.finishedAt, solved_puzzle.datePrecision, 'medium') }}</span>{% endif -%}
                 </p>
                 {% if show_details and solved_puzzle.roundCompetitionName is not null %}<p class="rp-meta" data-testid="result-event">{{ solved_puzzle.roundCompetitionName }}{% if solved_puzzle.roundName is not empty %}, {{ solved_puzzle.roundName }}{% endif %}</p>{% endif %}
                 {% if solved_puzzle.players is not null %}
@@ -71,26 +72,6 @@
                 {% endif %}
             </div>
         </div>
-
-        {% if hero.facts is not empty %}
-            <ul class="rp-facts" data-testid="result-facts">
-                {% for fact in hero.facts %}
-                    {% set words = fact.kind starts with 'month'
-                        ? {'%count%': fact.parameters['%count%']|plain_number, '%nth%': fact.parameters['%count%']|format_number({}, 'ordinal'), '%month%': solved_on|date_modify('first day of this month noon')|format_date(pattern: 'LLLL')}
-                        : fact.parameters %}
-                    <li data-fact="{{ fact.kind }}">
-                        {{- include('result_page/_fact_picture.html.twig', {kind: fact.kind, numbers: fact.numbers, bar: prediction_card.bar ?? group_prediction_card.predicted.bar ?? null}, with_context = false) -}}
-                        <b class="tabular-nums">{{ ('result_page.fact.' ~ fact.kind ~ '.value')|trans(words) }}</b>
-                        {%- if fact.kind == 'pace' -%}
-                            <span class="d-none d-sm-block">{{ 'result_page.fact.pace.label'|trans }}</span><abbr class="d-sm-none" title="{{ 'result_page.fact.pace.label'|trans }}">{{ 'result_page.fact.pace.short'|trans }}</abbr>
-                        {%- else -%}
-                            <span>{{ ('result_page.fact.' ~ fact.kind ~ '.label')|trans(words) }}</span>
-                        {%- endif -%}
-                    </li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-
     </div>
 
         {% if viewer_took_part %}

@@ -20138,8 +20138,6 @@ og:
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
     eyebrow:
-        attempt: "私たちの予測 · %attempt%回目"
-        first_try: "私たちの予測 · 初挑戦"
         plain: "私たちの予測"
     bar_label: "予測：%range%。タイム：%time%。"
     zone:
@@ -20189,6 +20187,13 @@ recap_prediction:
         image: "いつものペースと絵柄から（このパズルはまだ誰も完成させていませんでした）"
         image_other_sizes: "他のピース数でのペースと絵柄から（このパズルはまだ誰も完成させていませんでした）"
         general: "いつものペースとこのパズルの難しさから"
+    # The same in a few words, next to "Why?"
+    basis_short:
+        personal: "ここでの過去%count%回のタイムから"
+        solves: "あなたのペースと他の%count%人のタイムから"
+        shrunk: "あなたのペースと似たパズルから"
+        image: "あなたのペースと絵柄から"
+        general: "あなたのペースと難しさから"
     why: "なぜ？"
     hide: "閉じる"
     why_title: "この予測の理由"
@@ -20197,7 +20202,6 @@ recap_prediction:
     methodology: "予測の仕組み"
     next_try:
         label: "次の挑戦"
-        likely: "予測"
         # The next try is expected no faster than the player's best time here
         bar_high: "自己ベスト%time%は高いハードルです！"
     # The dots inside "Why?": our last predictions next to the player's times
@@ -20229,11 +20233,6 @@ recap_prediction:
     group:
         # The flag on the bar
         your_time: "一緒のタイム"
-        eyebrow:
-            pair: "私たちの予測 · おふたり"
-            team: "私たちの予測 · あなたのチーム"
-            pair_other: "私たちの予測 · このペア"
-            team_other: "私たちの予測 · このチーム"
         rough_why:
             puzzle: "おおまかな予想です：パズルの難しさは1人での初挑戦のタイムから判断していますが、このパズルではまだ少なめでした。"
             together: "おおまかな予想です：一緒の記録がまだ少なめでした。"
@@ -20248,6 +20247,10 @@ recap_prediction:
             together: "一緒の記録%count%件から"
             members: "それぞれのペースから（一緒の記録はまだ少なめです）"
             own_time: "このパズルでの以前の一緒のタイムから"
+        basis_short:
+            together: "一緒に出した%count%回の結果から"
+            members: "それぞれのペースから"
+            own_time: "ここでの前回の一緒のタイムから"
         next_try:
             label: "次回の一緒の挑戦"
             rough: "おおまかな予想です"
@@ -21014,54 +21017,9 @@ result_page:
         done:
             headline: "パズル完成！"
             line: "すべてのピースが収まりました。"
-    fact:
-        newcomer:
-            value: "1つ目のパズル"
-            label: "これからたくさん"
-        month_solves:
-            value: "%count%個のパズル"
-            label: "%month%"
-        month:
-            value: "%count%個目"
-            label: "%month%のパズル"
-        month_pieces:
-            value: "%count%ピース"
-            label: "%month%"
-        prediction:
-            value: "%range%"
-            label: "予測"
-        prediction_pace:
-            value: "予測どおり"
-            label: "%range%"
-        prediction_great:
-            value: "好調"
-            label: "予測%range%より速い"
-        prediction_wow:
-            value: "最高"
-            label: "予測%range%より速い"
-        faster_than_first:
-            value: "%time% 短縮"
-            label: "初回と比べて"
-        first_ever:
-            value: "最初の記録"
-            label: "ランキング"
-        took_longer:
-            value: "%count%人"
-            label: "より速いタイム"
-        place:
-            value: "%total%人中%rank%位"
-            label: "このパズルで"
-        board:
-            value: "%count%人"
-            label: "このパズルの記録"
-        pace:
-            value: "%ppm%"
-            label: "ピース/分"
-            # On a phone
-            short: "PPM"
-        pieces_left:
-            value: "%count%"
-            label: "残りピース"
+    pace:
+        label: "ピース/分"
+        short: "%ppm% PPM"
     next:
         label: "次にすること"
         add: "別の結果を追加"

@@ -37,7 +37,7 @@ final class ResultPageTest extends WebTestCase
         self::assertSame('28:20', $crawler->filter('[data-testid="result-time"]')->text());
         self::assertSame('personal_best', $crawler->filter('h1')->attr('data-say'));
         self::assertSame('3:20 faster', $crawler->filter('[data-testid="result-faster"]')->text());
-        self::assertGreaterThanOrEqual(2, $crawler->filter('[data-testid="result-facts"] li')->count());
+        self::assertSame('17.7 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="result-share-entry"] [data-testid="result-picture-open"]'));
         // Editing it, or adding a photo there, leads back here
         $edits = $crawler->filter('.rp-hero a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"][href*="edit"], .rp-next a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"]');
@@ -50,7 +50,6 @@ final class ResultPageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.rp-glow img'));
         self::assertCount(2, $crawler->filter('a.rp-prints[aria-hidden="true"] .rp-print'));
         self::assertCount(1, array_unique($crawler->filter('.rp-picture img, .rp-glow img, .rp-print__back, .rp-print__picture')->each(static fn ($image): string => (string) $image->attr('src'))));
-        self::assertCount($crawler->filter('[data-testid="result-facts"] li')->count(), $crawler->filter('[data-testid="result-facts"] li > svg.rp-fact-picture'));
 
         // A picture that fails is put away, and nothing waits for the old drawn square
         self::assertCount(0, $crawler->filter('img[src*="/result-image/"]'));
@@ -79,7 +78,7 @@ final class ResultPageTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-testid="result-people"] .lb-player'));
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $crawler->filter('[data-testid="result-people"]')->text());
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $crawler->filter('[data-testid="result-people"]')->html());
-        self::assertStringContainsString('8.3', $crawler->filter('[data-fact="pace"]')->text(), '1000 pieces in an hour, per person');
+        self::assertSame('8.3 PPM', $crawler->filter('[data-testid="result-pace"]')->text(), '1000 pieces in an hour, per person');
         self::assertCount(1, $crawler->filter('#result-board'));
         self::assertCount(1, $crawler->filter('#result-month'));
         $board = $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_12 . '/board');
@@ -97,8 +96,7 @@ final class ResultPageTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_46_RELAX_NO_FINISHED_AT);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="result-time"], [data-fact="place"], [data-fact="pace"]'));
-        self::assertGreaterThanOrEqual(1, $crawler->filter('[data-fact^="month"]')->count(), 'the month stands where a time has its facts');
+        self::assertCount(0, $crawler->filter('[data-testid="result-time"], [data-testid="result-pace"]'));
         self::assertSame('relax', $crawler->filter('h1')->attr('data-say'));
     }
 
@@ -114,7 +112,7 @@ final class ResultPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('479 of 500 pieces in 60 minutes', $crawler->filter('[data-testid="result-time"]')->text());
         self::assertSame('finished_later', $crawler->filter('h1')->attr('data-say'));
-        self::assertStringStartsWith('8', $crawler->filter('[data-fact="pace"]')->text());
+        self::assertSame('8 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
 
         // Known only to its year: no month to count it in
         $database->executeStatement("UPDATE puzzle_solving_time SET finished_at_precision = 'year' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_01]);
@@ -130,7 +128,7 @@ final class ResultPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_08);
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('held-back', (string) $browser->getResponse()->getContent());
-        self::assertCount(0, $crawler->filter('[data-testid="result-faster"], [data-fact="place"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="result-faster"]'));
 
         // An event's team with one person claimed: the others are a number, never people without a name
         $slot = static fn(int $number): array => ['player_id' => null, 'player_name' => null, 'player_country' => null, 'is_private' => false, 'anonymous_slot' => 'a:018d0000-0000-0000-0000-00000000000' . $number];
@@ -184,7 +182,7 @@ final class ResultPageTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::PAGE . PuzzleSolvingTimeFixture::TIME_08);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('#result-board, [data-fact="place"], [data-fact="took_longer"]'));
+        self::assertCount(0, $crawler->filter('#result-board'));
         $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_08 . '/board');
         self::assertResponseStatusCodeSame(404);
     }

@@ -20177,8 +20177,6 @@ og:
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
     eyebrow:
-        attempt: "Nuestra predicción · intento %attempt%"
-        first_try: "Nuestra predicción · primer intento"
         plain: "Nuestra predicción"
     bar_label: "Nuestra predicción: %range%. El tiempo: %time%."
     zone:
@@ -20228,6 +20226,13 @@ recap_prediction:
         image: "Según tu ritmo habitual y la imagen - nadie había hecho este antes"
         image_other_sizes: "Según tu ritmo con otros números de piezas y la imagen - nadie había hecho este antes"
         general: "Según tu ritmo habitual y la dificultad de este puzzle"
+    # The same in a few words, next to "Why?"
+    basis_short:
+        personal: "Según tu tiempo anterior aquí|Según tus %count% tiempos anteriores aquí"
+        solves: "Según tu ritmo y %count% tiempo más aquí|Según tu ritmo y %count% tiempos más aquí"
+        shrunk: "Según tu ritmo y puzzles parecidos"
+        image: "Según tu ritmo y la imagen"
+        general: "Según tu ritmo y la dificultad"
     why: "¿Por qué?"
     hide: "Ocultar"
     why_title: "Por qué esta predicción"
@@ -20236,7 +20241,6 @@ recap_prediction:
     methodology: "Cómo funcionan las predicciones"
     next_try:
         label: "Tu próximo intento"
-        likely: "nuestra predicción"
         # The next try is expected no faster than the player's best time here
         bar_high: "¡tu récord de %time% puso el listón muy alto!"
     # The dots inside "Why?": our last predictions next to the player's times
@@ -20268,11 +20272,6 @@ recap_prediction:
     group:
         # The flag on the bar
         your_time: "Vuestro tiempo juntos"
-        eyebrow:
-            pair: "Nuestra predicción · vosotros dos"
-            team: "Nuestra predicción · vuestro equipo"
-            pair_other: "Nuestra predicción · esta pareja"
-            team_other: "Nuestra predicción · este equipo"
         rough_why:
             puzzle: "Solo una estimación aproximada: la dificultad de un puzzle la sabemos por los primeros intentos en solitario, y de este había muy pocos."
             together: "Solo una estimación aproximada: había muy pocos resultados juntos."
@@ -20287,6 +20286,10 @@ recap_prediction:
             together: "Según vuestro resultado juntos|Según vuestros %count% resultados juntos"
             members: "Según el ritmo de cada persona - aún hay pocos resultados juntos"
             own_time: "Según vuestro tiempo anterior juntos en este puzzle"
+        basis_short:
+            together: "Según vuestro resultado en común|Según vuestros %count% resultados en común"
+            members: "Según el ritmo de cada persona"
+            own_time: "Según vuestro tiempo anterior aquí"
         next_try:
             label: "Vuestro próximo intento juntos"
             rough: "solo una estimación aproximada"
@@ -21053,54 +21056,9 @@ result_page:
         done:
             headline: "¡Puzzle terminado!"
             line: "Cada pieza encontró su sitio."
-    fact:
-        newcomer:
-            value: "Puzzle n.º 1"
-            label: "de muchos"
-        month_solves:
-            value: "%count% puzzle|%count% puzzles"
-            label: "en %month%"
-        month:
-            value: "%nth% puzzle"
-            label: "en %month%"
-        month_pieces:
-            value: "%count% piezas"
-            label: "en %month%"
-        prediction:
-            value: "%range%"
-            label: "nuestra predicción"
-        prediction_pace:
-            value: "Como predijimos"
-            label: "%range%"
-        prediction_great:
-            value: "Genial"
-            label: "más rápido que %range%"
-        prediction_wow:
-            value: "Guau"
-            label: "más rápido que %range%"
-        faster_than_first:
-            value: "%time% menos"
-            label: "que la primera vez"
-        first_ever:
-            value: "Primer tiempo"
-            label: "en la tabla"
-        took_longer:
-            value: "%count% puzzlers"
-            label: "tardaron más"
-        place:
-            value: "#%rank% de %total%"
-            label: "en este puzzle"
-        board:
-            value: "%count% puzzlers"
-            label: "en este puzzle"
-        pace:
-            value: "%ppm%"
-            label: "piezas por minuto"
-            # On a phone
-            short: "PPM"
-        pieces_left:
-            value: "%count%"
-            label: "pieza restante|piezas restantes"
+    pace:
+        label: "piezas por minuto"
+        short: "%ppm% PPM"
     next:
         label: "Y ahora qué"
         add: "Añadir otro resultado"

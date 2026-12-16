@@ -23,4 +23,8 @@
     {% endif %}
     <p class="recap-prediction__fact-note">{{ 'recap_prediction.bar_help'|trans }}</p>
     <a class="recap-prediction__methodology" href="{{ path('methodology') }}">{{ 'recap_prediction.methodology'|trans }} →</a>
+    {% if own_insights ?? false %}
+        {# Why it went the way it did: the player's own Insights (docs/features/insights/page.md) #}
+        <a class="recap-prediction__methodology ms-3" href="{{ insights_see_why_url() }}" data-testid="recap-see-why">{{ 'insights.see_why'|trans }} →</a>
+    {% endif %}
 </div>

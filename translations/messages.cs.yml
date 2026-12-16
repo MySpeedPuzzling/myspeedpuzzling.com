@@ -20173,8 +20173,6 @@ og:
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
     eyebrow:
-        attempt: "Naše předpověď · pokus č. %attempt%"
-        first_try: "Naše předpověď · první pokus"
         plain: "Naše předpověď"
     bar_label: "Naše předpověď: %range%. Čas: %time%."
     zone:
@@ -20224,6 +20222,13 @@ recap_prediction:
         image: "Podle tvého obvyklého tempa a obrázku - tohle puzzle předtím nikdo nesložil"
         image_other_sizes: "Podle tvého tempa na jiných počtech dílků a obrázku - tohle puzzle předtím nikdo nesložil"
         general: "Podle tvého obvyklého tempa a obtížnosti tohoto puzzle"
+    # The same in a few words, next to "Why?"
+    basis_short:
+        personal: "Z tvého dřívějšího času tady|Z tvých %count% dřívějších časů tady|Z tvých %count% dřívějších časů tady"
+        solves: "Z tvého tempa a %count% dalšího času tady|Z tvého tempa a %count% dalších časů tady|Z tvého tempa a %count% dalších časů tady"
+        shrunk: "Z tvého tempa a podobných puzzlí"
+        image: "Z tvého tempa a obrázku"
+        general: "Z tvého tempa a obtížnosti těchto puzzlí"
     why: "Proč?"
     hide: "Skrýt"
     why_title: "Proč tahle předpověď"
@@ -20232,7 +20237,6 @@ recap_prediction:
     methodology: "Jak předpovědi fungují"
     next_try:
         label: "Tvůj další pokus"
-        likely: "naše předpověď"
         # The next try is expected no faster than the player's best time here
         bar_high: "tvůj rekord %time% nasadil laťku vysoko!"
     # The dots inside "Why?": our last predictions next to the player's times
@@ -20264,11 +20268,6 @@ recap_prediction:
     group:
         # The flag on the bar
         your_time: "Váš společný čas"
-        eyebrow:
-            pair: "Naše předpověď · vaše dvojice"
-            team: "Naše předpověď · váš tým"
-            pair_other: "Naše předpověď · tato dvojice"
-            team_other: "Naše předpověď · tento tým"
         rough_why:
             puzzle: "Jen hrubý tip: obtížnost puzzle poznáváme z prvních sólo pokusů a tady jich bylo málo."
             together: "Jen hrubý tip: společných výsledků bylo zatím málo."
@@ -20283,6 +20282,10 @@ recap_prediction:
             together: "Podle vašeho společného výsledku|Podle vašich %count% společných výsledků|Podle vašich %count% společných výsledků"
             members: "Podle vlastního tempa každého z vás - společných výsledků je zatím málo"
             own_time: "Podle vašeho dřívějšího společného času na tomto puzzle"
+        basis_short:
+            together: "Z vašeho společného výsledku|Z vašich %count% společných výsledků|Z vašich %count% společných výsledků"
+            members: "Z tempa každého z vás"
+            own_time: "Z vašeho dřívějšího společného času tady"
         next_try:
             label: "Váš další společný pokus"
             rough: "jen hrubý tip"
@@ -21049,54 +21052,9 @@ result_page:
         done:
             headline: "Puzzle složené!"
             line: "Každý dílek našel své místo."
-    fact:
-        newcomer:
-            value: "Puzzle č. 1"
-            label: "z mnoha"
-        month_solves:
-            value: "%count% puzzle|%count% puzzle|%count% puzzlí"
-            label: "%month%"
-        month:
-            value: "%nth% puzzle"
-            label: "%month%"
-        month_pieces:
-            value: "%count% dílků"
-            label: "%month%"
-        prediction:
-            value: "%range%"
-            label: "naše předpověď"
-        prediction_pace:
-            value: "Přesně podle tipu"
-            label: "%range%"
-        prediction_great:
-            value: "Skvělé"
-            label: "rychleji než %range%"
-        prediction_wow:
-            value: "Fofr"
-            label: "rychleji než %range%"
-        faster_than_first:
-            value: "o %time% rychleji"
-            label: "než napoprvé"
-        first_ever:
-            value: "První"
-            label: "v žebříčku"
-        took_longer:
-            value: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
-            label: "skládal déle|skládali déle|skládalo déle"
-        place:
-            value: "%rank%. z %total%"
-            label: "na těchto puzzlích"
-        board:
-            value: "%count% puzzler|%count% puzzleři|%count% puzzlerů"
-            label: "na těchto puzzlích"
-        pace:
-            value: "%ppm%"
-            label: "dílků za minutu"
-            # On a phone
-            short: "PPM"
-        pieces_left:
-            value: "%count%"
-            label: "dílek zbývá|dílky zbývají|dílků zbývá"
+    pace:
+        label: "dílků za minutu"
+        short: "%ppm% PPM"
     next:
         label: "Co dál"
         add: "Přidat další výsledek"

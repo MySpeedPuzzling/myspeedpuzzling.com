@@ -60,7 +60,8 @@
 <body>
     {% set print_path = path('league_puzzle_plan_print', {leagueId: plan.leagueId}) %}
     <nav class="actions">
-        <a href="{{ path('league_puzzle_plan', {leagueId: plan.leagueId}) }}">&larr; {{ 'league_manage.puzzle_plan.print_page.back'|trans }}</a>
+        {# No app stylesheet here: `web-back` alone would not hide it in the apps #}
+        {% if not is_native_app() %}<a class="web-back" href="{{ path('league_puzzle_plan', {leagueId: plan.leagueId}) }}">&larr; {{ 'league_manage.puzzle_plan.print_page.back'|trans }}</a>{% endif %}
         <a href="#" onclick="window.print(); return false;">{{ 'league_manage.puzzle_plan.print_page.print'|trans }}</a>
         <a href="{{ print_path }}"{% if not season and not all and not week_id %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.to_come'|trans }}</a>
         <a href="{{ print_path }}?all=1"{% if all and not season %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.all'|trans }}</a>

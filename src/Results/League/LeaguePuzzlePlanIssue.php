@@ -29,4 +29,12 @@ final readonly class LeaguePuzzlePlanIssue
         public int $without = 0,
     ) {
     }
+
+    /**
+     * @param list<string> $weekIds
+     */
+    public function inWeeksToo(array $weekIds): self
+    {
+        return new self($this->kind, [...$this->weekIds, ...$weekIds], $this->divisionId, $this->evening, $this->teamId, $this->teamName, $this->puzzle, $this->needed, $this->available, $this->without);
+    }
 }

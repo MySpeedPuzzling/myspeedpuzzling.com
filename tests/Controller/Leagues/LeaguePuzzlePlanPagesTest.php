@@ -114,7 +114,7 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
 
         self::assertCount(2, $crawler->filter('[data-league-plan-block]'));
         $issues = $crawler->filter('[data-league-plan-issue]')->each(static fn (Crawler $issue): string => $issue->text());
-        self::assertContains('Week 1 · Competitive: 3 teams, but only 2 puzzles on the tables. One team has none.', $issues);
+        self::assertContains('Week 1, Week 2 · Competitive: 3 teams, but only 2 puzzles on the tables. One team has none.', $issues);
         self::assertContains('2 nights, but only 1 puzzle - each team has one night without a new puzzle', $issues);
 
         // Nothing chosen: said on the page, nothing saved

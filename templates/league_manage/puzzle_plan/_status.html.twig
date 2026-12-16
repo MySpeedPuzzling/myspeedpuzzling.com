@@ -1,11 +1,11 @@
 {# What the plan looks like now and what can be done with it. Variables: plan, planned, token, league_id #}
 {% set conflicts = plan.issues|filter(issue => issue.kind.isConflict) %}
-{% set gaps = plan.issues|filter(issue => not issue.kind.isConflict) %}
+{% set gaps = plan.groupedIssues|filter(issue => not issue.kind.isConflict) %}
 {% set open = plan.openCells %}
 {% set by_hand = plan.teams|filter(team => team.cells|filter(cell => cell.byHand and cell.state.value == 'upcoming') is not empty) is not empty %}
 {% set tone = conflicts is not empty ? 'conflict' : (gaps is not empty or open > 0 ? 'gap' : 'fine') %}
 
-<section class="lpp-card lpp-status lpp-status--{{ tone }}" data-league-plan-status="{{ tone }}">
+<section class="lpp-card lpp-status lpp-status--{{ tone }}{{ conflicts is empty and gaps is empty ? ' lpp-status--line' }}" data-league-plan-status="{{ tone }}">
     <div class="lpp-status-main">
         <i class="lpp-status-icon bi {{ tone == 'fine' ? 'bi-check-circle-fill' : (tone == 'conflict' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill') }}" aria-hidden="true"></i>
         <div>
@@ -31,7 +31,8 @@
         </div>
     </div>
     <div class="lpp-actions">
-        {% if open > 0 or not planned %}
+        {# Nothing to press while no empty place has a free puzzle - the lines say what is missing #}
+        {% if not planned or (open > 0 and plan.canFill) %}
             <form method="post" action="{{ path('league_puzzle_plan_make', {leagueId: league_id}) }}">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <button type="submit" class="btn btn-primary btn-sm" data-league-plan-fill>{{ planned ? 'league_manage.puzzle_plan.fill'|trans({'%count%': open}) : 'league_manage.puzzle_plan.make'|trans }}</button>

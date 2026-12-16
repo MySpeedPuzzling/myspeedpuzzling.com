@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\League;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanProblemKind;
 
 /**
  * A league's puzzle plan as LeaguePuzzlePlanReader reads it for the organiser (docs/features/leagues/puzzle-plan.md):
@@ -75,9 +76,96 @@ final readonly class LeaguePuzzlePlan
         return $this->count(static fn (LeaguePuzzlePlanCell $cell): bool => $cell->isOpen() && $cell->state->isOnTheNight());
     }
 
+    /**
+     * Whether filling the empty places would place anybody: a puzzle the team has not had, with a copy to spare that
+     * night. False = only other numbers of copies or a shuffle can help.
+     */
+    public function canFill(): bool
+    {
+        foreach ($this->teams as $team) {
+            $had = [...$team->alsoHad, ...array_filter(array_map(static fn (LeaguePuzzlePlanCell $cell): null|string => $cell->puzzleId, $team->cells))];
+
+            foreach ($team->cells as $cell) {
+                if ($cell->isOpen() === false || $cell->state->isOnTheNight() === false) {
+                    continue;
+                }
+
+                foreach ($this->setOf($team)->puzzles as $puzzle) {
+                    if (in_array($puzzle->id, $had, true) === false && $this->used($this->nights[$cell->roundId], $this->setKey($team->divisionId), $puzzle->id) < $puzzle->copies) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
     public function conflictCells(): int
     {
         return $this->count(static fn (LeaguePuzzlePlanCell $cell): bool => $cell->conflicts !== []);
+    }
+
+    /**
+     * The issues as the page lists them: the same gap on several nights is one line.
+     *
+     * @return list<LeaguePuzzlePlanIssue>
+     */
+    public function groupedIssues(): array
+    {
+        $grouped = [];
+
+        foreach ($this->issues as $index => $issue) {
+            $sameGap = $issue->kind === LeaguePuzzlePlanProblemKind::NightShort;
+            $key = $sameGap ? implode('|', [$issue->kind->value, $issue->divisionId, $issue->evening, $issue->needed, $issue->available, $issue->without]) : (string) $index;
+            $grouped[$key] = isset($grouped[$key]) ? $grouped[$key]->inWeeksToo($issue->weekIds) : $issue;
+        }
+
+        return array_values($grouped);
+    }
+
+    /**
+     * Weeks for a sentence: three or more in a row without names of their own are one span ("Week 1-6").
+     *
+     * @param list<string> $weekIds
+     *
+     * @return list<array{name: null|string, position: string}>
+     */
+    public function weekLabels(array $weekIds): array
+    {
+        $spans = [];
+
+        foreach ($weekIds as $weekId) {
+            $week = $this->weeks[$weekId] ?? null;
+
+            if ($week === null) {
+                continue;
+            }
+
+            $last = array_key_last($spans);
+
+            if ($week['name'] === null && $last !== null && $spans[$last]['name'] === null && $spans[$last]['to'] === $week['position'] - 1) {
+                $spans[$last]['to'] = $week['position'];
+            } else {
+                $spans[] = ['name' => $week['name'], 'from' => $week['position'], 'to' => $week['position']];
+            }
+        }
+
+        $labels = [];
+
+        foreach ($spans as $span) {
+            if ($span['to'] - $span['from'] > 1) {
+                $labels[] = ['name' => null, 'position' => $span['from'] . '-' . $span['to']];
+
+                continue;
+            }
+
+            for ($position = $span['from']; $position <= $span['to']; $position++) {
+                $labels[] = ['name' => $span['name'], 'position' => (string) $position];
+            }
+        }
+
+        return $labels;
     }
 
     /**

@@ -15,15 +15,16 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * conflict of its own: a place nothing fits stays out of the answer. Pure, the same plan for the same seed, bounded by
  * counted steps (never by a clock).
  *
- * The plan is an edge colouring of the graph "team - night" with the puzzles as colours:
+ * The plan is an edge colouring of the graph "team - night" with the puzzles as colours. First with no more copies of
+ * each puzzle than an even night needs (evenCopies()), then what is left with all of them:
  * 1. a place takes a puzzle that is free for both, the one used least that night;
  * 2. else a chain frees one: two puzzles swap along teams and nights (chainOfPuzzles(), Kempe) - with even copies, no
  *    fixed places and enough puzzles this always succeeds (König), so such a plan is always complete;
  * 3. else two nights swap along teams and puzzles (chainOfNights()) - what helps when nights are played already or the
  *    copies differ;
  * 4. what is left is tried by putting others out for a while (search(), counted rounds), the best plan seen is kept.
- * Then nights with one puzzle used more than another are evened out by the same chains, and places left without a
- * puzzle are spread so no team is left out twice while another never is.
+ * Then places left without a puzzle are spread so no team is left out twice while another never is, and nights with one
+ * puzzle used more than another are evened out by the same chains.
  */
 #[Exclude]
 final class LeaguePuzzlePlanner
@@ -119,15 +120,21 @@ final class LeaguePuzzlePlanner
                 $byNight[$night][] = $place;
             }
 
-            $left = [];
+            $copies = $this->copies;
+
+            foreach ($byNight as $night => $places) {
+                $this->copies[$night] = $this->evenCopies($night, count($places));
+            }
 
             foreach ($byNight as $places) {
                 foreach ($this->random->shuffleArray($places) as $place) {
-                    if ($this->place($place) === false) {
-                        $left[] = $place;
-                    }
+                    $this->place($place);
                 }
             }
+
+            $this->placeAll($this->emptyPlaces());
+            $this->copies = $copies;
+            $left = $this->placeAll($this->emptyPlaces());
 
             if ($left !== []) {
                 $this->search($left);
@@ -148,8 +155,67 @@ final class LeaguePuzzlePlanner
         return $plan;
     }
 
+    /**
+     * Again and again while it helps: a place that found nothing may fit once others are in.
+     *
+     * @param list<int> $left
+     *
+     * @return list<int> the places that still have none - a chain may have emptied another one than it filled
+     */
+    private function placeAll(array $left): array
+    {
+        do {
+            $before = count($left);
+
+            foreach ($left as $place) {
+                $this->place($place);
+            }
+
+            $left = $this->emptyPlaces();
+        } while ($left !== [] && count($left) < $before);
+
+        return $left;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function emptyPlaces(): array
+    {
+        return array_keys($this->puzzleOf, -1, true);
+    }
+
+    /**
+     * The fewest copies of each puzzle that seat a night's open places: 12 teams on 6 puzzles need two of each, so the
+     * third one stays in its box - until a place cannot do without it.
+     *
+     * @return array<int, int>
+     */
+    private function evenCopies(int $night, int $open): array
+    {
+        $copies = $this->copies[$night];
+
+        for ($level = 1; $level < max($copies); $level++) {
+            $free = 0;
+
+            foreach ($copies as $puzzle => $count) {
+                $free += max(0, min($count, $level) - $this->used[$night][$puzzle]);
+            }
+
+            if ($free >= $open) {
+                return array_map(static fn (int $count): int => min($count, $level), $copies);
+            }
+        }
+
+        return $copies;
+    }
+
     private function place(int $place): bool
     {
+        if ($this->puzzleOf[$place] >= 0) {
+            return true;
+        }
+
         ['team' => $team, 'night' => $night] = $this->places[$place];
         $best = null;
         $bestUse = PHP_INT_MAX;
@@ -267,7 +333,8 @@ final class LeaguePuzzlePlanner
 
     /**
      * The team plays `$puzzle` on its other night, where a copy is free, and the puzzle it had there on this one; where
-     * that is one copy too many another team swaps the same two nights, and so on.
+     * that is one copy too many another team swaps the same two nights, and so on - or just moves there, when its other
+     * night is empty.
      */
     private function chainOfNights(int $place, int $otherPlace, int $puzzle): bool
     {
@@ -278,6 +345,7 @@ final class LeaguePuzzlePlanner
         $cameFrom = [$brought => ['from' => -1, 'team' => $start]];
         $queue = [$brought];
         $end = null;
+        $moves = null;
 
         for ($head = 0; $head < count($queue); $head++) {
             $current = $queue[$head];
@@ -292,7 +360,18 @@ final class LeaguePuzzlePlanner
                 $team = $this->places[$next]['team'];
                 $nextOther = $this->placeOfNight[$team][$otherNight] ?? null;
 
-                if ($team === $start || $nextOther === null || $this->puzzleOf[$nextOther] < 0 || isset($cameFrom[$this->puzzleOf[$nextOther]])) {
+                if ($team === $start || $nextOther === null) {
+                    continue;
+                }
+
+                if ($this->puzzleOf[$nextOther] < 0) {
+                    $end = $current;
+                    $moves = ['from' => $next, 'to' => $nextOther];
+
+                    break 2;
+                }
+
+                if (isset($cameFrom[$this->puzzleOf[$nextOther]])) {
                     continue;
                 }
 
@@ -305,7 +384,7 @@ final class LeaguePuzzlePlanner
             return false;
         }
 
-        $changes = [];
+        $changes = $moves !== null ? [$moves['from'] => -1, $moves['to'] => $end] : [];
 
         for ($current = $end; $current !== -1; $current = $cameFrom[$current]['from']) {
             $team = $cameFrom[$current]['team'];
@@ -379,7 +458,12 @@ final class LeaguePuzzlePlanner
 
             $this->put($place, $chosen);
             $attempts += count($left);
-            $left = array_values(array_filter($left, fn (int $one): bool => $this->place($one) === false));
+
+            foreach ($left as $one) {
+                $this->place($one);
+            }
+
+            $left = $this->emptyPlaces();
 
             if (count($left) < $bestLeft) {
                 $best = $this->puzzleOf;
@@ -422,36 +506,80 @@ final class LeaguePuzzlePlanner
     }
 
     /**
-     * Two empty places of one team while another team of that night has none: the two teams change roles.
+     * A team with two more empty places than another hands one on: it takes the puzzle of a team of that night, which may
+     * take one of a third team on another, until a team with fewer gaps ends without one. The shortest such chain; every
+     * one makes the gaps more equal, so it ends.
      */
     private function spreadLeftOut(): void
     {
         $empty = array_map(fn (array $places): int => count(array_filter($places, fn (int $place): bool => $this->puzzleOf[$place] < 0)), $this->placeOfNight);
 
-        foreach ($this->places as $place => ['team' => $team, 'night' => $night]) {
-            if ($this->puzzleOf[$place] >= 0 || $empty[$team] < 2) {
-                continue;
+        do {
+            $changed = false;
+
+            foreach (array_keys($empty) as $team) {
+                $end = $empty[$team] > 1 ? $this->handOn($team, $empty) : null;
+
+                if ($end !== null) {
+                    $empty[$team]--;
+                    $empty[$end]++;
+                    $changed = true;
+                }
+            }
+        } while ($changed);
+    }
+
+    /**
+     * @param array<int, int> $empty
+     */
+    private function handOn(int $start, array $empty): null|int
+    {
+        /** @var array<int, array{from: int, place: int, takes: int}> $cameFrom team => who takes its puzzle, for which empty place, from which place */
+        $cameFrom = [$start => ['from' => -1, 'place' => -1, 'takes' => -1]];
+        $queue = [$start];
+
+        for ($head = 0; $head < count($queue); $head++) {
+            $team = $queue[$head];
+
+            if ($empty[$team] + 1 < $empty[$start]) {
+                $steps = [];
+
+                for ($current = $team; $current !== $start; $current = $cameFrom[$current]['from']) {
+                    $steps[] = $cameFrom[$current];
+                }
+
+                foreach (array_reverse($steps) as ['place' => $place, 'takes' => $takes]) {
+                    $puzzle = $this->puzzleOf[$takes];
+                    $this->take($takes);
+                    $this->put($place, $puzzle);
+                }
+
+                return $team;
             }
 
-            foreach ($this->drawnPuzzles() as $puzzle) {
-                if (isset($this->placeOfTeam[$team][$puzzle])) {
+            foreach ($this->placeOfNight[$team] as $night => $place) {
+                if ($this->puzzleOf[$place] >= 0) {
                     continue;
                 }
 
-                foreach (array_keys($this->atNight[$night][$puzzle]) as $other) {
-                    $otherTeam = $this->places[$other]['team'];
+                foreach ($this->atNight[$night] as $puzzle => $holders) {
+                    if (isset($this->placeOfTeam[$team][$puzzle])) {
+                        continue;
+                    }
 
-                    if ($empty[$otherTeam] + 1 < $empty[$team]) {
-                        $this->take($other);
-                        $this->put($place, $puzzle);
-                        $empty[$otherTeam]++;
-                        $empty[$team]--;
+                    foreach (array_keys($holders) as $takes) {
+                        $next = $this->places[$takes]['team'];
 
-                        continue 3;
+                        if (!isset($cameFrom[$next])) {
+                            $cameFrom[$next] = ['from' => $team, 'place' => $place, 'takes' => $takes];
+                            $queue[] = $next;
+                        }
                     }
                 }
             }
         }
+
+        return null;
     }
 
     /**

@@ -114,6 +114,12 @@ $lpp-tints: (
     min-width: 0;
 }
 
+// One line only: level with the buttons
+.lpp-status--line,
+.lpp-status--line .lpp-status-main {
+    align-items: center;
+}
+
 .lpp-status-icon {
     flex: none;
     font-size: 1.25rem;
@@ -178,6 +184,11 @@ $lpp-tints: (
     grid-template-columns: minmax(0, 1fr);
     gap: .625rem 1.25rem;
     margin: 0 0 .25rem;
+
+    + .lpp-set-name {
+        margin-top: 1.125rem;
+    }
+
     padding: 0;
     list-style: none;
 

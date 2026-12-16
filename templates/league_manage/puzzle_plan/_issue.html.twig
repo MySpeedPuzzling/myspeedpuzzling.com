@@ -1,6 +1,6 @@
 {# One line of what does not fit (LeaguePuzzlePlanIssue) in plain words. Variables: issue, plan #}
 {%- set weeks = [] -%}
-{%- for week_id in issue.weekIds -%}{%- set weeks = weeks|merge([include('league_manage/puzzle_plan/_week_label.html.twig', {week: plan.weeks[week_id]}, with_context = false)]) -%}{%- endfor -%}
+{%- for week in plan.weekLabels(issue.weekIds) -%}{%- set weeks = weeks|merge([include('league_manage/puzzle_plan/_week_label.html.twig', {week: week}, with_context = false)]) -%}{%- endfor -%}
 {%- set where = [weeks|join(', '), issue.divisionId is not null and not plan.wholeLeague ? plan.divisions[issue.divisionId] ?? '' : '', issue.evening ?? '']|filter(part => part != '')|join(' · ') -%}
 {%- set puzzle = issue.puzzle ? (issue.puzzle.letter ~ (issue.puzzle.secret ? '' : ' · ' ~ issue.puzzle.name)) : '' -%}
 {%- set parameters = {

@@ -91,6 +91,36 @@ final class LeaguePuzzlePlannerTest extends TestCase
     }
 
     /**
+     * More copies than an even night needs, some nights played: the spare copies stay in their boxes all season.
+     */
+    public function testARunningSeasonStaysEvenWithCopiesToSpare(): void
+    {
+        $random = new Randomizer(new Xoshiro256StarStar(14));
+
+        for ($trial = 0; $trial < 100; $trial++) {
+            $puzzles = $random->getInt(3, 8);
+            $perPuzzle = $random->getInt(1, 4);
+            $teams = $puzzles * $perPuzzle;
+            $played = $random->getInt(1, $puzzles - 1);
+            $had = [];
+
+            for ($team = 0; $team < $teams; $team++) {
+                for ($night = 0; $night < $played; $night++) {
+                    $had['t' . $team][] = 'p' . (($team + $night) % $puzzles);
+                }
+            }
+
+            $problem = self::season($teams, $puzzles, $puzzles, $perPuzzle + 2, from: $played, had: $had);
+            $plan = LeaguePuzzlePlanner::plan($problem, $trial);
+            self::assertSame(count($problem->open), self::placed($problem, $plan), 'trial ' . $trial);
+
+            for ($night = $played; $night < $puzzles; $night++) {
+                self::assertSame(array_fill(0, $puzzles, $perPuzzle), array_values(array_count_values(array_column($plan, 'n' . $night))), sprintf('trial %d, night %d', $trial, $night));
+            }
+        }
+    }
+
+    /**
      * Small leagues with any copies and any fixed places, possible or not: never worse than trying everything.
      */
     public function testNoPlanLeavesOutMoreThanTheBestPossibleOne(): void

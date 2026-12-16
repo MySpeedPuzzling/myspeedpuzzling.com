@@ -61,7 +61,7 @@ readonly final class GetProfileCard
             $content = $this->draw($facts, $locale, $avatar);
 
             // Storage did not answer: this request gets the initial, the next one tries the photo again
-            if ($avatar !== null || $facts->avatar === null) {
+            if ($avatar !== false) {
                 $this->cardCache->write($path, $content);
             }
 
@@ -86,7 +86,7 @@ readonly final class GetProfileCard
         }
     }
 
-    private function draw(ProfileCardFacts $facts, string $locale, null|string $avatar): string
+    private function draw(ProfileCardFacts $facts, string $locale, null|false|string $avatar): string
     {
         if ($facts->isPrivate) {
             return $this->renderer->drawPrivate(
@@ -100,13 +100,16 @@ readonly final class GetProfileCard
             'myspeedpuzzling.com/',
             '@' . strtolower($facts->code),
             $facts->country,
-            $avatar,
+            $avatar === false ? null : $avatar,
             $this->preview->cardFacts($facts, $locale),
             $facts->isNewcomer() ? $this->translator->trans('profile_link.newcomer', locale: $locale) : null,
         );
     }
 
-    private function avatar(ProfileCardFacts $facts): null|string
+    /**
+     * @return null|false|string null = the player has no photo (or its file is gone for good), false = storage did not answer
+     */
+    private function avatar(ProfileCardFacts $facts): null|false|string
     {
         if ($facts->avatar === null) {
             return null;
@@ -122,7 +125,16 @@ readonly final class GetProfileCard
                 'exception' => $exception,
             ]);
 
-            return null;
+            return $this->isGone($facts->avatar) ? null : false;
+        }
+    }
+
+    private function isGone(string $path): bool
+    {
+        try {
+            return $this->filesystem->fileExists($path) === false;
+        } catch (FilesystemException | AsyncAwsException) {
+            return false;
         }
     }
 }

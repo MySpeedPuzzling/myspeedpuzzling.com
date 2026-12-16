@@ -2450,6 +2450,22 @@ final class BlocklistCanaryTest extends WebTestCase
      * Galleries G1 (docs/features/galleries.md §3.2): a shared link of somebody a block stands between is the one 404
      * page, either way - the same page as a reset link, so a blocked person cannot tell
      */
+    public function testTheShortLinkOfABlockedPlayerIsA404ForTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE player SET code = 'blocked7' WHERE id = :id", ['id' => self::BLOCKED]);
+        $this->block();
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/@blocked7');
+        self::assertResponseStatusCodeSame(302);
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/@blocked7');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testAPhotoWallLinkIsTheOne404PageBetweenABlockerAndTheBlockedEitherWay(): void
     {
         $browser = self::createClient();

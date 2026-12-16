@@ -1170,6 +1170,30 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Her short link /@code (docs/features/profile-link.md): what chat apps read says nothing of her, also when the
+     * friend's own browser asks with such a user agent
+     */
+    public function testTheShortLinksPreviewNeverNamesHer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE player SET code = 'hidden7' WHERE id = :id", ['id' => self::OWNER]);
+
+        foreach ([null, self::FRIEND] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $browser->request('GET', '/@hidden7', server: ['HTTP_USER_AGENT' => 'WhatsApp/2.23.20.0']);
+            self::assertResponseIsSuccessful();
+            $html = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('og:image', $html);
+            self::assertStringNotContainsString(self::OWNER_NAME, $html);
+            self::assertStringNotContainsString('Jane', $html);
+        }
+    }
+
+    /**
      * Android's personal widget (widget.md "Personal widget") lists the followed puzzlers' newest results as the viewer:
      * a stranger following her never sees her there, the friend she allowed does - the same rule as her profile.
      */

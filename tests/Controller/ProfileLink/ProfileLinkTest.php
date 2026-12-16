@@ -9,10 +9,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\EditPlayerCode;
 use SpeedPuzzling\Web\Query\GetProfileCardFacts;
+use SpeedPuzzling\Web\Services\Card\CardCache;
+use SpeedPuzzling\Web\Services\ProfileLink\GetProfileCard;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkPreview;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\CardKind;
 use SpeedPuzzling\Web\Value\LinkPreviewBot;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -95,8 +99,10 @@ final class ProfileLinkTest extends WebTestCase
         self::assertLessThan(300_000, strlen($bytes));
         self::assertStringContainsString('max-age=', (string) $browser->getResponse()->headers->get('Cache-Control'));
 
-        // The profile page names the same card
+        // The profile page names the same card, as a large picture
         $this->open($browser, '/en/player-profile/' . self::JOHN, self::PERSON);
+        self::assertSame('1200', $this->meta($browser, 'og:image:width'));
+        self::assertSame('summary_large_image', $browser->getCrawler()->filter('meta[name="twitter:card"]')->attr('content'));
         self::assertSame($card, $this->meta($browser, 'og:image'));
     }
 
@@ -132,6 +138,18 @@ final class ProfileLinkTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNotSame($before, $browser->getResponse()->getContent());
         self::assertSame('no-cache, private', $browser->getResponse()->headers->get('Cache-Control'));
+    }
+
+    public function testACardWhosePhotoIsGoneForGoodIsStillDrawnOnlyOnce(): void
+    {
+        self::createClient();
+        $this->database()->executeStatement("UPDATE player SET avatar = 'avatars/gone-for-good.jpg' WHERE id = :id", ['id' => self::JOHN]);
+        $facts = self::getContainer()->get(GetProfileCardFacts::class)->byPlayerId(self::JOHN);
+        $card = self::getContainer()->get(GetProfileCard::class)->forFacts($facts, 'en');
+        $kept = self::getContainer()->get(CardCache::class)->read(CardCache::pathOf(CardKind::Profile, self::JOHN, ProfileLinkPreview::version($facts, 'en')));
+
+        self::assertNotNull($kept);
+        self::assertSame($card->content, $kept->content);
     }
 
     public function testTheMedianNeedsMoreThanFiveTimedSoloSolvesOf500(): void

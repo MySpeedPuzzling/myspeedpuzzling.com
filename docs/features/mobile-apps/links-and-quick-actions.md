@@ -8,7 +8,8 @@ Related: [social-sign-in.md](social-sign-in.md) (the verified https callback use
 ## What it does
 
 - **Links open the app** (iOS universal links, Android App Links) - a short allow-list only:
-  a puzzle (`puzzle_detail`), a result (`puzzle_result_detail`), a player profile (`player_profile`) and the account
+  a puzzle (`puzzle_detail`), a result (`puzzle_result_detail`), a player profile (`player_profile`, and the
+  short `/@code` = `profile_link`, 302 to it - `docs/features/profile-link.md`; Android from 1.1.1) and the account
   e-mails' links: sign-in (`sign_in_link_check`), address confirmation (`verify_email`), password reset
   (`password_reset`) and account deletion (`confirm_account_deletion`, 2026-12-07) - see
   [E-mailed account links](#e-mailed-account-links-2026-12-06). Every other link keeps opening in the browser.

@@ -174,27 +174,22 @@ function takeWidgetsBack(body) {
  * inside an element matching `ignored` do not count
  */
 export function hasTouchedField(body, ignored = null) {
-    for (const field of body.querySelectorAll('input, textarea, select')) {
-        if (ignored !== null && field.closest(ignored) !== null) {
-            continue;
-        }
-        if (field.tagName === 'SELECT') {
-            const changed = field.multiple
-                ? [...field.options].some((option) => option.selected !== option.defaultSelected)
-                : field.selectedIndex !== defaultIndexOf(field);
-            if (changed) {
-                return true;
-            }
-        } else if (field.type === 'checkbox' || field.type === 'radio') {
-            if (field.checked !== field.defaultChecked) {
-                return true;
-            }
-        } else if (!UNTOUCHABLE_TYPES.includes(field.type) && field.value !== field.defaultValue) {
-            return true;
-        }
+    return [...body.querySelectorAll('input, textarea, select')]
+        .some((field) => (ignored === null || field.closest(ignored) === null) && isTouched(field));
+}
+
+/** Whether one field differs from what the server sent (a file is never counted: no page can be sent with one) */
+export function isTouched(field) {
+    if (field.tagName === 'SELECT') {
+        return field.multiple
+            ? [...field.options].some((option) => option.selected !== option.defaultSelected)
+            : field.selectedIndex !== defaultIndexOf(field);
+    }
+    if (field.type === 'checkbox' || field.type === 'radio') {
+        return field.checked !== field.defaultChecked;
     }
 
-    return false;
+    return !UNTOUCHABLE_TYPES.includes(field.type) && field.value !== field.defaultValue;
 }
 
 /** Whether a snapshot is of a class B page (its head carries the refresh meta - Turbo 8's HeadSnapshot) */

@@ -21,8 +21,9 @@ export function createReloadGuard({ doc = document, win = window } = {}) {
     let touched = false;
     let listeners = [];
 
-    const leave = () => {
-        if (leaving) {
+    const leave = (event) => {
+        // The apps only ask whether something would be lost (native_unsaved_work.js ASKED_ONLY): nobody is leaving
+        if (leaving || event?.mspAskedOnly === true) {
             return;
         }
 

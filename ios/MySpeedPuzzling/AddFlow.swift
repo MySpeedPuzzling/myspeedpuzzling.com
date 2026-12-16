@@ -148,16 +148,19 @@ final class MspTabBarController: HotwireTabBarController {
         if viewController === selectedViewController {
             reselected(viewController)
         } else {
-            tabSelectedBreadcrumb(viewController)
+            willOpen(viewController)
             DispatchQueue.main.async { [weak self] in self?.onTabShown?() }
         }
         return true
     }
 
-    /// The trail of a crash or stuck-screen report (CrashReporting): which tab the player went to
-    private func tabSelectedBreadcrumb(_ viewController: UIViewController?) {
-        guard let tab = HotwireTab.all.first(where: { navigator(for: $0)?.rootViewController === viewController }) else { return }
+    /// A tap on another tab, before it is shown: the trail of a crash or stuck-screen report (CrashReporting), and Me goes
+    /// back to its menu (MeTab.swift)
+    private func willOpen(_ viewController: UIViewController?) {
+        guard let tab = HotwireTab.all.first(where: { navigator(for: $0)?.rootViewController === viewController }),
+              let stack = navigator(for: tab)?.rootViewController else { return }
         CrashReporting.breadcrumb("tab", "tab selected \(tab.url.lastPathComponent)")
+        MeTab.willOpen(tab, stack: stack)
     }
 
     @available(iOS 18.0, *)
@@ -165,7 +168,7 @@ final class MspTabBarController: HotwireTabBarController {
         if tab === selectedTab, let viewController = tab.viewController {
             reselected(viewController)
         } else {
-            tabSelectedBreadcrumb(tab.viewController)
+            willOpen(tab.viewController)
             DispatchQueue.main.async { [weak self] in self?.onTabShown?() }
         }
         return true

@@ -104,7 +104,16 @@ final class NativeNoDeadTapsTest extends WebTestCase
             self::assertTrue($this->property($configuration, '/en/time-added/0190', 'form_result'));
             self::assertNull($this->property($configuration, '/en/time-added/0190', 'presentation'));
             self::assertTrue($this->property($configuration, '/en/puzzle-add', 'add_form'));
-            self::assertTrue($this->property($configuration, '/en/puzzle-add/018d0002-0000-0000-0000-000000000001', 'add_form'));
+
+            // A form opened for one puzzle or event is pushed like any page on iOS: resetting the Add tab and pushing it in
+            // the same moment left that puzzle as the tab's first screen, with no way to a blank form (2026-12-16)
+            foreach (['/en/puzzle-add/018d0002-0000-0000-0000-000000000001', '/en/puzzle-add?competition=018d0002-0000-0000-0000-000000000001'] as $openedForSomething) {
+                self::assertSame($platform === 'android' ? true : null, $this->property($configuration, $openedForSomething, 'add_form'), $platform . ' ' . $openedForSomething);
+            }
+
+            foreach (['/pridat-puzzle', '/ja/パズル追加', '/ja/' . rawurlencode('パズル追加')] as $blankForm) {
+                self::assertTrue($this->property($configuration, $blankForm, 'add_form'), $platform . ' ' . $blankForm);
+            }
         }
     }
 

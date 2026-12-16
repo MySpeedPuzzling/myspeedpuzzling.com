@@ -67,9 +67,12 @@ class MainActivity : HotwireActivity() {
             lazyLoadTabs = true
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
+        var shownTab = bottomNavigationController.currentTab
         // Back closes a page's open overlay only on the tab in front (OverlayComponent)
         bottomNavigationController.setOnTabSelectedListener { _, tab ->
             ShellTrail.tabSelected(tab.configuration.name)
+            backToTheMenuOnceLeft(left = shownTab, shown = tab)
+            shownTab = tab
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
             OverlayComponent.refreshAll()
@@ -83,6 +86,7 @@ class MainActivity : HotwireActivity() {
         // re-tap link or the top (F9, F11)
         findViewById<BottomNavigationView>(R.id.bottom_nav).setOnItemReselectedListener { item ->
             val tab = tabs[item.itemId]
+            if (tab.configuration.name in emptying) return@setOnItemReselectedListener
             val navigator = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator
             navigator?.reselect(tab.configuration.startLocation) { startOverInFront(tab, navigator) }
         }
@@ -575,6 +579,17 @@ class MainActivity : HotwireActivity() {
     private val startingOver = mutableMapOf<String, MutableList<() -> Unit>>()
     private val deferredStartOver = mutableMapOf<String, MutableList<() -> Unit>>()
 
+    // Hidden tabs whose pages are being popped. Hotwire asks "at the first screen?" before it lets go of the WebView, so a
+    // second pop overlapping the first would take the first screen too and leave the tab blank
+    private val emptying = mutableSetOf<String>()
+
+    /** [clear] pops [name]'s pages and says when it is done; given up after 2 s (a page that never lets go of its WebView) */
+    private fun emptyTab(name: String, clear: (done: () -> Unit) -> Unit) {
+        if (!emptying.add(name)) return
+        startOverHandler.postDelayed({ emptying -= name }, TabStartOver.POLL_MS * TabStartOver.MAX_ATTEMPTS)
+        clear { emptying -= name }
+    }
+
     private fun canNavigate() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !supportFragmentManager.isStateSaved
 
     private fun startOver(tab: dev.hotwire.navigation.tabs.HotwireBottomTab, then: () -> Unit = {}) {
@@ -614,6 +629,11 @@ class MainActivity : HotwireActivity() {
         attempt: Int
     ) {
         val name = tab.configuration.name
+        // Me on its way back to its menu (backToTheMenuOnceLeft), or an earlier start-over: after it
+        if (name in emptying) {
+            startOverHandler.postDelayed({ pollStartOver(tab, navigator, attempt + 1) }, TabStartOver.POLL_MS)
+            return
+        }
         when (TabStartOver.poll(
             inFront = tab == bottomNavigationController.currentTab,
             canNavigate = canNavigate(),
@@ -624,7 +644,7 @@ class MainActivity : HotwireActivity() {
                 // Hidden here (TabStartOver.poll): its pages may still report the old state until it is reloaded
                 loadedHidden += name
                 ShellTrail.tabStartedOver(name, inFront = false)
-                navigator.reset()
+                emptyTab(name) { done -> navigator.reset(done) }
                 startingOver.remove(name)?.forEach { it() }
             }
             TabStartOver.Poll.IN_FRONT -> {
@@ -655,6 +675,20 @@ class MainActivity : HotwireActivity() {
     /** A visit (or cold boot) starts in [navigator]'s tab - a page, a sheet (MspWebFragments): in front, the tab is the player's again */
     fun visitStarted(navigator: dev.hotwire.navigation.navigator.Navigator) {
         if (isFrontNavigator(navigator)) loadedHidden -= navigator.configuration.name
+    }
+
+    /** The player went from [left] to [shown]: Me goes back to its menu while it is hidden (MeTab) */
+    private fun backToTheMenuOnceLeft(left: dev.hotwire.navigation.tabs.HotwireBottomTab, shown: dev.hotwire.navigation.tabs.HotwireBottomTab) {
+        val navigator = delegate.findNavigatorHost(left.configuration.navigatorHostId)?.navigator?.takeIf { it.isReady() } ?: return
+        if (!MeTab.asks(left = left.configuration.name, shown = shown.configuration.name, atMenu = navigator.isAtStartDestination())) return
+        navigator.session.webView.evaluateJavascript(MeTab.QUESTION) { answer ->
+            if (!MeTab.goesBackToTheMenu(answer, inFront = isFrontNavigator(navigator), canNavigate = canNavigate())) return@evaluateJavascript
+            // A start-over is on it already (a sign-out)
+            if (MeTab.NAME in startingOver || MeTab.NAME in emptying) return@evaluateJavascript
+            // The menu loads hidden, by the app's own doing (AuthStateTracker.counts)
+            loadedHidden += MeTab.NAME
+            emptyTab(MeTab.NAME) { done -> navigator.clearAll(done) }
+        }
     }
 
     /**
@@ -771,6 +805,7 @@ class MainActivity : HotwireActivity() {
         if (IncomingRouting.needsTabSelection(tabs.indexOf(bottomNavigationController.currentTab), index)) {
             bottomNavigationController.selectTab(index)
         }
+        if (name in emptying) return
         delegate.findNavigatorHost(tabs[index].configuration.navigatorHostId)?.navigator?.takeIf { it.isReady() }?.clearAll()
     }
 

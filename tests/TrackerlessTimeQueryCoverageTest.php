@@ -158,6 +158,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetPredictionCalibration.php' => self::PREDICTIONS,
         'Query/GetPredictionPairRows.php' => self::PREDICTIONS,
         'Query/GetProgressionDrift.php' => self::PER_PLAYER,
+        'Query/GetProfileCardFacts.php' => self::SOLO,
         'Query/GetPublishedRoundResults.php' => self::OWN,
         'Query/GetPuzzleIdsForSitemap.php' => self::BACKGROUND,
         'Query/GetPuzzleMergeReviewQueue.php' => self::ADMIN,

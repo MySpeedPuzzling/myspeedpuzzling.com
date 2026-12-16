@@ -7,8 +7,13 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
-## 1.1.1 - not sent yet
+## 1.1.1 - waiting for Apple (build 1425)
 
+iOS build 1425 was sent to Apple 2026-12-16 21:02 Prague, together with the 8 discount products
+([in-app-discounts.md](in-app-discounts.md)); it goes out by itself once approved. Merged later = not in it.
+
+- A player's short link (`myspeedpuzzling.com/@code`) opens in the app *(Android)*; iOS gets the link shape from the server -
+  [profile-link.md](../profile-link.md)
 - A tap on Me from another tab always opens the Me menu, not the page you left there; only a form with something not saved
   stays. The other tabs keep their place *(both)* - [native-chrome.md](native-chrome.md) "Me always opens the menu"
 - For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back with the first

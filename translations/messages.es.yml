@@ -2695,7 +2695,7 @@ badges:
         "short": "Filtros por dificultad y tiempo"
       "player_code":
         "title": "Tu propio código de jugador"
-        "text": "Elige un código que tus amigos puedan recordar en lugar de uno aleatorio."
+        "text": "Elige un código que tus amigos puedan recordar. También es el enlace a tu perfil: myspeedpuzzling.com/@tucodigo."
         "short": "Elige el tuyo"
       "private_profile":
         "title": "Perfil privado"
@@ -21430,3 +21430,13 @@ month_recap:
             relax:
                 name: "Sin reloj"
                 label: "sin reloj"
+
+# docs/features/profile-link.md
+profile_link:
+    puzzles: "puzzle|puzzles"
+    pieces: "pieza|piezas"
+    median: "mediana 500 piezas"
+    newcomer: "Acaba de empezar con los puzzles"
+    private: "Este perfil es privado"
+    qr_hint: "Escanéalo para abrir el perfil."
+    your_link: "El enlace a tu perfil, tan corto que puedes decirlo en voz alta:"

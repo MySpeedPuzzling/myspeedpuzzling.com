@@ -179,6 +179,14 @@ Disallow: /ja/puzzle/*/qr-code
 Disallow: /fr/puzzle/*/code-qr
 Disallow: /de/puzzle/*/qr-code
 Disallow: /puzzle/*/qr-code.png
+# The same for a player's link (the short link itself, /@code, stays open)
+Disallow: /cs/profile-qr-code/
+Disallow: /en/profile-qr-code/
+Disallow: /es/profile-qr-code/
+Disallow: /ja/profile-qr-code/
+Disallow: /fr/profile-qr-code/
+Disallow: /de/profile-qr-code/
+Disallow: /profile-qr-code/
 
 # Editing a collection item's comment: owner only, 302 to /login for crawlers.
 Disallow: /upravit-komentar-kolekce

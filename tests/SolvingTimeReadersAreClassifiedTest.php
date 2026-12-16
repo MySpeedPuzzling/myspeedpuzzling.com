@@ -156,6 +156,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetPlayersWithPendingPredictions.php' => self::PREDICTIONS,
         'Query/GetPredictionCalibration.php' => self::PREDICTIONS,
         'Query/GetPredictionPairRows.php' => self::PREDICTIONS,
+        'Query/GetProfileCardFacts.php' => self::PERFORMANCE,
         'Query/GetPublishedRoundResults.php' => self::HISTORY,
         'Query/GetPuzzleIdsForSitemap.php' => self::NEUTRAL,
         'Query/GetPuzzleResultDetail.php' => 'history + performance: the attempts list shows every result; the standing is timed only.',

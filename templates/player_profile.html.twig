@@ -16,9 +16,11 @@
 %}
 
 {% block title %}{{ 'player_profile.meta.title'|trans({'%name%': player_head_name}) }}{% endblock %}
-{% block meta_description %}{{ 'player_profile.meta.description'|trans({'%name%': player_head_name}) }}{% endblock %}
+{% block meta_description %}{{ link_description }}{% endblock %}
 {% block og_type %}profile{% endblock %}
-{% block og_image %}{% if player.avatar is not null and not is_private_in_head %}{{ absolute_url(player.avatar|thumbnail('puzzle_medium')) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+{% block og_image %}{{ link_card_url }}{% endblock %}
+{% block og_image_size %}<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{% endblock %}
+{% block twitter_card %}summary_large_image{% endblock %}
 {% block robots %}{% if is_private_in_head %}<meta name="robots" content="noindex, nofollow">{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block json_ld %}

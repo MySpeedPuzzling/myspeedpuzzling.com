@@ -10,11 +10,14 @@ use SpeedPuzzling\Web\Query\GetPlayerGalleries;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
+use SpeedPuzzling\Web\Query\GetProfileCardFacts;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Results\SharedResultPhotosStrip;
+use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkPreview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\SharedResultPhotosPage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -31,6 +34,8 @@ final class PlayerProfileController extends AbstractController
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
         readonly private GetPlayerGalleries $getPlayerGalleries,
         readonly private GetHiddenResults $getHiddenResults,
+        readonly private GetProfileCardFacts $getProfileCardFacts,
+        readonly private ProfileLinkPreview $profileLinkPreview,
     ) {
     }
 
@@ -45,7 +50,7 @@ final class PlayerProfileController extends AbstractController
         ],
         name: 'player_profile',
     )]
-    public function __invoke(string $playerId, #[CurrentUser] null|UserInterface $user): Response
+    public function __invoke(Request $request, string $playerId, #[CurrentUser] null|UserInterface $user): Response
     {
         // PlayerNotFound extends NotFoundHttpException and bubbles up as 404
         $player = $this->getPlayerProfile->byId($playerId);
@@ -90,7 +95,12 @@ final class PlayerProfileController extends AbstractController
         // profile row says one waits - +0 statements otherwise
         $hiddenResults = $isOwnProfile && $loggedProfile->hasHiddenResults ? $this->getHiddenResults->forPlayer($player->playerId) : [];
 
+        // The link preview (docs/features/profile-link.md): the player's own privacy setting, never the viewer's
+        $cardFacts = $this->getProfileCardFacts->ofProfile($player);
+
         return $this->render('player_profile.html.twig', [
+            'link_description' => $this->profileLinkPreview->description($cardFacts, $request->getLocale()),
+            'link_card_url' => $this->profileLinkPreview->cardUrl($cardFacts, $request->getLocale()),
             'result_photos' => $resultPhotos,
             'profile_galleries' => $profileGalleries,
             'getting_started' => $gettingStarted,

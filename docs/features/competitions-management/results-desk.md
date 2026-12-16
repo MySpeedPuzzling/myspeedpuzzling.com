@@ -107,7 +107,8 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
 
 - **`pick` rounds** (competition toolkit A4): the result cell opens the per-puzzle editor and a row shows the record's
   chips; the result and the record are saved as one group - see round-formats.md "Results desk, participants sheet and export of
-  `pick` rounds".
+  `pick` rounds". With nothing recorded yet it opens
+  on the league's planned puzzle, marked "(planned)" (`../leagues/puzzle-plan.md`).
 - **Phone width** (real events L1): the result column shows at 375 px without a sideways scroll - Country is hidden below
   `sm` (the flags float next to the entrant's name) and Entered below `md` (the line under the result); a record chip
   (`deskRecordChips()` of official_results_desk_puzzles.js: `own` + `title`) is a rounded rectangle whose label, ✓ split

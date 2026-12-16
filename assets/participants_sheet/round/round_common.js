@@ -36,7 +36,7 @@ import {
     wordList,
 } from '../sheet_results.js';
 import { SKIP, chosenResultChanges, newTeamsOfResults } from '../round_paste.js';
-import { recordCellText, sheetPuzzlesPopover, sheetPuzzlesPopoverHtml } from '../sheet_puzzles.js';
+import { plannedLabel, recordCellText, sheetPuzzlesPopover, sheetPuzzlesPopoverHtml } from '../sheet_puzzles.js';
 import { tableText } from '../../table_labels.js';
 import { divisionOf, roundDivisions } from '../sheet_divisions.js';
 import { rankEntries, rankParts } from '../../official_results_ranking.js';
@@ -1089,7 +1089,13 @@ export class RoundResultsCells {
         const title = this.t('puzzles_popover_title');
         const open = `<span class="sheet-puzzles-open" data-puzzles-open title="${escapeHtml(title)}" aria-hidden="true"><i class="bi bi-list-ol"></i></span>`;
 
-        return { text, html: `${open}<span class="sheet-puzzles-text" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`, copy: text, kind: 'action', className: 'sheet-col-puzzles' };
+        const planned = plannedLabel(this.model, this.roundId, ref, this.pending());
+        // "planned" stays readable when the name is cut short
+        const shown = planned === null
+            ? `<span class="sheet-puzzles-text" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`
+            : `<span class="sheet-puzzles-planned sheet-muted" data-planned title="${escapeHtml(planned)}"><span class="sheet-puzzles-text">${escapeHtml(planned)}</span><small>${escapeHtml(this.t('puzzles_planned'))}</small></span>`;
+
+        return { text, html: `${open}${shown}`, copy: text, kind: 'action', className: 'sheet-col-puzzles' };
     }
 
     /** The options of the Puzzles cell's read-only popover (RoundDialog) for an entry - `name` = who it is. */

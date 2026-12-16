@@ -1,0 +1,61 @@
+{% extends 'league_manage/_layout.html.twig' %}
+
+{#
+    A league's puzzle plan (LeaguePuzzlePlanController, docs/features/leagues/puzzle-plan.md): what does not fit, the
+    sets with their copies, the plan - teams as rows by division and evening, weeks as columns, on phones one week at a
+    time. Everything that changes sits in one Turbo frame, so the page keeps its place; league_puzzle_plan_controller.js
+    keeps the phone's week and opens the picker. A puzzle still secret is told by its letter only (LeaguePuzzlePlanPuzzle)
+    - never write `id` here, only `key`. Variables: plan (LeaguePuzzlePlan), blocks, current_week_id, default_copies,
+    max_copies, error (null|string).
+#}
+
+{% set league_id = plan.leagueId %}
+{% set league_name = plan.name %}
+{% set page_title = 'league_manage.tabs.puzzle_plan'|trans %}
+{% set active = 'puzzle_plan' %}
+
+{% block league_content %}
+    {% set noun = plan.category %}
+    {% set planned = plan.isPlanned %}
+    {% set has_puzzles = plan.sets|filter(set => set.puzzles is not empty or set.others is not empty) is not empty %}
+    {% set has_teams = plan.teams is not empty %}
+
+    <div class="lpp" data-controller="league-puzzle-plan" data-league-puzzle-plan-week-value="{{ current_week_id }}" data-league-puzzle-plan>
+        <turbo-frame id="league-puzzle-plan" data-action="turbo:frame-render->league-puzzle-plan#restore">
+            {% set token = csrf_token('league-puzzle-plan-' ~ league_id) %}
+
+            <p class="lpp-intro">{{ 'league_manage.puzzle_plan.intro'|trans }}</p>
+
+            {% if error %}
+                <div class="alert alert-danger" role="alert" data-league-plan-error>{{ error }}</div>
+            {% endif %}
+
+            {% if not has_puzzles or not has_teams or plan.nights is empty %}
+                {# Nothing to plan yet: what is missing, in the order it is set up #}
+                <div class="lpp-card lpp-empty" data-league-plan-missing>
+                    <ul class="lpp-todo">
+                        {% for step in [
+                            {done: plan.nights is not empty, text: 'nights', route: 'league_weeks', link: 'league_manage.overview.edit_weeks'},
+                            {done: has_puzzles, text: 'puzzles', route: 'league_weeks', link: 'league_manage.overview.edit_weeks'},
+                            {done: has_teams, text: 'teams', route: 'league_teams', link: 'league_manage.overview.edit_teams'},
+                        ] %}
+                            <li>
+                                <i class="bi {{ step.done ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted' }}" aria-hidden="true"></i>
+                                <span>{{ ('league_manage.puzzle_plan.missing.' ~ step.text)|trans }}</span>
+                                {% if not step.done %}<a href="{{ path(step.route, {leagueId: league_id}) }}" data-turbo-frame="_top">{{ step.link|trans }}</a>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                {% if plan.setsSaved %}
+                    {{ include('league_manage/puzzle_plan/_status.html.twig') }}
+                {% endif %}
+                {{ include('league_manage/puzzle_plan/_sets.html.twig') }}
+                {% if plan.setsSaved %}
+                    {{ include('league_manage/puzzle_plan/_grid.html.twig') }}
+                {% endif %}
+            {% endif %}
+        </turbo-frame>
+    </div>
+{% endblock %}

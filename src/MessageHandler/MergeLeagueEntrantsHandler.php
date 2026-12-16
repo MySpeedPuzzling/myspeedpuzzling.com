@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\LeagueEntrantLinkRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantTicketRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntryLinkRepository;
+use SpeedPuzzling\Web\Repository\LeaguePlannedPuzzleRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Services\Leagues\LeagueDivisionLinks;
 use SpeedPuzzling\Web\Value\League\LeagueLinkKind;
@@ -32,6 +33,7 @@ readonly final class MergeLeagueEntrantsHandler
         private LeagueEntrantLinkRepository $leagueEntrantLinkRepository,
         private LeagueEntryLinkRepository $leagueEntryLinkRepository,
         private LeagueEntrantTicketRepository $leagueEntrantTicketRepository,
+        private LeaguePlannedPuzzleRepository $leaguePlannedPuzzleRepository,
         private LeagueDivisionLinks $divisionLinks,
     ) {
     }
@@ -110,6 +112,21 @@ readonly final class MergeLeagueEntrantsHandler
 
         foreach ($this->leagueEntrantTicketRepository->ofEntrant($from) as $ticket) {
             $ticket->mergedInto($into);
+        }
+
+        // The puzzle plan: the nights the kept team has no puzzle for come along, the others go with the merged team
+        $plannedNights = [];
+
+        foreach ($this->leaguePlannedPuzzleRepository->ofEntrant($into) as $planned) {
+            $plannedNights[$planned->round->id->toString()] = true;
+        }
+
+        foreach ($this->leaguePlannedPuzzleRepository->ofEntrant($from) as $planned) {
+            if (isset($plannedNights[$planned->round->id->toString()])) {
+                $this->leaguePlannedPuzzleRepository->delete($planned);
+            } else {
+                $planned->mergedInto($into);
+            }
         }
 
         $this->leagueEntrantRepository->delete($from);

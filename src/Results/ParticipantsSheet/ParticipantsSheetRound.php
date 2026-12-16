@@ -18,6 +18,7 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
      * @param array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string} $urls
      * @param list<RoundDivision> $divisions the divisions the round uses, in the event's order - the JSON's `divisions`,
      *                                       absent for a round without them (shared-puzzles-and-divisions.md §3.4)
+     * @param array<string, string> $plannedPuzzles
      */
     public function __construct(
         public string $id,
@@ -47,11 +48,13 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
         // A night of a league nobody advances from (RoundIsLeagueNight): no Qualified column while nobody is marked - the
         // JSON's `leagueNight`, absent otherwise
         public bool $isLeagueNight = false,
+        // A league night's planned puzzles (entry ref => round puzzle id) - the JSON's `plannedPuzzles`, absent while none
+        public array $plannedPuzzles = [],
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, category: string, teamSize: null|int, startsAt: string, timezone: string, started: bool, color: string, textColor: string, tableNumbersOff: bool, piecesCount: null|int, resultsPublished: bool, urls: array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string}, puzzleFormat?: RoundPuzzleFormatView, divisions?: list<RoundDivision>, tableLabels?: list<string>, leagueNight?: true}
+     * @return array{id: string, name: string, category: string, teamSize: null|int, startsAt: string, timezone: string, started: bool, color: string, textColor: string, tableNumbersOff: bool, piecesCount: null|int, resultsPublished: bool, urls: array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string}, puzzleFormat?: RoundPuzzleFormatView, divisions?: list<RoundDivision>, tableLabels?: list<string>, leagueNight?: true, plannedPuzzles?: array<string, string>}
      */
     public function jsonSerialize(): array
     {
@@ -73,6 +76,7 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
             ...($this->divisions !== [] ? ['divisions' => $this->divisions] : []),
             ...($this->tableLabels !== null ? ['tableLabels' => $this->tableLabels->labels] : []),
             ...($this->isLeagueNight ? ['leagueNight' => true] : []),
+            ...($this->plannedPuzzles !== [] ? ['plannedPuzzles' => $this->plannedPuzzles] : []),
         ];
     }
 }

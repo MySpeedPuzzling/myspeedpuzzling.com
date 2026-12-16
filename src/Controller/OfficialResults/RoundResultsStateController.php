@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetTimeProposals;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionResultsEntryVoter;
+use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
@@ -43,6 +44,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * RoundPuzzleFormats) - absent on every other round.
  * A competition with time proposals on (competition toolkit P1, R §1.8) adds `proposals`: the round's pending proposals
  * and those decided in the last 10 minutes (GetTimeProposals, TimeProposalView) - absent otherwise.
+ * A `pick 1` night of a league with a puzzle plan adds `plannedPuzzles` (entry ref => round puzzle id, PlannedRoundPuzzles).
  * docs/features/competitions-management/official-results.md - the JSON shape is documented there.
  */
 final class RoundResultsStateController extends AbstractController
@@ -56,6 +58,7 @@ final class RoundResultsStateController extends AbstractController
         private readonly OfficialResultsSubscription $subscription,
         private readonly RefereeEntriesView $refereeEntriesView,
         private readonly GetTimeProposals $getTimeProposals,
+        private readonly PlannedRoundPuzzles $plannedRoundPuzzles,
     ) {
     }
 
@@ -127,6 +130,13 @@ final class RoundResultsStateController extends AbstractController
         // Only while the competition takes them - every other competition's state keeps its shape
         if ($competition->timeProposals) {
             $state['proposals'] = $this->getTimeProposals->forRound($round->id->toString(), $serverNow);
+        }
+
+        // A league night with a puzzle plan - absent on every other round, and with `entries=0`
+        $planned = $withEntries && $thisRound !== null ? $this->plannedRoundPuzzles->ofRound($thisRound->roundId, $thisRound->puzzleFormat, $thisRound->puzzlesToSolve) : [];
+
+        if ($planned !== []) {
+            $state['plannedPuzzles'] = $planned;
         }
 
         $state['mercure'] = $this->subscription->forRound($round->id->toString(), $organiser);

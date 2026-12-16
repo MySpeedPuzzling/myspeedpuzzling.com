@@ -20,6 +20,8 @@ use SpeedPuzzling\Web\Entity\BorrowRequestItem;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Conversation;
+use SpeedPuzzling\Web\Entity\LeaguePlannedPuzzle;
+use SpeedPuzzling\Web\Entity\LeaguePuzzleSetItem;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
@@ -464,6 +466,8 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'soldSwappedItems' => [],
             'previouslyOwnedPuzzles' => [],
             'hiddenResults' => [],
+            'leaguePlannedPuzzles' => [],
+            'leaguePuzzleSetItems' => ['moved' => [], 'droppedAsDuplicate' => []],
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
             'conversations' => [],
             'stopwatches' => [],
@@ -663,6 +667,32 @@ readonly final class ApprovePuzzleMergeRequestHandler
             foreach ($this->entityManager->getRepository(HiddenResult::class)->findBy(['puzzle' => $puzzleToMerge]) as $hiddenResult) {
                 $hiddenResult->puzzleMergedInto($survivorPuzzle);
                 $inventory['hiddenResults'][] = $hiddenResult->id->toString();
+            }
+
+            // A league's puzzle plan (docs/features/leagues/puzzle-plan.md) means the survivor now. A set holds a puzzle
+            // once: the merged one's row goes when the set has the survivor already
+            foreach ($this->entityManager->getRepository(LeaguePlannedPuzzle::class)->findBy(['puzzle' => $puzzleToMerge]) as $planned) {
+                $planned->puzzleMergedInto($survivorPuzzle);
+                $inventory['leaguePlannedPuzzles'][] = $planned->id->toString();
+            }
+
+            foreach ($this->entityManager->getRepository(LeaguePuzzleSetItem::class)->findBy(['puzzle' => $puzzleToMerge]) as $setItem) {
+                $key = 'league_set|' . $setItem->league->id->toString() . '|' . $setItem->leagueDivision?->id->toString();
+                $inSet = $onSurvivor[$key] ?? $this->entityManager->getRepository(LeaguePuzzleSetItem::class)->findOneBy([
+                    'league' => $setItem->league,
+                    'leagueDivision' => $setItem->leagueDivision,
+                    'puzzle' => $survivorPuzzle,
+                ]) !== null;
+
+                if ($inSet) {
+                    $this->entityManager->remove($setItem);
+                    $inventory['leaguePuzzleSetItems']['droppedAsDuplicate'][] = $setItem->id->toString();
+                } else {
+                    $setItem->puzzleMergedInto($survivorPuzzle);
+                    $inventory['leaguePuzzleSetItems']['moved'][] = $setItem->id->toString();
+                }
+
+                $onSurvivor[$key] = true;
             }
 
             // Competition rounds reference the puzzle with a blocking foreign key: leaving

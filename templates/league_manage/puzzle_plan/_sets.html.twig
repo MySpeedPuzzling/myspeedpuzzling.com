@@ -1,0 +1,103 @@
+{#
+    The puzzles and how many copies of each are on the tables of a night: cards once saved, the form behind "Change".
+    Before the first plan the form itself, ready with the puzzles of the nights - one click makes the plan.
+    Variables: plan, planned, token, league_id, default_copies, max_copies
+#}
+{% set modes = plan.divisions is empty ? [{key: 'league', sets: plan.sets, active: true}] : [
+    {key: 'league', sets: plan.wholeLeague ? plan.sets : plan.otherSets, active: plan.wholeLeague},
+    {key: 'divisions', sets: plan.wholeLeague ? plan.otherSets : plan.sets, active: not plan.wholeLeague},
+] %}
+
+{% macro puzzle_facts(puzzle) %}
+    <span class="lpp-puzzle-text">
+        <span class="lpp-puzzle-name">{{ include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) }}</span>
+        {% if not puzzle.secret %}<span class="lpp-puzzle-more">{{ 'pieces_count'|trans({'%count%': puzzle.pieces})|raw }}{% if puzzle.brand %} · {{ puzzle.brand }}{% endif %}</span>{% endif %}
+    </span>
+{% endmacro %}
+
+<section class="lpp-card lpp-sets" data-league-plan-sets>
+    <header class="lpp-sets-head">
+        <div>
+            <h2 class="lpp-card-title">{{ 'league_manage.puzzle_plan.sets.title'|trans }}</h2>
+            <p class="lpp-status-note">{{ (plan.setsSaved ? 'league_manage.puzzle_plan.sets.per_night' : 'league_manage.puzzle_plan.sets.first')|trans }}</p>
+        </div>
+        {% if plan.setsSaved %}
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="league-puzzle-plan#toggleSets" data-league-puzzle-plan-target="setsToggle" aria-expanded="false" data-league-plan-change-sets>{{ 'league_manage.puzzle_plan.sets.change'|trans }}</button>
+        {% endif %}
+    </header>
+
+    {% if plan.setsSaved %}
+        <div data-league-puzzle-plan-target="setsShown">
+            {% for set in plan.sets %}
+                {% if set.name %}<h3 class="lpp-set-name">{{ set.name }}</h3>{% endif %}
+                {% if set.puzzles is empty %}
+                    <p class="lpp-status-note">{{ 'league_manage.puzzle_plan.sets.none'|trans }}</p>
+                {% else %}
+                    <ul class="lpp-legend">
+                        {% for puzzle in set.puzzles %}
+                            <li class="lpp-legend-item" data-league-plan-puzzle="{{ puzzle.letter }}">
+                                <span class="lpp-letter lpp-tint-{{ puzzle.colour }}">{{ puzzle.letter }}</span>
+                                {{ include('league_manage/puzzle_plan/_thumb.html.twig', {puzzle: puzzle, size: 44}, with_context = false) }}
+                                {{ _self.puzzle_facts(puzzle) }}
+                                <span class="lpp-copies">{{ 'league_manage.puzzle_plan.sets.copies'|trans({'%count%': puzzle.copies}) }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ path('league_puzzle_plan_sets', {leagueId: league_id}) }}" data-league-puzzle-plan-target="setsForm"{% if plan.setsSaved %} hidden{% endif %} data-league-plan-sets-form>
+        <input type="hidden" name="_token" value="{{ token }}">
+
+        {% if modes|length > 1 %}
+            <div class="lpp-mode" role="radiogroup" aria-label="{{ 'league_manage.puzzle_plan.sets.title'|trans }}">
+                {% for mode in modes %}
+                    <label class="lpp-mode-choice">
+                        <input type="radio" name="mode" value="{{ mode.key }}"{{ mode.active ? ' checked' }} data-action="league-puzzle-plan#mode">
+                        <span>{{ ('league_manage.puzzle_plan.sets.mode.' ~ mode.key)|trans }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% for mode in modes %}
+            <fieldset data-league-puzzle-plan-target="mode" data-mode="{{ mode.key }}"{% if not mode.active %} hidden disabled{% endif %}>
+                {% for set_key, set in mode.sets %}
+                    {% set field = set_key is same as('') ? 'league' : set_key %}
+                    <div class="lpp-set" data-league-puzzle-plan-target="set">
+                        <div class="lpp-set-head">
+                            <h3 class="lpp-set-name">{{ set.name ?? 'league_manage.puzzle_plan.sets.copies_title'|trans }}</h3>
+                            <label class="lpp-same">
+                                <span>{{ 'league_manage.puzzle_plan.sets.same_for_all'|trans }}</span>
+                                <input type="number" class="form-control form-control-sm" min="1" max="{{ max_copies }}" inputmode="numeric" placeholder="{{ default_copies }}" data-action="input->league-puzzle-plan#sameForAll" data-league-plan-same>
+                            </label>
+                        </div>
+                        {% for puzzle in set.puzzles|merge(set.others) %}
+                            <div class="lpp-set-row" data-controller="copies-stepper">
+                                <span class="lpp-letter lpp-tint-{{ puzzle.colour }}">{{ puzzle.letter }}</span>
+                                {{ include('league_manage/puzzle_plan/_thumb.html.twig', {puzzle: puzzle, size: 44}, with_context = false) }}
+                                {{ _self.puzzle_facts(puzzle) }}
+                                <span class="lpp-stepper">
+                                    <button type="button" class="lpp-step" data-action="copies-stepper#less" data-copies-stepper-target="less" aria-label="{{ 'league_manage.puzzle_plan.sets.less'|trans }}">−</button>
+                                    <input type="number" class="form-control form-control-sm" name="copies[{{ field }}][{{ puzzle.key }}]" value="{{ puzzle.copies }}" min="0" max="{{ max_copies }}" inputmode="numeric" data-copies-stepper-target="input" data-action="input->copies-stepper#sync" data-league-puzzle-plan-target="copies" aria-label="{{ 'league_manage.puzzle_plan.sets.copies_of'|trans({'%puzzle%': puzzle.secret ? puzzle.letter : puzzle.name}) }}">
+                                    <button type="button" class="lpp-step" data-action="copies-stepper#more" data-copies-stepper-target="more" aria-label="{{ 'league_manage.puzzle_plan.sets.more'|trans }}">+</button>
+                                </span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </fieldset>
+        {% endfor %}
+
+        <p class="lpp-status-note">{{ 'league_manage.puzzle_plan.sets.zero'|trans }} {{ 'league_manage.puzzle_plan.sets.another'|trans }} <a href="{{ path('league_weeks', {leagueId: league_id}) }}" data-turbo-frame="_top">{{ 'league_manage.overview.edit_weeks'|trans }}</a></p>
+        <div class="lpp-actions">
+            {% if plan.setsSaved %}
+                <button type="submit" class="btn btn-primary btn-sm" data-league-plan-save-sets>{{ 'league_manage.puzzle_plan.sets.save'|trans }}</button>
+            {% else %}
+                <button type="submit" name="plan" value="1" class="btn btn-primary" data-league-plan-make>{{ 'league_manage.puzzle_plan.make'|trans }}</button>
+            {% endif %}
+        </div>
+    </form>
+</section>

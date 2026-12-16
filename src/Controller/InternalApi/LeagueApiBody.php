@@ -7,10 +7,13 @@ namespace SpeedPuzzling\Web\Controller\InternalApi;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
+use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlan;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionPuzzleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueEntrantFromEntry;
 use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
+use SpeedPuzzling\Web\Value\League\LeaguePlannedPuzzleChoice;
+use SpeedPuzzling\Web\Value\League\LeaguePuzzleSetEntry;
 use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
 use SpeedPuzzling\Web\Entity\LeagueWeekRound;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
@@ -285,6 +288,61 @@ final class LeagueApiBody
             $shown = $input->bool('shown');
             self::throwIfInvalid($input, sprintf('choices[%d]', $index));
             $choices[] = new LeagueDivisionPuzzleChoice((string) $divisionId, (string) $puzzleId, $shown);
+        }
+
+        return $choices;
+    }
+
+    /**
+     * The puzzle plan's sets: `[{"divisionId"?, "puzzleId", "copies"}]` - a puzzle as the plan names it (its key).
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeaguePuzzleSetEntry>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function puzzleSetEntries(array $body, LeaguePuzzlePlan $plan): array
+    {
+        $entries = [];
+
+        foreach (self::objects($body, 'entries') as $index => $item) {
+            $input = self::item($item, ['divisionId', 'puzzleId', 'copies']);
+            $divisionId = $input->id('divisionId');
+            $puzzleId = (string) $input->id('puzzleId', required: true);
+            $copies = $input->int('copies', required: true);
+            self::throwIfInvalid($input, sprintf('entries[%d]', $index));
+            $entries[] = new LeaguePuzzleSetEntry($divisionId, $plan->puzzleIdByKey($puzzleId) ?? $puzzleId, (int) $copies);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Places of the puzzle plan: `[{"entrantId", "roundId", "puzzleId"}]` - `puzzleId` must be sent, null empties the place.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeaguePlannedPuzzleChoice>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function plannedPuzzleChoices(array $body, LeaguePuzzlePlan $plan): array
+    {
+        $choices = [];
+
+        foreach (self::objects($body, 'choices') as $index => $item) {
+            $input = self::item($item, ['entrantId', 'roundId', 'puzzleId']);
+            $entrantId = $input->id('entrantId', required: true);
+            $roundId = $input->id('roundId', required: true);
+            $puzzleId = $input->id('puzzleId');
+
+            if ($input->has('puzzleId') === false) {
+                $input->addError('puzzleId', 'is required - null empties the place.');
+            }
+
+            self::throwIfInvalid($input, sprintf('choices[%d]', $index));
+            $choices[] = new LeaguePlannedPuzzleChoice((string) $entrantId, (string) $roundId, $puzzleId !== null ? $plan->puzzleIdByKey($puzzleId) ?? $puzzleId : null);
         }
 
         return $choices;

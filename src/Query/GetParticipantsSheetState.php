@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetState;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetTeam;
 use SpeedPuzzling\Web\Results\RoundDivision;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\RoundPuzzleFormats;
+use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
@@ -52,7 +53,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * people with their profiles, their places in rounds, the pairs/teams, the rounds in which linked players have
  * times of their own (the results guard the sheet shows), and the pending link requests (GetParticipantLinkRequests,
  * participant-linking.md §7.1 - the claimant's snapshot, never the profile). An event with a `pick` round (competition toolkit A4) pays
- * RoundPuzzleFormats' two statements more for those rounds' `puzzleFormat`; its entries carry their `puzzles`.
+ * RoundPuzzleFormats' two statements more for those rounds' `puzzleFormat`; its entries carry their `puzzles` - and one more
+ * when it is "pick 1" (PlannedRoundPuzzles: a league night's puzzle plan, `plannedPuzzles`).
  */
 readonly final class GetParticipantsSheetState
 {
@@ -67,6 +69,7 @@ readonly final class GetParticipantsSheetState
         private ClockInterface $clock,
         private RoundPuzzleFormats $roundPuzzleFormats,
         private GetParticipantLinkRequests $getParticipantLinkRequests,
+        private PlannedRoundPuzzles $plannedRoundPuzzles,
     ) {
     }
 
@@ -256,6 +259,8 @@ SQL,
             }
         }
         $puzzleFormats = $this->roundPuzzleFormats->viewsFor($toSolve);
+        // League nights with a puzzle plan: a result typed without a puzzle takes the planned one
+        $plannedPuzzles = $this->plannedRoundPuzzles->ofRounds(array_map(strval(...), array_keys($toSolve, 1, true)));
 
         $rounds = [];
         foreach ($rows as $schedulePosition => $row) {
@@ -293,6 +298,7 @@ SQL,
                 divisions: RoundDivision::listFromJson($row['divisions']),
                 tableLabels: TableLabels::fromStored($row['table_labels']),
                 isLeagueNight: $row['is_league_night'],
+                plannedPuzzles: $plannedPuzzles[$roundId] ?? [],
             );
         }
 

@@ -16,6 +16,8 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\DataImportPuzzle;
 use SpeedPuzzling\Web\Entity\ImportPuzzleDecision;
+use SpeedPuzzling\Web\Entity\LeaguePlannedPuzzle;
+use SpeedPuzzling\Web\Entity\LeaguePuzzleSetItem;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\LentPuzzleTransfer;
 use SpeedPuzzling\Web\Entity\ListingRequestItem;
@@ -475,6 +477,26 @@ readonly final class RevertPuzzleMergeRequestHandler
             }
 
             $hiddenResult->puzzleMergedInto($restored);
+
+            return true;
+        });
+
+        $movedBack['leaguePlannedPuzzles'] = $this->each(LeaguePlannedPuzzle::class, self::movedIds($migrated, 'leaguePlannedPuzzles'), static function (LeaguePlannedPuzzle $planned) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($planned->puzzle) === false) {
+                return false;
+            }
+
+            $planned->puzzleMergedInto($restored);
+
+            return true;
+        });
+
+        $movedBack['leaguePuzzleSetItems'] = $this->each(LeaguePuzzleSetItem::class, self::movedIds($migrated, 'leaguePuzzleSetItems'), static function (LeaguePuzzleSetItem $setItem) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($setItem->puzzle) === false) {
+                return false;
+            }
+
+            $setItem->puzzleMergedInto($restored);
 
             return true;
         });

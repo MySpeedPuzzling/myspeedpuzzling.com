@@ -572,6 +572,22 @@
     white-space: nowrap;
 }
 
+.sheet-puzzles-planned {
+    display: flex;
+    gap: .375rem;
+    align-items: baseline;
+    overflow: hidden;
+
+    > .sheet-puzzles-text {
+        min-width: 0;
+    }
+
+    > small {
+        flex: none;
+        font-style: italic;
+    }
+}
+
 .sheet-puzzles-popover {
     display: flex;
     flex-direction: column;

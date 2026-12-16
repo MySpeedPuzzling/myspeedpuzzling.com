@@ -1,0 +1,114 @@
+# League puzzle plan
+
+Who works on which puzzle on which night - made in one click, adjusted with a tap, printed for the evening and already
+chosen when the results are entered. Asked for by an organiser with 6 puzzles, 3 copies of each and 6 weeks: every team
+works on a different puzzle each week, never more than 3 teams on one puzzle the same evening.
+
+Organiser tab "Puzzle plan" of a league (`league_puzzle_plan`, next to "Puzzles"), organisers only. Not a rule of the
+league: nothing is scored, published or refused because of it. [README.md](README.md) is the league's design.
+
+## Sets
+
+- A set = the puzzles with a number of copies each, in letter order. One set for the whole league **or** one per
+  division, never both (divisions often play with other sizes). `league_puzzle_set_item` (league, division or null,
+  puzzle, copies 1-99, position); at most 40 puzzles per set. There is no "set" table: the rows are the set.
+- Before anything is saved the page proposes the puzzles already on the nights (per division those of its nights,
+  without the ones set to "Not shown" on the "Puzzles" tab) with 3 copies each. "0" takes a puzzle out. Only puzzles of the league's nights can be chosen - one that is
+  missing is added to any night first.
+- **Copies count per night, not per week**: the same boxes are used again on the next evening, another town has its own.
+  Counted per "tables" = event + place + start moment (`LeaguePuzzlePlanNight::$tablesKey`): two divisions with a round
+  each in one room share the boxes when they share a set; with a set per division each counts its own.
+
+## A team's night
+
+One place (cell) per team and week, from the league's regular nights. Which night of the week is the team's: the one it
+is entered in (one with a result first), else its side's, else the only one, else the one at the place it plays at; else
+"not known which night" - said above the plan, no guess. Make-up nights have no place of their own: a result from one
+fills the missed place of its week.
+
+A week that never counts and has no regular night (the wizard's awards night) is left out; a practice week that never counts
+but is played is planned like any other.
+
+| State | When | Puzzle |
+|---|---|---|
+| `upcoming` | the night has not started | planned, changeable |
+| `waiting` | started, no results of the night yet | planned, changeable; Shuffle leaves it |
+| `played` | the team has a result | the recorded one - a fact, whatever was planned |
+| `missed` | did not start, or no result on a night with results | keeps its planned puzzle for a make-up; uses no copy |
+
+## The algorithm
+
+`Services\Leagues\PuzzlePlan\LeaguePuzzlePlanner` - pure, the same plan for the same seed, bounded by counted steps (no
+clock). Input `LeaguePuzzlePlanTask`: open places, copies per night, copies taken, puzzles each team had.
+
+An edge colouring of the graph team - night with the puzzles as colours. A place takes a free puzzle, else a chain of
+swaps frees one (Kempe chains over two puzzles, then over two nights). With teams ≤ copies, nights ≤ puzzles and nothing
+fixed this always ends in a full plan (König's theorem). With played nights or uneven copies the chains are followed by a
+bounded search that keeps the fullest plan seen. First with no more copies per puzzle than an even night needs, so a
+third copy stays in its box while two are enough. Places that stay empty are shared out: no team gets two while another
+has none.
+
+**The planner never makes a conflict**: what does not fit stays empty and is said in words. Only an organiser's own pick
+can repeat a puzzle or use a copy too many - saved, marked on the places and listed on top.
+
+- **Fill** ("Make the plan", "Fill N empty places") changes empty places only - a late team comes in without changing
+  anybody. Offered only when it can place somebody (`LeaguePuzzlePlan::canFill()`).
+- **Shuffle** plans the nights that have not started anew, around the places picked by hand (a tick includes them).
+
+`LeaguePuzzlePlannerTest`: hundreds of drawn leagues checked by a counter of its own, small impossible ones against trying
+everything, 60 teams × 12 weeks.
+
+## The page
+
+`LeaguePuzzlePlanPages` (access, token, 303 / 422), `templates/league_manage/puzzle_plan/`, `league_puzzle_plan_controller.js`,
+`_league-puzzle-plan.scss`. Everything that changes is inside one Turbo frame. Top card: what does not fit
+(`LeaguePuzzlePlanProblemKind`; the same gap on several nights is one line) or "everything fits". Then the nights that lack
+puzzles, the set, the plan: a block per division and evening, weeks as columns, a chip with picture and letter, "3/3" per
+puzzle and night below. Phones: one week at a time with the puzzles' names. A tap opens the picker (a bottom sheet on
+phones) which says where the team has a puzzle already and how many copies are in use.
+
+**Print** (`league_puzzle_plan_print`, `?week=`, `?all=1`, `?part=season`): a sheet per night - the boxes to bring, then
+team → puzzle - or the season on one page. The browser prints; the button is not shown in the apps (no print there).
+
+## The nights
+
+A planned puzzle must be among its round's puzzles, and the round "pick 1", to be used on the evening. Nights to come that
+lack one are counted on top with "Add the puzzles to the nights" (`AddLeaguePlanPuzzlesToNights`, never silently): the
+whole set is added to what the night holds, the round becomes "each team solves 1", in the plan's letter order - through
+the existing `SetCompetitionRoundPuzzles`, `EditCompetitionRound`, `ArrangeRoundPuzzles`; all nights or none. Only nights
+the organiser may edit; never one with results or one where a team picks more than one. A secret puzzle is refused: adding
+it to another night would need a reveal of its own.
+
+## On the night
+
+The three places results are entered start from the planned puzzle when nothing is recorded: the live entry (chosen, "A
+(planned)" in the question), the results desk (chosen, the time field focused) and the participants sheet (muted
+"planned", recorded with the first result typed). `PlannedRoundPuzzles` → `plannedPuzzles` {entry ref → round puzzle id} in
+the round state and per round in the sheet's state - "pick 1" rounds of a league only, absent otherwise;
+`assets/planned_puzzles.js`.
+
+- Only a start: saved record > draft > the competitor's proposal > planned. Nothing is saved without a result, "did not
+  start" records none, a planned puzzle never counts as replaced (live-results.md "Replacing a saved result").
+- The write path is unchanged. Another puzzle than planned is fine: the plan then shows the recorded one.
+- Not on make-up nights yet (`docs/TODO.md`).
+
+## Secrecy
+
+The plan is for the league's organisers, and per round for those who may enter its results. Nothing public is built from it:
+no page, JSON, embed, API v1 or competitor page. A puzzle the site still keeps secret (`RoundPuzzlesVisibleNow`, its hide
+dates) is told by its letter alone - on the page, in print and in the internal API; `LeaguePuzzlePlanPuzzle::$key` is then
+the id of its place on a night, never the puzzle's. Tests: `LeaguePuzzlePlanHandlersTest`, `PlannedPuzzlesInEntryTest`,
+`LeaguePuzzlePlanInternalApiTest`.
+
+## Storage and writes
+
+- `league_planned_puzzle` (league, entrant, round, puzzle, `by_hand`; unique entrant + round), `league_puzzle_set_item`;
+  every foreign key `ON DELETE CASCADE`. Rows are plans only - a recorded puzzle is never copied here.
+- `SetLeaguePuzzleSets` (the whole list), `PlanLeaguePuzzles` (seed, shuffle, also by hand), `SetLeaguePlannedPuzzles`
+  (places by hand, null = empty) under `LeagueLock`; `AddLeaguePlanPuzzlesToNights` takes the league, then the events.
+- Merged teams: the kept team's nights win, the others come along. Merged puzzles: both tables follow the survivor
+  (a set holding both keeps one row) and a revert moves them back.
+- Read: `GetLeaguePuzzlePlanRows` + `LeaguePuzzlePlanReader` → `LeaguePuzzlePlan`, then `LeaguePuzzlePlanChecks` (copies
+  in use, conflicts, what does not fit, nights to prepare). The public league pages read none of it.
+- Internal API: `GET …/leagues/{id}/puzzle-plan`, `PUT …/sets`, `POST …/make`, `PUT …/places`, `POST …/nights`
+  (`docs/features/internal-api.md` "Leagues").

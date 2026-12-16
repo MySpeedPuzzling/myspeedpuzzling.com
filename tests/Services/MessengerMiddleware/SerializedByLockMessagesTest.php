@@ -161,6 +161,7 @@ use SpeedPuzzling\Web\Value\AdvancementStepSettings;
 use SpeedPuzzling\Web\Value\AdvanceDistribution;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
 use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
+use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
 use SpeedPuzzling\Web\Message\AddRoundsToLeague;
 use SpeedPuzzling\Web\Message\CreateLeague;
 use SpeedPuzzling\Web\Message\DeleteLeague;
@@ -171,12 +172,15 @@ use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\LinkLeaguePartners;
 use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
 use SpeedPuzzling\Web\Message\MoveLeagueHome;
+use SpeedPuzzling\Web\Message\PlanLeaguePuzzles;
 use SpeedPuzzling\Web\Message\PublishLeague;
 use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
 use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
 use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
+use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
+use SpeedPuzzling\Web\Message\SetLeaguePuzzleSets;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
 use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
@@ -471,6 +475,9 @@ final class SerializedByLockMessagesTest extends TestCase
             new SetLeagueDivisions($leagueId, []),
             new SetLeagueGroups($leagueId, []),
             new SetLeagueDivisionPuzzles($leagueId, []),
+            new SetLeaguePuzzleSets($leagueId, []),
+            new PlanLeaguePuzzles($leagueId, 1),
+            new SetLeaguePlannedPuzzles($leagueId, []),
             new SetLeagueWeeks($leagueId, [], 'version', null),
             new AddRoundsToLeague($leagueId, [], null),
             new AddLeagueEntrant(Uuid::uuid7(), $leagueId, 'Team'),
@@ -491,6 +498,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new StartLeagueWizard(new CreateLeague(Uuid::fromString($leagueId), 'League', RoundCategory::Duo, 'series', null, null)),
             new SetUpLeagueWizardPlaces($leagueId, 'player', [], [], [], [], []),
             new SetUpLeagueWizardPuzzles($leagueId, [], []),
+            // The puzzle plan's nights: the league's key first, each night's event besides
+            new AddLeaguePlanPuzzlesToNights($leagueId, [], null),
             new PublishLeagueWizard(new PublishLeague($leagueId), []),
         ];
 
@@ -696,6 +705,9 @@ final class SerializedByLockMessagesTest extends TestCase
         EraseParticipantEmails::class => 'the daily erasure of the organisers\' participant addresses (participant-linking.md D15) - many ended events in one bulk statement (one lock key per message), only `email`, a column no spot, entry or result depends on',
         SendParticipantClaimInvitation::class => 'one claim invitation e-mail, async (participant-linking.md §5.5): reads the participant again and sends - writes nothing (NameTagQrCode only builds the claim link); the invitation was recorded under the lock by SendParticipantClaimInvitations, and the event\'s lock held across the mail call would hold up every participant write',
         // Leagues (docs/features/leagues/README.md "Write model"): the league side only, under LeagueLock
+        PlanLeaguePuzzles::class => 'a league\'s puzzle plan: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result (docs/features/leagues/puzzle-plan.md)',
+        SetLeaguePlannedPuzzles::class => 'places of a league\'s puzzle plan picked by hand: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result',
+        AddLeaguePlanPuzzlesToNights::class => 'the puzzle plan adds its puzzles to a league\'s nights in several events at once: it takes every one of those events\' CompetitionParticipantsLock in moreLockKeys() besides the league\'s key, row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound / ArrangeRoundPuzzles',
         SetLeagueWeeks::class => 'a league\'s weeks: reads rounds to check them (category, home, rights) and writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',
         AddRoundsToLeague::class => 'adds rounds to a league\'s weeks: reads rounds to check and date them, writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',
         LinkLeagueParticipant::class => 'links a participant to a league team: reads the participant, writes only league_entrant_link under the league\'s lock - never a participant, entry or result',

@@ -30,6 +30,10 @@ final class LeagueInputRefused extends UnprocessableEntityHttpException
     public const string INVALID_SLUG = 'invalid_slug';
     // A place holding `|` or a control character (LeaguePlaceName::isAllowed())
     public const string INVALID_CHARACTERS = 'invalid_characters';
+    // A number of copies outside 1..LeaguePuzzleSetItem::MAX_COPIES
+    public const string OUT_OF_RANGE = 'out_of_range';
+    // A place of the puzzle plan that holds a result
+    public const string ALREADY_PLAYED = 'already_played';
 
     public function __construct(
         readonly public string $field,

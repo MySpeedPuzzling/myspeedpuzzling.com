@@ -5190,6 +5190,205 @@ paths:
           $ref: '#/components/responses/LeagueConflict'
         '422':
           $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/puzzle-plan:
+    get:
+      summary: A league's puzzle plan
+      operationId: getLeaguePuzzlePlan
+      description: 'Who works on which puzzle on which night (the "Puzzle plan" tab). A puzzle still secret has `name` null and
+        the id of its place on a night as `puzzleId`. Organiser only: `Cache-Control: private, no-store`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaguePuzzlePlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/puzzle-plan/sets:
+    put:
+      summary: Set the puzzles and copies of a league's plan
+      operationId: putLeaguePuzzleSets
+      description: '`SetLeaguePuzzleSets`: the whole list in letter order, every entry with a division or none with one. 422 `unknown`,
+        `duplicate`, `division_required`, `out_of_range`, `too_many`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                entries:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      divisionId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                      puzzleId:
+                        type: string
+                        format: uuid
+                      copies:
+                        type: integer
+                        minimum: 1
+                        maximum: 99
+                    required:
+                    - puzzleId
+                    - copies
+              required:
+              - entries
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaguePuzzlePlan'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/puzzle-plan/make:
+    post:
+      summary: Make or shuffle a league's puzzle plan
+      operationId: makeLeaguePuzzlePlan
+      description: '`PlanLeaguePuzzles`: fills the empty places; `shuffle` plans the nights to come anew, around the places picked
+        by hand unless `alsoByHand`. What does not fit is in `issues`, never an error.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                seed:
+                  type: integer
+                  minimum: 0
+                  description: The same seed over the same league gives the same plan
+                shuffle:
+                  type: boolean
+                  default: false
+                alsoByHand:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaguePuzzlePlan'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/puzzle-plan/places:
+    put:
+      summary: Pick puzzles by hand
+      operationId: putLeaguePlannedPuzzles
+      description: '`SetLeaguePlannedPuzzles`: only the places listed change, `puzzleId` null empties one. A conflict is saved and
+        told in `issues`. 422 `unknown`, `duplicate`, `already_played`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                choices:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      entrantId:
+                        type: string
+                        format: uuid
+                      roundId:
+                        type: string
+                        format: uuid
+                      puzzleId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+                    required:
+                    - entrantId
+                    - roundId
+                    - puzzleId
+              required:
+              - choices
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaguePuzzlePlan'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
+  /internal-api/leagues/{leagueId}/puzzle-plan/nights:
+    post:
+      summary: Add the planned puzzles to the nights
+      operationId: addLeaguePlanPuzzlesToNights
+      description: '`AddLeaguePlanPuzzlesToNights`: every night to come that lacks a planned puzzle gets the whole set and becomes
+        "pick 1"; all nights or none. 409 for a puzzle still secret or a round that cannot change its format.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaguePuzzlePlan'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LeagueConflict'
+        '422':
+          $ref: '#/components/responses/LeagueRefused'
   /internal-api/leagues/{leagueId}/roster:
     post:
       summary: Upload a league roster
@@ -6230,6 +6429,13 @@ components:
           type: array
         removedTeams:
           type: array
+    LeaguePuzzlePlan:
+      type: object
+      description: '{leagueId, wholeLeague, setsSaved, sets: [{divisionId, puzzles: [{puzzleId, letter, copies, secret, name, piecesCount,
+        brand}], others}], weeks, nights: [{roundId, weekId, competitionId, startsAt, place, groupId, recorded, lacksPuzzles, used:
+        [{divisionId, puzzleId, teams, copies}]}], teams: [{entrantId, name, divisionId, places: [{weekId, roundId, state (upcoming
+        / waiting / played / missed), puzzleId, letter, byHand, madeUp, conflicts}], nightUnknownWeekIds}], openPlaces, conflictPlaces,
+        issues: [{kind, weekIds, divisionId, entrantId, puzzleId, needed, available, without}]}'
     LeagueRosterPreview:
       type: object
       properties:

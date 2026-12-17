@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Exceptions\PlayerAvatarUnreadable;
 use SpeedPuzzling\Web\FormData\EditProfileFormData;
 use SpeedPuzzling\Web\FormType\EditProfileFormType;
 use SpeedPuzzling\Web\Message\EditProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -79,13 +81,18 @@ final class EditProfileController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->messageBus->dispatch(
-                EditProfile::fromFormData($player->playerId, $form->getData()),
-            );
+            try {
+                $this->messageBus->dispatch(
+                    EditProfile::fromFormData($player->playerId, $form->getData()),
+                );
 
-            $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
+                $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
 
-            return $this->redirectToRoute('edit_profile', status: Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('edit_profile', status: Response::HTTP_SEE_OTHER);
+            } catch (PlayerAvatarUnreadable) {
+                // Nothing is saved; what was typed stays in the form
+                $form->get('avatar')->addError(new FormError($this->translator->trans('settings.photo.error_unreadable')));
+            }
         }
 
         return $this->render('settings/edit_profile.html.twig', [

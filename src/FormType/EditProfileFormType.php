@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\FormData\EditProfileFormData;
 use SpeedPuzzling\Web\Services\TimezoneChoices;
 use SpeedPuzzling\Web\Value\BirthYear;
+use SpeedPuzzling\Web\Value\FinishedPuzzlePhoto;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use SpeedPuzzling\Web\Value\CountryCode;
 use Symfony\Component\Form\AbstractType;
@@ -20,7 +21,6 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -190,21 +190,7 @@ final class EditProfileFormType extends AbstractType
         $builder->add('avatar', FileType::class, [
             'label' => 'forms.avatar',
             'required' => false,
-            'constraints' => [
-                new Image(
-                    maxSize: '2m',
-                    mimeTypes: [
-                        'image/jpeg',
-                        'image/png',
-                        'image/gif',
-                        'image/webp',
-                        'image/heic',
-                        'image/heif',
-                        'image/avif',
-                    ],
-                    mimeTypesMessage: 'image_invalid_mime_type',
-                ),
-            ],
+            'constraints' => [FinishedPuzzlePhoto::constraint()],
         ]);
     }
 

@@ -78,6 +78,11 @@
                     <input type="hidden" name="_token" value="{{ csrf_token('league-wizard-places-' ~ state.leagueId) }}">
                     <button type="submit" class="btn btn-primary">{{ 'league_wizard.places.submit'|trans }}<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></button>
                 </form>
+                {#- An answer below changed since: the button above would create what the preview shows (league_places_controller.js) -#}
+                <div data-league-wizard-stale role="status" hidden>
+                    <p class="fw-semibold mb-2">{{ 'league_wizard.places.changed'|trans }}</p>
+                    <button type="submit" form="league-wizard-places" class="btn btn-primary">{{ 'league_wizard.places.preview_again'|trans }}</button>
+                </div>
             </div>
         </section>
     {% elseif form.vars.submitted and not form.vars.valid %}
@@ -85,6 +90,7 @@
     {% endif %}
 
     {{ form_start(form, {attr: {
+        id: 'league-wizard-places',
         'data-controller': 'organizer-form league-places' ~ (plan is null ? ' wizard-step'),
         'data-action': 'change->organizer-form#update optional-rows:change->organizer-form#update input->league-places#changed change->league-places#changed optional-rows:change->league-places#rowsChanged turbo:frame-load->league-places#seasonLoaded',
         'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,

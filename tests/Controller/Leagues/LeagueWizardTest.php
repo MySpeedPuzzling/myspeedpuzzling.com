@@ -657,15 +657,19 @@ SQL, ['player' => self::ORGANISER]);
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', '/en/league-wizard');
         self::assertResponseIsSuccessful();
-        $homes = $crawler->filter('[data-league-wizard-home] input[name$="[home]"]')->extract(['value']);
+        $homes = $crawler->filter('[data-league-wizard-home] input[name$="[home]"]')->each(static fn (Crawler $home): string => (string) $home->attr('value'));
         self::assertSame('new', $homes[0]);
         self::assertSame($homes, array_unique($homes));
-        self::assertSame([], array_diff($twins, $homes));
+
+        foreach ($twins as $twin) {
+            self::assertContains($twin, $homes);
+        }
+
         self::assertLessThanOrEqual(6, $crawler->filter('[data-league-wizard-home] .wz-choices input')->count());
         self::assertNull($crawler->filter('[data-league-wizard-more-homes]')->attr('open'));
 
         // Refused for another reason: what was chosen in the list is seen
-        $last = (string) end($homes);
+        $last = $homes[count($homes) - 1];
         self::assertCount(1, $crawler->filter('[data-league-wizard-more-homes] input[value="' . $last . '"]'));
         $form = $this->fill($this->values($crawler, 'form[data-league-wizard-basics]'), ['name' => '', 'category' => RoundCategory::Duo->value, 'home' => $last]);
         $this->post('/en/league-wizard', $form);

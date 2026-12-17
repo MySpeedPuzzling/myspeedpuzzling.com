@@ -41,8 +41,8 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/places');
         $names = [];
 
-        foreach ($crawler->filter('form[data-league-wizard-places]')->filter('input, select')->extract(['name']) as $name) {
-            if (preg_match('/^places\[(\w+)\](?:\[0\]\[(\w+)\])?/', (string) $name, $parts) === 1) {
+        foreach ($crawler->filter('form[data-league-wizard-places]')->filter('input, select')->each(static fn (Crawler $field): string => (string) $field->attr('name')) as $name) {
+            if (preg_match('/^places\[(\w+)\](?:\[0\]\[(\w+)\])?/', $name, $parts) === 1) {
                 $names[$parts[2] ?? $parts[1]] = true;
             }
         }

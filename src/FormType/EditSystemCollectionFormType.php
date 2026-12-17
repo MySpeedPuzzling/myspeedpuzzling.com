@@ -30,9 +30,9 @@ final class EditSystemCollectionFormType extends AbstractType
             'required' => true,
             'expanded' => true,
             'choices' => [
+                'collections.form.visibility.public' => CollectionVisibility::Public,
                 'collections.form.visibility.private' => CollectionVisibility::Private,
                 'collections.form.visibility.shared' => CollectionVisibility::Shared,
-                'collections.form.visibility.public' => CollectionVisibility::Public,
             ],
         ]);
     }

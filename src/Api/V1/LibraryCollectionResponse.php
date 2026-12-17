@@ -16,17 +16,6 @@ use SpeedPuzzling\Web\Value\CollectionType;
  */
 final class LibraryCollectionResponse
 {
-    /** "owned" for the default collection (docs/features/collections/types-and-look.md) */
-    public string $type;
-
-    /** The icon it shows - its own pick, else the type's (a Bootstrap Icons name) */
-    public string $icon;
-
-    /** The colour it shows - its own pick, else the type's */
-    public string $color;
-
-    public string $colorHex;
-
     public function __construct(
         public string $collectionId,
         public string $name,
@@ -43,4 +32,15 @@ final class LibraryCollectionResponse
         $this->color = $look->color->value;
         $this->colorHex = $look->color->hex();
     }
+
+    /** "owned" for the default collection (docs/features/collections/types-and-look.md) */
+    public string $type;
+
+    /** The icon it shows - its own pick, else the type's (a Bootstrap Icons name) */
+    public string $icon;
+
+    /** The colour it shows - its own pick, else the type's */
+    public string $color;
+
+    public string $colorHex;
 }

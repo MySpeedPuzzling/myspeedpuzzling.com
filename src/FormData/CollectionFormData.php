@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormData;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Value\CollectionColor;
 use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -41,6 +42,14 @@ final class CollectionFormData
      */
     #[Assert\All([new Assert\Uuid(strict: false)])]
     public array $players = [];
+
+    /**
+     * What the form shows now (the preview, the radios at the type's default)
+     */
+    public function look(): CollectionLook
+    {
+        return CollectionLook::of($this->type ?? CollectionType::Owned, $this->icon, $this->color);
+    }
 
     public static function fromCollectionOverview(CollectionOverview $collection): self
     {

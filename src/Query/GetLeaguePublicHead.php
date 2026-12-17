@@ -205,13 +205,13 @@ SQL, ['key' => $key]);
             if (($member['public'] ?? false) === true) {
                 $public[] = $member['id'];
             } elseif (is_string($member['draft_name'] ?? null)) {
-                $draftNames[] = $member['draft_name'];
+                $draftNames[$member['id']] = $member['draft_name'];
             }
         }
 
         sort($members);
         sort($public);
-        sort($draftNames);
+        asort($draftNames);
 
         $homePublicValue = $row['home_public'] === true;
 

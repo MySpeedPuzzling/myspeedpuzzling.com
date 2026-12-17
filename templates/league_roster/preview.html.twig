@@ -118,7 +118,7 @@
                             } %}
                             <li class="mng-row" data-roster-ticket-type="{{ key }}"{% if type.missing is not empty %} data-roster-type-missing="{{ type.missing|join(' ') }}"{% endif %}>
                                 <div class="mng-row-main"><div class="mng-row-title">{{ type.title }}</div></div>
-                                <div class="mng-row-choices">
+                                <div class="mng-row-choices mng-row-choices--words">
                                     {% if has_divisions %}{{ ui.select('tickets[' ~ key ~ '][division]', 'league_roster.preview.division'|trans, league.divisions, chosen.division ?? '', told.division, false, 'division' in type.missing) }}{% endif %}
                                     {% if has_many_venues %}{{ ui.select('tickets[' ~ key ~ '][event]', 'league_roster.preview.venue'|trans, venues, chosen.event ?? '', told.venue, false, 'venue' in type.missing) }}{% endif %}
                                     {% if has_sides %}{{ ui.select('tickets[' ~ key ~ '][side]', 'league_roster.preview.side'|trans, league.sides, chosen.side ?? '', 'league_roster.preview.no_side'|trans) }}{% endif %}

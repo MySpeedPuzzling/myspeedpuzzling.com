@@ -25,6 +25,8 @@ readonly final class LeagueCandidateRound
         public string $competitionName,
         public bool $published,
         public array $puzzles,
+        // It sits in a week of another league already
+        public bool $inAnotherLeague = false,
     ) {
     }
 

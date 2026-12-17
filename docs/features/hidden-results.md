@@ -482,7 +482,7 @@ A `needs_attention` row is never tried again by itself (only "Show now" / the no
 - Owner actions: POST + stateless CSRF id `hidden_results`, always a 303 back to `my_profile#hidden-results`; somebody
   else's row = 404 (`HiddenResultNotFound`); a refused new time = 422.
 - **Notifications** (`NotificationType::HiddenResultShown`, `::HiddenResultNeedsAttention`, push category `events`):
-  their own row in `notifications/_rows.html.twig`; "shown" rides on the solving-time branch of `GetNotifications`,
+  their own row in `notifications/_event.html.twig`; "shown" rides on the solving-time branch of `GetNotifications`,
   "needs attention" has its own branch (`FROM page notification JOIN hidden_result`), its notification goes with the
   row (`notification.target_hidden_result_id`, `ON DELETE CASCADE`, partial index
   `custom_notification_fk_target_hidden_result_id`).

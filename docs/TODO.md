@@ -1492,10 +1492,13 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Unread notifications of players not seen for a long time (488k rows, 1,097 players): prune them too?
 - [ ] Index `(player_id, notified_at DESC)` if the heaviest readers' 40 ms (a top-N sort of their rows) still matters
   after the prune
+- [ ] The apps' top bar: a dot without a number for new finishes only (the web's bell has it; `GET /native/unread-counts`
+  already says `newFinishes`, the shells draw numbers alone) - both shells, next app build
+- [ ] A fold counts only the rows that were read (20 in the dropdown, 30 a page): somebody's 25 finishes of one day say
+  "20 puzzles" in the dropdown and are split by "Show more" on the page - only if it turns out to matter
 - [ ] A player without a name shows as the bare code (`lxtxpk`) on bell rows and their pushes, the chat header and
   the conversation list (`GetNotifications` / `PlayerNotification::fromDatabaseRow()` / `GetConversations` fall back
-  to `code`); the rest of the site and the chat/followed pushes show `#LXTXPK`. The `'#' ~ targetPlayerCode|upper`
-  branches in `notifications/_rows.html.twig` are dead (no such property, the name already fell back)
+  to `code`); the rest of the site and the chat/followed pushes show `#LXTXPK`.
 
 ## Wishlist availability and ask to borrow (`docs/features/wishlist-availability.md`, 2026-10-26)
 
@@ -3368,8 +3371,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 
 - [ ] Adding the first division takes every night out of the weeks (a message and the overview show the way back): keep
   them in their weeks and ask for each night's division instead
-- [ ] Two nights of one week with the same teams: the ticket import enters a team into every night of its division when the
-  nights have no place, so the puzzle plan has one cell for two nights (it names them) - ask at the import which night a
+- [ ] Two nights of one week with the same teams: the ticket import enters a team into every night of its division when
+  neither a weekday in the ticket's title nor a place tells them apart, so the puzzle plan has one cell for two nights (it names them) - ask at the import which night a
   ticket is for
 - [ ] "Add several nights": "Untick all", the button at the top too, and a mark on a night that is in another league
 - [ ] A night named "Make-up night" comes with "make-up" ticked

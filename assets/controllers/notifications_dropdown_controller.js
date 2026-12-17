@@ -4,11 +4,15 @@ import { Controller } from '@hotwired/stimulus';
  * The bell's dropdown (docs/features/notifications.md "The dropdown"): every opening asks for the newest notifications
  * into their frame - the rows of the opening before stay visible meanwhile, without their marks, and they stay when the
  * load fails (the spinner only before the first list, a "Try again" when that one fails). Nothing loads on a page view that never opens it. The answer has
- * marked everything read, so the bell's count goes to 0.
+ * marked everything read, so the bell goes out.
+ *
+ * The bell (docs/features/notifications.md "The bell's count"): a number = news about the reader, a small dot = only new
+ * finishes of puzzlers they follow, nothing = nothing new.
  *
  * What is new is marked for as long as the list stays open: the answer says when it looked (`data-looked-at`), and a
  * load within the same opening sends it back (`?since=`), so "Show new" keeps the marks of the rows already there.
- * Closing the list is having seen it: the marks go.
+ * Closing the list is having seen it: the marks go. While it is open "Show all" says how much more is new and takes the
+ * look to the page (`data-all`, `data-all-url` of the answer).
  *
  * Live (docs/features/notifications.md "Live badge"): the Mercure stream of the player's own topic replaces the hidden
  * `unread` count (notifications/_unread_count.html.twig) whenever their unread count changes - here the badge, its
@@ -21,13 +25,16 @@ import { Controller } from '@hotwired/stimulus';
 // A page that was hidden for shorter than this keeps the count it has
 export const ASK_AGAIN_AFTER_MS = 30000;
 
+const NOTHING_NEW = { aboutYou: 0, finishes: false };
+const isLit = (bell) => bell.aboutYou > 0 || bell.finishes;
+
 export default class extends Controller {
-    static targets = ['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'failed'];
+    static targets = ['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'failed', 'all'];
 
     static values = {
         src: String,
         countsUrl: String,
-        label: String,
+        labels: Object,
     };
 
     connect() {
@@ -38,6 +45,7 @@ export default class extends Controller {
         this.unseenSince = null;
         this.pushed = null;
         this.hiddenAt = null;
+        this.plainAll = this.hasAllTarget ? { text: this.allTarget.textContent, url: this.allTarget.getAttribute('href') } : null;
 
         this.listeners = [
             [this.element, 'show.bs.dropdown', () => this.opened()],
@@ -83,6 +91,7 @@ export default class extends Controller {
         this.isOpen = false;
         this.offerNew(false);
         this.forgetMarks();
+        this.showAll(null);
     }
 
     /** "Show new": what arrived while the list was open */
@@ -112,17 +121,19 @@ export default class extends Controller {
     loaded() {
         this.loading = false;
         const seenBefore = this.since !== null && this.seen === true;
-        this.since ??= this.frameTarget.querySelector('[data-looked-at]')?.dataset.lookedAt ?? null;
-        this.show(0);
+        const look = this.frameTarget.querySelector('[data-looked-at]')?.dataset ?? null;
+        this.since ??= look?.lookedAt ?? null;
+        this.show(NOTHING_NEW);
 
         if (this.isOpen === false) {
             // Closed before the first list of this look arrived: nobody saw its rows, so the next opening marks them
             // still. What was pushed meanwhile stays on the bell
             this.again = false;
             this.unseenSince = seenBefore ? null : this.since;
-            this.show(this.pushed ?? 0);
+            this.show(this.pushed ?? NOTHING_NEW);
         } else {
             this.seen = true;
+            this.showAll(look);
             if (this.again) {
                 this.load();
             }
@@ -137,48 +148,56 @@ export default class extends Controller {
         this.offerNew(this.isOpen && this.countTarget.hidden === false && this.hasFailedTarget === false);
     }
 
-    /** A count pushed by the stream */
+    /** What the stream pushed */
     unreadTargetConnected(element) {
         if (this.live !== true) {
             return;
         }
 
-        const count = this.countOf(element);
-        if (count !== null) {
-            this.received(count);
+        const aboutYou = parseInt(element.getAttribute('value'), 10);
+        if (Number.isFinite(aboutYou) && aboutYou >= 0) {
+            this.received({ aboutYou, finishes: element.hasAttribute('data-finishes') });
         }
     }
 
-    received(count) {
+    received(bell) {
         if (this.loading) {
-            // Counted before or after the list was read - only another look tells; 0 is the list's own "everything read"
-            this.again ||= count > 0;
-            this.pushed = count;
+            // Counted before or after the list was read - only another look tells; nothing new is the list's own
+            // "everything read"
+            this.again ||= isLit(bell);
+            this.pushed = bell;
             return;
         }
 
-        this.show(count);
-        this.offerNew(this.isOpen && count > 0);
+        this.show(bell);
+        this.offerNew(this.isOpen && isLit(bell));
     }
 
-    countOf(element) {
-        const count = parseInt(element.getAttribute('value'), 10);
+    show(bell) {
+        const text = bell.aboutYou > 99 ? '99+' : String(bell.aboutYou);
 
-        return Number.isFinite(count) && count >= 0 ? count : null;
-    }
+        this.countTarget.textContent = bell.aboutYou > 0 ? text : '';
+        // Nothing new: no badge at all, never a grey "0"
+        this.countTarget.hidden = !isLit(bell);
+        this.countTarget.classList.toggle('navbar-tool-label-wide', bell.aboutYou > 99);
+        this.countTarget.classList.toggle('navbar-tool-label-dot', bell.aboutYou === 0);
+        this.boxTarget.classList.toggle('bg-secondary', isLit(bell));
 
-    show(count) {
-        const text = count > 99 ? '99+' : String(count);
-
-        this.countTarget.textContent = text;
-        // Nothing unread: no badge at all, never a grey "0"
-        this.countTarget.hidden = count === 0;
-        this.countTarget.classList.toggle('navbar-tool-label-wide', count > 99);
-        this.boxTarget.classList.toggle('bg-secondary', count > 0);
-
-        if (this.labelValue) {
-            this.toggleTarget.setAttribute('aria-label', this.labelValue.replace('__COUNT__', text));
+        const { none, finishes, about_you: aboutYou } = this.labelsValue;
+        const label = bell.aboutYou > 0 ? aboutYou?.replace('__COUNT__', text) : (bell.finishes ? finishes : none);
+        if (label) {
+            this.toggleTarget.setAttribute('aria-label', label);
         }
+    }
+
+    /** "Show all, 14 more new" with the address that keeps this look, or the plain one again */
+    showAll(look) {
+        if (this.plainAll === null) {
+            return;
+        }
+
+        this.allTarget.textContent = look?.all ?? this.plainAll.text;
+        this.allTarget.setAttribute('href', look?.allUrl ?? this.plainAll.url);
     }
 
     offerNew(offered) {
@@ -201,6 +220,20 @@ export default class extends Controller {
             row.removeAttribute('data-new');
             row.querySelector('[data-new-word]')?.remove();
         });
+        // "New for you" is "For you" from now on, "New finishes" is the day of its newest one
+        this.frameTarget.querySelectorAll('[data-new-heading]').forEach((heading) => {
+            heading.textContent = heading.dataset.newHeading;
+            heading.classList.remove('is-new');
+            heading.removeAttribute('data-new-heading');
+        });
+        // ... and the same day is not said twice
+        let before = null;
+        this.frameTarget.querySelectorAll('.ntf-heading').forEach((heading) => {
+            if (heading.textContent === before) {
+                heading.remove();
+            }
+            before = heading.textContent;
+        });
     }
 
     close() {
@@ -221,9 +254,9 @@ export default class extends Controller {
 
         try {
             const response = await fetch(this.countsUrlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-            const count = response.status === 200 ? (await response.json()).notifications : null;
-            if (this.live && Number.isInteger(count)) {
-                this.received(count);
+            const counts = response.status === 200 ? await response.json() : null;
+            if (this.live && Number.isInteger(counts?.notifications)) {
+                this.received({ aboutYou: counts.notifications, finishes: counts.newFinishes === true });
             }
         } catch {
             // Offline: the next page view or the stream is right

@@ -229,6 +229,28 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertStringContainsString('“' . LeagueFixture::VENUE_B_NAME . '” stays hidden until you publish it.', $question);
     }
 
+    public function testPublishingNeverNamesADraftOfSomebodyElse(): void
+    {
+        // A Brookfield draft night in the Riverbend league: its organiser edits both, the Riverbend maintainer only the league
+        $weekId = Uuid::uuid7()->toString();
+        $this->database->insert('league_week', ['id' => $weekId, 'position' => 1, 'league_id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        $this->database->insert('league_week_round', ['id' => Uuid::uuid7()->toString(), 'week_id' => $weekId, 'round_id' => LeagueFixture::round('b', 'relaxed', 1)]);
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->browser->request('GET', self::RIVERBEND . '/settings');
+        self::assertStringContainsString(LeagueFixture::VENUE_B_NAME . '” stays hidden', (string) $this->browser->getResponse()->getContent());
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        foreach (['', '/settings', '/teams', '/divisions'] as $page) {
+            $this->browser->request('GET', self::RIVERBEND . $page);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('[data-league-publish-button]');
+            self::assertStringNotContainsString(LeagueFixture::VENUE_B_NAME, (string) $this->browser->getResponse()->getContent(), $page);
+        }
+    }
+
     public function testTheDeleteQuestionCountsWhatGoes(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -417,10 +439,30 @@ SQL,
         self::assertStringContainsString('of your events are in no week', $overview->text());
         self::assertSame(self::PAIRS . '/weeks', $overview->filter('a')->attr('href'));
 
-        // The nights of one event only: straight to them
-        $this->database->executeStatement("UPDATE competition_round SET category = 'solo' WHERE competition_id = :id", ['id' => LeagueFixture::VENUE_B]);
+        // ... which says the same at its top, with a way to each event's nights
+        $notice = $this->browser->request('GET', self::PAIRS . '/weeks')->filter('[data-league-nights-in-no-week]');
+        self::assertStringContainsString($nights . ' nights of your events are in no week', $notice->text());
+        self::assertEqualsCanonicalizing(
+            array_map(static fn (string $event): string => self::PAIRS . '/add-nights?competition=' . $event, [LeagueFixture::VENUE_A, LeagueFixture::VENUE_B]),
+            $notice->filter('a')->extract(['href']),
+        );
+        self::assertMatchesRegularExpression('/Put back \d+ nights of ' . LeagueFixture::VENUE_A_NAME . '/', $notice->text());
+
+        // The other event's nights are in another league's week: the ones left are of one event, so straight to them
+        $weekId = Uuid::uuid7()->toString();
+        $this->database->insert('league_week', ['id' => $weekId, 'position' => 1, 'league_id' => LeagueFixture::LEAGUE_QUIET_PINES]);
+        $this->database->executeStatement('INSERT INTO league_week_round (id, week_id, round_id) SELECT gen_uuid_v7(), :week, id FROM competition_round WHERE competition_id = :event', ['week' => $weekId, 'event' => LeagueFixture::VENUE_B]);
         $overview = $this->browser->request('GET', self::PAIRS)->filter('[data-league-nights-in-no-week]');
         self::assertSame(self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A, $overview->filter('a')->attr('href'));
+        $notice = $this->browser->request('GET', self::PAIRS . '/weeks')->filter('[data-league-nights-in-no-week]');
+        self::assertSame([self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A], $notice->filter('a')->extract(['href']));
+
+        // One night back in a week: the page is about its weeks again
+        $this->database->executeStatement(
+            'INSERT INTO league_week_round (id, week_id, round_id, league_division_id) SELECT gen_uuid_v7(), (SELECT id FROM league_week WHERE league_id = :league ORDER BY position LIMIT 1), :round, (SELECT id FROM league_division WHERE league_id = :league LIMIT 1)',
+            ['league' => LeagueFixture::LEAGUE_PAIRS, 'round' => LeagueFixture::round('a', 'competitive', 1)],
+        );
+        self::assertCount(0, $this->browser->request('GET', self::PAIRS . '/weeks')->filter('[data-league-nights-in-no-week]'));
     }
 
     public function testTwoDivisionsOfOneNameAreNamedAsDivisions(): void

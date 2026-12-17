@@ -84,7 +84,7 @@ final class LeagueWizardReviewController extends AbstractController
                 [null, ...array_column($state->divisions, 'id')],
                 fn (null|string $divisionId): bool => $this->wizardAnswers->of($state->leagueId, LeagueWizardPuzzlesController::poolQuestion($divisionId)) === LeagueWizardPuzzleGroupFormData::POOL,
             ),
-            'rules_lines' => $this->leagueRulesInWords->together($state->rules, $state->weeksCount),
+            'rules_lines' => $this->leagueRulesInWords->together($state->rules, $state->weeksCount, withSides: $state->sides !== []),
         ]));
     }
 

@@ -37,7 +37,6 @@
                     <dd>
                         <ul class="mng-plain-list" data-league-wizard-rules>
                             {% for line in rules_lines %}<li>{{ line|trans }}</li>{% endfor %}
-                            {% if state.rules.penaltySecondsPerPiece > 0 %}<li>{{ 'league_wizard.review.penalty'|trans({'%seconds%': state.rules.penaltySecondsPerPiece}) }}</li>{% endif %}
                         </ul>
                     </dd>
                     <dd class="wz-facts-do">{{ _self.edit('league_wizard_scoring', {leagueId: state.leagueId}, 'league_wizard.review.scoring'|trans) }}</dd>

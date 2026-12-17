@@ -4,7 +4,8 @@
     names a strategy, so a new strategy class shows up without a change. The fields of a strategy show only while it is
     chosen (CSS :has(), no script - without :has() they all show). The families most leagues never touch stand under "More
     options". Variables: rules (the form view of LeagueRulesFormType), now (family => what is chosen, in words -
-    LeagueRulesInWords::choices()), together (what they mean, list of texts), with_sides (the league has sides).
+    LeagueRulesInWords::choices()), together (what they mean, list of texts), unfinished
+    (LeagueRulesInWords::unfinishedPuzzle(), or null), with_sides (the league has sides).
 #}
 {% set single_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE') %}
 {% set list_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS') %}
@@ -127,7 +128,7 @@
             {% embed 'organizer/_edit_row.html.twig' with {
                 id: 'rule-unfinished',
                 title: 'league_manage.rules.round_score'|trans,
-                value: 'league_manage.rules.round_score_now'|trans({'%count%': rules.penaltySecondsPerPiece.vars.data|default(0)}),
+                value: (unfinished ?? 'league_manage.rules.round_score_now')|trans,
                 text: rules.order.vars.data ? ('league_manage.rules.order_choice.' ~ rules.order.vars.data.value)|trans : '',
                 open: rules.vars.submitted and (not rules.penaltySecondsPerPiece.vars.valid or not rules.penaliseFinishedMissing.vars.valid or not rules.order.vars.valid),
                 rules: rules,

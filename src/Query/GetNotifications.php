@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PlayerNotification;
@@ -12,6 +14,10 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
+use SpeedPuzzling\Web\Value\BellCount;
+use SpeedPuzzling\Web\Value\NotificationLook;
+use SpeedPuzzling\Web\Value\NotificationSection;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetNotifications
@@ -30,8 +36,12 @@ readonly final class GetNotifications
      */
     public const int BADGE_CAP = 100;
 
+    /** NotificationLook::isNew() in SQL */
+    private const string IS_NEW = '(notification.read_at IS NULL OR notification.read_at >= :since::timestamp)';
+
     /**
-     * The bell on every page, counted up to BADGE_CAP only: 1,028 players hold more than 100 unread notifications and
+     * Everything unread, of every kind, counted up to BADGE_CAP only - whether there is anything to mark read, and how
+     * much of it the dropdown has no room for. The bell itself: bellForPlayer(). Until 2026-12-17 this was the bell: 1,028 players hold more than 100 unread notifications and
      * one 18k - counting them all took up to 31 ms on every page they open, the first 100 take 0.08 ms (production,
      * 2026-10-26). custom_notification_unread (player_id WHERE read_at IS NULL) finds the rows - `SELECT 1`, not the id.
      * Since phase 3 of the home feed the count reads each unread row's `type` too (socialRowsShown(): the badge leaves
@@ -44,19 +54,79 @@ readonly final class GetNotifications
     }
 
     /**
-     * The same count for a reader who is not this request's viewer - the live bell (docs/features/notifications.md
-     * "Live badge") publishes a player's count from the request of whoever commented or applauded, or from a worker
+     * The bell on every page (docs/features/notifications.md "The bell's count"): how much of what is unread is about the
+     * reader (up to BADGE_CAP), and whether a puzzler they follow finished something.
+     */
+    public function bellForPlayer(string $playerId): BellCount
+    {
+        return $this->bell($playerId, $this->notHidden());
+    }
+
+    /**
+     * The same bell for a reader who is not this request's viewer - the live bell (docs/features/notifications.md
+     * "Live badge") publishes a player's bell from the request of whoever commented or applauded, or from a worker
      * that has no viewer at all. The hidden-player rule then comes from the reader's own blocks, read in the same
      * statement (HiddenPlayers::sqlExcludeBlockedBy()), never from the request's viewer: exactly what the reader's
      * own page shows.
      */
-    public function countUnreadForReader(string $playerId): int
+    public function bellForReader(string $playerId): BellCount
     {
-        return $this->countUnread($playerId, self::notHiddenForReader());
+        return $this->bell($playerId, self::notHiddenForReader());
     }
 
-    private function countUnread(string $playerId, string $notHidden): int
+    private function bell(string $playerId, string $notHidden): BellCount
     {
+        $socialShown = $this->socialRowsShown();
+        $cap = self::BADGE_CAP;
+        $finish = NotificationType::SubscribedPlayerAddedTime->value;
+
+        $query = <<<SQL
+SELECT
+    (SELECT COUNT(*) FROM (
+        SELECT 1
+        FROM notification
+        WHERE player_id = :playerId
+            AND read_at IS NULL
+            AND type <> '{$finish}'
+            {$notHidden}
+            {$socialShown}
+        LIMIT {$cap}
+    ) unread) AS about_you,
+    EXISTS (
+        SELECT 1
+        FROM notification
+        WHERE player_id = :playerId
+            AND read_at IS NULL
+            AND type = '{$finish}'
+            {$notHidden}
+    ) AS finishes
+SQL;
+
+        /** @var array{about_you: int, finishes: bool} $row */
+        $row = $this->database
+            ->executeQuery($query, [
+                'playerId' => $playerId,
+                // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ])
+            ->fetchAssociative();
+
+        return new BellCount($row['about_you'], $row['finishes']);
+    }
+
+    /**
+     * What is new in a look that goes on ("Show new", "Show all" - docs/features/notifications.md "New and seen"): unread
+     * or read since it began, up to BADGE_CAP. Reads the reader's whole history (12 ms for the heaviest) - the first
+     * load of a look counts its unread rows instead (countUnreadForPlayer()).
+     */
+    public function countNewSince(string $playerId, DateTimeImmutable $since): int
+    {
+        return $this->countUnread($playerId, $this->notHidden(), $since);
+    }
+
+    private function countUnread(string $playerId, string $notHidden, null|DateTimeImmutable $since = null): int
+    {
+        $isNew = $since === null ? 'read_at IS NULL' : '(read_at IS NULL OR read_at >= :since::timestamp)';
         $socialShown = $this->socialRowsShown();
         $cap = self::BADGE_CAP;
 
@@ -65,7 +135,7 @@ SELECT COUNT(*) FROM (
     SELECT 1
     FROM notification
     WHERE player_id = :playerId
-        AND read_at IS NULL
+        AND {$isNew}
         {$notHidden}
         {$socialShown}
     LIMIT {$cap}
@@ -77,14 +147,14 @@ SQL;
                 'playerId' => $playerId,
                 // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ])
+            ] + ($since === null ? [] : ['since' => self::utc($since)]))
             ->fetchOne();
         assert(is_int($count));
 
         return $count;
     }
 
-    public function getOldestUnreadNotifiedAtForPlayer(string $playerId): null|\DateTimeImmutable
+    public function getOldestUnreadNotifiedAtForPlayer(string $playerId): null|DateTimeImmutable
     {
         $notHidden = $this->notHidden();
         $socialShown = $this->socialRowsShown();
@@ -110,15 +180,43 @@ SQL;
             return null;
         }
 
-        return new \DateTimeImmutable($result);
+        return new DateTimeImmutable($result);
     }
 
     /**
+     * The newest first - with a look what belongs to its top: news about the reader (new, or of today), then the new
+     * finishes, then the rest (docs/features/notifications.md "The headings"). NotificationListBuilder puts them
+     * under their headings.
+     *
+     * @param bool $onlyAboutYou without the finishes of the puzzlers they follow (the page's "About you")
      * @return array<PlayerNotification>
      */
-    public function forPlayer(string $playerId, int $limit, int $offset = 0): array
+    public function forPlayer(string $playerId, int $limit, int $offset = 0, null|NotificationLook $look = null, bool $onlyAboutYou = false): array
     {
-        return $this->page($playerId, $limit, $offset, null);
+        $only = $onlyAboutYou ? "notification.type <> '" . NotificationType::SubscribedPlayerAddedTime->value . "'" : null;
+        $notifications = $this->page($playerId, $limit, $offset, null, $look, $only);
+
+        if ($look !== null) {
+            // The union gives the picked rows back by time alone: in the order they were picked again (a stable sort),
+            // or the last row would not be the page's last
+            $order = array_flip(array_column(NotificationSection::cases(), 'value'));
+            $place = static fn (PlayerNotification $notification): int => $order[$look->sectionOf($notification->isFollowedFinish(), $notification->readAt, $notification->notifiedAt)->value];
+            usort($notifications, static fn (PlayerNotification $a, PlayerNotification $b): int => $place($a) <=> $place($b));
+        }
+
+        return $notifications;
+    }
+
+    /**
+     * The finishes new to the look, newest first - for a list whose rows were all taken by news about the reader
+     *
+     * @return array<PlayerNotification>
+     */
+    public function newFinishesForPlayer(string $playerId, NotificationLook $look, int $limit): array
+    {
+        $finish = NotificationType::SubscribedPlayerAddedTime->value;
+
+        return $this->page($playerId, $limit, 0, null, $look, "notification.type = '{$finish}' AND " . self::IS_NEW);
     }
 
     /**
@@ -134,7 +232,7 @@ SQL;
     /**
      * @return array<PlayerNotification>
      */
-    private function page(string $playerId, int $limit, int $offset, null|string $notificationId): array
+    private function page(string $playerId, int $limit, int $offset, null|string $notificationId, null|NotificationLook $look = null, null|string $only = null): array
     {
         // Lending and rating notifications are left alone: bilateral history stays readable
         // A private solver stays masked for a reader who is not on their allow list. The editor of a
@@ -164,6 +262,8 @@ SQL;
         // brand only, naming it must not tell more than its own page does
         $puzzleIsSecret = '(' . PuzzleSecrecy::sqlSecret('puzzle') . ' OR (puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp))';
         $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
+        $onlyThese = $only === null ? '' : "AND {$only}";
+        $firstOfTheLook = $look === null ? '' : self::firstOfTheLook();
 
         // The page is picked from the reader's notifications alone, then only its rows are joined: a branch never reads
         // the reader's whole history (up to 22k rows), and the planner never starts a branch from another index of the
@@ -174,9 +274,10 @@ WITH page AS MATERIALIZED (
     FROM notification
     WHERE notification.player_id = :playerId
         {$onlyOne}
+        {$onlyThese}
         {$notHidden}
         {$socialShown}
-    ORDER BY notification.notified_at DESC, notification.id DESC
+    ORDER BY {$firstOfTheLook}notification.notified_at DESC, notification.id DESC
     LIMIT :limit
     OFFSET :offset
 )
@@ -3038,6 +3139,11 @@ SQL;
             $parameters['notificationId'] = $notificationId;
         }
 
+        if ($look !== null) {
+            $parameters['since'] = self::utc($look->since);
+            $parameters['today'] = self::utc($look->today);
+        }
+
         $data = $this->database
             ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
@@ -3045,6 +3151,31 @@ SQL;
         return array_map(static function (array $row): PlayerNotification {
             return PlayerNotification::fromDatabaseRow($row);
         }, $data);
+    }
+
+    /**
+     * The order of the list's top in SQL: the same two rules as NotificationLook::sectionOf()
+     */
+    private static function firstOfTheLook(): string
+    {
+        $isNew = self::IS_NEW;
+        $finish = NotificationType::SubscribedPlayerAddedTime->value;
+
+        return <<<SQL
+CASE
+        WHEN notification.type <> '{$finish}' AND ({$isNew} OR notification.notified_at >= :today::timestamp) THEN 0
+        WHEN notification.type = '{$finish}' AND {$isNew} THEN 1
+        ELSE 2
+    END,
+SQL . ' ';
+    }
+
+    /**
+     * The table's own clock: timestamps without a zone, in UTC
+     */
+    private static function utc(DateTimeImmutable $at): string
+    {
+        return $at->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
     }
 
     /**
@@ -3213,7 +3344,7 @@ SQL;
     }
 
     /**
-     * notHidden() by the blocks of the reader bound as `:playerId` (countUnreadForReader())
+     * notHidden() by the blocks of the reader bound as `:playerId` (bellForReader())
      */
     private static function notHiddenForReader(): string
     {

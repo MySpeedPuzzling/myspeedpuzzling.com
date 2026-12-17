@@ -1,7 +1,7 @@
 // The live bell in the browser (assets/controllers/notifications_dropdown_controller.js, the real Stimulus in jsdom) for
 // tests/NotificationsLiveBadgeScriptTest.php - docs/features/notifications.md "Live badge": the page's own count is
-// never redrawn on connect; a count the Mercure stream puts in place (the hidden <data> replaced, as Turbo's `replace`
-// does) redraws the badge, its colours and the bell's label; every
+// never redrawn on connect; what the Mercure stream puts in place (the hidden <data> replaced, as Turbo's `replace`
+// does) redraws the badge - a number, a dot or nothing - and the bell's label; every
 // opening loads the list, what was seen loses its marks, "Show new" and missed pushes. Prints the observed facts as JSON.
 
 import { createRequire, registerHooks } from 'node:module';
@@ -24,15 +24,15 @@ registerHooks({
 
 // The bell as base.html.twig renders it for a signed-in player - the hidden count says 7 while the badge was drawn
 // with 3, so a redraw on connect would show
-const unread = (count) => `<data hidden id="notifications-unread-count" value="${count}" data-notifications-dropdown-target="unread"></data>`;
+const unread = (count, finishes = false) => `<data hidden id="notifications-unread-count" value="${count}"${finishes ? ' data-finishes' : ''} data-notifications-dropdown-target="unread"></data>`;
 const html = '<!doctype html><html><body>'
-    + '<div class="navbar-tool dropdown" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown" data-notifications-dropdown-counts-url-value="/native/unread-counts" data-notifications-dropdown-label-value="Notifications (__COUNT__)">'
+    + '<div class="navbar-tool dropdown" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown" data-notifications-dropdown-counts-url-value="/native/unread-counts" data-notifications-dropdown-labels-value="{&quot;none&quot;:&quot;Notifications&quot;,&quot;finishes&quot;:&quot;Notifications, new finishes&quot;,&quot;about_you&quot;:&quot;Notifications, new for you: __COUNT__&quot;}">'
     + unread(7)
-    + '<a class="navbar-tool" href="/en/notifications" aria-label="Notifications (3)" data-notifications-dropdown-target="toggle">'
+    + '<a class="navbar-tool" href="/en/notifications" aria-label="Notifications, new for you: 3" data-notifications-dropdown-target="toggle">'
     + '<div class="navbar-tool-icon-box bg-secondary" data-notifications-dropdown-target="box">'
     + '<span class="navbar-tool-label " aria-hidden="true" data-notifications-dropdown-target="count">3</span>'
     + '</div></a>'
-    + '<div class="dropdown-menu"><button data-notifications-dropdown-target="fresh" data-action="notifications-dropdown#showNew" hidden>Show new</button><turbo-frame id="notifications-dropdown" data-notifications-dropdown-target="frame"></turbo-frame></div>'
+    + '<div class="dropdown-menu"><button data-notifications-dropdown-target="fresh" data-action="notifications-dropdown#showNew" hidden>Show new</button><turbo-frame id="notifications-dropdown" data-notifications-dropdown-target="frame"></turbo-frame><a href="/en/notifications" data-notifications-dropdown-target="all">Show all</a></div>'
     + '</div></body></html>';
 const dom = new JSDOM(html, { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
 const { window } = dom;
@@ -51,15 +51,15 @@ const frame = () => $('turbo-frame#notifications-dropdown');
 const state = () => ({
     text: $('[data-notifications-dropdown-target="count"]').textContent,
     badgeHidden: $('[data-notifications-dropdown-target="count"]').hidden,
-    countClasses: ['bg-secondary', 'text-dark', 'navbar-tool-label-wide'].filter((name) => $('[data-notifications-dropdown-target="count"]').classList.contains(name)),
+    countClasses: ['bg-secondary', 'text-dark', 'navbar-tool-label-wide', 'navbar-tool-label-dot'].filter((name) => $('[data-notifications-dropdown-target="count"]').classList.contains(name)),
     boxHighlighted: $('[data-notifications-dropdown-target="box"]').classList.contains('bg-secondary'),
     label: $('[data-notifications-dropdown-target="toggle"]').getAttribute('aria-label'),
     frameSrc: frame().getAttribute('src'),
 });
 // What Turbo's <turbo-stream action="replace" target="notifications-unread-count"> does
-const push = async (count) => {
+const push = async (count, finishes = false) => {
     const template = window.document.createElement('template');
-    template.innerHTML = unread(count);
+    template.innerHTML = unread(count, finishes);
     $('#notifications-unread-count').replaceWith(template.content.firstElementChild);
     await wait(20);
 
@@ -75,7 +75,9 @@ frame().setAttribute = (name, value) => {
 };
 const requests = () => loads;
 const answer = async (newRows, lookedAt) => {
-    frame().innerHTML = `<data hidden data-looked-at="${lookedAt}"></data><ul class="ntf-list">`
+    frame().innerHTML = `<data hidden data-looked-at="${lookedAt}" data-all="Show all, 14 more new" data-all-url="/en/notifications?since=${lookedAt}"></data>`
+        + (newRows > 0 ? '<h2 class="ntf-heading is-new" data-new-heading="For you">New for you</h2><h2 class="ntf-heading is-new" data-new-heading="Today">New finishes</h2>' : '')
+        + '<h2 class="ntf-heading">Today</h2><ul class="ntf-list">'
         + '<li class="ntf-row is-new" data-new></li>'.repeat(newRows) + '<li class="ntf-row"></li></ul>';
     frame().dispatchEvent(new window.Event('turbo:frame-load', { bubbles: true }));
     await wait(20);
@@ -88,6 +90,10 @@ const list = () => ({
     showNew: !$('[data-notifications-dropdown-target="fresh"]').hidden,
     requests: requests(),
     src: frame().getAttribute('src'),
+});
+const around = () => ({
+    headings: [...frame().querySelectorAll('.ntf-heading')].map((heading) => heading.textContent + (heading.classList.contains('is-new') ? ' *' : '')),
+    all: [$('[data-notifications-dropdown-target="all"]').textContent, $('[data-notifications-dropdown-target="all"]').getAttribute('href')],
 });
 const bell = async (name) => {
     $('[data-notifications-dropdown-target="toggle"]').dispatchEvent(new window.Event(`${name}.bs.dropdown`, { bubbles: true }));
@@ -102,15 +108,21 @@ const result = { onConnect: state() };
 result.pushedFive = await push(5);
 result.pushedZero = await push(0);
 result.pushedMany = await push(120);
+result.pushedFinishes = await push(0, true);
+await push(120);
 
 // Opening, closing, reopening: every opening asks, what was seen is no longer marked
 result.opening = await bell('show');
 result.opened = await answer(2, 100);
+result.openedAround = around();
 result.closed = await bell('hidden');
+result.closedAround = around();
 result.reopening = await bell('show');
 result.reopened = await answer(0, 200);
 
 // Something arrives over the open list, "Show new" keeps the look (since)
+await push(0, true);
+result.finishArrivedOpen = list();
 await push(1);
 result.arrivedOpen = list();
 $('[data-notifications-dropdown-target="fresh"]').click();
@@ -155,7 +167,7 @@ let asked = 0;
 globalThis.fetch = async () => {
     asked++;
 
-    return { status: 200, json: async () => ({ messages: 0, notifications: 4 }) };
+    return { status: 200, json: async () => ({ messages: 0, notifications: 0, newFinishes: true }) };
 };
 const realNow = Date.now;
 const away = async (ms) => {
@@ -171,7 +183,7 @@ const away = async (ms) => {
     return { asked, ...list() };
 };
 result.backAfterAMoment = await away(5000);
-result.backAfterAWhile = await away(60000);
+result.backAfterAWhile = { ...await away(60000), ...state() };
 
 // Before the first list: "Try again" in place of the spinner; with rows there the rows stay and "Show new" is the retry
 frame().innerHTML = '<div id="spinner"></div><div id="failed" data-notifications-dropdown-target="failed" hidden></div>';

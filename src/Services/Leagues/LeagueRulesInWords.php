@@ -9,7 +9,11 @@ use SpeedPuzzling\Web\Results\League\LeagueResolvedRule;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
 use SpeedPuzzling\Web\Results\League\LeagueWeekLimit;
 use SpeedPuzzling\Web\Results\StandingRoundScore;
+use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingCalculator;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\StandingEntryInput;
+use SpeedPuzzling\Web\Value\StandingRoundInput;
 use SpeedPuzzling\Web\Value\StandingScoreStatus;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -24,6 +28,15 @@ readonly final class LeagueRulesInWords
     public function __construct(
         private LeagueRulesResolver $leagueRulesResolver,
     ) {
+    }
+
+    /**
+     * What a puzzle not finished in time is worth, in a sentence - the settings' "Unfinished puzzles" line. Nothing when
+     * a time league adds no seconds for the missing pieces.
+     */
+    public function unfinishedPuzzle(LeagueRules $rules): null|TranslatableMessage
+    {
+        return self::unfinished($this->leagueRulesResolver->resolve($rules))[0] ?? null;
     }
 
     /**
@@ -62,6 +75,7 @@ readonly final class LeagueRulesInWords
             ...self::missedWeek($resolved, $weeks),
             ...array_map($explain, $resolved->tieBreaks),
             ...$withSides ? [$explain($resolved->sides)] : [],
+            ...self::unfinished($resolved),
         ];
     }
 
@@ -122,6 +136,35 @@ readonly final class LeagueRulesInWords
         }
 
         return $lines;
+    }
+
+    /**
+     * What a puzzle not finished in time is worth: the penalty per missing piece is a matter of the modes that add up
+     * times - a mode that compares teams gives nothing, or a place by the pieces placed. Asked from the mode with two
+     * unfinished puzzles of one night, as missedWeek() does.
+     *
+     * @return list<TranslatableMessage> at most one
+     */
+    private static function unfinished(LeagueResolvedRules $rules): array
+    {
+        $night = new StandingRoundInput('', 60, true, []);
+        $score = static fn (int $placed): StandingRoundScore => StandingCalculator::scoreOf(
+            $rules->roundRules,
+            $night,
+            new StandingEntryInput('', RoundEntryResult::unfinished($placed), null, 500, ''),
+        );
+        $better = $score(400);
+        $mode = $rules->scoring;
+
+        if ($mode->rule->comparesInField($mode->params) === false) {
+            $penalty = $rules->roundRules->penaltySecondsPerPiece;
+
+            return $penalty > 0 && $mode->rule->weekValue($better, [], $mode->params) === $better->scoreSeconds
+                ? [new TranslatableMessage('league.rules.together.unfinished_limit', ['%count%' => $penalty])]
+                : [];
+        }
+
+        return [new TranslatableMessage('league.rules.together.' . ($mode->rule->weekValue($better, [$better, $score(300)], $mode->params) === 0 ? 'unfinished_zero' : 'unfinished_by_pieces'))];
     }
 
     /**

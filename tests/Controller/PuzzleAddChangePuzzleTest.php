@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\StopwatchFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -22,17 +21,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class PuzzleAddChangePuzzleTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private const string URL = '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01;
     private const string CROSS = '[data-time-form-autocomplete-target="chosenCard"] .btn-close';
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testTheCardHasACrossAndTheFormWaitsWithItsPuzzle(): void
     {
@@ -53,18 +43,10 @@ final class PuzzleAddChangePuzzleTest extends WebTestCase
         }
     }
 
-    public function testTheBlankFormHasNoCardAndTheKillSwitchTakesTheCrossAway(): void
+    public function testTheBlankFormHasNoCard(): void
     {
-        $this->overrideFeatureFlagEnv('ADD_FORM_CHANGE_PUZZLE', false);
-        $browser = $this->signedIn();
-
-        $crawler = $browser->request('GET', self::URL);
+        $crawler = $this->signedIn()->request('GET', '/en/puzzle-add');
         $this->assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter(self::CROSS));
-        self::assertCount(0, $crawler->filter('[data-controller="time-form-autocomplete"]'));
-        self::assertSame(PuzzleFixture::PUZZLE_500_01, $crawler->filter('form[name="puzzle_add_form"]')->attr('data-first-try-check-puzzle-value'));
-
-        $crawler = $browser->request('GET', '/en/puzzle-add');
         self::assertCount(0, $crawler->filter('[data-time-form-autocomplete-target="chosenCard"]'));
     }
 

@@ -115,7 +115,7 @@ final class HiddenPlayers implements ResetInterface
     /**
      * {@see self::sqlExclude()} for a reader who is not the viewer of this request - their own blocks read in SQL
      * (`$reader` = a bound parameter or column holding their id). For what is computed on somebody else's behalf, e.g.
-     * a player's bell count published from the request of the player who commented (GetNotifications::countUnreadForReader()).
+     * a player's bell count published from the request of the player who commented (GetNotifications::bellForReader()).
      */
     public static function sqlExcludeBlockedBy(string $column, string $reader): string
     {

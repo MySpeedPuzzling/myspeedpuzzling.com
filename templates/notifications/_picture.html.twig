@@ -3,8 +3,8 @@
     (docs/features/notifications.md "The rows"). No link of its own: a click anywhere in the row opens the row's link, and
     the puzzle is named in the text.
 
-    Inputs: image (null|string), ratio (null|float), position (int: the first rows load eagerly)
+    Inputs: image (null|string), ratio (null|float), position (int: the first rows load eagerly), size (int, default 56)
 #}
 {%- if image is not null -%}
-    {{- lazy_puzzle_image(image, 'puzzle_small', '', position, 56, 'ntf-picture', 56, ratio|default(null), false, true) -}}
+    {{- lazy_puzzle_image(image, 'puzzle_small', '', position, size|default(56), 'ntf-picture', size|default(56), ratio|default(null), false, true) -}}
 {%- endif -%}

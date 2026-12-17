@@ -36,7 +36,8 @@
   "toggle_navigation": "Navigation umschalten"
   "barcode_scanner": "Barcode scannen"
   "actions_menu": "Aktionen"
-  "notifications_count": "Benachrichtigungen (%count%)"
+  "notifications_about_you": "Benachrichtigungen, neu für dich: %count%"
+  "notifications_finishes": "Benachrichtigungen, neu gelegte Puzzles"
 "form":
   "visibility": "Sichtbarkeit"
   "visibility_public": "Öffentlich"
@@ -1781,6 +1782,22 @@ competition_referees:
   "no_notifications": "Sie haben bisher keine Benachrichtigungen. Abonnieren Sie einige Spieler, indem Sie sie zu Favoriten hinzufügen."
   "show_all": "Alle anzeigen"
   "show_new": "Neue anzeigen"
+  "show_all_more_new": "Alle anzeigen, %number% weitere neue"
+  "sections":
+    "new_for_you": "Neu für dich"
+    "for_you": "Für dich"
+    "new_finishes": "Neu gelegte Puzzles"
+    "today": "Heute"
+    "this_week": "Diese Woche"
+    "earlier": "Früher"
+  "filter":
+    "label": "Welche Benachrichtigungen anzeigen"
+    "all": "Alle"
+    "about_you": "Über dich"
+    "nothing_about_you": "Noch nichts über dich. Hier findest du Applaus, Kommentare und Nachrichten rund um dein Puzzeln."
+  "fold":
+    "puzzles": "%count% Puzzle|%count% Puzzles"
+    "show": "%player%: das Puzzle anzeigen|%player%: alle %count% Puzzles anzeigen"
   "unfinished": "Nicht fertig: %pieces%"
   "show_more": "Mehr anzeigen"
   "mark_all_as_read": "Alle als gelesen markieren"
@@ -18392,7 +18409,6 @@ native_chrome:
         open_menu: "Navigationsmenü öffnen"
         # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
         messages_unread: "Nachrichten, ungelesen: %count%"
-        notifications_unread: "Benachrichtigungen, ungelesen: %count%"
         share: "Profil teilen"
     browser:
         used_title: "Dieser Link wurde bereits verwendet"
@@ -18482,8 +18498,11 @@ league:
             zero: "Eine verpasste Woche bekommt 0"
             zero_missing: "Wer weniger als %count% Wochen spielt, bekommt für jede fehlende 0"
             weeks_needed: "{1}Für einen Platz reicht eine Woche|[0,Inf[Am Ende der Saison braucht man %count% Wochen für einen Platz"
-            weeks_needed_until_end: "{1}Bis zur letzten Woche hat keinen Platz, wer eine verpasst hat; danach reicht eine Woche|[0,Inf[Bis zur letzten Woche hat keinen Platz, wer eine verpasst hat; danach braucht man %count% Wochen für einen Platz"
+            weeks_needed_until_end: "{1}Während der Saison hat noch keinen Platz, wer eine Woche verpasst hat; am Ende reicht eine gespielte Woche|[0,Inf[Während der Saison hat noch keinen Platz, wer eine Woche verpasst hat; am Ende reichen %count% gespielte Wochen"
             min_weeks: "Einen Platz gibt es ab %count% gespielten Wochen"
+            unfinished_limit: "{1}Nicht rechtzeitig fertig: das Zeitlimit plus 1 Sekunde für jedes fehlende Teil|[0,Inf[Nicht rechtzeitig fertig: das Zeitlimit plus %count% Sekunden für jedes fehlende Teil"
+            unfinished_zero: "Nicht rechtzeitig fertig: 0 für diese Woche"
+            unfinished_by_pieces: "Nicht rechtzeitig fertig: hinter allen, die fertig wurden, in der Reihenfolge der gelegten Teile"
         sides:
             sum_top_equal:
                 name: "Beste Teams jeder Seite"
@@ -18714,7 +18733,7 @@ league_manage:
         seconds_help: "In Sekunden."
         round_score: "Unfertige Puzzles"
         penalty_seconds_per_piece: "Sekunden pro nicht gelegtem Teil"
-        penalty_seconds_per_piece_help: "Ein unfertiges Puzzle zählt als Zeitlimit plus so viel für jedes fehlende Teil."
+        penalty_seconds_per_piece_help: "Wenn die Wochen nach Zeit zählen, zählt ein unfertiges Puzzle als Zeitlimit plus so viel für jedes fehlende Teil."
         penalise_finished_missing: "Auch hinzurechnen, wenn bei einem fertigen Puzzle Teile fehlten"
         order: "Fertig und unfertig"
         order_choice:
@@ -18731,7 +18750,7 @@ league_manage:
         nothing:
             tieBreaks: "Teams mit gleicher Summe teilen sich den Platz"
             awards: "Keine"
-        round_score_now: "{0}Kein Zeitaufschlag für fehlende Teile|{1}1 Sekunde Aufschlag je nicht gelegtem Teil|[0,Inf[%count% Sekunden Aufschlag je nicht gelegtem Teil"
+        round_score_now: "Kein Zeitaufschlag für fehlende Teile"
     warnings:
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."
         conflict: "In %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
@@ -18847,6 +18866,7 @@ league_manage:
         place_name: "Name des Ortes"
         nights_count: "1 Abend|%count% Abende"
         add_several: "Mehrere Abende auf einmal"
+        put_back_event: "1 Abend von %event% zurücklegen|%count% Abende von %event% zurücklegen"
         now_position: "Jetzt Woche %n%"
         night_required: "Wähle zuerst einen Abend."
         division_required: "„%night%“: Kreuze an, wer an dem Abend spielt."
@@ -19515,7 +19535,7 @@ league_wizard:
         missed_week: "Ein verpasster Abend"
         unfinished: "Nicht rechtzeitig fertig"
         penalty: "Sekunden pro fehlendem Teil"
-        penalty_help: "Nicht rechtzeitig fertig: das Zeitlimit plus dieser Wert für jedes übrige Teil. 0 = Reihenfolge nach gelegten Teilen."
+        penalty_help: "Wenn die Abende nach Zeit zählen, zählt ein unfertiges Puzzle als Zeitlimit plus dieser Wert für jedes übrige Teil. 0 = nur das Zeitlimit."
         make_up_title: "Nachholabende"
         make_up_help: "Jemand kann nicht kommen? Füge der Veranstaltung des Ortes einen Nachholabend hinzu und markiere ihn auf der Wochenseite der Liga als Nachholabend - sein Ergebnis zählt für diese Woche."
         refused: "Die Regeln konnten nicht gespeichert werden. Bitte prüfe die Antworten."
@@ -19575,7 +19595,6 @@ league_wizard:
         nights: "Orte und Abende"
         no_nights: "Noch keine Abende."
         scoring: "Wie Ergebnisse zählen"
-        penalty: "%seconds% Sekunden pro fehlendem Teil"
         puzzles: "Puzzles"
         puzzles_count: "Puzzles für %count% von %total% Abenden gewählt"
         awards_help: "In der Ligatabelle zählen nur veröffentlichte Ergebnisse. Soll die Endtabelle bis zum Preisverleihungsabend eine Überraschung bleiben? Lass die Ergebnisse der letzten Woche bis dahin unveröffentlicht."

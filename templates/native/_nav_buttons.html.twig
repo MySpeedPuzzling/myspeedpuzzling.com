@@ -73,8 +73,8 @@
            data-ios-image="magnifyingglass" data-android-image="search" {% if not nav_native_search %}data-action="click->global-search#toggleSearchBar"{% endif %}></a>
         {% if nav_profile is not null %}
             {% set nav_unread_messages = get_conversations.countUnreadForPlayer(nav_profile.playerId) %}
-            {# The notifications page passes its count (0 - it has just marked everything read), like the web header #}
-            {% set nav_unread = notifications_count is defined ? notifications_count : get_notifications.countUnreadForPlayer(nav_profile.playerId) %}
+            {# The notifications page passes its bell (nothing new - it has just marked everything read), like the web header #}
+            {% set nav_bell = notifications_bell is defined ? notifications_bell : get_notifications.bellForPlayer(nav_profile.playerId) %}
             {% if nav_badges %}
                 {# A shell drawing count badges (`nav-badges`): plain icons, the counts beside the buttons (live: both
                    counts by Mercure - messaging/_unread_badge_stream.html.twig, notifications/_unread_count_stream.html.twig -
@@ -85,13 +85,13 @@
                 {{ include('native/_nav_badge.html.twig', {for: 'messages', count: nav_unread_messages}) }}
                 <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
                    data-ios-image="bell" data-android-image="notifications"
-                   data-badge-label="{{ 'native_chrome.buttons.notifications_unread'|trans }}"></a>
-                {{ include('native/_nav_badge.html.twig', {for: 'notifications', count: nav_unread}) }}
+                   data-badge-label="{{ 'accessibility.notifications_about_you'|trans }}"></a>
+                {{ include('native/_nav_badge.html.twig', {for: 'notifications', count: nav_bell.aboutYou}) }}
             {% else %}
                 <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
                    data-ios-image="{{ nav_unread_messages > 0 ? 'bubble.left.and.bubble.right.fill' : 'bubble.left.and.bubble.right' }}" data-android-image="{{ nav_unread_messages > 0 ? 'messages_unread' : 'messages' }}"></a>
                 <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
-                   data-ios-image="{{ nav_unread > 0 ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_unread > 0 ? 'notifications_unread' : 'notifications' }}"></a>
+                   data-ios-image="{{ nav_bell.isLit ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_bell.isLit ? 'notifications_unread' : 'notifications' }}"></a>
             {% endif %}
         {% else %}
             <a href="{{ path('login', {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')}) }}"
@@ -115,9 +115,9 @@
                data-ios-image="magnifyingglass" data-android-image="search" {% if not nav_native_search %}data-action="click->global-search#toggleSearchBar"{% endif %}></a>
         {% endif %}
         {% if nav_profile is not null %}
-            {% set nav_unread = get_notifications.countUnreadForPlayer(nav_profile.playerId) %}
+            {% set nav_bell = get_notifications.bellForPlayer(nav_profile.playerId) %}
             <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
-               data-ios-image="{{ nav_unread > 0 ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_unread > 0 ? 'notifications_unread' : 'notifications' }}"></a>
+               data-ios-image="{{ nav_bell.isLit ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_bell.isLit ? 'notifications_unread' : 'notifications' }}"></a>
         {% endif %}
     {% elseif nav_route == 'puzzles' %}
         <a href="{{ path('multiscan') }}" data-native-nav-buttons-target="button" data-id="scan" data-side="right" data-title="{{ 'multiscan.title'|trans }}"

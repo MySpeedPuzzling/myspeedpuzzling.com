@@ -54,7 +54,10 @@ SELECT
         INNER JOIN competition_round cr ON cr.id = lwr.round_id
         WHERE lw.league_id = l.id AND cr.competition_id::text = :competitionId
     ) AS holds_event,
-    EXISTS (SELECT 1 FROM competition_round fr WHERE fr.competition_id::text = :competitionId AND fr.category = l.category) AS fits_event
+    (
+        EXISTS (SELECT 1 FROM competition_round fr WHERE fr.competition_id::text = :competitionId AND fr.category = l.category)
+        OR NOT EXISTS (SELECT 1 FROM competition_round fr WHERE fr.competition_id::text = :competitionId)
+    ) AS fits_event
 FROM league l
 LEFT JOIN competition_series cs ON cs.id = l.series_id
 LEFT JOIN organization o ON o.id = l.organization_id

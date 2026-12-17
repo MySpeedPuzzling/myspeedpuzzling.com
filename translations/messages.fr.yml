@@ -36,7 +36,8 @@
   "toggle_navigation": "Basculer la navigation"
   "barcode_scanner": "Scanner le code-barres"
   "actions_menu": "Actions"
-  "notifications_count": "Notifications (%count%)"
+  "notifications_about_you": "Notifications, nouvelles pour vous : %count%"
+  "notifications_finishes": "Notifications, puzzles terminés récemment"
 "navigation":
   "home": "Accueil"
 "form":
@@ -1821,6 +1822,22 @@ competition_referees:
   "no_notifications": "Vous n'avez aucune notification pour l'instant. Abonnez-vous à quelques joueurs en les ajoutant aux favoris."
   "show_all": "Tout afficher"
   "show_new": "Voir les nouvelles"
+  "show_all_more_new": "Tout afficher, encore %number% nouvelle|Tout afficher, encore %number% nouvelles"
+  "sections":
+    "new_for_you": "Nouveau pour vous"
+    "for_you": "Pour vous"
+    "new_finishes": "Puzzles terminés récemment"
+    "today": "Aujourd'hui"
+    "this_week": "Cette semaine"
+    "earlier": "Plus tôt"
+  "filter":
+    "label": "Quelles notifications afficher"
+    "all": "Toutes"
+    "about_you": "À propos de vous"
+    "nothing_about_you": "Rien à propos de vous pour l'instant. Vous trouverez ici les applaudissements, les commentaires et les nouvelles de vos puzzles."
+  "fold":
+    "puzzles": "%count% puzzle|%count% puzzles"
+    "show": "%player% : afficher le puzzle|%player% : afficher les %count% puzzles"
   "unfinished": "Pas terminé : %pieces%"
   "show_more": "Afficher plus"
   "mark_all_as_read": "Tout marquer comme lu"
@@ -18388,7 +18405,6 @@ native_chrome:
         open_menu: "Ouvrir le menu de navigation"
         # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
         messages_unread: "Messages non lus : %count%"
-        notifications_unread: "Notifications non lues : %count%"
         share: "Partager le profil"
     browser:
         used_title: "Ce lien a déjà été utilisé"
@@ -18478,8 +18494,11 @@ league:
             zero: "Une semaine manquée vaut 0"
             zero_missing: "Avec moins de %count% semaines jouées, chaque semaine qui manque vaut 0"
             weeks_needed: "{1}Une semaine suffit pour avoir une place|[0,Inf[En fin de saison, il faut %count% semaines pour avoir une place"
-            weeks_needed_until_end: "{1}Jusqu'à la dernière semaine, qui en a manqué une n'a pas de place ; ensuite, une semaine suffit|[0,Inf[Jusqu'à la dernière semaine, qui en a manqué une n'a pas de place ; ensuite, il faut %count% semaines pour en avoir une"
+            weeks_needed_until_end: "{1}Pendant la saison, qui a manqué une semaine n'a pas encore de place ; à la fin, une semaine jouée suffit|[0,Inf[Pendant la saison, qui a manqué une semaine n'a pas encore de place ; à la fin, %count% semaines jouées suffisent"
             min_weeks: "Il faut avoir joué %count% semaines pour avoir une place"
+            unfinished_limit: "{1}Pas fini à temps : la limite de temps plus 1 seconde par pièce manquante|[0,Inf[Pas fini à temps : la limite de temps plus %count% secondes par pièce manquante"
+            unfinished_zero: "Pas fini à temps : 0 pour cette semaine"
+            unfinished_by_pieces: "Pas fini à temps : après toutes les personnes qui ont fini, dans l'ordre des pièces posées"
         sides:
             sum_top_equal:
                 name: "Meilleures équipes de chaque camp"
@@ -18710,7 +18729,7 @@ league_manage:
         seconds_help: "En secondes."
         round_score: "Puzzles inachevés"
         penalty_seconds_per_piece: "Secondes ajoutées pour chaque pièce non posée"
-        penalty_seconds_per_piece_help: "Un puzzle inachevé compte comme la limite de temps plus ceci pour chaque pièce manquante."
+        penalty_seconds_per_piece_help: "Quand les semaines comptent au temps, un puzzle inachevé compte comme la limite de temps plus ceci pour chaque pièce manquante."
         penalise_finished_missing: "Les ajouter aussi quand un puzzle terminé avait des pièces manquantes"
         order: "Terminés et inachevés"
         order_choice:
@@ -18727,7 +18746,7 @@ league_manage:
         nothing:
             tieBreaks: "Les équipes à égalité partagent la place"
             awards: "Aucune"
-        round_score_now: "{0}Pas de temps ajouté pour les pièces manquantes|{1}1 seconde ajoutée par pièce non posée|[0,Inf[%count% secondes ajoutées par pièce non posée"
+        round_score_now: "Pas de temps ajouté pour les pièces manquantes"
     warnings:
         unlinked: "Un résultat de %week% n'est pas encore dans la ligue."
         conflict: "En %week%, les personnes d'un même résultat jouent pour des équipes différentes : le résultat est écarté."
@@ -18843,6 +18862,7 @@ league_manage:
         place_name: "Nom du lieu"
         nights_count: "1 soirée|%count% soirées"
         add_several: "Ajouter plusieurs soirées"
+        put_back_event: "Remettre 1 soirée de %event%|Remettre %count% soirées de %event%"
         now_position: "Maintenant semaine %n%"
         night_required: "Choisissez d’abord une soirée."
         division_required: "« %night% » : cochez qui joue ce soir-là."
@@ -19511,7 +19531,7 @@ league_wizard:
         missed_week: "Une soirée manquée"
         unfinished: "Pas fini à temps"
         penalty: "Secondes ajoutées par pièce manquante"
-        penalty_help: "Pas fini à temps : la limite de temps plus ceci pour chaque pièce restante. 0 = classement par pièces posées."
+        penalty_help: "Quand les soirées comptent au temps, un puzzle inachevé compte comme la limite de temps plus ceci pour chaque pièce restante. 0 = seulement la limite de temps."
         make_up_title: "Soirées de rattrapage"
         make_up_help: "Quelqu'un ne peut pas venir ? Ajoutez une soirée de rattrapage à l'événement de ce lieu, puis marquez-la comme rattrapage sur la page des semaines de la ligue : son résultat compte pour cette semaine."
         refused: "Ces règles n'ont pas pu être enregistrées. Vérifiez les réponses."
@@ -19571,7 +19591,6 @@ league_wizard:
         nights: "Lieux et soirées"
         no_nights: "Pas encore de soirées."
         scoring: "Comment les résultats s'additionnent"
-        penalty: "%seconds% secondes par pièce manquante"
         puzzles: "Puzzles"
         puzzles_count: "Puzzles choisis pour %count% soirées sur %total%"
         awards_help: "Seuls les résultats publiés comptent dans le tableau de la ligue. Vous voulez garder le tableau final secret jusqu'à la remise des prix ? Laissez les résultats de la dernière semaine non publiés jusque-là."

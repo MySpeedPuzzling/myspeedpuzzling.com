@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Query\GetAdminQueueCounts;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
+use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Query\GetUpcomingEventsCount;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
@@ -1648,6 +1649,33 @@ final class DraftCanaryTest extends WebTestCase
         self::assertStringNotContainsString(LeagueFixture::LEAGUE_PAIRS, $list());
         $browser->request('GET', $detail);
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    /**
+     * The head every league surface reads carries the names of the draft member events - for the organiser's publish
+     * question only. A league names its member events on no public surface, published ones neither, so the control is the
+     * head itself: it holds the name, the surfaces never do.
+     */
+    public function testTheLeagueSurfacesNeverNameADraftMemberEvent(): void
+    {
+        $browser = self::createClient();
+        $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, true);
+        $head = self::getContainer()->get(GetLeaguePublicHead::class)->byId(LeagueFixture::LEAGUE_PAIRS);
+        self::assertSame([LeagueFixture::VENUE_B => LeagueFixture::VENUE_B_NAME], $head->draftMemberNames, 'No canary: the head does not carry the name.');
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                $content = $this->surface($browser, $url, null);
+                // The other venue's team: the answer is the league's table, not an empty one
+                self::assertStringContainsString('Corner Crew', $content, 'No canary: ' . $url);
+                self::assertStringNotContainsString(LeagueFixture::VENUE_B_NAME, $content, 'A league surface names a draft member event: ' . $url);
+                self::assertStringNotContainsString(LeagueFixture::VENUE_B, $content, 'A league surface carries the id of a draft member event: ' . $url);
+            }
+        }
     }
 
     /**

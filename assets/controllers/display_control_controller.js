@@ -1,10 +1,12 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import {
-    cleanMessage, entryLabel, filterEntries, justFinished, messageProblem, recentChips, sortEntries, SpotlightChoice,
+    cleanMessage, entryLabel, entryTable, filterEntries, messageProblem, recentChips, sortEntries, SpotlightChoice, steadyFinishers,
 } from '../displays/control_picker.js';
 
 const REFRESH_MS = 30 * 1000;
+// A thumb near the last finishers: they are not changed under it for this long
+const HOLD_MS = 3000;
 
 /**
  * The live control of an event's displays (templates/competition_toolkit/display_control.html.twig, competition toolkit
@@ -16,14 +18,16 @@ const REFRESH_MS = 30 * 1000;
  * stopwatch page's card uses the spotlight part only (its round fixed, no message targets).
  *
  * Spotlight (L2): one tap on a chip sets it at once - highlighted before the answer (SpotlightChoice), back with a message
- * when refused; no confirmation, no display choice.
+ * when refused; no confirmation, no display choice. The last finishers keep their places (steadyFinishers) and are not
+ * changed at all while a thumb is on them; everybody else is found by the search, so a round of 150 is not 150 buttons.
+ * "Show" is the page's solid button only while a message is typed.
  */
 export default class extends Controller {
     static targets = [
         'round', 'currentMessage', 'messageForm', 'messageInput', 'clearMessage', 'messageError', 'messageHint', 'recent',
         'recentList', 'previewSelect', 'previewFrame', 'previewWrap',
         'spotlightCurrent', 'spotlightClear', 'spotlightFilter', 'justFinishedWrap', 'justFinished', 'chips', 'spotlightError',
-        'spotlightHint', 'spotlightEmpty', 'spotlightTexts',
+        'spotlightHint', 'spotlightEmpty', 'spotlightTexts', 'showMessage', 'nobodyFinished',
     ];
 
     static values = { config: Object };
@@ -34,6 +38,8 @@ export default class extends Controller {
         this.roundId = this.configValue.roundId ?? null;
         this.choice = null;
         this.choiceRound = null;
+        this.finishers = [];
+        this.heldAt = 0;
         this.onVisible = () => {
             if (document.visibilityState === 'visible') {
                 this.load();
@@ -109,8 +115,13 @@ export default class extends Controller {
         if (this.choice === null || this.choiceRound !== state.roundId) {
             this.choice = new SpotlightChoice(current);
             this.choiceRound = state.roundId ?? null;
+            this.finishers = [];
         } else {
             this.choice.sync(current);
+        }
+
+        if (Date.now() - this.heldAt > HOLD_MS || this.finishers.length === 0) {
+            this.finishers = steadyFinishers(this.finishers.map((entry) => entry.ref), state.entries);
         }
 
         this.renderMessage(state);
@@ -174,7 +185,7 @@ export default class extends Controller {
             for (const text of chips) {
                 const chip = document.createElement('button');
                 chip.type = 'button';
-                chip.className = 'btn btn-sm btn-outline-secondary text-start';
+                chip.className = 'mng-chip display-chip';
                 chip.textContent = text;
                 chip.addEventListener('click', () => this.sendMessage(text));
                 this.recentListTarget.appendChild(chip);
@@ -223,10 +234,22 @@ export default class extends Controller {
 
         if (text !== null) {
             this.messageInputTarget.value = '';
+            this.typed();
         }
 
         this.state = { ...(this.state ?? {}), message: answer.message ?? null, recentMessages: answer.recentMessages ?? [] };
         this.renderMessage(this.state);
+    }
+
+    // The solid button only while there is something to show
+    typed() {
+        if (!this.hasShowMessageTarget) {
+            return;
+        }
+
+        const something = cleanMessage(this.messageInputTarget.value) !== '';
+        this.showMessageTarget.classList.toggle('btn-primary', something);
+        this.showMessageTarget.classList.toggle('btn-outline-primary', !something);
     }
 
     showMessageError(code) {
@@ -274,16 +297,26 @@ export default class extends Controller {
         }
 
         if (this.hasJustFinishedTarget) {
-            const latest = justFinished(entries);
-            this.fillChips(this.justFinishedTarget, latest, current);
+            const shown = new Set(entries.map((entry) => entry.ref));
+            this.fillChips(this.justFinishedTarget, this.finishers.filter((entry) => shown.has(entry.ref)), current);
 
+            // Before anybody finished the place says so - it does not appear later and push the search down
             if (this.hasJustFinishedWrapTarget) {
-                this.justFinishedWrapTarget.hidden = latest.length === 0;
+                this.justFinishedWrapTarget.hidden = entries.length === 0;
+            }
+
+            if (this.hasNobodyFinishedTarget) {
+                this.nobodyFinishedTarget.hidden = this.finishers.length > 0;
             }
         }
 
+        // Everybody else only when looked for
         const query = this.hasSpotlightFilterTarget ? this.spotlightFilterTarget.value : '';
-        this.fillChips(this.chipsTarget, filterEntries(entries, query), current);
+        this.fillChips(this.chipsTarget, query.trim() === '' ? [] : filterEntries(entries, query), current);
+    }
+
+    hold() {
+        this.heldAt = Date.now();
     }
 
     fillChips(container, entries, current) {
@@ -292,9 +325,21 @@ export default class extends Controller {
         for (const entry of entries) {
             const chip = document.createElement('button');
             chip.type = 'button';
-            chip.className = `btn btn-sm ${entry.ref === current ? 'btn-primary' : 'btn-outline-primary'}`;
+            chip.className = 'mng-chip display-chip';
             chip.setAttribute('aria-pressed', entry.ref === current ? 'true' : 'false');
-            chip.textContent = entryLabel(entry);
+            const name = document.createElement('span');
+            name.textContent = typeof entry.name === 'string' ? entry.name : '';
+            chip.appendChild(name);
+
+            // The table beside the name - the way the hall finds people
+            const table = entryTable(entry);
+
+            if (table !== null) {
+                const where = document.createElement('span');
+                where.className = 'display-chip-table';
+                where.textContent = this.t('table').replace('%table%', table);
+                chip.appendChild(where);
+            }
             chip.addEventListener('click', () => this.tapSpotlight(entry.ref));
             container.appendChild(chip);
         }

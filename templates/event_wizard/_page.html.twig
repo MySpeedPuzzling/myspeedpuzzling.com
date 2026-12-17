@@ -29,7 +29,7 @@
     </div>
 
     {%- set intro_html %}{% block wizard_intro %}{% endblock %}{% endset -%}
-    <div class="mng wz{{ steps_html|trim is not empty ? ' wz--steps' }}">
+    <div class="mng wz{{ steps_html|trim is not empty ? ' wz--steps' }}" data-controller="wizard-bar">
         {#- What an answer opens is hidden from the first paint on; without JavaScript all of it stands there -#}
         <noscript><style>[data-organizer-form-target='part'][hidden]:not([data-event-wizard-timezone]) { display: block !important; }</style></noscript>
         {{ progress_html }}

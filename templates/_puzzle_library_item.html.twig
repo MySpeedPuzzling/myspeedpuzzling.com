@@ -44,7 +44,8 @@
 {% set isLent = item.puzzleId in puzzle_statuses.lent %}
 {% set isBorrowed = item.puzzleId in puzzle_statuses.borrowed %}
 {% set isForSaleSwap = item.puzzleId in puzzle_statuses.sellSwap %}
-{% set isOnWishlist = item.puzzleId in puzzle_statuses.wishlist %}
+{# On the own page also a wish of a Wishlist collection - whoever looks at somebody else's is not told of it #}
+{% set isOnWishlist = isOwnProfile ? puzzle_statuses.isWished(item.puzzleId) : item.puzzleId in puzzle_statuses.wishlist %}
 
 {# Determine dropdown context for puzzle/_dropdown_actions.html.twig #}
 {# - 'list' for list pages that remove items (wishlist, sell-swap, lend-borrow lists)
@@ -129,7 +130,7 @@
      data-ean="{{ item.firstEan ?? '' }}"
      data-copies="{{ item.copies }}"
      {% endif %}
-     {% if page_context == 'wishlist' and wishlist_availability is defined %}
+     {% if wishlist_availability|default(null) is not null %}
      {% set wishlist_offers = wishlist_availability.offersFor(item.puzzleId) %}
      data-offers="{{ wishlist_offers is not null ? wishlist_offers.offers : 0 }}"
      data-ships-to-me="{{ wishlist_offers is not null ? (wishlist_offers.shipsToViewer ?? 0) : 0 }}"
@@ -315,9 +316,9 @@
                             {% if item.removeOnCollectionAdd %}
                                 <small class="text-muted"><i class="bi bi-check me-1"></i>{{ 'wish_list.auto_remove_enabled'|trans }}</small>
                             {% endif %}
-                            {% if wishlist_availability is defined %}
-                                {{ include('wishlist/_availability_chips.html.twig') }}
-                            {% endif %}
+                        {% endif %}
+                        {% if wishlist_availability|default(null) is not null %}
+                            {{ include('wishlist/_availability_chips.html.twig') }}
                         {% endif %}
 
                         {# Notes/comment for lend-borrow and sell-swap #}
@@ -522,8 +523,8 @@
                     </div>
                 {% endif %}
 
-                {# Wishlist badge: show everywhere except wishlist page #}
-                {% if isOnWishlist and page_context != 'wishlist' %}
+                {# Wishlist badge: show everywhere except on a wishlist - the built-in one or a Wishlist collection #}
+                {% if isOnWishlist and page_context != 'wishlist' and not (list_type is not null and list_type.countsAsWished) %}
                     <div class="mt-1">
                         <span class="badge bg-danger">
                             <i class="bi bi-heart-fill me-1"></i>{{ 'wish_list.on_wishlist'|trans }}

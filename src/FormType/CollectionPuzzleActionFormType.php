@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\CollectionPuzzleActionFormData;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -72,6 +73,18 @@ final class CollectionPuzzleActionFormType extends AbstractType
             ],
         ]);
 
+        if ($options['with_type'] === true) {
+            $builder->add('collectionType', EnumType::class, [
+                'class' => CollectionType::class,
+                'choices' => CollectionType::offered(),
+                'label' => 'collections.form.type',
+                'required' => true,
+                // Not sent = as before there was a question
+                'empty_data' => CollectionType::Owned->value,
+                'choice_label' => static fn (CollectionType $type): string => 'collections.type.' . $type->value . '.name',
+            ]);
+        }
+
         $builder->add('collectionVisibility', EnumType::class, [
             'class' => CollectionVisibility::class,
             'label' => 'form.visibility',
@@ -102,10 +115,13 @@ final class CollectionPuzzleActionFormType extends AbstractType
             'collection_looks' => [],
             'data_class' => CollectionPuzzleActionFormData::class,
             'collections' => [],
+            // Ask what a new collection is for (the wishlist's "Add to collection…")
+            'with_type' => false,
             'csrf_protection' => false,
         ]);
 
         $resolver->setAllowedTypes('collections', 'array');
+        $resolver->setAllowedTypes('with_type', 'bool');
         $resolver->setAllowedTypes('collection_looks', 'array');
     }
 }

@@ -2,7 +2,7 @@
 {% if puzzle_id in puzzle_statuses.solved %}
     <span class="mt-1 badge border border-success text-success rounded-pill"><i class="ci-check"></i> {{ 'status.solved'|trans }}</span>
 {% endif %}
-{% if puzzle_id in puzzle_statuses.wishlist %}
+{% if puzzle_statuses.isWished(puzzle_id) %}
     <span class="mt-1 badge border border-warning text-warning rounded-pill"><i class="ci-heart"></i> {{ 'status.wishlist'|trans }}</span>
 {% endif %}
 {% if puzzle_id in puzzle_statuses.collection %}

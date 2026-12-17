@@ -10,8 +10,7 @@ use SpeedPuzzling\Web\Value\CollectionType;
 
 /**
  * What API v1 accepts for a collection's type, icon and colour (docs/features/collections/types-and-look.md): the form's
- * choices, nothing else - "wishlist" waits like in the form. Used by the inputs' Choice constraints, so anything else is
- * a 422 naming the allowed values.
+ * choices, nothing else. Used by the inputs' Choice constraints, so anything else is a 422 naming the allowed values.
  */
 final class CollectionLookValues
 {

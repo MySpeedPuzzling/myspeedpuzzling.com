@@ -70,7 +70,7 @@ display as D §3.1 planned.
 
 ## Organiser pages
 
-- **Hub card** "Displays & overlays" on `competition_toolkit` (`_card_displays.html.twig`): the table partial
+- **Hub card** "Screens & stream" (until 2026-12 "Displays & overlays") on `competition_toolkit` (`_card_displays.html.twig`): the table partial
   (`_displays_table.html.twig`: name, kind, followed round(s), copy link, open, edit design, settings, duplicate, new
   link, delete) + the "New display" form (`_display_add_form.html.twig`: kind, preset (must fit the kind), name,
   language), and a link to the full page. At 20 displays the form hides.

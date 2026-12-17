@@ -1,0 +1,966 @@
+// ==================================================================================================================
+// The competition toolkit's pages: the list of tools, standings, displays (docs/features/organizer-pages.md "The toolkit")
+// ==================================================================================================================
+
+.mng-tools {
+    > .mng-list > li + li > .mng-tool:first-child,
+    .mng-tool + .mng-tool {
+        border-top: 1px solid $mng-line;
+    }
+}
+
+.mng-tools-title {
+    margin: 0;
+    padding: .875rem 1rem .25rem;
+    color: $gray-700;
+    font-size: .875rem;
+    font-weight: 600;
+
+    @include media-breakpoint-up(md) {
+        padding-right: 1.25rem;
+        padding-left: 1.25rem;
+    }
+}
+
+.mng-tool {
+    position: relative;
+}
+
+// What it is, what is set now, and the way in: the whole line is one target
+.mng-tool-head {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    gap: .125rem .875rem;
+    align-items: center;
+    padding: .75rem 1rem;
+    color: $mng-ink;
+    text-decoration: none;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &:hover {
+        background: $mng-sunken;
+        color: $mng-ink;
+    }
+
+    &:focus-visible {
+        outline: 0;
+        box-shadow: inset $mng-focus;
+    }
+
+    > .mng-link-icon {
+        grid-row: 1 / span 2;
+        align-self: start;
+    }
+
+    > .mng-tool-words {
+        grid-column: 2;
+    }
+
+    > .mng-tool-state {
+        grid-row: 2;
+        grid-column: 2;
+    }
+
+    > .mng-link-chevron {
+        grid-row: 1 / span 2;
+        grid-column: 3;
+    }
+
+    // The state stands at the right, all of them under each other
+    @include media-breakpoint-up(md) {
+        // The state as wide as its words, at most about half the line
+        grid-template-columns: 2.25rem minmax(0, 1fr) fit-content(45%) auto;
+        padding: .75rem 1.25rem;
+
+        > .mng-link-icon,
+        > .mng-link-chevron {
+            grid-row: auto;
+            align-self: center;
+        }
+
+        > .mng-tool-state {
+            grid-row: auto;
+            grid-column: 3;
+            justify-content: flex-end;
+            text-align: right;
+        }
+
+        > .mng-link-chevron {
+            grid-column: 4;
+        }
+    }
+
+    // A long state goes under the text until there is room beside it
+    @include media-breakpoint-between(md, lg) {
+        > .mng-link-icon:has(~ .mng-tool-state.is-long),
+        > .mng-tool-state.is-long ~ .mng-link-chevron {
+            grid-row: 1 / span 2;
+        }
+
+        > .mng-tool-words:has(~ .mng-tool-state.is-long) {
+            grid-column: 2 / span 2;
+        }
+
+        > .mng-tool-state.is-long {
+            grid-row: 2;
+            grid-column: 2 / span 2;
+            justify-content: flex-start;
+            text-align: left;
+        }
+    }
+}
+
+.mng-tool-name {
+    display: block;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.mng-tool-text {
+    display: block;
+    color: $gray-700;
+    font-size: .9375rem;
+    line-height: 1.4;
+}
+
+.mng-tool-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    font-size: .9375rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+
+    &:not(:has(> *)) {
+        display: none;
+    }
+}
+
+// Closed with something typed in it
+.mng-tool-unsaved,
+.mng-tool-fold[open] .mng-tool-unsaved {
+    display: none;
+}
+
+.mng-tool-fold:not([open]):has(form.is-dirty) .mng-tool-unsaved {
+    display: inline-flex;
+}
+
+.mng-tool-fold[open] > .mng-tool-head {
+    background: $mng-sunken;
+
+    > .mng-link-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.mng-tool-panel {
+    padding: 1rem;
+    border-top: 1px solid $mng-line;
+
+    @include media-breakpoint-up(md) {
+        padding: 1.25rem 1.25rem 1.25rem 4.375rem;
+    }
+
+    .mng-panel-help {
+        max-width: 44rem;
+    }
+
+    > .mng-links:first-child,
+    > .mng-tool-list:first-child {
+        margin-top: -.5rem;
+    }
+
+    // A way to another page: dark with its arrow - coral is for what one does
+    .mng-links a {
+        display: inline-flex;
+        gap: .625rem;
+        align-items: center;
+        min-height: 2.75rem;
+        color: $mng-ink;
+        font-weight: 500;
+        text-decoration: none;
+
+        &::after {
+            color: $mng-muted;
+            font-family: bootstrap-icons;
+            content: "\F285";
+        }
+
+        &:hover {
+            color: $mng-coral-ink;
+        }
+    }
+}
+
+// The next part of one tool
+.mng-tool-part {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid $mng-line;
+}
+
+.mng-tool-part-title {
+    margin: 0 0 .5rem;
+    color: $mng-ink;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.mng-tool-ask {
+    margin-top: .5rem;
+    padding: 1rem;
+    border-radius: .75rem;
+    background: $mng-sunken;
+    box-shadow: inset 0 0 0 1px $mng-line;
+    font-size: .9375rem;
+}
+
+.mng-tool-sub {
+    color: $gray-700;
+    font-size: .875rem;
+}
+
+.mng-tool-list {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        padding: .625rem 0;
+    }
+
+    > li + li {
+        border-top: 1px solid $mng-line;
+    }
+
+    > li > a {
+        font-weight: 500;
+    }
+
+    &:last-child {
+        margin-bottom: -.5rem;
+    }
+}
+
+.mng-tool-round {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    justify-content: space-between;
+
+    > div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    > .mng-quiet {
+        flex: none;
+    }
+}
+
+// Switches under each other; those that need the first one stand under it
+.mng-switch-lines {
+    display: grid;
+    gap: 1rem;
+
+    > .mng-switch-line {
+        padding: .25rem 0;
+    }
+}
+
+.mng-switch-line--under {
+    margin-left: 1rem;
+
+    @include media-breakpoint-up(md) {
+        margin-left: 3.625rem;
+    }
+}
+
+// Does nothing without a script
+@media (scripting: none) {
+    .mng-needs-script {
+        display: none !important;
+    }
+}
+
+// ---- Displays ----------------------------------------------------------------------------------------------------
+
+.mng-displays {
+    margin: -.75rem 0 1rem;
+}
+
+.mng-display {
+    border-bottom: 1px solid $mng-line;
+}
+
+.mng-display-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: center;
+    padding: .75rem 0;
+}
+
+.mng-display-words {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.mng-display-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+
+    @include media-breakpoint-down(md) {
+        flex: 1 0 100%;
+        order: 2;
+    }
+}
+
+// The ⋯ beside the name on a phone
+.mng-display-line > .mng-menu {
+    @include media-breakpoint-down(md) {
+        align-self: flex-start;
+        order: 1;
+    }
+}
+
+.mng-display-words {
+    @include media-breakpoint-down(md) {
+        flex-basis: 0;
+    }
+}
+
+.mng-display-link {
+    flex: 1 0 100%;
+}
+
+.mng-display-adds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: flex-start;
+
+    > .mng-add[open] {
+        flex: 1 0 100%;
+        min-width: 0;
+
+        > .mng-edit-panel {
+            margin-right: 0;
+        }
+    }
+}
+
+// ---- Standings ---------------------------------------------------------------------------------------------------
+
+.mng-standing-head {
+    .mng-card-title {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .625rem;
+        align-items: center;
+    }
+}
+
+.mng-standing-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .625rem;
+    align-items: center;
+    border-top: 0;
+}
+
+.mng-standing-look {
+    display: flex;
+    gap: .625rem;
+
+    > .bi {
+        color: $mng-warn;
+    }
+}
+
+.mng-standing-place {
+    color: $mng-muted;
+    font-size: .8125rem;
+}
+
+.mng-table--standing {
+    // "Individual - Challenge 2" over a column of times
+    thead th.is-number {
+        max-width: 8.5rem;
+        white-space: normal;
+    }
+
+    thead th {
+        vertical-align: bottom;
+    }
+
+    .is-rank {
+        width: 1%;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    thead th.is-number {
+        min-width: 6.25rem;
+    }
+
+    .is-number .mng-table-small {
+        white-space: normal;
+    }
+
+    // "Show all": the first new row is where one goes on - the soft highlight of a landing, the focus ring only from a key
+    tr.is-more:focus {
+        outline: 0;
+    }
+
+    // One line around the whole row, over the sticky cells too
+    tr.is-more:focus-visible {
+        position: relative;
+
+        &::after {
+            position: absolute;
+            z-index: 2;
+            inset: 0;
+            border: 2px solid #c9393f;
+            pointer-events: none;
+            content: '';
+        }
+    }
+
+    &.is-all tr.is-more:focus {
+        animation: mng-landed 2.5s ease-out;
+    }
+
+    @include media-breakpoint-up(lg) {
+        // A long season: place and name stay, the total too, with a shadow where the rounds pass under it
+        &.is-wide {
+            .is-rank,
+            .is-name {
+                position: sticky;
+                z-index: 1;
+                background: $white;
+            }
+
+            .is-rank {
+                left: 0;
+                min-width: 3rem;
+            }
+
+            .is-name {
+                left: 3rem;
+                min-width: 11rem;
+                max-width: 14rem;
+            }
+
+            .is-total {
+                box-shadow: -.75rem 0 .75rem -.75rem rgba($gray-900, .35);
+            }
+
+            // The sticky cells have a background of their own
+            &.is-all tr.is-more:focus > :is(.is-rank, .is-name, .is-total) {
+                animation: mng-landed 2.5s ease-out;
+            }
+        }
+
+        // "01:37:12 + 00:00:10 penalty" under the total
+        .is-total {
+            min-width: 10rem;
+        }
+    }
+
+    .is-total .text-nowrap {
+        white-space: normal !important;
+    }
+
+    tr.is-more {
+        display: none;
+    }
+
+    &.is-all tr.is-more {
+        display: table-row;
+    }
+
+    @include media-breakpoint-down(lg) {
+        &.is-all tr.is-more {
+            display: grid;
+        }
+
+        // Name in three quarters, the total in the last; each round half the width (a quarter from 768)
+        tr {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+
+            @include media-breakpoint-up(md) {
+                grid-template-columns: repeat(8, minmax(0, 1fr));
+            }
+        }
+
+        // The name gets the whole line the total in the corner leaves; what explains the total goes under it
+        .is-name {
+            grid-column: 1 / -1;
+            padding-right: 5.5rem;
+        }
+
+        td.is-total {
+            position: absolute;
+            top: .625rem;
+            right: 1rem;
+            text-align: right;
+        }
+
+        .is-week {
+            grid-column: span 2;
+        }
+
+        // Each challenge on its own line
+        .mng-standing-dot {
+            display: none;
+        }
+
+        .mng-standing-challenge {
+            display: block;
+        }
+
+        // A stage's heading over the whole row
+        tr.is-part {
+            display: block;
+            padding-left: 1rem;
+            background: $mng-sunken;
+        }
+
+        .is-rank {
+            left: .75rem;
+            width: 1.5rem;
+        }
+
+        .is-week {
+            margin-top: .375rem;
+
+            // The round's whole name
+            &::before {
+                overflow: visible;
+                white-space: normal;
+            }
+        }
+    }
+
+    // Without a script nobody could ask for the rest
+    @media (scripting: none) {
+        &:not(.is-all) tr.is-more {
+            display: table-row;
+
+            @include media-breakpoint-down(lg) {
+                display: grid;
+            }
+        }
+    }
+}
+
+.mng-standing-legend {
+    color: $mng-muted;
+    font-size: .8125rem;
+}
+
+// A fold at the end of a standing's card
+.mng-standing-fold {
+    padding: .25rem 1rem;
+    border-top: 1px solid $mng-line;
+
+    @include media-breakpoint-up(md) {
+        padding: .25rem 1.25rem;
+    }
+
+    > :not(summary) {
+        max-width: 48rem;
+        padding-bottom: .75rem;
+    }
+}
+
+// The bracket's final order: a heading per stage; on a phone place, name and result in one row
+.mng-table--stages {
+    @include media-breakpoint-down(lg) {
+        tr {
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0 .75rem;
+
+            @include media-breakpoint-up(md) {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+        }
+
+        .is-name {
+            grid-column: 1;
+            padding-right: 0;
+        }
+
+        td.is-total {
+            position: static;
+            grid-column: 2;
+        }
+
+        tr.is-part {
+            padding: 0;
+
+            > th {
+                display: block;
+                padding: .5rem 1rem;
+                border: 0;
+            }
+        }
+    }
+}
+
+.mng-table--stages tr.is-part > th {
+    background: $mng-sunken;
+    color: $mng-ink;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.mng-table--stages tr.is-part--sub > th {
+    color: $mng-muted;
+    font-weight: 400;
+}
+
+.mng-standing-scroll:focus-visible {
+    outline: 2px solid #c9393f;
+    outline-offset: -2px;
+}
+
+.mng-options--two {
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.mng-option:has(> .mng-option-label > input:disabled) {
+    background: $mng-sunken;
+
+    .mng-option-label {
+        cursor: default;
+    }
+
+    .mng-option-title {
+        color: $mng-muted;
+    }
+}
+
+.mng .mng-short-number {
+    max-width: 8rem;
+}
+
+// ---- The live control (display_control.html.twig, the Round Stopwatch's spotlight card) ------------------------------
+
+.display-control-round {
+    min-width: min(100%, 16rem);
+
+    > .form-label {
+        margin-bottom: .25rem;
+        color: $mng-muted;
+        font-size: .875rem;
+    }
+}
+
+// What is on the screens now: what it is small, what is shown large, "Take off" beside it
+.display-control-line {
+    display: flex;
+    gap: .5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4rem;
+    padding: .625rem 1rem;
+
+    + .display-control-line {
+        border-top: 1px solid $mng-line;
+    }
+
+    > div {
+        min-width: 0;
+    }
+
+    > .btn {
+        flex: none;
+    }
+
+    @include media-breakpoint-up(md) {
+        padding: .75rem 1.25rem;
+    }
+}
+
+.display-control-line--card {
+    margin: -.25rem 0 .75rem;
+    padding: 0 0 .75rem;
+    border-bottom: 1px solid $mng-line;
+}
+
+.display-control-what {
+    display: block;
+    color: $mng-muted;
+    font-size: .8125rem;
+}
+
+.display-control-shown {
+    display: block;
+    color: $mng-ink;
+    font-size: 1.125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+
+    &.text-muted {
+        font-weight: 400;
+    }
+}
+
+// A field with its button: side by side, the button under it only when there is no room
+.display-control-type {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    > .form-control,
+    > .form-select {
+        flex: 1 1 14rem;
+        min-width: 0;
+    }
+}
+
+// A chip of a person: 44 px on every screen (a hall phone and a tablet alike), the table beside the name
+.display-chip {
+    min-height: 2.75rem;
+    max-width: 100%;
+    font-size: .9375rem;
+    text-align: left;
+
+    @include media-breakpoint-up(md) {
+        min-height: 2.75rem;
+    }
+
+    > span:first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.display-chip-table {
+    flex: none;
+    color: $mng-muted;
+    font-size: .8125rem;
+
+    [aria-pressed='true'] > & {
+        color: rgba($white, .8);
+    }
+}
+
+.mng-chips > .display-chip:not(:has(.display-chip-table)) {
+    // A recent message: as long as it is
+    white-space: normal;
+}
+
+.display-control {
+    max-width: 52rem;
+}
+
+// ---- Who advances: the drawing (competition_toolkit/_advancement_drawing.html.twig) -----------------------------------
+
+// One column from top to bottom: a stage, how many go on, the next stage - a round a line
+.adv-drawing {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+.adv-stage-title {
+    margin: 0 0 .375rem;
+    color: $mng-muted;
+    font-size: .8125rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.adv-boxes {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+// A round: its name with its state, when, how many come - the whole box leads to its Results desk
+.adv-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .125rem 1rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: .625rem .875rem;
+    border: 1px solid $mng-edge;
+    border-radius: .5rem;
+    background: $white;
+    color: $mng-ink;
+    text-decoration: none;
+
+    // The date at the right where the name has room beside it
+    @include media-breakpoint-up(sm) {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    &:hover {
+        border-color: $gray-500;
+        color: $mng-ink;
+    }
+}
+
+.adv-box-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    min-width: 0;
+}
+
+.adv-box-name {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: break-word;
+}
+
+.adv-box-when,
+.adv-box-come {
+    color: $mng-muted;
+    font-size: .875rem;
+}
+
+.adv-box-when {
+    white-space: nowrap;
+
+    @include media-breakpoint-up(sm) {
+        text-align: right;
+    }
+
+    &.is-today {
+        color: $mng-danger;
+        font-weight: 600;
+    }
+}
+
+.adv-box-come {
+    grid-column: 1 / -1;
+}
+
+.adv-between {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    padding: .125rem 0 .125rem .875rem;
+    color: $mng-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+    text-wrap: balance;
+}
+
+.adv-arrow {
+    color: $mng-muted;
+}
+
+// Up to three stages side by side from 992 px: the boxes stacked in their column, the step between with an arrow
+@include media-breakpoint-up(lg) {
+    .adv-drawing--sides {
+        flex-direction: row;
+        align-items: stretch;
+        gap: .75rem;
+
+        > .adv-stage {
+            display: flex;
+            flex: 1 1 0;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .adv-boxes {
+            flex: 1;
+            align-content: center;
+        }
+
+        .adv-box {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .adv-box-when {
+            text-align: left;
+        }
+
+        > .adv-between {
+            flex: 0 0 7rem;
+            flex-direction: column;
+            justify-content: center;
+            padding: 1.5rem 0 0;
+            text-align: center;
+
+            > .adv-arrow {
+                transform: rotate(-90deg);
+            }
+        }
+    }
+}
+
+// ---- A step, new or changed (advancement_step_form.html.twig): one sentence in three parts ---------------------------
+
+.mng-step-part + .mng-step-part {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid $mng-line;
+}
+
+.mng-step-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: .5rem;
+    border-radius: 50%;
+    background: $mng-sunken;
+    color: $mng-ink;
+    font-size: .8125rem;
+    font-weight: 600;
+}
+
+// Only the rounds ticked under 1 are asked where they go: both lists have the rounds in the same order
+@for $i from 1 through 40 {
+    .mng-form:has(.mng-step-sources > :nth-child(#{$i}) > input:not(:checked)) .mng-step-maps > :nth-child(#{$i}) {
+        display: none;
+    }
+}
+
+// "Of each round or of all together" is the same with one round ticked: shown from two ticked rounds on
+.mng-form:has(.mng-step-sources) .mng-step-scope {
+    display: none;
+}
+
+@for $i from 1 through 39 {
+    .mng-form:has(.mng-step-sources > :nth-child(#{$i}) > input:checked):has(.mng-step-sources > :nth-child(n + #{$i + 1}) > input:checked) .mng-step-scope {
+        display: grid;
+    }
+}
+
+.mng-step-map {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: .5rem;
+    align-items: center;
+    margin-bottom: .375rem;
+
+    @include media-breakpoint-down(sm) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .125rem;
+    }
+}

@@ -629,11 +629,25 @@ a.wz-step-line {
     gap: .5rem .75rem;
     align-items: center;
     margin: 1.25rem 0 0;
-    padding: .625rem .75rem;
-    border: 1px solid $mng-edge;
-    border-radius: $mng-radius;
-    background: $white;
-    box-shadow: 0 .25rem 1.5rem rgba($gray-900, .16);
+    padding: calc(.625rem + 1px) 0;
+
+    // Its ground while it floats over the content, a little wider than the cards: the buttons stand in line with them and do
+    // not move when the ground goes
+    &::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0 calc(-.75rem - 1px);
+        border: 1px solid $mng-edge;
+        border-radius: $mng-radius;
+        background: $white;
+        box-shadow: 0 .25rem 1.5rem rgba($gray-900, .16);
+        content: '';
+    }
+
+    // At its place at the end of the step it is plain: a card holds content, never only buttons (wizard_bar_controller.js)
+    &.is-in-place::before {
+        display: none;
+    }
 
     > .btn-primary {
         flex: none;

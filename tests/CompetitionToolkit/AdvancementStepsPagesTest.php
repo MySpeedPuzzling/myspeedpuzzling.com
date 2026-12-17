@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\CompetitionToolkit;
 
+use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\CreateCompetitionAdvancementStep;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -18,6 +19,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Advancement steps in the organiser's pages (competition toolkit A8): the steps page and its forms behind
@@ -116,6 +118,30 @@ final class AdvancementStepsPagesTest extends WebTestCase
         self::assertSelectorExists('[data-advancement-steps-empty]');
     }
 
+    public function testEachRoundOfTheDrawingSaysWhenItStartsInItsOwnTimeZone(): void
+    {
+        $this->createStep(new AdvancementStepSettings([OfficialResultsFixture::ROUND_GROUP_A], [OfficialResultsFixture::ROUND_FINAL], AdvanceDistribution::Single, qualifyCount: 2));
+        // 17:45 UTC = 18:45 in Prague in winter, the round's time zone
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-01-20 17:45:00', timezone = 'Europe/Prague' WHERE id = :id",
+            ['id' => OfficialResultsFixture::ROUND_FINAL],
+        );
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition_round SET results_published_at = NULL WHERE id = :id',
+            ['id' => OfficialResultsFixture::ROUND_GROUP_A],
+        );
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        $crawler = $this->browser->request('GET', self::STEPS);
+
+        self::assertResponseIsSuccessful();
+        $when = trim($crawler->filter('[data-bracket-round="' . OfficialResultsFixture::ROUND_FINAL . '"] .adv-box-when')->text());
+        self::assertStringEndsWith('· 18:45', $when);
+        self::assertStringContainsString('20 Jan', $when);
+        // Results that are in and not public yet: the Rounds page's words, the public bracket would say "Upcoming"
+        self::assertSame('Partly entered', trim($crawler->filter('[data-bracket-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] .mng-pill')->text()));
+    }
+
     public function testTheHubCardLinksTheSteps(): void
     {
         $this->createStep(new AdvancementStepSettings([OfficialResultsFixture::ROUND_GROUP_A], [OfficialResultsFixture::ROUND_FINAL], AdvanceDistribution::Single));
@@ -124,8 +150,31 @@ final class AdvancementStepsPagesTest extends WebTestCase
         $this->browser->request('GET', '/en/manage-event-toolkit/' . self::COMPETITION);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-toolkit-advancement-steps]', '1 advancement step declared.');
+        self::assertSelectorTextContains('[data-toolkit-advancement-steps]', '1 step');
         self::assertSelectorExists('[data-toolkit-card="standings"] a[data-toolkit-advancement-steps-link][href="' . self::STEPS . '"]');
+    }
+
+    /**
+     * A form rule's text is read from the validators domain: in messages alone the page shows its key
+     */
+    public function testAStepWithoutRoundsIsRefusedInWords(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', self::STEPS . '/new');
+        $this->browser->submit($crawler->filter('[data-advancement-step-form] form')->form());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-advancement-step-form]', 'Choose at least one round the qualified come from.');
+        self::assertSelectorTextContains('[data-advancement-step-form]', 'Choose at least one round they go into.');
+        self::assertStringNotContainsString('advancement_step.refused', (string) $this->browser->getResponse()->getContent());
+
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+
+        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            foreach (['advancement_step.refused.no_sources', 'advancement_step.refused.no_targets', 'competition_standing.refused.no_name', 'competition_standing.refused.no_rounds', 'competitor_page.needs_pages'] as $key) {
+                self::assertTrue($translator->getCatalogue($locale)->defines($key, 'validators'), $locale . ': ' . $key);
+            }
+        }
     }
 
     public function testTheDeskWithoutStepsShowsNoBannerAndNoNewHooks(): void
@@ -161,7 +210,7 @@ final class AdvancementStepsPagesTest extends WebTestCase
         $banner = $crawler->filter('[data-advancement-step-banner="' . $stepId . '"]');
         self::assertCount(1, $banner);
         self::assertStringContainsString('Step: Groups → Final', $banner->text());
-        self::assertStringContainsString('Top 2 of each round go to Final. Also the best 1 of each country.', $banner->text());
+        self::assertStringContainsString('Top 2 of each round go to Final. Also the best of each country.', $banner->text());
 
         // "Mark top 2" = the desk's own Top N helper with the step's number
         $mark = $banner->filter('[data-advancement-step-mark]');

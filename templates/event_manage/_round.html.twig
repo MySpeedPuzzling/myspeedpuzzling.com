@@ -2,7 +2,8 @@
     One round of an event in a list (Overview, Rounds): its day, its name as the event's page shows it, what is in it, where
     its results stand, the ONE thing to do there by phase - and everything else in its ⋯ menu. Variables: item (EventRound),
     competition (CompetitionEvent), is_main (the page's solid button), back ({return, return_title}), show_zone (the rounds
-    are in different time zones - else the page says it once).
+    are in different time zones - else the page says it once), screens (optional: the event has displays - the round that
+    waits today gets the way to the message on them).
 #}
 {% set round = item.round %}
 {% set results = item.results %}
@@ -33,6 +34,7 @@
                 {% set seated = results.entriesWithTableNumber >= results.entriesTotal %}
                 <li{% if not seated %} class="mng-fact-warn mng-fact-line"{% endif %} data-seating-readiness data-assigned="{{ results.entriesWithTableNumber }}" data-total="{{ results.entriesTotal }}"><a href="{{ path('round_seating', own) }}">{{ seated ? 'event_manage.round.seated'|trans : 'event_manage.round.tables'|trans({'%assigned%': results.entriesWithTableNumber, '%total%': results.entriesTotal}) }}</a></li>
             {% endif %}
+            {% if screens|default(false) and waits and item.today %}<li><a href="{{ path('competition_display_control', {competitionId: competition.id, round: round.id}) }}" data-round-screens><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'event_manage.round.screens'|trans }}</a></li>{% endif %}
             {% if not waits and not no_puzzles and item.state %}<li class="mng-below-lg">{{ ('event_manage.round.state.' ~ state)|trans }}</li>{% endif %}
         </ul>
     </div>

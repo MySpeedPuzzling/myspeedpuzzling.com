@@ -235,7 +235,7 @@ rounds (`copyAdvancementSteps()`).
 **Qualification stays the organiser's decision** (Jan, PR #136) - a step is a preset, never a write path:
 
 - The desk of a round that is a source of a (working) step shows a banner per step: "Step: Groups → Final · Top 8 of each
-  round go to Final. Also the best 1 of each country."
+  round go to Final. Also the best of each country."
 - **Mark top N** opens the existing Top N review dialog with N preset; "Apply" writes ordinary `qualified` changes of
   this round (from → to) through `RecordRoundResults`. Ties at the cut are proposed and highlighted with a checkbox
   each, exactly like Top N by hand - so the marks are exactly N when nobody shares the last place, and N + the tied

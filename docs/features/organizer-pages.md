@@ -27,6 +27,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
    every row, the main button last, a second action as quiet text before it.
 10. Sizes: page title 1.5/1.875 rem, section 1.25, card 1.125 (600), row 1 rem on phones / .9375 (500).
 11. Everything works without JavaScript: panels are `<details>`, every Save submits the form.
+12. **A card holds content, never only a button** (Jan, 2026-12-17). A button at the end of a form stands plain on the page, its
+    right edge in line with the cards above. A bar has a ground of its own (white, border, shadow) only while it floats over the
+    content: the save bar with something unsaved.
 
 ## Parts
 
@@ -52,7 +55,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-more` | "More options", with the choice made now in `mng-more-now` |
 | `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. It opens upwards where there is no room under it |
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
-| `_save_bar.html.twig` | the bar of a long form: at its end until something differs, then in view; `on_change` = it comes when a panel's own Save is not enough |
+| `_save_bar.html.twig` | the bar of a long form: a plain button at its end until something differs (rule 12; also without JavaScript), then in view as a floating bar of the same height, so nothing jumps; `on_change` = it comes when a panel's own Save is not enough |
 | `mng-field-country` | the width of a country select (30rem); the chosen value of every searchable select in `.mng` is plain text |
 | `mng-from-md`, `mng-from-lg`, `mng-below-lg` | only on a wide / a small screen |
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
@@ -66,7 +69,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_state_notice.html.twig` (`head`, `kind`: series or organization) | rejected with the reason and what to do, a draft, waiting for approval |
 | `_publish.html.twig`, `_unpublish.html.twig` (`head`, `return`) | publishing a draft (event, date, series, organization) and back, asked first with who sees it then - or why it cannot go back |
 | `event_manage/_delete_form`, `series_manage/_delete_form`, `_delete_organization` (over `_delete.html.twig`) | deleting one of them: the same question with what goes, wherever it stands |
-| `_save_bar.html.twig` with `cancel` | a long form that adds something: the button on the left with Cancel, the bar only on a phone |
+| `_save_bar.html.twig` with `cancel` | a long form that adds something: the button on the left with Cancel, the bar only on a phone and only unsaved |
 | `mng-people` | the people of a team, above the field that adds one |
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
@@ -110,7 +113,10 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   it, and `landing` = that panel's id. What is not in the league yet wears "Not saved" and offers nothing to do. Cancel and
   Undo then load the saved page: the typed values came with it as its own.
 - **Leaving** with something unsaved asks (`organizer_leave_guard.js`: links, Back, another form of the page, closing the
-  tab) - never after a save, never when nothing changed. Back needs `back_question.js`, imported before Turbo.
+  tab) - never after a save, never when nothing changed. Back needs `back_question.js`, imported before Turbo. Turbo prevents
+  every submit it sends itself: `defaultPrevented` read after it has run says nothing about a refusal. A guard whose question is
+  answered "no" says so on the document (`organizer:stays`) and every form of the page is guarded again; so is every form after
+  a save that failed. The real Turbo runs it in `tests/organizer-leave-guard-harness.mjs`.
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
   holds its id): opened, lit up for a moment (of a whole `mng-section` its card), focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
   `LeagueWeeksChange`), also as a toast when it is off the screen (gone once the message itself is seen). Its `show` action does the same for a link to "#id".
@@ -211,6 +217,62 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   (`competitions-management/live-results.md`).
 - **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.
 
+## The toolkit
+
+- **Competition toolkit** (`competition_toolkit`, `templates/competition_toolkit/hub.html.twig`): a list of tools in three groups
+  (people · screens and rankings · rounds and helpers). Each tool is a `_tool.html.twig` row: icon, name, one line what it is for,
+  its state now ("Off", "On - One code per table", "None yet", a number). A setting opens on its own under its row (one at a time,
+  `<details name>`) with **its own form and one Save** (`_tool_save.html.twig`); a tool with a page of its own is a link. A refused
+  save answers 422 with its tool open, a saved one lands at it.
+- What a switch needs is asked only when it is on (CSS `:has()`), never removed from the form: what an open older page posts is the
+  same. Something new (a display, a standing) opens from a button.
+- A switch that does nothing without another one turns that one on visibly (`needed_switch_controller.js`: time proposals and
+  live results switch the public competitor pages on, pages off switches both off); a post without it (no script, an old page)
+  is refused at the field (`Assert\Expression` in `CompetitorPageSettingsFormData`), never saved as nothing.
+- Saving one tool while another has unsaved changes names it: `organizer-edit-form`'s `other` value is the question when the
+  form submitted is another `organizer-edit-form` ("“Competitor pages & QR codes” has changes that are not saved. Save this and
+  lose them?"); a delete or a link keeps the usual leave question.
+- Page names (since 2026-12): "Screens & stream" (displays and overlays), "Who advances" (advancement steps) - texts only, routes
+  and keys keep `display`/`advancement_step`. A single one stays "a step".
+- A phone shows one line back to the page before ("‹ Standings") instead of the trail: `short_crumbs` of
+  `event_manage/_layout.html.twig` (the breadcrumb's `compact`).
+- **Displays** stand in the toolkit and on their own page from the same parts (`_displays_table`, `_display_add_form`): a row has
+  its two buttons, the rest is in ⋯ (on a phone beside the name). With displays there, Live control comes first, then New display;
+  "For commentators" (analytics studio) is folded at the end. A display's settings: name and language, then the round it shows as
+  two option cards (the rounds of one hall as ticks inside "The current round", the one round inside "One round").
+- **Live control** (`competition_display_control`, hall tool, `compact`): "On the screens now" first - the message and the spotlight,
+  each with a one-tap "Take off" (outline, no question) - then a new message ("Show" is solid only while something is typed; the
+  last messages as chips), then "Who goes into the spotlight": the last finishers as 44 px chips with the table beside the name
+  that keep their places when somebody new finishes (`steadyFinishers()` in `assets/displays/control_picker.js`; untouched for 3 s
+  after a tap), everybody else only by the search (table number, name, a member). The picker is shared with the Round Stopwatch's
+  card. Without displays the page is its empty state. Today's waiting round on the Overview links to it ("Message on the screens").
+- **Display editor**: a head of one line (back, name, "Not saved", undo/redo, snap, Settings, Open display, Save - solid only with
+  something to save, `.is-dirty`), "Preview as…" folded above the canvas, panels 200/240 px beside it from 1200 px and two folds
+  under it below; a phone shows the preview with one sentence about the computer, Settings and Open display. The script is untouched.
+- **Divisions**: ONE form, as the league's Divisions - each division a row (name, short label, "2 rounds use it") opening for
+  changing, moving, removing (an empty name removes; entries that lose it are asked about by the answer); "Add a division" shows one
+  line, the next appears once it is typed (CSS `:placeholder-shown`); each round its divisions as ticks in a line.
+- **Who advances**: the path as a drawing per category (`_advancement_drawing.html.twig`, not the public bracket's partial): stages,
+  between two stages once "8 go on" ("At least 8 go on" when the best of each country come on top), each round a box (name with
+  state, when - today in red - "4 come here" when it is known before the results, then "Results 12 / 12 · qualified 4") leading
+  to its Results desk; side by side from 992 px for up to three stages, else one column with a round a line. Then the steps as rows with
+  their sentence and ⋯ (Change, Delete with a question). The step form reads as one sentence: 1 from which rounds · 2 how many ·
+  3 where to, then how they are spread (the map inside "By the round they come from", asked only while that is chosen and only for the
+  ticked rounds, CSS), the country rule and the name folded.
+- **Standings** (`competition_standings_manage`): a card for each with its state, Publish (solid only on the first one that has
+  results to show) or its public page, ⋯ for changing, taking it off and deleting. The table shows five places (ten when it is the
+  only one) until "Show all"; without JavaScript it shows everybody. Below 992 px a row is a person, the total beside the name and
+  only the rounds that have something to say (`.mng-table--standing`): the name gets the line the total in the corner leaves, the
+  breakdown ("01:22:51 + 00:00:10 penalty · 2 pieces missing") under it, each challenge on its own line. A long season keeps place
+  and name sticky with a shadow at the total (`is-wide`, from 992 px); the scroll box is a named region you can scroll by keys.
+  A standing by stages has its own organiser table (`_stages_preview.html.twig`: heading rows per stage, place - name - result on
+  a phone); the public one (`standing/_stages_table.html.twig`) is the public page's alone. What people see is said once when it
+  differs: "People see 1 of the 2 rounds with results. Results not published: Group B" with the round's Results desk linked
+  (`_standing_seen.html.twig`).
+- **A standing's form**: what it ranks · how it is counted · the rare rules folded with what they say now. Only the rounds of the
+  chosen category show, but one already ticked stays in sight with its category, so a refusal explains itself.
+- Styles of these pages: `assets/styles/_organizer-toolkit.scss`.
+
 ## The event day
 
 - `compact` (a variable of `event_manage/_layout.html.twig`) for a tool used in the hall: on a phone the event's head is its
@@ -240,7 +302,7 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 | `_choices.html.twig` | a radio field as option cards (names, ids and values stay the form's); `wz-choices--wide` for long texts |
 | `wz-part` + `data-organizer-form-target="part"` | a field that belongs to one answer only |
 | `mng-more wz-fold` + `wizard-fold` | what is rarely needed, the choice made now in words |
-| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge (in the apps above the tab bar). `review` = Review's address: opened by Review's "Edit" the button says "Save and back to review" |
+| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge (in the apps above the tab bar). A card holds content, never only buttons: the bar has its white ground, border and shadow only while it floats over the content and is plain at its place at the end of the step, with the same height and place (`wizard_bar_controller.js`; without JavaScript it keeps the ground). `review` = Review's address: opened by Review's "Edit" the button says "Save and back to review" |
 | `_finish_later.html.twig` | what is kept and the way out; not before there is a draft |
 | `_review…`, `wz-facts--edit` | the last step: every answer with its "Edit" |
 | `_publish.html.twig` | the bar of the last step: what publishing does in one line above Publish and Keep as draft |

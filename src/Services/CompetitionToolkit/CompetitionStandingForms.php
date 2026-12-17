@@ -42,9 +42,11 @@ readonly final class CompetitionStandingForms
     public function create(string $competitionId, CompetitionStandingFormData $data, string $action, array $bracketCategories = []): FormInterface
     {
         $labels = [];
+        $categories = [];
 
         foreach ($this->getCompetitionRoundsForManagement->ofCompetition($competitionId) as $round) {
             $labels[$round->id] = $round->name . ' · ' . $this->translator->trans('competition.round.category.' . $round->category->value);
+            $categories[$round->id] = $round->category->value;
         }
 
         // Real events L2a: the event's divisions, when it has any - the Division select
@@ -56,6 +58,7 @@ readonly final class CompetitionStandingForms
         return $this->formFactory->create(CompetitionStandingFormType::class, $data, [
             'action' => $action,
             'rounds' => $labels,
+            'round_categories' => $categories,
             'divisions' => $divisions,
             // A standing classified across a bracket stays editable after its steps went away (the handler refuses it)
             'stages_available' => $bracketCategories !== [] || $data->mode === StandingMode::Stages,

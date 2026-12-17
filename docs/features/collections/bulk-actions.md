@@ -91,7 +91,8 @@ Details: `docs/features/collections/home-collection/README.md` "Owner tools". Te
 `AddSelectedPuzzlesToEventController` (`selected_puzzles_add_to_event`, docs/features/collections/event-collections.md): the
 ticked puzzles are named at an event the player can add to; the collection does not change. The one action that is **free**:
 on their own collection pages a player without a membership gets the checkboxes and this single action, and only while an
-event takes their puzzles (`offers_events`). Not on the wishlist, unsolved or sell/swap pages.
+event takes their puzzles (`offers_events`). Not on the wishlist, unsolved or sell/swap pages. On the
+owner's Wishlist collection "Ask to borrow" is free as well (`can_ask`, `types-and-look.md`).
 
 ## Other lists: wishlist, sell/swap, unsolved, lend/borrow (shipped 2026-10-08)
 
@@ -99,7 +100,7 @@ Jan's calls: all four lists, the fuller set of actions, members only (owner of t
 
 | List | Actions | Answer |
 |---|---|---|
-| Wishlist | **Add to collection…** (picker; leaves the wishlist like the single add, `removeOnCollectionAdd`), **Remove from wishlist** (confirm) | add = page refresh, remove = streams |
+| Wishlist | **Add to collection…** (picker; into a collection of own puzzles it leaves the wishlist like the single add, `removeOnCollectionAdd`; into any other list it stays. A new collection is asked its type, starting at Wishlist), **Remove from wishlist** (confirm) | add = page refresh (own puzzles) or toast only (other lists), remove = streams |
 | Sell/swap | **Mark as sold/swapped** (no buyer; also leaves collections + wishlist like the single one), **Reserve**, **Remove reservation**, **Remove from list** (confirm) | sold/remove = streams, reserve/unreserve = act at once + refresh |
 | Unsolved | **Add to collection…**, **Lend to…**, **Remove from all my collections** (confirm; borrowed puzzles skipped) | add = toast only, lend = refresh, remove = streams |
 | Lend/borrow (both tabs) | **Return** (confirm; owner and holder alike, `ReturnLentPuzzles`) | refresh |

@@ -42,6 +42,8 @@ final class CompetitionStandingFormType extends AbstractType
         /** @var array<string, string> $roundLabels */
         $roundLabels = $options['rounds'];
         $roundIds = array_map('strval', array_keys($roundLabels));
+        /** @var array<string, string> $roundCategories */
+        $roundCategories = $options['round_categories'];
 
         $builder->add('name', TextType::class, [
             'label' => 'competition_standing.form.name',
@@ -73,6 +75,8 @@ final class CompetitionStandingFormType extends AbstractType
         $builder->add('roundIds', ChoiceType::class, [
             'choices' => array_combine($roundIds, $roundIds),
             'choice_label' => static fn (string $roundId): string => $roundLabels[$roundId] ?? $roundId,
+            // The page shows the rounds of the chosen category only (CSS)
+            'choice_attr' => static fn (string $roundId): array => ['data-category' => $roundCategories[$roundId] ?? ''],
             'choice_translation_domain' => false,
             'multiple' => true,
             'expanded' => true,
@@ -155,6 +159,8 @@ final class CompetitionStandingFormType extends AbstractType
         ]);
         $resolver->setRequired('rounds');
         $resolver->setAllowedTypes('rounds', 'array');
+        $resolver->setDefault('round_categories', []);
+        $resolver->setAllowedTypes('round_categories', 'array');
         $resolver->setDefault('divisions', []);
         $resolver->setAllowedTypes('divisions', 'array');
         $resolver->setDefault('stages_available', false);

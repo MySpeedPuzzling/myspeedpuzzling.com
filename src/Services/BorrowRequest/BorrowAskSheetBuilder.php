@@ -7,23 +7,23 @@ namespace SpeedPuzzling\Web\Services\BorrowRequest;
 use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Query\GetBorrowCandidates;
 use SpeedPuzzling\Web\Query\GetBorrowRequests;
-use SpeedPuzzling\Web\Query\GetWishListItems;
+use SpeedPuzzling\Web\Query\GetWishedPuzzles;
 use SpeedPuzzling\Web\Results\BorrowAskSheet;
 use SpeedPuzzling\Web\Results\BorrowCandidate;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
-use SpeedPuzzling\Web\Results\WishListItemOverview;
+use SpeedPuzzling\Web\Results\WishedPuzzleOverview;
 use SpeedPuzzling\Web\Value\BorrowAskSkipReason;
 
 /**
- * What the ask-to-borrow sheet offers for the puzzles picked on the wishlist (docs/features/wishlist-availability.md):
+ * What the ask-to-borrow sheet offers for the puzzles picked on the wishlist or a Wishlist collection (docs/features/wishlist-availability.md):
  * each puzzle goes to the owner the suggested plan picks (BorrowPlanBuilder), and the sheet lets the asker move it to
- * another owner of it or leave it out. Only wishlist puzzles; at most AskToBorrowPuzzles::MAX_PUZZLES of them.
- * Three statements: the wishlist, the candidates, the asker's open asks.
+ * another owner of it or leave it out. Only puzzles the asker wishes for (WishedPuzzle); at most AskToBorrowPuzzles::MAX_PUZZLES of them.
+ * Three statements: the wishes, the candidates, the asker's open asks.
  */
 readonly final class BorrowAskSheetBuilder
 {
     public function __construct(
-        private GetWishListItems $getWishListItems,
+        private GetWishedPuzzles $getWishedPuzzles,
         private GetBorrowCandidates $getBorrowCandidates,
         private GetBorrowRequests $getBorrowRequests,
         private BorrowPlanBuilder $borrowPlanBuilder,
@@ -35,12 +35,7 @@ readonly final class BorrowAskSheetBuilder
      */
     public function build(string $askerId, array $pickedPuzzleIds, UserPuzzleStatuses $askerStatuses): BorrowAskSheet
     {
-        $wishlist = [];
-
-        foreach ($this->getWishListItems->byPlayerId($askerId) as $item) {
-            $wishlist[$item->puzzleId] = $item;
-        }
-
+        $wishlist = $this->getWishedPuzzles->among($askerId, $pickedPuzzleIds);
         $picked = array_values(array_filter($pickedPuzzleIds, static fn (string $id): bool => isset($wishlist[$id])));
         $truncated = count($picked) > AskToBorrowPuzzles::MAX_PUZZLES;
         $picked = array_slice($picked, 0, AskToBorrowPuzzles::MAX_PUZZLES);
@@ -104,7 +99,7 @@ readonly final class BorrowAskSheetBuilder
             owners: array_intersect_key($owners, $puzzlesByOwner),
             puzzlesByOwner: $puzzlesByOwner,
             ownersByPuzzle: $ownersByPuzzle,
-            puzzles: array_filter($wishlist, static fn (WishListItemOverview $item): bool => in_array($item->puzzleId, $picked, true)),
+            puzzles: array_filter($wishlist, static fn (WishedPuzzleOverview $puzzle): bool => in_array($puzzle->puzzleId, $picked, true)),
             notAskable: $notAskable,
             truncated: $truncated,
         );

@@ -1113,6 +1113,21 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     max-width: 24rem;
 }
 
+// A country: the longest name stays on one line
+.mng-field-country {
+    max-width: 30rem;
+}
+
+// What is chosen in a searchable select reads as a value, not as a marked row
+.mng .ts-wrapper.single .ts-control > .item {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    background: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 // Several of a few: ticks that look like the pills they become
 .mng-ticks {
     display: flex;

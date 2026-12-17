@@ -79,6 +79,10 @@ extension SceneController: UIWindowSceneDelegate {
         }
 
         // A report counts when its tab is in front or the app did not load that tab hidden by itself (#594)
+        // A page that keeps ending its process (EndedPageLoop)
+        MspWebViewController.showError = { [weak self] page, error, retry in
+            self?.visitableDidFailRequest(page, error: error, retryHandler: retry)
+        }
         TabStartOver.reportingTab = { [weak self] page in
             guard let self, let tab = TabStartOver.tab(of: page, in: tabBarController) else { return nil }
             let inFront = tabBarController.navigator(for: tab) === tabBarController.activeNavigator

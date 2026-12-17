@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * How people take part and how results are confirmed, through the settings page and the internal API
@@ -85,6 +86,43 @@ final class OnlineTimingModeControllerTest extends WebTestCase
         self::assertResponseRedirects();
         $row = $this->onlineRoundRow();
         self::assertSame(['required', 'automatic'], [$row['camera_mode'], $row['confirmation']]);
+    }
+
+    /**
+     * Choosing the camera suggests "Confirmed by you" in the page. The camera refused (the round was started in another
+     * tab), the page comes back with what is stored for both, so the next save changes nothing nobody chose
+     */
+    public function testARefusedCameraTakesItsSuggestedConfirmationBack(): void
+    {
+        $browser = $this->signedIn();
+        $this->connection()->executeStatement("UPDATE online_round SET camera_mode = 'none', confirmation = 'automatic', detection_mode = 'off' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
+        $stale = $browser->request('GET', self::url())->selectButton('Save settings')->form();
+        $this->connection()->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = " . TestClock::SQL_NOW . " - INTERVAL '5 minutes' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $stale['online_round_settings_form[cameraMode]'] = 'required';
+        $stale['online_round_settings_form[confirmation]'] = 'review';
+
+        $crawler = $browser->submit($stale);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Nothing was changed The round has started', $crawler->filter('#settings-refused')->text());
+        self::assertSame(['none', 'automatic', 'left'], self::chosen($crawler));
+        self::assertSame('false', $crawler->filter('form[name="online_round_settings_form"]')->attr('data-organizer-edit-form-refused-value'), 'nothing is left unsaved: no bar');
+
+        // The save that stored it: the page as it came back, saved once more
+        $browser->submitForm('Save settings');
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(['none', 'automatic'], [$this->onlineRoundRow()['camera_mode'], $this->onlineRoundRow()['confirmation']]);
+
+        // Anything else typed stays typed, and is said to be unsaved
+        $stale['online_round_settings_form[unfinishedMeasure]'] = 'placed';
+        $crawler = $browser->submit($stale);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['none', 'automatic', 'placed'], self::chosen($crawler));
+        self::assertSame('true', $crawler->filter('form[name="online_round_settings_form"]')->attr('data-organizer-edit-form-refused-value'));
+        self::assertSame('left', $this->onlineRoundRow()['unfinished_measure']);
     }
 
     public function testTheInternalApiSetsAndReportsTheMode(): void
@@ -166,6 +204,17 @@ final class OnlineTimingModeControllerTest extends WebTestCase
 
         /** @var array<string, mixed> */
         return $state['round']['settings'];
+    }
+
+    /**
+     * @return list<null|string> how people take part, how results are recorded, what is counted when time is up
+     */
+    private static function chosen(Crawler $crawler): array
+    {
+        return array_map(
+            static fn (string $field): null|string => $crawler->filter('input[name="online_round_settings_form[' . $field . ']"][checked]')->attr('value'),
+            ['cameraMode', 'confirmation', 'unfinishedMeasure'],
+        );
     }
 
     private static function url(): string

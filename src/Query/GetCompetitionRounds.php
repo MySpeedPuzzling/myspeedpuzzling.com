@@ -147,6 +147,8 @@ SQL;
     }
 
     /**
+     * The rounds each participant is in, by start (participant id => round ids)
+     *
      * @return array<string, array<string>>
      * @param array<string> $roundsFilter
      */
@@ -168,6 +170,8 @@ SQL;
             $queryParams['rounds'] = $roundsFilter;
             $paramTypes['rounds'] = ArrayParameterType::STRING;
         }
+
+        $query .= ' ORDER BY competition_round.starts_at, competition_round.id';
 
         $results = [];
 

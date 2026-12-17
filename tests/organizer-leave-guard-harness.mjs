@@ -39,8 +39,8 @@ process.on('unhandledRejection', (error) => {
     }
 });
 
-// The server: what each address was sent, and how a save ends
-const server = { saved: [], status: 303, down: false };
+// The server: what each address was sent, how a save ends, and the title of the last page it answered with
+const server = { saved: [], status: 303, down: false, answered: null };
 globalThis.fetch = window.fetch = async (url, options = {}) => {
     const to = new URL(String(url.url ?? url));
     const html = { 'Content-Type': 'text/html; charset=utf-8' };
@@ -48,6 +48,8 @@ globalThis.fetch = window.fetch = async (url, options = {}) => {
     await new Promise((resolve) => { setTimeout(resolve, 10); });
 
     if ((options.method ?? 'GET').toUpperCase() !== 'POST') {
+        server.answered = 'Elsewhere';
+
         return new Response(page('Elsewhere'), { status: 200, headers: html });
     }
     if (server.down) {
@@ -55,7 +57,9 @@ globalThis.fetch = window.fetch = async (url, options = {}) => {
     }
     server.saved.push(to.pathname);
 
-    const response = new Response(page(server.status === 303 ? 'Saved' : 'Refused'), { status: server.status === 303 ? 200 : server.status, headers: html });
+    server.answered = server.status === 303 ? 'Saved' : 'Refused';
+
+    const response = new Response(page(server.answered), { status: server.status === 303 ? 200 : server.status, headers: html });
     Object.defineProperties(response, {
         redirected: { value: server.status === 303 },
         url: { value: server.status === 303 ? 'https://msp.test/event?saved' : to.href },
@@ -76,7 +80,17 @@ window.confirm = (question) => {
     return answer;
 };
 
-const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+// Long enough for a request that should not be there to be seen; a page that was answered is waited for until Turbo shows
+// it, however busy the machine is
+const settle = async () => {
+    await pause(60);
+
+    for (let waited = 0; server.answered !== null && document.title !== server.answered && waited < 5000; waited += 10) {
+        await pause(10);
+    }
+    await pause(5);
+};
 const $ = (id) => document.getElementById(id);
 const save = async (id) => {
     $(id).requestSubmit($(id).querySelector('button'));
@@ -93,7 +107,7 @@ async function open(...typed) {
     Object.values(guards).forEach((guard) => guard.stop());
     document.documentElement.innerHTML = new window.DOMParser().parseFromString(page('Event'), 'text/html').documentElement.innerHTML;
     window.history.replaceState(window.history.state, '', '/event');
-    Object.assign(server, { saved: [], status: 303, down: false });
+    Object.assign(server, { saved: [], status: 303, down: false, answered: null });
     answer = true;
     guards = Object.fromEntries(['a', 'b'].map((id) => {
         const form = $(id);
@@ -101,7 +115,7 @@ async function open(...typed) {
         return [id, new LeaveGuard(form, () => form.isConnected && typed.includes(id), `leave ${id}?`, window, `lose ${id}?`)];
     }));
     asked.length = 0;
-    await settle(5);
+    await pause(5);
 }
 
 const visit = async () => {
@@ -118,7 +132,7 @@ const scenarios = {
     async 'the tab may close while the form is on its way'() {
         await open('a');
         $('a').requestSubmit();
-        await settle(0);
+        await pause(0);
         assert.equal(closing(), false);
         await settle();
     },

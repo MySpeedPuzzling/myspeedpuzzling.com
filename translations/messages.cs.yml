@@ -22509,6 +22509,7 @@ online_venue:
         line: "Jste přihlášeni do soutěže %event%."
         open: "Otevřít moji soutěžní stránku"
         not_you: "Nejste to vy?"
+        other: "Vstoupit do jiné soutěže: %event%"
     waiting:
         title: "Pořadatel vás pustí dovnitř"
         line: "Chvilku počkejte. Až to udělá, stránka pokračuje sama."
@@ -22519,6 +22520,8 @@ online_venue:
         not_let_in: "Pořadatel vás takhle pustit nemohl. Promluvte si s ním, nebo se přihlaste a zkuste to znovu."
     form:
         event: "Která soutěž?"
+        finished: "skončila"
+        earlier: "Vaše soutěžní stránka: %event%"
         passcode: "Heslo"
         passcode_help: "Heslo vám dá pořadatel."
         name: "Vaše jméno"
@@ -22601,6 +22604,11 @@ online_venue:
         used: "už vstoupil"
         instead_of: "Hraje místo: %name%"
         instead_unknown: "Nikdo na seznamu se tak nejmenuje. Můžete ho pustit jako nového, nebo ho nepouštět."
+        takes_over: "Která kola převezme?"
+        takes_over_help: "Kola, která nezaškrtnete, zůstanou: %name%."
+        takes_over_one: "Převezme: %round%"
+        no_rounds_left: "Převzít už nejde nic: nezbývá žádné kolo."
+        account_name: "Tohle jméno patří někomu, kdo má účet na MySpeedPuzzling. Pokud je to on, ať se přihlásí: pak vstoupí jedním klepnutím. 'Pustit jako nového' přidá na váš seznam druhého člověka."
         let_in_as: "Pustit jako %name%"
         replace: "Nechat hrát místo %name%"
         let_in_new: "Pustit jako nového"
@@ -22610,13 +22618,15 @@ online_venue:
         take_back_confirm: "Vzít zpět příchod: %name%? Soutěžní stránka přestane fungovat a dostane nový odkaz."
         flash:
             let_in: "Puštěno. Stránka se mu otevře sama."
+            let_in_some_rounds: "Puštěno. Zaškrtnuté kolo mezitím začalo nebo už má výsledek, proto zůstává původnímu hráči."
             not_let_in: "Nepuštěno."
             taken_back: "Vzato zpět. Starý odkaz už nefunguje."
             expired: "Stránka byla otevřená příliš dlouho - zkuste to prosím znovu."
         refusal:
             not_pending: "Na tohle už někdo odpověděl."
             linked_to_account: "Tento člověk je propojený s účtem. Ať se přihlásí, nebo ho pusťte jako nového."
-            nothing_to_hand_over: "Ten člověk už začal. Není co předat."
+            no_round_chosen: "Zaškrtněte aspoň jedno kolo, které se má předat."
+            nothing_to_hand_over: "Tato kola už předat nejde: začala, mají výsledek, nebo v nich ten člověk už je."
             same_person: "To je tentýž člověk."
     links_card:
         title: "Online místo"

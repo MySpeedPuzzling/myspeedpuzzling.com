@@ -3,7 +3,8 @@
 {#
     Coming back to the venue (OnlineVenueController): this browser keeps a guest's personal link of one of the
     organisation's events (OnlineVenueCookie) - also after the round. Their name (they typed it), the link, "Not you?"
-    (forgets it). Variables: venue, participant (CompetitionParticipant), page_url.
+    (forgets it). Variables: venue, participant (CompetitionParticipant), page_url,
+    other_event (VenueEvent - another one open now, null).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -24,6 +25,11 @@
             <a href="{{ path('compete_page', {token: participant.onlineToken}) }}" class="btn btn-primary online-join-submit" data-venue-compete>
                 {{ 'online_venue.welcome_back.open'|trans }}
             </a>
+            {% if other_event is not null %}
+                <p class="small mt-3 mb-0" data-venue-other-event>
+                    <a href="{{ page_url }}?event={{ other_event.competitionId }}">{{ 'online_venue.welcome_back.other'|trans({'%event%': other_event.name}) }}</a>
+                </p>
+            {% endif %}
             <form method="post" action="{{ page_url }}" class="mt-3" data-turbo="false">
                 <input type="hidden" name="action" value="forget">
                 <button type="submit" class="btn btn-link btn-sm" data-venue-forget>{{ 'online_venue.welcome_back.not_you'|trans }}</button>

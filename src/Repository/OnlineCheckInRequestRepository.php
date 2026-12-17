@@ -125,6 +125,31 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
+     * Every check-in that may hold the account's name: made with it, or of (or instead of) a participant linked to it
+     *
+     * @return list<OnlineCheckInRequest>
+     */
+    public function namingPlayer(string $playerId): array
+    {
+        if (!Uuid::isValid($playerId)) {
+            return [];
+        }
+
+        /** @var list<OnlineCheckInRequest> $requests */
+        $requests = $this->entityManager->createQueryBuilder()
+            ->select('request', 'participant', 'replaces')
+            ->from(OnlineCheckInRequest::class, 'request')
+            ->leftJoin('request.participant', 'participant')
+            ->leftJoin('request.replaces', 'replaces')
+            ->where('request.player = :playerId OR participant.player = :playerId OR replaces.player = :playerId')
+            ->setParameter('playerId', strtolower($playerId))
+            ->getQuery()
+            ->getResult();
+
+        return $requests;
+    }
+
+    /**
      * Read the row again - under the event's lock, after the same request loaded it before taking the lock
      */
     public function refresh(OnlineCheckInRequest $request): void

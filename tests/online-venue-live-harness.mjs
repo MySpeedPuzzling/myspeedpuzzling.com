@@ -1,6 +1,6 @@
 // Drives assets/online_venue_live.js (the online venue's waiting page and attendance view, docs/features/
 // online-competitions/venue.md §3) with a fake clock, fake timers and a fake stream - prints {scenario: "ok"|reason}.
-import { VenueLive, SIGNAL_TYPE } from '../assets/online_venue_live.js';
+import { restoreTicks, ticksOf, VenueLive, SIGNAL_TYPE } from '../assets/online_venue_live.js';
 
 function world({ visible = true, movesOnAt = Infinity } = {}) {
     const timers = [];
@@ -119,6 +119,14 @@ await scenario('the subscription is public and of the page topic', async () => {
     w.live.start();
     const subscription = w.stream.options.subscription;
     return subscription.public === true && subscription.topics[0] === '/online-venue/check-in/x' ? null : JSON.stringify(subscription);
+});
+
+await scenario('a swapped list keeps the rounds the host ticked', async () => {
+    const list = (boxes) => ({ querySelectorAll: () => boxes });
+    const ticks = ticksOf(list([{ id: 'next', checked: false }, { id: 'later', checked: true }]));
+    const swapped = [{ id: 'next', checked: true }, { id: 'later', checked: false }, { id: 'new', checked: true }];
+    restoreTicks(list(swapped), ticks);
+    return JSON.stringify(swapped.map((box) => box.checked)) === '[false,true,true]' ? null : JSON.stringify(swapped);
 });
 
 process.stdout.write(JSON.stringify(results));

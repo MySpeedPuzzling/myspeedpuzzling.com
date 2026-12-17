@@ -22510,6 +22510,7 @@ online_venue:
         line: "Sie sind für %event% eingecheckt."
         open: "Meine Wettbewerbsseite öffnen"
         not_you: "Nicht Sie?"
+        other: "Bei einem anderen Wettbewerb einchecken: %event%"
     waiting:
         title: "Der Veranstalter lässt Sie hinein"
         line: "Bitte warten Sie einen Moment. Die Seite geht von selbst weiter, sobald es so weit ist."
@@ -22520,6 +22521,8 @@ online_venue:
         not_let_in: "Der Veranstalter konnte Sie so nicht hineinlassen. Sprechen Sie mit ihm, oder melden Sie sich an und versuchen Sie es noch einmal."
     form:
         event: "Welcher Wettbewerb?"
+        finished: "beendet"
+        earlier: "Ihre Wettbewerbsseite: %event%"
         passcode: "Passwort"
         passcode_help: "Das Passwort bekommen Sie vom Veranstalter."
         name: "Ihr Name"
@@ -22602,6 +22605,11 @@ online_venue:
         used: "schon eingecheckt"
         instead_of: "Spielt anstelle von: %name%"
         instead_unknown: "Niemand auf der Liste hat diesen Namen. Sie können die Person als neue Person hineinlassen oder nicht hineinlassen."
+        takes_over: "Welche Runden übernimmt die Person?"
+        takes_over_help: "%name% behält die Runden, die Sie nicht ankreuzen."
+        takes_over_one: "Übernimmt: %round%"
+        no_rounds_left: "Es gibt keine Runde mehr, die man übernehmen kann."
+        account_name: "Dieser Name gehört jemandem mit einem MySpeedPuzzling-Konto. Ist es diese Person, bitten Sie sie, sich anzumelden: dann genügt ein Tippen. 'Als neue Person hineinlassen' fügt Ihrer Liste eine zweite Person hinzu."
         let_in_as: "Als %name% hineinlassen"
         replace: "Anstelle von %name% spielen lassen"
         let_in_new: "Als neue Person hineinlassen"
@@ -22611,13 +22619,15 @@ online_venue:
         take_back_confirm: "Den Check-in von %name% zurücknehmen? Die Wettbewerbsseite funktioniert nicht mehr und es gibt einen neuen Link."
         flash:
             let_in: "Hineingelassen. Die Seite öffnet sich von selbst."
+            let_in_some_rounds: "Hineingelassen. Eine angekreuzte Runde hat schon begonnen oder hat ein Ergebnis und bleibt bei der ursprünglichen Person."
             not_let_in: "Nicht hineingelassen."
             taken_back: "Zurückgenommen. Der alte Link funktioniert nicht mehr."
             expired: "Die Seite war zu lange offen. Bitte versuchen Sie es noch einmal."
         refusal:
             not_pending: "Darauf hat schon jemand geantwortet."
             linked_to_account: "Diese Person ist mit einem Konto verbunden. Bitten Sie sie, sich anzumelden, oder lassen Sie sie als neue Person hinein."
-            nothing_to_hand_over: "Diese Person hat schon angefangen. Es gibt nichts mehr zu übergeben."
+            no_round_chosen: "Kreuzen Sie mindestens eine Runde an, die übergeben wird."
+            nothing_to_hand_over: "Diese Runden lassen sich nicht mehr übergeben: Sie haben begonnen, haben ein Ergebnis, oder die Person ist schon dabei."
             same_person: "Das ist dieselbe Person."
     links_card:
         title: "Online-Treffpunkt"

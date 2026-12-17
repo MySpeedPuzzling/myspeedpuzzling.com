@@ -4,7 +4,8 @@
     The venue's check-in form (OnlineVenueController, docs/features/online-competitions/venue.md §3): one phone-first
     screen. The event (a choice only when several are open), the passcode, then a name (guest) or one tap (signed in),
     "I'm playing instead of …" folded away, Turnstile for guests. Never a name of the list. A wrong passcode and a closed
-    venue get the same words (errors.passcode). Variables: venue, events (list<VenueEvent>), chosen_event, profile,
+    venue get the same words (errors.passcode). Variables: venue, events (list<VenueEvent>, finished ones last),
+    chosen_event (null = nothing preselected), earlier (the guest's participant at an earlier event, null), profile,
     viewer_name, values, errors (field => translation key), notice (a no or a taken-back check-in, null), turnstile_site_key,
     page_url, login_url, csrf_token_id.
 #}
@@ -45,8 +46,11 @@
                     <legend class="form-label fs-base">{{ 'online_venue.form.event'|trans }}</legend>
                     {% for event in events %}
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="event" id="venue-event-{{ loop.index }}" value="{{ event.competitionId }}"{% if event.competitionId == chosen_event.competitionId %} checked{% endif %}>
-                            <label class="form-check-label" for="venue-event-{{ loop.index }}">{{ event.name }}</label>
+                            <input class="form-check-input" type="radio" name="event" id="venue-event-{{ loop.index }}" value="{{ event.competitionId }}"{% if chosen_event is not null and event.competitionId == chosen_event.competitionId %} checked{% endif %}>
+                            <label class="form-check-label" for="venue-event-{{ loop.index }}">
+                                {{ event.name }}
+                                {% if event.isFinished %}<span class="small text-muted">({{ 'online_venue.form.finished'|trans }})</span>{% endif %}
+                            </label>
                         </div>
                     {% endfor %}
                     {% if errors.event is defined %}<div class="invalid-feedback d-block">{{ errors.event|trans }}</div>{% endif %}
@@ -97,6 +101,12 @@
                 {{ (profile is not null ? 'online_venue.form.submit_player' : 'online_venue.form.submit')|trans }}
             </button>
         </form>
+
+        {% if earlier is not null %}
+            <p class="text-center small" data-venue-earlier>
+                <a href="{{ path('compete_page', {token: earlier.onlineToken}) }}">{{ 'online_venue.form.earlier'|trans({'%event%': earlier.competition.name}) }}</a>
+            </p>
+        {% endif %}
 
         {% if profile is null %}
             <p class="text-center small" data-venue-sign-in>

@@ -18,7 +18,10 @@ venue's files:
 - A result goes to the player's profile by itself when they joined with their MSP account. Each person has a switch on
   the get-ready page, on by default.
 - A Done becomes the official result after its undo, also in camera rounds. Organisers can still correct it or choose review.
-- A guest who types the name of a participant linked to an account is let in by the host (§3).
+- A guest who types the name of a participant linked to an account is let in by the host as a new person (§3) - never into
+  the account holder's entry. Signing in on the waiting page is their way there.
+- A substitute ("I'm playing instead of …") takes over the rounds the host ticks, the next one already ticked; the original
+  keeps the others and, while one is left, their personal link (§3).
 - The privacy texts naming Cloudflare are written now, in their own branch (§7).
 - Retention: time-lapse pictures 7 days, videos 30 days, chat 30 days.
 - Others watch a time-lapse while the owner allows it, for as long as the video exists. Downloading stays the owner's.
@@ -159,7 +162,8 @@ camera in the app for 30 minutes.
 - Which event: the organisation's online events and editions from 3 h before the first online round until the lounge and
   the watching of time-lapses close. One = straight in; more = a choice; none = the next date.
 - Check-in, through `CheckInToVenue`: passcode, then the name (guest) or one tap (player). A signed-in player who is linked
-  to a participant is in at once. For a typed name (`ParticipantNameKey`, plus first and last name swapped):
+  to a participant is in at once when that link is proven (the organiser's, a claim link, their own join, or they opened
+  the personal link) - a name they merely picked with "This is me" is a request. For a typed name (`ParticipantNameKey`, plus first and last name swapped):
   - **One exact match, not used, not linked to an account:** in.
   - **Anything else that matches** - linked to an account, already used, several, or only similar - is a request the
     host answers; the page also offers signing in. It never says why: "The organiser will let you in."
@@ -167,19 +171,24 @@ camera in the app for 30 minutes.
   - *Used* = `checkedInAt` is set, the link was confirmed, or the participant has an online entry.
   - The passcode is known to every buyer of a puzzle, so a name alone must never open an account holder's entry:
     results go to profiles. This is the rule `JoinOnlineRoundHandler` has today.
-- **"I'm playing instead of…"** is always a request. A yes makes a **new** participant with their own link in the
-  original's place in the round; the original keeps their row and account but leaves the round, and their link changes.
+- **"I'm playing instead of…"** is always a request. The host ticks which of the original's remaining rounds the
+  substitute takes over (the next one is ticked already; a single one is no choice; at least one). A yes makes a **new**
+  participant with their own link - or uses the place a signed-in substitute already has - and gives it those rounds; the
+  original keeps their row, account and the other rounds, and their link while a round is left. What remains is worked out
+  again when the yes is processed: a round that started or got a result meanwhile stays.
 - A yes hands over the link. A host can take a wrong check-in back: the person gets a new link
   (`RegenerateOnlineToken`), `checkedInAt` empties, open pages stop.
-- **Coming back:** a cookie `msp_venue` for `/play/{slug}` and `/pair` (guests only, one event, HttpOnly, like
-  `OnlineJoinCookie`) brings the same browser straight in again, also after the round.
+- **Coming back:** a cookie `msp_venue` for the venue's pages only (guests only, one event, HttpOnly, like
+  `OnlineJoinCookie`) brings the same browser straight in again, also after the round - unless another event is open by
+  then: its form comes first. `/pair` reads no cookie.
 - `OnlineCheckInRequest`: competition, typed name, player, participant, replaces whom, status, who decided. The waiting
   page learns of the answer by Mercure, with polling behind it.
 - `checkedInAt` exists for managed registration (`CheckInParticipantHandler` refuses other events). The venue sets it on
   every event it runs; the participants sheet shows it as before.
 - Pairs and teams: whoever checks in first holds the team's entry, as today; partners check in on their own devices and
   become devices of that entry (§4).
-- Passcode guessing: Turnstile for guests as on the join page, limits per IP address and per venue, the same answer for a wrong passcode and a closed venue.
+- Passcode guessing: Turnstile for guests as on the join page, wrong passcodes limited per IP address (a hall's
+  right ones are not), counted per venue, the same answer for a wrong passcode and a closed venue.
   A guest is never shown the list of names.
 - The host's attendance view: arrived, missing, waiting for an answer, not on the list.
 
@@ -203,25 +212,43 @@ The Online timing page links the attendance view when the event's organisation h
 visitor's language by `PreferredLocale`, like the join link - a page at the bare path would break the layout's language
 links). One screen, in this order: waiting (the browser's `msp_venue_wait`) → welcome back (`msp_venue`, also after
 the round) → nothing now (the next date) → the form (event radios only when several are open, passcode, name or "You",
-"I'm playing instead of …" folded, Turnstile for guests). POST: CSRF → name → Turnstile → limiters `online_venue_ip`
-(30 / 10 min) and `online_venue_venue` (1,500 / 10 min) - every attempt counts → the door (open + passcode, the same 422
-and words for both) → `CheckInToVenue`. In = 303 to `compete_page` (a guest's own row: `msp_venue` set); a request = 303
-back to the page, which waits (Mercure topic `/online-venue/check-in/{id}`, a data-free `venue.signal`, and
-`online_venue_status` every 5 s; the answer reloads the page, a yes sends it to the link). A no shows the form again with
-one neutral line. The waiting secret is no standing key: a yes sends the browser to the link only within
-`ANSWER_OPENS_MINUTES` (60) of the answer and only while the row is still what the host let them in as (a guest's row
-linked to no account, a player's row still theirs, no newer link than the answer) - a later "New link" or account link
-closes it. "Start over" while
+"I'm playing instead of …" folded, Turnstile for guests). POST: CSRF → name → Turnstile → the door with its limits →
+`CheckInToVenue`. In = 303 to `compete_page` (a guest's own row: `msp_venue` set); a request = 303 back to the page, which
+waits (Mercure topic `/online-venue/check-in/{id}`, a data-free `venue.signal`, and `online_venue_status` every 5 s; the
+answer reloads the page, a yes sends it to the link). A no shows the form again with one neutral line.
+
+- **Several events open:** finished ones (every round's clock stopped or past its limit; a late start is not an end) come
+  last with "(finished)" and are never preselected. A guest whose kept link is of a finished event, or of one out of the
+  window, gets the open event's form and a small link to their earlier page; while theirs is still on, "Welcome back" with
+  a small link to the other event's form (`?event=`). A kept link that points at an account's row by now is dropped.
+- **Signing in while waiting** shows the one-tap form (their event preselected); checking in with the account withdraws the
+  guest's request. This is how the real holder of a linked name gets into their entry.
+- **The waiting secret is no standing key:** a yes sends the browser to the link until the event's first round starts (the
+  clock, not the plan) and for at least `ANSWER_OPENS_MINUTES` (60) after it was given, and only while the row is still
+  what the host let them in as (a guest's row linked to no account, a player's row still theirs, no newer link than the
+  answer). A player's request counts only while that same player is signed in - on a shared computer the next person sees
+  the form, and the secret stays for its owner.
+- **Limits** (`OnlineVenueAttempts`; an address = the IP, of IPv6 its /64): `online_venue_wrong` 30 wrong passcodes / 10 min
+  per address, then also the right one waits (otherwise the answer would tell a guesser they found it); `online_venue_ip`
+  300 other attempts / 10 min per address, a hall behind one connection; `online_venue_venue` 1,500 wrong ones / 10 min per
+  venue refuses nobody and logs one warning. A closed venue and a wrong passcode get the same 422 and words; at a closed
+  venue nothing counts as wrong, so the limit tells nothing about the passcode and early birds are not locked out.
+- **Nothing typed here goes to Sentry** (`OnlineVenueSentryScrubber`): on every `online_venue*` address, the settings form
+  included, the request's body and the frames' arguments are withheld; the messages lose the same in
+  `GenericObjectSerializer`.
+
+"Start over" while
 waiting withdraws the check-in (`WithdrawVenueCheckIn`, `withdrawn`), so no later yes makes a row nobody holds.
 
-**The rules of `CheckInToVenue`** (under the event's participants lock, every check before the first write):
+**The rules of `CheckInToVenue`** (under the event's participants lock, the venue read again there, every check before the first write):
 
 | Case | Result |
 |---|---|
 | Wrong passcode, or the venue closed | refusal `door`, the same for both |
 | Event not public / not in its window | refusal `not_now` |
 | "I'm playing instead of …" | request (`replaces` = the one exact match of that name, if one) |
-| Signed in, linked to a going row of the event | in at once (the link counts as confirmed) - unless that row's latest check-in was taken back: request |
+| Signed in, linked to a going row of the event, the link proven (`CompetitionParticipant::isProvenToBeThePlayers()`: `connected_via` other than `claim` / NULL, or they opened the personal link) | in at once - unless that row's latest check-in was taken back: request |
+| Signed in, linked by "This is me" only (`claim`), or from before the way was recorded | request - the open claim policy lets anybody pick an unlinked name, so it never hands out the link |
 | Signed in, a request waiting | the same request again |
 | Guest, exactly one exact match (also first/last swapped), free, nothing similar | in at once |
 | Exact match linked to an account, used, several exact, or only similar | request (`participant` = the single exact match, if one) |
@@ -234,8 +261,10 @@ taken back or declined. *Similar* = every word of one name is a word of the othe
 (from 8) edits apart.
 
 **Hosts** (`online_venue_attendance`, `/en/online-competitions/{competitionId}/attendance`, ONLINE_ROUNDS_MANAGE):
-waiting (each with "Let in as …" per matching participant, "Let in as a new person", "Don't let in"; a substitution:
-"Let them play instead of …" and "Let in as a new person" - `asNewPerson`, for a name nobody has or nothing to hand over), arrived, not on the list (`source = join_link`, `connected_via = join_link` or a check-in
+waiting (each with "Let in as …" per matching participant, "Let in as a new person", "Don't let in"; a guest who typed an
+account holder's name: a line says that the name belongs to an account and that a new person is a second one on the list;
+a substitution: per matching original the rounds to tick, "Let them play instead of …", and "Let in as a new person" -
+`asNewPerson`, for a name nobody has or nothing to hand over; ticks survive the live refresh), arrived, not on the list (`source = join_link`, `connected_via = join_link` or a check-in
 that made the row), missing; "Take back" on every arrival. Organiser names only, an account is a mark. Live: topic
 `/online-venue/attendance/{competitionId}` + `?part=list` every 20 s.
 
@@ -243,13 +272,12 @@ that made the row), missing; "Take back" on every arrival. Organiser names only,
 |---|---|
 | No | `declined`; the participant it named needs a host next time |
 | Yes as a participant | a guest never onto a row linked to an account (refused), a player never onto another's; a player onto an unlinked row is linked (`ParticipantLinks`, `organiser`); waitlisted → promoted; link given if missing, `checkedInAt` |
-| Yes as a new person | guest: new row `source = manual`; player: their own row (`CompetitionSelfJoin`); entered in every solo online round not ended |
-| Yes to a substitution | a **new** row takes the original's entries in online rounds not ended, without an online entry or official data (team, captaincy, division, table go with the entry - `CompetitionParticipantRound::handOverTo()`); the original keeps their row and account link, gets a new personal link; nothing to hand over = refused |
-| Take back | new link (old one dead, its cached heartbeat lookup forgotten after the commit), `checkedInAt` empty, the check-ins `taken_back` (one recorded when checked in another way); an account link the yes made (`linked_account`) is undone (`ParticipantLinks::unlink()`), an older one stays but is no longer confirmed (the event page stops handing the player the link) and that player's next tap is a request until a host lets them in again. Removing an account's own row from the event stays the participants sheet's job |
+| Yes as a new person | guest: new row `source = manual`; player: their own row (one they made themselves is kept, else `CompetitionSelfJoin`); entered in every solo online round not ended |
+| Yes to a substitution | the ticked rounds (`roundIds`, at least one) that may still go - `VenueSubstitution::remainingEntries()`, worked out again under the lock: online timing, the clock not started, no online entry, no official data, the substitute not in it themselves. The entries move as they are (team, captaincy, division, table - `handOverTo()`) to a **new** row, or to the proven place a signed-in substitute has, whose link stays. The original keeps the row, account link and other rounds; their personal link changes only when no round that has not ended is left to them. A ticked round that stayed is said to the host; none left = refused |
+| Take back | new link (old one dead, its cached heartbeat lookup forgotten after the commit), `checkedInAt` empty, the check-ins `taken_back` (one recorded when checked in another way); an account link the yes made (`linked_account`) or made since the check-in (somebody got in by the name, then signed in on the competition page) is undone (`ParticipantLinks::unlink()`) - not on a row the check-in itself made for that player, it is nobody else's; an older one stays but is no longer confirmed (the event page stops handing the player the link) and that player's next tap is a request until a host lets them in again. Removing an account's own row from the event stays the participants sheet's job |
 
 **Cookies** (`OnlineVenueCookie`): `msp_venue` = a guest's personal-link token (never an account's row), HttpOnly,
-Secure, Lax, 60 days, paths = the venue page in all six languages, `/play/{slug}` and `/pair`; `OnlineVenueCookie::read()`
-is the static reader for `/pair`. `msp_venue_wait` = the waiting secret, venue paths, 1 day. Both values are redacted on
+Secure, Lax, 60 days, paths = the venue page in all six languages and `/play/{slug}`, no other page. `msp_venue_wait` = the waiting secret, venue paths, 1 day. Both values are redacted on
 every `online_venue*` route (`OnlineTokenRedactor`).
 
 **§8 results link**: `/play/{slug}/results` → 302 to the round results page of the latest round (by start) of the
@@ -261,7 +289,8 @@ only (pairs and teams need the host or the join link); "straight in again" = the
 names who, "Not you?" forgets); the passcode is re-checked on every POST, no "passcode passed" state; hosts = the event's
 organisers (no separate host role); a yes for a name already used hands over the participant's current link without
 making a new one (the host vouches; "Take back" is the way to cut it); check-in rows keep the typed names with no
-retention rule yet (they go only with the event, `ON DELETE CASCADE` - a cleanup belongs to a later part).
+retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an account empties its name in them -
+`OnlineCheckInRequest::eraseNamesOfDeletedAccount()` - and withdraws its waiting one).
 
 **Not built here:** a separate host role, the second device (C), the venue's own Mercure auth (the topics are public and
 data-free).

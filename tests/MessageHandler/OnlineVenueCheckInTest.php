@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
 use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
+use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -36,7 +38,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * similar), a swapped name, nobody on the list (the join link's rules), a wrong passcode and a closed venue answering
  * the same, a changed passcode, a signed-in player, "I'm playing instead of …" (the original's link dies, the account
  * link stays with them; nothing to hand over = a new person), a yes as a participant or a new person, a no, a
- * withdrawn check-in, and a taken-back one (a link the yes made is undone, any linked player's next tap needs a host).
+ * withdrawn check-in, an account link nobody confirmed (a name merely picked from the list), the rounds a substitute takes
+ * over (one, both, one that started while the host was deciding, a substitute with a place of their own), and a taken-back one (a link the yes made is undone, any linked player's next tap needs a host).
  */
 final class OnlineVenueCheckInTest extends KernelTestCase
 {
@@ -339,6 +342,169 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertNotNull($this->answer($unknown->checkInId, true, null, asNewPerson: true)->participantId);
     }
 
+    public function testANameTheyOnlyPickedFromTheListNeverHandsOutItsLink(): void
+    {
+        // "This is me" on an unlinked name, with nobody's yes - anybody can do that while the claims are open
+        $victim = OnlineVenueScene::addParticipant($this->database, 'Vera Victim');
+        $this->database->executeStatement("UPDATE competition_participant SET online_token = 'VictimsOwnTestCupLink1', online_token_created_at = " . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $victim]);
+        OnlineVenueScene::link($this->database, $victim, PlayerFixture::PLAYER_ADMIN, ParticipantLinkMethod::Claim);
+
+        $outcome = $this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN);
+        self::assertFalse($outcome->isIn());
+        self::assertNull($outcome->onlineToken);
+        self::assertSame('pending', $this->statusOf($outcome->checkInId));
+        self::assertNull($this->participant($victim)['checked_in_at']);
+        self::assertNull($this->participant($victim)['online_link_confirmed_at']);
+
+        // A host who knows them says yes - from then on one tap is enough
+        $this->answer($outcome->checkInId, true, $victim);
+        self::assertNotNull($this->participant($victim)['online_link_confirmed_at']);
+        self::assertTrue($this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN)->isIn());
+
+        // A link the organiser made is a proof
+        $listed = OnlineVenueScene::addParticipant($this->database, 'Lena Listed');
+        OnlineVenueScene::link($this->database, $listed, PlayerFixture::PLAYER_WITH_STRIPE, ParticipantLinkMethod::Organiser);
+        self::assertSame($listed, $this->checkIn(playerId: PlayerFixture::PLAYER_WITH_STRIPE)->participantId);
+    }
+
+    public function testTakingACheckInBackUnlinksTheAccountThatCameAfterIt(): void
+    {
+        // Somebody gets in by Arthur's name and then signs in on the competition page
+        self::assertTrue($this->checkIn(name: 'Arthur Anonymous')->isIn());
+        OnlineVenueScene::link($this->database, self::ARTHUR, PlayerFixture::PLAYER_ADMIN, ParticipantLinkMethod::OnlineLink, TestClock::SQL_NOW . " + INTERVAL '5 minutes'");
+
+        $this->takeBack(self::ARTHUR);
+        self::assertNull($this->participant(self::ARTHUR)['player_id']);
+
+        // Checked in on the organiser's sheet, linked after that: the same
+        $nora = OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN;
+        $this->database->executeStatement('UPDATE competition_participant SET checked_in_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $nora]);
+        OnlineVenueScene::link($this->database, $nora, PlayerFixture::PLAYER_ADMIN, ParticipantLinkMethod::Claim, TestClock::SQL_NOW . " + INTERVAL '5 minutes'");
+        $this->takeBack($nora);
+        self::assertNull($this->participant($nora)['player_id']);
+
+        // An account linked before the check-in is not the impostor's
+        OnlineVenueScene::link($this->database, $nora, PlayerFixture::PLAYER_WITH_STRIPE, ParticipantLinkMethod::Organiser, TestClock::SQL_NOW . " - INTERVAL '1 day'");
+        $this->database->executeStatement('UPDATE competition_participant SET checked_in_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $nora]);
+        $this->database->executeStatement('DELETE FROM online_check_in_request');
+        $this->takeBack($nora);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $this->participant($nora)['player_id']);
+    }
+
+    public function testARowTheCheckInMadeForAPlayerStaysTheirsWhenItIsTakenBack(): void
+    {
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+        $joined = $this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN);
+        self::assertTrue($joined->isIn());
+
+        $this->takeBack((string) $joined->participantId);
+        // Unlinked it would be a free name on the list - theirs it waits for a host
+        self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->participant((string) $joined->participantId)['player_id']);
+        self::assertFalse($this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN)->isIn());
+    }
+
+    public function testASubstituteWithAPlaceOfTheirOwnKeepsItAndItsLink(): void
+    {
+        $own = OnlineVenueScene::addParticipant($this->database, 'Lena Listed');
+        OnlineVenueScene::link($this->database, $own, PlayerFixture::PLAYER_WITH_STRIPE, ParticipantLinkMethod::Organiser, TestClock::SQL_NOW . " - INTERVAL '1 day'");
+        $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [self::ARTHUR]);
+        $this->database->executeStatement("UPDATE competition_participant SET online_token = 'SubstitutesOwnTestLink' WHERE id = :id", ['id' => $own]);
+
+        $outcome = $this->checkIn(playerId: PlayerFixture::PLAYER_WITH_STRIPE, insteadOf: 'Arthur Anonymous');
+        // They are in the first round themselves: only the second one can be handed over
+        self::assertSame(VenueAnswerRefusal::NothingToHandOver, $this->answerRefusal($outcome->checkInId, true, null));
+        $answer = $this->answer($outcome->checkInId, true, null, rounds: [OnlineVenueScene::SOLO, $second]);
+
+        self::assertSame($own, $answer->participantId);
+        self::assertTrue($answer->someRoundsStayed);
+        self::assertSame([], $answer->replacedTokens);
+        $row = $this->participant($own);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $row['player_id']);
+        self::assertSame('SubstitutesOwnTestLink', $row['online_token']);
+        self::assertNull($row['deleted_at']);
+        self::assertSame([OnlineVenueScene::SOLO, $second], $this->roundsOf($own));
+        self::assertSame([OnlineVenueScene::SOLO], $this->roundsOf(self::ARTHUR));
+        self::assertFalse((bool) $this->database->fetchOne('SELECT created_participant FROM online_check_in_request WHERE id = :id', ['id' => $outcome->checkInId]));
+    }
+
+    public function testANameASubstituteMerelyPickedIsNotTheirOwnPlace(): void
+    {
+        $victim = OnlineVenueScene::addParticipant($this->database, 'Vera Victim');
+        $this->database->executeStatement("UPDATE competition_participant SET online_token = 'VictimsOwnTestCupLink1' WHERE id = :id", ['id' => $victim]);
+        OnlineVenueScene::link($this->database, $victim, PlayerFixture::PLAYER_ADMIN, ParticipantLinkMethod::Claim);
+
+        $outcome = $this->checkIn(playerId: PlayerFixture::PLAYER_ADMIN, insteadOf: 'Arthur Anonymous');
+        $answer = $this->answer($outcome->checkInId, true, null);
+
+        // A row of their own - the picked name is free again, with its link and its round
+        self::assertNotSame($victim, $answer->participantId);
+        self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->participant((string) $answer->participantId)['player_id']);
+        self::assertNull($this->participant($victim)['player_id']);
+        self::assertSame('VictimsOwnTestCupLink1', $this->participant($victim)['online_token']);
+        self::assertSame([OnlineVenueScene::SOLO], $this->roundsOf($victim));
+    }
+
+    public function testASubstituteTakesOverOnlyTheRoundsTheHostTicked(): void
+    {
+        $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [self::ARTHUR]);
+        $outcome = $this->checkIn(name: 'Sam Stand-in', insteadOf: 'Arthur Anonymous');
+        self::assertSame(VenueAnswerRefusal::NoRoundChosen, $this->answerRefusal($outcome->checkInId, true, null, rounds: []));
+
+        $answer = $this->answer($outcome->checkInId, true, null, rounds: [OnlineVenueScene::SOLO]);
+
+        self::assertSame([OnlineVenueScene::SOLO], $this->roundsOf((string) $answer->participantId));
+        // Arthur still plays the second round: the same personal link
+        self::assertSame([$second], $this->roundsOf(self::ARTHUR));
+        self::assertSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->participant(self::ARTHUR)['online_token']);
+        self::assertSame([], $answer->replacedTokens);
+        self::assertFalse($answer->someRoundsStayed);
+    }
+
+    public function testASubstituteForBothRoundsLeavesTheOriginalNoLink(): void
+    {
+        $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [self::ARTHUR]);
+        $outcome = $this->checkIn(name: 'Sam Stand-in', insteadOf: 'Arthur Anonymous');
+        $answer = $this->answer($outcome->checkInId, true, null, rounds: [$second, OnlineVenueScene::SOLO]);
+
+        self::assertSame([OnlineVenueScene::SOLO, $second], $this->roundsOf((string) $answer->participantId));
+        self::assertSame([], $this->roundsOf(self::ARTHUR));
+        self::assertSame([OnlineRoundsFixture::TOKEN_ANONYMOUS], $answer->replacedTokens);
+        self::assertNotSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->participant(self::ARTHUR)['online_token']);
+    }
+
+    public function testARoundThatStartedOrGotAResultWhileTheHostWasDecidingStaysWithTheOriginal(): void
+    {
+        $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [self::ARTHUR]);
+        $outcome = $this->checkIn(name: 'Sam Stand-in', insteadOf: 'Arthur Anonymous');
+        OnlineVenueScene::start($this->database, OnlineVenueScene::SOLO);
+
+        $answer = $this->answer($outcome->checkInId, true, null, rounds: [OnlineVenueScene::SOLO, $second]);
+        self::assertTrue($answer->someRoundsStayed);
+        self::assertSame([$second], $this->roundsOf((string) $answer->participantId));
+        // Arthur is in the middle of the first round: the page in front of them keeps working
+        self::assertSame([OnlineVenueScene::SOLO], $this->roundsOf(self::ARTHUR));
+        self::assertSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->participant(self::ARTHUR)['online_token']);
+
+        // A result entered meanwhile: nothing of it moves
+        $third = OnlineVenueScene::addParticipant($this->database, 'Tina Third');
+        $this->database->executeStatement('UPDATE competition_participant_round SET round_id = :round, result_seconds = 3000 WHERE participant_id = :id', ['round' => $second, 'id' => $third]);
+        $late = $this->checkIn(name: 'Nick Nearby', insteadOf: 'Tina Third');
+        self::assertSame(VenueAnswerRefusal::NothingToHandOver, $this->answerRefusal($late->checkInId, true, null, rounds: [$second]));
+        self::assertSame([$second], $this->roundsOf($third));
+    }
+
+    public function testThePasscodeIsReadAgainUnderTheLock(): void
+    {
+        // Loaded before the check-in waited for its turn - and changed, or closed, meanwhile
+        self::getContainer()->get(OnlineVenueRepository::class)->get($this->venueId)->passcodeMatches(OnlineVenueScene::PASSCODE);
+        $this->database->executeStatement("UPDATE online_venue SET passcode = 'Maple Leaf' WHERE id = :id", ['id' => $this->venueId]);
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Arthur Anonymous'));
+
+        self::getContainer()->get(OnlineVenueRepository::class)->get($this->venueId);
+        $this->database->executeStatement('UPDATE online_venue SET passcode = :passcode, is_open = false WHERE id = :id', ['passcode' => OnlineVenueScene::PASSCODE, 'id' => $this->venueId]);
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal(name: 'Arthur Anonymous'));
+    }
+
     public function testAWithdrawnCheckInLeavesTheHostsQueue(): void
     {
         $waitToken = OnlineToken::generate();
@@ -398,18 +564,24 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         );
     }
 
-    private function answer(string $requestId, bool $accept, null|string $participantId, bool $asNewPerson = false): VenueCheckInAnswer
+    /**
+     * @param list<string> $rounds what the host ticked for a substitute
+     */
+    private function answer(string $requestId, bool $accept, null|string $participantId, bool $asNewPerson = false, array $rounds = [OnlineVenueScene::SOLO]): VenueCheckInAnswer
     {
-        $answer = $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, $accept, $participantId, $asNewPerson))->last(HandledStamp::class)?->getResult();
+        $answer = $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, $accept, $participantId, $asNewPerson, $rounds))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(VenueCheckInAnswer::class, $answer);
 
         return $answer;
     }
 
-    private function answerRefusal(string $requestId, bool $accept, null|string $participantId): null|VenueAnswerRefusal
+    /**
+     * @param list<string> $rounds
+     */
+    private function answerRefusal(string $requestId, bool $accept, null|string $participantId, array $rounds = [OnlineVenueScene::SOLO]): null|VenueAnswerRefusal
     {
         try {
-            $this->answer($requestId, $accept, $participantId);
+            $this->answer($requestId, $accept, $participantId, rounds: $rounds);
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 
@@ -439,6 +611,25 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertIsString($value);
 
         return $value;
+    }
+
+    /**
+     * @return list<string> the rounds the participant is entered in, by their start
+     */
+    private function roundsOf(string $participantId): array
+    {
+        /** @var list<string> $rounds */
+        $rounds = $this->database->fetchFirstColumn(
+            'SELECT cr.id FROM competition_participant_round cpr INNER JOIN competition_round cr ON cr.id = cpr.round_id WHERE cpr.participant_id = :id ORDER BY cr.starts_at',
+            ['id' => $participantId],
+        );
+
+        return $rounds;
+    }
+
+    private function takeBack(string $participantId): void
+    {
+        $this->messageBus->dispatch(new TakeBackVenueCheckIn(OnlineVenueScene::COMPETITION, $participantId, PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
     private function statusOf(string $checkInId): string

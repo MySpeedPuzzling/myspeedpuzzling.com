@@ -167,3 +167,25 @@ export class VenueLive {
         }, Math.round(this.pollMs * (1 - POLL_SPREAD + this.random() * 2 * POLL_SPREAD)));
     }
 }
+
+/**
+ * What a host ticked in the attendance view (a substitute's rounds) survives the live swap of the list: take the ticks
+ * before it, give them back after it. A box without an id, or gone since, is left as the server sent it.
+ */
+export function ticksOf(root) {
+    const ticks = new Map();
+
+    for (const box of root.querySelectorAll('input[type="checkbox"][id]')) {
+        ticks.set(box.id, box.checked);
+    }
+
+    return ticks;
+}
+
+export function restoreTicks(root, ticks) {
+    for (const box of root.querySelectorAll('input[type="checkbox"][id]')) {
+        if (ticks.has(box.id)) {
+            box.checked = ticks.get(box.id);
+        }
+    }
+}

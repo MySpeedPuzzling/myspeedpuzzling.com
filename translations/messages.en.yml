@@ -22771,6 +22771,7 @@ online_venue:
         line: "You are checked in for %event%."
         open: "Open my competition page"
         not_you: "Not you?"
+        other: "Check in for another competition: %event%"
     waiting:
         title: "The organiser will let you in"
         line: "Please wait a moment. This page moves on by itself when they do."
@@ -22781,6 +22782,8 @@ online_venue:
         not_let_in: "The organiser couldn't let you in this way. Talk to them, or sign in and try again."
     form:
         event: "Which competition?"
+        finished: "finished"
+        earlier: "Your competition page: %event%"
         passcode: "Passcode"
         passcode_help: "The organiser gives you the passcode."
         name: "Your name"
@@ -22863,6 +22866,11 @@ online_venue:
         used: "already checked in"
         instead_of: "Playing instead of: %name%"
         instead_unknown: "Nobody on the list has that name. You can let them in as a new person, or not let them in."
+        takes_over: "Which rounds do they take over?"
+        takes_over_help: "%name% keeps the rounds you don't tick."
+        takes_over_one: "Takes over: %round%"
+        no_rounds_left: "Nobody can take over: no round is left to hand over."
+        account_name: "This name belongs to somebody with a MySpeedPuzzling account. If it is them, ask them to sign in: one tap then lets them in. 'Let in as a new person' adds a second person to your list."
         let_in_as: "Let in as %name%"
         replace: "Let them play instead of %name%"
         let_in_new: "Let in as a new person"
@@ -22872,13 +22880,15 @@ online_venue:
         take_back_confirm: "Take back the check-in of %name%? Their competition page stops working and they get a new link."
         flash:
             let_in: "Let in. Their page opens by itself."
+            let_in_some_rounds: "Let in. A round you ticked has started or has a result, so it stays with the original person."
             not_let_in: "Not let in."
             taken_back: "Taken back. Their old link no longer works."
             expired: "The page was open for too long. Please try again."
         refusal:
             not_pending: "Someone already answered this."
             linked_to_account: "This person is linked to an account. Ask them to sign in, or let them in as a new person."
-            nothing_to_hand_over: "That person has already started. Nothing is left to hand over."
+            no_round_chosen: "Tick at least one round to hand over."
+            nothing_to_hand_over: "Those rounds can't be handed over any more: they have started, have a result, or this person is in them already."
             same_person: "That is the same person."
     links_card:
         title: "Online venue"

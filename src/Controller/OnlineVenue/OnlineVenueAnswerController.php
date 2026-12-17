@@ -84,6 +84,7 @@ final class OnlineVenueAnswerController extends AbstractController
                 accept: $accept,
                 participantId: $accept && $participant !== '' && $participant !== 'new' ? $participant : null,
                 asNewPerson: $accept && $participant === 'new',
+                roundIds: $accept ? array_values(array_filter($request->request->all('rounds'), is_string(...))) : [],
             ))->last(HandledStamp::class)?->getResult();
             assert($answer instanceof VenueCheckInAnswer);
 
@@ -93,7 +94,11 @@ final class OnlineVenueAnswerController extends AbstractController
 
             $this->liveUpdates->checkInAnswered($requestId);
             $this->liveUpdates->attendanceChanged($competitionId);
-            $this->addFlash('success', $this->translator->trans($accept ? 'online_venue.attendance.flash.let_in' : 'online_venue.attendance.flash.not_let_in'));
+            $this->addFlash('success', $this->translator->trans(match (true) {
+                $accept === false => 'online_venue.attendance.flash.not_let_in',
+                $answer->someRoundsStayed => 'online_venue.attendance.flash.let_in_some_rounds',
+                default => 'online_venue.attendance.flash.let_in',
+            }));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 

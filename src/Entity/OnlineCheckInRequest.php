@@ -15,6 +15,7 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
 
 /**
@@ -76,10 +77,10 @@ class OnlineCheckInRequest
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public Competition $competition,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: self::NAME_MAX_LENGTH)]
         public string $typedName,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Player $player,
@@ -93,7 +94,7 @@ class OnlineCheckInRequest
         #[Immutable]
         #[Column(length: 32, unique: true, nullable: true)]
         public null|string $waitToken = null,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: self::NAME_MAX_LENGTH, nullable: true)]
         public null|string $insteadOfName = null,
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
@@ -153,6 +154,37 @@ class OnlineCheckInRequest
     {
         $this->status = VenueCheckInStatus::Withdrawn;
         $this->decidedAt = $at;
+    }
+
+    /**
+     * The account is being deleted (DeletePlayerHandler, before anything lets go of it): its name goes from the check-ins
+     * made with it and from those of a row it made itself - typed, or named as the person somebody plays for. A check-in
+     * still waiting is withdrawn: there is nobody left to let in.
+     */
+    public function eraseNamesOfDeletedAccount(Player $player, DateTimeImmutable $at): void
+    {
+        $theirs = $this->player !== null && $this->player->id->equals($player->id);
+
+        if ($theirs || self::madeBy($this->participant, $player)) {
+            $this->typedName = '';
+        }
+
+        if ($this->insteadOfName !== null && self::madeBy($this->replaces, $player)) {
+            $this->insteadOfName = '';
+        }
+
+        if ($theirs) {
+            $this->player = null;
+
+            if ($this->isPending()) {
+                $this->withdraw($at);
+            }
+        }
+    }
+
+    private static function madeBy(null|CompetitionParticipant $participant, Player $player): bool
+    {
+        return $participant !== null && $participant->source === ParticipantSource::SelfJoined && $participant->isConnectedTo($player);
     }
 
     public function isPending(): bool

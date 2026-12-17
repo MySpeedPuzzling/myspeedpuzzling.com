@@ -16,6 +16,8 @@ readonly final class VenueCheckInAnswer
     public function __construct(
         public null|string $participantId,
         public array $replacedTokens = [],
+        // A ticked round had started or got a result meanwhile: it stayed with the original
+        public bool $someRoundsStayed = false,
     ) {
     }
 }

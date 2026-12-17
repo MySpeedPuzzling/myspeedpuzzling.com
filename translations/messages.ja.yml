@@ -22474,6 +22474,7 @@ online_venue:
         line: "%event%に入場済みです。"
         open: "自分の大会ページを開く"
         not_you: "ご本人ではありませんか？"
+        other: "別の大会に入場する: %event%"
     waiting:
         title: "主催者が入場させてくれます"
         line: "少しお待ちください。入場させてもらえると、このページは自動で進みます。"
@@ -22484,6 +22485,8 @@ online_venue:
         not_let_in: "主催者はこの方法では入場させられませんでした。主催者に相談するか、ログインしてもう一度お試しください。"
     form:
         event: "どの大会ですか？"
+        finished: "終了"
+        earlier: "あなたの大会ページ: %event%"
         passcode: "合言葉"
         passcode_help: "合言葉は主催者から伝えられます。"
         name: "あなたの名前"
@@ -22566,6 +22569,11 @@ online_venue:
         used: "入場済み"
         instead_of: "代わりに参加: %name%"
         instead_unknown: "リストにその名前の人はいません。新しい人として入場させるか、入場させないでください。"
+        takes_over: "どのラウンドを引き継ぎますか？"
+        takes_over_help: "チェックしないラウンドは%name%さんのままです。"
+        takes_over_one: "引き継ぐラウンド: %round%"
+        no_rounds_left: "引き継げるラウンドは残っていません。"
+        account_name: "この名前はMySpeedPuzzlingのアカウントを持つ人のものです。ご本人なら、ログインするよう伝えてください。ワンタップで入場できます。「新しい人として入場させる」を選ぶと、リストに2人目が追加されます。"
         let_in_as: "%name%として入場させる"
         replace: "%name%の代わりに参加させる"
         let_in_new: "新しい人として入場させる"
@@ -22575,13 +22583,15 @@ online_venue:
         take_back_confirm: "%name%さんの入場を取り消しますか？大会ページは使えなくなり、新しいリンクが作られます。"
         flash:
             let_in: "入場させました。ページは自動で開きます。"
+            let_in_some_rounds: "入場させました。チェックしたラウンドの中に、すでに始まったか結果があるものがあり、それは元の人のままです。"
             not_let_in: "入場させませんでした。"
             taken_back: "取り消しました。古いリンクはもう使えません。"
             expired: "ページが長く開かれすぎていました。もう一度お試しください。"
         refusal:
             not_pending: "すでに誰かが返答しています。"
             linked_to_account: "この人はアカウントと連携しています。ログインしてもらうか、新しい人として入場させてください。"
-            nothing_to_hand_over: "その人はすでに始めています。引き継げるものはありません。"
+            no_round_chosen: "引き継ぐラウンドを1つ以上チェックしてください。"
+            nothing_to_hand_over: "そのラウンドはもう引き継げません。すでに始まったか、結果があるか、この人がすでに参加しています。"
             same_person: "同じ人です。"
     links_card:
         title: "オンライン会場"

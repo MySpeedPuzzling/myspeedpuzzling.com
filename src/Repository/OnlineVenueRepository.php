@@ -54,6 +54,14 @@ readonly final class OnlineVenueRepository
         return $this->entityManager->getRepository(OnlineVenue::class)->findOneBy(['organization' => strtolower($organizationId)]);
     }
 
+    /**
+     * Read the row again - the same request may have loaded it before waiting for the event's lock
+     */
+    public function refresh(OnlineVenue $venue): void
+    {
+        $this->entityManager->refresh($venue);
+    }
+
     public function save(OnlineVenue $venue): void
     {
         $this->entityManager->persist($venue);

@@ -113,20 +113,26 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `slug` 3-20 `[a-z0-9-]`, `passcode` compared without case/spaces, `is_open`; set up closed by `SetUpOnlineVenue`, page
   `online_venue_settings` = ORGANIZATION_EDIT, linked from the edit organisation page). `/play/{slug}` → 302 to
   `online_venue_page` (`/en/play/{slug}`, cs `/hrat/{slug}`). Events = the organisation's **public** online events with
-  an online round, from 3 h before the first online round to 6 h after the last one ends (`GetVenueEvents`).
+  an online round, from 3 h before the first online round to 6 h after the last one ends (`GetVenueEvents`; finished ones
+  last, never preselected).
   `CheckInToVenue` (event lock, every check first): a wrong passcode and a closed venue = one refusal (`door`) and one
-  422 page; a signed-in player linked to a going row is in at once; a guest's name (ParticipantNameKey, first/last
+  422 page; a signed-in player linked to a going row is in at once only when the link is **proven**
+  (`CompetitionParticipant::isProvenToBeThePlayers()` - a name merely picked with "This is me" (`claim`) never hands out a link); a guest's name (ParticipantNameKey, first/last
   swapped - `VenueNameMatcher`) is in at once **only** as the one free exact match (not linked, not used = no check-in,
   confirmed link, online entry, taken-back/declined check-in; no similar name beside it); anything else that matches,
   "I'm playing instead of …", or nobody while the join link takes nobody = `online_check_in_request` `pending`. No match
   + join link on + a solo round open = `JoinOnlineRoundHandler` called in the same transaction. Hosts = ONLINE_ROUNDS_MANAGE:
   `online_venue_attendance` (waiting / arrived / not on the list / missing, live by the data-free Mercure topic
   `/online-venue/attendance/{competitionId}` + 20 s poll), `AnswerVenueCheckInRequest` (a guest never onto an account's
-  row; a substitute = a new row taking the original's untouched online entries, the original's link changes, or
-  `asNewPerson`), `TakeBackVenueCheckIn` (new link, `checkedInAt` empty, the name needs a host next time, a link the yes
-  made is undone - `linked_account` -, an older one loses its confirmation, a linked player's next tap is a request). A yes opens the link from the wait
-  cookie only for 60 min and while the row is unchanged; "Start over" = `WithdrawVenueCheckIn`. Cookies `msp_venue` (a guest's
-  link; venue paths, `/play/{slug}`, `/pair`) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
+  row; a substitute takes over the rounds the host ticked, as far as they may still go under the lock - `VenueSubstitution`,
+  the one rule for the view and the handler - onto a new row or their own proven one; the original's link changes only with
+  no round left; or `asNewPerson`), `TakeBackVenueCheckIn` (new link, `checkedInAt` empty, the name needs a host next time,
+  an account link made by the yes or since the check-in is undone, an older one loses its confirmation, a linked player's
+  next tap is a request). A yes opens the link from the wait cookie until the first round's clock starts (at least 60 min),
+  while the row is unchanged and, for a player's request, only with that player signed in; a guest who signs in while
+  waiting gets the one-tap form. Limits = `OnlineVenueAttempts` (wrong passcodes strict per address, right ones wide, the
+  venue's count refuses nobody). Everything typed is withheld from Sentry (`OnlineVenueSentryScrubber`); "Start over" = `WithdrawVenueCheckIn`. Cookies `msp_venue` (a guest's
+  link; venue paths and `/play/{slug}` only) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
   `online_venue*` routes. `/play/{slug}/results` = latest public online round with official results. Venue pages are in
   the Draft and HtmlEscaping canaries.
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over

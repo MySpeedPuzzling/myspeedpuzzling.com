@@ -22513,6 +22513,7 @@ online_venue:
         line: "Has entrado en %event%."
         open: "Abrir mi página de competición"
         not_you: "¿No eres tú?"
+        other: "Entrar en otra competición: %event%"
     waiting:
         title: "El organizador te dejará entrar"
         line: "Espera un momento. Esta página continuará sola cuando lo haga."
@@ -22523,6 +22524,8 @@ online_venue:
         not_let_in: "El organizador no pudo dejarte entrar así. Habla con él, o inicia sesión y vuelve a intentarlo."
     form:
         event: "¿Qué competición?"
+        finished: "terminada"
+        earlier: "Tu página de competición: %event%"
         passcode: "Contraseña"
         passcode_help: "El organizador te da la contraseña."
         name: "Tu nombre"
@@ -22605,6 +22608,11 @@ online_venue:
         used: "ya ha entrado"
         instead_of: "Juega en lugar de: %name%"
         instead_unknown: "Nadie en la lista se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
+        takes_over: "¿En qué rondas ocupa su lugar?"
+        takes_over_help: "%name% conserva las rondas que no marques."
+        takes_over_one: "Ocupa el lugar en: %round%"
+        no_rounds_left: "No queda ninguna ronda que ceder."
+        account_name: "Este nombre es de alguien con cuenta de MySpeedPuzzling. Si es esa persona, pídele que inicie sesión: entrará con un toque. 'Dejar entrar como persona nueva' añade una segunda persona a tu lista."
         let_in_as: "Dejar entrar como %name%"
         replace: "Dejar jugar en lugar de %name%"
         let_in_new: "Dejar entrar como persona nueva"
@@ -22614,13 +22622,15 @@ online_venue:
         take_back_confirm: "¿Anular la entrada de %name%? Su página de competición dejará de funcionar y recibirá un enlace nuevo."
         flash:
             let_in: "Ha entrado. Su página se abre sola."
+            let_in_some_rounds: "Ha entrado. Una ronda marcada ya ha empezado o tiene un resultado, así que sigue siendo de la persona original."
             not_let_in: "No ha entrado."
             taken_back: "Anulada. Su enlace antiguo ya no funciona."
             expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
         refusal:
             not_pending: "Alguien ya ha respondido a esto."
             linked_to_account: "Esta persona está vinculada a una cuenta. Pídele que inicie sesión, o déjala entrar como persona nueva."
-            nothing_to_hand_over: "Esa persona ya ha empezado. No queda nada que ceder."
+            no_round_chosen: "Marca al menos una ronda que ceder."
+            nothing_to_hand_over: "Esas rondas ya no se pueden ceder: han empezado, tienen un resultado, o esta persona ya participa en ellas."
             same_person: "Es la misma persona."
     links_card:
         title: "Sala en línea"

@@ -124,4 +124,59 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/links');
         self::assertSame($attendance, $crawler->filter('[data-online-venue-link] a')->attr('href'));
     }
+
+    public function testAHostPicksTheRoundsASubstituteTakesOver(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $bothId = Uuid::uuid7()->toString();
+        $oneId = Uuid::uuid7()->toString();
+        $accountId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($bothId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Sam Stand-in', 'Arthur Anonymous', OnlineToken::generate()));
+        $this->messageBus->dispatch(new CheckInToVenue($oneId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Tess Stand-in', 'Nora Notoken', OnlineToken::generate()));
+        $this->messageBus->dispatch(new CheckInToVenue($accountId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Olivia Online', null, OnlineToken::generate()));
+        // Nora plays the second round only
+        $this->database->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]);
+        $this->database->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_did_not_start) VALUES (:id, :participant, :round, false)',
+            ['id' => Uuid::uuid7()->toString(), 'participant' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN, 'round' => $second],
+        );
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $crawler = $this->browser->request('GET', $attendance);
+        self::assertResponseIsSuccessful();
+
+        // Two rounds: a choice, the next one ticked
+        $boxes = $crawler->filter('[data-venue-waiting="' . $bothId . '"] [data-venue-rounds] input[name="rounds[]"]');
+        self::assertSame([OnlineVenueScene::SOLO, $second], $boxes->extract(['value']));
+        self::assertNotNull($boxes->eq(0)->attr('checked'));
+        self::assertNull($boxes->eq(1)->attr('checked'));
+
+        // One round: no choice, only that round
+        $one = $crawler->filter('[data-venue-waiting="' . $oneId . '"]');
+        self::assertCount(0, $one->filter('[data-venue-rounds]'));
+        self::assertStringContainsString('Second round', $one->filter('[data-venue-only-round]')->text());
+        self::assertSame($second, $one->filter('input[name="rounds[]"]')->attr('value'));
+
+        // A name that belongs to an account: said in plain words, and a yes is a second person
+        $account = $crawler->filter('[data-venue-waiting="' . $accountId . '"]');
+        self::assertStringContainsString('adds a second person', $account->filter('[data-venue-account-name]')->text());
+        self::assertNotNull($account->filter('[data-venue-let-in-as]')->attr('disabled'));
+        self::assertCount(1, $account->filter('[data-venue-let-in-new]'));
+        self::assertCount(0, $one->filter('[data-venue-account-name]'));
+
+        // Nothing ticked changes nothing; the second round alone leaves Arthur the first
+        $answer = ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS];
+        $this->browser->request('POST', $attendance . '/' . $bothId, $answer);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('pending', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $bothId]));
+
+        $this->browser->request('POST', $attendance . '/' . $bothId, $answer + ['rounds' => [$second]]);
+        self::assertSame('accepted', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $bothId]));
+        self::assertSame(
+            [OnlineVenueScene::SOLO],
+            $this->database->fetchFirstColumn('SELECT round_id FROM competition_participant_round WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]),
+        );
+    }
 }

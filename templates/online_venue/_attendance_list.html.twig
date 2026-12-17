@@ -2,7 +2,8 @@
     The attendance view's list (docs/features/online-competitions/venue.md §3) - alone for the live refetch (`?part=list`).
     Four groups: waiting for an answer (each check-in with the people its name may be), arrived, not on the list (came by
     the join link or a check-in that made their row), missing. Organiser names only; an account is a mark. Variables:
-    competition, waiting (list<VenueWaitingCheckIn>), arrived, newcomers, missing (list<VenueAttendanceRow>), event_timezone, csrf_token_id.
+    competition, waiting (list<VenueWaitingCheckIn>), round_choices (check-in id => participant id => the original's
+    rounds a substitute may take over, VenueSubstitution - ticked by the host, the next one already; a single one without a choice), arrived, newcomers, missing (list<VenueAttendanceRow>), event_timezone, csrf_token_id.
 #}
 <div data-venue-attendance-list>
     <section class="mng-form-section" id="venue-waiting">
@@ -20,16 +21,54 @@
                         </p>
                         {% if check_in.isSubstitution %}
                             <p class="small mb-2">{{ 'online_venue.attendance.instead_of'|trans({'%name%': check_in.insteadOfName}) }}</p>
+                            {% for candidate in check_in.candidates %}
+                                {% set rounds = round_choices[check_in.id][candidate.participantId] ?? [] %}
+                                <div class="mb-2" data-venue-original="{{ candidate.participantId }}">
+                                    <p class="small fw-semibold mb-1">
+                                        {{ candidate.name }}
+                                        {% if candidate.linked %}<i class="bi bi-person-check ms-1" aria-hidden="true"></i><span class="visually-hidden">{{ 'online_venue.attendance.has_account'|trans }}</span>{% endif %}
+                                        {% if candidate.used %}<span class="text-muted ms-1">({{ 'online_venue.attendance.used'|trans }})</span>{% endif %}
+                                    </p>
+                                    {% if rounds is empty %}
+                                        <p class="small text-muted mb-0" data-venue-no-rounds>{{ 'online_venue.attendance.no_rounds_left'|trans }}</p>
+                                    {% else %}
+                                        <form method="post" action="{{ answer_url }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                            <input type="hidden" name="decision" value="yes">
+                                            <input type="hidden" name="participant" value="{{ candidate.participantId }}">
+                                            {% if rounds|length == 1 %}
+                                                <input type="hidden" name="rounds[]" value="{{ rounds|first.id }}">
+                                                <p class="small mb-2" data-venue-only-round>{{ 'online_venue.attendance.takes_over_one'|trans({'%round%': rounds|first.name}) }}</p>
+                                            {% else %}
+                                                <fieldset class="mb-2" data-venue-rounds>
+                                                    <legend class="small mb-1">{{ 'online_venue.attendance.takes_over'|trans }}</legend>
+                                                    {% for round in rounds %}
+                                                        {% set field_id = 'venue-round-' ~ check_in.id ~ '-' ~ candidate.participantId ~ '-' ~ round.id %}
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="rounds[]" value="{{ round.id }}" id="{{ field_id }}"{% if loop.first %} checked{% endif %}>
+                                                            <label class="form-check-label small" for="{{ field_id }}">{{ round.name }} <span class="text-muted">{{ organizer_moment(round.startsAt, event_timezone) }}</span></label>
+                                                        </div>
+                                                    {% endfor %}
+                                                    <p class="small text-muted mb-0">{{ 'online_venue.attendance.takes_over_help'|trans({'%name%': candidate.name}) }}</p>
+                                                </fieldset>
+                                            {% endif %}
+                                            <button type="submit" class="btn btn-sm btn-outline-primary" data-venue-let-in-as="{{ candidate.participantId }}">{{ 'online_venue.attendance.replace'|trans({'%name%': candidate.name}) }}</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        {% elseif check_in.belongsToAnAccount %}
+                            <p class="small mb-2" data-venue-account-name>{{ 'online_venue.attendance.account_name'|trans }}</p>
                         {% endif %}
                         <div class="d-flex flex-wrap gap-2">
-                            {% for candidate in check_in.candidates %}
-                                {% set refused = not check_in.isSubstitution and candidate.linked and not check_in.signedIn %}
+                            {% for candidate in check_in.isSubstitution ? [] : check_in.candidates %}
+                                {% set refused = candidate.linked and not check_in.signedIn %}
                                 <form method="post" action="{{ answer_url }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                     <input type="hidden" name="decision" value="yes">
                                     <input type="hidden" name="participant" value="{{ candidate.participantId }}">
                                     <button type="submit" class="btn btn-sm btn-outline-primary"{% if refused %} disabled title="{{ 'online_venue.attendance.needs_sign_in'|trans }}"{% endif %} data-venue-let-in-as="{{ candidate.participantId }}">
-                                        {{ (check_in.isSubstitution ? 'online_venue.attendance.replace' : 'online_venue.attendance.let_in_as')|trans({'%name%': candidate.name}) }}
+                                        {{ 'online_venue.attendance.let_in_as'|trans({'%name%': candidate.name}) }}
                                         {% if candidate.linked %}<i class="bi bi-person-check ms-1" aria-hidden="true"></i><span class="visually-hidden">{{ 'online_venue.attendance.has_account'|trans }}</span>{% endif %}
                                         {% if candidate.used %}<span class="small text-muted ms-1">({{ 'online_venue.attendance.used'|trans }})</span>{% endif %}
                                     </button>

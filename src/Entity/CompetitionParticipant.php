@@ -435,4 +435,15 @@ class CompetitionParticipant
             && $this->onlineLinkConfirmedAt !== null
             && $this->onlineLinkConfirmedAt >= $this->connectedAt;
     }
+
+    /**
+     * Somebody or something besides the player says this row is the connected player: how it was linked
+     * (ParticipantLinkMethod::isConfirmed()) or that they held its personal link. A name picked from the organiser's list
+     * ("This is me", `claim`) and a link from before it was recorded prove nothing - such a row never hands out its
+     * personal link (participant-linking.md §1.5).
+     */
+    public function isProvenToBeThePlayers(): bool
+    {
+        return $this->player !== null && ($this->connectedVia?->isConfirmed() === true || $this->hasConfirmedOnlineLink());
+    }
 }

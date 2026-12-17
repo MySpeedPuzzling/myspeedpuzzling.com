@@ -20,6 +20,10 @@ readonly final class VenueEvent
         public DateTimeImmutable $firstStartsAt,
         public DateTimeImmutable $opensAt,
         public DateTimeImmutable $closesAt,
+        // The clock of a round with online timing has started
+        public bool $hasBegun = false,
+        // The clock of every one of them has ended - people may still look back, nobody arrives for it any more
+        public bool $isFinished = false,
     ) {
     }
 }

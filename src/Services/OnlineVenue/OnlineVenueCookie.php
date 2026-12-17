@@ -15,12 +15,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * modelled on the join link's OnlineJoinCookie:
  * - `msp_venue` (NAME) - "coming back": a **guest's** personal-link token (one event), never one of a row linked to an
  *   account. The venue page greets the same browser with its link again - also after the round. Paths: the venue page in
- *   every language (`/hrat/{slug}`, `/en/play/{slug}`, …), the address without a language `/play/{slug}`, and `/pair`
- *   (the second device's pairing page, venue.md §4 - it may read it with read()). About 60 days.
+ *   every language (`/hrat/{slug}`, `/en/play/{slug}`, …) and the address without a language `/play/{slug}` - no other
+ *   page gets it (the second device's pairing page reads no cookie, venue.md §4). About 60 days.
  * - `msp_venue_wait` (WAIT_NAME) - the waiting browser's secret of a check-in that needs a host (never in a URL: the
  *   host's yes turns it into the personal link). The venue paths only, 1 day.
  * Both values are secrets: OnlineTokenRedactor keeps them out of the logs and Sentry on every `online_venue*` route.
- * "Not you?" forgets them.
+ * "Not you?" forgets them (forget() + forgetWait()).
  */
 readonly final class OnlineVenueCookie
 {
@@ -28,9 +28,6 @@ readonly final class OnlineVenueCookie
     public const string WAIT_NAME = 'msp_venue_wait';
     public const int LIFETIME_SECONDS = 60 * 86400;
     public const int WAIT_LIFETIME_SECONDS = 86400;
-
-    /** The second device's pairing page (venue.md §4, branch venue-devices) */
-    public const string PAIR_PATH = '/pair';
 
     /** The languages the venue page is translated into (its route's paths) */
     private const array LOCALES = ['cs', 'en', 'es', 'ja', 'fr', 'de'];
@@ -53,9 +50,20 @@ readonly final class OnlineVenueCookie
         return self::token($request, self::WAIT_NAME);
     }
 
+    public static function isSetOn(Response $response): bool
+    {
+        foreach ($response->headers->getCookies() as $cookie) {
+            if ($cookie->getName() === self::NAME) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function remember(Response $response, string $slug, string $participantToken): void
     {
-        $this->set($response, self::NAME, $participantToken, [...$this->venuePaths($slug), '/play/' . $slug, self::PAIR_PATH], self::LIFETIME_SECONDS);
+        $this->set($response, self::NAME, $participantToken, [...$this->venuePaths($slug), '/play/' . $slug], self::LIFETIME_SECONDS);
     }
 
     public function rememberWait(Response $response, string $slug, string $waitToken): void
@@ -65,11 +73,9 @@ readonly final class OnlineVenueCookie
 
     public function forget(Response $response, string $slug): void
     {
-        foreach ([...$this->venuePaths($slug), '/play/' . $slug, self::PAIR_PATH] as $path) {
+        foreach ([...$this->venuePaths($slug), '/play/' . $slug] as $path) {
             $response->headers->clearCookie(self::NAME, $path, null, true, true, Cookie::SAMESITE_LAX);
         }
-
-        $this->forgetWait($response, $slug);
     }
 
     public function forgetWait(Response $response, string $slug): void

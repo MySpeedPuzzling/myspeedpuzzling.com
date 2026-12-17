@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineVenue;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetVenueAttendance;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -11,6 +12,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueSubstitution;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +34,8 @@ final class OnlineVenueAttendanceController extends AbstractController
         private readonly OnlineVenueRepository $venueRepository,
         private readonly GetVenueAttendance $getVenueAttendance,
         private readonly OnlineRoundRepository $onlineRoundRepository,
+        private readonly VenueSubstitution $venueSubstitution,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -67,6 +71,7 @@ final class OnlineVenueAttendanceController extends AbstractController
             'competition' => $competition,
             'venue' => $venue,
             'waiting' => $attendance['waiting'],
+            'round_choices' => $this->venueSubstitution->roundChoices($competition, $attendance['waiting'], $this->clock->now()),
             'arrived' => $arrived,
             'newcomers' => $newcomers,
             'missing' => $missing,

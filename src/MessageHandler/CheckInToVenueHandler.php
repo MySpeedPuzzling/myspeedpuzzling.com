@@ -41,9 +41,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * 1. the venue is open and the passcode is its current one - one refusal for both (`door`); the event is one the venue
  *    checks people in to now (GetVenueEvents: the organisation's, public, online, in its window);
  * 2. "I'm playing instead of …" is always a request (`replaces` = the one participant the name matched, if one did);
- * 3. a signed-in player linked to a participant of the event who is going is in at once (the link counts as confirmed
- *    - they hold the account) - unless a host took that participant's last check-in back: then a host decides again;
- *    one with a request waiting gets it again;
+ * 3. a signed-in player linked to a participant of the event who is going is in at once when that link is proven
+ *    (CompetitionParticipant::isProvenToBeThePlayers()). A name they only picked from the list ("This is me") is nobody's
+ *    proof and never hands out the personal link, and neither does a participant whose last check-in a host took back:
+ *    both are a host's decision. One with a request waiting gets it again;
  * 4. a name (the guest's, or the profile name of a signed-in player linked to nobody there) is compared with the event's
  *    people (VenueNameMatcher). **Exactly one free exact match** (not linked to an account, not used, going) is in at
  *    once - and only for a guest. Anything else that matches - linked, used, several, or only similar - is a request:
@@ -79,6 +80,8 @@ readonly final class CheckInToVenueHandler
     {
         $now = $this->clock->now();
         $venue = $this->venueRepository->get($message->venueId);
+        // As it is now: the page loaded it before the lock, the passcode may have changed or the venue closed since
+        $this->venueRepository->refresh($venue);
 
         // 1. The door - an open venue and its current passcode; one answer for both
         if ($venue->isOpen === false || $venue->passcodeMatches($message->passcode) === false) {
@@ -122,8 +125,13 @@ readonly final class CheckInToVenueHandler
                 $participant = $this->participantRepository->get($connections[0]);
                 $this->participantRepository->refresh($participant);
 
-                // A host took this participant's check-in back: the account alone no longer lets anybody in as them
-                if ($participant->isGoing() === false || $this->requestRepository->wasLastTakenBack($participant->id->toString())) {
+                // The link must say more than "they picked this name" (anybody may, with the open claim policy), and a host
+                // who took this participant's check-in back decides again
+                if (
+                    $participant->isGoing() === false
+                    || $participant->isProvenToBeThePlayers() === false
+                    || $this->requestRepository->wasLastTakenBack($participant->id->toString())
+                ) {
                     return $this->request($message, $venue, $competition, $player, $typedName, $participant->id->toString(), $now);
                 }
 

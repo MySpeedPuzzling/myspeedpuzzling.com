@@ -29,4 +29,14 @@ readonly final class VenueWaitingCheckIn
     {
         return $this->insteadOfName !== null;
     }
+
+    /**
+     * A guest typed the name of somebody on the list who has an account: they can only come in as a new person
+     */
+    public function belongsToAnAccount(): bool
+    {
+        return $this->signedIn === false
+            && $this->insteadOfName === null
+            && array_any($this->candidates, static fn (VenueNameCandidate $candidate): bool => $candidate->linked);
+    }
 }

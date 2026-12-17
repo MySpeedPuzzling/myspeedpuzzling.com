@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\OnlineVenue;
+
+use DateTimeImmutable;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Psr\Log\NullLogger;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\OnlineVenue;
+use SpeedPuzzling\Web\Entity\Organization;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
+use SpeedPuzzling\Web\Value\VenueAttempt;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+
+/**
+ * The online venue's limits (docs/features/online-competitions/venue.md §3) with small factories of their own: a hall
+ * behind one address checks in, a guesser does not go on, the venue's own count refuses nobody, and a closed venue says
+ * nothing about the passcode. The real numbers are config/packages/rate_limiter.php's.
+ */
+final class OnlineVenueAttemptsTest extends TestCase
+{
+    private const string PASSCODE = 'Tulip 7';
+
+    public function testAHallBehindOneAddressIsNotHeldBackByTheWrongPasscodeLimit(): void
+    {
+        $attempts = $this->attempts(wrong: 2, all: 100, venue: 100);
+        $venue = $this->venue();
+
+        for ($person = 0; $person < 50; $person++) {
+            self::assertSame(VenueAttempt::Passed, $attempts->attempt($venue, self::PASSCODE, '203.0.113.7'));
+        }
+
+        self::assertSame(VenueAttempt::Door, $attempts->attempt($venue, 'wrong', '203.0.113.7'));
+        self::assertSame(VenueAttempt::Passed, $attempts->attempt($venue, self::PASSCODE, '203.0.113.7'));
+    }
+
+    public function testAGuesserWaitsAlsoWithTheRightPasscodeAndNobodyElseDoes(): void
+    {
+        $attempts = $this->attempts(wrong: 2, all: 100, venue: 100);
+        $venue = $this->venue();
+
+        self::assertSame(VenueAttempt::Door, $attempts->attempt($venue, 'one', '203.0.113.7'));
+        self::assertSame(VenueAttempt::Door, $attempts->attempt($venue, 'two', '203.0.113.7'));
+        self::assertSame(VenueAttempt::TooMany, $attempts->attempt($venue, 'three', '203.0.113.7'));
+        // Otherwise the answer would tell them they found it
+        self::assertSame(VenueAttempt::TooMany, $attempts->attempt($venue, self::PASSCODE, '203.0.113.7'));
+        self::assertSame(VenueAttempt::Passed, $attempts->attempt($venue, self::PASSCODE, '203.0.113.8'));
+    }
+
+    public function testManyCheckInsFromOneAddressEndSomewhere(): void
+    {
+        $attempts = $this->attempts(wrong: 2, all: 3, venue: 100);
+        $venue = $this->venue();
+
+        for ($person = 0; $person < 3; $person++) {
+            self::assertSame(VenueAttempt::Passed, $attempts->attempt($venue, self::PASSCODE, '203.0.113.7'));
+        }
+
+        self::assertSame(VenueAttempt::TooMany, $attempts->attempt($venue, self::PASSCODE, '203.0.113.7'));
+    }
+
+    public function testGuessingFromManyAddressesIsReportedOnceAndLocksNobodyOut(): void
+    {
+        $warnings = new class extends AbstractLogger {
+            /** @var list<string> */
+            public array $levels = [];
+
+            /**
+             * @param array<mixed> $context
+             */
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->levels[] = is_string($level) ? $level : 'unknown';
+            }
+        };
+        $attempts = $this->attempts(wrong: 2, all: 100, venue: 3, logger: $warnings);
+        $venue = $this->venue();
+
+        for ($address = 1; $address <= 10; $address++) {
+            self::assertSame(VenueAttempt::Door, $attempts->attempt($venue, 'wrong', '198.51.100.' . $address));
+        }
+
+        self::assertSame(['warning'], $warnings->levels);
+        self::assertSame(VenueAttempt::Passed, $attempts->attempt($venue, self::PASSCODE, '203.0.113.7'));
+    }
+
+    public function testAClosedVenueAnswersEveryPasscodeTheSameHoweverOften(): void
+    {
+        $attempts = $this->attempts(wrong: 2, all: 100, venue: 100);
+        $venue = $this->venue(open: false);
+
+        foreach ([self::PASSCODE, 'wrong'] as $passcode) {
+            for ($i = 0; $i < 5; $i++) {
+                self::assertSame(VenueAttempt::Door, $attempts->attempt($venue, $passcode, '203.0.113.7'));
+            }
+        }
+
+        // Who typed it too early is not a guesser once the organiser opens
+        self::assertSame(VenueAttempt::Passed, $attempts->attempt($this->venue(), self::PASSCODE, '203.0.113.7'));
+    }
+
+    public function testAnAddressOfIpv6IsItsNetwork(): void
+    {
+        self::assertSame('203.0.113.7', OnlineVenueAttempts::addressOf('203.0.113.7'));
+        self::assertSame(
+            OnlineVenueAttempts::addressOf('2001:db8:1:2:aaaa::1'),
+            OnlineVenueAttempts::addressOf('2001:db8:1:2:bbbb:cccc:dddd:eeee'),
+        );
+        self::assertNotSame(OnlineVenueAttempts::addressOf('2001:db8:1:2::1'), OnlineVenueAttempts::addressOf('2001:db8:1:3::1'));
+        self::assertSame('unknown', OnlineVenueAttempts::addressOf(null));
+    }
+
+    private function attempts(int $wrong, int $all, int $venue, null|AbstractLogger $logger = null): OnlineVenueAttempts
+    {
+        $storage = new InMemoryStorage();
+        $factory = static fn (string $id, int $limit): RateLimiterFactory => new RateLimiterFactory(
+            ['id' => $id, 'policy' => 'sliding_window', 'limit' => $limit, 'interval' => '10 minutes'],
+            $storage,
+        );
+
+        return new OnlineVenueAttempts($factory('wrong', $wrong), $factory('ip', $all), $factory('venue', $venue), $logger ?? new NullLogger());
+    }
+
+    private function venue(bool $open = true): OnlineVenue
+    {
+        $now = new DateTimeImmutable('2026-12-17 12:00:00');
+        $venue = new OnlineVenue(
+            id: Uuid::uuid7(),
+            organization: new \ReflectionClass(Organization::class)->newInstanceWithoutConstructor(),
+            slug: 'riverbend',
+            passcode: self::PASSCODE,
+            createdAt: $now,
+            passcodeChangedAt: $now,
+        );
+
+        if ($open) {
+            $venue->open();
+        }
+
+        return $venue;
+    }
+}

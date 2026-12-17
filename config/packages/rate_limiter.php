@@ -38,15 +38,20 @@ return App::config([
                 'limit' => 5,
                 'interval' => '1 hour',
             ],
-            // The online venue's check-in (docs/features/online-competitions/venue.md §3): every attempt counts, a wrong
-            // passcode and a closed venue alike (one answer for both). Per IP: a household or a club behind one NAT with a
-            // few typos each; per venue: 150 people checking in within minutes before a start must pass, a guessing run
-            // of the passcode must not.
-            'online_venue_ip' => [
+            // The online venue's check-in (docs/features/online-competitions/venue.md §3, OnlineVenueAttempts). An address =
+            // the client's IP, of IPv6 its /64. Wrong passcodes per address: a guessing run must not pass, a club's typos do.
+            'online_venue_wrong' => [
                 'policy' => 'sliding_window',
                 'limit' => 30,
                 'interval' => '10 minutes',
             ],
+            // Every other attempt per address: a whole hall behind one connection checks in minutes before the start
+            'online_venue_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 300,
+                'interval' => '10 minutes',
+            ],
+            // Wrong passcodes per venue, from any address: refuses nobody, running out is logged as a warning
             'online_venue_venue' => [
                 'policy' => 'sliding_window',
                 'limit' => 1500,

@@ -16,6 +16,9 @@ use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
  */
 readonly final class AnswerVenueCheckInRequest implements SerializedByLock
 {
+    /**
+     * @param list<string> $roundIds
+     */
     public function __construct(
         // The event the caller was authorised on (ONLINE_ROUNDS_MANAGE)
         public string $competitionId,
@@ -24,6 +27,8 @@ readonly final class AnswerVenueCheckInRequest implements SerializedByLock
         public bool $accept,
         public null|string $participantId = null,
         public bool $asNewPerson = false,
+        // "I'm playing instead of …": the rounds the host ticked - the substitute takes these over, the original keeps the rest
+        public array $roundIds = [],
     ) {
     }
 

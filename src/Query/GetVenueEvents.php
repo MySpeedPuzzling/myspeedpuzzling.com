@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\VenueEvent;
+use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 
 /**
  * The events an organisation's online venue checks people in to (docs/features/online-competitions/venue.md §3): its
@@ -17,6 +18,8 @@ use SpeedPuzzling\Web\Results\VenueEvent;
  *
  * The window: from OPENS_BEFORE_HOURS before the first online round's start (the scheduled `startsAt`, or an earlier
  * stopwatch start) until CLOSES_AFTER_HOURS after the last online round's end (its stop, else its start + time limit).
+ * An event stays in it after its last round, so that people may look back: it is marked finished (`isFinished`, by the
+ * rounds' clocks - stopped, or the time limit passed; a late start is not an end) and comes after the others.
  * The lounge and the watching of time-lapses (§5, §1 F) do not exist yet - they will move the end when they come.
  *
  * One statement for both lists.
@@ -32,8 +35,9 @@ readonly final class GetVenueEvents
     }
 
     /**
-     * @return array{open: list<VenueEvent>, next: null|VenueEvent} the events whose window holds $now (by first
-     *                                                                start), and the next one whose window opens later
+     * @return array{open: list<VenueEvent>, next: null|VenueEvent} the events whose window holds $now (finished
+     *                                                                ones last, then by first start), and the next one
+     *                                                                whose window opens later
      */
     public function ofOrganization(string $organizationId, DateTimeImmutable $now): array
     {
@@ -45,6 +49,7 @@ readonly final class GetVenueEvents
         $online = EventIsOnline::sql('c', 'cs');
         $opensBefore = self::OPENS_BEFORE_HOURS;
         $closesAfter = self::CLOSES_AFTER_HOURS;
+        $stopped = RoundStopwatchStatus::STOPPED;
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -57,7 +62,13 @@ WITH rounds AS (
         COALESCE(
             cr.stopwatch_stopped_at,
             COALESCE(cr.stopwatch_started_at, cr.starts_at) + make_interval(mins => COALESCE(cr.minutes_limit, 0))
-        ) AS round_end
+        ) AS round_end,
+        COALESCE(cr.stopwatch_started_at <= CAST(:now AS timestamp), false) AS has_begun,
+        COALESCE(
+            cr.stopwatch_status = '{$stopped}'
+            OR (cr.minutes_limit > 0 AND cr.stopwatch_started_at + make_interval(mins => cr.minutes_limit) <= CAST(:now AS timestamp)),
+            false
+        ) AS has_ended
     FROM competition c
     LEFT JOIN competition_series cs ON cs.id = c.series_id
     INNER JOIN competition_round cr ON cr.competition_id = c.id
@@ -73,14 +84,16 @@ events AS (
         (array_agg(round_id ORDER BY round_start, round_id))[1] AS first_round_id,
         MIN(round_start) AS first_start,
         MIN(round_start) - make_interval(hours => {$opensBefore}) AS opens_at,
-        MAX(round_end) + make_interval(hours => {$closesAfter}) AS closes_at
+        MAX(round_end) + make_interval(hours => {$closesAfter}) AS closes_at,
+        bool_or(has_begun) AS has_begun,
+        bool_and(has_ended) AS is_finished
     FROM rounds
     GROUP BY competition_id, name
 )
-SELECT competition_id, name, first_round_id, first_start, opens_at, closes_at
+SELECT competition_id, name, first_round_id, first_start, opens_at, closes_at, has_begun, is_finished
 FROM events
 WHERE closes_at > CAST(:now AS timestamp)
-ORDER BY first_start, competition_id
+ORDER BY is_finished, first_start, competition_id
 SQL,
             [
                 'organizationId' => strtolower($organizationId),
@@ -92,7 +105,7 @@ SQL,
         $next = null;
 
         foreach ($rows as $row) {
-            /** @var array{competition_id: string, name: string, first_round_id: string, first_start: string, opens_at: string, closes_at: string} $row */
+            /** @var array{competition_id: string, name: string, first_round_id: string, first_start: string, opens_at: string, closes_at: string, has_begun: bool, is_finished: bool} $row */
             $event = new VenueEvent(
                 competitionId: strtolower($row['competition_id']),
                 name: $row['name'],
@@ -100,6 +113,8 @@ SQL,
                 firstStartsAt: new DateTimeImmutable($row['first_start']),
                 opensAt: new DateTimeImmutable($row['opens_at']),
                 closesAt: new DateTimeImmutable($row['closes_at']),
+                hasBegun: $row['has_begun'],
+                isFinished: $row['is_finished'],
             );
 
             if ($event->opensAt <= $now) {

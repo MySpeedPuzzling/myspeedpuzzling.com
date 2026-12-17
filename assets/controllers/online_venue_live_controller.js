@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { VenueLive } from '../online_venue_live.js';
+import { restoreTicks, ticksOf, VenueLive } from '../online_venue_live.js';
 
 const POLL_MS = 20000;
 const FETCH_TIMEOUT_MS = 10000;
@@ -8,7 +8,8 @@ const FETCH_TIMEOUT_MS = 10000;
 /**
  * The hosts' attendance view follows its event (templates/online_venue/attendance.html.twig, docs/features/
  * online-competitions/venue.md §3): the list part (`?part=list`) is fetched on the venue's Mercure signal and every 20 s
- * behind it, and swapped in only when it differs - a host in the middle of reading keeps their scroll.
+ * behind it, and swapped in only when it differs - a host in the middle of reading keeps their scroll, and
+ * the rounds they ticked for a substitute stay ticked.
  */
 export default class extends Controller {
     static targets = ['list'];
@@ -66,7 +67,9 @@ export default class extends Controller {
             const html = (await response.text()).trim();
 
             if (html !== this.listTarget.innerHTML.trim()) {
+                const ticks = ticksOf(this.listTarget);
                 this.listTarget.innerHTML = html;
+                restoreTicks(this.listTarget, ticks);
             }
 
             return false;

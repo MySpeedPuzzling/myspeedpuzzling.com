@@ -2137,6 +2137,16 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       the whole picture estimates better (28 puzzles: MAE 0.142 → 0.083). Decide after the predictions v13 check
       (~2026-12-29), measured again with the puzzles that got results since - `docs/features/insights/estimates.md`
       "Wrong crops".
+- [ ] Online rounds: a time-lapse per participant, rendered after the round from pictures the phone sends straight to S3
+      - event timer in the corner stopping at the official time, organiser + MSP logo, download for the puzzler,
+      optional short-lived viewing on the results page (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to
+      Amanda (MSP #689, follow-up F333).
+- [ ] Online rounds: an after-room for finished puzzlers - video, voice and chat, muted by default with raised hands,
+      optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
+      (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to Amanda (MSP #689, follow-up F334).
+- [ ] Collection types: a custom collection can say its puzzles are not at home (a wishlist, a plain list), so they no
+      longer count as owned in Unsolved, Insights and on the puzzle page - the exact solution waits for the player's
+      answer why the wishlist did not fit. Promised to Šárka (MSP #691, follow-up F336).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

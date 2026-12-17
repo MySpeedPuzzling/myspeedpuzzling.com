@@ -28,6 +28,11 @@ venue's files:
   window after Done shows it with "Remove" and "Choose another"; it is the sharpest full-size still 1-4 s after the tap
   (hands off the puzzle), taken by the camera device when it learns of the Done, so also for a Done on the other device.
   The get-ready switch covers result and photo; a guest's photo goes along when they claim the result later.
+- **A Done made offline keeps its original moment** (saved on the device first, the same event sent until acknowledged -
+  built). No client clock can be proven, so the gain is limited instead: the most anybody can win by claiming an earlier
+  moment is *arrival minus claimed moment*. Up to **15 s** the result becomes official by itself; more = "waiting,
+  offline" and a host confirms it with the photos. The moment itself is never changed. Today `ARRIVED_LATE` (30 s, and
+  only when the device was heard meanwhile) does not hold the automatic confirmation.
 - The 300-connection test runs on rented servers (§2.5).
 - The solve recorded in advance (J) and the organisation ranking (K) are ready **before 24 February** too.
 

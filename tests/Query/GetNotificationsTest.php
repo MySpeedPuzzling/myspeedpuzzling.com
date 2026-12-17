@@ -200,6 +200,9 @@ final class GetNotificationsTest extends KernelTestCase
         self::assertCount(1, $executed);
 
         $this->database->executeStatement('SET LOCAL enable_seqscan = off');
+        // With a handful of rows both unread indexes cost the same and the statistics of the moment pick one - without the
+        // general one the plan says whether the bell's own index fits (rolled back with the test)
+        $this->database->executeStatement('DROP INDEX custom_notification_unread');
         /** @var list<string> $plan */
         $plan = $this->database->fetchFirstColumn('EXPLAIN ' . $executed[0]['sql'], array_values($executed[0]['params']));
 

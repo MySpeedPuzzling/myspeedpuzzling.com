@@ -11953,12 +11953,13 @@ online_rounds:
         intro: "Wie weit jeder Tipp auf „Fertig“ von dem Moment entfernt war, den die Prüfung bestätigt hat – die Korrektur in der Prüfung, bestätigt minus Tipp. Ein verfrühter Tipp ist ein Tipp auf „Fertig“, dessen Foto in der Prüfung mit „Lücke“ markiert wurde (G) – der Teilnehmer hat zu früh getippt."
         download_csv: "CSV herunterladen"
         not_started: "Die Runde hat noch nicht begonnen."
+        how: "So liest du das"
+        everybody: "Alle in der Runde"
         summary:
-            title: "Korrektur in der Prüfung"
             count: "{0}Noch keine bestätigte Zielzeit|{1}1 bestätigte Zielzeit|]1,Inf[%count% bestätigte Zielzeiten"
-            median: "Median"
-            iqr: "Streuung der mittleren Hälfte (IQR)"
-            quartiles: "Von %q1% bis %q3%"
+            tap_to_confirmed: "Vom Tippen bis zur bestätigten Zeit sind es typischerweise %median%."
+            typical: "Typisch sind %median%."
+            spread: "Die Hälfte liegt innerhalb von %iqr%, von %q1% bis %q3%."
             not_running: "Zielzeiten auf einem Handy ohne laufende Erkennung (nicht als verpasste Handzeichen gezählt): %count%"
             premature_taps: "Verfrühte Tipps – Tipps auf „Fertig“, deren Foto in der Prüfung mit „Lücke“ markiert wurde: %count%"
         col:

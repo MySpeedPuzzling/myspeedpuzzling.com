@@ -11953,12 +11953,13 @@ online_rounds:
         intro: "Cuánto se alejó cada toque de «Terminado» del momento que confirmó un revisor: el ajuste del revisor, confirmado menos toque. Un toque antes de tiempo es un toque de «Terminado» en cuya foto el revisor marcó un hueco (G): el participante tocó demasiado pronto."
         download_csv: "Descargar CSV"
         not_started: "La ronda aún no ha empezado."
+        how: "Cómo leerlo"
+        everybody: "Todos en la ronda"
         summary:
-            title: "Ajuste del revisor"
             count: "{0}Aún no hay ningún final confirmado|{1}1 final confirmado|]1,Inf[%count% finales confirmados"
-            median: "Mediana"
-            iqr: "Dispersión de la mitad central (IQR)"
-            quartiles: "De %q1% a %q3%"
+            tap_to_confirmed: "Del toque al tiempo confirmado suele haber %median%."
+            typical: "Lo habitual: %median%."
+            spread: "La mitad está dentro de un margen de %iqr%, de %q1% a %q3%."
             not_running: "Finales en un móvil cuya detección no estaba activa (no cuentan como finales sin detectar): %count%"
             premature_taps: "Toques antes de tiempo (toques de «Terminado» en cuya foto el revisor marcó un hueco): %count%"
         col:

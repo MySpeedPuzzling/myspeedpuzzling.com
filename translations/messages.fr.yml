@@ -11948,12 +11948,13 @@ online_rounds:
         intro: "L'écart entre chaque appui sur « Terminé » et le moment confirmé par un vérificateur – l'ajustement du vérificateur, moment confirmé moins appui. Un appui prématuré est un appui sur « Terminé » dont la photo a été signalée par le vérificateur comme montrant une pièce manquante (G) – le participant a appuyé trop tôt."
         download_csv: "Télécharger le CSV"
         not_started: "La manche n'a pas encore commencé."
+        how: "Comment lire ces chiffres"
+        everybody: "Tous les participants de la manche"
         summary:
-            title: "Ajustement du vérificateur"
             count: "{0}Pas encore d'arrivée confirmée|{1}1 arrivée confirmée|]1,Inf[%count% arrivées confirmées"
-            median: "Médiane"
-            iqr: "Dispersion de la moitié centrale (écart interquartile)"
-            quartiles: "De %q1% à %q3%"
+            tap_to_confirmed: "Entre l'appui et le temps confirmé, il y a en général %median%."
+            typical: "En général : %median%."
+            spread: "La moitié tient dans un écart de %iqr%, de %q1% à %q3%."
             not_running: "Arrivées sur un téléphone dont la détection ne tournait pas (non comptées comme levées manquées) : %count%"
             premature_taps: "Appuis prématurés – appuis sur « Terminé » dont la photo a été signalée par le vérificateur comme montrant une pièce manquante : %count%"
         col:

@@ -11951,12 +11951,13 @@ online_rounds:
         intro: "Jak daleko bylo každé klepnutí na Hotovo od okamžiku potvrzeného při kontrole - úprava při kontrole, potvrzeno minus klepnutí. Předčasné klepnutí je klepnutí na Hotovo, na jehož fotce kontrola označila chybějící dílek (G) - účastník klepl příliš brzy."
         download_csv: "Stáhnout CSV"
         not_started: "Kolo ještě nezačalo."
+        how: "Jak to číst"
+        everybody: "Všichni v kole"
         summary:
-            title: "Úprava při kontrole"
             count: "{0}Zatím žádné potvrzené dokončení|{1}1 potvrzené dokončení|[2,4]%count% potvrzená dokončení|[5,Inf[%count% potvrzených dokončení"
-            median: "Medián"
-            iqr: "Rozpětí prostřední poloviny (IQR)"
-            quartiles: "Od %q1% do %q3%"
+            tap_to_confirmed: "Od klepnutí k potvrzenému času je to obvykle %median%."
+            typical: "Obvykle %median%."
+            spread: "Polovina z nich se vejde do %iqr%, od %q1% do %q3%."
             not_running: "Dokončení na telefonu, kde rozpoznávání neběželo (nepočítají se jako přehlédnutá zvednutí): %count%"
             premature_taps: "Předčasná klepnutí - klepnutí na Hotovo, na jejichž fotce kontrola označila chybějící dílek: %count%"
         col:

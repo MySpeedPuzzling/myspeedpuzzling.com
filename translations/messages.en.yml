@@ -12199,12 +12199,13 @@ online_rounds:
         intro: "How far each Finished tap was from the moment a reviewer confirmed - the reviewer's adjustment, confirmed minus tap. A premature tap is a Finished tap whose photo the reviewer marked as showing a gap (G) - the participant tapped too early."
         download_csv: "Download CSV"
         not_started: "The round has not started yet."
+        how: "How to read this"
+        everybody: "Everybody in the round"
         summary:
-            title: "Reviewer's adjustment"
             count: "{0}No confirmed finish yet|{1}1 confirmed finish|]1,Inf[%count% confirmed finishes"
-            median: "Median"
-            iqr: "Spread of the middle half (IQR)"
-            quartiles: "From %q1% to %q3%"
+            tap_to_confirmed: "From the tap to the confirmed time it is typically %median%."
+            typical: "Typically %median%."
+            spread: "Half of them lie within %iqr% of each other, from %q1% to %q3%."
             not_running: "Finishes on a phone whose detector was not running (not counted as missed raises): %count%"
             premature_taps: "Premature taps - Finished taps whose photo the reviewer marked as showing a gap: %count%"
         col:

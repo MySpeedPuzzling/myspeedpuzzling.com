@@ -492,11 +492,23 @@
     background: var(--#{$prefix}gray-200, #e9ecef);
 }
 
-// The accuracy report's summary: the numbers side by side
+// The accuracy report: a sentence with its two numbers, counts side by side, a row per person on a phone
+.online-accuracy-sentence {
+    max-width: 42rem;
+    margin: 0.5rem 0;
+    font-size: 1.0625rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-accuracy-help {
+    max-width: 42rem;
+}
+
 .online-accuracy-summary {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 2.5rem;
+    margin: 0;
 
     dt {
         font-weight: 400;
@@ -506,25 +518,42 @@
 
     dd {
         margin-bottom: 0;
-    }
-
-    dd.font-monospace {
-        font-size: 1.5rem;
+        font-size: 1.25rem;
         font-weight: 600;
+        font-variant-numeric: tabular-nums;
     }
 }
 
-.online-accuracy-table td {
-    font-variant-numeric: tabular-nums;
+.online-accuracy-table tr.table-danger {
+    background: tint-color($danger, 90%);
 }
 
-// Phase 2: the detection error and the delta, side by side from a tablet up
-.online-accuracy-measures {
-    display: grid;
-    gap: 0 1rem;
+@media (max-width: 991.98px) {
+    .mng-table.online-accuracy-table {
+        tr {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem 1rem;
+            padding: 0.75rem 1rem;
+        }
 
-    @media (min-width: 768px) {
-        grid-template-columns: 1fr 1fr;
+        .is-name {
+            grid-column: 1 / -1;
+        }
+
+        .is-week {
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
+        .is-week::before {
+            white-space: normal;
+        }
+    }
+}
+
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .mng-table.online-accuracy-table tr {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 

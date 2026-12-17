@@ -1,0 +1,5 @@
+{# The day a row is about: `day` (its local day) #}
+<time class="mng-day" datetime="{{ day|date('Y-m-d', false) }}">
+    <span class="mng-day-name">{{ day|events_date('EEE') }}</span>
+    <span class="mng-day-date">{{ day|events_date('MMMd') }}</span>
+</time>

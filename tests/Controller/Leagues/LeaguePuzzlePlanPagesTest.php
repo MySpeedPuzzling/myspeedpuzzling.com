@@ -190,7 +190,7 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
      */
     private function post(PuzzlePlanSeason $season, string $action, array $values): void
     {
-        $token = $this->browser->request('GET', $this->url($season))->filter('input[name="_token"]')->first()->attr('value');
+        $token = $this->browser->request('GET', $this->url($season))->filter('form:not([data-league-publish]) input[name="_token"]')->first()->attr('value');
         $this->browser->request('POST', $this->url($season) . '/' . $action, ['_token' => $token, ...$values]);
     }
 

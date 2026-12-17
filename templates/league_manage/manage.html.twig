@@ -60,6 +60,14 @@
         {% endfor %}
     {% endfor %}
 
+    {# README "Public": published AND a publicly visible home - else the public page is a 404 #}
+    {% if league.published and not league.home.publiclyVisible %}
+        {% set home_url = league.home.kind == 'series' ? path('manage_competition_series', {seriesId: league.home.id}) : path('edit_organization', {organizationId: league.home.id}) %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.publish.home_not_public'|trans({'%home%': league.home.name}), attr: 'data-league-home-hidden'} %}
+            {% block actions %}<a href="{{ home_url }}" class="btn btn-outline-secondary">{{ 'league_manage.publish.open_home'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% endif %}
+
     <div class="row g-4">
         <div class="col-lg-8">
             {# Warnings (organiser only) #}
@@ -211,47 +219,6 @@
         </div>
 
         <div class="col-lg-4">
-            <div class="card mb-3" data-league-publish>
-                <div class="card-body">
-                    <h2 class="h5">{{ 'league_manage.publish.title'|trans }}</h2>
-                    {% if league.published and not league.home.publiclyVisible %}
-                        {# README "Public": published AND a publicly visible home - else the public page is a 404 #}
-                        {% set home_url = league.home.kind == 'series' ? path('manage_competition_series', {seriesId: league.home.id}) : path('edit_organization', {organizationId: league.home.id}) %}
-                        <p class="small mb-2" data-league-publish-state="home-hidden">{{ 'league_manage.publish.home_not_public'|trans({'%home%': league.home.name}) }} <a href="{{ home_url }}">{{ 'league_manage.publish.open_home'|trans }}</a></p>
-                    {% else %}
-                        <p class="small mb-2" data-league-publish-state>{{ (league.published ? 'league_manage.publish.is_published' : 'league_manage.publish.is_not_published')|trans }}</p>
-                    {% endif %}
-                    <form method="post" action="{{ path('league_publish', {leagueId: league_id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
-                        <input type="hidden" name="publish" value="{{ league.published ? '0' : '1' }}">
-                        <button type="submit" class="btn btn-sm {{ league.published ? 'btn-outline-secondary' : 'btn-primary' }}" data-league-publish-button>
-                            {{ (league.published ? 'league_manage.publish.unpublish' : 'league_manage.publish.publish')|trans }}
-                        </button>
-                    </form>
-                    {# The public page: the organisers' preview while unpublished; a published league's only while its home is public (else a 404) #}
-                    {% if not league.published %}
-                        <a href="{{ path('league_detail', {slug: league.slug}) }}" class="d-inline-block small mt-2" data-league-public-link="preview">{{ 'league_manage.publish.preview_public'|trans }}</a>
-                    {% elseif league.home.publiclyVisible %}
-                        <a href="{{ path('league_detail', {slug: league.slug}) }}" class="d-inline-block small mt-2" data-league-public-link="view">{{ 'league_manage.publish.view_public'|trans }}</a>
-                    {% endif %}
-                    {# J17: holding the final table = keeping the results of every night of the last week unpublished #}
-                    <p class="small text-muted mt-2 mb-0" data-league-publish-explainer>{{ 'league_manage.publish.explainer'|trans }}</p>
-                    {# Set up in the league wizard and not published yet: its steps go on where they stand (creation-wizard.md "A league") #}
-                    {% if not league.published %}
-                        <a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="btn btn-sm btn-link px-0 mt-1" data-league-wizard-continue>{{ 'league_wizard.entry.continue_title'|trans }}</a>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="card mb-3" data-league-home>
-                <div class="card-body small">
-                    <h2 class="h6">{{ 'league_manage.overview.home'|trans }}</h2>
-                    <p class="mb-1">{{ league.home.name }}{% if league.home.organizationName %} · {{ league.home.organizationName }}{% endif %}</p>
-                    <p class="mb-1">{{ ('league_manage.form.category_choice.' ~ league.category.value)|trans }}</p>
-                    <p class="mb-0">{{ 'league_manage.list.weeks'|trans({'%count%': league.weeks|filter(week => week.counts)|length}) }} · {{ 'league_manage.list.teams'|trans({'%count%': league.teams|filter(t => not t.removed)|length}) }}</p>
-                </div>
-            </div>
-
             <div class="card" data-league-next-steps>
                 <div class="card-body">
                     <h2 class="h6">{{ 'league_manage.overview.next_steps'|trans }}</h2>

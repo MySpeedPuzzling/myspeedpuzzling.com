@@ -23,6 +23,7 @@ paths:
   - "src/FormData/League*.php"
   - "src/Query/Get*League*.php"
   - "templates/league_manage/**"
+  - "templates/organizer/**"
   - "templates/league/**"
   - "templates/league_roster/**"
   - "templates/league_wizard/**"
@@ -152,6 +153,12 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   J17 explainer), `league_settings` (generic rules form + home move + delete, the delete `LEAGUE_DELETE`), `league_divisions_groups`,
   `league_weeks` (one form, `LeagueWeeksVersion`, stale save = 409), `league_add_rounds` + `league_add_event`
   ("Add these nights", "Choose for me"), `league_teams` + `league_team_edit` and the teams POSTs.
+- **Look** = the organiser pages' shared parts (`docs/features/organizer-pages.md`, `templates/organizer/`, `mng-`
+  classes). Head and publishing on every tab = `league_manage/_layout.html.twig` over `league_head()` (one statement).
+- **Weeks page** = `LeagueWeekRows` (a night shared by several divisions is ONE row, posted as `divisionIds[]`; `week` =
+  moved to that week's index; a refused save marks what differs from the saved season `open`) + `LeagueNights` (state and
+  counts only for events the viewer may `COMPETITION_EDIT`, puzzles via `RoundPuzzlesVisibleNow`, `LeagueNightName` = what
+  a night's own name says beyond week, day, place and division). One form, saved whole, every input always in the page.
 - **The rules form is generic** (J20): `LeagueRuleFamilies` + `LeagueRulesFormType` walk the registries and
   `paramsSchema()`; a validator refusal lands on the field it names (`LeagueRulesFormTest`).
 - **Teams page** = `LeagueTeamsOverview` over `organiserView()` (`LeagueView::$identity`, never re-derived): Needs a

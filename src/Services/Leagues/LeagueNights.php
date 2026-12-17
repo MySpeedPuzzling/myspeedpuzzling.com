@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Leagues;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetLeagueNightFacts;
+use SpeedPuzzling\Web\Query\RoundPuzzlesVisibleNow;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
+use SpeedPuzzling\Web\Value\EventTime;
+use SpeedPuzzling\Web\Value\League\LeagueNightState;
+
+/**
+ * The nights of a league for its manage pages (overview, weeks): day, place to enter times, how many results are in.
+ * Counts and state only for nights of events the viewer may edit (LeagueHomeAccess - the rule of the results entry);
+ * puzzles by the site's own rule for everybody (RoundPuzzlesVisibleNow), so a secret one is only counted.
+ */
+readonly final class LeagueNights
+{
+    public function __construct(
+        private GetLeagueNightFacts $getLeagueNightFacts,
+        private RoundPuzzlesVisibleNow $roundPuzzlesVisibleNow,
+        private LeagueHomeAccess $leagueHomeAccess,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @param array<string, list<string>> $shownBeside round id => what the page shows next to the night (week, place, divisions, side)
+     * @param list<string> $alsoRoundIds nights to describe that are not in the league
+     *
+     * @return array<string, LeagueNight> by round id, by start
+     */
+    public function of(string $leagueId, string $viewerPlayerId, array $shownBeside = [], array $alsoRoundIds = []): array
+    {
+        $now = $this->clock->now();
+        $facts = $this->getLeagueNightFacts->ofLeague($leagueId, $alsoRoundIds);
+        $puzzles = $this->roundPuzzlesVisibleNow->forRounds(array_map(strval(...), array_keys($facts)), $now);
+        $mayEdit = [];
+        $nights = [];
+
+        foreach ($facts as $roundId => $fact) {
+            $mayEdit[$fact['competition_id']] ??= $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $fact['competition_id']);
+            $editable = $mayEdit[$fact['competition_id']];
+            $day = new DateTimeImmutable($fact['starts_at']->setTimezone(new DateTimeZone($fact['timezone']))->format('Y-m-d'), new DateTimeZone('UTC'));
+
+            $nights[$roundId] = new LeagueNight(
+                roundId: $roundId,
+                competitionId: $fact['competition_id'],
+                competitionName: $fact['competition_name'],
+                roundName: $fact['round_name'],
+                ownName: LeagueNightName::beyond($fact['round_name'], $day, [$fact['competition_name'], ...$shownBeside[$roundId] ?? []]),
+                day: $day,
+                time: $fact['time_known'] ? new EventTime($fact['starts_at'], $fact['timezone']) : null,
+                mayEdit: $editable,
+                state: $editable ? LeagueNightState::of($fact['published'], $fact['starts_at'] <= $now, $fact['entries'], $fact['with_result']) : null,
+                entries: $editable ? $fact['entries'] : null,
+                withResult: $editable ? $fact['with_result'] : null,
+                puzzles: $puzzles[$roundId],
+            );
+        }
+
+        return $nights;
+    }
+}

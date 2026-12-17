@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Leagues;
+
+use SpeedPuzzling\Web\Entity\LeagueDivision;
+use SpeedPuzzling\Web\Entity\LeagueGroup;
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The weeks page's weeks as it shows them: a night serving several divisions the same way is one row, and after a
+ * refused save what differs from the saved season is `open` - the organiser lands at what was typed.
+ *
+ * @phpstan-type PostedRound array{roundId: string, divisionId: null|string, makeUp: bool, place: string, sideId: null|string}
+ * @phpstan-type PostedWeek array{id: string, name: string, startsOn: string, counts: bool, rounds: list<PostedRound>}
+ * @phpstan-type WeekNight array{roundId: string, divisionIds: list<string>, makeUp: bool, place: string, sideId: null|string, open: bool}
+ * @phpstan-type PageWeek array{id: string, name: string, startsOn: string, counts: bool, open: bool, nights: list<WeekNight>}
+ */
+final class LeagueWeekRows
+{
+    /**
+     * @param list<PostedWeek> $rows
+     * @param list<PostedWeek> $savedRows
+     *
+     * @return list<PageWeek>
+     */
+    public static function of(array $rows, array $savedRows, null|string $refusedRoundId = null): array
+    {
+        $savedWeeks = [];
+
+        foreach ($savedRows as $saved) {
+            $savedWeeks[strtolower($saved['id'])] = $saved;
+        }
+
+        $weeks = [];
+
+        foreach ($rows as $row) {
+            $saved = $savedWeeks[strtolower($row['id'])] ?? null;
+            $savedNights = $saved !== null ? self::nights($saved['rounds']) : [];
+            $nights = [];
+
+            foreach (self::nights($row['rounds']) as $key => $night) {
+                $before = $savedNights[$key] ?? null;
+                $nights[] = [
+                    ...$night,
+                    'open' => $before === null || self::sorted($before['divisionIds']) !== self::sorted($night['divisionIds']) || strtolower($night['roundId']) === $refusedRoundId,
+                ];
+            }
+
+            $weeks[] = [
+                'id' => $row['id'],
+                'name' => $row['name'],
+                'startsOn' => $row['startsOn'],
+                'counts' => $row['counts'],
+                'open' => $saved === null || $saved['name'] !== $row['name'] || $saved['startsOn'] !== $row['startsOn'] || $saved['counts'] !== $row['counts'],
+                'nights' => $nights,
+            ];
+        }
+
+        return $weeks;
+    }
+
+    /**
+     * What the page says next to each night anyway (LeagueNightName).
+     *
+     * @param list<PageWeek> $weeks
+     * @param list<LeagueDivision> $divisions
+     * @param list<LeagueGroup> $sides
+     *
+     * @return array<string, list<string>> round id => texts
+     */
+    public static function shownBeside(array $weeks, array $divisions, array $sides, TranslatorInterface $translator): array
+    {
+        $names = array_map(static fn (LeagueDivision|LeagueGroup $item): string => $item->name, [...$divisions, ...$sides]);
+        $shown = [];
+
+        foreach ($weeks as $position => $week) {
+            foreach ($week['nights'] as $night) {
+                $shown[$night['roundId']] = [
+                    ...$shown[$night['roundId']] ?? $names,
+                    $week['name'],
+                    $translator->trans('league_manage.week_label', ['%n%' => $position + 1]),
+                    $night['place'],
+                    ...$night['makeUp'] ? ['make-up', $translator->trans('league_manage.weeks.make_up')] : [],
+                ];
+            }
+        }
+
+        return $shown;
+    }
+
+    /**
+     * @param list<PageWeek> $weeks
+     *
+     * @return list<string>
+     */
+    public static function roundIds(array $weeks): array
+    {
+        return array_values(array_unique(array_merge(...array_map(static fn (array $week): array => array_column($week['nights'], 'roundId'), $weeks))));
+    }
+
+    /**
+     * @param list<PostedRound> $rounds
+     *
+     * @return array<string, array{roundId: string, divisionIds: list<string>, makeUp: bool, place: string, sideId: null|string}>
+     */
+    private static function nights(array $rounds): array
+    {
+        $nights = [];
+
+        foreach ($rounds as $round) {
+            $key = implode('|', [strtolower($round['roundId']), $round['makeUp'] ? '1' : '0', LeaguePlaceName::key($round['place']), strtolower($round['sideId'] ?? '')]);
+            $nights[$key] ??= ['roundId' => strtolower($round['roundId']), 'divisionIds' => [], 'makeUp' => $round['makeUp'], 'place' => $round['place'], 'sideId' => $round['sideId']];
+
+            if ($round['divisionId'] !== null) {
+                $nights[$key]['divisionIds'][] = strtolower($round['divisionId']);
+            }
+        }
+
+        return $nights;
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return list<string>
+     */
+    private static function sorted(array $ids): array
+    {
+        sort($ids);
+
+        return $ids;
+    }
+}

@@ -1,7 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {#
-    The organiser's league pages (plan v2 ORG, docs/features/leagues/README.md): crumbs, the league's name and the tabs.
+    The organiser's league pages (plan v2 ORG, docs/features/leagues/README.md) in the organiser pages' shared look
+    (docs/features/organizer-pages.md): crumbs, the league's head - its state, publishing, the public page - and the tabs.
     Organiser-only - never indexed. Variables: league_id, league_name, page_title, active (overview|settings|divisions|
     weeks|puzzles|puzzle_plan|teams|null).
 #}
@@ -19,25 +20,73 @@
         {label: page_title},
     ]}) }}
 
-    <div class="pb-4" data-league-manage>
-        <h1 class="h2 mb-2">{{ league_name }}</h1>
+    {% set head = league_head(league_id) %}
+    {# Public = published AND under a public home (README "Public") - else its page is a 404 for visitors #}
+    {% set home_hidden = head.published and not head.home.publiclyVisible %}
+    <div class="mng pb-4" data-league-manage data-controller="organizer-confirm">
+        {% embed 'organizer/_header.html.twig' with {
+            title: league_name,
+            pill: {
+                label: (home_hidden ? 'league_manage.head.waits_for_home' : (head.published ? 'league_manage.head.published' : 'league_manage.head.draft'))|trans,
+                tone: home_hidden ? 'warn' : (head.published ? 'ok' : null),
+                attr: 'data-league-publish-state="' ~ (home_hidden ? 'home-hidden' : (head.published ? 'published' : 'draft')) ~ '"',
+            },
+            facts: [
+                ('league_manage.form.category_choice.' ~ head.category.value)|trans,
+                {label: head.home.name, url: head.home.kind == 'series' ? path('manage_competition_series', {seriesId: head.home.id}) : path('edit_organization', {organizationId: head.home.id})},
+            ]|merge(head.season.weeks > 0 ? ['league_manage.list.weeks'|trans({'%count%': head.season.weeks})] : [])|merge(head.season.teams > 0 ? ['league_manage.list.teams'|trans({'%count%': head.season.teams})] : []),
+        } %}
+            {% block actions %}
+                {% if not head.published %}
+                    <a href="{{ path('league_detail', {slug: head.slug}) }}" class="btn btn-outline-secondary" title="{{ 'league_manage.publish.preview_public'|trans }}" data-league-public-link="preview"><i class="bi bi-eye" aria-hidden="true"></i><span class="mng-btn-word">{{ 'league_manage.head.preview'|trans }}</span></a>
+                {% elseif head.home.publiclyVisible %}
+                    <a href="{{ path('league_detail', {slug: head.slug}) }}" class="btn btn-outline-secondary" title="{{ 'league_manage.publish.view_public'|trans }}" data-league-public-link="view"><i class="bi bi-eye" aria-hidden="true"></i><span class="mng-btn-word">{{ 'league_manage.publish.title'|trans }}</span></a>
+                {% endif %}
+                {% set publish_form %}
+                    <form method="post" action="{{ path('league_publish', {leagueId: league_id}) }}" data-league-publish data-league-publish-explainer
+                        data-mng-confirm="{{ (head.published ? 'league_manage.publish.unpublish_question' : 'league_manage.publish.publish_question')|trans({'%name%': league_name}) }}"
+                        data-mng-confirm-text="{{ (head.published ? 'league_manage.publish.unpublish_explainer' : 'league_manage.publish.explainer')|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
+                        <input type="hidden" name="publish" value="{{ head.published ? '0' : '1' }}">
+                        <button type="submit" class="{{ head.published ? 'mng-menu-item' : 'btn btn-outline-secondary' }}" data-league-publish-button>
+                            {%- if head.published %}<i class="bi bi-eye-slash" aria-hidden="true"></i>{% endif -%}
+                            {{ (head.published ? 'league_manage.publish.unpublish' : 'league_manage.publish.publish')|trans }}
+                        </button>
+                    </form>
+                {% endset %}
+                {% if not head.published %}{{ publish_form }}{% endif %}
+                {% embed 'organizer/_menu.html.twig' with {label: 'league_manage.head.more'|trans} %}
+                    {% block items %}
+                        {# Set up in the league wizard and not published yet: its steps go on where they stand (creation-wizard.md "A league") #}
+                        {% if not head.published %}<li><a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="mng-menu-item" data-league-wizard-continue><i class="bi bi-list-check" aria-hidden="true"></i>{{ 'league_wizard.entry.continue_title'|trans }}</a></li>{% endif %}
+                        <li><a href="{{ path('league_settings', {leagueId: league_id}) }}" class="mng-menu-item"><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'league_manage.head.rename'|trans }}</a></li>
+                        {% if head.published %}<li>{{ publish_form }}</li>{% endif %}
+                    {% endblock %}
+                {% endembed %}
+            {% endblock %}
+        {% endembed %}
 
-        <ul class="nav nav-tabs mb-3" data-league-tabs>
-            {% for tab in [
-                {key: 'overview', route: 'league_manage', label: 'league_manage.tabs.overview'},
-                {key: 'settings', route: 'league_settings', label: 'league_manage.tabs.settings'},
-                {key: 'divisions', route: 'league_divisions_groups', label: 'league_manage.tabs.divisions'},
-                {key: 'weeks', route: 'league_weeks', label: 'league_manage.tabs.weeks'},
-                {key: 'puzzles', route: 'league_puzzles', label: 'league_manage.tabs.puzzles'},
-                {key: 'puzzle_plan', route: 'league_puzzle_plan', label: 'league_manage.tabs.puzzle_plan'},
-                {key: 'teams', route: 'league_teams', label: 'league_manage.tabs.teams'},
-            ] %}
-                <li class="nav-item">
-                    <a class="nav-link{{ active == tab.key ? ' active' : '' }}" href="{{ path(tab.route, {leagueId: league_id}) }}" data-league-tab="{{ tab.key }}"{% if active == tab.key %} aria-current="page"{% endif %}>{{ tab.label|trans }}</a>
-                </li>
-            {% endfor %}
-        </ul>
+        {% set tabs = [] %}
+        {% for tab in [
+            {key: 'overview', route: 'league_manage'},
+            {key: 'weeks', route: 'league_weeks'},
+            {key: 'teams', route: 'league_teams'},
+            {key: 'divisions', route: 'league_divisions_groups'},
+            {key: 'puzzles', route: 'league_puzzles'},
+            {key: 'puzzle_plan', route: 'league_puzzle_plan'},
+            {key: 'settings', route: 'league_settings'},
+        ] %}
+            {% set tabs = tabs|merge([{
+                label: ('league_manage.tabs.' ~ tab.key)|trans,
+                url: path(tab.route, {leagueId: league_id}),
+                active: active == tab.key,
+                attr: 'data-league-tab="' ~ tab.key ~ '"',
+            }]) %}
+        {% endfor %}
+        {{ include('organizer/_tabs.html.twig', {tabs: tabs, label: league_name}, with_context: false) }}
 
         {% block league_content %}{% endblock %}
+
+        {{ include('organizer/_confirm_dialog.html.twig') }}
     </div>
 {% endblock %}

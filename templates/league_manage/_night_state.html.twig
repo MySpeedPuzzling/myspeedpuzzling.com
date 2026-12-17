@@ -1,0 +1,9 @@
+{# Where a night stands: `night` (LeagueNight whose event the viewer may edit) #}
+{% set state = night.state.value %}
+{% if state in ['to_enter', 'partly'] %}
+    <span data-league-night-state="{{ state }}">
+        {{- include('organizer/_progress.html.twig', {done: night.withResult, total: night.entries, label: night.entries > 0 ? 'league_manage.night.entered'|trans({'%done%': night.withResult, '%total%': night.entries}) : 'league_manage.night.state.to_enter'|trans}, with_context: false) -}}
+    </span>
+{% else %}
+    <span data-league-night-state="{{ state }}"><span class="mng-pill{{ {published: ' mng-pill--ok', entered: ' mng-pill--warn'}[state] ?? '' }}">{% if state == 'published' %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% endif %}{{ ('league_manage.night.state.' ~ state)|trans }}</span></span>
+{% endif %}

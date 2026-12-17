@@ -27,7 +27,8 @@ use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
-use SpeedPuzzling\Web\Services\Leagues\LeagueRounds;
+use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
@@ -71,6 +72,7 @@ final class ManageLeagueWeeksController extends AbstractController
         private readonly LeagueDivisionRepository $leagueDivisionRepository,
         private readonly LeagueGroupRepository $leagueGroupRepository,
         private readonly LeagueCandidateRounds $leagueCandidateRounds,
+        private readonly LeagueNights $leagueNights,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
@@ -104,7 +106,9 @@ final class ManageLeagueWeeksController extends AbstractController
         $weekRounds = $this->leagueWeekRoundRepository->ofLeague($league);
         $divisions = $this->leagueDivisionRepository->ofLeague($league);
         $version = LeagueWeeksVersion::of(LeagueWeeksVersion::settingsOf($weeks, $weekRounds));
-        $rows = self::rowsOf($weeks, $weekRounds);
+        $savedRows = self::rowsOf($weeks, $weekRounds);
+        $rows = $savedRows;
+        $refusedRoundId = null;
         $error = null;
         $status = Response::HTTP_OK;
 
@@ -146,6 +150,7 @@ final class ManageLeagueWeeksController extends AbstractController
                 $status = Response::HTTP_CONFLICT;
             } catch (LeagueRoundRefused $refused) {
                 $error = $this->translator->trans('league_manage.weeks.round_refused.' . $refused->reason);
+                $refusedRoundId = strtolower($refused->roundId);
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
                 // What the organiser typed stays on the page; only a 409 shows what is saved now
                 $rows = self::rowsOfSettings($settings);
@@ -166,34 +171,40 @@ final class ManageLeagueWeeksController extends AbstractController
             }
         }
 
+        $sides = $this->leagueGroupRepository->ofLeague($league);
+        $pageWeeks = LeagueWeekRows::of($rows, $savedRows, $refusedRoundId);
         $candidates = $this->leagueCandidateRounds->of($league, $playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS));
-        $labels = [];
-        $puzzles = [];
+        $nights = $this->leagueNights->of(
+            $leagueId,
+            $playerId,
+            LeagueWeekRows::shownBeside($pageWeeks, $divisions, $sides, $this->translator),
+            LeagueWeekRows::roundIds($pageWeeks),
+        );
+        // Where a new night can be created: the league's own events first
         $events = [];
 
-        foreach ($candidates as $candidate) {
-            $labels[$candidate->roundId] = $candidate->competitionName . ' – ' . $candidate->roundName . ' (' . $candidate->localDay()->format('Y-m-d') . ')';
-            $puzzles[$candidate->roundId] = array_column($candidate->puzzles, 'name');
-            $events[$candidate->competitionId] = $candidate->competitionName;
+        foreach ($nights as $night) {
+            if ($night->mayEdit) {
+                $events[$night->competitionId] = $night->competitionName;
+            }
         }
 
-        foreach ($weekRounds as $weekRound) {
-            $labels[$weekRound->round->id->toString()] ??= $weekRound->round->competition->name . ' – ' . $weekRound->round->name . ' (' . LeagueRounds::localDay($weekRound->round)->format('Y-m-d') . ')';
+        foreach ($candidates as $candidate) {
+            $events[$candidate->competitionId] ??= $candidate->competitionName;
         }
 
         $response = $this->render('league_manage/weeks.html.twig', [
             'league' => $league,
-            'rows' => $rows,
+            'weeks' => $pageWeeks,
             'divisions' => $divisions,
-            'sides' => $this->leagueGroupRepository->ofLeague($league),
-            'event_of_round' => self::eventOfRounds($weekRounds),
+            'sides' => $sides,
+            'nights' => $nights,
             'places' => self::placesOf($weekRounds),
             'candidates' => $candidates,
-            'labels' => $labels,
-            'puzzles' => $puzzles,
             'events' => $events,
             'version' => $version,
             'error' => $error,
+            'unsaved' => $status === Response::HTTP_UNPROCESSABLE_ENTITY,
         ], new Response(status: $status));
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');
@@ -337,50 +348,63 @@ final class ManageLeagueWeeksController extends AbstractController
     private static function submitted(Request $request, array $divisionIds): array
     {
         $weeks = [];
+        $posted = array_filter($request->request->all('weeks'), static fn (mixed $week): bool => is_array($week) && ($week['remove'] ?? '') !== '1');
+        $moved = [];
+        $movedAway = [];
 
-        foreach ($request->request->all('weeks') as $index => $week) {
-            if (!is_array($week) || ($week['remove'] ?? '') === '1') {
-                continue;
+        // A night moved to another week (`week` = that week's index) goes there; one of a week removed with it stays out
+        foreach ($posted as $index => $week) {
+            foreach (is_array($week['rounds'] ?? null) ? $week['rounds'] : [] as $key => $round) {
+                $target = is_array($round) && is_string($round['week'] ?? null) ? $round['week'] : '';
+
+                if ($target !== '' && $target !== (string) $index && isset($posted[$target])) {
+                    $moved[$target][] = $round;
+                    $movedAway[$index][$key] = true;
+                }
             }
+        }
 
+        foreach ($posted as $index => $week) {
             $id = is_string($week['id'] ?? null) && $week['id'] !== '' ? $week['id'] : null;
             $name = is_string($week['name'] ?? null) ? trim($week['name']) : '';
             $startsOnText = is_string($week['startsOn'] ?? null) ? trim($week['startsOn']) : '';
             $startsOn = preg_match('/^\d{4}-\d{2}-\d{2}$/', $startsOnText) === 1 ? DateTimeImmutable::createFromFormat('!Y-m-d', $startsOnText) : false;
             $rounds = [];
 
-            foreach (is_array($week['rounds'] ?? null) ? $week['rounds'] : [] as $round) {
+            $kept = array_diff_key(is_array($week['rounds'] ?? null) ? $week['rounds'] : [], $movedAway[$index] ?? []);
+
+            foreach ([...$kept, ...$moved[$index] ?? []] as $round) {
                 if (!is_array($round) || ($round['remove'] ?? '') === '1' || !is_string($round['roundId'] ?? null) || $round['roundId'] === '') {
                     continue;
                 }
 
-                $division = is_string($round['divisionId'] ?? null) && $round['divisionId'] !== '' ? $round['divisionId'] : null;
-                $rounds[] = new LeagueWeekRoundSetting(
-                    $round['roundId'],
-                    $division,
-                    ($round['makeUp'] ?? '') === '1',
-                    place: is_string($round['place'] ?? null) ? $round['place'] : null,
-                    sideId: is_string($round['sideId'] ?? null) && $round['sideId'] !== '' ? $round['sideId'] : null,
-                );
+                foreach (self::divisionsOfNight($round) as $division) {
+                    $rounds[] = new LeagueWeekRoundSetting(
+                        $round['roundId'],
+                        $division,
+                        ($round['makeUp'] ?? '') === '1',
+                        place: is_string($round['place'] ?? null) ? $round['place'] : null,
+                        sideId: is_string($round['sideId'] ?? null) && $round['sideId'] !== '' ? $round['sideId'] : null,
+                    );
+                }
             }
 
             $add = is_array($week['add'] ?? null) ? $week['add'] : [];
             $addRoundId = is_string($add['roundId'] ?? null) ? $add['roundId'] : '';
 
             if ($addRoundId !== '') {
-                $division = is_string($add['divisionId'] ?? null) ? $add['divisionId'] : '';
                 $makeUp = ($add['makeUp'] ?? '') === '1';
-                $addDivisions = $division === self::ALL_DIVISIONS ? $divisionIds : [$division !== '' ? $division : null];
+                $addDivisions = ($add['divisionId'] ?? '') === self::ALL_DIVISIONS && $divisionIds !== [] ? $divisionIds : self::divisionsOfNight($add);
                 $addPlace = is_string($add['place'] ?? null) ? $add['place'] : null;
                 $addSide = is_string($add['sideId'] ?? null) && $add['sideId'] !== '' ? $add['sideId'] : null;
 
-                foreach ($addDivisions === [] ? [null] : $addDivisions as $divisionId) {
+                foreach ($addDivisions as $divisionId) {
                     $rounds[] = new LeagueWeekRoundSetting($addRoundId, $divisionId, $makeUp, place: $addPlace, sideId: $addSide);
                 }
             }
 
             // An empty new row is no week
-            if ($id === null && $name === '' && $startsOn === false && $rounds === []) {
+            if ($id === null && $name === '' && $startsOn === false && $rounds === [] && ($week['create'] ?? '') !== '1') {
                 continue;
             }
 
@@ -397,6 +421,25 @@ final class ManageLeagueWeeksController extends AbstractController
         usort($weeks, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
 
         return array_map(static fn (array $week): LeagueWeekSetting => $week[2], $weeks);
+    }
+
+    /**
+     * The divisions a night is for: the ticked ones (`divisionIds` - a night shared by several is one row of the page), or
+     * the one `divisionId` of a row per division. None ticked = none, which a league with divisions refuses.
+     *
+     * @param array<mixed> $round
+     *
+     * @return non-empty-list<null|string>
+     */
+    private static function divisionsOfNight(array $round): array
+    {
+        if (is_array($round['divisionIds'] ?? null)) {
+            $ticked = array_values(array_unique(array_filter($round['divisionIds'], static fn (mixed $id): bool => is_string($id) && $id !== '')));
+
+            return $ticked === [] ? [null] : $ticked;
+        }
+
+        return [is_string($round['divisionId'] ?? null) && $round['divisionId'] !== '' ? $round['divisionId'] : null];
     }
 
     /**

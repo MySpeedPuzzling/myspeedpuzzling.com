@@ -1,0 +1,1572 @@
+// The organiser's (manage) pages: one look for everything that sets up and runs events and leagues. The parts, when to
+// use which and an example of each: docs/features/organizer-pages.md; the markup: templates/organizer/. Every class is
+// `mng-`. White cards with a border AND the soft shadow, dark neutral text, coral only on the one primary action.
+
+$mng-ink: $gray-900;
+$mng-muted: #5b616d;
+$mng-line: $gray-300;
+$mng-sunken: $gray-100;
+$mng-coral-ink: #c9393f;
+$mng-coral-soft: #fff0f0;
+$mng-ok: #17714a;
+$mng-ok-soft: #e4f6ec;
+$mng-warn: #875300;
+$mng-warn-soft: #fff3dc;
+$mng-info: #1f5f9f;
+$mng-info-soft: #e8f2fd;
+$mng-danger: #b92740;
+$mng-radius: .875rem;
+$mng-focus: 0 0 0 3px rgba(#c9393f, .28);
+
+// ---- Page --------------------------------------------------------------------------------------------------------
+
+.mng {
+    color: $mng-ink;
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        color: $mng-ink;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible {
+        border-radius: .5rem;
+        outline: 2px solid $mng-coral-ink;
+        outline-offset: 2px;
+    }
+
+    // A finger needs 44 px, a mouse does not
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        padding: .375rem 1rem;
+        font-size: .9375rem;
+        white-space: normal;
+
+        @include media-breakpoint-up(md) {
+            min-height: 2.375rem;
+        }
+
+        .bi,
+        .ci {
+            flex: none;
+        }
+    }
+
+    .btn-outline-secondary {
+        border-color: $gray-400;
+        background: $white;
+        color: $mng-ink;
+
+        &:hover,
+        &:focus-visible,
+        &:active {
+            border-color: $gray-500;
+            background: $gray-200;
+            color: $mng-ink;
+        }
+    }
+
+    // Bootstrap floats legends
+    legend.form-label {
+        float: none;
+        width: auto;
+    }
+
+    .form-label {
+        margin-bottom: .25rem;
+        color: $mng-ink;
+        font-size: .875rem;
+        font-weight: 500;
+    }
+
+    .form-text {
+        color: $mng-muted;
+        font-size: .8125rem;
+    }
+
+    // 16 px on phones: no zoom on iOS
+    .form-control,
+    .form-select {
+        min-height: 2.75rem;
+        font-size: 1rem;
+
+        @include media-breakpoint-up(md) {
+            min-height: 2.5rem;
+            font-size: .9375rem;
+        }
+    }
+}
+
+// Quiet text actions inside a card ("Edit", "Cancel", "Rename")
+.mng-quiet {
+    display: inline-flex;
+    gap: .375rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 .625rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: $gray-700;
+    font-size: .875rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background: $gray-200;
+        color: $mng-ink;
+    }
+
+    @include media-breakpoint-up(md) {
+        min-height: 2.25rem;
+    }
+}
+
+.mng-quiet--danger,
+.mng-quiet--danger:hover,
+.mng-quiet--danger:focus-visible {
+    color: $mng-danger;
+}
+
+// ---- Header ------------------------------------------------------------------------------------------------------
+
+.mng-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.5rem;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+}
+
+.mng-head-main {
+    flex: 1 1 20rem;
+    min-width: 0;
+}
+
+.mng-title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem .75rem;
+    align-items: center;
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+
+    @include media-breakpoint-up(md) {
+        font-size: 1.875rem;
+    }
+}
+
+// One line of facts: the dots sit between them, never at the start of a line
+.mng-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .125rem .5rem;
+    margin: .25rem 0 0;
+    padding: 0;
+    color: $mng-muted;
+    font-size: .9375rem;
+    list-style: none;
+
+    > *:not(:last-child)::after {
+        content: '·';
+        margin-left: .5rem;
+        color: $gray-500;
+    }
+}
+
+// Under the page's name the facts wrap: the dot that would start or end a line is clipped away
+.mng-head .mng-facts {
+    column-gap: 0;
+    margin-left: -1.25rem;
+    clip-path: inset(0 0 0 1.25rem);
+
+    > * {
+        padding-left: 1.25rem;
+        position: relative;
+
+        &::before {
+            position: absolute;
+            left: .5rem;
+            color: $gray-500;
+            content: '·';
+        }
+
+        &::after {
+            display: none;
+        }
+    }
+}
+
+.mng-facts--small {
+    margin-top: .125rem;
+    font-size: .875rem;
+}
+
+.mng-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+
+    form {
+        margin: 0;
+    }
+}
+
+// ---- Tabs (scroll_tabs_controller.js) ----------------------------------------------------------------------------
+
+.mng-tabs {
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid $mng-line;
+
+    &.can-scroll-end .mng-tabs-scroller {
+        mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    &.can-scroll-start .mng-tabs-scroller {
+        mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    &.can-scroll-start.can-scroll-end .mng-tabs-scroller {
+        mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+    }
+}
+
+.mng-tabs-scroller {
+    display: flex;
+    gap: .25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.mng-tab {
+    display: inline-flex;
+    flex: none;
+    gap: .375rem;
+    align-items: center;
+    min-height: 2.875rem;
+    padding: 0 .75rem;
+    border-bottom: 3px solid transparent;
+    color: $gray-700;
+    font-size: .9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+        color: $mng-ink;
+    }
+
+    &.is-active {
+        border-bottom-color: $primary;
+        color: $mng-ink;
+        font-weight: 600;
+    }
+}
+
+.mng-tab-count {
+    color: $mng-muted;
+    font-size: .8125rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+// Something on that page waits for the organiser
+.mng-tab-dot {
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: $primary;
+}
+
+// ---- Section: title and help above, the card below ---------------------------------------------------------------
+
+.mng-section {
+    margin-bottom: 2rem;
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
+}
+
+.mng-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+
+    > div:first-child {
+        flex: 1 1 18rem;
+        min-width: 0;
+    }
+}
+
+.mng-section-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.mng-section-help {
+    max-width: 44rem;
+    margin: .25rem 0 0;
+    color: $mng-muted;
+    font-size: .9375rem;
+}
+
+.mng-card {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border: 1px solid $card-border-color;
+    border-radius: $mng-radius;
+    background: $white;
+    box-shadow: $box-shadow;
+
+    @include media-breakpoint-up(md) {
+        padding: 1.25rem;
+    }
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+// Rows from edge to edge: the rows bring their own padding
+.mng-card--list {
+    padding: 0;
+}
+
+.mng-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+    align-items: center;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid $mng-line;
+
+    @include media-breakpoint-up(md) {
+        padding: .875rem 1.25rem;
+    }
+}
+
+.mng-card-sub {
+    color: $mng-muted;
+    font-size: .9375rem;
+}
+
+.mng-card-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.mng-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    padding: .5rem 1rem;
+    border-top: 1px solid $mng-line;
+
+    @include media-breakpoint-up(md) {
+        padding: .5rem 1.25rem;
+    }
+}
+
+.mng-push {
+    margin-left: auto;
+}
+
+// Two columns that keep their own height
+.mng-columns {
+    display: grid;
+    gap: 0 1.5rem;
+    align-items: start;
+
+    @include media-breakpoint-up(lg) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+// ---- List rows ---------------------------------------------------------------------------------------------------
+
+.mng-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mng-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem .875rem;
+    align-items: center;
+    padding: .75rem 1rem;
+
+    @include media-breakpoint-up(md) {
+        padding: .75rem 1.25rem;
+    }
+
+    .mng-list > & + &,
+    .mng-list > * + * > & {
+        border-top: 1px solid $mng-line;
+    }
+}
+
+.mng-row-main {
+    flex: 1 1 8rem;
+    min-width: 0;
+
+    @include media-breakpoint-up(md) {
+        flex-basis: 14rem;
+    }
+}
+
+.mng-row-title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .625rem;
+    align-items: center;
+    color: $mng-ink;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+}
+
+.mng-row-aside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+}
+
+// The state of a row and its button: side by side in their own column, under the row's text on a phone
+.mng-row-work {
+    flex: 1 0 calc(100% + 2.5rem);
+    justify-content: space-between;
+    margin-right: -2.5rem;
+
+    @include media-breakpoint-up(md) {
+        flex: none;
+        gap: .5rem 1rem;
+        justify-content: flex-end;
+        margin-right: 0;
+    }
+
+    > .btn {
+        min-width: 8rem;
+        margin-left: auto;
+    }
+
+    // Two buttons on a phone: side by side under the state
+    @include media-breakpoint-down(md) {
+        &:has(> .btn + .btn) > :first-child {
+            flex-basis: 100%;
+        }
+
+        > .btn:has(+ .btn),
+        > .btn + .btn {
+            flex: 1 1 8rem;
+        }
+    }
+}
+
+// The day a row is about: "Mon" over "5 Oct"
+.mng-day {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 4.25rem;
+    align-self: flex-start;
+    white-space: nowrap;
+    min-height: 3rem;
+    padding: .25rem;
+    border-radius: .625rem;
+    background: $gray-200;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.mng-day-name {
+    color: $mng-muted;
+    font-size: .75rem;
+}
+
+.mng-day-date {
+    color: $mng-ink;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+// ---- Pills -------------------------------------------------------------------------------------------------------
+
+.mng-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .25rem .375rem;
+    align-items: center;
+}
+
+.mng-pill {
+    display: inline-flex;
+    gap: .25rem;
+    align-items: center;
+    padding: .125rem .5rem;
+    border-radius: .375rem;
+    background: $gray-200;
+    color: $gray-700;
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.mng-pill--ok {
+    background: $mng-ok-soft;
+    color: $mng-ok;
+}
+
+.mng-pill--warn {
+    background: $mng-warn-soft;
+    color: $mng-warn;
+}
+
+.mng-pill--info {
+    background: $mng-info-soft;
+    color: $mng-info;
+}
+
+.mng-pill--danger {
+    background: #fdeaee;
+    color: $mng-danger;
+}
+
+// ---- Notice: one thing to know, one thing to do ------------------------------------------------------------------
+
+.mng-notice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.25rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: .875rem 1rem;
+    border: 1px solid $card-border-color;
+    border-radius: $mng-radius;
+    background: $white;
+    box-shadow: $box-shadow;
+
+    @include media-breakpoint-up(md) {
+        padding: 1rem 1.25rem;
+    }
+
+    form {
+        margin: 0;
+    }
+}
+
+.mng-notice-main {
+    display: flex;
+    flex: 1 1 18rem;
+    gap: .75rem;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.mng-notice-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: $mng-info-soft;
+    color: $mng-info;
+    font-size: 1.125rem;
+}
+
+.mng-notice--attention .mng-notice-icon {
+    background: $mng-warn-soft;
+    color: $mng-warn;
+}
+
+.mng-notice--success .mng-notice-icon {
+    background: $mng-ok-soft;
+    color: $mng-ok;
+}
+
+.mng-notice--error {
+    border-color: rgba($mng-danger, .45);
+
+    .mng-notice-icon {
+        background: #fdeaee;
+        color: $mng-danger;
+    }
+}
+
+.mng-notice-title {
+    margin: 0;
+    color: $mng-ink;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+// One line only: level with its icon
+.mng-notice-text:has(> .mng-notice-title:only-child) {
+    align-self: center;
+}
+
+.mng-notice-text {
+    min-width: 0;
+
+    p,
+    ul {
+        margin: .125rem 0 0;
+        color: $gray-700;
+        font-size: .9375rem;
+    }
+}
+
+// ---- Progress "5 of 11" ------------------------------------------------------------------------------------------
+
+.mng-progress {
+    display: inline-flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-width: 7.5rem;
+    color: $gray-700;
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.mng-progress-bar {
+    display: block;
+    height: .3125rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: $gray-300;
+
+    > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #f0a53a;
+    }
+}
+
+.mng-progress--done .mng-progress-bar > span {
+    background: #2ba56c;
+}
+
+// ---- Edit in place: a <details> whose "Edit" stands at the top right of its row ----------------------------------
+
+.mng-edit {
+    flex: 1 0 100%;
+    min-width: 0;
+
+    > summary {
+        position: absolute;
+        top: .0625rem;
+        right: .5rem;
+        white-space: nowrap;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        @include media-breakpoint-up(md) {
+            top: 1.125rem;
+            right: .875rem;
+        }
+
+        .mng-card-head > & {
+            top: .125rem;
+
+            @include media-breakpoint-up(md) {
+                top: .5rem;
+            }
+        }
+    }
+
+    // Closed: out of the row, so it leaves no empty line under it
+    &:not([open]) {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+
+    // With JavaScript the panel's own Cancel closes it and puts its fields back
+    .is-ready &[open] > summary {
+        visibility: hidden;
+    }
+}
+
+// A pencil on a phone, the word where there is room (_edit_summary.html.twig)
+.mng-edit > summary {
+    min-width: 2.75rem;
+    justify-content: center;
+}
+
+.mng-edit-word {
+    @include media-breakpoint-down(md) {
+        position: absolute;
+        overflow: hidden;
+        width: 1px;
+        height: 1px;
+        white-space: nowrap;
+        clip-path: inset(50%);
+    }
+}
+
+.mng-edit-icon {
+    font-size: 1rem;
+
+    @include media-breakpoint-up(md) {
+        display: none;
+    }
+}
+
+// A button that is its icon on a phone
+.mng-btn-word {
+    margin-left: .375rem;
+
+    @include media-breakpoint-down(md) {
+        position: absolute;
+        overflow: hidden;
+        width: 1px;
+        height: 1px;
+        white-space: nowrap;
+        clip-path: inset(50%);
+    }
+}
+
+// Room for the "Edit" that hangs over the row's corner
+.mng-row--editable,
+.mng-card-head--editable {
+    position: relative;
+    padding-right: 3.5rem;
+
+    @include media-breakpoint-up(md) {
+        padding-right: 7rem;
+    }
+}
+
+// One line of text only
+.mng-row--line {
+    padding-top: .875rem;
+    padding-bottom: .875rem;
+
+    > .mng-edit > summary {
+        top: .1875rem;
+
+        @include media-breakpoint-up(md) {
+            top: .4375rem;
+        }
+    }
+}
+
+.mng-edit-panel {
+    margin-top: .25rem;
+    margin-right: -2.5rem;
+    padding: 1rem;
+    border-radius: .75rem;
+    background: $mng-sunken;
+    box-shadow: inset 0 0 0 1px $mng-line;
+
+    @include media-breakpoint-up(md) {
+        margin-right: -5.75rem;
+    }
+}
+
+.mng-edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    margin-top: 1rem;
+}
+
+// Moving and removing: at the end of the line, on a phone on a line of their own
+.mng-edit-rare {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    align-items: center;
+    margin-left: auto;
+
+    @include media-breakpoint-down(md) {
+        flex: 1 0 100%;
+        margin: .25rem 0 -.5rem;
+        padding-top: .5rem;
+        border-top: 1px solid $mng-line;
+
+        > * {
+            margin-left: -.625rem;
+            margin-right: .625rem;
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        > :last-child {
+            margin-right: -.625rem;
+        }
+    }
+}
+
+// "Add …" under a list: the button, and its form where it stands
+.mng-add {
+    > summary {
+        display: inline-flex;
+        width: fit-content;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    > summary.mng-quiet {
+        margin-left: -.625rem;
+    }
+
+    > .mng-edit-panel {
+        margin: .5rem 0 .25rem;
+    }
+}
+
+.mng-card-foot > .mng-add[open] {
+    flex: 1 0 100%;
+}
+
+.mng-below {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+
+    > .mng-add[open] {
+        flex: 1 0 100%;
+    }
+}
+
+.mng-field-error {
+    margin: .375rem 0 0;
+    color: $mng-danger;
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+// ---- Fields ------------------------------------------------------------------------------------------------------
+
+.mng-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .875rem 1rem;
+    align-items: start;
+
+    > * {
+        min-width: 0;
+        margin: 0;
+    }
+}
+
+.mng-field--wide {
+    grid-column: 1 / -1;
+}
+
+.mng-field-narrow {
+    max-width: 24rem;
+}
+
+// Several of a few: ticks that look like the pills they become
+.mng-ticks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.mng-tick {
+    position: relative;
+    display: inline-flex;
+    gap: .5rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: .25rem .875rem .25rem .75rem;
+    border: 1px solid $gray-400;
+    border-radius: .5rem;
+    background: $white;
+    color: $mng-ink;
+    font-size: .9375rem;
+    cursor: pointer;
+
+    @include media-breakpoint-up(md) {
+        min-height: 2.5rem;
+    }
+
+    &:has(:checked) {
+        border-color: $primary;
+        background: $mng-coral-soft;
+    }
+
+    &:has(:focus-visible) {
+        box-shadow: $mng-focus;
+    }
+
+    .form-check-input {
+        flex: none;
+        float: none;
+        margin: 0;
+    }
+}
+
+.mng-check {
+    display: flex;
+    gap: .625rem;
+    align-items: flex-start;
+    min-height: 1.5rem;
+    padding: .25rem 0;
+    cursor: pointer;
+
+    .form-check-input {
+        flex: none;
+        float: none;
+        margin: .1875rem 0 0;
+    }
+
+    small {
+        display: block;
+        color: $mng-muted;
+        font-size: .8125rem;
+    }
+}
+
+// ---- Option cards (radios) ---------------------------------------------------------------------------------------
+
+.mng-options {
+    display: grid;
+    gap: .5rem;
+}
+
+.mng-options--cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.mng-option {
+    position: relative;
+    display: block;
+    border: 1px solid $gray-400;
+    border-radius: .625rem;
+    background: $white;
+
+    &:hover {
+        border-color: $gray-500;
+    }
+
+    &:has(> .mng-option-label > input:checked) {
+        border-color: $primary;
+        background: $mng-coral-soft;
+        box-shadow: 0 0 0 1px $primary;
+    }
+
+    &:has(> .mng-option-label > input:focus-visible) {
+        box-shadow: $mng-focus;
+    }
+}
+
+.mng-option-label {
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    padding: .75rem .875rem;
+    cursor: pointer;
+
+    > input {
+        flex: none;
+        float: none;
+        margin: .1875rem 0 0;
+    }
+}
+
+.mng-option-title {
+    display: block;
+    color: $mng-ink;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.mng-option-text {
+    display: block;
+    color: $gray-700;
+    font-size: .875rem;
+}
+
+// What only the chosen option asks for
+.mng-option-more {
+    padding: 0 .875rem .875rem 2.625rem;
+}
+
+// "More options": the rare ones, with what is chosen now while it is closed
+.mng-more {
+    > summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .125rem .5rem;
+        align-items: center;
+        min-height: 2.75rem;
+        border-radius: .5rem;
+        color: $mng-ink;
+        font-size: .9375rem;
+        font-weight: 500;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            width: .5rem;
+            height: .5rem;
+            margin: 0 .25rem 0 .125rem;
+            border-right: 2px solid $mng-muted;
+            border-bottom: 2px solid $mng-muted;
+            transform: rotate(-45deg);
+            content: '';
+        }
+    }
+
+    &[open] > summary::before {
+        transform: rotate(45deg);
+    }
+}
+
+.mng-more-now {
+    color: $mng-muted;
+    font-weight: 400;
+}
+
+.mng-more[open] > summary > .mng-more-now {
+    display: none;
+}
+
+// ---- ⋯ menu (organizer_menu_controller.js) -----------------------------------------------------------------------
+
+.mng-menu--button > summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+}
+
+.mng-menu--button > .mng-menu-list {
+    right: auto;
+    left: 0;
+}
+
+.mng-menu {
+    position: relative;
+
+    &:not(.mng-menu--button) > summary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 1px solid $gray-400;
+        border-radius: .5rem;
+        background: $white;
+        color: $gray-700;
+        font-size: 1.25rem;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:hover {
+            background: $gray-200;
+            color: $mng-ink;
+        }
+
+        @include media-breakpoint-up(md) {
+            width: 2.375rem;
+            height: 2.375rem;
+        }
+    }
+}
+
+.mng-menu-list {
+    position: absolute;
+    z-index: 1020;
+    top: calc(100% + .375rem);
+    right: 0;
+    width: max-content;
+    min-width: 13rem;
+    max-width: min(20rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: .375rem;
+    border: 1px solid $mng-line;
+    border-radius: .75rem;
+    background: $white;
+    box-shadow: 0 .25rem .75rem rgba($gray-900, .08), 0 1rem 2rem rgba($gray-900, .12);
+    list-style: none;
+
+    form {
+        margin: 0;
+    }
+}
+
+.mng-menu-item {
+    display: flex;
+    gap: .625rem;
+    align-items: center;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .375rem .75rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: $mng-ink;
+    font-size: .9375rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background: $gray-200;
+        color: $mng-ink;
+    }
+
+    .bi {
+        flex: none;
+        color: $mng-muted;
+    }
+
+    &:disabled {
+        opacity: .45;
+        cursor: default;
+    }
+}
+
+.mng-menu-item--danger,
+.mng-menu-item--danger:hover,
+.mng-menu-item--danger .bi {
+    color: $mng-danger;
+}
+
+// ---- Empty state -------------------------------------------------------------------------------------------------
+
+.mng-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+}
+
+.mng-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-bottom: .75rem;
+    border-radius: 50%;
+    background: $mng-coral-soft;
+    color: $primary;
+    font-size: 1.5rem;
+}
+
+.mng-empty-title {
+    margin: 0 0 .25rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.mng-empty-text {
+    max-width: 32rem;
+    margin: 0 auto 1rem;
+    color: $gray-700;
+}
+
+.mng-empty .mng-add[open] {
+    flex: 1 0 100%;
+    text-align: left;
+
+    > summary {
+        display: none;
+    }
+
+    > .mng-card {
+        box-shadow: none;
+    }
+}
+
+.mng-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    justify-content: center;
+}
+
+// ---- Save bar: reachable at the bottom of a long form (organizer_edit_form_controller.js) -----------------------------
+
+.mng-savebar {
+    position: sticky;
+    z-index: 1010;
+    bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    gap: .5rem .75rem;
+    align-items: center;
+    margin: 1rem 0;
+    padding: .625rem .75rem;
+    border: 1px solid $card-border-color;
+    border-radius: $mng-radius;
+    background: $white;
+    box-shadow: 0 .25rem 1.5rem rgba($gray-900, .14);
+}
+
+.mng-savebar-state {
+    display: none;
+    gap: .5rem;
+    align-items: center;
+    color: $mng-ink;
+    font-size: .9375rem;
+
+    &::before {
+        flex: none;
+        width: .5rem;
+        height: .5rem;
+        border-radius: 50%;
+        background: #f0a53a;
+        content: '';
+    }
+
+    .is-dirty & {
+        display: inline-flex;
+    }
+
+    ~ .btn {
+        flex: none;
+        margin-left: auto;
+    }
+
+    .is-dirty & ~ .btn {
+        margin-left: 0;
+    }
+}
+
+.mng-savebar-undo {
+    display: none;
+    flex: none;
+    margin-left: auto;
+
+    .is-dirty & {
+        display: inline-flex;
+    }
+}
+
+// A page read first: the bar comes with the first change (_save_bar.html.twig shows it without JavaScript)
+.mng-savebar--on-change {
+    display: none;
+
+    .is-dirty & {
+        display: flex;
+    }
+}
+
+// "Saved." where the organiser stands - the page came back to the same place
+.mng-toast {
+    position: fixed;
+    z-index: 1080;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    max-width: calc(100vw - 2rem);
+    padding: .625rem 1rem;
+    border-radius: .625rem;
+    background: $mng-ink;
+    color: $white;
+    font-size: .9375rem;
+    box-shadow: 0 .5rem 1.5rem rgba($gray-900, .3);
+    transform: translateX(-50%);
+}
+
+// ---- Question before something goes (organizer_confirm_controller.js) --------------------------------------------
+
+.mng-dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    padding: 1.25rem;
+    border: 0;
+    border-radius: 1rem;
+    color: $mng-ink;
+    box-shadow: 0 1rem 3rem rgba($gray-900, .25);
+
+    &::backdrop {
+        background: rgba($gray-900, .45);
+    }
+}
+
+.mng-dialog-title {
+    margin: 0 0 .5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mng-dialog-text {
+    margin: 0;
+    color: $gray-700;
+    white-space: pre-line;
+}
+
+.mng-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+
+    @include media-breakpoint-down(sm) {
+        flex-direction: column-reverse;
+
+        .btn {
+            width: 100%;
+            min-height: 2.75rem;
+        }
+    }
+}
+
+.mng-danger-button,
+.mng-danger-button:hover,
+.mng-danger-button:focus-visible {
+    border-color: $mng-danger;
+    background: $mng-danger;
+    color: $white;
+}
+
+// ---- Small pictures on demand ------------------------------------------------------------------------------------
+
+.mng-thumb {
+    flex: none;
+    border-radius: .5rem;
+    background: $gray-200;
+    object-fit: contain;
+}
+
+.mng-thumb--none {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: $mng-muted;
+}
+
+.mng-pictures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: .625rem 1rem;
+    margin: .5rem 0 .25rem;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        gap: .625rem;
+        align-items: center;
+        min-width: 0;
+        font-size: .875rem;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+}
+
+.mng-edit-panel:focus {
+    outline: 0;
+}
+
+// A fact that opens over the page ("6 puzzles"); organizer_menu_controller.js closes it
+.mng-pop {
+    position: relative;
+    display: inline-block;
+
+    > summary {
+        text-decoration: underline dotted $gray-600;
+        text-underline-offset: 4px;
+        list-style: none;
+        cursor: pointer;
+
+        // A finger's height without moving the line
+        &::after {
+            position: absolute;
+            inset: -.625rem -.25rem;
+            content: '';
+        }
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    > .mng-pictures {
+        right: auto;
+        left: 0;
+        width: min(30rem, calc(100vw - 8rem));
+        margin: 0;
+        padding: .875rem;
+    }
+}
+
+// What is done and needs nothing any more: one line until asked for
+.mng-fold {
+    > summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .75rem;
+        align-items: center;
+        justify-content: space-between;
+        padding: .375rem .5rem .375rem 1rem;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        @include media-breakpoint-up(md) {
+            padding: .5rem .875rem .5rem 1.25rem;
+        }
+    }
+
+    &[open] > summary {
+        border-bottom: 1px solid $mng-line;
+    }
+}
+
+.mng-fold-more::after {
+    width: .5rem;
+    height: .5rem;
+    margin: -.25rem 0 0 .25rem;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(45deg);
+    content: '';
+
+    [open] > summary > & {
+        margin-top: .25rem;
+        transform: rotate(-135deg);
+    }
+}
+
+// ---- Find in a list (organizer_filter_controller.js) -------------------------------------------------------------
+
+.mng-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid $mng-line;
+
+    @include media-breakpoint-up(md) {
+        padding: .75rem 1.25rem;
+    }
+}
+
+.mng-search {
+    position: relative;
+    flex: 1 1 14rem;
+    max-width: 22rem;
+
+    > .bi {
+        position: absolute;
+        top: 50%;
+        left: .75rem;
+        color: $mng-muted;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    > .form-control {
+        padding-left: 2.25rem;
+    }
+
+    @include media-breakpoint-down(md) {
+        flex-basis: 100%;
+        max-width: none;
+    }
+}
+
+.mng-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+
+.mng-chip {
+    display: inline-flex;
+    gap: .375rem;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 .75rem;
+    border: 1px solid $gray-400;
+    border-radius: 2rem;
+    background: $white;
+    color: $mng-ink;
+    font-size: .875rem;
+    cursor: pointer;
+
+    @include media-breakpoint-up(md) {
+        min-height: 2.125rem;
+    }
+
+    &:hover {
+        background: $gray-200;
+    }
+
+    &[aria-pressed='true'],
+    &:has(:checked) {
+        border-color: $mng-ink;
+        background: $mng-ink;
+        color: $white;
+    }
+}
+
+.mng-chip-count {
+    opacity: .7;
+    font-variant-numeric: tabular-nums;
+}

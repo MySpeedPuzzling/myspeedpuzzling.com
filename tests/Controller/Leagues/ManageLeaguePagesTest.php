@@ -413,14 +413,61 @@ SQL,
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $page = $this->browser->request('GET', self::PAIRS . '/weeks');
-        $form = $page->filter('[data-league-weeks-save]')->form();
-        $makeUp = $page->filter(sprintf('[data-league-week-round="%s"] input[name$="[remove]"]', LeagueFixture::ROUND_A_MAKE_UP_3));
-        self::assertCount(1, $makeUp);
-        $this->tick($form, (string) $makeUp->attr('name'));
-        $this->browser->submit($form);
+        $remove = $page->filter(sprintf('[data-league-week-round="%s"] [data-league-week-round-remove]', LeagueFixture::ROUND_A_MAKE_UP_3));
+        // The question names the night before it goes
+        self::assertStringContainsString(LeagueFixture::VENUE_A_NAME, (string) $remove->attr('data-mng-confirm'));
+        $this->browser->submit($remove->form());
 
         self::assertResponseStatusCodeSame(303);
         self::assertNotContains(LeagueFixture::ROUND_A_MAKE_UP_3, array_column($this->weekRounds(LeagueFixture::LEAGUE_PAIRS), 'round_id'));
+    }
+
+    public function testANightSharedByDivisionsIsOneRowAndMovesWhole(): void
+    {
+        $roundId = LeagueFixture::round('a', 'competitive', 2);
+        $night = sprintf('[data-league-week-round="%s"]', $roundId);
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        $form = $page->filter('[data-league-weeks-save]')->form();
+        $values = $form->getPhpValues();
+        $name = (string) $page->filter($night . ' input[type="checkbox"]')->attr('name');
+        self::assertSame(1, preg_match('/^weeks\[(\d+)]\[rounds]\[(\d+)]/', $name, $at));
+        $values = array_replace_recursive($values, ['weeks' => [$at[1] => ['rounds' => [$at[2] => [
+            'divisionIds' => [LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, LeagueFixture::LEAGUE_DIVISION_RELAXED],
+            'week' => '3',
+        ]]]]]);
+        $this->browser->request('POST', self::PAIRS . '/weeks', $values);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+
+        $rows = array_values(array_filter($this->weekRounds(LeagueFixture::LEAGUE_PAIRS), static fn (array $row): bool => $row['round_id'] === $roundId));
+        self::assertSame([LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, LeagueFixture::LEAGUE_DIVISION_RELAXED], array_column($rows, 'division_id'));
+        self::assertSame([LeagueFixture::week(4)], array_values(array_unique(array_column($rows, 'week_id'))));
+
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        self::assertCount(1, $page->filter($night));
+        self::assertCount(1, $page->filter(sprintf('[data-league-week="%s"] %s', LeagueFixture::week(4), $night)));
+        self::assertCount(2, $page->filter($night . ' input[name$="[divisionIds][]"][checked]'));
+    }
+
+    public function testANightOfSomebodyElsesEventTellsNothingOfItsResults(): void
+    {
+        // A night of the Brookfield series in the Riverbend league, read by who manages Riverbend only
+        $roundId = LeagueFixture::round('a', 'competitive', 1);
+        $weekId = Uuid::uuid7()->toString();
+        $this->database->executeStatement("UPDATE league SET category = 'duo' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        $this->database->insert('league_week', ['id' => $weekId, 'league_id' => LeagueFixture::LEAGUE_RIVERBEND, 'position' => 1, 'counts' => 'true']);
+        $this->database->insert('league_week_round', ['id' => Uuid::uuid7()->toString(), 'week_id' => $weekId, 'round_id' => $roundId, 'make_up' => 'false']);
+        $this->database->insert('organization_maintainer', ['organization_id' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'player_id' => PlayerFixture::PLAYER_REGULAR]);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $this->browser->request('GET', self::RIVERBEND . '/weeks');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $page->filter(sprintf('[data-league-week-round="%s"]', $roundId)));
+        self::assertCount(0, $page->filter('[data-league-night-state], [data-league-enter-times], [data-league-results-desk]'));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $page = $this->browser->request('GET', self::RIVERBEND . '/weeks');
+        self::assertCount(1, $page->filter('[data-league-night-state="published"]'));
     }
 
     public function testAddingANewNightOfAnEventToTheLeague(): void
@@ -597,6 +644,26 @@ SQL,
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame('Opening week', $page->filter('input[name="weeks[0][name]"]')->attr('value'));
+    }
+
+    public function testANightWithoutADivisionIsShownOpenWithItsError(): void
+    {
+        $roundId = LeagueFixture::round('a', 'competitive', 2);
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        self::assertCount(0, $page->filter('[data-league-week-round] details[open]'));
+
+        foreach ($page->filter(sprintf('[data-league-week-round="%s"] input[name$="[divisionIds][]"][checked]', $roundId)) as $box) {
+            self::assertInstanceOf(\DOMElement::class, $box);
+            $box->removeAttribute('checked');
+        }
+
+        $page = $this->browser->submit($page->filter('[data-league-weeks-save]')->form());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $page->filter('[data-league-week-round] details[open]'));
+        self::assertCount(1, $page->filter(sprintf('[data-league-week-round="%s"] details[open] [data-league-week-round-error]', $roundId)));
+        self::assertSelectorExists('[data-organizer-edit-form-dirty-value="true"]');
     }
 
     public function testAPublishedLeagueUnderAHiddenHomeSaysItIsNotPublicYet(): void

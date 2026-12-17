@@ -111,6 +111,8 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><path id="pz-pc" d="{{ puzzled_piece_path() }}"/></defs></svg>
 
+{{ include('puzzled/_crash_guard.html.twig') }}
+
 <div class="pz-stage"
      style="--pz-g1:{{ looks[plan.slides|first].g1 }};--pz-g2:{{ looks[plan.slides|first].g2 }}"
      data-current="{{ plan.slides|first }}"

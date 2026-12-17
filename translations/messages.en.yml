@@ -20210,6 +20210,9 @@ popular_puzzles:
         show_month: "Show this month"
         show_all_time: "Show all time"
 puzzled:
+    rest:
+        text: "The story stopped twice on this device. Closing other apps usually helps - then try again."
+        again: "Try again"
     entry:
         card: "Your year in puzzles, in one short story."
         hide: "Hide - you'll find %name% in your menu"

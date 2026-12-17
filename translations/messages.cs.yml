@@ -19952,6 +19952,9 @@ community_today:
     "show_month": "Zobrazit tento měsíc"
     "show_all_time": "Zobrazit celkově"
 puzzled:
+    rest:
+        text: "Příběh se na tomhle zařízení dvakrát zastavil. Většinou pomůže zavřít ostatní aplikace - pak to zkus znovu."
+        again: "Zkusit znovu"
     admin_preview: "Náhled pro administrátora: rok hráče %player%. Jen ke čtení - nic tu nejde sdílet ani přepnout."
     public:
         title: "%name% hráče %player%"

@@ -1,0 +1,98 @@
+{# The story's crash guard (docs/features/puzzled-2026.md "When the story dies"): the first thing in <body>, so it decides
+   before the first slide is parsed - a story that kills its own page dies within a second of being drawn, long before
+   puzzled_story.js could help.
+
+   The page notes that it started and takes the note back once it has run for a while, is left or goes off the screen. A
+   note still there at the next load = the last try died (iOS ends the page, the app loads it again by itself):
+
+   - once → `pz-calm` on <html>: the intro's pieces lie still, in plain colours, no covers. That phone keeps it for a day;
+   - twice → `pz-off`: no story, the plain page of this file's end (`.pz-rest`) with Try again, which opens it calm.
+
+   The note is in sessionStorage: it outlives the page's process but not the app's, so quitting the app is no death (iOS
+   suspends it before localStorage is written down). Never a cookie: a reload's request leaves before the old page takes
+   its note back. ES5 and fail open: without storage everything is as always. In the apps each step is reported through
+   the JS error beacon (NativeJsErrorController). Tests: PuzzledCrashGuardScriptTest. #}
+<script data-puzzled-crash-guard>
+(function () {
+    var NOTE = 'msp-puzzled-started';
+    var CALM = 'msp-puzzled-calm-until';
+    var SETTLED_AFTER = 6000;
+    var DIED_WITHIN = 60000;
+    var CALM_FOR = 86400000;
+    var root = document.documentElement;
+
+    function now() { return new Date().getTime(); }
+    function hidden() { return document.visibilityState === 'hidden'; }
+
+    // Turbo can run this again in the same window (the apps): the listeners of the last run let go first
+    if (window.mspPuzzledGuard) { window.mspPuzzledGuard.settle(); }
+    root.classList.remove('pz-calm', 'pz-off');
+
+    var tries = 0;
+    var asked = false;
+    var calmUntil = 0;
+    try {
+        var note = (window.sessionStorage.getItem(NOTE) || '').split('|');
+        var age = now() - parseInt(note[1], 10);
+        if (age >= 0 && age < DIED_WITHIN) { tries = parseInt(note[0], 10) || 0; asked = note[2] === 'again'; }
+        calmUntil = parseInt(window.localStorage.getItem(CALM), 10) || 0;
+        window.sessionStorage.removeItem(NOTE);
+    } catch (e) { return; }
+
+    var off = tries >= 2;
+    var calm = !off && (tries === 1 || (calmUntil > now() && calmUntil <= now() + CALM_FOR));
+    if (off) { root.classList.add('pz-off'); }
+    if (calm) { root.classList.add('pz-calm'); }
+
+    if (tries === 1) {
+        try { window.localStorage.setItem(CALM, String(now() + CALM_FOR)); } catch (e) {}
+    }
+
+    var timer = null;
+    function settle() {
+        clearTimeout(timer);
+        window.removeEventListener('pagehide', settle);
+        document.removeEventListener('visibilitychange', onVisibility);
+        try { window.sessionStorage.removeItem(NOTE); } catch (e) {}
+    }
+    function start() {
+        try { window.sessionStorage.setItem(NOTE, (calm ? 2 : 1) + '|' + now()); } catch (e) {}
+        timer = setTimeout(settle, SETTLED_AFTER);
+    }
+    function onVisibility() {
+        if (hidden()) { settle(); } else if (timer === null) { start(); }
+    }
+
+    window.mspPuzzledGuard = {
+        settle: settle,
+        // Try again on the plain page: the calm story, never the full one at once
+        again: function () {
+            try { window.sessionStorage.setItem(NOTE, '1|' + now() + '|again'); } catch (e) {}
+            window.location.reload();
+        }
+    };
+
+    if (!off) {
+        window.addEventListener('pagehide', settle);
+        document.addEventListener('visibilitychange', onVisibility);
+        // Loaded off the screen: nothing is drawn yet, it starts when it is shown
+        if (!hidden()) { start(); }
+    }
+
+    {% if is_native_app() -%}
+    if (tries > 0 && !asked) {
+        try {
+            var body = JSON.stringify({ kind: 'error', message: 'Puzzled story ended by itself, opened ' + (off ? 'as the plain page' : 'calm'), file: '', line: 0, column: 0, path: window.location.pathname });
+            navigator.sendBeacon({{ path('native_js_error')|json_encode|raw }}, new Blob([body], { type: 'application/json' }));
+        } catch (e) {}
+    }
+    {%- endif %}
+})();
+</script>
+<div class="pz-rest" data-testid="puzzled-rest">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pz-pc" fill="#fe696a"/></svg>
+    <h1>Puzzled 2026</h1>
+    <p>{{ 'puzzled.rest.text'|trans }}</p>
+    <button type="button" onclick="window.mspPuzzledGuard.again()">{{ 'puzzled.rest.again'|trans }}</button>
+    {% if is_web() %}<a href="{{ closeUrl }}">{{ 'puzzled.story.close'|trans }}</a>{% endif %}
+</div>

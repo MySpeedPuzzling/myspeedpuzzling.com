@@ -24,25 +24,67 @@ enum EndedPage {
     static func loads(hasEnded: Bool, showsError: Bool) -> Bool {
         hasEnded && !showsError
     }
+
+    /// Who brings an ended page back
+    enum Recovery: Equatable {
+        /// Hotwire loads it again at once (in the background: on the return)
+        case hotwire
+        /// Nobody now, `loads` above once its screen is shown. iOS has just asked for the memory, and WebKit ends every page of
+        /// the app together when its graphics process keeps dying: loading all tabs again at once is what it cannot take
+        case whenShown
+        /// It ended again right after it came back: the error screen with Try again (EndedPageLoop)
+        case errorScreen
+    }
+
+    /// Pure (EndedPageTests). `inFront`: the page the player looks at; a page under a sheet is in the window, not in front.
+    /// A system prompt over the app (inactive) is not the background: a page can die again and again under it
+    static func recovery(inBackground: Bool, inWindow: Bool, inFront: Bool, endsAgainAndAgain: Bool) -> Recovery {
+        guard !inBackground else { return .hotwire }
+        guard inWindow else { return .whenShown }
+        return inFront && endsAgainAndAgain ? .errorScreen : .hotwire
+    }
+}
+
+/// A page in front that ends its own process every time it is drawn: Hotwire 1.3.1 loads it again without a limit, and the
+/// player sees it start over every second or two (the Puzzled story on iPhones with 4 GB, 2026-12-17). Safari gives up at
+/// the second time too. One web view's count (MspWebView); the error screen starts it again, so each Try again has one load
+/// by itself left.
+struct EndedPageLoop {
+    static let window: TimeInterval = 30
+
+    private var last: (path: String, at: Date)?
+
+    /// The page in front ended: true when the same one did within `window` before
+    mutating func ended(path: String, now: Date) -> Bool {
+        defer { last = (path, now) }
+        guard let last, last.path == path else { return false }
+        let age = now.timeIntervalSince(last.at)
+        return age >= 0 && age < Self.window
+    }
+
+    mutating func startAgain() {
+        last = nil
+    }
 }
 
 /// The web content process terminating, told to CrashReporting next to Hotwire's own recovery
 /// (docs/features/mobile-apps/crash-reporting.md). Hotwire Native 1.3.1 hears it as the web view's navigation delegate
 /// (`Session`, during a cold boot `ColdBootVisit`) and reloads the page itself, but it tells the app nothing. MspWebView
-/// puts this proxy between WebKit and whichever delegate Hotwire sets: the termination is reported, then passed on; every
-/// other call goes straight to Hotwire's delegate. The web view's `navigationDelegate` still answers Hotwire's delegate
+/// puts this proxy between WebKit and whichever delegate Hotwire sets: the termination is reported, then passed on when
+/// Hotwire is the one to load the page again (EndedPage.Recovery); every other call goes straight to Hotwire's delegate. The web view's `navigationDelegate` still answers Hotwire's delegate
 /// (ColdBootVisit checks `navigationDelegate === self` before it lets go).
 final class NavigationDelegateProxy: NSObject, WKNavigationDelegate {
     /// Weak, as WebKit holds a navigation delegate
     private(set) weak var target: WKNavigationDelegate?
-    private let onTerminate: (WKWebView) -> Void
+    /// Answers whether Hotwire hears it too and loads the page again (EndedPage.Recovery)
+    private let onTerminate: (WKWebView) -> Bool
     private let onAnswer: (Answer) -> Void
 
     enum Answer {
         case redirect, page
     }
 
-    init(target: WKNavigationDelegate, onAnswer: @escaping (Answer) -> Void = { _ in }, onTerminate: @escaping (WKWebView) -> Void) {
+    init(target: WKNavigationDelegate, onAnswer: @escaping (Answer) -> Void = { _ in }, onTerminate: @escaping (WKWebView) -> Bool) {
         self.target = target
         self.onAnswer = onAnswer
         self.onTerminate = onTerminate
@@ -60,7 +102,7 @@ final class NavigationDelegateProxy: NSObject, WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        onTerminate(webView)
+        guard onTerminate(webView) else { return }
         target?.webViewWebContentProcessDidTerminate?(webView)
     }
 

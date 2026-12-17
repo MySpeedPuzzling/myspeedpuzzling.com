@@ -1,56 +1,41 @@
 {#
-    One item of "You organize" (owner: workstream C): name (linked to its page), status badge, kind and dates/place,
-    the rejection reason, its actions inline. An organization shows "N series · N events" and no badge while it is
-    approved and published (it has no dates of its own).
-    Variables: item (OrganizedEvent), today, return_title, locale
+    One event, edition or series of "You organize": its next day, name (the way to its organiser page), kind, dates and
+    place, its state, the rejection reason, "Manage" and the ⋯ menu.
+    Variables: item (OrganizedEvent), today, return_title, deletions
 #}
 {%- set badge = item.badge(today) -%}
-{%- set country = item.countryCode ? item.countryCode.localizedName(locale) : null -%}
+{%- set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info'} -%}
+{%- set country = item.countryCode ? item.countryCode.localizedName(app.request.locale) : null -%}
 {%- set city = item.location is not empty and (country is null or (country|lower) not in (item.location|lower)) ? item.location : null -%}
-<li class="ev-organized-item{% if item.isOrganization %} ev-organized-item-organization{% endif %}" data-organized-id="{{ item.id }}" data-organized-kind="{{ item.kind }}">
-    <div class="ev-organized-top">
-        {% if item.isOrganization %}
-            {% if item.slug %}
-                <a class="ev-organized-name" href="{{ path('organization_detail', {slug: item.slug}) }}">{{ item.name }}</a>
-            {% else %}
-                <span class="ev-organized-name">{{ item.name }}</span>
-            {% endif %}
-        {% else %}
-            {%- set reference = item.reference -%}
-            {% if reference.routeName %}
-                <a class="ev-organized-name" href="{{ path(reference.routeName, reference.routeParameters) }}">{{ reference.displayName }}</a>
-            {% else %}
-                <span class="ev-organized-name">{{ reference.displayName }}</span>
-            {% endif %}
-        {% endif %}
-        {% if not (item.isOrganization and badge.value == 'date_not_set') %}
-            <span class="ev-badge ev-badge-{{ badge.value }}">{{ badge.translationKey|trans }}</span>
-        {% endif %}
-    </div>
-    <div class="ev-organized-sub">
-        {%- if item.isOrganization -%}
-            {{- 'organizer_tools.type.organization'|trans -}}
-            {#- Only the parts it has - never "0 one-time events" -#}
-            {%- if item.seriesCount > 0 %}{{ ' · ' }}{{ 'organizer_tools.organize.series_count'|trans({'%count%': item.seriesCount}) }}{% endif -%}
-            {%- if item.eventCount > 0 %}{{ ' · ' }}{{ 'organizer_tools.organize.event_count'|trans({'%count%': item.eventCount}) }}{% endif -%}
-        {%- else -%}
-            {{- ('events_organizer.type.' ~ item.kind)|trans -}}
-            {%- if item.isSeries -%}
-                {%- if item.nextEditionDate %} · {{ 'events_organizer.organize.next'|trans({'%date%': item.nextEditionDate|events_date('yMMMEd')}) }}
-                {%- elseif item.lastEditionDate %} · {{ 'events_organizer.organize.last'|trans({'%date%': item.lastEditionDate|events_date('yMMMd')}) }}
-                {%- else %} · {{ 'events_organizer.organize.no_dates'|trans }}{% endif -%}
-                {{- ' · ' }}{{ 'events_organizer.organize.editions'|trans({'%count%': item.editionCount}) -}}
-            {%- elseif item.startDate -%}
-                {{- ' · ' }}{{ events_date_range(item.startDate, item.endDate, 'yMMMd') -}}
-            {%- endif -%}
-        {%- endif -%}
-        {#- Online with a country: its flag before the word (event_parts/_place.html.twig), the name for screen readers -#}
-        {%- if item.isOnline %} · <span class="text-nowrap">{% if item.countryCode %}<span class="fi fi-{{ item.countryCode.name }}" aria-hidden="true"></span> {% endif %}{{ 'events_organizer.organize.online'|trans }}{% if country %}<span class="visually-hidden">, {{ country }}</span>{% endif %}</span>
-        {%- elseif city or country %} · {% if item.countryCode %}<span class="fi fi-{{ item.countryCode.name }}" aria-hidden="true"></span> {% endif %}{{ [city, country]|filter(part => part is not null)|join(', ') }}{% endif -%}
-    </div>
-    {% if item.isRejected and item.rejectionReason %}
-        <p class="ev-organized-reason">{{ 'events_organizer.organize.reason'|trans({'%reason%': item.rejectionReason}) }}</p>
+{%- set day = item.isSeries ? (item.nextEditionDate ?? item.lastEditionDate) : item.startDate -%}
+{%- set home = item.isSeries ? path('manage_competition_series', {seriesId: item.id}) : path('manage_competition', {competitionId: item.id}) -%}
+{%- set name = item.reference.displayName -%}
+<li class="mng-row mng-row--menu mng-row--open" data-organized-id="{{ item.id }}" data-organized-kind="{{ item.kind }}">
+    {% if day %}
+        {{ include('organizer/_day.html.twig', {day: day, today: badge.value == 'live', year: day|date('Y', false) != today|date('Y')}, with_context: false) }}
+    {% else %}
+        <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
     {% endif %}
-    {{ include('events/_manage_items.html.twig', {item: item, return_url: path('organized_events'), return_title: return_title, layout: 'inline', unpublish_blockers: item.unpublishBlockers}) }}
-    {% if nested is defined %}{{ nested }}{% endif %}
+    <div class="mng-row-main">
+        <div class="mng-row-title">
+            <a href="{{ home }}" class="mng-row-link" data-organized-name>{{ name }}</a>
+            <span class="mng-pill{{ tones[badge.value] is defined ? ' mng-pill--' ~ tones[badge.value] }}" data-organized-state="{{ badge.value }}">{{ badge.translationKey|trans }}</span>
+        </div>
+        <ul class="mng-facts mng-facts--small" data-organized-facts>
+            <li{% if not item.isSeries %} class="mng-from-md"{% endif %}>{{ ('events_organizer.type.' ~ item.kind)|trans }}</li>
+            {% if item.isSeries %}
+                <li{% if item.nextEditionDate %} class="mng-from-md"{% endif %}>{% if item.nextEditionDate %}{{ 'events_organizer.organize.next'|trans({'%date%': item.nextEditionDate|events_date('yMMMEd')}) }}{% elseif item.lastEditionDate %}{{ 'events_organizer.organize.last'|trans({'%date%': item.lastEditionDate|events_date('yMMMd')}) }}{% else %}{{ 'events_organizer.organize.no_dates'|trans }}{% endif %}</li>
+                <li>{{ 'events_organizer.organize.editions'|trans({'%count%': item.editionCount}) }}</li>
+            {% elseif item.startDate %}
+                {# One day: the leaf beside it says it on a phone #}
+                <li{% if item.endDate is null or item.endDate|date('Y-m-d', false) == item.startDate|date('Y-m-d', false) %} class="mng-from-md"{% endif %}>{{ events_date_range(item.startDate, item.endDate, 'yMMMd') }}</li>
+            {% endif %}
+            {#- Online with a country: its flag before the word (event_parts/_place.html.twig), the name for screen readers -#}
+            {% if item.isOnline %}<li class="text-nowrap">{% if item.countryCode %}<span class="fi fi-{{ item.countryCode.name }}" aria-hidden="true"></span> {% endif %}{{ 'events_organizer.organize.online'|trans }}{% if country %}<span class="visually-hidden">, {{ country }}</span>{% endif %}</li>
+            {% elseif city or country %}<li>{% if item.countryCode %}<span class="fi fi-{{ item.countryCode.name }}" aria-hidden="true"></span> {% endif %}{{ [city, country]|filter(part => part is not null)|join(', ') }}</li>{% endif %}
+        </ul>
+        {% if item.isRejected and item.rejectionReason %}<p class="mng-row-sub mng-row-sub--warn" data-organized-reason>{{ 'events_organizer.organize.reason'|trans({'%reason%': item.rejectionReason}) }}</p>{% endif %}
+    </div>
+    <div class="mng-row-work mng-row-work--open"><div></div><div class="mng-row-actions"><a href="{{ home }}" class="btn mng-row-open {{ badge.value == 'live' ? 'btn-outline-primary' : 'btn-outline-secondary' }}" data-organized-manage>{{ 'series_manage.manage_date'|trans }}<span class="visually-hidden">: {{ name }}</span></a></div></div>
+    {{ include('events/_organized_menu.html.twig', {item: item, return_title: return_title, deletions: deletions}, with_context = false) }}
 </li>

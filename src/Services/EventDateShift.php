@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
+use SpeedPuzzling\Web\Value\RoundsStayReason;
 
 /**
  * An event's dates moved by a new first day (docs/features/competitions-management/README.md "Duplicating an event"
@@ -68,19 +69,23 @@ readonly final class EventDateShift
      */
     public function roundsCanMove(Competition $competition): bool
     {
-        $rounds = $this->roundRepository->ofCompetition($competition);
+        return $this->roundRepository->ofCompetition($competition) !== [] && $this->whyRoundsStay($competition) === null;
+    }
 
-        if ($rounds === []) {
-            return false;
-        }
+    /**
+     * Null: they may move, or there are none
+     */
+    public function whyRoundsStay(Competition $competition): null|RoundsStayReason
+    {
+        foreach ($this->roundRepository->ofCompetition($competition) as $round) {
+            $reason = $this->whyRoundStays($round);
 
-        foreach ($rounds as $round) {
-            if ($this->roundMustStay($round)) {
-                return false;
+            if ($reason !== null) {
+                return $reason;
             }
         }
 
-        return true;
+        return null;
     }
 
     /**
@@ -108,18 +113,18 @@ readonly final class EventDateShift
         return $moved;
     }
 
-    private function roundMustStay(CompetitionRound $round): bool
+    private function whyRoundStays(CompetitionRound $round): null|RoundsStayReason
     {
         if ($round->stopwatchStatus !== null) {
-            return true;
+            return RoundsStayReason::Stopwatch;
         }
 
         foreach ($round->roundPuzzles as $roundPuzzle) {
             if ($roundPuzzle->hideUntilRoundStarts) {
-                return true;
+                return RoundsStayReason::SecretPuzzle;
             }
         }
 
-        return $this->officialResultsGuard->roundHasResults($round->id->toString());
+        return $this->officialResultsGuard->roundHasResults($round->id->toString()) ? RoundsStayReason::Results : null;
     }
 }

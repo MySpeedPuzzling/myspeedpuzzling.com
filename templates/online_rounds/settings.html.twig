@@ -25,7 +25,7 @@
 {% block content %}
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
         {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition.id})},
         {label: 'online_rounds.settings.title'|trans},
     ]}) }}
@@ -48,6 +48,8 @@
                 {{ ('online_rounds.settings.unavailable.' ~ availability.value)|trans }}
                 {% if availability.value == 'in_person_event' %}
                     <a href="{{ path('edit_competition', {competitionId: competition.id}) }}" class="alert-link">{{ 'online_rounds.settings.unavailable.edit_event'|trans }}</a>
+                {% elseif availability.value == 'no_time_limit' %}
+                    <a href="{{ path('edit_competition_round', {roundId: round.id, return: page_url}) }}" class="alert-link">{{ 'competition.edit_round'|trans }}</a>
                 {% endif %}
             </div>
         {% elseif online_round is null %}

@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
-use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
+use SpeedPuzzling\Web\Services\OrganizerMoment;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,7 +37,7 @@ final class RemovePuzzleFromRoundController extends AbstractController
         private readonly PuzzleRepository $puzzleRepository,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
-        private readonly ZonedDateTimeFormatter $zonedDateTimeFormatter,
+        private readonly OrganizerMoment $organizerMoment,
         private readonly SecretRevealPreview $secretRevealPreview,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
     ) {
@@ -126,7 +126,7 @@ final class RemovePuzzleFromRoundController extends AbstractController
         } else {
             $this->addFlash('success', $this->translator->trans('competition.reveal.flash.removed_stays_hidden', [
                 '%puzzle%' => $puzzleName,
-                '%time%' => $this->zonedDateTimeFormatter->format($hiddenUntil, $timezone, $round->isTimezoneAssumed()),
+                '%time%' => $this->organizerMoment->format($hiddenUntil, $timezone, $round->isTimezoneAssumed()),
             ]));
         }
 

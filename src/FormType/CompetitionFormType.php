@@ -237,6 +237,16 @@ final class CompetitionFormType extends AbstractType
             ]);
         }
 
+        // A date of a series whose name ends with its day (DayInName) - the form's own question, no field of the event
+        if ($options['rename_with_date_field'] === true) {
+            $builder->add('renameWithDate', CheckboxType::class, [
+                'label' => 'event_manage.details.rename_with_date',
+                'mapped' => false,
+                'required' => false,
+                'data' => true,
+            ]);
+        }
+
         // Edit forms only - a new event's first URL comes from its name
         if ($options['url_field'] === true) {
             $builder->add('slug', TextType::class, [
@@ -330,6 +340,7 @@ final class CompetitionFormType extends AbstractType
             'organization_choices' => null,
             'schedule_field' => false,
             'move_rounds_field' => false,
+            'rename_with_date_field' => false,
         ]);
 
         $resolver->setAllowedTypes('url_field', 'bool');
@@ -337,6 +348,7 @@ final class CompetitionFormType extends AbstractType
         $resolver->setAllowedTypes('organization_choices', ['null', 'array']);
         $resolver->setAllowedTypes('schedule_field', 'bool');
         $resolver->setAllowedTypes('move_rounds_field', 'bool');
+        $resolver->setAllowedTypes('rename_with_date_field', 'bool');
     }
 
     private function buildPlayerOptionHtml(

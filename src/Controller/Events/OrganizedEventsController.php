@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Events;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetEventsViewerData;
+use SpeedPuzzling\Web\Query\GetEventDeletionFacts;
 use SpeedPuzzling\Web\Query\GetOrganizedEvents;
 use SpeedPuzzling\Web\Results\OrganizedEvent;
 use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
@@ -32,6 +33,7 @@ final class OrganizedEventsController extends AbstractController
         readonly private GetEventsViewerData $getEventsViewerData,
         readonly private ViewerOrganizing $viewerOrganizing,
         readonly private GetOrganizedEvents $getOrganizedEvents,
+        readonly private GetEventDeletionFacts $getEventDeletionFacts,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -84,17 +86,24 @@ final class OrganizedEventsController extends AbstractController
             ];
         }
 
+        // An organization with something ahead before one where everything is over
+        $isOver = static fn (array $group): bool => array_all($group['items'], static fn (OrganizedEvent $item): bool => $item->badge($today) === OrganizerBadge::Past);
+        usort($groups, static fn (array $a, array $b): int => $isOver($a) <=> $isOver($b));
+
         return $this->render('events/organized.html.twig', [
             'groups' => $groups,
             'items' => self::sorted($rest, $today),
             'total' => count($groups) + count($rest),
             'has_leagues' => $viewer->organizesLeagues,
             'today' => $today,
+            // What Delete in an event's ⋯ menu names
+            'deletions' => $this->getEventDeletionFacts->ofEvents($viewer->organizedCompetitionIds()),
         ]);
     }
 
     /**
-     * What needs attention first, then what is coming, then the rest - by name within each
+     * What is on now, what was rejected, then what comes next by its day (a draft and one waiting for approval too - its pill
+     * says so), without a day, overdue drafts, and what is over (the latest first)
      *
      * @param list<OrganizedEvent> $items
      *
@@ -102,17 +111,22 @@ final class OrganizedEventsController extends AbstractController
      */
     private static function sorted(array $items, DateTimeImmutable $today): array
     {
+        $day = static fn (OrganizedEvent $item): null|string => ($item->isSeries() ? $item->nextEditionDate ?? $item->lastEditionDate : $item->startDate)?->format('Y-m-d');
         $rank = static fn (OrganizedEvent $item): int => match ($item->badge($today)) {
-            OrganizerBadge::Rejected => 0,
-            OrganizerBadge::Draft => 1,
-            OrganizerBadge::WaitingForApproval => 2,
-            OrganizerBadge::Live => 3,
-            OrganizerBadge::Upcoming => 4,
-            OrganizerBadge::DateNotSet => 5,
-            OrganizerBadge::Past => 6,
+            OrganizerBadge::Live => 0,
+            // The reason waits to be read
+            OrganizerBadge::Rejected => 1,
+            OrganizerBadge::Past => 5,
+            default => match (true) {
+                $day($item) === null => 3,
+                // A draft nobody published in time
+                $day($item) < $today->format('Y-m-d') => 4,
+                default => 2,
+            },
         };
 
         usort($items, static fn (OrganizedEvent $a, OrganizedEvent $b): int => $rank($a) <=> $rank($b)
+            ?: ($a->badge($today) === OrganizerBadge::Past ? $day($b) <=> $day($a) : $day($a) <=> $day($b))
             ?: strcmp(SearchText::fold($a->name), SearchText::fold($b->name)));
 
         return $items;

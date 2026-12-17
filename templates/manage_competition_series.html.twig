@@ -1,74 +1,53 @@
-{% extends 'base.html.twig' %}
+{% extends 'series_manage/_layout.html.twig' %}
 
-{% block title %}{{ 'series.manage'|trans }} - {{ series.name }}{% endblock %}
+{#
+    The "Dates" tab of a series (ManageCompetitionSeriesController): what comes next first, the past ones folded, then what
+    is rare. Variables: series, upcoming_editions, past_editions (list<SeriesEdition>), edition_rounds, has_events_to_add,
+    deletions (array<string, EventDeletionFacts> by date).
+#}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: series.name},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('events'), fallbackTitle: 'events.title'|trans}) }}
+{% set series_id = series.id %}
+{% set active = 'dates' %}
+{% set page_title = 'series_manage.tabs.dates'|trans %}
 
-    <div class="pb-4">
-        <h1 class="h2">{{ series.name }}</h1>
+{% block event_content %}
+    {% set here = {return: series_home, return_title: series_name} %}
+    {% set next_dates = path('event_wizard_series_next_dates', {seriesId: series.id}) %}
+    {% set rejected = head.isRejected %}
+    {{ include('organizer/_state_notice.html.twig', {head: head, kind: 'series', details_url: path('edit_competition_series', {seriesId: series.id})}, with_context: false) }}
 
-        <div class="mb-3 d-flex flex-wrap gap-2">
-            <a href="{{ path('edit_competition_series', {'seriesId': series.id, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-outline-primary">
-                <i class="bi bi-pencil me-1"></i>{{ 'series.edit_series'|trans }}
-            </a>
-            {# The event creation wizard's Dates + each date's round for an existing series (W3) - one picked day or many; the
-               classic "Add edition" / "Add several dates" forms were retired 2026-11-18 (creation-wizard.md) #}
-            <a href="{{ path('event_wizard_series_next_dates', {seriesId: series.id}) }}" class="btn btn-primary" data-next-dates-link>
-                <i class="bi bi-calendar-plus me-1"></i>{{ 'event_wizard_series.next_dates.button'|trans }}
-            </a>
-            {% if has_events_to_add %}
-                <a href="{{ path('add_events_to_series', {seriesId: series.id}) }}" class="btn btn-outline-primary" data-add-existing-events-link>
-                    <i class="bi bi-folder-symlink me-1"></i>{{ 'restructure.add_events.title'|trans }}
-                </a>
-            {% endif %}
-            <a href="{{ path('manage_series_page', {'seriesId': series.id, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-outline-primary">
-                <i class="bi bi-layout-text-window-reverse me-1"></i>{{ 'page_sections.manage_button'|trans }}
-            </a>
-            {# Leagues of this series (docs/features/leagues/README.md - plan v2 ORG) #}
-            <a href="{{ path('league_list', {series: series.id}) }}" class="btn btn-outline-primary" data-series-leagues-link>
-                <i class="bi bi-trophy me-1"></i>{{ 'league_manage.menu.leagues'|trans }}
-            </a>
-            {# A series used as an organiser's bucket becomes an organization (docs/features/organizations/README.md) #}
-            {% if series.organization is null %}
-                <a href="{{ path('create_organization_from_series', {'seriesId': series.id, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-outline-primary" data-to-organization-link>
-                    <i class="bi bi-diagram-3 me-1"></i>{{ 'organizer_tools.menu.to_organization'|trans }}
-                </a>
-            {% endif %}
-            {% if is_granted(constant('SpeedPuzzling\\Web\\Security\\CompetitionSeriesDeleteVoter::COMPETITION_SERIES_DELETE'), series.id) %}
-                <button type="button" class="btn btn-outline-danger ms-auto" data-bs-toggle="modal" data-bs-target="#deleteCompetitionSeriesModal-{{ series.id }}" title="{{ 'series.delete.button'|trans }}">
-                    <i class="bi bi-trash"></i>
-                </button>
+    {% if upcoming_editions is empty and past_editions is empty %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-plus', title: 'series_manage.empty_title'|trans, text: 'series_manage.empty'|trans} %}
+            {% block actions %}<a href="{{ next_dates }}" class="btn {{ rejected ? 'btn-outline-primary' : 'btn-primary' }}" data-next-dates-link>{{ 'event_wizard_series.next_dates.button'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% else %}
+        {% embed 'organizer/_section_head.html.twig' with {title: 'series_manage.coming'|trans} %}
+            {% block actions %}<a href="{{ next_dates }}" class="btn {{ rejected ? 'btn-outline-primary' : 'btn-primary' }}" data-next-dates-link><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_series.next_dates.button'|trans }}</a>{% endblock %}
+        {% endembed %}
+        <div class="mng-card mng-card--list">
+            {% if upcoming_editions is empty %}
+                <p class="mng-list-empty">{{ 'series_manage.nothing_coming'|trans }}</p>
+            {% else %}
+                {{ include('_series_editions_table.html.twig', {editions: upcoming_editions, coming: true}) }}
             {% endif %}
         </div>
 
-        {% if is_granted(constant('SpeedPuzzling\\Web\\Security\\CompetitionSeriesDeleteVoter::COMPETITION_SERIES_DELETE'), series.id) %}
-            {{ include('_competition_series_delete_modal.html.twig', {id: series.id, name: series.name}) }}
+        {% if past_editions is not empty %}
+            <details class="mng-card mng-card--list mng-fold-card"{{ past_editions|length <= 5 ? ' open' }} data-past-dates>
+                <summary>{{ 'series_manage.past'|trans({'%count%': past_editions|length}) }}</summary>
+                {{ include('_series_editions_table.html.twig', {editions: past_editions, coming: false}) }}
+            </details>
         {% endif %}
+    {% endif %}
 
-        {% for flash_message in app.flashes('success') %}
-            <div class="alert alert-success">
-                <i class="ci-check-circle me-2"></i>
-                {{ flash_message }}
-            </div>
-        {% endfor %}
-
-        {% if upcoming_editions|length > 0 %}
-            <h2 class="h4 mt-4 mb-3">{{ 'series.upcoming_editions'|trans }}</h2>
-            {{ include('_series_editions_table.html.twig', {editions: upcoming_editions, series: series}) }}
-        {% endif %}
-
-        {% if past_editions|length > 0 %}
-            <h2 class="h4 mt-4 mb-3">{{ 'series.past_editions'|trans }}</h2>
-            {{ include('_series_editions_table.html.twig', {editions: past_editions, series: series}) }}
-        {% endif %}
-
-        {% if upcoming_editions|length == 0 and past_editions|length == 0 %}
-            <p class="text-muted mt-4">{{ 'series.no_editions'|trans }}</p>
-        {% endif %}
+    {{ include('organizer/_section_head.html.twig', {title: 'series_manage.more'|trans}, with_context: false) }}
+    <div class="mng-card mng-card--list">
+        <ul class="mng-list">
+            {# Leagues of this series (docs/features/leagues/README.md - plan v2 ORG) #}
+            {{ include('event_manage/_link_row.html.twig', {icon: 'bi-trophy', label: 'league_manage.menu.leagues', value: 'series_manage.leagues'|trans, unset: true, url: path('league_list', {series: series.id}), attr: 'data-series-leagues-link'}, with_context: false) }}
+            {% if has_events_to_add %}{{ include('event_manage/_link_row.html.twig', {icon: 'bi-folder-symlink', label: 'restructure.add_events.title', value: 'series_manage.add_existing'|trans, unset: true, url: path('add_events_to_series', {seriesId: series.id}), attr: 'data-add-existing-events-link'}, with_context: false) }}{% endif %}
+            {# A series used as an organiser's bucket becomes an organization (docs/features/organizations/README.md) #}
+            {% if series.organization is null %}{{ include('event_manage/_link_row.html.twig', {icon: 'bi-diagram-3', label: 'organizer_tools.menu.to_organization', value: 'series_manage.to_organization'|trans, unset: true, url: path('create_organization_from_series', {seriesId: series.id}|merge(here)), attr: 'data-to-organization-link'}, with_context: false) }}{% endif %}
+        </ul>
     </div>
 {% endblock %}

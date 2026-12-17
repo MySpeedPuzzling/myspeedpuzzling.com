@@ -1,140 +1,81 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{# Referees of one competition - docs/features/competitions-management/live-results.md "Referees" #}
+{# Referees of one competition - docs/features/competitions-management/live-results.md "Referees": who they are with what
+   they entered, adding more, and the link with its QR code to hand them. Variables: competition, referees, referees_link,
+   form, error (a refused change). #}
 
-{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set crumbs = [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})}] %}
+{% set page_title = 'competition_referees.title'|trans %}
 
-{% block title %}{{ 'competition_referees.title'|trans }} - {{ competition.name }}{% endblock %}
+{% block event_content %}
+    {% if error is defined %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context: false) }}{% endif %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
-        {label: 'competition_referees.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('edit_competition', {competitionId: competition.id}), fallbackTitle: 'competition.edit_event'|trans}) }}
-
-    <div class="pb-4">
-        <h1 class="h2">{{ competition.name }}</h1>
-        <h2 class="h4 mt-4">{{ 'competition_referees.title'|trans }}</h2>
-        <p class="text-muted" style="max-width: 48rem;">{{ 'competition_referees.intro'|trans }}</p>
-
-        {% if error is defined %}
-            <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {{ include('organizer/_section_head.html.twig', {title: referees is empty ? page_title : 'competition_referees.list.title'|trans({'%count%': referees|length}), help: 'event_manage.referees.help'|trans}, with_context: false) }}
+    <div class="mng-card{{ referees is empty ? '' : ' mng-card--list' }}">
+        {% if referees is not empty %}
+            <ul class="mng-list">
+                {% for referee in referees %}
+                    {% set referee_name = player_display_name(referee.playerName, referee.playerCode) %}
+                    {# Activity (judge-speed J1): in the zone of the round of the last change - the venue's time;
+                       the day only when it is not today there #}
+                    {% if referee.lastEnteredAt is not null %}
+                        {% set activity_zone = referee.lastRoundTimezone %}
+                        {% set activity_time = referee.lastEnteredAt|date('Y-m-d', activity_zone) == now()|date('Y-m-d', activity_zone)
+                            ? referee.lastEnteredAt|format_datetime(pattern: 'HH:mm', timezone: activity_zone)
+                            : referee.lastEnteredAt|format_datetime(pattern: 'd MMM HH:mm', timezone: activity_zone) %}
+                        {% set activity = 'competition_referees.list.activity_value'|trans({'%count%': referee.resultsEntered, '%time%': activity_time, '%round%': referee.lastRoundName}) %}
+                    {% else %}
+                        {% set activity = 'competition_referees.list.activity_none'|trans %}
+                    {% endif %}
+                    <li class="mng-row mng-row--tool" data-referee="{{ referee.playerId }}">
+                        <div class="mng-row-main">
+                            <div class="mng-row-title">
+                                {% if referee.playerCountry is not null %}<span class="shadow-custom fi fi-{{ referee.playerCountry.name }}"></span>{% endif %}
+                                <a href="{{ path('player_profile', {playerId: referee.playerId}) }}">{{ referee_name }}</a>
+                            </div>
+                            <ul class="mng-facts mng-facts--small">
+                                {% if referee.playerName is not empty %}<li>#{{ referee.playerCode|upper }}</li>{% endif %}
+                                <li data-referee-activity>{{ activity }}</li>
+                            </ul>
+                        </div>
+                        <div class="mng-row-aside">
+                            <form method="post" action="{{ path('competition_referee_remove', {competitionId: competition.id, playerId: referee.playerId}) }}"
+                                  data-mng-confirm="{{ 'event_manage.referees.remove_question'|trans({'%name%': referee_name}) }}" data-mng-confirm-text="{{ 'event_manage.referees.remove_text'|trans }}" data-mng-confirm-yes="{{ 'competition_referees.remove.button'|trans }}" data-mng-confirm-danger>
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\CompetitionRefereesPage::CSRF_TOKEN_ID')) }}">
+                                <button type="submit" class="mng-quiet">{{ 'competition_referees.remove.button'|trans }}<span class="visually-hidden">: {{ referee_name }}</span></button>
+                            </form>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
         {% endif %}
-
-        <div class="row g-4">
-            <div class="col-lg-7">
-                <div class="card shadow-sm mb-4">
-                    <div class="card-body">
-                        <h3 class="h5">{{ 'competition_referees.link.title'|trans }}</h3>
-                        <p class="small text-muted">{{ 'competition_referees.link.help'|trans }}</p>
-
-                        <div data-controller="clipboard" class="mb-3">
-                            <div class="input-group">
-                                <input {{ stimulus_target('clipboard', 'input') }}
-                                       value="{{ referees_link }}"
-                                       class="form-control"
-                                       type="text"
-                                       readonly
-                                       aria-label="{{ 'competition_referees.link.title'|trans }}"
-                                       data-action="click->clipboard#selectInputContent focus->clipboard#selectInputContent">
-                                <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-primary" type="button">
-                                    <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="ci-share" aria-hidden="true"></i>
-                                    {{ 'competition_referees.link.copy'|trans }}
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="d-flex flex-wrap align-items-center gap-3">
-                            <img src="{{ path('competition_referees_qr_code', {competitionId: competition.id}) }}" width="160" height="160" class="border rounded" alt="{{ 'competition_referees.link.qr_alt'|trans }}">
-                            <div class="small text-muted" style="max-width: 20rem;">
-                                <p class="mb-2">{{ 'competition_referees.link.qr_help'|trans }}</p>
-                                <a href="{{ path('competition_referees_qr_code', {competitionId: competition.id}) }}" download="referees-qr-code.svg" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'competition_referees.link.qr_download'|trans }}
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+        <div {% if referees is not empty %}class="mng-card-foot mng-card-foot--form"{% endif %}>
+            {{ form_start(form, {action: path('competition_referees', {competitionId: competition.id})}) }}
+                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                    {{ form_row(form.players, {label: 'competition_referees.add.title'}) }}
                 </div>
-            </div>
-
-            <div class="col-lg-5">
-                <div class="card shadow-sm mb-4">
-                    <div class="card-body">
-                        <h3 class="h5">{{ 'competition_referees.add.title'|trans }}</h3>
-
-                        {{ form_start(form, {action: path('competition_referees', {competitionId: competition.id})}) }}
-                            <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
-                                {{ form_row(form.players) }}
-                            </div>
-
-                            <button type="submit" class="btn btn-primary">{{ 'competition_referees.add.submit'|trans }}</button>
-                        {{ form_end(form) }}
-                    </div>
-                </div>
-            </div>
+                <button type="submit" class="btn {{ referees is empty ? 'btn-primary' : 'btn-outline-primary' }}">{{ 'competition_referees.add.submit'|trans }}</button>
+            {{ form_end(form) }}
         </div>
+    </div>
 
-        <h3 class="h5 mt-2">{{ 'competition_referees.list.title'|trans({'%count%': referees|length}) }}</h3>
-
-        {% if referees is empty %}
-            <p class="text-muted">{{ 'competition_referees.list.empty'|trans }}</p>
-        {% else %}
-            {# position-relative: the visually hidden texts in the table (position: absolute) stay inside the scroller -
-               without it they widen the page at 375 px (browser verification) #}
-            <div class="table-responsive position-relative">
-                <table class="table align-middle">
-                    <thead>
-                        <tr>
-                            <th>{{ 'competition_referees.list.player'|trans }}</th>
-                            <th class="d-none d-md-table-cell">{{ 'competition_referees.list.activity'|trans }}</th>
-                            <th>{{ 'competition_referees.list.added'|trans }}</th>
-                            <th><span class="visually-hidden">{{ 'competition_referees.remove.button'|trans }}</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for referee in referees %}
-                            {# Activity (judge-speed J1): in the zone of the round of the last change - the venue's time;
-                               the day only when it is not today there #}
-                            {% if referee.lastEnteredAt is not null %}
-                                {% set activity_zone = referee.lastRoundTimezone %}
-                                {% set activity_time = referee.lastEnteredAt|date('Y-m-d', activity_zone) == now()|date('Y-m-d', activity_zone)
-                                    ? referee.lastEnteredAt|format_datetime(pattern: 'HH:mm', timezone: activity_zone)
-                                    : referee.lastEnteredAt|format_datetime(pattern: 'd MMM HH:mm', timezone: activity_zone) %}
-                                {% set activity = 'competition_referees.list.activity_value'|trans({'%count%': referee.resultsEntered, '%time%': activity_time, '%round%': referee.lastRoundName}) %}
-                            {% else %}
-                                {% set activity = 'competition_referees.list.activity_none'|trans %}
-                            {% endif %}
-                            <tr data-referee="{{ referee.playerId }}">
-                                <td>
-                                    {% if referee.playerCountry is not null %}
-                                        <span class="shadow-custom fi fi-{{ referee.playerCountry.name }} me-1"></span>
-                                    {% endif %}
-                                    <a href="{{ path('player_profile', {playerId: referee.playerId}) }}">{{ player_display_name(referee.playerName, referee.playerCode) }}</a>
-                                    <small class="text-muted">#{{ referee.playerCode|upper }}</small>
-                                    <div class="small text-muted d-md-none" data-referee-activity-narrow>{{ activity }}</div>
-                                </td>
-                                <td class="small d-none d-md-table-cell" data-referee-activity>{{ activity }}</td>
-                                <td class="small text-muted">
-                                    {{ referee.addedAt|format_date('medium') }}
-                                    {% if referee.addedByName is not null %}· {{ referee.addedByName }}{% endif %}
-                                </td>
-                                <td class="text-end">
-                                    <form method="post" action="{{ path('competition_referee_remove', {competitionId: competition.id, playerId: referee.playerId}) }}" class="d-inline"
-                                          onsubmit="return confirm('{{ 'competition_referees.remove.confirm'|trans({'%name%': player_display_name(referee.playerName, referee.playerCode)})|e('js') }}')">
-                                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\CompetitionRefereesPage::CSRF_TOKEN_ID')) }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'competition_referees.remove.button'|trans }}</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+    {{ include('organizer/_section_head.html.twig', {title: 'competition_referees.link.title'|trans, help: 'competition_referees.link.help'|trans}, with_context: false) }}
+    <div class="mng-card mng-share" data-controller="clipboard">
+        <img src="{{ path('competition_referees_qr_code', {competitionId: competition.id}) }}" width="160" height="160" class="mng-qr" alt="{{ 'competition_referees.link.qr_alt'|trans }}">
+        <div class="mng-share-main">
+            <input {{ stimulus_target('clipboard', 'input') }} value="{{ referees_link }}" class="form-control" type="text" readonly aria-label="{{ 'competition_referees.link.title'|trans }}"
+                   data-action="click->clipboard#selectInputContent focus->clipboard#selectInputContent">
+            <div class="mng-card-links">
+                <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-outline-secondary" type="button">
+                    <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="ci-share me-1" aria-hidden="true"></i> {{ 'competition_referees.link.copy'|trans }}
+                </button>
+                <a href="{{ path('competition_referees_qr_code', {competitionId: competition.id}) }}" download="referees-qr-code.svg" class="btn btn-outline-secondary">
+                    <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'competition_referees.link.qr_download'|trans }}
+                </a>
             </div>
-            <p class="small text-muted">{{ 'competition_referees.list.activity_help'|trans }}</p>
-        {% endif %}
+            <p class="form-text mb-0">{{ 'competition_referees.link.qr_help'|trans }}</p>
+        </div>
     </div>
 {% endblock %}

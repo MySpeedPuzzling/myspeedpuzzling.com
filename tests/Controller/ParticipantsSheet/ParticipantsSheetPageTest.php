@@ -121,7 +121,7 @@ final class ParticipantsSheetPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('footer'));
         self::assertCount(1, $crawler->filter('.participants-sheet-bar'));
         self::assertSame('Results Cup', $crawler->filter('.participants-sheet-bar__event')->text());
-        self::assertSame('/en/edit-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, $crawler->filter('[data-participants-sheet-back]')->attr('href'));
+        self::assertSame('/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, $crawler->filter('[data-participants-sheet-back]')->attr('href'));
         self::assertStringContainsString('This tool needs JavaScript', $crawler->filter('noscript')->html());
     }
 
@@ -139,9 +139,9 @@ final class ParticipantsSheetPageTest extends WebTestCase
         foreach (['https://evil.example/', '//evil.example', '/\\evil.example'] as $hostile) {
             $crawler = $this->browser->request('GET', self::RESULTS_CUP . '?' . http_build_query(['return' => $hostile, 'return_title' => 'Phishing']));
             $back = $crawler->filter('[data-participants-sheet-back]');
-            self::assertSame('/en/edit-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, $back->attr('href'), $hostile);
-            self::assertSame('Edit event', trim($back->text()));
-            self::assertSame('Back to editing the event', $back->attr('aria-label'));
+            self::assertSame('/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, $back->attr('href'), $hostile);
+            self::assertSame('Overview', trim($back->text()));
+            self::assertSame('Back to Results Cup', $back->attr('aria-label'));
         }
 
         // A return address without its title: just "Back"
@@ -167,7 +167,6 @@ final class ParticipantsSheetPageTest extends WebTestCase
         ));
 
         $pages = [
-            '/en/edit-event/' . $competition => '/en/edit-event/' . $competition,
             '/en/manage-event-registration/' . $competition => '/en/manage-event-registration/' . $competition,
             '/en/manage-event-rounds/' . $competition => '/en/manage-event-rounds/' . $competition,
         ];
@@ -176,7 +175,8 @@ final class ParticipantsSheetPageTest extends WebTestCase
             $crawler = $this->browser->request('GET', $page);
             self::assertResponseIsSuccessful($page);
 
-            $links = $crawler->filter('a[href^="/en/participants-sheet/' . $competition . '"]');
+            // The event's own tab needs no way back: the sheet's goes to the event
+            $links = $crawler->filter('a[href^="/en/participants-sheet/' . $competition . '"]:not([data-event-tab])');
             self::assertGreaterThan(0, $links->count(), $page);
 
             foreach ($links as $link) {

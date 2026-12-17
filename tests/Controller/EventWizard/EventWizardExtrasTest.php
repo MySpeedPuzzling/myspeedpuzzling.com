@@ -306,11 +306,11 @@ final class EventWizardExtrasTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         $this->browser->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
         $this->browser->followRedirect();
 
         self::assertSelectorTextContains('[data-get-ready-row="registration"]', '0 of 80 places taken');
-        self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Judge added (1)');
+        self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Referee added (1)');
         self::assertSelectorTextContains('[data-get-ready-row="name_tags"]', 'Print name tags with QR codes');
         self::assertSelectorExists('[data-get-ready-row="timer_screen"]');
         self::assertSelectorExists('[data-get-ready-row="overlay"]');
@@ -409,7 +409,7 @@ final class EventWizardExtrasTest extends WebTestCase
         $this->database()->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $competitionId]);
 
         $this->browser->request('GET', $this->url($competitionId));
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 302);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 302);
     }
 
     /**

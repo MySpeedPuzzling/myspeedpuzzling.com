@@ -8,23 +8,35 @@ import { Controller } from '@hotwired/stimulus';
  * (flatpickr) writes the original input and fires its change event, which bubbles here.
  *
  * Under the checkbox, the concrete effect: "The start moves from 15.06.2027 to 22.06.2027 - …" (the `effect` value,
- * translated, with %from% and %to%) - Jan did not understand the bare checkbox.
+ * translated, with %from% and %to%) - Jan did not understand the bare checkbox. Rounds that have to stay say why instead
+ * (the same `option` target).
  *
- * The end date follows: while it still shows the saved end (or the one this controller put there), a new start moves it
- * by the same number of days - the organiser sees it and can change it. The server saves what was submitted.
+ * The end date follows, while it still shows the saved end (or the one this controller put there), by the same number of
+ * days: always where the rounds move along (`moves`), else only an event of one day or an end that would lie before the new
+ * start. The line `followed` says it, the organiser can change it; the server saves what was submitted.
+ *
+ * A date of a series whose name ends with its day ("Puzzle Night 4 February 2027"): `rename` offers the name with the new day
+ * once the date changes and while the name field is untouched - the server applies it under the same two conditions.
  */
 export default class extends Controller {
-    static targets = ['date', 'end', 'option', 'effect'];
+    static targets = ['date', 'end', 'option', 'effect', 'followed', 'rename', 'renameEffect'];
 
     static values = {
         original: String,
         originalEnd: String,
         effect: String,
+        moves: Boolean,
+        name: String,
+        nameBase: String,
+        nameLocale: String,
+        nameField: String,
+        nameEffect: String,
     };
 
     connect() {
         this.followedEnd = this.originalEndValue;
         this.update();
+        this.connected = true;
     }
 
     update() {
@@ -35,11 +47,22 @@ export default class extends Controller {
         const start = this.dateTarget.value.trim();
 
         if (this.hasOptionTarget) {
-            this.optionTarget.hidden = start === this.originalValue;
+            const hidden = this.optionTarget.hidden;
+            this.optionTarget.hidden = start === this.originalValue || start === '';
+
+            // It comes under the calendar or the save bar: nobody saves without having seen it
+            if (hidden && !this.optionTarget.hidden && this.connected) {
+                requestAnimationFrame(() => this.optionTarget.scrollIntoView({ block: 'nearest' }));
+            }
         }
 
         this.showEffect(start);
+        this.offerName(start);
         this.followEnd(start);
+
+        if (this.hasFollowedTarget) {
+            this.followedTarget.hidden = this.endTarget.value.trim() === this.originalEndValue || this.endTarget.value.trim() !== this.followedEnd;
+        }
     }
 
     showEffect(start) {
@@ -55,8 +78,26 @@ export default class extends Controller {
             return;
         }
 
-        this.effectTarget.textContent = this.effectValue.replace('%from%', this.originalValue).replace('%to%', start);
+        this.effectTarget.textContent = this.effectValue.replace('%from%', inWords(this.originalValue)).replace('%to%', inWords(start));
         this.effectTarget.hidden = false;
+    }
+
+    offerName(start) {
+        if (!this.hasRenameTarget) {
+            return;
+        }
+
+        const days = daysBetween(this.originalValue, start);
+        const typed = document.querySelector(this.nameFieldValue)?.value.trim();
+
+        this.renameTarget.hidden = days === null || days === 0 || typed !== this.nameValue;
+
+        if (this.renameTarget.hidden) {
+            return;
+        }
+
+        this.renameEffectTarget.textContent = this.nameEffectValue.replace('%name%', () => this.nameBaseValue + inWords(start, this.nameLocaleValue));
+        this.renameEffectTarget.hidden = false;
     }
 
     followEnd(start) {
@@ -70,7 +111,8 @@ export default class extends Controller {
             return;
         }
 
-        const end = addDays(this.originalEndValue, days);
+        const follows = this.movesValue || this.originalEndValue === this.originalValue || parseDay(this.originalEndValue) < parseDay(start);
+        const end = follows ? addDays(this.originalEndValue, days) : this.originalEndValue;
 
         if (end === null || end === this.endTarget.value.trim()) {
             return;
@@ -92,6 +134,13 @@ function parseDay(value) {
     const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
 
     return match ? Date.UTC(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : null;
+}
+
+// "28 March 2027" in the page's language
+function inWords(value, locale = document.documentElement.lang || undefined) {
+    const day = parseDay(value);
+
+    return day === null ? value : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(day);
 }
 
 function daysBetween(from, to) {

@@ -10,7 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleAlreadyRevealed;
 use SpeedPuzzling\Web\Message\RevealRoundPuzzleNow;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
-use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
+use SpeedPuzzling\Web\Services\OrganizerMoment;
 use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
@@ -31,7 +31,7 @@ final class RevealRoundPuzzleNowController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly PuzzleRepository $puzzleRepository,
         private readonly ClockInterface $clock,
-        private readonly ZonedDateTimeFormatter $zonedDateTimeFormatter,
+        private readonly OrganizerMoment $organizerMoment,
         private readonly OfficialResultsLiveUpdates $officialResultsLiveUpdates,
     ) {
     }
@@ -91,7 +91,7 @@ final class RevealRoundPuzzleNowController extends AbstractController
         } else {
             $this->addFlash('warning', $this->translator->trans('competition.reveal.flash.revealed_held', [
                 '%puzzle%' => $puzzleName,
-                '%time%' => $this->zonedDateTimeFormatter->format($hiddenUntil, $timezone, $timezoneAssumed),
+                '%time%' => $this->organizerMoment->format($hiddenUntil, $timezone, $timezoneAssumed),
             ]));
         }
     }

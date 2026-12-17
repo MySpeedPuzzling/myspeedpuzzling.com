@@ -135,7 +135,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         self::assertSame([$freeDay->format('Y-m-d')], $this->checkedDays($crawler));
         $taken = $crawler->filter('[data-date="' . $takenDay->format('Y-m-d') . '"]');
         self::assertStringContainsString('is-taken', (string) $taken->attr('class'));
-        self::assertSame('already has an edition', $taken->filter('.ev-add-editions-taken')->text());
+        self::assertSame('already a date of this series', $taken->filter('.ev-add-editions-taken')->text());
     }
 
     public function testNothingCheckedIsRefusedAndKeepsThePreview(): void

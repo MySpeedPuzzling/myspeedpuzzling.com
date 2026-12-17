@@ -62,7 +62,7 @@ final class ManageCompetitionRoundsControllerTest extends WebTestCase
         self::assertCount(1, $groupA->filter('[data-round-tool="seating"]'));
         self::assertStringStartsWith('/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_A . '?', (string) $groupA->filter('[data-round-tool="desk"]')->attr('href'));
         self::assertSame('Results desk', trim($groupA->filter('[data-round-tool="desk"]')->text()));
-        self::assertSame('Tables: 5 / 6 assigned - recommended before the round starts', trim((string) preg_replace('/\s+/', ' ', $groupA->filter('[data-seating-readiness]')->text())));
+        self::assertSame('5 of 6 have a table', trim((string) preg_replace('/\s+/', ' ', $groupA->filter('[data-seating-readiness]')->text())));
 
         // Every round's tab of the participants sheet: a solo round's people, a pair round's pairs (and the round list
         // has its own link - the tools partial adds none)
@@ -105,10 +105,27 @@ final class ManageCompetitionRoundsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/manage-event-rounds/' . CompetitionFixture::COMPETITION_WJPC_2024);
 
         $this->assertResponseIsSuccessful();
-        $card = $crawler->filter('[data-round-badge]')->reduce(static fn (Crawler $badge): bool => trim($badge->text()) === 'Qualification Round')->closest('.card');
+        $card = $crawler->filter('[data-round-badge]')->reduce(static fn (Crawler $badge): bool => trim($badge->text()) === 'Qualification Round')->closest('[data-round]');
         self::assertNotNull($card);
-        self::assertMatchesRegularExpression('/^Tables: 0 \/ \d+ assigned - recommended before the round starts$/', trim((string) preg_replace('/\s+/', ' ', $card->filter('[data-seating-readiness]')->text())));
+        self::assertMatchesRegularExpression('/^0 of \d+ have a table$/', trim((string) preg_replace('/\s+/', ' ', $card->filter('[data-seating-readiness]')->text())));
         self::assertSame('/en/manage-round-results/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, explode('?', (string) $card->filter('[data-round-tool="desk"]')->attr('href'))[0]);
+    }
+
+    public function testARoundOnADayOutsideTheEventIsSaidOnceAndNothingMoves(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $path = '/en/manage-event-rounds/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP;
+
+        $browser->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-rounds-outside]');
+
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE competition_round SET starts_at = starts_at + INTERVAL '40 days' WHERE id = :id", ['id' => OfficialResultsFixture::ROUND_GROUP_A]);
+        $browser->request('GET', $path);
+        self::assertSelectorCount(1, '[data-rounds-outside]');
+        self::assertSelectorTextContains('[data-rounds-outside]', 'is on a day outside the event');
+        self::assertSelectorExists('[data-rounds-outside] a[href="/en/edit-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '#event-when"]');
     }
 
     private static function startsIn(string $roundId, string $modifier): void
@@ -121,7 +138,7 @@ final class ManageCompetitionRoundsControllerTest extends WebTestCase
 
     private static function card(Crawler $crawler, string $roundName): Crawler
     {
-        $card = $crawler->filter('[data-round-badge]')->reduce(static fn (Crawler $badge): bool => trim($badge->text()) === $roundName)->closest('.card');
+        $card = $crawler->filter('[data-round-badge]')->reduce(static fn (Crawler $badge): bool => trim($badge->text()) === $roundName)->closest('[data-round]');
         self::assertNotNull($card);
 
         return $card;

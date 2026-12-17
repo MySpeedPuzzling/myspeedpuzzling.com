@@ -1,6 +1,7 @@
-{# The day a row is about - the events page's leaf with a quiet strip: `day` (its local day), `today` (coral) #}
+{# The day a row is about - the events page's leaf with a quiet strip: `day` (its local day), `today` (coral), `year` (say the year: the day is in another one) #}
 <time class="mng-day{{ today|default(false) ? ' mng-day--today' }}" datetime="{{ day|date('Y-m-d', false) }}">
     <span class="mng-day-name">{{ day|events_date('E') }}</span>
     <span class="mng-day-date">{{ day|date('j', false) }}</span>
     <span class="mng-day-month">{{ day|events_date('MMM') }}</span>
+    {% if year|default(false) %}<span class="mng-day-year">{{ day|date('Y', false) }}</span>{% endif %}
 </time>

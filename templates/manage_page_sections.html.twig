@@ -1,157 +1,125 @@
-{% extends 'base.html.twig' %}
+{% extends owner.isSeries ? 'series_manage/_layout.html.twig' : 'event_manage/_layout.html.twig' %}
 
-{# Page editor of an event, edition or series (docs/features/competitions-management/public-page.md). Expects: owner
+{# Page content of an event, edition or series (docs/features/competitions-management/public-page.md). Expects: owner
    (Value\PageSectionOwner), owner_name, back_url, view_url, sections (list<Results\PageSection>, an edition's inherited
    series sections last), section_types (what can be added), series_editor_url, publicly_visible (the page shows the
    sections only once the event/series is approved and published), is_draft (a draft: the draft hint instead of the
-   approval one), section_limit_reached #}
+   approval one) #}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% set competition_id = owner.competitionId %}
+{% set series_id = owner.isSeries ? owner.id : null %}
+{% set active = owner.isSeries ? 'page' : 'more' %}
+{% set crumbs = owner.isSeries ? [] : [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: owner.id})}] %}
+{% set page_title = 'page_sections.manage_title'|trans %}
 
-{% block title %}{{ 'page_sections.manage_title'|trans }} - {{ owner_name }}{% endblock %}
-
-{% block content %}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: back_url, fallbackTitle: owner_name}) }}
-
+{% block event_content %}
     {% set token = csrf_token(owner.csrfTokenId) %}
     {% set own_sections = sections|filter(section => not section.inherited) %}
     {% set inherited_sections = sections|filter(section => section.inherited) %}
+    {% set section_limit = constant('SpeedPuzzling\\Web\\Entity\\CompetitionPageSection::MAX_PER_PAGE') %}
+    {% set kinds %}
+        <ul class="mng-kind-cards" data-page-section-kinds>
+            {% for type in section_types %}
+                <li><a href="{{ path('add_page_section', owner.queryParameter|merge({type: type.value})) }}" class="mng-kind-card">
+                    <i class="bi {{ type.icon }}" aria-hidden="true"></i>
+                    <span><span class="mng-option-title">{{ ('page_sections.type.' ~ type.value)|trans }}</span><span class="mng-option-text">{{ ('page_sections.type_help.' ~ type.value)|trans }}</span></span>
+                </a></li>
+            {% endfor %}
+        </ul>
+    {% endset %}
 
-    <div class="pb-4">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div>
-                <h1 class="h3 mb-0">{{ 'page_sections.manage_title'|trans }}</h1>
-                <p class="text-muted mb-0">{{ owner_name }}</p>
-            </div>
-            {% if view_url %}
-                <a href="{{ view_url }}" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-eye me-1"></i>{{ 'page_sections.view_page'|trans }}
-                </a>
-            {% endif %}
+    {% if not publicly_visible %}
+        {{ include('organizer/_notice.html.twig', {icon: 'bi-eye-slash', title: 'page_sections.not_shown_yet'|trans, text: (is_draft|default(false)
+            ? (owner.isSeries ? 'drafts.hint.page_sections_series' : 'drafts.hint.page_sections')
+            : (owner.isSeries ? 'page_sections.not_public_yet_series' : 'page_sections.not_public_yet'))|trans, attr: 'data-page-sections-not-public'}, with_context: false) }}
+    {% endif %}
+
+    {{ include('organizer/_section_head.html.twig', {title: page_title, help: (owner.isSeries ? 'page_sections.intro_series' : 'page_sections.intro')|trans}, with_context: false) }}
+
+    {% if own_sections is empty %}
+        <div class="mng-card" data-page-sections-empty>
+            <h3 class="mng-card-title">{{ 'page_sections.empty'|trans }}</h3>
+            {{ kinds }}
         </div>
-
-        <p class="text-muted small mt-2">{{ (owner.isSeries ? 'page_sections.intro_series' : 'page_sections.intro')|trans }}</p>
-
-        {% if not publicly_visible %}
-            <div class="alert alert-warning small py-2" role="status" data-page-sections-not-public>
-                <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ (is_draft|default(false)
-                    ? (owner.isSeries ? 'drafts.hint.page_sections_series' : 'drafts.hint.page_sections')
-                    : (owner.isSeries ? 'page_sections.not_public_yet_series' : 'page_sections.not_public_yet'))|trans }}
-            </div>
-        {% endif %}
-
-        <div data-controller="page-sections-list"
+    {% else %}
+        <div class="mng-card mng-card--list" data-controller="page-sections-list"
              data-page-sections-list-url-value="{{ path('reorder_page_sections') }}"
              data-page-sections-list-owner-field-value="{{ owner.isSeries ? 'seriesId' : 'competitionId' }}"
              data-page-sections-list-owner-id-value="{{ owner.id }}"
              data-page-sections-list-token-value="{{ token }}"
-             data-page-sections-list-failed-message-value="{{ 'page_sections.reorder_failed'|trans }}"
-        >
-            <div class="alert alert-danger d-none" role="alert" data-page-sections-list-target="error"></div>
-
-            {% if own_sections is empty %}
-                <p class="my-4" data-page-sections-empty>{{ 'page_sections.empty'|trans }}</p>
-            {% else %}
-                <ul class="list-group shadow-sm my-3" data-page-sections-list-target="list">
-                    {% for section in own_sections %}
-                        <li class="list-group-item d-flex flex-wrap align-items-center gap-2{{ not section.visible ? ' bg-light' }}"
-                            id="page-section-{{ section.id }}"
-                            data-section-id="{{ section.id }}"
-                        >
-                            <span class="text-muted" style="cursor: grab;" data-drag-handle{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %} title="{{ 'page_sections.drag'|trans }}" aria-hidden="true">
-                                <i class="bi bi-grip-vertical"></i>
+             data-page-sections-list-failed-message-value="{{ 'page_sections.reorder_failed'|trans }}">
+            <div class="alert alert-danger m-3 d-none" role="alert" data-page-sections-list-target="error"></div>
+            <ul class="mng-list" data-page-sections-list-target="list">
+                {% for section in own_sections %}
+                    {% set kind = ('page_sections.type.' ~ section.type.value)|trans %}
+                    {% set section_name = section.title ?: kind %}
+                    {% set position = {first: loop.first, last: loop.last} %}
+                    <li class="mng-row mng-row--tool mng-section-row" id="page-section-{{ section.id }}" data-section-id="{{ section.id }}">
+                        <span class="mng-grip" data-drag-handle{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %} title="{{ 'page_sections.drag'|trans }}" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>
+                        <span class="mng-link-icon mng-from-md" aria-hidden="true"><i class="bi {{ section.type.icon }}"></i></span>
+                        <div class="mng-row-main">
+                            <div class="mng-row-title">
+                                <a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="text-reset text-break">{{ section_name }}</a>
+                                {% if not section.visible %}<span class="mng-pill mng-pill--draft">{{ 'page_sections.hidden_badge'|trans }}</span>{% endif %}
+                            </div>
+                            {% if section.title %}<ul class="mng-facts mng-facts--small"><li>{{ kind }}</li></ul>{% endif %}
+                        </div>
+                        <div class="mng-row-aside">
+                            <a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="mng-quiet mng-from-md" data-section-edit>{{ 'page_sections.edit'|trans }}<span class="visually-hidden">: {{ section_name }}</span></a>
+                            {# On a phone in the ⋯ menu, the name needs the room #}
+                            <span class="mng-arrows mng-from-md">
+                                <button type="button" class="mng-arrow" data-action="page-sections-list#moveUp" data-move="up" title="{{ 'page_sections.move_up'|trans }}" aria-label="{{ 'page_sections.move_up'|trans }}: {{ section_name }}"{{ loop.first ? ' disabled' }}><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
+                                <button type="button" class="mng-arrow" data-action="page-sections-list#moveDown" data-move="down" title="{{ 'page_sections.move_down'|trans }}" aria-label="{{ 'page_sections.move_down'|trans }}: {{ section_name }}"{{ loop.last ? ' disabled' }}><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
                             </span>
-
-                            <span class="flex-fill text-break{{ not section.visible ? ' text-muted' }}">
-                                <i class="bi {{ section.type.icon }} me-1" aria-hidden="true"></i>
-                                {% if section.title %}
-                                    {{ section.title }}
-                                    <span class="small text-muted">&middot; {{ ('page_sections.type.' ~ section.type.value)|trans }}</span>
-                                {% else %}
-                                    {{ ('page_sections.type.' ~ section.type.value)|trans }}
-                                {% endif %}
-                                {% if not section.visible %}
-                                    <span class="badge bg-secondary ms-1">{{ 'page_sections.hidden_badge'|trans }}</span>
-                                {% endif %}
-                            </span>
-
-                            <span class="d-flex flex-wrap align-items-center gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-secondary"
-                                        data-action="page-sections-list#moveUp"
-                                        data-move="up"
-                                        title="{{ 'page_sections.move_up'|trans }}"
-                                        aria-label="{{ 'page_sections.move_up'|trans }}"
-                                        {{ loop.first ? 'disabled' }}
-                                ><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary"
-                                        data-action="page-sections-list#moveDown"
-                                        data-move="down"
-                                        title="{{ 'page_sections.move_down'|trans }}"
-                                        aria-label="{{ 'page_sections.move_down'|trans }}"
-                                        {{ loop.last ? 'disabled' }}
-                                ><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
-
-                                <form method="post" action="{{ path('change_page_section_visibility', {sectionId: section.id}) }}" class="d-inline">
-                                    <input type="hidden" name="_token" value="{{ token }}">
-                                    <input type="hidden" name="visible" value="{{ section.visible ? '0' : '1' }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap">
-                                        <i class="bi {{ section.visible ? 'bi-eye-slash' : 'bi-eye' }} me-1" aria-hidden="true"></i>{{ (section.visible ? 'page_sections.hide' : 'page_sections.show')|trans }}
-                                    </button>
-                                </form>
-
-                                <a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="btn btn-sm btn-outline-primary text-nowrap">
-                                    <i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'page_sections.edit'|trans }}
-                                </a>
-
-                                <form method="post" action="{{ path('delete_page_section', {sectionId: section.id}) }}" class="d-inline"
-                                      onsubmit="return confirm('{{ 'page_sections.confirm_delete'|trans|e('js') }}');">
-                                    <input type="hidden" name="_token" value="{{ token }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ 'page_sections.delete'|trans }}" aria-label="{{ 'page_sections.delete'|trans }}">
-                                        <i class="bi bi-trash" aria-hidden="true"></i>
-                                    </button>
-                                </form>
-                            </span>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        </div>
-
-        {% set section_limit = constant('SpeedPuzzling\\Web\\Entity\\CompetitionPageSection::MAX_PER_PAGE') %}
-        {% if own_sections|length >= section_limit %}
-            <p class="text-muted small" data-page-sections-limit-reached>{{ 'page_sections.limit_reached'|trans({'%max%': section_limit}) }}</p>
-        {% else %}
-        <div class="dropdown">
-            <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-plus-lg me-1"></i>{{ 'page_sections.add_section'|trans }}
-            </button>
-            <ul class="dropdown-menu">
-                {% for type in section_types %}
-                    <li>
-                        <a class="dropdown-item" href="{{ path('add_page_section', owner.queryParameter|merge({type: type.value})) }}">
-                            <i class="bi {{ type.icon }} me-2" aria-hidden="true"></i>{{ ('page_sections.type.' ~ type.value)|trans }}
-                        </a>
+                            {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.round.menu'|trans({'%name%': section_name})} %}
+                                {% block items %}
+                                    <li class="mng-below-md"><a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="mng-menu-item"><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'page_sections.edit'|trans }}</a></li>
+                                    {% for move in ['up', 'down'] %}
+                                        <li class="mng-below-md"><button type="button" class="mng-menu-item" data-action="page-sections-list#move{{ move|capitalize }}" data-move="{{ move }}"{{ (move == 'up' ? position.first : position.last) ? ' disabled' }}><i class="bi bi-arrow-{{ move }}" aria-hidden="true"></i>{{ ('page_sections.move_' ~ move)|trans }}</button></li>
+                                    {% endfor %}
+                                    <li>
+                                        <form method="post" action="{{ path('change_page_section_visibility', {sectionId: section.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ token }}">
+                                            <input type="hidden" name="visible" value="{{ section.visible ? '0' : '1' }}">
+                                            <button type="submit" class="mng-menu-item"><i class="bi {{ section.visible ? 'bi-eye-slash' : 'bi-eye' }}" aria-hidden="true"></i>{{ (section.visible ? 'page_sections.hide' : 'page_sections.show')|trans }}</button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form method="post" action="{{ path('delete_page_section', {sectionId: section.id}) }}" data-mng-confirm="{{ 'event_manage.delete.question'|trans({'%name%': section_name}) }}" data-mng-confirm-text="{{ 'page_sections.delete_text'|trans }}" data-mng-confirm-danger>
+                                            <input type="hidden" name="_token" value="{{ token }}">
+                                            <button type="submit" class="mng-menu-item mng-menu-item--danger"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'page_sections.delete'|trans }}</button>
+                                        </form>
+                                    </li>
+                                {% endblock %}
+                            {% endembed %}
+                        </div>
                     </li>
                 {% endfor %}
             </ul>
+            {% if own_sections|length < section_limit %}
+                <div class="mng-card-foot">
+                    <details class="mng-add" data-page-section-add>
+                        <summary><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'page_sections.add_section'|trans }}</summary>
+                        {{ kinds }}
+                    </details>
+                </div>
+            {% endif %}
         </div>
-        {% endif %}
+    {% endif %}
+    {% if own_sections|length >= section_limit %}
+        <p class="mng-section-help" data-page-sections-limit-reached>{{ 'page_sections.limit_reached'|trans({'%max%': section_limit}) }}</p>
+    {% endif %}
 
-        {% if inherited_sections is not empty %}
-            <h2 class="h6 mt-5 mb-1">{{ 'page_sections.inherited_title'|trans }}</h2>
-            <p class="small text-muted mb-2">{{ 'page_sections.inherited_info'|trans }}</p>
-            <ul class="list-group" data-page-sections-inherited>
+    {% if inherited_sections is not empty %}
+        {% embed 'organizer/_section_head.html.twig' with {title: 'page_sections.inherited_title'|trans, help: 'page_sections.inherited_info'|trans} %}
+            {% block actions %}{% if series_editor_url %}<a href="{{ series_editor_url }}" class="btn btn-outline-secondary">{{ 'page_sections.manage_on_series'|trans }}</a>{% endif %}{% endblock %}
+        {% endembed %}
+        <div class="mng-card mng-card--list">
+            <ul class="mng-list" data-page-sections-inherited>
                 {% for section in inherited_sections %}
-                    <li class="list-group-item text-muted text-break">
-                        <i class="bi {{ section.type.icon }} me-1" aria-hidden="true"></i>{{ section.title ?: ('page_sections.type.' ~ section.type.value)|trans }}
-                    </li>
+                    <li class="mng-row mng-row--tool"><span class="mng-link-icon" aria-hidden="true"><i class="bi {{ section.type.icon }}"></i></span><div class="mng-row-main"><div class="mng-row-title">{{ section.title ?: ('page_sections.type.' ~ section.type.value)|trans }}</div></div></li>
                 {% endfor %}
             </ul>
-            {% if series_editor_url %}
-                <a href="{{ series_editor_url }}" class="btn btn-sm btn-outline-secondary mt-2">
-                    <i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>{{ 'page_sections.manage_on_series'|trans }}
-                </a>
-            {% endif %}
-        {% endif %}
-    </div>
+        </div>
+    {% endif %}
 {% endblock %}

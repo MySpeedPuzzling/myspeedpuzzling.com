@@ -3,8 +3,9 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * One question before something goes (templates/organizer/_confirm_dialog.html.twig, once per page). A form or the
  * submit button pressed carries `data-mng-confirm` (the question), `-text` (what goes and what stays), `-yes` (the
- * button) and `data-mng-confirm-danger`; the submit waits for the answer. Without JavaScript it submits at once - what must
- * never go at one press is a <details> with its form in it, whose <summary> carries the same attributes and the action
+ * button) and `data-mng-confirm-danger`; the submit waits for the answer. `-when` (a selector the form or button has to match
+ * at that moment) asks only for a choice that takes something away. Without JavaScript it submits at once - what must never go
+ * at one press is a <details> with its form in it, whose <summary> carries the same attributes and the action
  * `click->organizer-confirm#instead`: the question instead of the opened form.
  */
 export default class extends Controller {
@@ -24,7 +25,7 @@ export default class extends Controller {
         const submitter = event.submitter;
         const source = [submitter, event.target].find(element => element?.dataset.mngConfirm);
 
-        if (!source || typeof this.dialogTarget.showModal !== 'function') {
+        if (!source || (source.dataset.mngConfirmWhen && !source.matches(source.dataset.mngConfirmWhen)) || typeof this.dialogTarget.showModal !== 'function') {
             return;
         }
 
@@ -68,6 +69,13 @@ export default class extends Controller {
 
     no() {
         this.dialogTarget.close();
+    }
+
+    // Asked from a ⋯ menu that has closed meanwhile: the keyboard goes back to the menu's button (Escape too)
+    closed() {
+        if (this.source && !this.source.checkVisibility()) {
+            (this.source.closest('.mng-menu') ?? this.source.closest('details'))?.querySelector('summary')?.focus({ preventScroll: true });
+        }
     }
 
     // A tap beside the dialog

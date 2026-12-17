@@ -33,6 +33,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         color: $mng-ink;
     }
 
+    // A link in a text: the site's coral is too pale on white. No more specific than `.mng a`, so a list's dark links stay dark
+    a:where(:not([class])) {
+        color: $mng-coral-ink;
+    }
+
     a:focus-visible,
     button:focus-visible,
     summary:focus-visible {
@@ -165,6 +170,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     align-items: flex-start;
     justify-content: space-between;
     margin-bottom: .75rem;
+
+    // No tabs between it and the first card
+    &:not(:has(+ .mng-tabs)) {
+        margin-bottom: 1.5rem;
+    }
 }
 
 .mng-head-main {
@@ -420,6 +430,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     @include media-breakpoint-up(md) {
         padding: .5rem 1.25rem;
     }
+
+    // Its words start where the words of the rows do
+    > .mng-quiet:first-child {
+        margin-left: -.625rem;
+    }
 }
 
 .mng-push {
@@ -511,6 +526,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     align-items: center;
 }
 
+// "Edit" that opens another page stands exactly under the "Edit" that opens in place
+.mng-row-aside--edit {
+    @include media-breakpoint-up(md) {
+        margin-right: -.625rem;
+    }
+}
+
 // A row's state and its buttons. Below 992 px a line of their own: the state left, the buttons right. From 992 px two
 // columns at the same place in every row, the main button last - a second action is quiet text before it.
 .mng-row-work {
@@ -592,6 +614,12 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+.mng-from-md {
+    @include media-breakpoint-down(md) {
+        display: none !important;
+    }
+}
+
 // The day a row is about, as the events page's leaf (.ev-leaf) with a quiet strip
 .mng-day {
     flex: none;
@@ -630,6 +658,17 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     padding-bottom: .1875rem;
     color: $mng-muted;
     font-size: .6875rem;
+}
+
+.mng-day-month:has(+ .mng-day-year) {
+    padding-bottom: 0;
+}
+
+.mng-day-year {
+    padding-bottom: .1875rem;
+    color: $mng-ink;
+    font-size: .6875rem;
+    font-weight: 500;
 }
 
 .mng-day--today {
@@ -700,6 +739,28 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 .mng-pill--danger {
     background: #fdeaee;
     color: $mng-danger;
+}
+
+// On now: the word has a dot before it
+.mng-pill--live {
+    background: $mng-coral-soft;
+    color: $mng-coral-ink;
+
+    &::before {
+        flex: none;
+        width: .5rem;
+        height: .5rem;
+        border-radius: 50%;
+        background: $primary;
+        content: '';
+    }
+}
+
+// Not a colour alone: a cross and an edge
+.mng-pill--rejected {
+    background: #fdeaee;
+    color: $mng-danger;
+    box-shadow: inset 0 0 0 1px rgba($mng-danger, .35);
 }
 
 // ---- Notice: one thing to know, one thing to do ------------------------------------------------------------------
@@ -1022,6 +1083,15 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// Its own words, as "Edit" in the rows above
+.mng-card-foot > .mng-add > summary:not(.btn):not(.mng-quiet) {
+    gap: .5rem;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
 .mng-card-foot > .mng-add[open] {
     flex: 1 0 100%;
     min-width: 0;
@@ -1067,6 +1137,26 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
 .mng-field-narrow {
     max-width: 24rem;
+}
+
+// A country: the longest name stays on one line
+.mng-field-country {
+    max-width: 30rem;
+}
+
+// What is chosen in a searchable select reads as a value, not as a marked row
+.mng .ts-wrapper.single .ts-control > .item {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    background: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+// Room for the × beside the arrow
+.mng .ts-wrapper.single.plugin-clear_button .ts-control {
+    padding-right: 4rem !important;
 }
 
 // Several of a few: ticks that look like the pills they become
@@ -1142,6 +1232,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 
+// Three short ones stand side by side
+.mng-options--three {
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 // Cards of a word or two: side by side from sm
 .mng-options--short {
     @include media-breakpoint-up(sm) {
@@ -1201,6 +1298,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 // What only the chosen option asks for
 .mng-option-more {
     padding: 0 .875rem .875rem 2.625rem;
+}
+
+// … and nothing of it while another one is chosen
+.mng-option:not(:has(> .mng-option-label input:checked)) > .mng-option-more:has(> .mng-when-chosen) {
+    display: none;
 }
 
 // "More options": the rare ones, with what is chosen now while it is closed
@@ -1307,12 +1409,30 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     padding: .375rem;
     border: 1px solid $mng-line;
     border-radius: .75rem;
-    background: $white;
+    // A shade at the edge behind which more items are: the white ones go with the items and cover it at the list's ends
+    background:
+        linear-gradient($white 40%, rgba($white, 0)) top / 100% 2.5rem no-repeat local,
+        linear-gradient(rgba($white, 0), $white 60%) bottom / 100% 2.5rem no-repeat local,
+        linear-gradient(rgba($gray-900, .16), rgba($gray-900, 0)) top / 100% 1rem no-repeat scroll,
+        linear-gradient(rgba($gray-900, 0), rgba($gray-900, .16)) bottom / 100% 1rem no-repeat scroll,
+        $white;
     box-shadow: 0 .25rem .75rem rgba($gray-900, .08), 0 1rem 2rem rgba($gray-900, .12);
     list-style: none;
+    scroll-margin: 1rem;
+    // Longer than the room beside its button: it scrolls, not the page under it (organizer_menu_controller.js sets the height)
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    // Measured right after it is put back (reduced motion gives everything a .01ms transition)
+    transition-property: none;
 
     form {
         margin: 0;
+    }
+
+    // No room under it (organizer_menu_controller.js)
+    .is-up > & {
+        top: auto;
+        bottom: calc(100% + .375rem);
     }
 }
 
@@ -1331,6 +1451,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     text-align: left;
     text-decoration: none;
     cursor: pointer;
+
+    // With a mouse a long menu stays in the window
+    @media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+        min-height: 2.25rem;
+    }
 
     &:hover,
     &:focus-visible {
@@ -1443,6 +1568,12 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     border-radius: $mng-radius;
     background: $white;
     box-shadow: 0 .25rem 1.5rem rgba($gray-900, .2);
+
+    // Nothing to save yet: it waits at the end of the form and covers nothing
+    .mng-form:not(.is-dirty) & {
+        position: static;
+        box-shadow: 0 .0625rem .25rem rgba($gray-900, .06);
+    }
 }
 
 .mng-savebar-state {
@@ -1472,6 +1603,41 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
     .is-dirty & ~ .btn {
         margin-left: 0;
+    }
+}
+
+// A form that adds something: the button on the left with Cancel as in the short forms - the bar only on a phone
+.mng-savebar--adds {
+    .is-dirty & > .btn {
+        margin-left: auto;
+    }
+
+    > .mng-quiet {
+        order: -1;
+    }
+
+    @include media-breakpoint-up(md) {
+        .mng-form &,
+        .mng-form:not(.is-dirty) & {
+            position: static;
+            padding: 0;
+            border: 0;
+            background: none;
+            box-shadow: none;
+        }
+
+        .mng-savebar-state {
+            order: 1;
+        }
+
+        > .btn,
+        .is-dirty & > .btn {
+            margin-left: 0;
+        }
+
+        > .mng-quiet {
+            order: 0;
+        }
     }
 }
 
@@ -1942,6 +2108,28 @@ html:has(.has-bar) {
     margin: 0;
     padding-left: 1.25rem;
     color: $gray-700;
+    font-size: .875rem;
+
+    // Each line starts with its own number
+    &--numbered {
+        padding-left: 0;
+        list-style: none;
+    }
+}
+
+// The people of a team, one under another
+.mng-people {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        padding: .25rem 0;
+    }
+}
+
+.mng-people-code {
+    color: $mng-muted;
     font-size: .875rem;
 }
 
@@ -2933,4 +3121,935 @@ html:has(.has-bar) {
     color: $mng-ink;
     font-size: .9375rem;
     font-weight: 500;
+}
+
+// ---- The pages of an event (templates/event_manage/) -------------------------------------------------------------
+
+// A round's name with its colour before it (`--round-color`) - the event's public page shows the filled badge
+.mng-round-name {
+    display: inline-flex;
+    gap: .5rem;
+    align-items: baseline;
+    min-width: 0;
+    color: $mng-ink;
+    overflow-wrap: anywhere;
+
+    &::before {
+        flex: none;
+        width: .75rem;
+        height: .75rem;
+        border-radius: .25rem;
+        background: var(--round-color);
+        box-shadow: inset 0 0 0 1px rgba($gray-900, .15);
+        content: '';
+    }
+}
+
+.mng-facts .mng-fact-warn {
+    color: $mng-warn;
+    font-weight: 500;
+}
+
+.mng-facts > * > a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: $gray-400;
+    text-underline-offset: 3px;
+
+    &:hover {
+        color: $mng-ink;
+        text-decoration-color: currentcolor;
+    }
+}
+
+// Under a finger a row's facts are words: their pages are in its ⋯ menu too. What is missing stays a link, on a line of its own
+.mng-row--menu .mng-facts > * > a,
+.mng-round-head .mng-facts > * > a {
+    @include media-breakpoint-down(lg) {
+        text-decoration: none;
+        pointer-events: none;
+    }
+}
+
+.mng-row--menu .mng-facts > .mng-fact-line {
+    @include media-breakpoint-down(lg) {
+        flex: 1 0 100%;
+
+        &::before {
+            content: none;
+        }
+
+        > a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 2.75rem;
+            text-decoration: underline;
+            pointer-events: auto;
+        }
+    }
+}
+
+// A row with a ⋯ menu: in its corner on a small screen, after its buttons on a wide one
+.mng-row--menu {
+    @include media-breakpoint-down(lg) {
+        padding-right: 4rem;
+
+        > .mng-menu {
+            position: absolute;
+            top: .625rem;
+            right: .625rem;
+        }
+
+        > .mng-row-work {
+            flex-basis: calc(100% + 3rem);
+            margin-right: -3rem;
+        }
+    }
+
+    > .mng-menu {
+        flex: none;
+
+        > summary {
+            border-color: transparent;
+            background: transparent;
+
+            &:hover {
+                border-color: $gray-400;
+                background: $gray-200;
+            }
+        }
+
+        &[open] > summary {
+            border-color: $gray-400;
+            background: $white;
+        }
+    }
+}
+
+// Why something in a ⋯ menu is not offered
+.mng-menu-note {
+    max-width: 18rem;
+    margin: 0;
+    padding: .5rem .75rem;
+    color: $mng-muted;
+    font-size: .875rem;
+}
+
+// A row that leads to a page of its own, with an icon and what is set there now (event_manage/_link_row.html.twig)
+.mng-row--tool {
+    flex-wrap: nowrap;
+
+    .mng-setting-name a {
+        color: $mng-ink;
+        font-size: 1rem;
+        font-weight: 500;
+        text-decoration: none;
+
+        @include media-breakpoint-up(md) {
+            font-size: .9375rem;
+        }
+    }
+
+    .mng-setting-value {
+        font-size: .9375rem;
+    }
+}
+
+.mng-setting-value--none {
+    color: $mng-muted;
+    font-weight: 400;
+}
+
+.mng-link-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: .625rem;
+    background: $gray-200;
+    color: $gray-700;
+    font-size: 1.0625rem;
+}
+
+.mng-link-chevron {
+    flex: none;
+    color: $mng-muted;
+    font-size: .875rem;
+}
+
+// The checklist before an event
+.mng-ready-head {
+    flex-wrap: nowrap;
+    cursor: pointer;
+
+    details:not([open]) > & {
+        border-bottom: 0;
+        border-radius: calc(#{$mng-radius} - 1px);
+    }
+
+    > .mng-push {
+        flex: none;
+    }
+
+    > .bi {
+        color: $mng-muted;
+    }
+}
+
+.mng-ready-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    align-self: flex-start;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: $gray-200;
+    color: $gray-700;
+
+    .mng-ready--done & {
+        background: $mng-ok-soft;
+        color: $mng-ok;
+    }
+
+    .mng-ready--todo & {
+        background: none;
+        color: $mng-muted;
+        font-size: 1.375rem;
+    }
+
+    .mng-ready--tip & {
+        background: $mng-warn-soft;
+        color: $mng-warn;
+    }
+}
+
+.mng-ready > .mng-row-aside {
+    margin-left: auto;
+}
+
+// Done needs no second look
+.mng-ready--done {
+    padding-top: .375rem;
+    padding-bottom: .375rem;
+
+    .mng-ready-icon {
+        align-self: center;
+    }
+
+    .mng-row-title {
+        color: $gray-700;
+        font-weight: 400;
+    }
+}
+
+// An address to hand out, with its Copy
+.mng-copy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    margin-top: .25rem;
+
+    code {
+        padding: .25rem .5rem;
+        border-radius: .375rem;
+        background: $gray-200;
+        color: $mng-ink;
+        font-size: .875rem;
+    }
+}
+
+// One topic of a long form: what it is about beside its card on a wide screen, above it on a narrow one
+.mng-form-section {
+    margin-bottom: 1.75rem;
+
+    > .mng-card {
+        margin-bottom: 0;
+    }
+
+    @include media-breakpoint-up(lg) {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+        gap: 0 2rem;
+        align-items: start;
+
+        > .mng-section-head {
+            margin: 1.125rem 0 0;
+
+            > div:first-child {
+                flex-basis: 100%;
+            }
+        }
+
+        > .mng-card:only-child {
+            grid-column: 2;
+        }
+    }
+}
+
+// What belongs to the whole form stands under its cards
+.mng-form-aside,
+.mng-form-section ~ .mng-savebar {
+    @include media-breakpoint-up(lg) {
+        margin-left: 17rem;
+    }
+}
+
+// Its fields, one under another
+.mng-form-card {
+    display: grid;
+    gap: 1.125rem;
+
+    > *,
+    > .mng-fields > *,
+    .mb-3 {
+        min-width: 0;
+        margin-bottom: 0 !important;
+    }
+}
+
+// A card that is one line until it is opened
+.mng-card--fold {
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+
+    &[open] {
+        padding-bottom: 1.25rem;
+    }
+
+    > .mng-form-card {
+        margin-top: .5rem;
+    }
+}
+
+// The last thing on a page: what removes the thing itself
+.mng-danger-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2rem;
+
+    > div {
+        flex: 1 1 18rem;
+    }
+
+    form {
+        margin: 0;
+    }
+}
+
+.mng .mng-danger-outline {
+    gap: .5rem;
+    border: 1px solid $gray-400;
+    background: $white;
+    color: $mng-danger;
+
+    &:hover,
+    &:focus-visible {
+        border-color: $mng-danger;
+        background: $white;
+        color: $mng-danger;
+    }
+}
+
+// Deleting in two steps (organizer/_delete.html.twig): opened only without JavaScript, else the question comes instead
+.mng-delete {
+    > summary {
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    > form {
+        max-width: 22rem;
+        padding: .75rem;
+        color: $mng-ink;
+        font-size: .9375rem;
+    }
+}
+
+// ---- A page about one round: which one it is (event_manage/_round_head.html.twig) ------------------------------------
+
+.mng-round-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    align-items: center;
+    margin: 1.75rem 0 1.5rem;
+
+    > .mng-row-main {
+        flex: 1 1 14rem;
+    }
+}
+
+.mng-round-title {
+    margin-bottom: .25rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+// What a page without a round's head is about
+.mng-page-title {
+    margin: 1.75rem 0 1.25rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.mng-round-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+}
+
+// A fact among fields: nothing to type there
+.mng-form-fact {
+    display: inline-flex;
+    gap: .5rem;
+    align-items: center;
+    color: $mng-ink;
+    font-weight: 500;
+}
+
+.mng-input-short {
+    max-width: 10rem;
+}
+
+// Several "More options" in one card
+.mng-form-card--folds {
+    gap: 0;
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+
+    > .mng-more {
+        padding: .25rem 0;
+
+        + .mng-more {
+            border-top: 1px solid $mng-line;
+        }
+
+        > .mng-form-card {
+            padding: .5rem 0 1rem;
+        }
+    }
+}
+
+// What a save waits for: a question, not an error
+.mng-card--ask {
+    border-color: $mng-warn;
+}
+
+// ---- A round's puzzles (manage_round_puzzles.html.twig) -----------------------------------------------------------
+
+.mng-legend {
+    margin-bottom: .5rem;
+    color: $mng-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
+// The puzzle's letter, or the organiser's own label for it
+.mng-letter {
+    flex: none;
+    min-width: 1.75rem;
+    max-width: 6rem;
+    color: $gray-700;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.mng-puzzle-status {
+    display: flex;
+    gap: .5rem;
+    margin: .25rem 0 0;
+    color: $gray-700;
+    font-size: .875rem;
+}
+
+// What is true of the thing now, above what can be changed about it
+.mng-panel-status {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: .5rem;
+    color: $mng-ink;
+    font-weight: 500;
+
+    ~ .mng-row-sub {
+        margin-bottom: .5rem;
+    }
+
+    ~ form,
+    ~ details {
+        margin-top: 1.25rem;
+    }
+}
+
+// What holds for the whole list, said once above it
+.mng-secret-head {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .625rem;
+    align-items: baseline;
+    color: $gray-700;
+    font-size: .9375rem;
+
+    p {
+        margin: 0;
+    }
+}
+
+// Beside a form of the panel, not in it
+.mng-edit-rare--own {
+    margin: 1rem 0 0;
+    padding-top: .5rem;
+    border-top: 1px solid $mng-line;
+}
+
+.mng-checks {
+    display: grid;
+}
+
+// The order: a line is moved by its arrows; its number is typed only without JavaScript
+.mng-arrange {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr) auto;
+        gap: .25rem .75rem;
+        align-items: center;
+        padding: .5rem .625rem;
+        border: 1px solid $mng-line;
+        border-radius: .625rem;
+        background: $white;
+
+        @include media-breakpoint-up(md) {
+            grid-template-columns: 2rem minmax(0, 1fr) 12rem auto;
+        }
+    }
+}
+
+.mng-arrange-position {
+    .is-ready & {
+        display: none;
+    }
+}
+
+.mng-arrange-number {
+    display: none;
+    color: $gray-700;
+    font-weight: 600;
+    text-align: center;
+
+    .is-ready & {
+        display: block;
+    }
+}
+
+.mng-arrange-name {
+    overflow-wrap: anywhere;
+}
+
+.mng-arrange-label {
+    @include media-breakpoint-down(md) {
+        grid-row: 2;
+        grid-column: 2 / -1;
+    }
+}
+
+.mng-arrange-move {
+    display: none;
+    white-space: nowrap;
+
+    .is-ready & {
+        display: block;
+    }
+}
+
+// Told beside a field: what changed along with it
+.mng-form-said {
+    margin: .375rem 0 0;
+    color: $mng-info;
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+// Inside a card, not over its whole width
+.mng-together a {
+    color: $mng-ink;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.mng-together--inset {
+    border: 1px solid $mng-line;
+    border-radius: .625rem;
+}
+
+[data-date-move-rounds-target='option'] {
+    scroll-margin-bottom: 7rem;
+}
+
+// ---- Setting up an event, a series, an organization ------------------------------------------------------------------
+
+// A switch with its words; what belongs to it stands in .mng-switched-on of the same form, shown while it is on
+// (after a refused save always - the error may be there)
+.mng-switch-line {
+    display: flex;
+    gap: .875rem;
+    align-items: flex-start;
+    cursor: pointer;
+
+    .form-check {
+        display: contents;
+    }
+
+    .mng-switch-input {
+        flex: none;
+        float: none;
+        width: 2.75rem;
+        height: 1.5rem;
+        margin: 0;
+        border-radius: 1.5rem;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+        background-position: left center;
+        background-size: contain;
+        background-color: $gray-500;
+        border-color: $gray-500;
+
+        &:checked {
+            background-position: right center;
+            background-color: $primary;
+            border-color: $primary;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            transition: background-position .15s ease-in-out;
+        }
+    }
+}
+
+.mng-switched:not(.is-open):has(.mng-switch-input:not(:checked)) .mng-switched-on,
+.mng-switched:has(.mng-switch-input:checked) .mng-switched-off {
+    display: none;
+}
+
+.mng-card-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+// Two columns that belong together: what is in the list, what people see
+.mng-pairs {
+    width: 100%;
+    margin-bottom: .5rem;
+
+    th {
+        padding: .25rem .75rem .25rem 0;
+        color: $gray-700;
+        font-size: .875rem;
+        font-weight: 500;
+    }
+
+    td {
+        width: 50%;
+        padding: .5rem .75rem .5rem 0;
+        border-top: 1px solid $mng-line;
+        color: $mng-ink;
+        overflow-wrap: anywhere;
+    }
+}
+
+// Something to hand over: its picture, its address and the buttons
+.mng-share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: center;
+}
+
+.mng-share-main {
+    display: grid;
+    flex: 1 1 18rem;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.mng-qr {
+    border: 1px solid $mng-line;
+    border-radius: .5rem;
+}
+
+.mng-card-foot--form {
+    display: block;
+    padding-top: 1rem;
+    padding-bottom: 1.125rem;
+}
+
+// Kinds of something to add, each a way to its form
+.mng-kind-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: .5rem;
+    margin: .75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mng-kind-card {
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    height: 100%;
+    padding: .75rem .875rem;
+    border: 1px solid $gray-400;
+    border-radius: .625rem;
+    background: $white;
+    text-decoration: none;
+
+    > .bi {
+        margin-top: .0625rem;
+        color: $mng-coral-ink;
+        font-size: 1.125rem;
+        line-height: 1.3;
+    }
+
+    &:hover {
+        border-color: $gray-600;
+        background: $gray-100;
+    }
+}
+
+// One of several things in a form's card (a question, a sponsor)
+.mng-subcard {
+    display: grid;
+    gap: .75rem;
+    margin-bottom: .75rem;
+    padding: 1rem;
+    border: 1px solid $mng-line;
+    border-radius: .625rem;
+    background: $gray-100;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+
+    > *:not(button) {
+        width: 100%;
+    }
+
+    // A file field is as wide as its file's name
+    .form-control {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+.mng-icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: $gray-700;
+
+    &:hover {
+        background: $gray-200;
+        color: $mng-danger;
+    }
+}
+
+.mng-grip {
+    flex: none;
+    margin: 0 -.375rem 0 -.5rem;
+    padding: .625rem .25rem;
+    color: $gray-600;
+    cursor: grab;
+    touch-action: none;
+}
+
+.mng-arrows {
+    display: inline-flex;
+}
+
+.mng-arrow {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: $gray-700;
+
+    &:hover {
+        background: $gray-100;
+    }
+
+    &:disabled {
+        opacity: .3;
+    }
+}
+
+.mng-below-md {
+    @include media-breakpoint-up(md) {
+        display: none !important;
+    }
+}
+
+// The leaf of something without a day
+.mng-day--none {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: $gray-600;
+    font-size: 1.25rem;
+}
+
+.mng-list-empty {
+    margin: 0;
+    padding: 1.125rem 1.25rem;
+    color: $gray-700;
+}
+
+// A row that opens what it names: anywhere on it; its button stands only where there is room for it
+.mng-row--open {
+    > .mng-row-work,
+    > .mng-menu,
+    .mng-facts a {
+        position: relative;
+    }
+
+    &:hover {
+        background: $mng-sunken;
+    }
+
+    @include media-breakpoint-down(lg) {
+        > .mng-menu {
+            position: absolute;
+        }
+
+        .mng-row-open,
+        > .mng-row-work--open {
+            display: none;
+        }
+    }
+}
+
+// Only its button there: the words take the room
+.mng-row--open > .mng-row-work--open {
+    @include media-breakpoint-up(lg) {
+        display: block;
+    }
+}
+
+// The text editor, in the fields' own edges
+.mng .ql-toolbar.ql-snow {
+    border-color: $mng-line;
+    border-radius: .5rem .5rem 0 0;
+    background: $gray-100;
+
+    // A finger's targets
+    @media (hover: none) and (pointer: coarse) {
+        padding: .25rem;
+
+        button {
+            width: 2.5rem;
+            height: 2.5rem;
+            padding: .6875rem;
+        }
+
+        .ql-picker {
+            height: 2.5rem;
+            line-height: 2.5rem;
+        }
+    }
+}
+
+.mng .ql-container.ql-snow {
+    border-color: $mng-line;
+    border-radius: 0 0 .5rem .5rem;
+}
+
+// The editor grows with its text (Quill's own height runs out of the card)
+.mng-form-card .ql-container {
+    height: auto;
+}
+
+.mng-form-card .ql-editor {
+    min-height: 13.75rem;
+}
+
+// What is over: one line at the end of a list, or a card of its own
+.mng-list-more,
+.mng-fold-card {
+    > summary {
+        display: flex;
+        align-items: center;
+        min-height: 3rem;
+        padding: .5rem 1.25rem;
+        color: $mng-ink;
+        font-weight: 500;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            width: .5rem;
+            height: .5rem;
+            margin: 0 .75rem 0 .125rem;
+            border-right: 2px solid $mng-muted;
+            border-bottom: 2px solid $mng-muted;
+            transform: rotate(-45deg);
+            content: '';
+        }
+    }
+
+    &[open] > summary::before {
+        transform: rotate(45deg);
+    }
+
+    &[open] > summary {
+        border-bottom: 1px solid $mng-line;
+    }
+}
+
+.mng-list + .mng-list-more {
+    border-top: 1px solid $mng-line;
+}
+
+.mng-org-head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+}
+
+.mng-lead {
+    max-width: 44rem;
+    margin-bottom: 1.5rem;
+}
+
+.mng-page-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin: 0 0 0 -.625rem;
 }

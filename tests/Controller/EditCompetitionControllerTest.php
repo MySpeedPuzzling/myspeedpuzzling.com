@@ -54,7 +54,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         $this->assertResponseIsSuccessful();
 
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[name]' => 'Updated Puzzle Event',
             'competition_form[location]' => 'Berlin',
         ]);
@@ -72,7 +72,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         $this->assertResponseIsSuccessful();
 
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[name]' => 'Event Without Maintainers',
             'competition_form[maintainers]' => '',
         ]);
@@ -96,7 +96,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         $browser->request('GET', '/en/edit-event/' . CompetitionSeriesFixture::EDITION_EJJ_69);
         $this->assertResponseIsSuccessful();
 
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[name]' => 'EJJ #69 — May 2026 (updated)',
         ]);
 
@@ -114,7 +114,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionSeriesFixture::EDITION_EJJ_69);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[dateFrom]' => '14.11.2026',
             'competition_form[dateTo]' => '15.11.2026',
         ]);
@@ -137,7 +137,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         // Optional for an online event - said right under the date fields
         $this->assertSelectorTextContains('[data-competition-form-target="onlineDatesHelp"]', 'Optional for an online event');
 
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[description]' => 'Still monthly',
         ]);
 
@@ -156,7 +156,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[dateFrom]' => '',
             'competition_form[dateTo]' => '',
         ]);
@@ -188,7 +188,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[name]' => 'Euro Jigsaw Jam Reloaded',
         ]);
 
@@ -201,31 +201,30 @@ final class EditCompetitionControllerTest extends WebTestCase
     /**
      * A date of a series: back to the page it was opened from, else to the series' dates
      */
-    public function testSavingAnEditionReturnsToItsSeries(): void
+    public function testSavingAnEditionGoesBackWhereItWasOpenedElseStaysOnItsForm(): void
     {
         $browser = self::createClient();
         $edition = CompetitionSeriesFixture::EDITION_EJJ_69;
         $form = '/en/edit-event/' . $edition;
-        $series = '/en/manage-series/' . CompetitionSeriesFixture::SERIES_EJJ;
         $own = '/en/series/euro-jigsaw-jam-series/ejj-69-may-2026';
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', $form);
-        $browser->submitForm('Save Changes', ['competition_form[name]' => 'EJJ #69 A']);
-        self::assertResponseRedirects($series);
+        $browser->submitForm('Save changes', ['competition_form[name]' => 'EJJ #69 A']);
+        self::assertResponseRedirects($form);
 
         $browser->request('GET', $form . '?return=' . rawurlencode($own));
-        $browser->submitForm('Save Changes', ['competition_form[name]' => 'EJJ #69 B']);
+        $browser->submitForm('Save changes', ['competition_form[name]' => 'EJJ #69 B']);
         self::assertResponseRedirects($own);
 
         $browser->request('GET', $form . '?return=' . rawurlencode('//evil.example'));
-        $browser->submitForm('Save Changes', ['competition_form[name]' => 'EJJ #69 C']);
-        self::assertResponseRedirects($series);
+        $browser->submitForm('Save changes', ['competition_form[name]' => 'EJJ #69 C']);
+        self::assertResponseRedirects($form);
 
         // Its own page is gone with the changed address
         $browser->request('GET', $form . '?return=' . rawurlencode($own));
-        $browser->submitForm('Save Changes', ['competition_form[slug]' => 'ejj-sixty-nine']);
-        self::assertResponseRedirects($series);
+        $browser->submitForm('Save changes', ['competition_form[slug]' => 'ejj-sixty-nine']);
+        self::assertResponseRedirects($form);
 
         // Somebody who edits only this date may not open the series
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -235,7 +234,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $browser->request('GET', $form);
         self::assertResponseIsSuccessful();
-        $browser->submitForm('Save Changes', ['competition_form[name]' => 'EJJ #69 D']);
+        $browser->submitForm('Save changes', ['competition_form[name]' => 'EJJ #69 D']);
         self::assertResponseRedirects($form);
     }
 
@@ -245,7 +244,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionSeriesFixture::EDITION_EJJ_69);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[name]' => 'EJJ #69 — June 2026',
         ]);
 
@@ -259,7 +258,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => '  My New URL ',
         ]);
 
@@ -277,7 +276,7 @@ final class EditCompetitionControllerTest extends WebTestCase
 
         // Used by an edition of another series - an edition's URL is only unique within its own series
         $browser->request('GET', '/en/edit-event/' . CompetitionSeriesFixture::EDITION_EJJ_69);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => 'puzzle-meetup-1',
         ]);
 
@@ -294,13 +293,13 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[name]' => 'Renamed while the URL clashes',
             'competition_form[slug]' => 'WJPC 2024',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         $after = self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE);
         self::assertSame('euro-jigsaw-jam', $after['slug']);
         self::assertSame('Euro Jigsaw Jam', $after['name']);
@@ -312,12 +311,12 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionSeriesFixture::EDITION_EJJ_69);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => 'ejj-68-february-2026',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertSame('ejj-69-may-2026', self::competitionRow(CompetitionSeriesFixture::EDITION_EJJ_69)['slug']);
     }
 
@@ -328,12 +327,12 @@ final class EditCompetitionControllerTest extends WebTestCase
 
         // /en/events/wjpc-2024 must keep reaching the standalone WJPC 2024, not redirect to the edition
         $browser->request('GET', '/en/edit-event/' . CompetitionSeriesFixture::EDITION_EJJ_69);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => 'wjpc-2024',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertSame('ejj-69-may-2026', self::competitionRow(CompetitionSeriesFixture::EDITION_EJJ_69)['slug']);
     }
 
@@ -357,7 +356,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => 'https://myspeedpuzzling.com/en/events/Jigsaw-Jäm-2026/?utm_source=x',
         ]);
 
@@ -371,14 +370,14 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => '',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'The URL cannot be empty');
+        $this->assertSelectorTextContains('body', 'The address cannot be empty');
 
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => '!!! ???',
         ]);
 
@@ -401,7 +400,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('img[alt="Current logo"]'));
         $this->assertSelectorTextContains('body', 'Leave empty to keep the current logo.');
 
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
 
         $this->assertResponseRedirects();
         self::assertSame('competitions/euro-jigsaw-jam.png', self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['logo']);
@@ -415,19 +414,19 @@ final class EditCompetitionControllerTest extends WebTestCase
         $browser->disableReboot();
 
         $crawler = $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save changes')->form();
         $form['competition_form[slug]'] = 'WJPC 2024';
         self::attachLogo($form);
         $crawler = $browser->submit($form);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertLogoKept($crawler);
         $this->assertSelectorTextContains('body', 'Your logo is still here, no need to choose it again.');
         self::assertNull(self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['logo']);
 
         // The next submit has no file - only the kept logo's token
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save changes')->form();
         $form['competition_form[slug]'] = 'euro-jigsaw-jam';
         $browser->submit($form);
 
@@ -448,7 +447,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         );
 
         $crawler = $browser->request('GET', '/en/edit-event/' . CompetitionSeriesFixture::EDITION_EJJ_69);
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save changes')->form();
         $form['competition_form[slug]'] = 'ejj-68-february-2026';
         self::attachLogo($form);
         $crawler = $browser->submit($form);
@@ -458,7 +457,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('img[alt="Current logo"]'));
         $this->assertSelectorTextContains('body', 'It replaces the current logo when you save.');
 
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save changes')->form();
         $form['competition_form[slug]'] = 'ejj-69-may-2026';
         $browser->submit($form);
 
@@ -506,13 +505,13 @@ final class EditCompetitionControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-edit-draft-state]', 'This event is a draft: only you and your team can see it.');
-        self::assertSelectorTextContains('[data-edit-draft-state]', 'an admin then checks it');
+        self::assertSelectorTextContains('[data-edit-draft-state]', 'it appears in our lists once an admin approves it');
         self::assertSelectorNotExists('[data-edit-pending-approval]');
-        self::assertStringContainsString('/en/publish-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT, (string) $crawler->filter('[data-edit-draft-state] form')->attr('action'));
+        self::assertStringContainsString('/en/publish-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT, (string) $crawler->filter('form:has([data-edit-draft-publish])')->attr('action'));
 
         // Approved already (an approved organization's), a draft: public as soon as it is published
         $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT);
-        self::assertSelectorTextContains('[data-edit-draft-state]', 'public as soon as you publish it');
+        self::assertSelectorTextContains('[data-edit-draft-state]', 'as soon as you publish it');
         self::assertSelectorNotExists('[data-edit-pending-approval]');
 
         // Published (submitted) and still waiting: now it is pending approval
@@ -520,7 +519,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/edit-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT);
         $browser->followRedirect();
         self::assertSelectorNotExists('[data-edit-draft-state]');
-        self::assertSelectorTextContains('[data-edit-pending-approval]', 'pending admin approval');
+        self::assertSelectorTextContains('[data-edit-pending-approval]', "Waiting for an admin's approval");
     }
 
     /**

@@ -26,7 +26,7 @@ final class CompetitionRoundAssumedTimezoneTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/manage-event-rounds/' . CompetitionSeriesFixture::EDITION_EJJ_69);
         $this->assertResponseIsSuccessful();
 
-        self::assertSame('(Central European Time)', $crawler->filter('[data-round-zone]')->text());
+        self::assertSame('Central European Time', $crawler->filter('[data-round-zone]')->text());
     }
 
     public function testRoundListNamesTheEventCountrysZoneByItsPlace(): void
@@ -37,7 +37,8 @@ final class CompetitionRoundAssumedTimezoneTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/manage-event-rounds/' . CompetitionFixture::COMPETITION_WJPC_2024);
         $this->assertResponseIsSuccessful();
 
-        self::assertSame(['(Czechia Time)', '(Czechia Time)'], $crawler->filter('[data-round-zone]')->each(static fn ($node): string => $node->text()));
+        // Once for the whole list - both rounds are in it
+        self::assertSame(['Czechia Time'], $crawler->filter('[data-round-zone]')->each(static fn ($node): string => $node->text()));
     }
 
     public function testRoundResultsNameAnAssumedZoneWithoutACountryAndSaySolo(): void
@@ -71,14 +72,14 @@ final class CompetitionRoundAssumedTimezoneTest extends WebTestCase
         self::assertStringContainsString('No time zone was saved for this round yet', $crawler->filter('#competition_round_form_timezone_help')->text());
 
         // Saved with a zone, it is no longer assumed
-        $browser->submitForm('Save Changes', ['competition_round_form[timezone]' => 'America/Toronto']);
+        $browser->submitForm('Save changes', ['competition_round_form[timezone]' => 'America/Toronto']);
         $this->assertResponseRedirects();
 
         $crawler = $browser->request('GET', '/en/edit-event-round/' . CompetitionSeriesFixture::ROUND_EJJ_69);
         self::assertStringContainsString('Times will be displayed in this timezone.', $crawler->filter('#competition_round_form_timezone_help')->text());
 
         $crawler = $browser->request('GET', '/en/manage-event-rounds/' . CompetitionSeriesFixture::EDITION_EJJ_69);
-        self::assertSame('(Toronto Time)', $crawler->filter('[data-round-zone]')->text());
+        self::assertSame('Toronto Time', $crawler->filter('[data-round-zone]')->text());
     }
 
     public function testRoundSavedWithThePreselectedFallbackStaysNamedWithoutACountry(): void
@@ -89,11 +90,11 @@ final class CompetitionRoundAssumedTimezoneTest extends WebTestCase
         // The form pre-selects Europe/Prague for an event without a country - saving it untouched must not bring
         // "Czechia Time" back
         $browser->request('GET', '/en/edit-event-round/' . CompetitionSeriesFixture::ROUND_EJJ_69);
-        $browser->submitForm('Save Changes', ['competition_round_form[timezone]' => 'Europe/Prague']);
+        $browser->submitForm('Save changes', ['competition_round_form[timezone]' => 'Europe/Prague']);
         $this->assertResponseRedirects();
 
         $crawler = $browser->request('GET', '/en/manage-event-rounds/' . CompetitionSeriesFixture::EDITION_EJJ_69);
-        self::assertSame('(Central European Time)', $crawler->filter('[data-round-zone]')->text());
+        self::assertSame('Central European Time', $crawler->filter('[data-round-zone]')->text());
 
         // The zone is saved now - the form no longer says it never was
         $crawler = $browser->request('GET', '/en/edit-event-round/' . CompetitionSeriesFixture::ROUND_EJJ_69);

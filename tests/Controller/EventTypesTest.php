@@ -43,7 +43,7 @@ final class EventTypesTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $crawler = $browser->request('GET', '/en/edit-series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS);
-        $browser->submit(self::withTypes($crawler->selectButton('Save Changes')->form(), ['competition', 'puzzle_swap']));
+        $browser->submit(self::withTypes($crawler->selectButton('Save changes')->form(), ['competition', 'puzzle_swap']));
         self::assertResponseRedirects();
         self::assertSame(['competition', 'puzzle_swap'], $this->storedTypes('competition_series', OrganizationFixture::SERIES_LANTERN_NIGHTS));
 
@@ -59,13 +59,13 @@ final class EventTypesTest extends WebTestCase
         self::assertSame(['competition', 'puzzle_swap'], $crawler->filter('input[name="competition_form[eventTypes][]"]:checked')->each(
             static fn (Crawler $input): string => (string) $input->attr('value'),
         ));
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         self::assertResponseRedirects();
         self::assertSame([], $this->storedTypes('competition', OrganizationFixture::EDITION_LANTERN_1));
 
         // Its own: a workshop that night
         $crawler = $browser->request('GET', '/en/edit-event/' . OrganizationFixture::EDITION_LANTERN_1);
-        $browser->submit(self::withTypes($crawler->selectButton('Save Changes')->form(), ['workshop']));
+        $browser->submit(self::withTypes($crawler->selectButton('Save changes')->form(), ['workshop']));
         self::assertResponseRedirects();
         self::assertSame(['workshop'], $this->storedTypes('competition', OrganizationFixture::EDITION_LANTERN_1));
 

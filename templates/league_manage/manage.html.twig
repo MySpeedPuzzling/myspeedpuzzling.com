@@ -145,7 +145,7 @@
     {% set puzzles_not_assigned = league.divisions is not empty ? league.puzzles.notAssigned|length : 0 %}
     {% set problems = [] %}
     {% for event_id, event in not_public %}
-        {% set problems = problems|merge([{kind: 'round_not_public', attr: {'data-league-event-not-public': event_id}, text: 'league_manage.overview.event_not_public'|trans({'%event%': event.name, '%count%': event.count}), url: path('edit_competition', {competitionId: event_id}), link: 'league_manage.overview.open_event'|trans}]) %}
+        {% set problems = problems|merge([{kind: 'round_not_public', attr: {'data-league-event-not-public': event_id}, text: 'league_manage.overview.event_not_public'|trans({'%event%': event.name, '%count%': event.count}), url: path('manage_competition', {competitionId: event_id}), link: 'league_manage.overview.open_event'|trans}]) %}
     {% endfor %}
     {% if not_public_unnamed > 0 %}
         {% set problems = problems|merge([{kind: 'round_not_public', attr: {'data-league-event-not-public': ''}, text: 'league_manage.overview.events_not_public'|trans({'%count%': not_public_unnamed})}]) %}

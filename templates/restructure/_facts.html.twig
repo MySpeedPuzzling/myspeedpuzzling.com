@@ -1,0 +1,5 @@
+{# What a move takes along and what it changes, before its button: `facts` (keys) #}
+<div class="mng-card">
+    <h3 class="mng-card-title">{{ 'restructure.what_happens'|trans }}</h3>
+    <ul class="mng-sum-lines mt-2">{% for fact in facts %}<li>{{ fact|trans }}</li>{% endfor %}</ul>
+</div>

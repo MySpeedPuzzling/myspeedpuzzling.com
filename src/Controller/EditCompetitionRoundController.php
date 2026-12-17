@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
@@ -21,12 +22,13 @@ use SpeedPuzzling\Web\Query\GetCompetitionRounds;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Query\GetRoundTeamSizes;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionToolkitVoter;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantRules;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
-use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
+use SpeedPuzzling\Web\Services\OrganizerMoment;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -56,13 +58,14 @@ final class EditCompetitionRoundController extends AbstractController
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
-        private readonly ZonedDateTimeFormatter $zonedDateTimeFormatter,
+        private readonly OrganizerMoment $organizerMoment,
         private readonly SecretRevealPreview $secretRevealPreview,
         private readonly GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         private readonly GetRoundTeamSizes $getRoundTeamSizes,
         private readonly OfficialResultsLiveUpdates $officialResultsLiveUpdates,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private readonly GetCompetitionRounds $getCompetitionRounds,
+        private readonly OnlineRoundRepository $onlineRoundRepository,
     ) {
     }
 
@@ -103,8 +106,12 @@ final class EditCompetitionRoundController extends AbstractController
         // Shows the round in the zone it was typed in, as the organiser typed it - a team round without an expected team
         // size suggests the most common size of its teams as the field's placeholder (D5, never stored by itself)
         $formData = CompetitionRoundFormData::fromCompetitionRound($round);
+        // The online clock ends a round at its time limit - there it has to be given
+        $formData->minutesLimitUnknown = $formData->minutesLimitUnknown && $this->onlineRoundRepository->ofRound($roundId) === null;
         $form = $this->createForm(CompetitionRoundFormType::class, $formData, [
+            'minutes_limit_required' => $formData->minutesLimitUnknown === false,
             'single_day' => $singleDay !== null,
+            'start_time_known' => $round->startTimeKnown,
             'timezone_offset_at' => $round->startsAt,
             'reveal_confirmation' => $hasSecretPuzzles,
             'timezone_assumed' => $round->isTimezoneNeverSaved(),
@@ -121,7 +128,6 @@ final class EditCompetitionRoundController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
             assert($data->name !== null);
-            assert($data->minutesLimit !== null);
             assert($data->timezone !== null);
 
             // The delay the round has after the save
@@ -165,7 +171,8 @@ final class EditCompetitionRoundController extends AbstractController
                         roundId: $roundId,
                         competitionId: $competitionId,
                         name: $data->name,
-                        minutesLimit: $data->minutesLimit,
+                        // Left empty = kept as the round has it (keepFields)
+                        minutesLimit: $data->minutesLimit ?? 0,
                         startsAt: $startsAt,
                         timezone: $data->timezone,
                         badgeBackgroundColor: RoundBadgeColor::chosen($data->badgeBackgroundColor),
@@ -186,6 +193,8 @@ final class EditCompetitionRoundController extends AbstractController
                         puzzlesToSolve: $form->has('puzzleFormat') && $data->puzzleFormat === RoundPuzzleFormat::Pick ? $data->puzzlesToSolve : null,
                         // Read by the next stopwatch start only - no confirmation (that start's own names the delay)
                         stopwatchRevealDelayMinutes: $data->stopwatchRevealDelayMinutes,
+                        startTimeKnown: $data->isStartTimeKnown($singleDay),
+                        keepFields: $data->minutesLimit === null ? ['minutesLimit'] : [],
                     ));
 
                     // The handler worked on freshly read rows - read the round again for the flash
@@ -229,12 +238,16 @@ final class EditCompetitionRoundController extends AbstractController
 
                     // Back where the organiser came from - the round's puzzles page links to the reveal minutes
                     $returnUrl = ReturnUrl::tryFrom($request->query->getString('return'));
+                    $roundsUrl = $this->generateUrl('manage_competition_rounds', ['competitionId' => $competitionId]);
 
-                    if ($returnUrl !== null) {
-                        return $this->redirect($returnUrl->path);
+                    if ($returnUrl === null || $returnUrl->path === $roundsUrl) {
+                        // The list shows which row it is
+                        $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'round-' . $roundId);
+
+                        return $this->redirect($roundsUrl);
                     }
 
-                    return $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $competitionId]);
+                    return $this->redirect($returnUrl->path);
                 } catch (SecretPuzzlesWouldBeRevealed $changed) {
                     // Something changed between the form and the save: the new list, confirmed anew - "not what you
                     // confirmed" only when there was a yes (an unticked save whose list appeared meanwhile is asked
@@ -371,7 +384,7 @@ final class EditCompetitionRoundController extends AbstractController
 
         if ($automaticRevealsAt !== null) {
             $this->addFlash('success', $this->translator->trans('competition.reveal.flash.round_updated_reveal_moved', [
-                '%time%' => $this->zonedDateTimeFormatter->format($automaticRevealsAt, $timezone, $round->isTimezoneAssumed()),
+                '%time%' => $this->organizerMoment->format($automaticRevealsAt, $timezone, $round->isTimezoneAssumed()),
             ]));
         } else {
             $this->addFlash('success', $this->translator->trans('competition.flash.round_updated'));

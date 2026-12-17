@@ -32,6 +32,8 @@ readonly final class SeriesEdition
         public null|DateTimeImmutable $dateTo = null,
         // Its round while it has exactly one
         public null|string $singleRoundId = null,
+        // A draft itself, whatever its series is - only its team sees it
+        public bool $isDraft = false,
     ) {
         $this->registrationLink = $registrationLink !== null
             ? $registrationLink . (str_contains($registrationLink, '?') ? '&' : '?') . 'utm_source=myspeedpuzzling'

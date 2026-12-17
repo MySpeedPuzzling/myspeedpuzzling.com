@@ -34,6 +34,7 @@ final class SolvingTimeDeletionCoverageTest extends TestCase
         'src/Repository/GalleryRepository.php' => 'removes a player\'s gallery (docs/features/galleries.md) - its items cascade, the results and their photos stay; it reads which galleries a result covers, never removes one',
         'src/Repository/GalleryItemRepository.php' => 'removes a finish from an album (docs/features/galleries.md §2.3) - never the result',
         'src/Repository/EventHiddenResultRepository.php' => 'removes an organiser\'s hide of a finish from the event\'s Community photos (docs/features/galleries.md §2.2) - never the result',
+        'src/Repository/ProfileHiddenResultPhotosRepository.php' => 'removes a member\'s hide of a pair/team result from their own profile (docs/features/result-photos.md "Hide from my profile") - never the result',
         'src/Repository/WaitingEventLinkRepository.php' => 'removes a waiting event link once it is applied or dropped (docs/features/competitions-management/creation-wizard.md "Backfill") - never the result',
     ];
 

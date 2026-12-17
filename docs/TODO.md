@@ -139,8 +139,6 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - live video on RealtimeKit (`docs/features/online-competitions/venue.md` §2.6, branch `venue-video`, 2026-12-17)
 
-- [ ] `compete_controller.js` (after venue-devices): on the stopwatch topic's `{type: "online.studio"}` ask the heartbeat at
-  once, so a studio invitation arrives without waiting for the next beat.
 - [ ] Push the hall's voices list to connected pages (`session.setVoices()`) - today a page reads it with its key only.
 - [ ] A ban button in the control room (`online_live_video_ban` exists; `failed` > 0 = say that they may still be in the
   room and offer it again) and a text for a banned participant's page.

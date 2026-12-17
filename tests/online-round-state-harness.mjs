@@ -22,6 +22,7 @@ import {
     newer,
     nextStateCheckAt,
     pushAction,
+    STUDIO_MESSAGE,
     PUZZLE_MESSAGE,
     readClock,
     resultSeconds,
@@ -480,6 +481,8 @@ const scenarios = {
         // Another round's settings and puzzle: 95 phones do not ask for a state that can not have changed
         assert.equal(pushAction(held, { type: SETTINGS_MESSAGE, roundId: OTHER_ROUND, settingsHash: 's-2' }), 'ignore');
         assert.equal(pushAction(held, { type: PUZZLE_MESSAGE, roundId: OTHER_ROUND }), 'ignore');
+        assert.equal(pushAction(held, { type: STUDIO_MESSAGE, roundId: ROUND }), 'beat');
+        assert.equal(pushAction(held, { type: STUDIO_MESSAGE, roundId: OTHER_ROUND }), 'ignore');
         assert.equal(pushAction(held, { type: 'something.new', roundId: ROUND }), 'ignore');
         assert.equal(pushAction(held, null), 'ignore');
         assert.equal(pushAction(null, clock), 'ignore');

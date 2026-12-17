@@ -28,6 +28,9 @@ export const SETTINGS_MESSAGE = 'online.settings';
 // The reveal push (OnlineRoundPuzzleLiveUpdates): what of the round's puzzles is visible changed - no puzzle in it, the
 // page fetches its state (join-link.md §3.5, the puzzle at GO)
 export const PUZZLE_MESSAGE = 'online.puzzle';
+// Somebody of the round was invited to the studio (StudioLiveUpdates::HINT_TYPE) - it names nobody, the heartbeat's answer
+// says whether it is this participant (venue.md §2.6)
+export const STUDIO_MESSAGE = 'online.studio';
 
 // The fields of a round clock - what a push carries and replaces. A push's `status` is the stopwatch's own vocabulary
 // (null / 'scheduled' / 'running' / 'stopped'): it is kept as `stopwatchStatus` and never written over the state's
@@ -366,9 +369,10 @@ export function needsStateFetch(state, hint) {
  * - `fetch_newer`: another round's clock changed (started, scheduled, called off, ended, reset) - which round the page is
  *   about may change with it, and only the server knows (OnlineAccess): the state is fetched, one read at the push's
  *   `asOfMs` or later (coversPush());
+ * - `beat`: a studio invitation of the shown round - the heartbeat is asked now;
  * - `ignore`: anything else - another round's settings and puzzles are none of this page's business.
  *
- * @returns {'adopt'|'fetch'|'fetch_newer'|'ignore'}
+ * @returns {'adopt'|'fetch'|'fetch_newer'|'beat'|'ignore'}
  */
 export function pushAction(state, data) {
     if (state === null || typeof state !== 'object' || data === null || typeof data !== 'object') {
@@ -376,6 +380,10 @@ export function pushAction(state, data) {
     }
 
     const shown = sameRound(state, data);
+
+    if (data.type === STUDIO_MESSAGE) {
+        return shown ? 'beat' : 'ignore';
+    }
 
     if (typeof data.type === 'string') {
         const known = data.type === SETTINGS_MESSAGE || data.type === PUZZLE_MESSAGE;

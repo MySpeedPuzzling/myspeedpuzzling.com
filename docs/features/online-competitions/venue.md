@@ -205,7 +205,8 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 - No webhooks: a guest's studio key records them on air (`RecordStudioGuestPresence`) - the heartbeat stays untouched
   and Postgres-free; the host's "Thank you" deletes their studio participant (out at once, every key refused). An
   invitation reaches the phone by the heartbeat as before plus a public hint `{type: "online.studio", roundId}` on the
-  stopwatch topic (no ids) - the phone acting on it needs one line in `compete_controller.js` (after venue-devices).
+  stopwatch topic (no ids): the device that films asks the heartbeat within a second (`round_state.js pushAction()` =
+  `beat`).
 - The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).
 - RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection. **Nobody queues
   behind a slow API** (it would take every PHP worker): `LiveVideoLocks` never waits for a room somebody else is making

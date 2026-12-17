@@ -1320,6 +1320,12 @@ export default class extends Controller {
             this.refreshSoon(PUSH_REFRESH_JITTER_MS);
         }
 
+        // Somebody was invited to the studio: the heartbeat's answer says whether it is this participant - on the device that
+        // films, the only one that can go there
+        if (action === 'beat' && this.videoConfig !== null && !this.secondScreen && !this.isControls()) {
+            this.beatSoon();
+        }
+
         // Another round of the event started, was scheduled, called off or ended: the page may be about it now
         if (action === 'fetch_newer') {
             this.otherLiveRounds[isLiveClock(data) ? 'add' : 'delete'](data.roundId);
@@ -2096,6 +2102,11 @@ export default class extends Controller {
             await this.camera.open();
         } finally {
             this.cameraOpening = false;
+        }
+
+        // Turned off while it was opening (the camera moved to the other device) - and wanted again before it was through
+        if (this.camera.status === 'idle') {
+            this.ensureCamera();
         }
 
         this.requestRender();

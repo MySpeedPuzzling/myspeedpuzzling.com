@@ -837,6 +837,35 @@ const scenarios = {
         assert.deepEqual(session.calls.filter(([name]) => name === 'setSubscribers').at(-1), ['setSubscribers', 'moderators']);
     },
 
+    async 'the camera moves to the other device of a pairing: this one watches and publishes nothing - until it films again'() {
+        const { video, livekit, server } = runtime();
+        const camera = new FakeTrack('video');
+        const plan = (secondScreen) => {
+            const hall = hallPlan({
+                available: true,
+                state: state({ startedAtMs: START }),
+                screen: 'running',
+                view: deriveView(state({ startedAtMs: START }), START + MINUTE),
+                serverNowMs: START + MINUTE,
+                ready: true,
+                cameraLive: true,
+                secondScreen,
+            });
+            video.apply({ ...HALL_CAMERA, hall: hall.room, publish: hall.publish, camera });
+        };
+
+        plan(false);
+        await settle();
+        plan(true);
+        await settle();
+        plan(false);
+        await settle();
+
+        assert.deepEqual(server.requests.map(({ role }) => role), ['camera', 'screen', 'camera'], 'one key each, never two rooms at once');
+        assert.deepEqual(livekit.sessions.map((session) => session.published().length), [1, 0, 1]);
+        assert.deepEqual(livekit.sessions.map((session) => session.left), [true, true, false]);
+    },
+
     async 'a takeover leaves the hall - the camera stays live'() {
         const { video, livekit } = runtime();
         const camera = new FakeTrack();

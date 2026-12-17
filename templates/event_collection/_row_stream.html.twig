@@ -1,6 +1,6 @@
 {# The answer to Add or Remove on the adding page: the one row, the count, and why not when it was refused. Variables: collection, puzzle_id, entry_id, own_count, refusal, search #}
 <turbo-stream action="replace" target="event-puzzle-{{ puzzle_id }}">
-    <template>{{ include('event_collection/_row_action.html.twig', {collection_id: collection.collectionId, puzzle_id: puzzle_id, entry_id: entry_id, search: search}, with_context: false) }}</template>
+    <template>{{ include('event_collection/_row_action.html.twig', {collection_id: collection.collectionId, puzzle_id: puzzle_id, entry_id: entry_id, search: search, focus: true}, with_context: false) }}</template>
 </turbo-stream>
 <turbo-stream action="update" target="event-puzzles-mine">
     <template>{{ 'event_collection.add.mine'|trans({'%count%': own_count}) }}</template>

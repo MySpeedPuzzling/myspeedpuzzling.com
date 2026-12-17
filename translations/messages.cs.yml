@@ -22297,7 +22297,7 @@ settings:
 
 # Puzzles people bring to an event (docs/features/collections/event-collections.md)
 event_collection:
-    title: "Puzzle, které lidi přinesou"
+    title: "Puzzle, která lidé přinesou"
     title_online: "Puzzle"
     native_title: "Puzzle"
     see_all: "Zobrazit všechny"
@@ -22305,6 +22305,7 @@ event_collection:
     show_more: "Zobrazit další"
     pick: "Vyber nám jedno"
     picking_from: "Vybíráme z puzzlí na akci"
+    shuffling: "Míchám puzzle…"
     empty: "Zatím tu nic není. Přidej první puzzle, které přineseš."
     empty_online: "Zatím tu nic není. Přidej první puzzle."
     empty_join: "Zatím tu nic není. Puzzle přidávají ti, kdo se zúčastní."
@@ -22360,7 +22361,7 @@ event_collection:
         skipped: "1 se nepodařilo přidat.|%count% se nepodařilo přidat.|%count% se nepodařilo přidat."
     settings:
         title_online: "Seznam puzzlí"
-        enabled: "Ať lidi napíšou, která puzzle přinesou"
+        enabled: "Ať lidé napíšou, která puzzle přinesou"
         enabled_online: "Ukázat na stránce seznam puzzlí"
         help: "Seznam se ukáže na stránce události. Je to pro všechny zdarma."
         help_series: "Jeden seznam pro celou sérii, ukáže se u každého termínu. Je to pro všechny zdarma."
@@ -22372,7 +22373,7 @@ event_collection:
         adders_see: "Kdo může puzzle přidávat, ten seznam vždycky vidí."
         add:
             organisers: "Jen pořadatelé"
-            organisers_help: "Seznam naplníte sami."
+            organisers_help: "Seznam naplní jen tým události."
             chosen: "Vybraní lidé"
             chosen_help: "Vybereš je níže po uložení."
             attendees: "Účastníci"
@@ -22395,7 +22396,7 @@ event_collection:
     people:
         title: "Vybraní lidé"
         help: "Jeden seznam lidí pro obě otázky."
-        nobody: "Zatím tu nikdo není. Do té doby mají přístup jen pořadatelé."
+        nobody: "Zatím tu nikdo není."
         limit: "Vybrat jde nejvýš %count% člověka.|Vybrat jde nejvýš %count% lidi.|Vybrat jde nejvýš %count% lidí."
         removed: "Člověk je odebraný."
     more:

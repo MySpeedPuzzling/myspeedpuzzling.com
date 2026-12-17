@@ -19,7 +19,7 @@
          data-puzzle-picker-draw-play-value="{{ play_draw|default(false) ? 'true' : 'false' }}"
          data-puzzle-picker-draw-duration-value="{{ draw_duration_ms|default(3800) }}"
          data-puzzle-picker-draw-key-value="{{ seed }}"
-         data-puzzle-picker-draw-captions-value="{{ ['puzzle_picker.draw.caption_1'|trans, 'puzzle_picker.draw.caption_2'|trans, 'puzzle_picker.draw.caption_3'|trans]|json_encode|e('html_attr') }}"
+         data-puzzle-picker-draw-captions-value="{{ [(event_collection|default(null) ? 'event_collection.shuffling' : 'puzzle_picker.draw.caption_1')|trans, 'puzzle_picker.draw.caption_2'|trans, 'puzzle_picker.draw.caption_3'|trans]|json_encode|e('html_attr') }}"
          data-puzzle-picker-draw-done-value="{{ 'puzzle_picker.draw.done'|trans }}">
         <div class="col-12 col-md-8 col-lg-6">
             <script type="application/json" data-puzzle-picker-draw-target="candidates">{{ draw_candidates|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
@@ -28,7 +28,7 @@
                     <img data-puzzle-picker-draw-target="image" src="" alt="" width="160" height="160">
                 </div>
                 <div class="puzzle-picker-draw-name fs-sm text-muted text-truncate" data-puzzle-picker-draw-target="name">&nbsp;</div>
-                <div class="puzzle-picker-draw-caption h5 mb-2" data-puzzle-picker-draw-target="caption">{{ 'puzzle_picker.draw.caption_1'|trans }}</div>
+                <div class="puzzle-picker-draw-caption h5 mb-2" data-puzzle-picker-draw-target="caption">{{ (event_collection|default(null) ? 'event_collection.shuffling' : 'puzzle_picker.draw.caption_1')|trans }}</div>
                 <button type="button" class="btn btn-outline-primary btn-sm mt-1">{{ 'puzzle_picker.draw.skip'|trans }}</button>
             </div>
             <div data-puzzle-picker-draw-target="result">

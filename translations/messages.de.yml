@@ -22306,6 +22306,7 @@ event_collection:
     show_more: "Mehr anzeigen"
     pick: "Wähl eins für uns aus"
     picking_from: "Auswahl aus den Puzzles bei"
+    shuffling: "Die Puzzles werden gemischt…"
     empty: "Hier ist noch nichts. Füge das erste Puzzle hinzu, das du mitbringst."
     empty_online: "Hier ist noch nichts. Füge das erste Puzzle hinzu."
     empty_join: "Hier ist noch nichts. Wer dabei ist, kann Puzzles hinzufügen."
@@ -22396,7 +22397,7 @@ event_collection:
     people:
         title: "Ausgewählte Personen"
         help: "Eine Personenliste für beide Fragen."
-        nobody: "Noch niemand ausgewählt. Bis dahin haben nur die Veranstalter Zugriff."
+        nobody: "Noch niemand ausgewählt."
         limit: "Es kann höchstens %count% Person ausgewählt werden.|Es können höchstens %count% Personen ausgewählt werden."
         removed: "Die Person wurde entfernt."
     more:

@@ -22270,6 +22270,7 @@ event_collection:
     show_more: "もっと見る"
     pick: "ひとつ選んでもらう"
     picking_from: "選ぶ範囲:"
+    shuffling: "パズルをシャッフル中…"
     empty: "まだ何もありません。持っていくパズルを最初に追加してみませんか。"
     empty_online: "まだ何もありません。最初のパズルを追加してみませんか。"
     empty_join: "まだ何もありません。参加する人がパズルを追加できます。"
@@ -22360,7 +22361,7 @@ event_collection:
     people:
         title: "選んだ人"
         help: "どちらの質問にも同じ人のリストが使われます。"
-        nobody: "まだ誰も選ばれていません。それまでは主催者だけが利用できます。"
+        nobody: "まだ誰も選ばれていません。"
         limit: "選べるのは%count%人までです。"
         removed: "削除しました。"
     more:

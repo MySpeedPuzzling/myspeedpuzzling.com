@@ -5206,6 +5206,8 @@ qr_code:
       "hide_mode_image_only": "Skrýt pouze obrázek"
       "hide_mode_entirely": "Skrýt puzzle úplně"
       "hide_help_round_started": "Toto kolo už začalo, takže tajné puzzle přidané teď se odhalí okamžitě."
+      "hide_mode_entirely_help": "Název, značka i obrázek zůstanou až do odhalení tajné."
+      "hide_mode_image_only_help": "Skryje se jen obrázek a s ním EAN a kód značky (prozradily by krabici). Název a značka jsou veřejné – na stránkách tvojí události a u nového puzzle i všude na MySpeedPuzzling."
   "reveal":
     "after_start": "{0}hned na začátku kola|{1}1 minutu po začátku kola|[2,4]%count% minuty po začátku kola|[5,Inf[%count% minut po začátku kola"
     "automatic_line": "Automatické odhalení: %after_start% – %time%"

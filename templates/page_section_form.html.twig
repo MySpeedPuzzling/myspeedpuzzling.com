@@ -33,7 +33,7 @@
     <div class="mng-narrow">
         {% if submission.errors is not empty %}
             {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'organizer.not_saved'|trans, attr: 'data-page-section-errors'} %}
-                {% block body %}<ul class="mng-plain-list">{% for error in submission.errors %}<li>{{ error.key|trans(error.parameters) }}</li>{% endfor %}</ul>{% endblock %}
+                {% block body %}<ul class="mng-plain-list mt-2">{% for error in submission.errors %}<li>{{ error.key|trans(error.parameters) }}</li>{% endfor %}</ul>{% endblock %}
             {% endembed %}
         {% endif %}
         {{ include('organizer/_section_head.html.twig', {title: page_title, help: ('page_sections.type_help.' ~ section_type.value)|trans}, with_context: false) }}

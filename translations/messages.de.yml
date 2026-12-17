@@ -5140,6 +5140,8 @@ qr_code:
       "hide_mode_image_only": "Nur Bild verbergen"
       "hide_mode_entirely": "Puzzle vollständig verbergen"
       "hide_help_round_started": "Diese Runde hat bereits begonnen, daher wird ein jetzt hinzugefügtes geheimes Puzzle sofort enthüllt."
+      "hide_mode_entirely_help": "Name, Marke und Bild bleiben bis zur Enthüllung geheim."
+      "hide_mode_image_only_help": "Nur das Bild wird verborgen und mit ihm EAN und Markencode (sie würden die Schachtel verraten). Name und Marke sind öffentlich – auf den Seiten deiner Veranstaltung und bei einem neuen Puzzle auf ganz MySpeedPuzzling."
   "reveal":
     "after_start": "{0}zu Rundenbeginn|{1}1 Minute nach Rundenbeginn|]1,Inf[%count% Minuten nach Rundenbeginn"
     "automatic_line": "Automatische Enthüllung: %after_start% – %time%"

@@ -37,7 +37,7 @@
                         toolkit G3) - said here, and again in a flash after the copy -#}
                     {% if pick_rounds|default([]) is not empty %}
                         <li class="is-warn" data-duplicate-formats-reset>{{ 'event_duplicate.formats.notice'|trans }}
-                            <ul class="mng-plain-list">
+                            <ul class="mng-plain-list mt-2">
                                 {% for round in pick_rounds %}
                                     {#- The names of competition_toolkit/_round_format_summary.html.twig (as text, escaped once) -#}
                                     {%- set format_name = round.puzzlesToSolve >= round.puzzleCount
@@ -51,7 +51,7 @@
                     {#- Puzzle labels and puzzles unboxed on their own go with the puzzles (spws-wizard.md package D) -#}
                     {% if marked_rounds|default([]) is not empty %}
                         <li class="is-warn" data-duplicate-puzzle-marks>{{ 'event_duplicate.puzzle_marks.notice'|trans }}
-                            <ul class="mng-plain-list">
+                            <ul class="mng-plain-list mt-2">
                                 {% for round in marked_rounds %}<li data-duplicate-puzzle-marks-round="{{ round.id }}">{{ round.line }}</li>{% endfor %}
                             </ul>
                         </li>

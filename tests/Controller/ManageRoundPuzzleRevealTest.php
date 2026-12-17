@@ -67,6 +67,7 @@ final class ManageRoundPuzzleRevealTest extends WebTestCase
         $status = $crawler->filter($card . ' [data-reveal-status]')->text();
         self::assertStringStartsWith('Hidden everywhere until', $status);
         self::assertStringContainsString('(Chicago Time)', $status);
+        self::assertStringContainsString('Name, brand and picture stay secret until the reveal.', $crawler->filter($card)->text());
 
         // Manual: stays hidden until "Reveal now"
         $form = $crawler->filter($card . ' form[action*="round-puzzle-reveal"]')->form([

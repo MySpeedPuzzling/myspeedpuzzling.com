@@ -15,7 +15,7 @@
     {% embed 'organizer/_notice.html.twig' with {icon: 'bi-hourglass-split', attr: 'role="status" data-testid="event-photos-held-line"', title: (held_kind == 'community' ? 'event_photos.community.held_line' : 'event_photos.official.held_line')|trans({'%count%': held_count, '%rounds%': holding_rounds|map(round => round.name)|join(', ')})} %}
         {% block body %}
             {% if holding_rounds is not empty %}
-                <ul class="mng-plain-list">
+                <ul class="mng-plain-list mt-2">
                     {% for round in holding_rounds %}
                         <li>
                             {% if round.unboxed %}

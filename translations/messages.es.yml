@@ -5141,6 +5141,8 @@ fair_use_policy:
       "hide_mode_image_only": "Ocultar solo la imagen"
       "hide_mode_entirely": "Ocultar el puzzle completamente"
       "hide_help_round_started": "Esta ronda ya ha empezado, así que un puzzle secreto añadido ahora se revela de inmediato."
+      "hide_mode_entirely_help": "El nombre, la marca y la imagen permanecen en secreto hasta la revelación."
+      "hide_mode_image_only_help": "Solo se oculta la imagen y, con ella, el EAN y el código de marca (delatarían la caja). El nombre y la marca son públicos: en las páginas de tu evento y, para un puzzle nuevo, en todo MySpeedPuzzling."
   "reveal":
     "after_start": "{0}al empezar la ronda|{1}1 minuto después de que empiece la ronda|]1,Inf[%count% minutos después de que empiece la ronda"
     "automatic_line": "Revelación automática: %after_start% – %time%"

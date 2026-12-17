@@ -5197,6 +5197,8 @@ competition:
       "hide_mode_image_only": "Masquer l'image uniquement"
       "hide_mode_entirely": "Masquer le puzzle entièrement"
       "hide_help_round_started": "Cette manche a déjà commencé : un puzzle secret ajouté maintenant est révélé immédiatement."
+      "hide_mode_entirely_help": "Le nom, la marque et l’image restent secrets jusqu’à la révélation."
+      "hide_mode_image_only_help": "Seule l’image est masquée, et avec elle l’EAN et le code de la marque (ils trahiraient la boîte). Le nom et la marque sont publics – sur les pages de votre événement et, pour un nouveau puzzle, partout sur MySpeedPuzzling."
   "reveal":
     "after_start": "{0}dès le début de la manche|{1}1 minute après le début de la manche|]1,Inf[%count% minutes après le début de la manche"
     "automatic_line": "Révélation automatique : %after_start% – %time%"

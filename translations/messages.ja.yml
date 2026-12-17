@@ -5130,6 +5130,8 @@ qr_code:
       "hide_mode_image_only": "画像のみ非表示"
       "hide_mode_entirely": "パズルを完全に非表示"
       "hide_help_round_started": "このラウンドはすでに始まっているため、今追加した非公開パズルはすぐに公開されます。"
+      "hide_mode_entirely_help": "名前、ブランド、画像は公開まで非公開のままです。"
+      "hide_mode_image_only_help": "非表示になるのは画像だけで、それに伴いEANとブランドコードも非表示になります（箱が分かってしまうため）。名前とブランドは公開されます（イベントページで、新しいパズルの場合はMySpeedPuzzling全体で）。"
   "reveal":
     "after_start": "{0}ラウンド開始時|]0,Inf[ラウンド開始の%count%分後"
     "automatic_line": "自動公開：%after_start% – %time%"

@@ -77,7 +77,7 @@
 
     <details class="mng-card mng-card--fold mng-more">
         <summary>{{ 'participant_names.where.title'|trans }}</summary>
-        <ul class="mng-plain-list">
+        <ul class="mng-plain-list mt-2">
             {% for key in ['public', 'linked', 'organisers', 'team_names'] %}<li>{{ ('participant_names.where.' ~ key)|trans }}</li>{% endfor %}
         </ul>
     </details>

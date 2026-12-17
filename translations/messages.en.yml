@@ -5696,6 +5696,8 @@ competition:
             hide_mode_image_only: "Hide image only"
             hide_mode_entirely: "Hide the puzzle entirely"
             hide_help_round_started: "This round has already started, so a secret puzzle added now is revealed immediately."
+            hide_mode_entirely_help: "Name, brand and picture stay secret until the reveal."
+            hide_mode_image_only_help: "Only the picture is hidden, and with it the EAN and brand code (they would give the box away). The name and brand are public – on your event pages and, for a new puzzle, everywhere on MySpeedPuzzling."
     reveal:
         after_start: "{0}when the round starts|{1}1 minute after the round starts|]1,Inf[%count% minutes after the round starts"
         automatic_line: "Automatic reveal: %after_start% – %time%"

@@ -1,7 +1,7 @@
 {% extends 'event_manage/_layout.html.twig' %}
 
 {# Registration on MySpeedPuzzling (ManageCompetitionRegistrationController): the switch first; places, dates and payment
-   appear with it (`mng-switch`, all of them stay in the form). Variables: competition, form, counts, is_publicly_visible,
+   appear with it (`mng-switch-line`, all of them stay in the form). Variables: competition, form, counts, is_publicly_visible,
    is_draft. #}
 
 {% set competition_id = competition.id %}
@@ -27,7 +27,7 @@
         {{ form_errors(form) }}
 
         <div class="mng-card mng-form-card">
-            <label class="mng-switch">
+            <label class="mng-switch-line">
                 {{ form_widget(form.registrationManaged, {label: false, attr: {class: 'mng-switch-input', role: 'switch', 'aria-describedby': 'registration-managed-help'}}) }}
                 <span>
                     <span class="mng-option-title">{{ 'competition_registration.settings.managed'|trans }}</span>

@@ -17,7 +17,7 @@
             <input type="hidden" name="confirm_official_results_hash" value="{{ hash }}">
             <div data-confirm-official-results>
                 <p class="mb-2">{{ 'official_results.delete_round.intro'|trans({'%count%': entries|length}) }}</p>
-                <ul class="mng-plain-list">
+                <ul class="mng-plain-list mt-2 mng-plain-list--numbered">
                     {% for entry in entries %}
                         <li>
                             {% if entry.rank is not null %}{{ entry.rank }}. {% endif %}
@@ -33,7 +33,7 @@
                 <label class="form-check-label" for="confirm-official-results">{{ 'official_results.delete_round.checkbox'|trans }}</label>
             </div>
             <div class="mng-form-end mt-0">
-                <button type="submit" class="btn btn-danger">{{ 'official_results.delete_round.submit'|trans }}</button>
+                <button type="submit" class="btn mng-danger-button">{{ 'official_results.delete_round.submit'|trans }}</button>
                 <a href="{{ cancel_url }}" class="mng-quiet">{{ 'official_results.delete_round.cancel'|trans }}</a>
             </div>
         </form>

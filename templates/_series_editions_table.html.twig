@@ -23,7 +23,7 @@
                     {% if day is null %}<li class="mng-fact-warn" data-edition-date-not-set>{{ 'edition.date_not_set'|trans }}</li>{% endif %}
                     {% for round in rounds %}
                         {% set kind = ('competition.round.category.' ~ round.category.value)|trans %}
-                        {% set time = round.startTimeKnown ? round.startsAt|format_datetime('none', 'short', timezone: round.timezone ?? edition.timezone) : null %}
+                        {% set time = round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone ?? edition.timezone) : null %}
                         {# A round named after its kind ("Solo") does not say it twice #}
                         <li{% if rounds|length > 1 %} class="mng-fact-line"{% endif %}><a href="{{ path('edit_competition_round', {roundId: round.id}|merge(here)) }}" data-series-round-edit>{{ [[time, round.name]|filter(part => part is not null)|join(' '), kind|lower in round.name|lower ? null : kind, round.minutesLimit ? 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) : null]|filter(part => part is not null)|join(', ') }}</a></li>
                     {% else %}

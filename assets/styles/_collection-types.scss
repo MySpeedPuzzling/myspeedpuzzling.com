@@ -101,6 +101,9 @@
 }
 
 .collection-visibility-cards {
+    // Three short choices: one under the other on a phone (two columns would leave one alone), side by side above
+    grid-template-columns: minmax(0, 1fr);
+
     @include media-breakpoint-up(sm) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }

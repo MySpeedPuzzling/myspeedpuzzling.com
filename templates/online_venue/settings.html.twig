@@ -64,7 +64,7 @@
                 {{ include('organizer/_section_head.html.twig', {title: 'online_venue.settings.address_title'|trans, help: 'online_venue.settings.address_help'|trans}, with_context: false) }}
                 <div class="mng-card">
                     <div class="d-flex flex-wrap gap-3 align-items-start">
-                        <div class="online-join-link-qr" aria-hidden="true" style="width: 7.5rem">{{ qr|raw }}</div>
+                        <div class="online-venue-qr" aria-hidden="true">{{ qr|raw }}</div>
                         <div class="flex-grow-1" style="min-width: 0">
                             <p class="h5 text-break mb-1" data-venue-address>{{ address_short }}</p>
                             <p class="mb-2">{{ 'online_venue.settings.passcode_now'|trans }} <strong class="font-monospace" data-venue-passcode>{{ venue.passcode }}</strong></p>

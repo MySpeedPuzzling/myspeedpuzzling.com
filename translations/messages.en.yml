@@ -22862,7 +22862,7 @@ online_venue:
         has_account: "Has a MySpeedPuzzling account"
         used: "already checked in"
         instead_of: "Playing instead of: %name%"
-        instead_unknown: "Nobody on the list has that name. Let them in from the participants sheet, or don't let them in."
+        instead_unknown: "Nobody on the list has that name. You can let them in as a new person, or not let them in."
         let_in_as: "Let in as %name%"
         replace: "Let them play instead of %name%"
         let_in_new: "Let in as a new person"

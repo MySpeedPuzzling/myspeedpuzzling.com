@@ -61,7 +61,7 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-closed]'));
         self::assertStringContainsString('/play/riverbend-jigsaw-ass', $crawler->filter('[data-venue-address]')->text());
         self::assertSame(6, strlen($crawler->filter('[data-venue-passcode]')->text()));
-        self::assertCount(1, $crawler->filter('.online-join-link-qr svg'));
+        self::assertCount(1, $crawler->filter('.online-venue-qr svg'));
 
         $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'open']);
         $crawler = $this->browser->followRedirect();

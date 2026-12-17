@@ -9,7 +9,11 @@ paths:
   - "templates/online_join/**"
   - "templates/online_venue/**"
   - "src/**/OnlineVenue/**"
-  - "src/**/*Venue*"
+  - "src/**/*OnlineVenue*"
+  - "src/**/*VenueCheckIn*"
+  - "src/**/*ToVenue*"
+  - "src/**/GetVenue*"
+  - "src/**/Venue*"
   - "tests/**/OnlineVenue/**"
   - "assets/controllers/compete_controller.js"
   - "assets/controllers/online_*"
@@ -118,8 +122,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   + join link on + a solo round open = `JoinOnlineRoundHandler` called in the same transaction. Hosts = ONLINE_ROUNDS_MANAGE:
   `online_venue_attendance` (waiting / arrived / not on the list / missing, live by the data-free Mercure topic
   `/online-venue/attendance/{competitionId}` + 20 s poll), `AnswerVenueCheckInRequest` (a guest never onto an account's
-  row; a substitute = a new row taking the original's untouched online entries, the original's link changes),
-  `TakeBackVenueCheckIn` (new link, `checkedInAt` empty, the name needs a host next time). Cookies `msp_venue` (a guest's
+  row; a substitute = a new row taking the original's untouched online entries, the original's link changes, or
+  `asNewPerson`), `TakeBackVenueCheckIn` (new link, `checkedInAt` empty, the name needs a host next time, a link the yes
+  made is undone - `linked_account` - and a linked player's next tap is a request). A yes opens the link from the wait
+  cookie only for 60 min and while the row is unchanged; "Start over" = `WithdrawVenueCheckIn`. Cookies `msp_venue` (a guest's
   link; venue paths, `/play/{slug}`, `/pair`) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
   `online_venue*` routes. `/play/{slug}/results` = latest public online round with official results. Venue pages are in
   the Draft and HtmlEscaping canaries.

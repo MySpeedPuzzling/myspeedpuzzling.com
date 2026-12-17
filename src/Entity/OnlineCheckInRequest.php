@@ -55,6 +55,13 @@ class OnlineCheckInRequest
     #[Column(options: ['default' => false])]
     public bool $createdParticipant = false;
 
+    /**
+     * The host's yes linked the signed-in player to a participant linked to nobody - taking the check-in back unlinks
+     * them again (TakeBackVenueCheckInHandler); a link the participant had before stays
+     */
+    #[Column(options: ['default' => false])]
+    public bool $linkedAccount = false;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -106,9 +113,16 @@ class OnlineCheckInRequest
         $this->createdParticipant = $created;
     }
 
-    public function accept(CompetitionParticipant $participant, null|Player $by, DateTimeImmutable $at, bool $created = false, null|CompetitionParticipant $replaced = null): void
-    {
+    public function accept(
+        CompetitionParticipant $participant,
+        null|Player $by,
+        DateTimeImmutable $at,
+        bool $created = false,
+        null|CompetitionParticipant $replaced = null,
+        bool $linkedAccount = false,
+    ): void {
         $this->status = VenueCheckInStatus::Accepted;
+        $this->linkedAccount = $linkedAccount;
         $this->participant = $participant;
         $this->decidedBy = $by;
         $this->decidedAt = $at;
@@ -127,6 +141,15 @@ class OnlineCheckInRequest
     {
         $this->status = VenueCheckInStatus::TakenBack;
         $this->decidedBy = $by;
+        $this->decidedAt = $at;
+    }
+
+    /**
+     * The person stopped waiting - the hosts' queue drops it, a name it matched is not counted as used
+     */
+    public function withdraw(DateTimeImmutable $at): void
+    {
+        $this->status = VenueCheckInStatus::Withdrawn;
         $this->decidedAt = $at;
     }
 

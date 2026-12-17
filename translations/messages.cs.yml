@@ -22600,7 +22600,7 @@ online_venue:
         has_account: "Má účet na MySpeedPuzzling"
         used: "už vstoupil"
         instead_of: "Hraje místo: %name%"
-        instead_unknown: "Nikdo na seznamu se tak nejmenuje. Pusťte ho přes tabulku účastníků, nebo ho nepouštějte."
+        instead_unknown: "Nikdo na seznamu se tak nejmenuje. Můžete ho pustit jako nového, nebo ho nepouštět."
         let_in_as: "Pustit jako %name%"
         replace: "Nechat hrát místo %name%"
         let_in_new: "Pustit jako nového"

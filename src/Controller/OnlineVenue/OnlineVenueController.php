@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\OnlineVenue;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
+use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -62,6 +63,8 @@ final class OnlineVenueController extends AbstractController
 {
     public const string TURNSTILE_ACTION = 'online_venue';
     public const string CSRF_TOKEN_ID = 'submit';
+    // How long a host's yes still sends the waiting browser to the personal link
+    public const int ANSWER_OPENS_MINUTES = 60;
 
     public function __construct(
         private readonly OnlineVenueRepository $venueRepository,
@@ -108,6 +111,16 @@ final class OnlineVenueController extends AbstractController
         }
 
         if ($request->isMethod('POST') && $request->request->getString('action') === 'forget') {
+            // A check-in still waiting leaves the hosts' queue - a later yes would make a participant nobody holds
+            $waiting = $this->waitingCheckIn($request, $venue);
+            $waitToken = OnlineVenueCookie::readWait($request);
+
+            if ($waiting !== null && $waitToken !== null && $waiting->isPending()) {
+                $competitionId = $waiting->competition->id->toString();
+                $this->messageBus->dispatch(new WithdrawVenueCheckIn($competitionId, $waitToken));
+                $this->liveUpdates->attendanceChanged($competitionId);
+            }
+
             $response = $this->redirect($pageUrl, Response::HTTP_SEE_OTHER);
             $this->cookie->forget($response, $venue->slug);
 
@@ -116,6 +129,7 @@ final class OnlineVenueController extends AbstractController
 
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         $notice = null;
+        $answered = false;
 
         // 1. A check-in of this browser waiting for a host - or just answered
         $waiting = $this->waitingCheckIn($request, $venue);
@@ -133,29 +147,33 @@ final class OnlineVenueController extends AbstractController
 
             $participant = $waiting->participant;
 
-            if ($waiting->status === VenueCheckInStatus::Accepted && $participant !== null && $participant->isDeleted() === false && $participant->onlineToken !== null) {
-                $response = $this->redirectToRoute('compete_page', ['token' => $participant->onlineToken], Response::HTTP_SEE_OTHER);
+            $token = $participant?->onlineToken;
+
+            if ($participant !== null && $token !== null && $this->answerStillOpens($waiting, $participant)) {
+                $response = $this->redirectToRoute('compete_page', ['token' => $token], Response::HTTP_SEE_OTHER);
                 $this->cookie->forgetWait($response, $venue->slug);
 
                 if ($waiting->player === null && $participant->player === null) {
-                    $this->cookie->remember($response, $venue->slug, $participant->onlineToken);
+                    $this->cookie->remember($response, $venue->slug, $token);
                 }
 
                 return self::private($response);
             }
 
-            $notice = 'online_venue.notice.not_let_in';
+            // Answered - the secret is used up; only a no is said (a yes that no longer opens anything says nothing)
+            $answered = true;
+            $notice = $waiting->status === VenueCheckInStatus::Declined ? 'online_venue.notice.not_let_in' : null;
         }
 
         // 2. Coming back: a guest whose browser keeps their link
         $known = $profile === null ? $this->knownGuest($request, $venue) : null;
 
         if ($known !== null && $request->isMethod('GET')) {
-            return self::private($this->render('online_venue/welcome_back.html.twig', [
+            return self::private($this->withoutWait($this->render('online_venue/welcome_back.html.twig', [
                 'venue' => $venue,
                 'participant' => $known,
                 'page_url' => $pageUrl,
-            ]));
+            ]), $venue, $answered));
         }
 
         // 3. The events the venue checks people in to now
@@ -168,7 +186,7 @@ final class OnlineVenueController extends AbstractController
                 'next_round' => $events['next'] !== null ? $this->competitionRoundRepository->get($events['next']->firstRoundId) : null,
             ], $request->isMethod('POST') ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null));
 
-            return $this->withoutWait($response, $venue, $notice !== null);
+            return $this->withoutWait($response, $venue, $answered);
         }
 
         $values = ['event' => '', 'name' => '', 'passcode' => '', 'instead_of' => ''];
@@ -221,7 +239,7 @@ final class OnlineVenueController extends AbstractController
             $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return $this->withoutWait(self::private($response), $venue, $notice !== null);
+        return $this->withoutWait(self::private($response), $venue, $answered);
     }
 
     /**
@@ -338,6 +356,24 @@ final class OnlineVenueController extends AbstractController
         $checkIn = $waitToken !== null ? $this->requestRepository->findByWaitToken($waitToken) : null;
 
         return $checkIn !== null && $checkIn->venue->id->equals($venue->id) ? $checkIn : null;
+    }
+
+    /**
+     * A yes sends the waiting browser to the personal link only shortly after it was given, and only while the row is
+     * still the one the host let this person in as (a guest's row linked to no account, a player's row still theirs) -
+     * the secret is no standing key: a later "New link" or an account link on the row closes it
+     */
+    private function answerStillOpens(OnlineCheckInRequest $waiting, CompetitionParticipant $participant): bool
+    {
+        if ($waiting->status !== VenueCheckInStatus::Accepted || $waiting->decidedAt === null || $participant->isDeleted() || $participant->onlineToken === null) {
+            return false;
+        }
+
+        if ($waiting->decidedAt < $this->clock->now()->modify('-' . self::ANSWER_OPENS_MINUTES . ' minutes')) {
+            return false;
+        }
+
+        return $waiting->player === null ? $participant->player === null : $participant->isConnectedTo($waiting->player);
     }
 
     /**

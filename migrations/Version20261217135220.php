@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261217132254 extends AbstractMigration
+final class Version20261217135220 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -20,7 +20,7 @@ final class Version20261217132254 extends AbstractMigration
     public function up(Schema $schema): void
     {
         // this up() migration is auto-generated, please modify it to your needs
-        $this->addSql('CREATE TABLE online_check_in_request (status VARCHAR(16) NOT NULL, decided_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, created_participant BOOLEAN DEFAULT false NOT NULL, id UUID NOT NULL, typed_name VARCHAR(255) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, wait_token VARCHAR(32) DEFAULT NULL, instead_of_name VARCHAR(255) DEFAULT NULL, decided_by_id UUID DEFAULT NULL, venue_id UUID NOT NULL, competition_id UUID NOT NULL, player_id UUID DEFAULT NULL, participant_id UUID DEFAULT NULL, replaces_id UUID DEFAULT NULL, PRIMARY KEY (id))');
+        $this->addSql('CREATE TABLE online_check_in_request (status VARCHAR(16) NOT NULL, decided_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, created_participant BOOLEAN DEFAULT false NOT NULL, linked_account BOOLEAN DEFAULT false NOT NULL, id UUID NOT NULL, typed_name VARCHAR(255) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, wait_token VARCHAR(32) DEFAULT NULL, instead_of_name VARCHAR(255) DEFAULT NULL, decided_by_id UUID DEFAULT NULL, venue_id UUID NOT NULL, competition_id UUID NOT NULL, player_id UUID DEFAULT NULL, participant_id UUID DEFAULT NULL, replaces_id UUID DEFAULT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_7E72778AF49C0DC ON online_check_in_request (wait_token)');
         $this->addSql('CREATE INDEX online_check_in_request_competition_status ON online_check_in_request (competition_id, status)');
         $this->addSql('CREATE INDEX IDX_7E72778AE26B496B ON online_check_in_request (decided_by_id)');

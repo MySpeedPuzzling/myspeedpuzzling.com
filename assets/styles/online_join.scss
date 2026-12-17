@@ -194,3 +194,10 @@
 .online-joined-yours:not([hidden]) {
     display: block;
 }
+
+// The online venue's settings page: the QR code of its address (docs/features/online-competitions/venue.md §3)
+.online-venue-qr svg {
+    display: block;
+    width: 7.5rem;
+    height: 7.5rem;
+}

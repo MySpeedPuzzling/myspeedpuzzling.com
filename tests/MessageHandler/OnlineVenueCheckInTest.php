@@ -14,8 +14,10 @@ use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
+use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
@@ -33,7 +35,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * the one free name that is in at once, every name that needs a host (linked to an account, already used, several,
  * similar), a swapped name, nobody on the list (the join link's rules), a wrong passcode and a closed venue answering
  * the same, a changed passcode, a signed-in player, "I'm playing instead of …" (the original's link dies, the account
- * link stays with them), a yes as a participant or a new person, a no, and a taken-back check-in.
+ * link stays with them; nothing to hand over = a new person), a yes as a participant or a new person, a no, a
+ * withdrawn check-in, and a taken-back one (a link the yes made is undone, any linked player's next tap needs a host).
  */
 final class OnlineVenueCheckInTest extends KernelTestCase
 {
@@ -282,6 +285,81 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertSame(1, $this->number("SELECT COUNT(*) FROM online_check_in_request WHERE participant_id = :p AND status = 'taken_back'", ['p' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]));
     }
 
+    public function testATakenBackPlayerHasNoWayBackToTheNewLinkWithoutAHost(): void
+    {
+        // The host's yes linked the player to an unlinked row - taking it back undoes that link
+        $row = OnlineVenueScene::addParticipant($this->database, PlayerFixture::PLAYER_WITH_FAVORITES_NAME);
+        $request = $this->checkIn(playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->answer($request->checkInId, true, $row);
+        self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES, $this->participant($row)['player_id']);
+
+        $this->messageBus->dispatch(new TakeBackVenueCheckIn(OnlineVenueScene::COMPETITION, $row, PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertNull($this->participant($row)['player_id']);
+        self::assertNull($this->participant($row)['online_link_confirmed_at']);
+        self::assertSame('taken_back', $this->statusOf($request->checkInId));
+
+        $again = $this->checkIn(playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertFalse($again->isIn());
+        self::assertNull($again->onlineToken);
+        self::assertSame('pending', $this->statusOf($again->checkInId));
+
+        // A link the participant had before stays - but their account alone no longer lets anybody in as them
+        $olivia = $this->checkIn(playerId: PlayerFixture::PLAYER_REGULAR);
+        self::assertTrue($olivia->isIn());
+        $this->messageBus->dispatch(new TakeBackVenueCheckIn(OnlineVenueScene::COMPETITION, self::OLIVIA, PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->participant(self::OLIVIA)['player_id']);
+
+        $oliviaAgain = $this->checkIn(playerId: PlayerFixture::PLAYER_REGULAR);
+        self::assertFalse($oliviaAgain->isIn());
+
+        // Until a host lets them in again: then one tap works as before
+        $this->answer($oliviaAgain->checkInId, true, self::OLIVIA);
+        self::assertTrue($this->checkIn(playerId: PlayerFixture::PLAYER_REGULAR)->isIn());
+    }
+
+    public function testASubstituteWithNothingToTakeOverMayStillComeInAsANewPerson(): void
+    {
+        // Olivia's phone already joined the round: nothing to hand over - the host lets the stand-in in as somebody new
+        $outcome = $this->checkIn(name: 'Sam Stand-in', insteadOf: 'Olivia Online');
+        self::assertSame(VenueAnswerRefusal::NothingToHandOver, $this->answerRefusal($outcome->checkInId, true, null));
+
+        $answer = $this->answer($outcome->checkInId, true, null, asNewPerson: true);
+        $row = $this->participant((string) $answer->participantId);
+        self::assertSame('Sam Stand-in', $row['name']);
+        self::assertSame('manual', $row['source']);
+        self::assertSame([], $answer->replacedTokens);
+        self::assertSame(OnlineRoundsFixture::TOKEN_CONNECTED, $this->participant(self::OLIVIA)['online_token']);
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM competition_participant_round WHERE participant_id = :id AND round_id = :round', ['id' => $answer->participantId, 'round' => OnlineVenueScene::SOLO]));
+
+        // Instead of a name nobody has: the same way in
+        $unknown = $this->checkIn(name: 'Tess Stand-in', insteadOf: 'Nobody Known');
+        self::assertNotNull($this->answer($unknown->checkInId, true, null, asNewPerson: true)->participantId);
+    }
+
+    public function testAWithdrawnCheckInLeavesTheHostsQueue(): void
+    {
+        $waitToken = OnlineToken::generate();
+        $outcome = $this->messageBus->dispatch(new CheckInToVenue(
+            checkInId: Uuid::uuid7()->toString(),
+            venueId: $this->venueId,
+            competitionId: OnlineVenueScene::COMPETITION,
+            passcode: OnlineVenueScene::PASSCODE,
+            playerId: null,
+            typedName: 'Quinn Newcomer',
+            insteadOfName: null,
+            waitToken: $waitToken,
+        ))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(VenueCheckInOutcome::class, $outcome);
+
+        // Another event's id changes nothing
+        $this->messageBus->dispatch(new WithdrawVenueCheckIn(CompetitionFixture::COMPETITION_WJPC_2024, $waitToken));
+        self::assertSame('pending', $this->statusOf($outcome->checkInId));
+
+        $this->messageBus->dispatch(new WithdrawVenueCheckIn(OnlineVenueScene::COMPETITION, $waitToken));
+        self::assertSame('withdrawn', $this->statusOf($outcome->checkInId));
+        self::assertSame(VenueAnswerRefusal::NotPending, $this->answerRefusal($outcome->checkInId, true, null));
+    }
+
     private function checkIn(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $insteadOf = null): VenueCheckInOutcome
     {
         $outcome = $this->messageBus->dispatch($this->message($name, $playerId, $passcode, $insteadOf))->last(HandledStamp::class)?->getResult();
@@ -317,9 +395,9 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         );
     }
 
-    private function answer(string $requestId, bool $accept, null|string $participantId): VenueCheckInAnswer
+    private function answer(string $requestId, bool $accept, null|string $participantId, bool $asNewPerson = false): VenueCheckInAnswer
     {
-        $answer = $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, $accept, $participantId))->last(HandledStamp::class)?->getResult();
+        $answer = $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, $accept, $participantId, $asNewPerson))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(VenueCheckInAnswer::class, $answer);
 
         return $answer;

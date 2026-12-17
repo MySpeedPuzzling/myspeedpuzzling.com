@@ -42,14 +42,16 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *   A participant it named needs a host the next time too (GetVenueNameCandidates counts a declined check-in as used).
  * - **Yes, as a participant** of the event: a guest is never let in as a participant linked to an account (the join
  *   link's rule - results go to profiles), a signed-in player never as somebody else's; a player let in as a row linked
- *   to nobody is linked to it (ParticipantLinks, the host vouches = `organiser`). A waitlisted participant leaves the
+ *   to nobody is linked to it (ParticipantLinks, the host vouches = `organiser`; the record remembers it - a take-back
+ *   unlinks again). A waitlisted participant leaves the
  *   waitlist (the host let them in).
  * - **Yes, as a new person**: a new row (a guest: source `manual` - the host added them; a player: their own row,
  *   CompetitionSelfJoin) entered in every solo round with online timing whose clock has not ended.
  * - **Yes to "I'm playing instead of …"**: a **new** participant takes the original's place in every online round that
  *   has not started for the original (no online entry, no official data, the clock not ended - the entry with its team,
  *   captaincy, division and table becomes theirs); the original keeps their row and account link but gets a new personal
- *   link - their old one stops. Nothing to hand over = refused.
+ *   link - their old one stops. Nothing to hand over = refused; the host may still let them in as a new person
+ *   ($asNewPerson - also when the name they replace matched nobody).
  * A yes hands over the personal link (given when missing), sets `checkedInAt` and records who decided. Returns the
  * links it replaced: the caller forgets their cached heartbeat lookups once committed.
  */
@@ -91,11 +93,11 @@ readonly final class AnswerVenueCheckInRequestHandler
             return new VenueCheckInAnswer(null);
         }
 
-        if ($request->isSubstitution()) {
+        if ($request->isSubstitution() && $message->asNewPerson === false) {
             return $this->substitute($request, $message->participantId ?? $request->replaces?->id->toString(), $host, $now);
         }
 
-        if ($message->participantId === null) {
+        if ($message->asNewPerson || $message->participantId === null) {
             $participant = $this->newPerson($request);
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
             $this->letIn($request, $participant, $host, $now, created: true);
@@ -115,9 +117,12 @@ readonly final class AnswerVenueCheckInRequestHandler
             throw new VenueAnswerRefused(VenueAnswerRefusal::LinkedToAccount);
         }
 
+        $linkedAccount = false;
+
         if ($player !== null && $participant->player === null) {
             $this->competitionSelfJoin->releaseOtherParticipants($request->competition->id->toString(), $player, keep: $participant, keepRowsInUse: true);
             $this->participantLinks->link($participant, $player, ParticipantLinkMethod::Organiser, $host, $now);
+            $linkedAccount = true;
         }
 
         if ($player !== null) {
@@ -128,7 +133,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $participant->promoteFromWaitlist();
         }
 
-        $this->letIn($request, $participant, $host, $now, created: false);
+        $this->letIn($request, $participant, $host, $now, created: false, linkedAccount: $linkedAccount);
 
         return new VenueCheckInAnswer($participant->id->toString());
     }
@@ -270,6 +275,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         DateTimeImmutable $now,
         bool $created,
         null|CompetitionParticipant $replaced = null,
+        bool $linkedAccount = false,
     ): void {
         if ($participant->onlineToken === null) {
             $participant->assignOnlineToken(OnlineToken::generate(), $now);
@@ -279,6 +285,6 @@ readonly final class AnswerVenueCheckInRequestHandler
             $participant->checkIn($now);
         }
 
-        $request->accept($participant, $host, $now, $created, $replaced);
+        $request->accept($participant, $host, $now, $created, $replaced, $linkedAccount);
     }
 }

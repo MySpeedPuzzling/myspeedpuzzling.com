@@ -27,7 +27,8 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
-            // The online venue's limits likewise (OnlineVenueControllerTest tests them with its own factory)
+            // The online venue's limits: out of the way of the tests (no test spends them - a spent one answers the form's
+            // `too_many` line, OnlineVenueController::checkRequest())
             'online_venue_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

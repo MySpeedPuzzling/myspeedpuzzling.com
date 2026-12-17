@@ -22565,7 +22565,7 @@ online_venue:
         has_account: "MySpeedPuzzlingのアカウントあり"
         used: "入場済み"
         instead_of: "代わりに参加: %name%"
-        instead_unknown: "リストにその名前の人はいません。参加者シートから入場させるか、入場させないでください。"
+        instead_unknown: "リストにその名前の人はいません。新しい人として入場させるか、入場させないでください。"
         let_in_as: "%name%として入場させる"
         replace: "%name%の代わりに参加させる"
         let_in_new: "新しい人として入場させる"

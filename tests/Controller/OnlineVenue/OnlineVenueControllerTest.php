@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\OnlineVenue\OnlineVenueController;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
@@ -165,6 +167,40 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-notice]'));
         self::assertCount(1, $crawler->filter('input[name="passcode"]'));
         self::assertNotNull($this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE));
+    }
+
+    public function testStartingOverLeavesTheQueueAndAYesIsNoStandingKey(): void
+    {
+        // "Start over" while waiting: the hosts' queue drops the check-in
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Quinn Newcomer']));
+        $wait = $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE);
+        self::assertNotNull($wait);
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+        $this->browser->request('POST', self::PAGE, ['action' => 'forget']);
+        self::assertSame('withdrawn', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE wait_token = :token', ['token' => $wait->getValue()]));
+
+        // A yes opens the personal link only shortly after it was given ...
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Rowan Newcomer']));
+        $wait = $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE);
+        self::assertNotNull($wait);
+        $requestId = $this->database->fetchOne('SELECT id FROM online_check_in_request WHERE wait_token = :token', ['token' => $wait->getValue()]);
+        self::assertIsString($requestId);
+        $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, true, null));
+        $longAgo = (new DateTimeImmutable(TestClock::FROZEN_NOW))->modify('-' . (OnlineVenueController::ANSWER_OPENS_MINUTES + 1) . ' minutes');
+        $this->database->executeStatement('UPDATE online_check_in_request SET decided_at = :at WHERE id = :id', ['at' => $longAgo->format('Y-m-d H:i:s'), 'id' => $requestId]);
+
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-venue-notice]'));
+        self::assertCount(1, $crawler->filter('input[name="passcode"]'));
+
+        // ... and only while the guest's row is linked to no account
+        $this->database->executeStatement('UPDATE online_check_in_request SET decided_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $requestId]);
+        $this->database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = (SELECT participant_id FROM online_check_in_request WHERE id = :id)', ['player' => PlayerFixture::PLAYER_ADMIN, 'id' => $requestId]);
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+        $this->browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
     }
 
     public function testASignedInPlayerOnTheListIsInWithOneTapAndKeepsNoCookie(): void

@@ -22604,7 +22604,7 @@ online_venue:
         has_account: "Tiene una cuenta de MySpeedPuzzling"
         used: "ya ha entrado"
         instead_of: "Juega en lugar de: %name%"
-        instead_unknown: "Nadie en la lista se llama así. Déjale entrar desde la hoja de participantes, o no le dejes entrar."
+        instead_unknown: "Nadie en la lista se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
         let_in_as: "Dejar entrar como %name%"
         replace: "Dejar jugar en lugar de %name%"
         let_in_new: "Dejar entrar como persona nueva"

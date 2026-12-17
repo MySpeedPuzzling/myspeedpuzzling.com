@@ -95,6 +95,43 @@ readonly final class OnlineCheckInRequestRepository
         return $requests;
     }
 
+    /**
+     * Whether the participant's latest check-in that let somebody in was taken back by a host (and nobody was let in as
+     * them since) - their account alone no longer lets them in, a host decides (CheckInToVenueHandler step 3)
+     */
+    public function wasLastTakenBack(string $participantId): bool
+    {
+        if (!Uuid::isValid($participantId)) {
+            return false;
+        }
+
+        /** @var list<OnlineCheckInRequest> $latest */
+        $latest = $this->entityManager->createQueryBuilder()
+            ->select('request')
+            ->from(OnlineCheckInRequest::class, 'request')
+            ->where('request.participant = :participantId')
+            ->andWhere('request.status IN (:decided)')
+            ->setParameter('participantId', strtolower($participantId))
+            ->setParameter('decided', [VenueCheckInStatus::Admitted->value, VenueCheckInStatus::Accepted->value, VenueCheckInStatus::TakenBack->value])
+            ->orderBy('request.decidedAt', 'DESC')
+            ->addOrderBy('request.createdAt', 'DESC')
+            // Ids are version 7: the later check-in on a tie of seconds
+            ->addOrderBy('request.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getResult();
+
+        return $latest !== [] && $latest[0]->status === VenueCheckInStatus::TakenBack;
+    }
+
+    /**
+     * Read the row again - under the event's lock, after the same request loaded it before taking the lock
+     */
+    public function refresh(OnlineCheckInRequest $request): void
+    {
+        $this->entityManager->refresh($request);
+    }
+
     public function save(OnlineCheckInRequest $request): void
     {
         $this->entityManager->persist($request);

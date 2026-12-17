@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Value\OnlineJoinWindow;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -41,7 +42,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *    checks people in to now (GetVenueEvents: the organisation's, public, online, in its window);
  * 2. "I'm playing instead of …" is always a request (`replaces` = the one participant the name matched, if one did);
  * 3. a signed-in player linked to a participant of the event who is going is in at once (the link counts as confirmed
- *    - they hold the account); one with a request waiting gets it again;
+ *    - they hold the account) - unless a host took that participant's last check-in back: then a host decides again;
+ *    one with a request waiting gets it again;
  * 4. a name (the guest's, or the profile name of a signed-in player linked to nobody there) is compared with the event's
  *    people (VenueNameMatcher). **Exactly one free exact match** (not linked to an account, not used, going) is in at
  *    once - and only for a guest. Anything else that matches - linked, used, several, or only similar - is a request:
@@ -89,7 +91,7 @@ readonly final class CheckInToVenueHandler
 
         $competition = $this->competitionRepository->get($message->competitionId);
         $player = $message->playerId !== null ? $this->playerRepository->get($message->playerId) : null;
-        $typedName = $player !== null ? ($player->name ?? '#' . strtoupper($player->code)) : self::checkedName($message->typedName);
+        $typedName = $player !== null ? PlayerDisplayName::of($player->name, $player->code) : self::checkedName($message->typedName);
         $insteadOf = trim((string) preg_replace('/\s+/u', ' ', $message->insteadOfName ?? ''));
 
         if (mb_strlen($insteadOf) > OnlineCheckInRequest::NAME_MAX_LENGTH) {
@@ -120,7 +122,8 @@ readonly final class CheckInToVenueHandler
                 $participant = $this->participantRepository->get($connections[0]);
                 $this->participantRepository->refresh($participant);
 
-                if ($participant->isGoing() === false) {
+                // A host took this participant's check-in back: the account alone no longer lets anybody in as them
+                if ($participant->isGoing() === false || $this->requestRepository->wasLastTakenBack($participant->id->toString())) {
                     return $this->request($message, $venue, $competition, $player, $typedName, $participant->id->toString(), $now);
                 }
 

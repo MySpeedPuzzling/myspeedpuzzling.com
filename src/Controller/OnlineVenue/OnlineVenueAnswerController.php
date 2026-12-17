@@ -83,6 +83,7 @@ final class OnlineVenueAnswerController extends AbstractController
                 actingPlayerId: $profile->playerId,
                 accept: $accept,
                 participantId: $accept && $participant !== '' && $participant !== 'new' ? $participant : null,
+                asNewPerson: $accept && $participant === 'new',
             ))->last(HandledStamp::class)?->getResult();
             assert($answer instanceof VenueCheckInAnswer);
 

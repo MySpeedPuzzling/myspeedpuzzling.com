@@ -35,14 +35,12 @@
                                     </button>
                                 </form>
                             {% endfor %}
-                            {% if not check_in.isSubstitution %}
-                                <form method="post" action="{{ answer_url }}">
-                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                    <input type="hidden" name="decision" value="yes">
-                                    <input type="hidden" name="participant" value="new">
-                                    <button type="submit" class="btn btn-sm btn-outline-primary" data-venue-let-in-new>{{ 'online_venue.attendance.let_in_new'|trans }}</button>
-                                </form>
-                            {% endif %}
+                            <form method="post" action="{{ answer_url }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                <input type="hidden" name="decision" value="yes">
+                                <input type="hidden" name="participant" value="new">
+                                <button type="submit" class="btn btn-sm btn-outline-primary" data-venue-let-in-new>{{ 'online_venue.attendance.let_in_new'|trans }}</button>
+                            </form>
                             <form method="post" action="{{ answer_url }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                 <input type="hidden" name="decision" value="no">

@@ -19,6 +19,8 @@ enum VenueCheckInStatus: string
     case Declined = 'declined';
     // A host took a check-in back (wrong person) - the person got a new link
     case TakenBack = 'taken_back';
+    // The person gave up waiting ("Start over" on the waiting page) - nobody decided anything
+    case Withdrawn = 'withdrawn';
 
     /**
      * The person got in through it

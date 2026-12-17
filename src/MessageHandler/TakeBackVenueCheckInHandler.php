@@ -13,7 +13,9 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -21,7 +23,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * lock: the participant gets a new personal link (RegenerateOnlineToken's write - the old one stops at once, open pages
  * of it stop on their next state read), `checkedInAt` empties, and the check-ins that let somebody in are marked
  * `taken_back` - one is recorded when the participant was checked in another way - so the next check-in with their
- * name needs a host (GetVenueNameCandidates). The account link, if any, stays: the participants sheet changes it.
+ * name needs a host (GetVenueNameCandidates), and so does the next tap of a player linked to them (CheckInToVenueHandler).
+ * An account link the host's yes made is undone (`linkedAccount`, ParticipantLinks); one the participant had before
+ * stays - the participants sheet changes it.
  * Returns the token it replaced: the caller forgets its cached heartbeat lookup once committed.
  */
 #[AsMessageHandler]
@@ -32,6 +36,7 @@ readonly final class TakeBackVenueCheckInHandler
         private OnlineCheckInRequestRepository $requestRepository,
         private OnlineVenueRepository $venueRepository,
         private PlayerRepository $playerRepository,
+        private ParticipantLinks $participantLinks,
         private ClockInterface $clock,
     ) {
     }
@@ -56,6 +61,11 @@ readonly final class TakeBackVenueCheckInHandler
         $records = $this->requestRepository->inOfParticipant($participant->id->toString());
 
         foreach ($records as $record) {
+            // The host's yes made the account link: the wrong person keeps no way back to the new link through it
+            if ($record->linkedAccount && $record->player !== null && $participant->isConnectedTo($record->player)) {
+                $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $host, $now);
+            }
+
             $record->takeBack($host, $now);
         }
 

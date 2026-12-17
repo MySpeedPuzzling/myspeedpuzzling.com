@@ -90,7 +90,13 @@ the round state and per round in the sheet's state - "pick 1" rounds of a league
 - Only a start: saved record > draft > the competitor's proposal > planned. Nothing is saved without a result, "did not
   start" records none, a planned puzzle never counts as replaced (live-results.md "Replacing a saved result").
 - The write path is unchanged. Another puzzle than planned is fine: the plan then shows the recorded one.
-- Not on make-up nights yet (`docs/TODO.md`).
+- **On a make-up night** each team starts from the puzzle it missed (`MissedNightPuzzles`): the one planned for its regular
+  night of the week the make-up is for - the week set by hand for the entry, else the night's week for the team's division.
+  Decided per team: one night may make up for several weeks, or be a regular night of another division. "Did not start"
+  is missed. Never a guess - nothing is chosen when the team has a result of that week (a regular night, or another
+  make-up), nothing was planned, two planned puzzles are possible, or the puzzle is not on the make-up night. A plan row left
+  on a night that is only a make-up now is ignored, as on the plan's page.
+- A round of no league costs the one statement it always did; a make-up night reads the league's nights once more.
 
 ## Secrecy
 

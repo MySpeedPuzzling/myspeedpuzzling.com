@@ -275,6 +275,12 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('the video service cannot technically stop a participant from receiving it', $text);
         self::assertStringContainsString('For the time-lapse, your consent (Art. 6(1)(a) GDPR)', $text);
         self::assertStringContainsString('7 days after they were taken', $text);
+        // Jan, 2026-12-17: the finish photo follows the player's "Show to others", the files stay in the EU, and deleting
+        // the account deletes the time-lapses
+        self::assertStringContainsString('if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there', $text);
+        self::assertStringContainsString('The photo an online competition adds to your result follows the same rule (section 22)', $text);
+        self::assertStringContainsString('Cloudflare stores and processes the photos and time-lapses of online rounds within the EU', $text);
+        self::assertStringContainsString('when you delete your account, we delete their pictures and videos at once', $text);
         self::assertStringNotContainsString('stay on our own servers', $text);
         // Jan's F7 (2026-12-03): the online photos rest on legitimate interest with the right to object; photos taken
         // before the change keep their consent, which can be withdrawn. Sections 21 and 22 are linked by id

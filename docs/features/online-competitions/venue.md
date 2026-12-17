@@ -227,16 +227,20 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
 - Withdrawal deletes ([media-consent-withdrawal.md](media-consent-withdrawal.md)) and covers time-lapses.
 - Chat and reports live in our database, not at the provider.
 - **Texts written** (branch `venue-privacy`, waits for Jan's approval and for the infrastructure): privacy policy
-  `content_v2` sections 13, 15, 16, 19 and 22 (time-lapse, result photo on the profile, live video through Cloudflare with
+  `content_v2` sections 13, 15, 16, 19, 22 and 23 (time-lapse, result photo on the profile, live video through Cloudflare with
   call statistics, who sees the camera, lounge, retention table, legal bases), `data_deletion.content`, the compete page's
-  consent card (`compete.page.consent_*`, Czech in "ty") and the get-ready note `compete.checklist.camera_seen`. Markup
+  consent card (`compete.page.consent_*`) and the get-ready note `compete.checklist.camera_seen`. Markup
   without logic, switched by template variables the building branches pass: `timelapse_offered` (the time-lapse's own
   unticked box `#compete-timelapse-consent`, `data-compete-timelapse-consent-box` - venue-timelapse reads and records it)
   and `result_to_profile` (`consent_result_photo`, `compete.checklist.result_photo` - venue-round).
   With `timelapse_offered` on, the consent card holds a second `data-compete-show="team"` line:
   `CompetePageControllerTest` expects one - venue-timelapse updates it. The texts say no more than the code must do: the
-  video room is the event day's (`hall`), Cloudflare gets a name but no picture, R2's location is a hint ("normally in
-  North America" - a guarantee needs the bucket's jurisdiction `us` or `eu`, chosen when it is created).
+  video room is the event day's (`hall`), Cloudflare gets a name but no picture, and
+  storage in the EU holds only with the bucket's `eu` jurisdiction (§6).
+- **What the texts promise and the branches build:** the finish photo on the profile follows the player's "Show to
+  others" like every result photo, with that switch next to it in the window after Done (also for a guest who claims
+  later); deleting the account deletes the time-lapse pictures and videos **at once** while the evidence photos keep
+  their periods; organisers open a time-lapse only with the player's permission.
 
 ## 8. Results and links
 

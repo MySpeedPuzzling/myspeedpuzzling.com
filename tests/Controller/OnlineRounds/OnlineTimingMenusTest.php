@@ -124,7 +124,10 @@ final class OnlineTimingMenusTest extends WebTestCase
 
         $crawler = $browser->request('GET', $settings);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Online timing settings');
+        self::assertSelectorTextContains('h1', 'Online Test Cup');
+        self::assertSelectorTextSame('.mng-section-title', 'Online timing settings');
+        // The way up: the event's Online timing, by its name
+        self::assertSame($links, $crawler->filter('.breadcrumb a')->last()->attr('href'));
         self::assertSame('Online timing', $this->labelOf($crawler, $links, '[data-online-tool="links"]'));
         self::assertSame('Online timing', $this->labelOf($crawler, $links, '.breadcrumb a'));
         self::assertSame('Round stopwatch', $this->labelOf($crawler, $stopwatch, '[data-online-tool="stopwatch"]'));
@@ -149,19 +152,18 @@ final class OnlineTimingMenusTest extends WebTestCase
     }
 
     /**
-     * "Back to …" on the online timing pages goes where the breadcrumb's parent goes, by the same name
+     * "Back to …" on the control room and the review goes where the breadcrumb's parent goes, by the same name
      */
     public function testBackGoesToTheBreadcrumbsParent(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $pages = [
-            '/en/online-rounds/' . self::ROUND . '/settings' => '/en/online-competitions/' . self::COMPETITION . '/links',
-            '/en/online-rounds/' . self::ROUND . '/control' => null,
-            '/en/online-rounds/' . self::ROUND . '/review' => null,
+            '/en/online-rounds/' . self::ROUND . '/control',
+            '/en/online-rounds/' . self::ROUND . '/review',
         ];
 
-        foreach ($pages as $page => $expected) {
+        foreach ($pages as $page) {
             $crawler = $browser->request('GET', $page);
             self::assertResponseIsSuccessful($page);
             $parent = $crawler->filter('.breadcrumb a')->last();
@@ -172,10 +174,6 @@ final class OnlineTimingMenusTest extends WebTestCase
             self::assertSame($parent->attr('href'), $back->attr('href'), $page);
             $backText = trim((string) preg_replace('/\s+/', ' ', $back->text()));
             self::assertTrue(str_ends_with($backText, ' ' . trim($parent->text())), $page . ': ' . $backText);
-
-            if ($expected !== null) {
-                self::assertSame($expected, parse_url((string) $back->attr('href'), PHP_URL_PATH), $page);
-            }
         }
     }
 

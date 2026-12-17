@@ -151,7 +151,7 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('form[name="online_round_settings_form"]'));
         self::assertNull($this->settings(self::SECOND_ROUND));
 
-        $browser->submitForm('Turn on online timing');
+        $browser->submitForm('Use our timer');
 
         self::assertResponseRedirects(self::url(self::SECOND_ROUND), 303);
         self::assertSame(['off', 'left', 'complete_required'], $this->settings(self::SECOND_ROUND));

@@ -2,32 +2,71 @@
 import { Controller } from '@hotwired/stimulus';
 
 /**
- * The "Online timing" settings form (templates/online_rounds/settings.html.twig, docs/features/online-competitions/
- * join-link.md §3.1, D4): choosing how people take part shows or hides the camera's own settings (finish detection, live
- * video - the simple timer has none, the server forces them off anyway) and suggests the matching confirmation -
- * automatic without the camera, the organiser's review with it. Only a suggestion: the organiser may pick the other one
- * before saving. Nothing is saved here - the form posts as before.
+ * The online timing settings of a round (templates/online_rounds/_settings_form.html.twig, docs/features/
+ * online-competitions/join-link.md §3.1, D4), beside organizer-edit-form on the same form:
+ * - choosing how people take part shows or hides the camera's own lines (finish detection, live video - the simple timer has
+ *   none, the server forces them off anyway) and suggests the matching confirmation - automatic without the camera, the
+ *   organiser's review with it. Only a suggestion: another one may be picked before saving, and going back to the saved
+ *   way (Cancel, Undo, or by hand) takes it back
+ * - the closed lines say what is chosen now, also when another line changed it
+ * Nothing is saved here - the form posts as before.
  */
 export default class extends Controller {
-    static targets = ['cameraMode', 'cameraOnly', 'confirmation'];
+    static targets = ['cameraMode', 'cameraOnly', 'confirmation', 'words', 'videoWords'];
 
-    cameraModeChanged(event) {
-        const mode = event.target.value;
-        const withCamera = mode !== 'none';
+    connect() {
+        this.before = null;
+    }
 
-        for (const element of this.cameraOnlyTargets) {
-            element.hidden = !withCamera;
-        }
+    cameraModeChanged() {
+        const chosen = this.cameraModeTargets.find(radio => radio.checked);
 
-        if (!this.hasConfirmationTarget) {
+        if (chosen === undefined || !this.hasConfirmationTarget) {
             return;
         }
 
-        const suggested = withCamera ? 'review' : 'automatic';
-        const radio = this.confirmationTarget.querySelector(`input[type="radio"][value="${suggested}"]`);
+        const now = this.confirmationTarget.querySelector('input:checked');
+        const suggested = this.confirmationTarget.querySelector(`input[value="${chosen.value === 'none' ? 'automatic' : 'review'}"]`);
 
-        if (radio !== null && !radio.disabled) {
-            radio.checked = true;
+        if (chosen.defaultChecked) {
+            // Back to what is saved: what was only suggested goes back with it
+            if (this.before !== null && now === this.before.suggested) {
+                this.before.chosen.checked = true;
+            }
+
+            this.before = null;
+        } else if (suggested !== null && !suggested.disabled && now !== suggested) {
+            this.before = { chosen: now, suggested };
+            suggested.checked = true;
+        }
+    }
+
+    // Cancel and Undo put fields back without a `change`
+    restored() {
+        this.cameraModeChanged();
+        this.draw();
+        // The save bar counts what is left changed
+        this.element.dispatchEvent(new Event('input'));
+    }
+
+    draw() {
+        const camera = this.cameraModeTargets.find(radio => radio.checked);
+
+        for (const element of this.cameraOnlyTargets) {
+            element.hidden = camera?.value === 'none';
+        }
+
+        for (const words of this.wordsTargets) {
+            const chosen = [...this.element.querySelectorAll('input[type="radio"]:checked')].find(radio => radio.name === words.dataset.wordsOf);
+
+            if (chosen) {
+                words.textContent = chosen.dataset.words;
+            }
+        }
+
+        for (const words of this.videoWordsTargets) {
+            const [video, each] = words.closest('li').querySelectorAll('input[type="checkbox"]');
+            words.textContent = video.checked ? (each.checked ? words.dataset.each : words.dataset.on) : words.dataset.off;
         }
     }
 }

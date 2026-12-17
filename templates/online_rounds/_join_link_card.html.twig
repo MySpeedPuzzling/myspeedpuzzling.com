@@ -1,69 +1,97 @@
 {#
-    The "Join link" card of the Online timing page (docs/features/online-competitions/join-link.md §3.4). Variables:
-    competition, round (CompetitionRound), join_link (OnlineRoundSettingsController::joinLinkCard()), return_url (this
-    page), csrf_token_id. Every button posts to OnlineJoinLinkSettingsController and comes back here.
+    The event's join link on a round's online timing settings (docs/features/online-competitions/join-link.md §3.4): on or
+    off, the link to copy, and whether this round is offered on it. Variables: competition ({id, name}), round
+    (CompetitionRound), join_link (OnlineRoundSettingsController::joinLinkCard()), return_url (this page), csrf. Every
+    button posts to OnlineJoinLinkSettingsController and comes back here.
 #}
-<section class="card shadow-sm mb-4 online-join-link-card" id="online-join-link" data-online-join-link aria-labelledby="online-join-link-title">
-    <div class="card-body">
-        <h2 class="h5" id="online-join-link-title">{{ 'online_rounds.join_link.title'|trans }}</h2>
-        <p class="online-rounds-prose small text-muted">{{ 'online_rounds.join_link.intro'|trans }}</p>
-
-        <form method="post" action="{{ path('online_join_link_settings', {competitionId: competition.id}) }}" class="mb-3" data-join-link-switch{% if join_link.url is not null %} data-turbo-confirm="{{ 'online_rounds.join_link.disable_confirm'|trans }}"{% endif %}>
-            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-            <input type="hidden" name="return" value="{{ return_url }}">
-            <input type="hidden" name="action" value="{{ join_link.url is null ? 'enable' : 'disable' }}">
-            <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" role="switch" id="online-join-link-switch"{% if join_link.url is not null %} checked{% endif %} onchange="this.form.requestSubmit()">
-                <label class="form-check-label" for="online-join-link-switch">{{ 'online_rounds.join_link.switch'|trans }}</label>
-            </div>
-            <noscript><button type="submit" class="btn btn-sm btn-outline-primary mt-2">{{ (join_link.url is null ? 'online_rounds.join_link.enable' : 'online_rounds.join_link.disable')|trans }}</button></noscript>
-            {% if join_link.url is not null %}
-                <p class="small text-muted mt-1 mb-0">{{ 'online_rounds.join_link.off_note'|trans }}</p>
-            {% endif %}
-        </form>
-
-        {% if join_link.url is not null %}
-            <div class="d-flex flex-wrap gap-3 align-items-start mb-3">
-                <div class="online-join-link-qr" aria-hidden="true">{{ join_link.qr|raw }}</div>
-                <div class="flex-grow-1" style="min-width: 0">
-                    <p class="online-join-link-url text-break mb-2" data-join-link-url>{{ join_link.url }}</p>
-                    <div class="d-flex flex-wrap gap-2" data-controller="online-join-copy" data-online-join-copy-url-value="{{ join_link.url }}" data-online-join-copy-title-value="{{ competition.name }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-action="online-join-copy#copy" data-online-join-copy-target="label">
-                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary d-md-none" data-action="online-join-copy#share">
-                            <i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'online_rounds.join_link.share'|trans }}
-                        </button>
+{% set action = path('online_join_link_settings', {competitionId: competition.id}) %}
+{% set key = 'online_rounds.join_link.' %}
+{% macro hidden(csrf, return_url, action) %}
+    <input type="hidden" name="_token" value="{{ csrf }}">
+    <input type="hidden" name="return" value="{{ return_url }}">
+    <input type="hidden" name="action" value="{{ action }}">
+{% endmacro %}
+{# Outside the menu: an embed has no macros of this file #}
+{% set regenerate_fields = _self.hidden(csrf, return_url, 'regenerate') %}
+{% set disable_fields = _self.hidden(csrf, return_url, 'disable') %}
+<section class="mng-section" id="online-join-link" data-online-join-link>
+    {{ include('organizer/_section_head.html.twig', {title: (key ~ 'title')|trans, help: (key ~ 'intro')|trans}, with_context: false) }}
+    <div class="mng-card mng-card--list">
+        <ul class="mng-list">
+            {% if join_link.url is null %}
+                <li class="mng-row">
+                    <div class="mng-row-main mng-setting">
+                        <div class="mng-setting-name">{{ (key ~ 'switch')|trans }}</div>
+                        <div class="mng-setting-value">{{ (key ~ 'is_off')|trans }}</div>
                     </div>
-                    <p class="small mt-2 mb-0" data-join-link-joined="{{ join_link.joined }}">{{ 'online_rounds.join_link.joined'|trans({'%count%': join_link.joined}) }}</p>
-                </div>
-            </div>
-
-            <form method="post" action="{{ path('online_join_link_settings', {competitionId: competition.id}) }}" class="border-top pt-3 mb-3" data-join-link-round>
-                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                <input type="hidden" name="return" value="{{ return_url }}">
-                <input type="hidden" name="action" value="round">
+                    <form method="post" action="{{ action }}" data-join-link-switch>
+                        {{ _self.hidden(csrf, return_url, 'enable') }}
+                        <button type="submit" class="btn btn-outline-primary">{{ (key ~ 'enable')|trans }}</button>
+                    </form>
+                </li>
+            {% else %}
+                <li class="mng-row mng-row--menu" data-controller="online-join-copy" data-online-join-copy-url-value="{{ join_link.url }}" data-online-join-copy-title-value="{{ competition.name }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                    <div class="mng-row-main mng-setting">
+                        <div class="mng-setting-name">{{ (key ~ 'switch')|trans }}</div>
+                        <div class="mng-setting-value">
+                            {{- (key ~ 'is_on')|trans -}}
+                            <span class="mng-row-sub" data-join-link-joined="{{ join_link.joined }}">{{ (key ~ 'joined')|trans({'%count%': join_link.joined}) }}</span>
+                            {#- -#}
+                            <span class="mng-row-sub text-break" data-join-link-url>{{ join_link.url }}</span>
+                            {#- -#}
+                            <details class="online-join-qr">
+                                {#- -#}
+                                <summary class="mng-quiet">{{ 'online_rounds.links.qr'|trans }}</summary>
+                                {#- -#}
+                                <div class="online-join-link-qr" role="img" aria-label="{{ 'online_rounds.links.qr'|trans }}: {{ (key ~ 'title')|trans }}">{{ join_link.qr|raw }}</div>
+                                {#- -#}
+                            </details>
+                            {#- -#}
+                        </div>
+                    </div>
+                    <div class="mng-row-aside mng-needs-script">
+                        <button type="button" class="mng-quiet d-md-none" data-action="online-join-copy#share">{{ (key ~ 'share')|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary" data-action="online-join-copy#copy" data-online-join-copy-target="label">{{ 'online_join.copy'|trans }}</button>
+                    </div>
+                    {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': (key ~ 'title')|trans})} %}
+                        {% block items %}
+                            <li>
+                                <form method="post" action="{{ action }}" data-join-link-regenerate data-mng-confirm="{{ (key ~ 'regenerate_question')|trans }}" data-mng-confirm-text="{{ (key ~ 'regenerate_text')|trans }}" data-mng-confirm-yes="{{ (key ~ 'regenerate')|trans }}">
+                                    {{ regenerate_fields }}
+                                    <button type="submit" class="mng-menu-item"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ (key ~ 'regenerate')|trans }}</button>
+                                </form>
+                            </li>
+                            <li>
+                                <form method="post" action="{{ action }}" data-join-link-switch data-mng-confirm="{{ (key ~ 'disable_question')|trans }}" data-mng-confirm-text="{{ (key ~ 'disable_text')|trans }}" data-mng-confirm-yes="{{ (key ~ 'disable')|trans }}" data-mng-confirm-danger>
+                                    {{ disable_fields }}
+                                    <button type="submit" class="mng-menu-item mng-menu-item--danger"><i class="bi bi-power" aria-hidden="true"></i>{{ (key ~ 'disable')|trans }}</button>
+                                </form>
+                            </li>
+                        {% endblock %}
+                    {% endembed %}
+                </li>
+            {% endif %}
+        </ul>
+        {% if join_link.url is not null %}
+            <form method="post" action="{{ action }}" class="online-join-round" data-join-link-round data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-other-value="{{ 'organizer.lose_other'|trans({'%name%': (key ~ 'title')|trans}) }}">
+                {{ _self.hidden(csrf, return_url, 'round') }}
                 <input type="hidden" name="roundId" value="{{ round.id }}">
-                <div class="form-check mb-2">
-                    <input class="form-check-input" type="checkbox" name="joinOpen" value="1" id="online-join-round-open"{% if join_link.round_open %} checked{% endif %}>
-                    <label class="form-check-label" for="online-join-round-open">{{ 'online_rounds.join_link.round_open'|trans({'%round%': round.name}) }}</label>
-                </div>
-                <label class="form-label small" for="online-join-round-closes">{{ 'online_rounds.join_link.closes'|trans }}</label>
-                <select class="form-select form-select-sm mb-2" name="joinCloses" id="online-join-round-closes" style="max-width: 20rem">
-                    <option value="at_start"{% if join_link.round_closes == 'at_start' %} selected{% endif %}>{{ 'online_rounds.join_link.closes_at_start'|trans }}</option>
-                    <option value="round_end"{% if join_link.round_closes == 'round_end' %} selected{% endif %}>{{ 'online_rounds.join_link.closes_round_end'|trans }}</option>
-                </select>
-                <button type="submit" class="btn btn-sm btn-primary">{{ 'online_rounds.join_link.save_round'|trans }}</button>
-            </form>
-
-            <form method="post" action="{{ path('online_join_link_settings', {competitionId: competition.id}) }}" class="border-top pt-3" data-join-link-regenerate
-                  data-turbo-confirm="{{ 'online_rounds.join_link.regenerate_confirm'|trans }}">
-                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                <input type="hidden" name="return" value="{{ return_url }}">
-                <input type="hidden" name="action" value="regenerate">
-                <button type="submit" class="btn btn-sm btn-outline-danger">
-                    <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'online_rounds.join_link.regenerate'|trans }}
-                </button>
+                <ul class="mng-list">
+                    {% set offered = (key ~ (join_link.round_open ? (join_link.round_closes == 'round_end' ? 'offered_round_end' : 'offered_at_start') : 'not_offered'))|trans %}
+                    {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-join-round', title: (key ~ 'round_row')|trans, value: offered} %}
+                        {% block panel %}
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="joinOpen" value="1" id="online-join-round-open"{% if join_link.round_open %} checked{% endif %}>
+                                <label class="form-check-label" for="online-join-round-open">{{ (key ~ 'round_open')|trans({'%round%': round.name}) }}</label>
+                            </div>
+                            <label class="form-label" for="online-join-round-closes">{{ (key ~ 'closes')|trans }}</label>
+                            <select class="form-select" name="joinCloses" id="online-join-round-closes">
+                                <option value="at_start"{% if join_link.round_closes == 'at_start' %} selected{% endif %}>{{ (key ~ 'closes_at_start')|trans }}</option>
+                                <option value="round_end"{% if join_link.round_closes == 'round_end' %} selected{% endif %}>{{ (key ~ 'closes_round_end')|trans }}</option>
+                            </select>
+                        {% endblock %}
+                    {% endembed %}
+                </ul>
             </form>
         {% endif %}
     </div>

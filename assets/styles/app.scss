@@ -129,6 +129,9 @@
 @import "series-page";
 @import "event-rounds";
 
+// The organiser's (manage) pages - the shared look (docs/features/organizer-pages.md)
+@import "organizer";
+
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";
 @import "league-puzzle-plan";
@@ -231,6 +234,7 @@
 
 // Notification settings + the notifications page's offer (templates/push/settings.html.twig, docs/features/notifications.md "Settings")
 @import "notification-settings";
+@import "settings";
 
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
 @import "native-app";
@@ -363,10 +367,12 @@ main {
     }
 }
 
-.lang-cs {
-    .form-label.required, h3.required {
-        &::after {
-            content: ' * Povinné';
+@each $locale, $text in (cs: 'Povinné', de: 'Pflichtfeld', es: 'Obligatorio', fr: 'Obligatoire', ja: '必須') {
+    .lang-#{$locale} {
+        .form-label.required, h3.required {
+            &::after {
+                content: ' * #{$text}';
+            }
         }
     }
 }
@@ -717,6 +723,14 @@ td.rank {
     &.bg-secondary {
         background: #e2e6ea !important;
     }
+
+    // Only new finishes of puzzlers the reader follows: a dot, no number (docs/features/notifications.md "The bell's count")
+    &.navbar-tool-label-dot {
+        top: 1.85rem;
+        right: .2rem;
+        width: .6875rem;
+        height: .6875rem;
+    }
 }
 
 // Narrow phones (iPhone SE/mini, 360 px Androids, any phone with a larger text size): the signed-in toolbar - search,
@@ -757,6 +771,10 @@ td.rank {
 
         .navbar-tool-label {
             top: 1.35rem;
+
+            &.navbar-tool-label-dot.navbar-tool-label-dot {
+                top: 1.6rem;
+            }
         }
     }
 
@@ -1056,12 +1074,6 @@ button[data-submit-prevention-target] {
         word-wrap: break-word;
         overflow-wrap: break-word;
         hyphens: auto;
-    }
-}
-
-.player-code-row {
-    input {
-        max-width: 200px;
     }
 }
 

@@ -169,6 +169,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Players | `.claude/rules/features/players.md` | player header, Players page, compare, blocklist, private allow list, time zone, onboarding, notifications, activity feed, hints, modals, karma, XP, footer |
 | Marketplace | `.claude/rules/features/marketplace.md` | sell/swap, events marketplace, listing requests, wishlist + borrowing, bulk selection, data export |
 | Accounts | `.claude/rules/features/account.md` | auth hardening, sign-in UX, sessions, remember me, return URLs, account deletion, Stripe, membership page, free trial, referrals |
+| Settings | `.claude/rules/features/settings.md` | the Settings list and its pages, switches that save at once, old addresses |
 | E-mail | `.claude/rules/features/email.md` | SES, bounces/complaints, newsletter (Listmonk), transactional e-mail templates |
 | Platform | `.claude/rules/features/platform.md` | sandbox, activity analytics, WJPF pairing, CI/deploy pipeline, health checks |
 | Native apps | `.claude/rules/features/mobile-apps.md` | Hotwire Native shells' server side: platform detection, no purchase in the apps (`#[NotInNativeApp]`), path configuration, tab URLs |

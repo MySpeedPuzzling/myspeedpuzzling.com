@@ -36,7 +36,7 @@ readonly final class GetManagedLeagues
             return [];
         }
 
-        /** @var list<array{id: string, name: string, category: string, published: bool, home_kind: string, home_id: string, home_name: string, week_count: int, team_count: int, holds_event: bool}> $rows */
+        /** @var list<array{id: string, name: string, category: string, published: bool, home_kind: string, home_id: string, home_name: string, week_count: int, team_count: int, holds_event: bool, fits_event: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     l.id::text AS id,
@@ -53,7 +53,11 @@ SELECT
         INNER JOIN league_week lw ON lw.id = lwr.week_id
         INNER JOIN competition_round cr ON cr.id = lwr.round_id
         WHERE lw.league_id = l.id AND cr.competition_id::text = :competitionId
-    ) AS holds_event
+    ) AS holds_event,
+    (
+        EXISTS (SELECT 1 FROM competition_round fr WHERE fr.competition_id::text = :competitionId AND fr.category = l.category)
+        OR NOT EXISTS (SELECT 1 FROM competition_round fr WHERE fr.competition_id::text = :competitionId)
+    ) AS fits_event
 FROM league l
 LEFT JOIN competition_series cs ON cs.id = l.series_id
 LEFT JOIN organization o ON o.id = l.organization_id
@@ -85,6 +89,7 @@ SQL, [
             weekCount: (int) $row['week_count'],
             teamCount: (int) $row['team_count'],
             holdsEvent: $row['holds_event'],
+            fitsEvent: $row['fits_event'],
         ), $rows);
     }
 }

@@ -45,7 +45,7 @@ final class AllowPrivateProfileViewerController extends AbstractController
         assert($owner !== null);
 
         if ($owner->activeMembership === false) {
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_privacy');
         }
 
         try {

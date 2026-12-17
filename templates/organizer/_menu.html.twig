@@ -1,0 +1,9 @@
+{#
+    The ⋯ menu for everything rare: `label` (what it is the menu of, read aloud); embed it to fill `items` with
+    `<li><a|button class="mng-menu-item">` - a destructive one last, `mng-menu-item--danger`, with a question
+    (data-mng-confirm).
+#}
+<details class="mng-menu" data-controller="organizer-menu">
+    <summary aria-label="{{ label }}" title="{{ label }}"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
+    <ul class="mng-menu-list">{% block items %}{% endblock %}</ul>
+</details>

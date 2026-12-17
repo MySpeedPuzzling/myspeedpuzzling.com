@@ -54,6 +54,6 @@ final class RevokeOAuth2ConsentController extends AbstractController
 
         $this->addFlash('success', $this->translator->trans('flashes.oauth2_consent_revoked'));
 
-        return $this->redirectToRoute('edit_profile');
+        return $this->redirectToRoute('settings_connected_apps');
     }
 }

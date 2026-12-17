@@ -194,6 +194,7 @@ final readonly class NativePathConfiguration
         // Typed forms: the player's own data
         'edit_time',
         'edit_profile',
+        'settings_developers',
         'finish_profile',
         'change_account_email',
         'change_account_password',

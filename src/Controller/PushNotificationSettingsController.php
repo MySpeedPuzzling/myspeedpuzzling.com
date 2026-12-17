@@ -11,13 +11,13 @@ use SpeedPuzzling\Web\Services\MessagingSettingsForms;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SettingsAutosave;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushInstallationCookie;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -43,7 +43,6 @@ final class PushNotificationSettingsController extends AbstractController
     public const string CSRF_TOKEN_ID = 'push_settings';
     public const string IN_APP_FORM = 'notification_settings_in_app';
     public const string EMAIL_FORM = 'notification_settings_email';
-    public const string AUTOSAVE_HEADER = 'X-Settings-Autosave';
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -96,7 +95,7 @@ final class PushNotificationSettingsController extends AbstractController
             return $this->redirectToRoute('homepage');
         }
 
-        $autosave = $request->headers->get(self::AUTOSAVE_HEADER) === '1';
+        $autosave = SettingsAutosave::isAskedBy($request);
         $inAppForm = $this->messagingSettingsForms->create($player, MessagingSettingsFormType::SECTION_IN_APP, self::IN_APP_FORM);
         $emailForm = $this->messagingSettingsForms->create($player, MessagingSettingsFormType::SECTION_EMAIL, self::EMAIL_FORM);
 
@@ -110,7 +109,7 @@ final class PushNotificationSettingsController extends AbstractController
 
                 if ($form->isValid() === false) {
                     if ($autosave) {
-                        return $this->autosaveAnswer(false);
+                        return SettingsAutosave::answer(false);
                     }
 
                     // 422 (render() with the submitted forms): Turbo shows the page again with the field errors
@@ -124,7 +123,7 @@ final class PushNotificationSettingsController extends AbstractController
 
             if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
                 if ($autosave) {
-                    return $this->autosaveAnswer(false);
+                    return SettingsAutosave::answer(false);
                 }
 
                 $this->addFlash('danger', $this->translator->trans('native_app.push.settings.expired'));
@@ -159,7 +158,7 @@ final class PushNotificationSettingsController extends AbstractController
     private function saved(bool $autosave, string $section): Response
     {
         if ($autosave) {
-            return $this->autosaveAnswer(true);
+            return SettingsAutosave::answer(true);
         }
 
         [$message, $anchor] = match ($section) {
@@ -171,11 +170,6 @@ final class PushNotificationSettingsController extends AbstractController
         $this->addFlash('success', $this->translator->trans($message));
 
         return $this->redirectToRoute('push_notification_settings', ['_fragment' => $anchor], Response::HTTP_SEE_OTHER);
-    }
-
-    private function autosaveAnswer(bool $saved): JsonResponse
-    {
-        return new JsonResponse(['saved' => $saved], $saved ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     /**

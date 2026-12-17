@@ -412,7 +412,7 @@ What protects a reveal is the hold of 3.3 (D16): while any round of the event ke
 - It touches:
   - `Results\PlayerNotification`;
   - a `GetNotifications::forPlayer()` UNION branch (`FROM page notification`);
-  - `templates/notifications/_rows.html.twig`;
+  - `templates/notifications/_event.html.twig`;
   - `Value\PushCategory::ofNotificationType()` (exhaustive on purpose): mapped to `PushCategory::Events`;
   - `PushComposer::forNotification()` returns null for it: every `Notification` records `NotificationCreated` → `PushOnNotificationCreated`, and a null composition is the only lever for "no push in v1";
   - async handlers check `GetUserBlocks::blockersOf()`.

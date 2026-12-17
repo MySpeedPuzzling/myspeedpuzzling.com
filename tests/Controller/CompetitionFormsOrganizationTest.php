@@ -30,12 +30,12 @@ final class CompetitionFormsOrganizationTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
         self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND, $crawler->filter(self::SELECT . ' option[selected]')->attr('value'));
 
-        $browser->submitForm('Save Changes', ['competition_form[organizationId]' => '']);
+        $browser->submitForm('Save changes', ['competition_form[organizationId]' => '']);
         self::assertResponseRedirects($url);
         self::assertNull($this->competitionRow(OrganizationFixture::COMPETITION_RIVERBEND_OPEN_NAME)['organization_id']);
 
         $browser->request('GET', $url);
-        $browser->submitForm('Save Changes', ['competition_form[organizationId]' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT]);
+        $browser->submitForm('Save changes', ['competition_form[organizationId]' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT]);
         self::assertResponseRedirects($url);
         self::assertSame(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, $this->competitionRow(OrganizationFixture::COMPETITION_RIVERBEND_OPEN_NAME)['organization_id']);
     }
@@ -47,7 +47,7 @@ final class CompetitionFormsOrganizationTest extends WebTestCase
         $url = '/en/edit-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT;
 
         $browser->request('GET', $url);
-        $browser->submitForm('Save Changes', ['competition_form[organizationId]' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        $browser->submitForm('Save changes', ['competition_form[organizationId]' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
         self::assertResponseRedirects($url);
 
         $row = $this->competitionRow(OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT_NAME);
@@ -67,7 +67,7 @@ final class CompetitionFormsOrganizationTest extends WebTestCase
         self::assertSame('', (string) $crawler->filter(self::SELECT . ' option')->first()->attr('value'));
         self::assertSame([], $this->selectedValues($crawler));
 
-        $browser->submitForm('Save Changes', ['competition_form[organizationId]' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT]);
+        $browser->submitForm('Save changes', ['competition_form[organizationId]' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT]);
         self::assertResponseRedirects('/en/manage-series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT);
 
         self::assertSame(
@@ -90,7 +90,7 @@ final class CompetitionFormsOrganizationTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
         self::assertSame(['', OrganizationFixture::ORGANIZATION_RIVERBEND], $this->optionValues($crawler));
 
-        $browser->submitForm('Save Changes', ['competition_form[name]' => 'Riverbend Spring Open 2027']);
+        $browser->submitForm('Save changes', ['competition_form[name]' => 'Riverbend Spring Open 2027']);
         self::assertResponseRedirects($url);
         self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND, $this->competitionRow('Riverbend Spring Open 2027')['organization_id']);
     }

@@ -52,20 +52,11 @@ readonly final class LeaguePublicTablesBuilder
             $states[] = self::state($view, $table, $resolved, $now);
         }
 
-        $countRule = $explain($resolved->count);
-
         return new LeaguePublicTables(
             view: $view,
-            rules: [
-                $explain($resolved->scoring),
-                $countRule,
-                $explain($resolved->missedWeek),
-                ...array_map($explain, $resolved->tieBreaks),
-            ],
             sidesRule: $view->result->groupTables !== [] ? $explain($resolved->sides) : null,
             awardRules: $awardRules,
             states: $states,
-            countRule: $countRule,
         );
     }
 
@@ -136,6 +127,9 @@ readonly final class LeaguePublicTablesBuilder
             $resolved->scoring->rule->ranksOnlyComplete($resolved->scoring->params) ? $required : 1,
         );
 
+        $scoringRule = $resolved->scoring->rule->explain($resolved->scoring->params);
+        $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting);
+
         return new LeaguePublicTableState(
             weeks: $weeks,
             behind: $behind,
@@ -144,11 +138,16 @@ readonly final class LeaguePublicTablesBuilder
             nextNightTimeKnown: $nextNight !== null && $nextNight->startTimeKnown,
             playedNotCounted: $playedNotCounted,
             chips: [
-                $resolved->scoring->rule->explain($resolved->scoring->params),
+                $scoringRule,
                 $count->rule->summary($count->params, $table->weeksCounting),
-                $resolved->missedWeek->rule->explain($resolved->missedWeek->params),
+                $missedWeek[0],
             ],
             describe: $count->rule->describe($count->params, $table->weeksCounting),
+            rules: [
+                $scoringRule,
+                ...$missedWeek,
+                ...array_map(static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params), $resolved->tieBreaks),
+            ],
             noPlace: new TranslatableMessage('league_public.key.no_place', ['%count%' => max(1, $needed)]),
             sharedPlaces: count($ranks) !== count(array_unique($ranks)),
         );

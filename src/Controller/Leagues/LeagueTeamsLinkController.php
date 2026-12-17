@@ -71,6 +71,7 @@ final class LeagueTeamsLinkController extends AbstractController
             ));
             $this->leagueLiveUpdates->changed($leagueId);
             $this->addFlash('success', $this->translator->trans('league_link.flash.linked'));
+            $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'team-' . strtolower($request->request->getString('entrantId')));
         } catch (LeagueEntrantNotFound | LeagueLinkRefused $refused) {
             $this->addFlash('danger', $this->refusals->message($refused));
         } catch (CompetitionParticipantNotFound) {

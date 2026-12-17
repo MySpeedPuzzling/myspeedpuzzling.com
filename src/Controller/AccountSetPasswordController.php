@@ -61,7 +61,7 @@ final class AccountSetPasswordController extends AbstractController
 
             $this->addFlash('success', $this->translator->trans('auth.set_password.saved'));
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_security');
         }
 
         return $this->render('account_set_password.html.twig', [

@@ -8,7 +8,8 @@
 {% block content %}
     <section class="terms-of-service">
         {{ 'data_deletion.content'|trans({
-            '%edit_profile_link%': path('edit_profile'),
+            '%delete_link%': path('settings_delete_account'),
+            '%security_link%': path('settings_security'),
             '%privacy_link%': path('privacy_policy'),
         })|raw }}
     </section>

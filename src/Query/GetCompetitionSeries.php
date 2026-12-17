@@ -157,6 +157,7 @@ SELECT
     c.logo,
     c.date_from,
     c.date_to,
+    c.is_draft,
     -- Hidden while the edition manages registration on MySpeedPuzzling (docs/features/competitions-management/registration.md)
     CASE WHEN c.registration_managed THEN NULL ELSE c.registration_link END AS registration_link,
     c.results_link,
@@ -210,6 +211,7 @@ SQL;
              *     participant_count: int|string,
              *     registration_link: null|string,
              *     results_link: null|string,
+             *     is_draft: bool,
              * } $row
              */
             return new SeriesEdition(
@@ -228,6 +230,7 @@ SQL;
                 dateFrom: $row['date_from'] !== null ? new DateTimeImmutable($row['date_from']) : null,
                 dateTo: $row['date_to'] !== null ? new DateTimeImmutable($row['date_to']) : null,
                 singleRoundId: $row['single_round_id'],
+                isDraft: $row['is_draft'],
             );
         }, $rows);
     }

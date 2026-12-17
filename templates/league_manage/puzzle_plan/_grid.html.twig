@@ -19,8 +19,8 @@
     {% for block in blocks %}
         {% set set = plan.sets[block.setKey] %}
         {% set title = [block.divisionId ? plan.divisions[block.divisionId] : '', block.evening]|filter(part => part != '')|join(' · ') %}
-        <div class="lpp-card lpp-block" data-league-plan-block>
-            {% if title %}<h2 class="lpp-card-title">{{ title }}</h2>{% endif %}
+        <div class="mng-card lpp-block" data-league-plan-block>
+            {% if title %}<h3 class="lpp-card-title">{{ title }}</h3>{% endif %}
             <div class="lpp-scroll">
                 <table class="lpp-table">
                     <thead>

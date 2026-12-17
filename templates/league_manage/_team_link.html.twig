@@ -1,0 +1,17 @@
+{#
+    One player linked to a team, with "Not this team" (LeagueTeamsUnlinkController) or, for a refused one, "Link again".
+    Variables: league_id, entrant_id, participant_id, name (empty = of an event the viewer does not manage - never named),
+    facts (list of texts), refused, attr (the row's hooks).
+#}
+<li{% if attr|default %} {{ attr|raw }}{% endif %}>
+    <div>
+        {% if name %}<span class="{{ refused ? 'text-decoration-line-through' }}">{{ name }}</span>{% else %}<span data-league-link-masked>{{ 'league_link.links.other_event'|trans }}</span>{% endif %}
+        <ul class="mng-facts mng-facts--small">{% for fact in facts|filter(f => f) %}<li>{{ fact }}</li>{% endfor %}{% if refused %}<li>{{ 'league_link.links.refused'|trans }}</li>{% endif %}</ul>
+    </div>
+    <form method="post" action="{{ path(refused ? 'league_link_participant' : 'league_unlink', {leagueId: league_id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token((refused ? 'league-link-participant-' : 'league-unlink-') ~ league_id) }}">
+        <input type="hidden" name="participantId" value="{{ participant_id }}">
+        <input type="hidden" name="entrantId" value="{{ entrant_id }}">
+        <button type="submit" class="mng-quiet" {{ refused ? 'data-league-link-again' : 'data-league-not-this-team' }}>{{ (refused ? 'league_link.links.link_again' : 'league_link.links.not_this_team')|trans }}{% if name %}<span class="visually-hidden">: {{ name }}</span>{% endif %}</button>
+    </form>
+</li>

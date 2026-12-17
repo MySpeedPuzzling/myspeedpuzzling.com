@@ -178,24 +178,8 @@
 }
 
 
-// "Connected sign-in methods" list on edit-profile: one row per provider,
-// its official logo (the same artwork as the buttons, see
-// _social_provider_logo.html.twig) in a round badge on the left, text in the
-// middle (email truncates), the action on the right - stacked under the
-// text on very narrow phones.
-
-.social-identity {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  padding: .75rem;
-  border: var(--#{$prefix}border-width) solid var(--#{$prefix}border-color);
-  border-radius: var(--#{$prefix}border-radius-lg);
-
-  & + & {
-    margin-top: .5rem;
-  }
-}
+// The sign-in methods under Settings → Sign-in and security (settings/security.html.twig): each provider's official logo
+// (the same artwork as the buttons, see _social_provider_logo.html.twig) in a round badge.
 
 .social-identity-badge {
   display: inline-flex;
@@ -247,42 +231,5 @@
   .social-identity-logo {
     width: 100%;
     height: 100%;
-  }
-}
-
-.social-identity-body {
-  // zero basis: a long email must truncate, never push the text under the badge
-  flex: 1 1 0;
-  min-width: 0;
-  line-height: 1.35;
-}
-
-.social-identity-email {
-  color: var(--#{$prefix}body-color);
-}
-
-.social-identity-action {
-  flex-shrink: 0;
-  margin: 0;
-}
-
-// The button goes under the text whenever the list is too narrow for badge,
-// readable text and the button side by side. Measured on the list itself, not
-// the viewport: the card's padding and the longest locale's button ("Continuer
-// avec Facebook") decide, and a 402 px iPhone left the name ~2 letters wide
-// beside the button with a viewport breakpoint at 400 px.
-.social-identity-list {
-  container: social-identities / inline-size;
-}
-
-@container social-identities (max-width: 34rem) {
-  .social-identity {
-    flex-wrap: wrap;
-  }
-
-  // under the text, aligned with it (badge width + gap)
-  .social-identity-action {
-    flex-basis: 100%;
-    padding-left: 3.25rem;
   }
 }

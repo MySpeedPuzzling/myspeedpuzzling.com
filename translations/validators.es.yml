@@ -48,3 +48,30 @@ auth:
     password_required: "Introduce una contraseña."
     password_too_short: "Usa al menos {{ limit }} caracteres."
     current_password_required: "Introduce tu contraseña actual."
+competition:
+    participants:
+        import:
+            upload:
+                choose_file: "Elige primero un archivo."
+# The forms of the organiser pages: what to do, in plain words
+organizer_form:
+    name_required: "Escribe un nombre."
+    too_long: "Usa como máximo {{ limit }} caracteres."
+    link_invalid: "Escribe una dirección web completa, como https://example.com."
+    positive: "Escribe un número mayor que 0."
+    number_range: "Escribe un número del {{ min }} al {{ max }}."
+    minutes_required: "Escribe cuántos minutos tienen los participantes."
+    reveal_minutes_required: "Escribe los minutos, o 0."
+    puzzles_to_solve_required: "Escribe cuántos puzzles resuelve cada participante."
+    start_required: "Elige cuándo empieza la ronda."
+    start_time_required: "Escribe cuándo empieza la ronda, como 14:30."
+    start_time_invalid: "Escribe una hora como 14:30."
+    timezone_required: "Elige una zona horaria."
+    online_required: "Elige presencial o en línea."
+    place_required: "Escribe dónde se celebra."
+    first_day_required: "Elige el primer día."
+    last_day_required: "Elige el último día."
+    series_required: "Elige una serie."
+    round_target_required: "Elige adónde va la ronda."
+    brand_required: "Elige una marca."
+    puzzle_required: "Elige un puzzle."

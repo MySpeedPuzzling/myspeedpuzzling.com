@@ -5,9 +5,16 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Results\League\LeagueView;
+use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
 use SpeedPuzzling\Web\Results\League\LeagueWarning;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueUnlinkedPartner;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
+use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamsOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -16,12 +23,12 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * A league's organiser page (plan v2 ORG `league_manage`): the preview of its tables as the organiser sees them
- * (LeagueReader::organiserView() - CORE computes every number, this page only shows them), the warnings, the publish
- * switch with the J17 explainer ("keep the last night unpublished until your awards night") and the way to every
- * setting. Organiser-only: noindex, never cached.
+ * A league's organiser page (plan v2 ORG `league_manage`): the nights that wait for their organiser, what needs a look,
+ * the season week by week and its tables as the organiser sees them (LeagueReader::organiserView() - CORE computes every
+ * number, this page only shows them). Organiser-only: noindex, never cached.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ManageLeagueController extends AbstractController
@@ -29,6 +36,10 @@ final class ManageLeagueController extends AbstractController
     public function __construct(
         private readonly LeagueReader $leagueReader,
         private readonly LeagueTeamsOverview $leagueTeamsOverview,
+        private readonly LeagueNights $leagueNights,
+        private readonly LeagueCandidateRounds $leagueCandidateRounds,
+        private readonly LeagueRepository $leagueRepository,
+        private readonly TranslatorInterface $translator,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
@@ -60,13 +71,57 @@ final class ManageLeagueController extends AbstractController
             $partners = array_filter($this->leagueTeamsOverview->of($view, $playerId)->partners, static fn (LeagueUnlinkedPartner $partner): bool => $partner->canBeLinked());
         }
 
+        $nights = $playerId !== null ? $this->leagueNights->of($leagueId, $playerId, $this->shownBeside($view)) : [];
+
+        // Weeks without a single night (the first division takes them out): the nights are still there, so say where
+        $inNoWeek = $playerId !== null && $view->weeks !== [] && array_all($view->weeks, static fn (LeagueViewWeek $week): bool => $week->rounds === [])
+            ? $this->leagueCandidateRounds->forEmptyWeeks($this->leagueRepository->get($leagueId), $playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), array_column($view->weeks, 'startsOn'))
+            : [];
+        $eventsInNoWeek = array_values(array_unique(array_column($inNoWeek, 'competitionId')));
+
         $response = $this->render('league_manage/manage.html.twig', [
             'league' => $view,
+            'nights' => $nights,
+            'now' => LeagueNightsNow::of($nights),
             'partners_to_link' => count($partners),
+            'nights_in_no_week' => count($inNoWeek),
+            'put_back_event' => count($eventsInNoWeek) === 1 ? $eventsInNoWeek[0] : null,
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    /**
+     * What the page says next to each night anyway (LeagueNightName)
+     *
+     * @return array<string, list<string>> round id => texts
+     */
+    private function shownBeside(LeagueView $view): array
+    {
+        $names = [...array_column($view->divisions, 'name'), ...array_column($view->groups, 'name')];
+        $places = [];
+
+        foreach ($view->weeks as $week) {
+            $places = [...$places, ...array_filter(array_column($week->rounds, 'place'), static fn (null|string $place): bool => $place !== null && $place !== '')];
+        }
+
+        $shown = [];
+
+        foreach ($view->weeks as $week) {
+            foreach ($week->rounds as $round) {
+                $shown[$round->roundId] = [
+                    ...$shown[$round->roundId] ?? $names,
+                    $week->label ?? '',
+                    $this->translator->trans('league_manage.week_label', ['%n%' => $week->position]),
+                    // Named after another of the league's places: the night has moved, its name has not
+                    ...($round->place ?? '') !== '' ? $places : [],
+                    ...$round->makeUp ? ['make-up', $this->translator->trans('league_manage.weeks.make_up')] : [],
+                ];
+            }
+        }
+
+        return $shown;
     }
 }

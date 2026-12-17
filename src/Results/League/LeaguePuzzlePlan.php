@@ -42,6 +42,10 @@ final readonly class LeaguePuzzlePlan
         public array $used = [],
         public array $issues = [],
         public array $nightsToPrepare = [],
+        // In no table and in no row of the plan: the league has divisions and they have none
+        public int $teamsWithoutDivision = 0,
+        // Empty places "Fill" can give a puzzle now (LeaguePuzzlePlanOpenPlaces) - for the others only copies, puzzles or a shuffle help
+        public int $fillableCells = 0,
     ) {
     }
 
@@ -76,31 +80,6 @@ final readonly class LeaguePuzzlePlan
         return $this->count(static fn (LeaguePuzzlePlanCell $cell): bool => $cell->isOpen() && $cell->state->isOnTheNight());
     }
 
-    /**
-     * Whether filling the empty places would place anybody: a puzzle the team has not had, with a copy to spare that
-     * night. False = only other numbers of copies or a shuffle can help.
-     */
-    public function canFill(): bool
-    {
-        foreach ($this->teams as $team) {
-            $had = [...$team->alsoHad, ...array_filter(array_map(static fn (LeaguePuzzlePlanCell $cell): null|string => $cell->puzzleId, $team->cells))];
-
-            foreach ($team->cells as $cell) {
-                if ($cell->isOpen() === false || $cell->state->isOnTheNight() === false) {
-                    continue;
-                }
-
-                foreach ($this->setOf($team)->puzzles as $puzzle) {
-                    if (in_array($puzzle->id, $had, true) === false && $this->used($this->nights[$cell->roundId], $this->setKey($team->divisionId), $puzzle->id) < $puzzle->copies) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
-    }
-
     public function conflictCells(): int
     {
         return $this->count(static fn (LeaguePuzzlePlanCell $cell): bool => $cell->conflicts !== []);
@@ -125,7 +104,7 @@ final readonly class LeaguePuzzlePlan
     }
 
     /**
-     * Weeks for a sentence: three or more in a row without names of their own are one span ("Week 1-6").
+     * Weeks for a sentence, in the season's order: three or more in a row without names of their own are one span ("Week 1-6").
      *
      * @param list<string> $weekIds
      *
@@ -135,13 +114,7 @@ final readonly class LeaguePuzzlePlan
     {
         $spans = [];
 
-        foreach ($weekIds as $weekId) {
-            $week = $this->weeks[$weekId] ?? null;
-
-            if ($week === null) {
-                continue;
-            }
-
+        foreach (array_intersect_key($this->weeks, array_flip($weekIds)) as $week) {
             $last = array_key_last($spans);
 
             if ($week['name'] === null && $last !== null && $spans[$last]['name'] === null && $spans[$last]['to'] === $week['position'] - 1) {

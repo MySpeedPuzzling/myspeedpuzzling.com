@@ -14,7 +14,7 @@
 {%- set limit_text = community
     ? 'event_photos.community.limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::COMMUNITY_PER_PLAYER_PER_EVENT')})
     : 'event_photos.upload.error_limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::OFFICIAL_PER_EVENT')}) -%}
-<section class="ep-upload" data-testid="event-photos-upload{{ community ? '-community' }}" aria-labelledby="ep-upload-title">
+<section class="ep-upload{{ community ? '' : ' ep-upload--team' }}" data-testid="event-photos-upload{{ community ? '-community' }}" aria-labelledby="ep-upload-title">
     <h2 class="ep-upload-title" id="ep-upload-title">{{ (community ? 'event_photos.community.upload_title' : 'event_photos.upload.title')|trans }}</h2>
     {% if community and uploader_is_private|default(false) %}
         <p class="small text-muted" data-testid="event-photos-private-note"><i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'event_photos.community.private_note'|trans }}</p>
@@ -60,7 +60,7 @@
             <label class="ep-dropzone" data-event-photos-upload-target="dropzone" data-action="dragover->event-photos-upload#dragOver dragleave->event-photos-upload#dragLeave drop->event-photos-upload#drop">
                 <input type="file" class="visually-hidden" accept="image/*" multiple data-event-photos-upload-target="input" data-action="change->event-photos-upload#pick" data-testid="event-photos-file-input">
                 <i class="bi bi-cloud-arrow-up ep-dropzone-icon" aria-hidden="true"></i>
-                <span class="btn btn-primary btn-sm">{{ 'event_photos.upload.choose'|trans }}</span>
+                <span class="btn {{ community ? 'btn-primary' : 'btn-outline-primary' }} btn-sm">{{ 'event_photos.upload.choose'|trans }}</span>
                 {% if is_web() %}<span class="ep-dropzone-hint small text-muted d-none d-md-inline">{{ 'event_photos.upload.drop'|trans }}</span>{% endif %}
             </label>
             <div class="ep-upload-status">

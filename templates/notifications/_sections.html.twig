@@ -1,0 +1,40 @@
+{#
+    The list under its headings (docs/features/notifications.md "The headings"), the same on the page and in the dropdown.
+      - sections (list<NotificationListSection>), look (NotificationLook)
+      - position_offset (int): rows before these - the first rows load their pictures eagerly
+      - only_about_you (bool): the page's "About you" - then "Today" instead of "For you", everything is for you
+      - surface (string): `bell` / `notifications`, for the ids - both lists can be on one page
+#}
+{%- set finishes = [] -%}
+{%- for section in sections -%}
+    {%- for group in section.groups -%}
+        {%- set finishes = finishes|merge(group.notifications|filter(n => n.isFollowedFinish and not n.puzzleIsSecret)|map(n => n.resultTimeId)) -%}
+    {%- endfor -%}
+{%- endfor -%}
+{#- Applause and comments of the finishes: one statement each for the whole list -#}
+{%- set social = result_social_for(finishes) -%}
+{%- set position = position_offset -%}
+{%- for section in sections -%}
+    {%- set name = section.section.value -%}
+    {#- What the heading says without marks: the reader closed the list, or everything here was seen before -#}
+    {%- set seen = name == 'new_finishes' ? look.daysOf(section.groups[0].first.notifiedAt).value : (name == 'for_you' and only_about_you ? 'today' : name) -%}
+    <section class="ntf-section{{ section.continued ? ' is-continued' }}">
+        {%- if not section.continued -%}
+            <h2 class="ntf-heading{{ section.hasNew ? ' is-new' }}"{% if section.hasNew %} data-new-heading="{{ ('notifications.sections.' ~ seen)|trans }}"{% endif %}>
+                {{- ('notifications.sections.' ~ (section.hasNew ? (name == 'for_you' ? 'new_for_you' : name) : seen))|trans -}}
+            </h2>
+        {%- endif -%}
+        <ul class="ntf-list{{ is_android() ? ' is-android' }}">
+            {%- for group in section.groups -%}
+                {%- set position = position + 1 -%}
+                {%- set is_new = look.isNew(group.first.readAt) -%}
+                {%- if group.isFold -%}
+                    {{ include('notifications/_fold.html.twig', {group: group, position: position, is_new: is_new, social: social}) }}
+                {%- elseif group.first.notificationType is not null -%}
+                    {#- A type this release does not know (a newer one still writing during a deploy) is left out -#}
+                    {{ include(group.first.isFollowedFinish ? 'notifications/_finish.html.twig' : 'notifications/_event.html.twig', {notification: group.first, position: position, is_new: is_new, social: social}) }}
+                {%- endif -%}
+            {%- endfor -%}
+        </ul>
+    </section>
+{%- endfor -%}

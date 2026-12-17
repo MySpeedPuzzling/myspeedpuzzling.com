@@ -41,9 +41,9 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         $browser->request('GET', '/en/edit-series/' . $seriesId);
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextSame(
-            '#deleteCompetitionSeriesModal-' . $seriesId . ' [data-series-delete-note]',
-            'Results logged at this series or its editions stay on the players\' profiles, without the event.',
+        $this->assertSelectorTextContains(
+            '[data-series-delete-note]',
+            'Times players saved themselves stay in their profiles.',
         );
     }
 
@@ -53,7 +53,7 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-series/' . CompetitionSeriesFixture::SERIES_EJJ);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[name]' => 'Euro Jigsaw Jam Monthly',
         ]);
 
@@ -69,7 +69,7 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-series/' . CompetitionSeriesFixture::SERIES_OFFLINE);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[name]' => 'Puzzle Meetup Prague & Brno',
         ]);
 
@@ -85,9 +85,9 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-series/' . CompetitionSeriesFixture::SERIES_OFFLINE);
-        $this->assertSelectorTextContains('[data-competition-form-target="seriesLocationHelp"]', 'each edition has its own location');
+        $this->assertSelectorTextContains('[data-competition-form-target="seriesLocationHelp"]', 'each date has its own location');
 
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[location]' => '',
         ]);
 
@@ -104,7 +104,7 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-series/' . CompetitionSeriesFixture::SERIES_EJJ);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => 'Euro Jigsaw Jam',
         ]);
 
@@ -123,12 +123,12 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-series/' . CompetitionSeriesFixture::SERIES_EJJ);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[slug]' => 'puzzle-meetup-prague',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertSame('euro-jigsaw-jam-series', self::seriesRow(CompetitionSeriesFixture::SERIES_EJJ)['slug']);
     }
 
@@ -145,7 +145,7 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('img[alt="Current logo"]'));
         $this->assertSelectorTextContains('body', 'Leave empty to keep the current logo.');
 
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
 
         $this->assertResponseRedirects();
         self::assertSame('competitions/ejj.png', self::seriesRow(CompetitionSeriesFixture::SERIES_EJJ)['logo']);
@@ -163,20 +163,20 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         );
 
         $crawler = $browser->request('GET', '/en/edit-series/' . CompetitionSeriesFixture::SERIES_EJJ);
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save changes')->form();
         $form['competition_form[slug]'] = 'puzzle-meetup-prague';
         self::attachLogo($form);
         $crawler = $browser->submit($form);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertLogoKept($crawler);
         // The new logo is previewed instead of the stored one
         self::assertCount(0, $crawler->filter('img[alt="Current logo"]'));
         self::assertSame('competitions/ejj.png', self::seriesRow(CompetitionSeriesFixture::SERIES_EJJ)['logo']);
 
         // The next submit has no file - only the kept logo's token
-        $form = $crawler->selectButton('Save Changes')->form();
+        $form = $crawler->selectButton('Save changes')->form();
         $form['competition_form[slug]'] = 'euro-jigsaw-jam-series';
         $browser->submit($form);
 

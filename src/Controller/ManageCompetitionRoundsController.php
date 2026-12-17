@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
-use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Services\OfficialResultsRounds;
+use SpeedPuzzling\Web\Services\EventRounds;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -18,8 +18,7 @@ final class ManageCompetitionRoundsController extends AbstractController
 {
     public function __construct(
         private readonly GetCompetitionEvents $getCompetitionEvents,
-        private readonly GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
-        private readonly OfficialResultsRounds $officialResultsRounds,
+        private readonly EventRounds $eventRounds,
     ) {
     }
 
@@ -40,18 +39,12 @@ final class ManageCompetitionRoundsController extends AbstractController
         $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-        $rounds = $this->getCompetitionRoundsForManagement->ofCompetition($competitionId);
-
-        // Official results progress per round: the seating step "Tables: x / y assigned" (SeatingReadiness)
-        $resultsRounds = [];
-        foreach ($this->officialResultsRounds->ofRounds($competition->id, $rounds) as $resultsRound) {
-            $resultsRounds[$resultsRound->id()] = $resultsRound;
-        }
+        $rounds = $this->eventRounds->of($competitionId);
 
         return $this->render('manage_competition_rounds.html.twig', [
             'competition' => $competition,
             'rounds' => $rounds,
-            'results_rounds' => $resultsRounds,
+            'now' => LeagueNightsNow::of($rounds),
         ]);
     }
 }

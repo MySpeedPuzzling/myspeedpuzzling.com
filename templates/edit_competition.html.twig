@@ -1,221 +1,180 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{#
+    The "Details" tab of an event or an edition: its form (EditCompetitionController), in cards by topic. Variables: form,
+    kept_photos, competition (CompetitionEvent), slug_prefix, series_organization, original_date_from, original_date_to,
+    rounds_stay (RoundsStayReason, why a new date leaves the rounds where they are), day_in_name (name, base, locale - a date of
+    a series whose name ends with its day, null otherwise).
+#}
 
-{% block title %}{{ 'competition.edit_event'|trans }} - {{ competition.name }}{% endblock %}
+{% set competition_id = competition.id %}
+{% set active = 'details' %}
+{% set page_title = 'event_manage.tabs.details'|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{# A refused save lands at the first card with an error in it #}
+{% set cards = {
+    'event-basics': ['name', 'description', 'eventTypes', 'eligibility', 'logo'],
+    'event-when': ['isOnline', 'location', 'locationCountryCode', 'dateFrom', 'dateTo', 'moveRoundsWithDate', 'renameWithDate'],
+    'event-links': ['link', 'registrationLink', 'resultsLink'],
+    'event-team': ['organizationId', 'maintainers'],
+    'event-address': ['slug', 'shortcut'],
+} %}
+{% set landing = refused ? form_landing(form, cards) : null %}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('events'), fallbackTitle: 'events.title'|trans}) }}
+{% block event_content %}
+    {{ include('event_manage/_state_notice.html.twig', {competition: competition}, with_context: false) }}
+    {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
-    <div class="pb-4">
-        <div class="row gy-3 pb-3">
-            <div class="col-lg-8">
-                <h1 class="h2">{{ 'competition.edit_event'|trans }}: {{ competition.name }}</h1>
+    {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+    <div data-controller="competition-form">
+        {{ form_errors(form) }}
 
-                {#- Draft (never submitted, or taken back) → it is a draft + Publish; "pending admin approval" only once it was
-                    published and waits for the admins (docs/features/organizations/README.md "Drafts") -#}
-                {% if competition.isDraft and (competition.seriesId is not null or competition.rejectedAt is null) %}
-                    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" data-edit-draft-state>
-                        <span class="me-auto">
-                            <i class="bi bi-eye-slash me-2" aria-hidden="true"></i>{{ 'competition.draft_info'|trans }}
-                            {% if competition.seriesId is null %}{{ (competition.approvedAt is null ? 'competition.draft_publish_admin_checks' : 'competition.draft_publish_public_at_once')|trans }}{% else %}{{ 'competition.draft_publish_edition'|trans }}{% endif %}
-                        </span>
-                        <form method="post" action="{{ path('publish_competition', {competitionId: competition.id}) }}" class="m-0">
-                            <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_' ~ competition.id) }}">
-                            <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                            <button type="submit" class="btn btn-sm btn-primary" data-edit-draft-publish>{{ 'drafts.banner.publish'|trans }}</button>
-                        </form>
-                    </div>
-                {% elseif competition.seriesId is null %}
-                    {% if competition.rejectedAt is not null %}
-                        <div class="alert alert-danger">
-                            <i class="bi bi-x-circle me-2"></i>{{ 'competition.rejected_info'|trans }}
-                            <br><strong>{{ 'competition.rejection_reason'|trans }}:</strong> {{ competition.rejectionReason }}
-                        </div>
-                    {% elseif competition.approvedAt is null %}
-                        <div class="alert alert-warning" data-edit-pending-approval>
-                            <i class="bi bi-clock me-2"></i>{{ 'competition.pending_approval_info'|trans }}
-                        </div>
-                    {% endif %}
-                {% endif %}
-
-                {# The event creation wizard (W2): "Continue setting up" of a draft, the "Get ready" checklist (none once the event
-                    is over) - on the line of the button row -#}
-                {% if wizard_continue %}{{ include('event_wizard/_continue_setting_up.html.twig', {competition_id: competition.id, layout: 'edit'}) }}{% endif %}{% if get_ready is not null %}{{ include('event_wizard/_get_ready.html.twig', {checklist: get_ready, published: get_ready_published}) }}{% endif %}<div class="mb-3 d-flex flex-wrap gap-2">
-                    <a href="{{ path('manage_competition_rounds', {'competitionId': competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary">
-                        <i class="bi bi-list-ol me-1"></i>{{ 'competition.manage_rounds'|trans }}
-                    </a>
-                    <a href="{{ path('manage_competition_registration', {'competitionId': competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary">
-                        <i class="bi bi-ticket-perforated me-1"></i>{{ 'competition_registration.settings.button'|trans }}
-                    </a>
-                    <a href="{{ path('participants_sheet', {'competitionId': competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary">
-                        <i class="bi bi-people me-1"></i>{{ 'participants_sheet.title'|trans }}
-                    </a>
-                    <a href="{{ path('participant_names_settings', {'competitionId': competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary" data-participant-names-link>
-                        <i class="bi bi-incognito me-1"></i>{{ 'participant_names.button'|trans }}
-                    </a>
-                    <a href="{{ path('competition_results_overview', {'competitionId': competition.id}) }}" class="btn btn-outline-primary" data-results-overview-link>
-                        <i class="bi bi-clipboard-data me-1"></i>{{ 'results_desk.overview.button'|trans }}
-                    </a>
-                    <a href="{{ path('competition_referees', {'competitionId': competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary" data-referees-link><i class="bi bi-person-lines-fill me-1"></i>{{ 'competition_referees.button'|trans }}</a>
-                    {#- The competition toolkit's settings hub - for whom it is on (COMPETITION_TOOLKIT_MANAGE, docs/features/feature_flags.md) -#}
-                    {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id) %}
-                        <a href="{{ path('competition_toolkit', {'competitionId': competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary" data-competition-toolkit-link><i class="bi bi-tools me-1"></i>{{ 'competition_toolkit.button'|trans }}</a>
-                    {% endif %}
-                    <a href="{{ path('manage_competition_page', {'competitionId': competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary">
-                        <i class="bi bi-layout-text-window-reverse me-1"></i>{{ 'page_sections.manage_button'|trans }}
-                    </a>
-                    {% if competition.seriesId is null and competition.rejectedAt is null and manages_series() %}
-                        <a href="{{ path('move_edition', {competitionId: competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary" data-move-to-series-link>
-                            <i class="bi bi-folder-symlink me-1"></i>{{ 'organizer_tools.menu.move_event'|trans }}
-                        </a>
-                    {% endif %}
-                    {#- Asks for the copy's new date first (DuplicateCompetitionController GET) -#}
-                    <a href="{{ path('duplicate_competition', {competitionId: competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary" title="{{ 'event_duplicate.help'|trans }}" data-duplicate-link>
-                        <i class="bi bi-copy me-1"></i>{{ 'event_duplicate.button'|trans }}
-                    </a>
-                    {% if is_granted(constant('SpeedPuzzling\\Web\\Security\\CompetitionDeleteVoter::COMPETITION_DELETE'), competition.id) %}
-                        <button type="button" class="btn btn-outline-danger ms-auto" data-bs-toggle="modal" data-bs-target="#deleteCompetitionModal-{{ competition.id }}" title="{{ 'competition.delete.button'|trans }}">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    {% endif %}
-                </div>
-
-                {% for flash_message in app.flashes('success') %}
-                    <div class="alert alert-success">
-                        <i class="ci-check-circle me-2"></i>
-                        {{ flash_message }}
-                    </div>
-                {% endfor %}
-
-                {% if competition.seriesId is null and competition.approvedAt is null and competition.rejectedAt is null %}
-                    <div class="card shadow my-4 border-info">
-                        <div class="card-body">
-                            <h5 class="card-title"><i class="bi bi-arrow-repeat me-2"></i>{{ 'competition.convert_to_series.title'|trans }}</h5>
-                            <p class="card-text text-muted">{{ 'competition.convert_to_series.description'|trans }}</p>
-                            <form method="post" action="{{ path('convert_competition_to_series', {'competitionId': competition.id}) }}" onsubmit="return confirm('{{ 'competition.convert_to_series.confirm'|trans }}')">
-                                <button type="submit" class="btn btn-outline-info">
-                                    <i class="bi bi-arrow-repeat me-1"></i>{{ 'competition.convert_to_series.button'|trans }}
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                {% endif %}
-
-                <div class="card shadow my-4">
-                    <div class="card-body">
-                        {{ form_start(form) }}
-                        <div data-controller="competition-form">
-                            <div class="required">{{ form_row(form.name) }}</div>
-                            {{ form_row(form.shortcut) }}
-                            <div class="mb-3">
-                                {{ form_label(form.slug) }}
-                                {% if slug_prefix is not null %}
-                                    {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
-                                    <div class="small text-muted text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
-                                {% endif %}
-                                {{ form_widget(form.slug) }}
-                                {{ form_help(form.slug) }}
-                                {{ form_errors(form.slug) }}
-                            </div>
-                            {{ form_row(form.description) }}
-                            {% if form.organizationId is defined %}
-                                {{ form_row(form.organizationId) }}
-                            {% elseif series_organization and (series_organization.isPublic or is_granted('ORGANIZATION_EDIT', series_organization.id)) %}
-                                {# An edition belongs to its series' organization (docs/features/organizations/README.md) - named
-                                   while it is public, else only to its team (a draft's name is theirs to know) #}
-                                <div class="mb-3" data-series-organization>
-                                    <span class="form-label d-block">{{ 'organizer_tools.form.organization'|trans }}</span>
-                                    <p class="mb-0">{{ 'organizer_tools.form.edition_organization'|trans({'%name%': series_organization.name}) }}</p>
-                                </div>
-                            {% endif %}
-                            <div class="required" data-action="change->competition-form#toggle">
-                                {{ form_row(form.isOnline) }}
-                            </div>
-
-                            <div class="mb-3" data-competition-form-target="offlineFields">
-                                {{ form_label(form.location, null, {label_attr: {class: 'form-label required'}}) }}
-                                {{ form_widget(form.location) }}
-                                {{ form_errors(form.location) }}
-                            </div>
-                            <div data-competition-form-target="typeSelectedFields" data-controller="country-autocomplete">
-                                {{ form_row(form.locationCountryCode) }}
-                            </div>
-
-                            {#- "Move the rounds too" (form.moveRoundsWithDate, only while no round has begun): asked once the start date
-                                changed - date_move_rounds_controller.js; without JavaScript simply visible -#}
-                            <div class="row" data-competition-form-target="dateFields"{% if form.moveRoundsWithDate is defined %} data-controller="date-move-rounds" data-date-move-rounds-original-value="{{ original_date_from ? original_date_from|date('d.m.Y', false) : '' }}" data-date-move-rounds-original-end-value="{{ original_date_to ? original_date_to|date('d.m.Y', false) : '' }}" data-date-move-rounds-effect-value="{{ 'competition.form.move_rounds_with_date_effect'|trans }}" data-action="change->date-move-rounds#update input->date-move-rounds#update"{% endif %}>
-                                <div class="col-6 mb-3">
-                                    {{ form_label(form.dateFrom, null, {label_attr: {class: 'form-label required', 'data-competition-form-target': 'dateLabel'}}) }}
-                                    <div class="input-group">
-                                        {{ form_widget(form.dateFrom, {'attr': {'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y"}', 'data-date-move-rounds-target': 'date'}}) }}
-                                        <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
-                                    </div>
-                                    {{ form_help(form.dateFrom) }}
-                                    {{ form_errors(form.dateFrom) }}
-                                </div>
-                                <div class="col-6 mb-3">
-                                    {{ form_label(form.dateTo, null, {label_attr: {class: 'form-label required', 'data-competition-form-target': 'dateLabel'}}) }}
-                                    <div class="input-group">
-                                        {{ form_widget(form.dateTo, {'attr': {'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y"}', 'data-date-move-rounds-target': 'end'}}) }}
-                                        <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
-                                    </div>
-                                    {{ form_errors(form.dateTo) }}
-                                </div>
-                                <div class="col-12 form-text mt-n2 mb-3" data-competition-form-target="onlineDatesHelp"{% if form.isOnline.vars.data is not same as(true) %} style="display: none;"{% endif %}>
-                                    {{ 'competition.form.dates_optional_online'|trans }}
-                                </div>
-                                {% if form.moveRoundsWithDate is defined %}
-                                    <div class="col-12" data-date-move-rounds-target="option" data-move-rounds-option>
-                                        {{ form_row(form.moveRoundsWithDate) }}
-                                        {#- The concrete effect (from → to), written by date_move_rounds_controller.js -#}
-                                        <div class="form-text mt-n2 mb-3" data-date-move-rounds-target="effect" data-move-rounds-effect hidden></div>
-                                    </div>
-                                {% endif %}
-                            </div>
-
-                            {# An edition without its own shows its series' #}
-                            {{ form_row(form.eventTypes, competition.seriesId ? {help: 'organizer_tools.form.event_types_edition_help'} : {}) }}
-                            {{ form_row(form.eligibility, competition.seriesId ? {help: 'organizer_tools.form.eligibility_edition_help'} : {}) }}
-                            {{ form_row(form.link) }}
-                            {{ form_row(form.registrationLink) }}
-                            {{ form_row(form.resultsLink) }}
-                            {{ include('_competition_logo_field.html.twig', {
-                                field: form.logo,
-                                current_logo: competition.logo,
-                                kept_photo: (kept_photos|default({})).logo ?? null,
-                            }, with_context = false) }}
-                            <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
-                                {{ form_row(form.maintainers) }}
-                            </div>
-
-                            <button type="submit" class="btn btn-primary mt-3">
-                                {{ 'competition.save_changes'|trans }}
-                            </button>
-                        </div>
-                        {% do form.isRecurring.setRendered %}
-                        {{ form_end(form) }}
-                    </div>
-                </div>
-
-                {% if is_granted(constant('SpeedPuzzling\\Web\\Security\\CompetitionDeleteVoter::COMPETITION_DELETE'), competition.id) %}
-                    <div class="card shadow my-4 border-danger">
-                        <div class="card-body">
-                            <h5 class="card-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>{{ 'competition.delete.danger_zone_title'|trans }}</h5>
-                            <p class="card-text text-muted">{{ 'competition.delete.description'|trans }}</p>
-                            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteCompetitionModal-{{ competition.id }}">
-                                <i class="bi bi-trash me-1"></i>{{ 'competition.delete.button'|trans }}
-                            </button>
-                        </div>
-                    </div>
-
-                    {{ include('_competition_delete_modal.html.twig', {id: competition.id, name: competition.name}) }}
-                {% endif %}
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="event-basics">
+                <div class="required">{{ form_row(form.name) }}</div>
+                {{ form_row(form.description) }}
+                {# An edition without its own shows its series' #}
+                <div class="mng-kinds">{{ form_row(form.eventTypes, competition.seriesId ? {help: 'organizer_tools.form.event_types_edition_help'} : {}) }}</div>
+                {{ form_row(form.eligibility, competition.seriesId ? {help: 'organizer_tools.form.eligibility_edition_help'} : {}) }}
+                {{ include('_competition_logo_field.html.twig', {
+                    field: form.logo,
+                    current_logo: competition.logo,
+                    kept_photo: (kept_photos|default({})).logo ?? null,
+                }, with_context = false) }}
             </div>
-        </div>
+        </section>
+
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.when_where'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="event-when">
+                <fieldset data-action="change->competition-form#toggle">
+                    <legend class="form-label">{{ 'competition.form.event_type'|trans }}</legend>
+                    <div class="mng-options mng-options--cards">
+                        {% for choice in form.isOnline %}
+                            {% set online = choice.vars.value == '1' %}
+                            {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: (online ? 'event_manage.details.online_help' : 'event_manage.details.offline_help')|trans}, with_context: false) }}
+                            {% do choice.setRendered %}
+                        {% endfor %}
+                    </div>
+                    {{ form_errors(form.isOnline) }}
+                    {% do form.isOnline.setRendered %}
+                </fieldset>
+
+                <div class="mng-fields">
+                    <div data-competition-form-target="offlineFields">
+                        {{ form_label(form.location, null, {label_attr: {class: 'form-label required'}}) }}
+                        {{ form_widget(form.location) }}
+                        {{ form_errors(form.location) }}
+                    </div>
+                    <div data-competition-form-target="typeSelectedFields" data-controller="country-autocomplete">
+                        {{ form_row(form.locationCountryCode) }}
+                    </div>
+                </div>
+
+                {#- "Move the rounds too" (form.moveRoundsWithDate, only while no round has begun), else why they stay: shown once
+                    the start date changed - date_move_rounds_controller.js; without JavaScript simply visible -#}
+                <div data-competition-form-target="dateFields" data-controller="date-move-rounds" data-date-move-rounds-original-value="{{ original_date_from ? original_date_from|date('d.m.Y', false) : '' }}" data-date-move-rounds-original-end-value="{{ original_date_to ? original_date_to|date('d.m.Y', false) : '' }}" data-date-move-rounds-effect-value="{{ 'competition.form.move_rounds_with_date_effect'|trans }}" data-date-move-rounds-moves-value="{{ form.moveRoundsWithDate is defined ? 'true' : 'false' }}" {% if day_in_name %} data-date-move-rounds-name-value="{{ day_in_name.name }}" data-date-move-rounds-name-base-value="{{ day_in_name.base }}" data-date-move-rounds-name-locale-value="{{ day_in_name.locale }}" data-date-move-rounds-name-field-value="#{{ form.name.vars.id }}" data-date-move-rounds-name-effect-value="{{ 'event_manage.details.rename_effect'|trans }}"{% endif %} data-action="change->date-move-rounds#update input@window->date-move-rounds#update">
+                    <div class="mng-fields">
+                        {% for field, target in {dateFrom: 'date', dateTo: 'end'} %}
+                            <div>
+                                {{ form_label(form[field], null, {label_attr: {class: 'form-label required', 'data-competition-form-target': 'dateLabel'}}) }}
+                                {{ form_widget(form[field], {attr: {class: 'form-control date-picker', placeholder: 'organizer.choose_day'|trans, 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y"}', 'data-date-move-rounds-target': target}}) }}
+                                {{ form_errors(form[field]) }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <p class="mng-form-said" data-date-move-rounds-target="followed" role="status" hidden>{{ 'event_manage.details.end_follows'|trans }}</p>
+                    <div class="form-text">{{ form_help(form.dateFrom) }}</div>
+                    <div class="form-text" data-competition-form-target="onlineDatesHelp"{% if form.isOnline.vars.data is not same as(true) %} style="display: none;"{% endif %}>
+                        {{ 'competition.form.dates_optional_online'|trans }}
+                    </div>
+                    {% if form.moveRoundsWithDate is defined %}
+                        <div class="mt-3" data-date-move-rounds-target="option" data-move-rounds-option>
+                            {{ form_row(form.moveRoundsWithDate) }}
+                            {#- The concrete effect (from → to), written by date_move_rounds_controller.js -#}
+                            <div class="form-text" data-date-move-rounds-target="effect" data-move-rounds-effect hidden></div>
+                        </div>
+                    {% elseif rounds_stay %}
+                        <div class="mng-together mng-together--inset mt-3" data-date-move-rounds-target="option" data-rounds-stay="{{ rounds_stay.value }}" hidden>
+                            <strong>{{ 'event_manage.details.rounds_stay'|trans }}</strong> {{ ('event_manage.details.rounds_stay_' ~ rounds_stay.value)|trans }}
+                            <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}">{{ 'event_manage.details.rounds_stay_link'|trans }}</a>
+                        </div>
+                    {% endif %}
+                    {#- Its name ends with its day: offered together with the new date, the address stays -#}
+                    {% if form.renameWithDate is defined %}
+                        <div class="mt-3" data-date-move-rounds-target="rename" data-rename-with-date>
+                            {{ form_row(form.renameWithDate) }}
+                            <div class="form-text" data-date-move-rounds-target="renameEffect" hidden></div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.links'|trans, help: 'event_manage.details.links_help'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="event-links">
+                <div class="mng-fields">
+                    {{ form_row(form.link) }}
+                    {{ form_row(form.registrationLink) }}
+                    {{ form_row(form.resultsLink) }}
+                </div>
+            </div>
+        </section>
+
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.team'|trans, help: 'event_manage.details.team_help'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="event-team">
+                {% if form.organizationId is defined %}
+                    {{ form_row(form.organizationId) }}
+                {% elseif series_organization and (series_organization.isPublic or is_granted('ORGANIZATION_EDIT', series_organization.id)) %}
+                    {# An edition belongs to its series' organization (docs/features/organizations/README.md) - named
+                       while it is public, else only to its team (a draft's name is theirs to know) #}
+                    <div data-series-organization>
+                        <span class="form-label d-block">{{ 'organizer_tools.form.organization'|trans }}</span>
+                        <p class="mb-0">{{ 'organizer_tools.form.edition_organization'|trans({'%name%': series_organization.name}) }}</p>
+                    </div>
+                {% endif %}
+                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                    {{ form_row(form.maintainers) }}
+                </div>
+            </div>
+        </section>
+
+        {# Rarely touched: the page's address and the short name #}
+        <section class="mng-form-section">
+            <details class="mng-card mng-card--fold mng-more" id="event-address"{{ landing == 'event-address' ? ' open' }}>
+                <summary>{{ 'event_manage.details.address'|trans }}<span class="mng-more-now" data-slug-now>{{ form.slug.vars.value }}</span></summary>
+                <div class="mng-form-card">
+                    <div>
+                        {{ form_label(form.slug) }}
+                        {% if slug_prefix is not null %}
+                            {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
+                            <div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
+                        {% endif %}
+                        {{ form_widget(form.slug) }}
+                        {{ form_help(form.slug) }}
+                        {{ form_errors(form.slug) }}
+                    </div>
+                    {{ form_row(form.shortcut) }}
+                </div>
+            </details>
+        </section>
+
+        {% do form.isRecurring.setRendered %}
+        {{ form_rest(form) }}
+        {{ include('organizer/_save_bar.html.twig', {label: 'competition.save_changes'|trans}, with_context: false) }}
     </div>
+    {{ form_end(form) }}
+
+    {% if deletion %}
+        <div class="mng-card mng-danger-card mng-form-aside">
+            <div>
+                <h2 class="mng-card-title">{{ (head.isEdition ? 'series_manage.delete.date' : 'competition.delete.button')|trans }}</h2>
+                <p class="mng-section-help">{{ include('event_manage/_delete_text.html.twig', {deletion: deletion}, with_context: false)|trim }}</p>
+            </div>
+            {{ include('event_manage/_delete_form.html.twig', {head: head, deletion: deletion, return: after_delete, button_class: 'btn mng-danger-outline'}, with_context: false) }}
+        </div>
+    {% endif %}
 {% endblock %}

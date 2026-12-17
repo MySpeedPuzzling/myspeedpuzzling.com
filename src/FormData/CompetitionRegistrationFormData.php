@@ -20,7 +20,7 @@ final class CompetitionRegistrationFormData
 {
     public bool $registrationManaged = false;
 
-    #[Assert\Range(min: 1, max: ChangeCompetitionRegistrationSettings::CAPACITY_MAX)]
+    #[Assert\Range(notInRangeMessage: 'organizer_form.number_range', min: 1, max: ChangeCompetitionRegistrationSettings::CAPACITY_MAX)]
     public null|int $capacity = null;
 
     // Local wall clocks in $timezone (DateTimeType shows a value in the server's zone - it is handed the wall clock)
@@ -28,14 +28,14 @@ final class CompetitionRegistrationFormData
 
     public null|DateTimeImmutable $closesAt = null;
 
-    #[Assert\NotBlank]
-    #[Assert\Timezone]
+    #[Assert\NotBlank(message: 'organizer_form.timezone_required')]
+    #[Assert\Timezone(message: 'organizer_form.timezone_required')]
     public null|string $timezone = null;
 
-    #[Assert\Length(max: ChangeCompetitionRegistrationSettings::ENTRY_FEE_MAX_LENGTH)]
+    #[Assert\Length(max: ChangeCompetitionRegistrationSettings::ENTRY_FEE_MAX_LENGTH, maxMessage: 'organizer_form.too_long')]
     public null|string $entryFeeText = null;
 
-    #[Assert\Length(max: ChangeCompetitionRegistrationSettings::PAYMENT_INSTRUCTIONS_MAX_LENGTH)]
+    #[Assert\Length(max: ChangeCompetitionRegistrationSettings::PAYMENT_INSTRUCTIONS_MAX_LENGTH, maxMessage: 'organizer_form.too_long')]
     public null|string $paymentInstructions = null;
 
     /**

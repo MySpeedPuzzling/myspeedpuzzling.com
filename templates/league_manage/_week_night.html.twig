@@ -1,0 +1,103 @@
+{#
+    A night of a week on the weeks page: the day, where, for whom, how many results are in, "Enter times", and its
+    choices behind "Edit". A night shared by several divisions is ONE row (LeagueWeekRows). Variables: name (the field
+    prefix), night (LeagueWeekRows night), fact (LeagueNight|null - null for a night that no longer exists), week_index,
+    weeks, divisions, sides, places, many_events, league, error (the refused save's, when it is about this
+    night), is_main (the ONE night of the page with the solid button).
+#}
+{% set league_id = league.id.toString %}
+{% set night_places = fact ? (places[fact.competitionId].places ?? {}) : {} %}
+{# The place it is played at now; its own name stands in the facts when it says more #}
+{% set title = fact ? (night.place ?: (fact.ownName ?: fact.competitionName)) : 'league_manage.weeks.night_gone'|trans %}
+{% set full_name = title ~ (fact ? ', ' ~ fact.day|events_date('MMMEd')) %}
+{% set division_names = divisions|filter(d => d.id.toString|lower in night.divisionIds)|map(d => d.name) %}
+{% set side_names = sides|filter(s => night.sideId is not null and s.id.toString|lower == night.sideId|lower)|map(s => s.name) %}
+{# Nothing to do there now: to come, or published #}
+{% set works = fact and fact.mayEdit and night.saved %}
+{% set quiet = works and not fact.today and fact.state.value in ['upcoming', 'published'] %}
+<li class="mng-row mng-row--editable" id="{{ night.anchor }}" data-league-week-round="{{ night.roundId }}">
+    <input type="hidden" name="{{ name }}[roundId]" value="{{ night.roundId }}">
+    {{ include('league_manage/_night.html.twig', {
+        fact: fact,
+        title: title,
+        full_name: full_name,
+        division_names: division_names,
+        side_names: side_names,
+        make_up: night.makeUp,
+        not_saved: not night.saved,
+        many_events: many_events,
+        works: works,
+        quiet: quiet,
+        back: {return: path('league_weeks', {leagueId: league_id}), return_title: league.name},
+        is_main: is_main,
+    }, with_context: false) }}
+
+    <details class="mng-edit" data-organizer-edit-form-panel{{ night.open ? ' open' }}{% if night.open %} id="{{ night.anchor }}-edit"{% endif %}>
+        {{ include('organizer/_edit_summary.html.twig', {of: full_name}, with_context: false) }}
+        <div class="mng-edit-panel">
+            {% if error %}<p class="mng-field-error mt-0 mb-3" data-league-week-round-error>{{ error }}</p>{% endif %}
+            {% if quiet %}<a href="{{ path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="btn btn-outline-secondary mng-below-lg mb-3" data-turbo="false">{{ 'league_manage.enter_times'|trans }}</a>{% endif %}
+            <div class="mng-fields">
+                {% if divisions is not empty %}
+                    <fieldset class="mng-field--wide" data-league-week-round-divisions>
+                        <legend class="form-label">{{ 'league_manage.weeks.who_plays'|trans }}</legend>
+                        <input type="hidden" name="{{ name }}[divisionIds][]" value="">
+                        <div class="mng-ticks">
+                            {% for division in divisions %}
+                                <label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ name }}[divisionIds][]" value="{{ division.id.toString }}"{{ division.id.toString|lower in night.divisionIds ? ' checked' }}>{{ division.name }}</label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endif %}
+                {# Where the night is played - one of its event's places (renamed under "Places", never split here) - and which side plays there #}
+                {% if night_places is not empty or night.place is not empty %}
+                    <label><span class="form-label d-block">{{ 'league_manage.weeks.place'|trans }}</span>
+                        <select class="form-select" name="{{ name }}[place]" data-league-week-round-place>
+                            <option value="">{{ 'league_manage.weeks.no_place'|trans }}</option>
+                            {% for place in night_places %}
+                                <option value="{{ place }}"{{ night.place is not empty and night.place|lower == place|lower ? ' selected' }}>{{ place }}</option>
+                            {% endfor %}
+                            {% if night.place is not empty and night_places|filter(p => p|lower == night.place|lower) is empty %}
+                                <option value="{{ night.place }}" selected>{{ night.place }}</option>
+                            {% endif %}
+                        </select>
+                        <span class="form-text d-block">{{ 'league_manage.weeks.place_new_hint'|trans }}</span>
+                    </label>
+                {% endif %}
+                {% if sides is not empty %}
+                    <label><span class="form-label d-block">{{ 'league_manage.weeks.side'|trans }}</span>
+                        <select class="form-select" name="{{ name }}[sideId]" data-league-week-round-side>
+                            <option value="">{{ 'league_manage.weeks.no_side'|trans }}</option>
+                            {% for side in sides %}
+                                <option value="{{ side.id.toString }}"{{ night.sideId is not null and night.sideId|lower == side.id.toString|lower ? ' selected' }}>{{ side.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% elseif night.sideId is not null %}
+                    <input type="hidden" name="{{ name }}[sideId]" value="{{ night.sideId }}">
+                {% endif %}
+                {% if weeks|length > 1 %}
+                    <label><span class="form-label d-block">{{ 'league_manage.weeks.week'|trans }}</span>
+                        <select class="form-select" name="{{ name }}[week]">
+                            {% for week in weeks %}<option value="{{ loop.index0 }}"{{ loop.index0 == week_index ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|trans({'%n%': loop.index}) }}</option>{% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
+                <label class="mng-check mng-field--wide">
+                    <input type="checkbox" class="form-check-input" name="{{ name }}[makeUp]" value="1"{{ night.makeUp ? ' checked' }}>
+                    <span>{{ 'league_manage.weeks.make_up_night'|trans }}<small>{{ 'league_manage.weeks.make_up_note'|trans }}</small></span>
+                </label>
+            </div>
+            <div class="mng-edit-actions">
+                <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
+                <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
+                <div class="mng-edit-rare">
+                    <button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
+                        data-mng-confirm="{{ 'league_manage.weeks.remove_night_question'|trans({'%night%': full_name}) }}"
+                        data-mng-confirm-text="{{ 'league_manage.weeks.remove_night_help'|trans }}"
+                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>
+                </div>
+            </div>
+        </div>
+    </details>
+</li>

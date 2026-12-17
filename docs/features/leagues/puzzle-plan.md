@@ -23,7 +23,9 @@ league: nothing is scored, published or refused because of it. [README.md](READM
 
 One place (cell) per team and week, from the league's regular nights. Which night of the week is the team's: the one it
 is entered in (one with a result first), else its side's, else the only one, else the one at the place it plays at; else
-"not known which night" - said above the plan, no guess. Make-up nights have no place of their own: a result from one
+"not known which night" - said above the plan, no guess. A team entered in two nights of one week (the roster import does
+that when the nights of a division have no place) is planned for the first; the other nights are named (`second_night`).
+Teams without a division in a league that has divisions are in no row and counted (`no_division`). Make-up nights have no place of their own: a result from one
 fills the missed place of its week.
 
 A week that never counts and has no regular night (the wizard's awards night) is left out; a practice week that never counts
@@ -52,7 +54,9 @@ has none.
 can repeat a puzzle or use a copy too many - saved, marked on the places and listed on top.
 
 - **Fill** ("Make the plan", "Fill N empty places") changes empty places only - a late team comes in without changing
-  anybody. Offered only when it can place somebody (`LeaguePuzzlePlan::canFill()`).
+  anybody. The button counts only the places it can fill
+  (`LeaguePuzzlePlanOpenPlaces`, night after night the most that fit at once) and is not there at 0; a place it can fill is
+  no problem line.
 - **Shuffle** plans the nights that have not started anew, around the places picked by hand (a tick includes them).
 
 `LeaguePuzzlePlannerTest`: hundreds of drawn leagues checked by a counter of its own, small impossible ones against trying
@@ -63,7 +67,7 @@ everything, 60 teams × 12 weeks.
 `LeaguePuzzlePlanPages` (access, token, 303 / 422), `templates/league_manage/puzzle_plan/`, `league_puzzle_plan_controller.js`,
 `_league-puzzle-plan.scss`. Everything that changes is inside one Turbo frame. Top card: what does not fit
 (`LeaguePuzzlePlanProblemKind`; the same gap on several nights is one line) or "everything fits". Then the nights that lack
-puzzles, the set, the plan: a block per division and evening, weeks as columns, a chip with picture and letter, "3/3" per
+puzzles, the set (puzzles it does not use folded under "N puzzles not used"; on a phone the number alone, without − and +), the plan: a block per division and evening, weeks as columns, a chip with picture and letter, "3/3" per
 puzzle and night below. Phones: one week at a time with the puzzles' names. A tap opens the picker (a bottom sheet on
 phones) which says where the team has a puzzle already and how many copies are in use.
 

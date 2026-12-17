@@ -110,6 +110,10 @@ team changed its name since the last upload (the numbering by title and team may
 shown side by side (old → new name) and are left out until "These teams are right" (choice `orders[<order>]`).
 A venue the user can't `COMPETITION_EDIT` shows its name only, none of its people's messages.
 
+**What the titles said** (ticket types on the preview): "From the title: Competitive" where a title names a division or a venue
+(`LeagueRosterPlanner::readFromTitle()`), "Choose a division" marked and first in the list where its teams wait for one. Both
+confirm buttons wait while a choice is unsaved. After the import the organiser is on the league's Teams page.
+
 **Confirm**: `ImportLeagueRoster` (`SerializedByLocks`: the league's key first, then every venue's participants lock,
 sorted - the one lock order, league → events, `LeagueLock`; no handler holding an event's lock dispatches a league
 message, `SerializedByLockMessagesTest`) plans again

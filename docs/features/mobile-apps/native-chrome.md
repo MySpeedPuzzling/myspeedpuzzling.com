@@ -264,9 +264,10 @@ minimum version compares `app.version` only; the minimum build compares the buil
     message + message requests waiting for the player's answer (Jan 2026-12-03; `GetConversations::countUnreadForPlayer`
     - neither from a player the viewer blocked, `BlocklistCanaryTest`; a declined request leaves at once, an accepted
     one when its conversation is opened - the redirect after accepting); **Notifications** =
-    `GetNotifications::countUnreadForPlayer` (the notifications page says 0). Guests: no badges.
-  - `badgeLabel` = the spoken label `native_chrome.buttons.messages_unread` / `notifications_unread` ("Messages,
-    unread: %count%", plural-free, 6 locales); VoiceOver / TalkBack read it.
+    `GetNotifications::bellForPlayer()`'s number - news about the player only since 2026-12-17, new finishes are not
+    counted (notifications.md "The bell's count"; the notifications page says 0). Guests: no badges.
+  - `badgeLabel` = the spoken label `native_chrome.buttons.messages_unread` ("Messages, unread: %count%") /
+    `accessibility.notifications_about_you` ("Notifications, new for you: %count%"), plural-free, 6 locales; VoiceOver / TalkBack read it.
   - Look: 1-9, then 9+; 0 = no badge. **Brand coral #FE696A with a bold white number** (Jan 2026-12-03, chosen over
     the darker #C22B2F): the contrast is 2.8:1, below WCAG AA for small text - accepted for the brand look; the count is
     also in the spoken label. No outline. iOS 26+: the system badge (`UIBarButtonItem.badge`, drawn by Liquid Glass,
@@ -362,7 +363,7 @@ bottom:
 6. **Language**: one row of six (flag + code, the endonym as the accessible name), a button each that saves the
    choice ("Choosing the language" below).
 7. **Help and legal** (`native-more-about`): small text links - Help and support, Send feedback, Privacy policy, Terms of
-   service, Data deletion, Delete account (`native-more-delete-account`, `edit_profile#danger-zone`), Instagram, GitHub.
+   service, Data deletion, Delete account (`native-more-delete-account`, route `settings_delete_account`), Instagram, GitHub.
    The store-review pages stay one tap from the sheet.
 8. **Log out** (`native-more-sign-out`) and the app version line.
 
@@ -454,11 +455,9 @@ deploy.
   app links (`NativeAppLinks`) keep their tabs; re-tapping the tab from a pushed page pops to the You page (a re-tap
   on the You page itself opens the own profile since F9 - "Tab re-tap" below); the Profile tab's icon (`auth-state` avatar), the tab start-over after a sign-in /
   sign-out / account switch (the tab reloads its start URL, so it lands on the You page or the gate).
-- **Edit profile** (`edit-profile.html.twig`): in the apps its forms save with `data-turbo-action="replace"` (the web's
-  HTML byte-identical). Opened from the You page, saving pushed the profile over the form and Back showed the stale
-  form; now the profile replaces the form (You → profile, Back → You). Opened from the profile, the shells pop back to
-  it as before - both check "the previous page" before the visit's action (Hotwire iOS `visitingPreviousPage`, Android
-  the same rule).
+- **Edit profile** (`settings/edit_profile.html.twig`): in the apps its form saves with `data-turbo-action="replace"`.
+  Saving comes back to the same page (since 2026-12-17, docs/features/settings.md), so the saved form takes the place of the
+  edited one and Back leads to where the player came from - Settings or the profile - never to a stale form.
 - **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes (`ResizeObserver`): on iOS
   a tab's first page is laid out narrower before the tab takes its full width, and the You page kept one column for
   good (simulator walk 2026-12-05, 3 of 3 cold launches; two columns after a pull-to-refresh).

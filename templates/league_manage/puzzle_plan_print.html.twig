@@ -31,7 +31,8 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, Helvetica, sans-serif; padding: 24px; font-size: 16px; color: #000; background: #fff; }
-        .actions { margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 16px; font-size: 15px; }
+        .actions { margin-bottom: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 15px; }
+        .actions button { min-height: 44px; padding: 8px 20px; border: 1px solid #333; border-radius: 8px; background: #fff; color: #000; font: inherit; font-weight: bold; cursor: pointer; }
         .actions a { color: #333; }
         .actions a[aria-current="page"] { font-weight: bold; text-decoration: none; }
         .sheet { max-width: 900px; margin-bottom: 48px; }
@@ -44,9 +45,9 @@
         .box { display: flex; align-items: center; gap: 8px; font-size: 15px; }
         .box img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; }
         .teams { columns: 2; column-gap: 32px; }
-        .row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #bbb; break-inside: avoid; }
-        .row .team { flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: bold; overflow-wrap: anywhere; }
-        .row .puzzle { flex: 1 1 0; min-width: 0; font-size: 14px; color: #222; overflow-wrap: anywhere; }
+        .row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #bbb; break-inside: avoid; }
+        .row .team { flex: 1.35 1 0; min-width: 0; font-size: 17px; font-weight: bold; overflow-wrap: break-word; }
+        .row .puzzle { flex: 1 1 0; min-width: 0; font-size: 14px; color: #222; overflow-wrap: break-word; }
         .row img, .blank { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; flex: none; }
         .letter { flex: none; min-width: 26px; padding: 2px 5px; border: 2px solid #000; border-radius: 6px; font-weight: bold; text-align: center; }
         .season { border-collapse: collapse; width: 100%; margin: 6px 0 22px; }
@@ -63,7 +64,7 @@
     <nav class="actions">
         {# No app stylesheet here: `web-back` alone would not hide it in the apps #}
         {% if not is_native_app() %}<a class="web-back" href="{{ path('league_puzzle_plan', {leagueId: plan.leagueId}) }}">&larr; {{ 'league_manage.puzzle_plan.print_page.back'|trans }}</a>{% endif %}
-        <a href="#" onclick="window.print(); return false;">{{ 'league_manage.puzzle_plan.print_page.print'|trans }}</a>
+        <button type="button" onclick="window.print()">{{ 'league_manage.puzzle_plan.print_page.print'|trans }}</button>
         <a href="{{ print_path }}"{% if not season and not all and not week_id %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.to_come'|trans }}</a>
         <a href="{{ print_path }}?all=1"{% if all and not season %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.all'|trans }}</a>
         <a href="{{ print_path }}?part=season"{% if season %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.season'|trans }}</a>
@@ -101,7 +102,7 @@
             {% endfor %}
         </section>
     {% else %}
-        {% for sheet in nights %}
+        {% for sheet in nights|sort((a, b) => a.night.localStart <=> b.night.localStart) %}
             {% set division = sheet.block.divisionId ? plan.divisions[sheet.block.divisionId] : '' %}
             <section class="sheet" data-league-plan-print="night">
                 <div class="league">{{ [plan.name, division]|filter(part => part != '')|join(' · ') }}</div>

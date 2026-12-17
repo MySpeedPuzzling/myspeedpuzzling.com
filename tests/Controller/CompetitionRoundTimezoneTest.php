@@ -42,7 +42,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         $this->assertResponseIsSuccessful();
 
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Chicago Solo',
             'competition_round_form[minutesLimit]' => '90',
             'competition_round_form[startsAt]' => '24.10.2026 10:05',
@@ -58,7 +58,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         $this->assertEditFormShows($browser, $roundId, 'competition_round_form[startsAt]', '24.10.2026 10:05');
 
         // Saving the untouched form must not move the round
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         $this->assertResponseRedirects();
         self::assertSame('2026-10-24T15:05:00+00:00', $this->utc($this->roundNamed('Chicago Solo')->startsAt));
 
@@ -74,7 +74,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         $this->assertResponseIsSuccessful();
 
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Team Relay',
             'competition_round_form[minutesLimit]' => '120',
             'competition_round_form[startsAtTime]' => '08:05',
@@ -95,7 +95,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-desk')->text()));
         self::assertNotNull($crawler->filter('[data-start-time-hint-target="alert"]')->attr('hidden'));
 
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         $this->assertResponseRedirects();
         self::assertSame($expected, $this->utc($this->roundNamed('Team Relay')->startsAt));
 
@@ -117,7 +117,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         self::assertSame('field', $crawler->filter('input[name="competition_round_form[startsAt]"]')->attr('data-start-time-hint-target'));
         self::assertNotNull($crawler->filter('[data-start-time-hint-target="alert"]')->attr('hidden'));
 
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Chicago Solo',
             'competition_round_form[minutesLimit]' => '90',
             'competition_round_form[startsAt]' => '24.10.2026 10:05',
@@ -136,7 +136,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Chicago Solo',
             'competition_round_form[minutesLimit]' => '90',
             'competition_round_form[startsAt]' => '24.10.2026 10:05',
@@ -146,15 +146,17 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
 
         $crawler = $browser->followRedirect();
         $this->assertResponseIsSuccessful();
-        // The rounds page writes the date in the page's language - an English page in the American order, never a
+        // The rounds page writes the day and the time in the page's language, never a
         // European "24.10.2026" (read as the 10th of a 24th month - or 08.12 as August 12)
-        $line = self::normalizedSpaces($crawler->filter('[data-round-zone]')->first()->ancestors()->first()->text());
-        self::assertStringContainsString('Oct 24, 2026, 10:05 AM', $line);
+        $line = self::normalizedSpaces($crawler->filter('[data-round]')->first()->text());
+        self::assertStringContainsString('24 Oct', $line);
+        self::assertStringContainsString('10:05', $line);
+        self::assertSame('Chicago Time', $crawler->filter('[data-round-zone]')->text());
         self::assertStringNotContainsString('24.10.2026', $line);
 
         $crawler = $browser->request('GET', '/sprava-kol-udalosti/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('24. 10. 2026 10:05', self::normalizedSpaces($crawler->filter('[data-round-zone]')->first()->ancestors()->first()->text()));
+        self::assertMatchesRegularExpression('/24 .+ 10:05 /u', self::normalizedSpaces($crawler->filter('[data-round]')->first()->text()));
     }
 
     /**
@@ -193,7 +195,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         self::assertCount(0, $crawler->filter('input[name="competition_round_form[startsAtTime]"]'));
         self::assertSame($startsAt->format('d.m.Y H:i'), $crawler->filter('input[name="competition_round_form[startsAt]"]')->attr('value'));
 
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         $this->assertResponseRedirects();
         self::assertSame($this->utc($startsAt), $this->utc($this->roundNamed('Next Day Round')->startsAt));
     }
@@ -207,7 +209,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         // 2:30 on 8 March 2026 does not exist in Chicago, 1:30 on 1 November 2026 happens twice, 31 February never
         foreach (['08.03.2026 02:30', '01.11.2026 01:30', '31.02.2026 25:70'] as $impossible) {
             $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
-            $crawler = $browser->submitForm('Add Round', [
+            $crawler = $browser->submitForm('Add round', [
                 'competition_round_form[name]' => 'Impossible ' . $impossible,
                 'competition_round_form[minutesLimit]' => '60',
                 'competition_round_form[startsAt]' => $impossible,
@@ -236,7 +238,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Secret Round',
             'competition_round_form[minutesLimit]' => '90',
             'competition_round_form[startsAt]' => '24.10.2030 10:05',
@@ -262,13 +264,13 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         $yesterday = TestClock::now()->setTimezone(new DateTimeZone('America/Chicago'))->modify('-1 day')->format('d.m.Y H:i');
 
         $browser->request('GET', '/en/edit-event-round/' . $roundId);
-        $browser->submitForm('Save Changes', ['competition_round_form[startsAt]' => $yesterday]);
+        $browser->submitForm('Save changes', ['competition_round_form[startsAt]' => $yesterday]);
         $this->assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Secret Puzzle Charlie', (string) $browser->getResponse()->getContent());
         self::assertSame('2030-10-24T15:05:00+00:00', $this->utc($this->roundNamed('Secret Round')->startsAt));
 
         // A yes for another list than the one shown does not count
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_round_form[startsAt]' => $yesterday,
             'competition_round_form[confirmReveal]' => '1',
             'confirm_reveal_hash' => 'tampered',
@@ -276,7 +278,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         self::assertSame('2030-10-24T15:05:00+00:00', $this->utc($this->roundNamed('Secret Round')->startsAt));
 
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_round_form[startsAt]' => $yesterday,
             'competition_round_form[confirmReveal]' => '1',
         ]);

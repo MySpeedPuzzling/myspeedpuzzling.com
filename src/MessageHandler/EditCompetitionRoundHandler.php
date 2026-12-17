@@ -164,8 +164,8 @@ readonly final class EditCompetitionRoundHandler
             badgeTextColor: $keep('badgeTextColor') ? $round->badgeTextColor : $message->badgeTextColor,
             category: $category,
             resultsLink: $keep('resultsLink') ? $round->resultsLink : $message->resultsLink,
-            // A start the organiser saved is a known one - a kept start stays as known as it was
-            startTimeKnown: $keep('startsAt') ? $round->startTimeKnown : true,
+            // A kept start stays as known as it was
+            startTimeKnown: $keep('startsAt') ? $round->startTimeKnown : $message->startTimeKnown,
         );
         $round->changeRevealDelay($revealDelayMinutes);
         $round->changeStopwatchRevealDelay($stopwatchRevealDelayMinutes);

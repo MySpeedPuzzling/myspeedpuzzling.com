@@ -1,0 +1,23 @@
+{#
+    Why not everybody sees a series or an organization yet, in one notice: `head` (OrganizedEvent), `kind`
+    (series|organization), `details_url` (a rejected one: the button to what is to change; null on that very page).
+    An event has its own: event_manage/_state_notice.html.twig.
+#}
+{% if head.isRejected %}
+    {% embed 'organizer/_notice.html.twig' with {
+        tone: 'error',
+        title: ('organizer.state.rejected_' ~ kind)|trans,
+        text: head.rejectionReason ? 'event_manage.rejected_because'|trans({'%reason%': head.rejectionReason}) : '',
+        attr: 'data-state-rejected',
+    } %}
+        {% block body %}<p>{{ 'event_manage.rejected_next'|trans }}</p>{% endblock %}
+        {% block actions %}
+            <a href="{{ path('contact') }}" class="mng-quiet">{{ 'event_manage.write_to_us'|trans }}</a>
+            {% if details_url|default %}<a href="{{ details_url }}" class="btn btn-primary">{{ 'event_manage.change_details'|trans }}</a>{% endif %}
+        {% endblock %}
+    {% endembed %}
+{% elseif head.ownDraft %}
+    {{ include('organizer/_notice.html.twig', {icon: 'bi-eye-slash', title: ('organizer.state.draft_' ~ kind)|trans, text: ('organizer.state.draft_text_' ~ kind)|trans, attr: 'data-state-draft'}, with_context: false) }}
+{% elseif not head.isApproved %}
+    {{ include('organizer/_notice.html.twig', {icon: 'bi-clock', title: 'event_manage.waiting.title'|trans, text: 'event_manage.waiting.text'|trans, attr: 'data-state-pending'}, with_context: false) }}
+{% endif %}

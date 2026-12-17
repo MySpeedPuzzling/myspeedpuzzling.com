@@ -60,6 +60,7 @@ final class LeagueTeamsMergeController extends AbstractController
             $this->messageBus->dispatch(new MergeLeagueEntrants($leagueId, $request->request->getString('fromEntrantId'), $request->request->getString('intoEntrantId')));
             $this->leagueLiveUpdates->changed($leagueId);
             $this->addFlash('success', $this->translator->trans('league_link.flash.teams_merged'));
+            $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'team-' . strtolower($request->request->getString('intoEntrantId')));
         } catch (LeagueEntrantNotFound | LeagueInputRefused | LeagueLinkRefused $refused) {
             $this->addFlash('danger', $this->refusals->message($refused));
         }

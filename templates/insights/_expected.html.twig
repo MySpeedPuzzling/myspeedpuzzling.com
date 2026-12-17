@@ -13,7 +13,7 @@
     {% if report.predictionsOff %}
         <p class="ins-take" data-testid="insights-predictions-off">
             {{ 'insights.expected.predictions_off'|trans }}
-            <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+            <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
         </p>
     {% elseif not this.isMember %}
         {{ include('insights/_lock.html.twig', {

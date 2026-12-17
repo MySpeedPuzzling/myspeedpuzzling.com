@@ -187,6 +187,28 @@ final class GetNotificationsTest extends KernelTestCase
         self::assertStringContainsString('custom_notification_unread', implode("\n", $plan));
     }
 
+    public function testTheBellsNumberCanUseItsOwnIndex(): void
+    {
+        /** @var DebugDataHolder $debugDataHolder */
+        $debugDataHolder = self::getContainer()->get('doctrine.debug_data_holder');
+        $debugDataHolder->reset();
+
+        $this->query->bellForPlayer(PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        /** @var list<array{sql: string, params: array<mixed>}> $executed */
+        $executed = $debugDataHolder->getData()['default'] ?? [];
+        self::assertCount(1, $executed);
+
+        $this->database->executeStatement('SET LOCAL enable_seqscan = off');
+        // With a handful of rows both unread indexes cost the same and the statistics of the moment pick one - without the
+        // general one the plan says whether the bell's own index fits (rolled back with the test)
+        $this->database->executeStatement('DROP INDEX custom_notification_unread');
+        /** @var list<string> $plan */
+        $plan = $this->database->fetchFirstColumn('EXPLAIN ' . $executed[0]['sql'], array_values($executed[0]['params']));
+
+        self::assertStringContainsString('custom_notification_unread_about_you', implode("\n", $plan));
+    }
+
     public function testATeamedUpNotificationNamesTheActorAndTheEventAndAsksToCloseWhileListed(): void
     {
         // John teamed up with Michael, who still has his open team listing at the event

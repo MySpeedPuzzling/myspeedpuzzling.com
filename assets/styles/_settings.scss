@@ -1,0 +1,1051 @@
+// Settings (docs/features/settings.md): the list, the pages around it and Edit profile. The groups and rows themselves are
+// _notification-settings.scss (`.ns-*`); the platform comes from the server (`.ns-ios` / `.ns-android` / `.ns-web`).
+
+// --- The page: all settings beside it on a computer, "‹ Settings" above it on a phone -----------------------------------
+.settings-nav {
+    display: none;
+}
+
+.settings-back {
+    margin: 0;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        min-height: 2.75rem;
+        margin: -.5rem 0 -.25rem;
+        color: $gray-700;
+        font-size: .875rem;
+        text-decoration: none;
+    }
+}
+
+@include media-breakpoint-up(lg) {
+    .settings-web {
+        display: grid;
+        grid-template-columns: 15.5rem minmax(0, 1fr);
+        gap: 2.5rem;
+        align-items: start;
+        padding-top: 1rem;
+
+        .settings-back:not(.is-always) {
+            display: none;
+        }
+
+        .ns {
+            max-width: 39rem;
+            margin: 0;
+        }
+
+        .ns-wide {
+            max-width: 62rem;
+        }
+
+        .ns-title {
+            margin-bottom: 1.25rem;
+        }
+    }
+
+    .settings-nav {
+        display: grid;
+        gap: .125rem;
+    }
+
+    .settings-nav-title {
+        padding: .25rem .75rem .5rem;
+        color: $gray-700;
+        font-size: .875rem;
+        font-weight: $font-weight-medium;
+        text-decoration: none;
+    }
+
+    .settings-nav-item {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        min-height: 2.75rem;
+        padding: .375rem .75rem;
+        border-radius: .625rem;
+        color: $gray-700;
+        text-decoration: none;
+
+        .bi {
+            font-size: 1.125rem;
+            line-height: 1;
+        }
+
+        &:hover {
+            background: $gray-100;
+            color: $gray-900;
+        }
+
+        &[aria-current='page'] {
+            background: tint-color($primary, 88%);
+            color: $gray-900;
+            font-weight: $font-weight-medium;
+
+            .bi {
+                color: $primary;
+            }
+        }
+
+        // My fields and what follows: rarely needed
+        &.is-first-rare {
+            position: relative;
+            margin-top: 1.0625rem;
+
+            &::before {
+                content: '';
+                position: absolute;
+                top: -.5625rem;
+                left: .75rem;
+                right: .75rem;
+                border-top: 1px solid $gray-300;
+            }
+        }
+    }
+}
+
+.ns-lead {
+    margin-bottom: 1.25rem;
+    color: $gray-700;
+}
+
+.ns-section-lead {
+    margin: -.25rem 0 .5rem;
+    font-size: .8125rem;
+    color: $gray-600;
+}
+
+// --- Rows ---------------------------------------------------------------------------------------------------------------
+.ns-row-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .5rem;
+}
+
+.ns-row-switch .ns-row-main {
+    cursor: default;
+
+    label {
+        cursor: pointer;
+    }
+}
+
+.ns-row-switch label.ns-row-label,
+.ns-row-switch label.ns-row-help {
+    margin-bottom: 0;
+}
+
+.ns-row-switch label.ns-row-help[hidden] {
+    display: none;
+}
+
+// ⓘ: a small sign, a finger-sized target
+.ns-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -.75rem -.875rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: $gray-600;
+    font-size: .9375rem;
+
+    &:hover,
+    &[aria-expanded='true'] {
+        color: $primary;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -8px;
+    }
+}
+
+.ns-row-more {
+    margin: .375rem 0 .125rem;
+    font-size: .8125rem;
+    line-height: 1.5;
+    color: $gray-700;
+}
+
+// "✓ Saved" next to the label for a moment, "Couldn't save" under it until a save succeeds (settings_autosave_controller.js)
+.ns-row-saved,
+.ns-row-failed {
+    font-size: .8125rem;
+    line-height: 1.35;
+
+    .bi {
+        margin-right: .25rem;
+    }
+}
+
+.ns-row-saved {
+    color: $gray-700;
+    font-weight: $font-weight-medium;
+
+    .ns-row-label > & {
+        margin-left: .5rem;
+    }
+}
+
+.ns-row-failed {
+    margin-top: .25rem;
+    color: $form-feedback-invalid-color;
+}
+
+.ns-row-open {
+    color: $gray-900;
+    text-decoration: none;
+
+    .ns-row-main {
+        cursor: pointer;
+    }
+
+    &:hover {
+        background: $gray-100;
+        color: $gray-900;
+    }
+}
+
+.ns-row-go {
+    flex: 0 0 auto;
+    color: $gray-500;
+    font-size: .8125rem;
+}
+
+.ns-row-value .bi {
+    margin-right: .25rem;
+}
+
+.ns-row-rare .ns-row-icon {
+    background: $gray-200;
+    color: $gray-700;
+}
+
+.ns-row-danger {
+    .ns-row-label {
+        color: $danger;
+    }
+
+    .ns-row-icon {
+        background: $gray-200;
+        color: $danger;
+    }
+}
+
+// A form with one button is a row of its own
+form.ns-row-action {
+    margin: 0;
+}
+
+.ns-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: .375rem .875rem;
+    font-size: .875rem;
+}
+
+// Badge, texts and a button next to each other: the button goes under the text when a language needs the room
+.ns-row-action .ns-row-main {
+    flex: 1 1 9rem;
+}
+
+.ns-row-action {
+    flex-wrap: wrap;
+    row-gap: .625rem;
+}
+
+.ns-row-scopes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-top: .375rem;
+
+    code {
+        padding: .0625rem .375rem;
+        border-radius: .25rem;
+        background: $gray-100;
+        color: $gray-700;
+    }
+}
+
+// A link from another page leads to this row (settings_page_controller.js)
+.ns .is-linked {
+    animation: settings-linked 2.4s ease-out;
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
+}
+
+.ns-row[id],
+.ns-section[id],
+.set-field[id] {
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
+}
+
+@keyframes settings-linked {
+    0%,
+    60% { background-color: tint-color($primary, 82%); }
+    100% { background-color: transparent; }
+}
+
+// --- The list ------------------------------------------------------------------------------------------------------------
+.settings-me {
+    gap: 1rem;
+
+    .lb-avatar.lb-avatar-xl {
+        flex: 0 0 auto;
+        width: 3.5rem;
+        height: 3.5rem;
+
+        .lb-avatar-img {
+            width: 3.5rem;
+            height: 3.5rem;
+            font-size: 1.375rem;
+        }
+    }
+}
+
+.settings-me-name {
+    font-size: 1.125rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.settings-me-edit {
+    margin-top: .125rem;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+}
+
+// --- A question before something happens (settings/_ask.html.twig) -----------------------------------------------------
+.settings-ask {
+    .modal-body {
+        padding: 1.375rem 1.25rem 1.5rem;
+    }
+
+    p {
+        margin-bottom: .625rem;
+        color: $gray-700;
+    }
+}
+
+.settings-ask-title {
+    margin-bottom: .5rem;
+    font-size: 1.25rem;
+    font-weight: $font-weight-semibold;
+}
+
+.settings-ask-buttons {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: .625rem;
+    margin-top: 1.125rem;
+
+    .btn {
+        padding-right: .5rem;
+        padding-left: .5rem;
+        white-space: normal;
+    }
+}
+
+// --- "Position your photo" (settings/_photo_position.html.twig) --------------------------------------------------------
+.set-photo-said {
+    margin: 0;
+    font-size: .875rem;
+    color: $gray-700;
+
+    > span {
+        display: inline-block;
+        margin-top: .375rem;
+    }
+
+    > [hidden] {
+        display: none;
+    }
+
+    .bi {
+        color: $success;
+    }
+}
+
+.set-position {
+    .settings-ask-title,
+    p {
+        text-align: center;
+    }
+}
+
+.set-position-stage {
+    position: relative;
+    width: 100%;
+    max-width: 19.5rem;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: .875rem;
+    background: $gray-900;
+    cursor: grab;
+    // The fingers are ours here: no scroll, no zoom of the page, no long-press menu of the picture
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+
+    &:active {
+        cursor: grabbing;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 3px;
+    }
+}
+
+.set-position-picture {
+    position: absolute;
+    max-width: none;
+    height: auto;
+    pointer-events: none;
+}
+
+// What stays is inside the circle - the corners are kept too, only darker
+.set-position-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 12rem rgba($gray-900, .6), inset 0 0 0 2px $white;
+    pointer-events: none;
+}
+
+.set-position-tools {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    max-width: 19.5rem;
+    margin: .75rem auto 0;
+
+    &[hidden] {
+        display: none;
+    }
+
+    .form-range {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 2.75rem;
+    }
+}
+
+.set-position-tool {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: .625rem;
+    background: transparent;
+    color: $gray-700;
+    font-size: 1.1875rem;
+
+    &:hover,
+    &:active {
+        background: $gray-200;
+    }
+}
+
+.settings-ask p.set-position-error {
+    margin: .75rem 0 0;
+    color: $danger;
+}
+
+// --- Text blocks: For developers, Delete account ------------------------------------------------------------------------
+.settings-text.ns-row {
+    display: block;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+
+    > p {
+        margin: .25rem 0 .75rem;
+        color: $gray-700;
+    }
+}
+
+.settings-text-title {
+    display: block;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: $font-weight-semibold;
+    color: $gray-900;
+}
+
+.settings-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    .form-control {
+        flex: 1 1 12rem;
+        width: auto;
+    }
+
+    .ns-btn {
+        min-height: 2.75rem;
+    }
+}
+
+.settings-token {
+    padding: 1rem;
+
+    p {
+        margin: .25rem 0 .75rem;
+    }
+}
+
+.settings-token-value {
+    display: block;
+    margin-bottom: .75rem;
+    padding: .75rem;
+    border-radius: .5rem;
+    background: $gray-100;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+// The player code with the address before it
+.settings-code {
+    display: flex;
+    align-items: center;
+    border: 1px solid $input-border-color;
+    border-radius: $input-border-radius;
+
+    &:focus-within {
+        border-color: $primary;
+    }
+
+    .form-control {
+        flex: 1 1 5rem;
+        min-width: 5rem;
+        padding-left: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        font-weight: $font-weight-semibold;
+    }
+}
+
+.settings-code-prefix {
+    padding-left: .875rem;
+    color: $gray-600;
+    white-space: nowrap;
+}
+
+// --- Edit profile --------------------------------------------------------------------------------------------------------
+.set-photo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    .lb-avatar.lb-avatar-xl,
+    .lb-avatar-img {
+        width: 4.5rem;
+        height: 4.5rem;
+    }
+
+    // The file field is the label's: shown focused there
+    div:has(> :focus-visible) > .btn {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+}
+
+.settings-link {
+    margin-bottom: 1.5rem;
+
+    .ns-row-help {
+        margin: 0;
+    }
+
+    .ns-row-label {
+        overflow-wrap: anywhere;
+    }
+}
+
+.set-fields {
+    display: grid;
+    gap: .875rem;
+}
+
+.set-field,
+.set-fields .mb-3 {
+    min-width: 0;
+    margin: 0 !important;
+}
+
+.set-fields .form-label,
+.set-socials legend {
+    margin-bottom: .25rem;
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+    color: $gray-700;
+}
+
+.set-fields .form-text {
+    margin: .3125rem 0 0 !important;
+    font-size: .8125rem;
+}
+
+.set-socials {
+    display: grid;
+    gap: .5rem;
+    min-width: 0;
+    margin: 0;
+
+    legend {
+        float: none;
+    }
+}
+
+// The chosen value without the grey box of a highlighted item
+.set-fields .ts-wrapper.single .ts-control > .item {
+    padding: 0;
+    background: none;
+}
+
+// Icon, name and the handle in one field
+.set-social {
+    display: flex;
+    align-items: center;
+    border: 1px solid $input-border-color;
+    border-radius: $input-border-radius;
+
+    &:focus-within {
+        border-color: $primary;
+    }
+
+    > .bi {
+        flex: 0 0 auto;
+        padding-left: .8125rem;
+        color: $gray-600;
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    .set-social-label {
+        flex: 0 0 5.25rem;
+        margin: 0;
+        padding: .5rem 0 .5rem .625rem;
+        font-size: .875rem;
+        color: $gray-700;
+    }
+
+    .form-control {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding-left: .5rem;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+}
+
+// Save: at the end of the form, and at the bottom of the screen while something is not saved
+.set-save {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin: 1.5rem 0 0;
+
+    .btn-primary {
+        min-width: 6.75rem;
+    }
+
+    &.is-stuck {
+        position: sticky;
+        bottom: 0;
+        z-index: $zindex-sticky - 10;
+        margin-right: -$spacer;
+        margin-left: -$spacer;
+        padding: .625rem $spacer calc(.625rem + env(safe-area-inset-bottom));
+        border-top: 1px solid $gray-300;
+        background: rgba($white, .96);
+        backdrop-filter: blur(8px);
+    }
+}
+
+// The iOS keyboard covers the bottom of the page without making it shorter: the bar waits in its place at the form's end
+html.native-keyboard-up .set-save.is-stuck {
+    position: static;
+}
+
+.set-save-state {
+    flex: 1 1 auto;
+    font-size: .875rem;
+    color: $gray-700;
+}
+
+.set-preview {
+    display: none;
+}
+
+@include media-breakpoint-up(md) {
+    .ns-web .set-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        > .set-field:first-child,
+        > .set-socials,
+        > .set-field:has(.set-bio) {
+            grid-column: 1 / -1;
+        }
+    }
+
+    // Time zone and Year of birth are a pair, the zone is not the wide first field
+    .ns-web #profile-mine + .set-fields > .set-field:first-child {
+        grid-column: auto;
+    }
+}
+
+@include media-breakpoint-up(xl) {
+    .settings-web .set-profile {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 18.75rem;
+        gap: 2.25rem;
+        align-items: start;
+    }
+
+    .settings-web .set-preview {
+        display: block;
+        position: sticky;
+        top: calc(var(--header-height, 101px) + 1rem);
+    }
+}
+
+.set-preview-title {
+    margin-bottom: .5rem;
+    color: $gray-700;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+}
+
+.set-preview-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1.25rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    .lb-avatar.lb-avatar-xl,
+    .lb-avatar-img {
+        width: 5.75rem;
+        height: 5.75rem;
+    }
+
+    strong {
+        margin-top: .75rem;
+        font-size: 1.25rem;
+        font-weight: $font-weight-semibold;
+    }
+
+    p {
+        margin: .625rem 0 0;
+        color: $gray-700;
+        white-space: pre-line;
+    }
+
+    > span:empty,
+    > p:empty {
+        display: none;
+    }
+}
+
+.set-preview-code {
+    margin-bottom: .5rem;
+    color: $gray-600;
+}
+
+.set-preview-social {
+    display: flex;
+    gap: .875rem;
+    margin-top: .75rem;
+    color: $gray-700;
+    font-size: 1.1875rem;
+}
+
+.ns-ios .set-bio,
+.ns-android .set-bio {
+    resize: none;
+}
+
+// --- iOS: grouped rows, a field's name on the left and its value on the right ----------------------------------------------
+.ns-ios {
+    .settings-me .ns-row-help {
+        font-size: .875rem;
+    }
+
+    .ns-section-lead {
+        margin: 0 1rem .375rem;
+        color: $ns-ios-footnote;
+    }
+
+    .ns-row-rare .ns-row-icon {
+        background: $gray-600;
+        color: $white;
+    }
+
+    .ns-row-danger .ns-row-icon {
+        background: $danger;
+        color: $white;
+    }
+
+    .ns-row-open:active {
+        background: $gray-300;
+    }
+
+    // The action of a row is a word in the app's colour, not a framed button
+    .ns-row-action .ns-btn,
+    .ns-row-static > .ns-btn {
+        min-height: 2.75rem;
+        margin: -.375rem 0;
+        padding: 0 0 0 .5rem;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        color: shade-color($primary, 24%);
+        font-size: 1rem;
+        font-weight: $font-weight-normal;
+    }
+
+    .ns-row-action .btn-outline-danger {
+        color: $danger;
+    }
+
+    .set-photo .btn {
+        background: $white;
+    }
+
+    .set-fields {
+        gap: 0;
+        overflow: hidden;
+        border-radius: .625rem;
+        background: $white;
+    }
+
+    .set-fields .set-field {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        min-height: 2.75rem;
+        padding: .25rem 1rem;
+
+        &::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 1rem;
+            right: 0;
+            border-bottom: .5px solid $ns-ios-separator;
+        }
+
+        > .form-label {
+            flex: 0 0 auto;
+            max-width: 55%;
+            margin: 0 .75rem 0 0;
+            font-size: 1.0625rem;
+            font-weight: $font-weight-normal;
+            color: $gray-900;
+        }
+
+        > .form-control,
+        > .form-select,
+        > .ts-wrapper {
+            flex: 1 1 0;
+            width: auto;
+            min-width: 0;
+            padding-left: 0;
+            border: 0;
+            background-color: transparent;
+            box-shadow: none;
+            font-size: 1.0625rem;
+            text-align: right;
+        }
+
+        > .form-control {
+            padding-right: 0;
+        }
+
+        > .form-text,
+        > .invalid-feedback {
+            flex: 1 0 100%;
+            margin: 0 0 .375rem !important;
+            color: $ns-ios-footnote;
+        }
+
+        > .invalid-feedback {
+            color: $form-feedback-invalid-color;
+        }
+
+        > .set-bio {
+            flex: 1 0 100%;
+            text-align: left;
+        }
+    }
+
+    .set-fields > :last-child.set-field::after,
+    .set-fields > :last-child > .set-field::after {
+        display: none;
+    }
+
+    .country-field-suggested,
+    .timezone-field-detected {
+        margin: 0 !important;
+        padding: 0 1rem .5rem;
+    }
+
+    .ts-wrapper .ts-control {
+        justify-content: flex-end;
+        padding-right: 2.25rem !important; // the arrow's room, the same for every field
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .set-socials {
+        gap: 0;
+    }
+
+    .set-socials legend {
+        padding: .625rem 1rem 0;
+        margin: 0;
+        color: $ns-ios-footnote;
+        font-weight: $font-weight-normal;
+    }
+
+    .set-social {
+        border: 0;
+        border-radius: 0;
+        min-height: 2.75rem;
+        padding-right: 1rem;
+
+        .set-social-label {
+            font-size: 1.0625rem;
+            font-weight: $font-weight-normal;
+            flex-basis: 6rem;
+            color: $gray-900;
+        }
+
+        .form-control {
+            padding-right: 0;
+            font-size: 1.0625rem;
+            text-align: right;
+        }
+    }
+
+    .set-save.is-stuck {
+        background: rgba($ns-ios-grouped, .94);
+    }
+}
+
+// --- Android: Material 3 - full-width rows, outlined fields with the label on the border -----------------------------------
+.ns-android {
+    .ns-lead {
+        margin-bottom: .25rem;
+    }
+
+    .ns-section-lead {
+        margin: 0 1rem .25rem;
+        font-size: .875rem;
+    }
+
+    // A row that opens a page has no chevron there
+    .ns-row-go {
+        display: none;
+    }
+
+    .ns-row-rare .ns-row-icon {
+        background: transparent;
+    }
+
+    .ns-row-danger .ns-row-icon {
+        background: transparent;
+        color: $danger;
+    }
+
+    .ns-btn,
+    .set-save .btn,
+    .settings-ask .btn {
+        border-radius: 1.5rem;
+    }
+
+    .settings-link {
+        margin: 0 -1rem .5rem;
+    }
+
+    .set-profile .ns-section {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .set-profile .ns-section-title {
+        margin-right: 0;
+        margin-left: 0;
+        margin-bottom: .875rem;
+    }
+
+    .set-profile .ns-section-lead {
+        margin: -.625rem 0 .875rem;
+    }
+
+    .set-profile .ns-section:last-of-type {
+        border-bottom: 0;
+    }
+
+    .set-fields {
+        gap: 1.125rem;
+    }
+
+    .set-fields .set-field {
+        position: relative;
+
+        > .form-label {
+            position: absolute;
+            top: -.5625rem;
+            left: .625rem;
+            z-index: 1;
+            margin: 0;
+            padding: 0 .25rem;
+            background: $white;
+            font-size: .75rem;
+            color: $gray-700;
+        }
+    }
+
+    .set-fields .form-control,
+    .set-fields .form-select,
+    .set-social {
+        min-height: 3.5rem;
+        border-color: #79747e;
+        border-radius: .25rem;
+    }
+
+    .set-social .form-control {
+        min-height: 3.25rem;
+    }
+
+    .set-socials legend {
+        margin-bottom: .125rem;
+    }
+}

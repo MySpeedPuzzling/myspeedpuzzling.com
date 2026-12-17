@@ -512,7 +512,7 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-event-wizard-review-toolkit] .ci-arrow-right'));
 
         $this->browser->submit($crawler->filter('[data-event-wizard-publish]')->form(), ['action' => 'publish']);
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
     }
 

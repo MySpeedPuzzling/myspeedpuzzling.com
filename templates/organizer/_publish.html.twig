@@ -1,0 +1,18 @@
+{#
+    Publishing a draft event, date, series or organization, asked first with who sees it then. Variables: head (OrganizedEvent),
+    return, button_class; optional missing (names of its rounds without a puzzle), in_menu (an icon before the word), attr (on the form), button_attr,
+    named (after the word, read aloud - where several stand below each other).
+#}
+{% set type = head.isOrganization ? 'organization' : (head.isSeries ? 'series' : 'event') %}
+{% set routes = {organization: ['publish_organization', 'organizationId'], series: ['publish_competition_series', 'seriesId'], event: ['publish_competition', 'competitionId']} %}
+{# Without its own approval the admins look at it first; a date of a series shows with its series #}
+{% set texts = {
+    organization: (head.isApproved ? ['event_manage.publish.organization_text'] : ['event_manage.publish.admin_checks'])|merge(['event_manage.publish.organization_contents']),
+    series: (head.isApproved ? [] : ['event_manage.publish.admin_checks'])|merge(['event_manage.publish.series_text']),
+    event: [head.seriesId ? (head.seriesIsDraft ? 'event_manage.publish.with_series' : 'event_manage.publish.at_once') : (head.isApproved ? 'event_manage.publish.at_once' : 'event_manage.publish.admin_checks')],
+} %}
+<form method="post" action="{{ path(routes[type][0], {(routes[type][1]): head.id}) }}"{% if attr|default %} {{ attr|raw }}{% endif %} data-mng-confirm="{{ (type == 'series' ? 'event_manage.publish.series_question' : 'event_manage.publish.question')|trans({'%name%': head.name}) }}" data-mng-confirm-yes="{{ 'organizer_tools.menu.publish'|trans }}" data-mng-confirm-text="{{ missing|default([]) is empty ? '' : 'event_manage.publish.no_puzzle'|trans({'%count%': missing|length, '%rounds%': missing|join(', ')}) ~ ' ' }}{{ (head.isRejected ? ['event_manage.publish.rejected'] : texts[type])|map(text => text|trans)|join(' ') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token(routes[type][0] ~ '_' ~ head.id) }}">
+    <input type="hidden" name="return" value="{{ return }}">
+    <button type="submit" class="{{ button_class }}" data-publish{% if button_attr|default %} {{ button_attr|raw }}{% endif %}>{% if in_menu|default(false) %}<i class="bi bi-send" aria-hidden="true"></i>{% endif %}{{ 'organizer_tools.menu.publish'|trans }}{{ named|default('') }}</button>
+</form>

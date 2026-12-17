@@ -800,7 +800,7 @@ The entry to add (the `FEED_REACTIONS` shape):
 - `PushCategory` (`Comments`, `enabledByDefault` on, tab `home`, `ofNotificationType` for both types, a
   `shownFor(reactionsShown, commentsShown)` replacing `isReactionsCategory()`), `PushNotificationSettingsController`,
   `PushComposer` (two types), `PushOnNotificationCreated` (named commenter, limiters), `NotificationType` (+2).
-- `GetNotifications` (two arms + the shared fragment), `PlayerNotification`, `templates/notifications/_rows.html.twig`.
+- `GetNotifications` (two arms + the shared fragment), `PlayerNotification`, `templates/notifications/_event.html.twig`.
 - `GetReactableResult` / `ReactableResult` (commentable; the owners' opt-outs too until 2026-12-10) and its comparison
   test.
 - `GetResultReactions::countsFor()` + `ReactionCounts` (`ownersAccept` until 2026-12-10, removed with D-optout-reach),

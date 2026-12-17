@@ -327,7 +327,7 @@
                         {% if is_member and not predictions_on %}
                             <div class="form-text puzzle-picker-insights-opted-out">
                                 <i class="bi bi-eye-slash me-1"></i>{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
-                                <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+                                <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
                             </div>
                         {% endif %}
                     </div>

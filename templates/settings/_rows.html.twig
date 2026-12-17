@@ -1,0 +1,57 @@
+{#
+    The rows of the settings pages (docs/features/settings.md): a switch that saves itself, a row that opens a page, a row
+    with a button. Looks: _notification-settings.scss + _settings.scss.
+#}
+
+{#
+    A switch. on = the feature is on - never a "Hide …" switch.
+    options: help, help_on / help_off (one of them shown, by the switch's position), more (the long explanation behind ⓘ),
+    row_id (what other pages link to), failed_on (said when switching ON could not be saved), described_by
+#}
+{% macro switch(id, name, checked, label, options = {}) %}
+    {%- set o = options -%}
+    <div class="ns-row ns-row-switch"{% if o.row_id|default(null) %} id="{{ o.row_id }}"{% endif %}{% if o.failed_on|default(null) %} data-ns-failed-on="{{ o.failed_on }}"{% endif %}>
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="{{ id }}">{{ label }}</label>
+                {% if o.more|default(null) %}
+                    <button type="button" class="ns-info" aria-label="{{ 'settings.more_about'|trans({'%setting%': label}) }}" aria-expanded="false" aria-controls="{{ id }}-more" data-action="settings-page#toggleMore"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+                {% endif %}
+            </div>
+            {% if o.help|default(null) %}<label class="ns-row-help" for="{{ id }}">{{ o.help }}</label>{% endif %}
+            {% if o.help_on|default(null) %}
+                <label class="ns-row-help" for="{{ id }}" data-ns-when="on"{{ checked ? '' : ' hidden' }}>{{ o.help_on }}</label>
+                <label class="ns-row-help" for="{{ id }}" data-ns-when="off"{{ checked ? ' hidden' }}>{{ o.help_off }}</label>
+            {% endif %}
+            {% if o.more|default(null) %}<p class="ns-row-more" id="{{ id }}-more" hidden>{{ o.more }}</p>{% endif %}
+        </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" name="{{ name }}" value="1"{{ checked ? ' checked' }}>
+        </span>
+    </div>
+{% endmacro %}
+
+{# The same for a Symfony checkbox field #}
+{% macro field(field, label, options = {}) %}
+    {{- _self.switch(field.vars.id, field.vars.full_name, field.vars.checked, label, options) -}}
+    {%- do field.setRendered -%}
+{% endmacro %}
+
+{# Saves without the script #}
+{% macro noscript_save() %}
+    <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">{{ 'forms.save'|trans }}</button></div></noscript>
+{% endmacro %}
+
+{# A row that opens a page. options: help, value, icon, tone ('rare' | 'danger'), testid, row_id, value_ok (a ✓ before the value) #}
+{% macro open(href, label, options = {}) %}
+    {%- set o = options -%}
+    <a class="ns-row ns-row-open{{ o.tone|default(null) ? ' ns-row-' ~ o.tone }}" href="{{ href }}"{% if o.row_id|default(null) %} id="{{ o.row_id }}"{% endif %}{% if o.testid|default(null) %} data-testid="{{ o.testid }}"{% endif %}>
+        {% if o.icon|default(null) %}<span class="ns-row-icon" aria-hidden="true"><i class="bi {{ o.icon }}"></i></span>{% endif %}
+        <span class="ns-row-main">
+            <span class="ns-row-label">{{ label }}</span>
+            {% if o.help|default(null) %}<span class="ns-row-help">{{ o.help }}</span>{% endif %}
+        </span>
+        {% if o.value|default(null) is not null %}<span class="ns-row-value">{% if o.value_ok|default(false) %}<i class="bi bi-check2" aria-hidden="true"></i>{% endif %}{{ o.value }}</span>{% endif %}
+        <i class="bi bi-chevron-right ns-row-go" aria-hidden="true"></i>
+    </a>
+{% endmacro %}

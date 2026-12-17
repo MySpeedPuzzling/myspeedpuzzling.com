@@ -48,3 +48,30 @@ auth:
     password_required: "パスワードを入力してください。"
     password_too_short: "{{ limit }}文字以上にしてください。"
     current_password_required: "現在のパスワードを入力してください。"
+competition:
+    participants:
+        import:
+            upload:
+                choose_file: "まずファイルを選んでください。"
+# The forms of the organiser pages: what to do, in plain words
+organizer_form:
+    name_required: "名前を入力してください。"
+    too_long: "{{ limit }}文字以内で入力してください。"
+    link_invalid: "https://example.com のように、完全なウェブアドレスを入力してください。"
+    positive: "0より大きい数を入力してください。"
+    number_range: "{{ min }}から{{ max }}までの数を入力してください。"
+    minutes_required: "制限時間を分で入力してください。"
+    reveal_minutes_required: "分数を入力してください（なければ0）。"
+    puzzles_to_solve_required: "解くパズルの数を入力してください。"
+    start_required: "ラウンドの開始日時を選んでください。"
+    start_time_required: "ラウンドの開始時刻を入力してください（例：14:30）。"
+    start_time_invalid: "14:30のように時刻を入力してください。"
+    timezone_required: "タイムゾーンを選んでください。"
+    online_required: "現地開催かオンラインかを選んでください。"
+    place_required: "開催場所を入力してください。"
+    first_day_required: "初日を選んでください。"
+    last_day_required: "最終日を選んでください。"
+    series_required: "シリーズを選んでください。"
+    round_target_required: "ラウンドの移動先を選んでください。"
+    brand_required: "ブランドを選んでください。"
+    puzzle_required: "パズルを選んでください。"

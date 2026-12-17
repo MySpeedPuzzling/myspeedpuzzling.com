@@ -53,7 +53,7 @@ final class RestructurePagesTest extends WebTestCase
         // A one-time event: "Move to a series" - into any of them
         $crawler = $browser->request('GET', '/en/move-edition/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
         self::assertResponseIsSuccessful();
-        self::assertSame($this->trans('restructure.move_event.title'), $crawler->filter('h1')->text());
+        self::assertSame($this->trans('restructure.move_event.title'), $crawler->filter('.ev-restructure h2')->text());
 
         $form = $crawler->selectButton($this->trans('restructure.move_event.submit'))->form();
         $form->setValues(['move_edition_form[seriesId]' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
@@ -132,7 +132,7 @@ final class RestructurePagesTest extends WebTestCase
         $crawler = $browser->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString($this->trans('restructure.move_edition.slug_taken'), $crawler->filter('form')->text());
+        self::assertStringContainsString($this->trans('restructure.move_edition.slug_taken'), $crawler->filter('.ev-restructure form')->text());
         // A free address in that series is suggested, with the address it would live at
         self::assertSame('virtual-contest-1-2', $crawler->filter('input[name="move_edition_form[slug]"]')->attr('value'));
         self::assertStringEndsWith('/en/series/' . OrganizationFixture::SERIES_RIVERBEND_VIRTUAL_SLUG . '/', trim($crawler->filter('[data-slug-prefix]')->text()));
@@ -222,7 +222,7 @@ final class RestructurePagesTest extends WebTestCase
         $form->setValues(['move_round_form[competitionId]' => OrganizationFixture::COMPETITION_RIVERBEND_OPEN]);
         $crawler = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Spring Open Final', $crawler->filter('form')->text());
+        self::assertStringContainsString('Spring Open Final', $crawler->filter('.ev-restructure form')->text());
 
         $form = $crawler->selectButton($this->trans('restructure.move_round.submit'))->form();
         $form->setValues(['move_round_form[competitionId]' => OrganizationFixture::EDITION_LANTERN_1]);
@@ -242,7 +242,7 @@ final class RestructurePagesTest extends WebTestCase
         // Said up front - no picker
         $crawler = $browser->request('GET', '/en/move-round/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
         self::assertResponseIsSuccessful();
-        self::assertSame($this->trans('restructure.move_round.refused.has_entries'), trim($crawler->filter('[data-round-has-entries]')->text()));
+        self::assertStringContainsString($this->trans('restructure.move_round.refused.has_entries'), $crawler->filter('[data-round-has-entries]')->text());
         self::assertCount(0, $crawler->filter('select[name="move_round_form[competitionId]"]'));
 
         // A post anyway is refused
@@ -270,7 +270,7 @@ final class RestructurePagesTest extends WebTestCase
         $form['create_organization_from_series_form[slug]'] = OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG;
         $crawler = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString($this->trans('restructure.to_organization.slug_taken'), $crawler->filter('form')->text());
+        self::assertStringContainsString($this->trans('restructure.to_organization.slug_taken'), $crawler->filter('[data-to-organization] form')->text());
 
         $form = $crawler->selectButton($this->trans('restructure.to_organization.submit'))->form();
         $form['create_organization_from_series_form[slug]'] = 'puzzle-meetup-prague';
@@ -328,12 +328,12 @@ final class RestructurePagesTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', $path);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $crawler->filter('.ev-restructure')->text());
-        self::assertCount(0, $crawler->filter('.ev-restructure ' . $organizationLink));
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $crawler->filter('[data-to-organization]')->text());
+        self::assertCount(0, $crawler->filter('[data-to-organization] ' . $organizationLink));
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', $path);
-        self::assertCount(1, $crawler->filter('.ev-restructure ' . $organizationLink));
+        self::assertCount(1, $crawler->filter('[data-to-organization] ' . $organizationLink));
     }
 
     public function testASeriesOfAnOrganizationShowsWhereItBelongsAndRefusesThePost(): void
@@ -344,7 +344,7 @@ final class RestructurePagesTest extends WebTestCase
 
         $crawler = $browser->request('GET', $path);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $crawler->filter('.ev-restructure')->text());
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $crawler->filter('[data-to-organization]')->text());
         self::assertCount(0, $crawler->filter('form[name="create_organization_from_series_form"]'));
 
         $browser->request('POST', $path, ['create_organization_from_series_form' => ['name' => 'Another']]);

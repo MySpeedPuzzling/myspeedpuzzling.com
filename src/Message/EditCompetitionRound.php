@@ -63,6 +63,9 @@ readonly final class EditCompetitionRound implements SerializedByLock
         // stopwatch reveal come out (RoundPuzzleReveal::stopwatchRevealAt()). Null = keep the round's value as it is under
         // the handler's lock. Read by the next start only - a reveal moment already written never moves
         public null|int $stopwatchRevealDelayMinutes = null,
+        // false = still only the day is known, $startsAt is noon of it (CompetitionRound::$startTimeKnown). Ignored while
+        // `startsAt` is kept
+        public bool $startTimeKnown = true,
     ) {
     }
 

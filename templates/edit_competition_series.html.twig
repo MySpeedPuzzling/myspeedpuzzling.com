@@ -1,110 +1,114 @@
-{% extends 'base.html.twig' %}
+{% extends 'series_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{# The "Details" tab of a series: its form in cards by topic (EditCompetitionSeriesController). Variables: form, kept_photos, series, slug_prefix. #}
 
-{% block title %}{{ 'series.edit_series'|trans }} - {{ series.name }}{% endblock %}
+{% set series_id = series.id %}
+{% set active = 'details' %}
+{% set page_title = 'event_manage.tabs.details'|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = refused ? form_landing(form, {
+    'series-basics': ['name', 'description', 'eventTypes', 'eligibility', 'logo'],
+    'series-when': ['isOnline', 'location', 'locationCountryCode', 'schedule'],
+    'series-team': ['organizationId', 'maintainers', 'link'],
+    'series-address': ['slug', 'shortcut'],
+}) : null %}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: series.name, url: path('manage_competition_series', {seriesId: series.id})},
-        {label: 'series.edit_series'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition_series', {seriesId: series.id}), fallbackTitle: 'series.manage'|trans}) }}
+{% block event_content %}
+    {{ include('organizer/_state_notice.html.twig', {head: head, kind: 'series'}, with_context: false) }}
+    {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
-    <div class="pb-4">
-        <div class="row gy-3 pb-3">
-            <div class="col-lg-8">
-                <h1 class="h2">{{ 'series.edit_series'|trans }}: {{ series.name }}</h1>
+    {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+    <div data-controller="competition-form" data-competition-form-series-value="true">
+        {{ form_errors(form) }}
 
-                {% if is_granted(constant('SpeedPuzzling\\Web\\Security\\CompetitionSeriesDeleteVoter::COMPETITION_SERIES_DELETE'), series.id) %}
-                    <div class="mb-3 d-flex justify-content-end">
-                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteCompetitionSeriesModal-{{ series.id }}" title="{{ 'series.delete.button'|trans }}">
-                            <i class="bi bi-trash me-1"></i>{{ 'series.delete.button'|trans }}
-                        </button>
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="series-basics">
+                <div class="required">{{ form_row(form.name, {label: 'series_manage.name'}) }}</div>
+                {{ form_row(form.description) }}
+                <div class="mng-kinds">{{ form_row(form.eventTypes) }}</div>
+                {{ form_row(form.eligibility) }}
+                {{ include('_competition_logo_field.html.twig', {
+                    field: form.logo,
+                    current_logo: series.logo,
+                    kept_photo: (kept_photos|default({})).logo ?? null,
+                }, with_context = false) }}
+            </div>
+        </section>
+
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.when_where'|trans, help: 'series_manage.when_where_help'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="series-when">
+                <fieldset data-action="change->competition-form#toggle">
+                    <legend class="form-label">{{ 'competition.form.event_type'|trans }}</legend>
+                    <div class="mng-options mng-options--cards">
+                        {% for choice in form.isOnline %}
+                            {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: (choice.vars.value == '1' ? 'event_manage.details.online_help' : 'event_manage.details.offline_help')|trans}, with_context: false) }}
+                            {% do choice.setRendered %}
+                        {% endfor %}
                     </div>
-                {% endif %}
-
-                {% for flash_message in app.flashes('success') %}
-                    <div class="alert alert-success">
-                        <i class="ci-check-circle me-2"></i>
-                        {{ flash_message }}
+                    {{ form_errors(form.isOnline) }}
+                    {% do form.isOnline.setRendered %}
+                </fieldset>
+                <div class="mng-fields">
+                    <div data-competition-form-target="offlineFields">
+                        {#- Optional: every edition of a series has its own location -#}
+                        {{ form_label(form.location, null, {label_attr: {class: 'form-label'}}) }}
+                        {{ form_widget(form.location) }}
+                        <div class="form-text" data-competition-form-target="seriesLocationHelp">{{ 'competition.form.location_series_help'|trans }}</div>
+                        {{ form_errors(form.location) }}
                     </div>
-                {% endfor %}
-
-                <div class="card shadow my-4">
-                    <div class="card-body">
-                        {{ form_start(form) }}
-                        <div data-controller="competition-form" data-competition-form-series-value="true">
-                            <div class="required">{{ form_row(form.name) }}</div>
-                            {{ form_row(form.shortcut) }}
-                            <div class="mb-3">
-                                {{ form_label(form.slug) }}
-                                {% if slug_prefix is not null %}
-                                    {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
-                                    <div class="small text-muted text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
-                                {% endif %}
-                                {{ form_widget(form.slug) }}
-                                {{ form_help(form.slug) }}
-                                {{ form_errors(form.slug) }}
-                            </div>
-                            {{ form_row(form.description) }}
-                            {% if form.organizationId is defined %}
-                                {{ form_row(form.organizationId) }}
-                            {% endif %}
-                            <div class="required" data-action="change->competition-form#toggle">
-                                {{ form_row(form.isOnline) }}
-                            </div>
-                            <div data-competition-form-target="offlineFields">
-                                <div class="mb-3">
-                                    {#- Optional: every edition of a series has its own location -#}
-                                    {{ form_label(form.location, null, {label_attr: {class: 'form-label'}}) }}
-                                    {{ form_widget(form.location) }}
-                                    <div class="form-text" data-competition-form-target="seriesLocationHelp">
-                                        {{ 'competition.form.location_series_help'|trans }}
-                                    </div>
-                                    {{ form_errors(form.location) }}
-                                </div>
-                            </div>
-                            <div data-competition-form-target="typeSelectedFields" data-controller="country-autocomplete">
-                                {{ form_row(form.locationCountryCode) }}
-                            </div>
-
-                            {{ form_row(form.eventTypes) }}
-                            {{ form_row(form.eligibility) }}
-                            {{ form_row(form.schedule) }}
-                            {{ form_row(form.link) }}
-                            {{ include('_competition_logo_field.html.twig', {
-                                field: form.logo,
-                                current_logo: series.logo,
-                                kept_photo: (kept_photos|default({})).logo ?? null,
-                            }, with_context = false) }}
-                            <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
-                                {{ form_row(form.maintainers) }}
-                            </div>
-
-                            <button type="submit" class="btn btn-primary mt-3">
-                                {{ 'competition.save_changes'|trans }}
-                            </button>
-                        </div>
-                        {{ form_end(form) }}
+                    <div data-competition-form-target="typeSelectedFields" data-controller="country-autocomplete">
+                        {{ form_row(form.locationCountryCode) }}
                     </div>
                 </div>
-
-                {% if is_granted(constant('SpeedPuzzling\\Web\\Security\\CompetitionSeriesDeleteVoter::COMPETITION_SERIES_DELETE'), series.id) %}
-                    <div class="card shadow my-4 border-danger">
-                        <div class="card-body">
-                            <h5 class="card-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>{{ 'series.delete.danger_zone_title'|trans }}</h5>
-                            <p class="card-text text-muted">{{ 'series.delete.description'|trans }}</p>
-                            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteCompetitionSeriesModal-{{ series.id }}">
-                                <i class="bi bi-trash me-1"></i>{{ 'series.delete.button'|trans }}
-                            </button>
-                        </div>
-                    </div>
-
-                    {{ include('_competition_series_delete_modal.html.twig', {id: series.id, name: series.name}) }}
-                {% endif %}
+                {{ form_row(form.schedule) }}
             </div>
-        </div>
+        </section>
+
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.team'|trans, help: 'series_manage.team_help'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="series-team">
+                {% if form.organizationId is defined %}{{ form_row(form.organizationId) }}{% endif %}
+                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                    {{ form_row(form.maintainers) }}
+                </div>
+                {{ form_row(form.link) }}
+            </div>
+        </section>
+
+        {# Rarely touched: the page's address and the short name #}
+        <section class="mng-form-section">
+            <details class="mng-card mng-card--fold mng-more" id="series-address"{{ landing == 'series-address' ? ' open' }}>
+                <summary>{{ 'event_manage.details.address'|trans }}<span class="mng-more-now" data-slug-now>{{ form.slug.vars.value }}</span></summary>
+                <div class="mng-form-card">
+                    <div>
+                        {{ form_label(form.slug) }}
+                        {% if slug_prefix is not null %}
+                            {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
+                            <div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
+                        {% endif %}
+                        {{ form_widget(form.slug) }}
+                        {{ form_help(form.slug) }}
+                        {{ form_errors(form.slug) }}
+                    </div>
+                    {{ form_row(form.shortcut) }}
+                </div>
+            </details>
+        </section>
+
+        {{ form_rest(form) }}
+        {{ include('organizer/_save_bar.html.twig', {label: 'competition.save_changes'|trans}, with_context: false) }}
     </div>
+    {{ form_end(form) }}
+
+    {% if may_delete %}
+        <div class="mng-card mng-danger-card mng-form-aside">
+            <div>
+                <h2 class="mng-card-title">{{ 'series.delete.button'|trans }}</h2>
+                <p class="mng-section-help" data-series-delete-note>{{ include('series_manage/_delete_text.html.twig', {head: head}, with_context: false)|trim }}</p>
+            </div>
+            {% if head.leagueCount == 0 %}{{ include('series_manage/_delete_form.html.twig', {head: head, button_class: 'btn mng-danger-outline'}, with_context: false) }}{% endif %}
+        </div>
+    {% endif %}
 {% endblock %}

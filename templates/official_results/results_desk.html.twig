@@ -9,7 +9,7 @@
 {% block content %}
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
         {label: 'results_desk.overview.title'|trans, url: path('competition_results_overview', {competitionId: competition.id})},
         {label: round.overview.name},
     ]}) }}

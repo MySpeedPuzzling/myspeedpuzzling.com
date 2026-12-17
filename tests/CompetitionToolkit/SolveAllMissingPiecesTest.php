@@ -140,7 +140,7 @@ final class SolveAllMissingPiecesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $choices = $crawler->filter('[data-round-puzzle-format] input[name="competition_round_form[puzzleFormat]"]');
         self::assertSame(['total', 'all', 'pick'], $choices->each(static fn (Crawler $input): string => (string) $input->attr('value')));
-        self::assertStringContainsString('Solve all 3 - the order each entrant solves them is recorded', $crawler->filter('[data-round-puzzle-format]')->text());
+        self::assertStringContainsString('Solve all 3 puzzles The time of each puzzle and the order it was solved in are recorded.', $crawler->filter('[data-round-puzzle-format]')->text());
 
         $form = $crawler->filter('form[name="competition_round_form"]')->form();
         $form->setValues(['competition_round_form[puzzleFormat]' => 'all', 'competition_round_form[puzzlesToSolve]' => '']);

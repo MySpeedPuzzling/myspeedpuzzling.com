@@ -625,18 +625,6 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   and `competition_picker_controller.js`, which do nothing without the attributes
 - **Remove when:** never - it is the off switch of a change to the app's most important form.
 
-## The cross on the add form's chosen puzzle (`ADD_FORM_CHANGE_PUZZLE`)
-
-- **Feature:** an add form opened for one puzzle (puzzle page, stopwatch) can be switched to another puzzle in place
-  (`docs/features/add-form-change-puzzle.md`)
-- **Flag:** env var `ADD_FORM_CHANGE_PUZZLE` → parameter `addFormChangePuzzle` (`config/services.php`, default `1` as the
-  parameter `env(ADD_FORM_CHANGE_PUZZLE)` - no `.env` line needed), injected into `Controller\PuzzleAddController`. Not a
-  Twig global.
-- **Default:** **ON** (`1`). It is the kill switch: `0` = no cross and no picker wiring, the card as it was before. A page
-  opened before the flip still saves the puzzle it sends.
-- **Gated files:** `src/Controller/PuzzleAddController.php` (`can_replace_puzzle`), `templates/_solving_time_form.html.twig`
-- **Remove when:** never - it is the off switch of a change to the app's most important form.
-
 ## "I didn't finish within the time limit" in the add/edit-time form (`UNFINISHED_RESULTS_FORM`)
 
 - **Feature:** the switch, pieces placed and the round hint of the add/edit-time form

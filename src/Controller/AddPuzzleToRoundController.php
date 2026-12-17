@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\AutomaticRevealChangedMeanwhile;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
-use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
+use SpeedPuzzling\Web\Services\OrganizerMoment;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Ramsey\Uuid\Uuid;
@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -53,7 +54,7 @@ final class AddPuzzleToRoundController extends AbstractController
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
         private readonly FormPhotoStash $formPhotoStash,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        private readonly ZonedDateTimeFormatter $zonedDateTimeFormatter,
+        private readonly OrganizerMoment $organizerMoment,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private readonly GetCompetitionRounds $getCompetitionRounds,
     ) {
@@ -79,6 +80,14 @@ final class AddPuzzleToRoundController extends AbstractController
         $competition = $this->getCompetitionEvents->byId($competitionId);
 
         $formData = new RoundPuzzleFormData();
+        // "Add and choose another": the next one starts as secret as the last one was
+        $hideModeOfTheLast = PuzzleHideMode::tryFrom($request->query->getString('secret'));
+
+        if ($hideModeOfTheLast !== null) {
+            $formData->hideUntilRoundStarts = true;
+            $formData->hideMode = $hideModeOfTheLast;
+        }
+
         $form = $this->createForm(RoundPuzzleFormType::class, $formData, [
             'competition_id' => $competitionId,
         ]);
@@ -105,7 +114,7 @@ final class AddPuzzleToRoundController extends AbstractController
             && $shownAutomaticRevealAt?->getTimestamp() !== $round->automaticRevealAt()->getTimestamp()
         ) {
             $form->get('hideUntilRoundStarts')->addError(new FormError($this->translator->trans('competition.reveal.flash.automatic_changed', [
-                '%time%' => $this->zonedDateTimeFormatter->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
+                '%time%' => $this->organizerMoment->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
             ])));
         }
 
@@ -140,7 +149,7 @@ final class AddPuzzleToRoundController extends AbstractController
                 // sends along), everything typed and the photo kept
                 $round = $this->competitionRoundRepository->get($roundId);
                 $form->get('hideUntilRoundStarts')->addError(new FormError($this->translator->trans('competition.reveal.flash.automatic_changed', [
-                    '%time%' => $this->zonedDateTimeFormatter->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
+                    '%time%' => $this->organizerMoment->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
                 ])));
 
                 return $this->page($form, $competition, $round, $restoredPhotos, $playerId);
@@ -191,6 +200,15 @@ final class AddPuzzleToRoundController extends AbstractController
                         '%rounds%' => implode(', ', $sharedWith),
                     ]));
                 }
+            }
+
+            if ($request->request->getString('another') !== '') {
+                return $this->redirectToRoute('add_puzzle_to_round', array_filter([
+                    'roundId' => $roundId,
+                    'secret' => $data->hideUntilRoundStarts ? $data->hideMode->value : null,
+                    'return' => ReturnUrl::tryFrom($request->query->getString('return'))?->path,
+                    'return_title' => $request->query->getString('return_title'),
+                ], static fn (null|string $value): bool => $value !== null && $value !== ''));
             }
 
             // Opened from a page that wants the organiser back (the series page's quick "Add puzzle", W3)

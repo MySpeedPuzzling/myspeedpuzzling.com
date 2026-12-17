@@ -4,72 +4,44 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
-use Psr\Clock\ClockInterface;
-use Psr\Log\LoggerInterface;
-use SpeedPuzzling\Web\Entity\UserAccount;
-use SpeedPuzzling\Web\Exceptions\NonUniquePlayerCode;
+use SpeedPuzzling\Web\Exceptions\PlayerAvatarUnreadable;
 use SpeedPuzzling\Web\FormData\EditProfileFormData;
-use SpeedPuzzling\Web\FormData\FeaturesOptionsFormData;
-use SpeedPuzzling\Web\FormData\PlayerCodeFormData;
-use SpeedPuzzling\Web\FormData\PlayerVisibilityFormData;
 use SpeedPuzzling\Web\FormType\EditProfileFormType;
-use SpeedPuzzling\Web\FormType\FeaturesOptionsFormType;
-use SpeedPuzzling\Web\FormType\MessagingSettingsFormType;
-use SpeedPuzzling\Web\FormType\PlayerCodeFormType;
-use SpeedPuzzling\Web\FormType\PlayerVisibilityFormType;
-use SpeedPuzzling\Web\Message\EditFeaturesOptions;
-use SpeedPuzzling\Web\Message\EditPlayerCode;
-use SpeedPuzzling\Web\Message\EditPlayerVisibility;
 use SpeedPuzzling\Web\Message\EditProfile;
-use SpeedPuzzling\Web\Query\GetOauthIdentities;
-use SpeedPuzzling\Web\Query\GetResultComments;
-use SpeedPuzzling\Web\Query\GetUserBlocks;
-use SpeedPuzzling\Web\Query\GetApiUsage;
-use SpeedPuzzling\Web\Query\GetLivingStoreSubscription;
-use SpeedPuzzling\Web\Query\GetGallery;
-use SpeedPuzzling\Web\Query\GetOlderPrivateResultPhotos;
-use SpeedPuzzling\Web\Query\GetOAuth2ClientRequests;
-use SpeedPuzzling\Web\Query\GetPlayerOAuth2Consents;
-use SpeedPuzzling\Web\Query\GetPlayerPersonalAccessTokens;
-use SpeedPuzzling\Web\Services\MessagingSettingsForms;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
-use SpeedPuzzling\Web\Value\OauthProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 
+/**
+ * Settings → Edit profile (docs/features/settings.md): who the player is - the typed fields, saved with one Save button.
+ * Everything else that lived on this page until 2026-12-17 has its own settings page; the addresses people and older
+ * pages still use are taken care of here and by settings_page_controller.js (#danger-zone, #result-photos, ...).
+ */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EditProfileController extends AbstractController
 {
-    public const string JUST_CONNECTED_FLASH = 'social_link_just_connected';
+    /**
+     * Forms this page had before: a page opened before the change still posts them here (the apps keep a page for the
+     * whole session). Never saved - "Hide my ..." meant the opposite of today's switches - the player lands where the
+     * setting is now.
+     */
+    private const array MOVED_FORMS = [
+        'features_options_form' => 'settings_features',
+        'messaging_settings_form' => 'settings_privacy',
+        'player_visibility_form' => 'settings_privacy',
+        'player_code_form' => 'edit_profile',
+    ];
 
     public function __construct(
         readonly private MessageBusInterface $messageBus,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
-        readonly private LoggerInterface $logger,
-        readonly private GetPlayerOAuth2Consents $getPlayerOAuth2Consents,
-        readonly private GetPlayerPersonalAccessTokens $getPlayerPersonalAccessTokens,
-        readonly private GetOAuth2ClientRequests $getOAuth2ClientRequests,
-        readonly private GetOauthIdentities $getOauthIdentities,
-        readonly private GetUserBlocks $getUserBlocks,
-        readonly private GetApiUsage $getApiUsage,
-        readonly private ClockInterface $clock,
-        readonly private XpFeatureGate $xpFeatureGate,
-        readonly private GetLivingStoreSubscription $getLivingStoreSubscription,
-        readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
-        readonly private GetGallery $getGallery,
-        readonly private GetResultComments $getResultComments,
-        readonly private PuzzleQaFeature $puzzleQaFeature,
-        readonly private MessagingSettingsForms $messagingSettingsForms,
     ) {
     }
 
@@ -84,7 +56,7 @@ final class EditProfileController extends AbstractController
         ],
         name: 'edit_profile',
     )]
-    public function __invoke(Request $request, #[CurrentUser] UserAccount $user): Response
+    public function __invoke(Request $request): Response
     {
         $player = $this->retrieveLoggedUserProfile->getProfile();
 
@@ -92,204 +64,40 @@ final class EditProfileController extends AbstractController
             return $this->redirectToRoute('my_profile');
         }
 
-        $socialLinkResult = $request->query->get('social_link_result');
-
-        if (is_string($socialLinkResult)) {
-            return $this->socialLinkResultToFlash($socialLinkResult, $request->query->get('social_link_provider'));
+        // A provider being connected while the page moved: its answer still comes here
+        if ($request->query->has('social_link_result')) {
+            return $this->redirectToRoute('settings_security', $request->query->all());
         }
 
-        $defaultData = EditProfileFormData::fromPlayerProfile($player);
+        foreach (self::MOVED_FORMS as $form => $route) {
+            if ($request->request->has($form)) {
+                $this->addFlash('warning', $this->translator->trans('settings.moved_flash'));
 
-        $editProfileForm = $this->createForm(EditProfileFormType::class, $defaultData);
-        $editProfileForm->handleRequest($request);
-
-        if ($editProfileForm->isSubmitted() && $editProfileForm->isValid()) {
-            $data = $editProfileForm->getData();
-
-            $this->messageBus->dispatch(
-                EditProfile::fromFormData($player->playerId, $data),
-            );
-
-            $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
-
-            return $this->redirectToRoute('my_profile');
-        }
-
-        $editCodeFormData = PlayerCodeFormData::fromPlayerProfile($player);
-
-        $editCodeForm = $this->createForm(PlayerCodeFormType::class, $editCodeFormData);
-        $editCodeForm->handleRequest($request);
-
-        if ($editCodeForm->isSubmitted() && $editCodeForm->isValid()) {
-            if ($player->activeMembership !== true) {
-                $this->addFlash('warning', $this->translator->trans('flashes.exclusive_membership_feature'));
-
-                return $this->redirectToRoute('membership');
+                return $this->redirectToRoute($route, status: Response::HTTP_SEE_OTHER);
             }
+        }
 
+        $form = $this->createForm(EditProfileFormType::class, EditProfileFormData::fromPlayerProfile($player));
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
             try {
                 $this->messageBus->dispatch(
-                    new EditPlayerCode($player->playerId, $editCodeFormData->code)
+                    EditProfile::fromFormData($player->playerId, $form->getData()),
                 );
 
                 $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
-            } catch (HandlerFailedException $exception) {
-                $realException = $exception->getPrevious();
 
-                if ($realException instanceof NonUniquePlayerCode) {
-                    $this->addFlash('danger', $this->translator->trans('flashes.non_unique_player_code'));
-                } else {
-                    $this->logger->error('Changing player code failed', [
-                        'exception' => $exception,
-                    ]);
-
-                    $this->addFlash('danger', $this->translator->trans('flashes.unknown_error'));
-                }
-
-                return $this->redirectToRoute('edit_profile');
+                return $this->redirectToRoute('edit_profile', status: Response::HTTP_SEE_OTHER);
+            } catch (PlayerAvatarUnreadable) {
+                // Nothing is saved; what was typed stays in the form
+                $form->get('avatar')->addError(new FormError($this->translator->trans('settings.photo.error_unreadable')));
             }
-
-            return $this->redirectToRoute('my_profile');
         }
 
-        $editVisibilityFormData = PlayerVisibilityFormData::fromPlayerProfile($player);
-
-        $puzzleQaVisible = $this->puzzleQaFeature->isVisible();
-        $editVisibilityForm = $this->createForm(PlayerVisibilityFormType::class, $editVisibilityFormData, [
-            'puzzle_qa_visible' => $puzzleQaVisible,
-        ]);
-        $editVisibilityForm->handleRequest($request);
-
-        if ($editVisibilityForm->isSubmitted() && $editVisibilityForm->isValid()) {
-            if ($player->activeMembership !== true) {
-                $this->addFlash('warning', $this->translator->trans('flashes.exclusive_membership_feature'));
-
-                return $this->redirectToRoute('membership');
-            }
-
-            $this->messageBus->dispatch(
-                new EditPlayerVisibility($player->playerId, $editVisibilityFormData->isPrivate)
-            );
-
-            $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
-
-            return $this->redirectToRoute('my_profile');
-        }
-
-        $xpSurfacesVisible = $this->xpFeatureGate->isVisibleFor($player);
-
-        // "Let others message me" - the rest of the messaging switches (the bell, e-mails) live on the Notification
-        // settings page (push_notification_settings, docs/features/notifications.md "Settings"); the same message saves both
-        $messagingSettingsForm = $this->messagingSettingsForms->create($player, MessagingSettingsFormType::SECTION_MESSAGES, 'messaging_settings_form');
-        $messagingSettingsForm->handleRequest($request);
-
-        if ($messagingSettingsForm->isSubmitted() && $messagingSettingsForm->isValid()) {
-            $this->messagingSettingsForms->save($player, $messagingSettingsForm);
-
-            $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
-
-            return $this->redirectToRoute('my_profile');
-        }
-
-        $featuresOptionsFormData = FeaturesOptionsFormData::fromPlayerProfile($player);
-
-        // "Hide applause" / "Hide comments" always show - also while opted out: it is where one turns it back on
-        $featuresOptionsForm = $this->createForm(FeaturesOptionsFormType::class, $featuresOptionsFormData, [
-            'show_experience_system' => $xpSurfacesVisible,
-        ]);
-        $featuresOptionsForm->handleRequest($request);
-
-        if ($featuresOptionsForm->isSubmitted() && $featuresOptionsForm->isValid()) {
-            $this->messageBus->dispatch(
-                new EditFeaturesOptions(
-                    $player->playerId,
-                    $featuresOptionsFormData->streakOptedOut,
-                    $featuresOptionsFormData->rankingOptedOut,
-                    $featuresOptionsFormData->timePredictionsOptedOut,
-                    $xpSurfacesVisible ? $featuresOptionsFormData->experienceSystemOptedOut : null,
-                    $xpSurfacesVisible ? $featuresOptionsFormData->karmaOptedOut : null,
-                    $xpSurfacesVisible ? $featuresOptionsFormData->achievementsOptedOut : null,
-                    $featuresOptionsFormData->commentsOptedOut,
-                    $featuresOptionsFormData->reactionsOptedOut,
-                )
-            );
-
-            $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
-
-            return $this->redirectToRoute('my_profile');
-        }
-
-        $oauth2Consents = $this->getPlayerOAuth2Consents->byPlayerId($player->playerId);
-        $personalAccessTokens = $this->getPlayerPersonalAccessTokens->byPlayerId($player->playerId);
-        $myApplications = $this->getOAuth2ClientRequests->byPlayerId($player->playerId);
-        $ownClientIdentifiers = array_values(array_filter(array_map(
-            static fn ($application): null|string => $application->clientIdentifier,
-            $myApplications,
-        )));
-
-        return $this->render('edit-profile.html.twig', [
+        return $this->render('settings/edit_profile.html.twig', [
             'player' => $player,
-            'edit_profile_form' => $editProfileForm,
-            'edit_code_form' => $editCodeForm,
-            'edit_visibility_form' => $editVisibilityForm,
-            'messaging_settings_form' => $messagingSettingsForm,
-            'features_options_form' => $featuresOptionsForm,
-            'oauth2_consents' => $oauth2Consents,
-            'personal_access_tokens' => $personalAccessTokens,
-            'my_applications' => $myApplications,
-            'api_usage' => $this->getApiUsage->recentForPlayer($player->playerId, $ownClientIdentifiers, $this->clock->now()),
-            'account_email' => $user->email,
-            'account_email_verified' => $user->emailVerifiedAt !== null,
-            // Connected sign-in methods (auth hardening PR 2): social-only
-            // accounts (null password) get the set-password door instead of
-            // change-password, and the connect/disconnect list needs the rows
-            'account_has_password' => $user->password !== null,
-            'connected_oauth_identities' => $this->getOauthIdentities->byUserId($user->userId),
-            'blocked_users' => $this->getUserBlocks->forPlayer($player->playerId),
-            // The danger zone warns an in-app store subscriber (H §17)
-            'living_store_subscription' => $this->getLivingStoreSubscription->storeOfPlayer($player->playerId),
-            // "Photos of your results" (docs/features/result-photos.md §1): the opt-in for the photos from before the switch
-            'older_private_result_photos' => $this->getOlderPrivateResultPhotos->countFor($player->playerId),
-            // The private switch's one added line (docs/features/galleries.md §3.2): links that stop working / are Paused
-            'unconfirmed_gallery_links' => $this->getGallery->linksWithoutPrivateConfirmationOf($player->playerId),
-            // "Your comments" (docs/features/home-feed/phase-4-comments.md D-own-earlier): linked only once the player
-            // wrote one - also while opted out, so an author always reaches their words
-            'has_own_comments' => $this->getResultComments->hasAnyOf($player->playerId),
+            'form' => $form,
         ]);
-    }
-
-    /**
-     * The link flows end here with the outcome in the query: the Apple callback
-     * is a cross-site POST without session cookies, so it cannot flash (see
-     * SocialLoginCallbackController). This request carries the session, so the
-     * outcome becomes the site-wide flash at the top of the page, and the
-     * redirect to the clean URL keeps a reload from repeating it. The card far
-     * down the page marks the freshly connected provider's row via its own
-     * flash label, which base.html.twig never renders.
-     */
-    private function socialLinkResultToFlash(string $result, mixed $providerValue): Response
-    {
-        $provider = OauthProvider::tryFrom(is_string($providerValue) ? $providerValue : '');
-
-        match ($result) {
-            'connected' => $this->addFlash('success', $provider === null
-                ? $this->translator->trans('edit_profile.social.result_connected')
-                : $this->translator->trans('edit_profile.social.result_connected_provider', [
-                    '%provider%' => $provider->displayName(),
-                ])),
-            'already_linked' => $this->addFlash('warning', $this->translator->trans('edit_profile.social.result_already_linked')),
-            'cancelled' => $this->addFlash('warning', $this->translator->trans('edit_profile.social.result_cancelled')),
-            'failed' => $this->addFlash('danger', $this->translator->trans('edit_profile.social.result_failed')),
-            'unavailable' => $this->addFlash('warning', $this->translator->trans('edit_profile.social.result_unavailable', [
-                '%provider%' => $provider?->displayName() ?? '',
-            ])),
-            default => null,
-        };
-
-        if ($result === 'connected' && $provider !== null) {
-            $this->addFlash(self::JUST_CONNECTED_FLASH, $provider->value);
-        }
-
-        return $this->redirectToRoute('edit_profile');
     }
 }

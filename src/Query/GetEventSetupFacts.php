@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Results\EventSetupFacts;
+use SpeedPuzzling\Web\Value\EventPhotoKind;
+use SpeedPuzzling\Web\Value\ParticipantNamesShown;
+use SpeedPuzzling\Web\Value\RegistrationAvailability;
+use SpeedPuzzling\Web\Value\RoundTimezone;
+
+/**
+ * One event's settings in counts for its organiser (one statement) - organiser pages only, the caller has checked
+ * COMPETITION_EDIT.
+ */
+readonly final class GetEventSetupFacts
+{
+    public function __construct(
+        private Connection $database,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @throws CompetitionNotFound
+     */
+    public function of(string $competitionId): EventSetupFacts
+    {
+        $going = CompetitionParticipantGoing::sql('cp');
+        $official = EventPhotoKind::Official->value;
+
+        $query = <<<SQL
+SELECT
+    c.date_from, c.date_to, c.registration_managed, c.capacity, c.registration_opens_at, c.registration_closes_at,
+    c.registration_timezone, c.location_country_code, cs.location_country_code AS series_country_code, c.participant_names,
+    (SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND {$going}) AS participants,
+    (SELECT COUNT(*) FROM competition_referee r WHERE r.competition_id = c.id) AS referees,
+    (SELECT COUNT(*) FROM competition_page_section s WHERE s.competition_id = c.id) AS page_sections,
+    (SELECT COUNT(*) FROM competition_page_section s WHERE s.competition_id = c.id AND s.visible = false) AS hidden_page_sections,
+    (SELECT COUNT(*) FROM event_photo p WHERE p.competition_id = c.id AND p.kind = '{$official}' AND p.hidden_at IS NULL) AS official_photos,
+    (SELECT COUNT(*) FROM competition_display d WHERE d.competition_id = c.id) AS displays
+FROM competition c
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+WHERE c.id = :competitionId
+SQL;
+
+        /** @var false|array{date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, registration_opens_at: null|string, registration_closes_at: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, participant_names: null|string, participants: int, referees: int, page_sections: int, hidden_page_sections: int, official_photos: int, displays: int} $row */
+        $row = $this->database->executeQuery($query, ['competitionId' => $competitionId])->fetchAssociative();
+
+        if ($row === false) {
+            throw new CompetitionNotFound();
+        }
+
+        $instant = static fn (null|string $value): null|DateTimeImmutable => $value !== null ? new DateTimeImmutable($value, new DateTimeZone('UTC')) : null;
+
+        return new EventSetupFacts(
+            participants: $row['participants'],
+            registration: $row['registration_managed'] ? RegistrationAvailability::ofWindow(
+                $this->clock->now(),
+                $instant($row['registration_opens_at']),
+                $instant($row['registration_closes_at']),
+                RegistrationAvailability::eventEndsAt($instant($row['date_from']), $instant($row['date_to']), RoundTimezone::resolve($row['registration_timezone'], $row['location_country_code'], $row['series_country_code'])),
+            ) : null,
+            capacity: $row['capacity'],
+            participantNames: $row['participant_names'] !== null ? ParticipantNamesShown::tryFrom($row['participant_names']) : null,
+            referees: $row['referees'],
+            pageSections: $row['page_sections'],
+            hiddenPageSections: $row['hidden_page_sections'],
+            officialPhotos: $row['official_photos'],
+            displays: $row['displays'],
+        );
+    }
+}

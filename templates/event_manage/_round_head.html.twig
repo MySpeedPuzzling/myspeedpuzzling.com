@@ -1,0 +1,25 @@
+{#
+    Which round a page is about, right under the event's tabs: its day, its name in its colour, what is in it - and the way
+    to its other pages. Variables: competition (CompetitionEvent), round_id, current (edit|puzzles|null - the page it heads).
+#}
+{% set item = event_round(competition.id, round_id) %}
+{% set round = item.round %}
+{% set back = {return: app.request.requestUri, return_title: round.name} %}
+{% set own = {roundId: round.id}|merge(back) %}
+<div class="mng-round-head" data-round-head="{{ round.id }}">
+    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear}, with_context: false) }}
+    <div class="mng-row-main">
+        <h2 class="mng-round-title"><span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span></h2>
+        <ul class="mng-facts mng-facts--small">
+            {% if item.time %}<li data-round-start>{{ event_time_parts(item.time).time }} ({{ timezone_name(round.timezone, round.timezoneAssumed) }})</li>{% endif %}
+            <li>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li>
+            {% if round.minutesLimit is not null %}<li>{{ 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) }}</li>{% endif %}
+            {% if item.entries > 0 %}<li><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}">{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries}) }}</a></li>{% endif %}
+        </ul>
+    </div>
+    <div class="mng-round-ways">
+        {% if current != 'edit' %}<a href="{{ path('edit_competition_round', own) }}" class="btn btn-outline-secondary">{{ 'competition.edit_round'|trans }}</a>{% endif %}
+        {% if current != 'puzzles' %}<a href="{{ path('manage_round_puzzles', own) }}" class="btn btn-outline-secondary">{{ 'competition.puzzles'|trans }}</a>{% endif %}
+        {{ include('event_manage/_round_menu.html.twig', {item: item, competition: competition, back: back}, with_context: false) }}
+    </div>
+</div>

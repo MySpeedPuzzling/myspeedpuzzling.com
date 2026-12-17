@@ -49,7 +49,7 @@
             <p class="mb-2">{{ 'support.delete.text'|trans }}</p>
             <p class="mb-0 d-flex flex-wrap gap-2">
                 {% if logged_user.profile is not null %}
-                    <a class="btn btn-sm btn-outline-primary" href="{{ path('edit_profile') }}#danger-zone">{{ 'menu.edit_profile'|trans }}</a>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ path('settings_delete_account') }}">{{ 'settings.delete.title'|trans }}</a>
                 {% endif %}
                 <a class="btn btn-sm btn-outline-secondary" href="{{ path('data_deletion') }}">{{ 'support.delete.link'|trans }}</a>
             </p>

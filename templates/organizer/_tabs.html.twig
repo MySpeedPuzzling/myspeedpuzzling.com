@@ -1,0 +1,15 @@
+{#
+    The tabs of an organiser page: `tabs` (list of {label, url, active, count, attention (a text - something there waits),
+    attr}), `label` (what they are tabs of). They scroll sideways on a phone with the active one in view.
+#}
+<nav class="mng-tabs" aria-label="{{ label }}" data-controller="scroll-tabs">
+    <div class="mng-tabs-scroller" data-scroll-tabs-target="scroller">
+        {% for tab in tabs %}
+            <a class="mng-tab{{ tab.active ? ' is-active' }}" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}{% if tab.attr|default %} {{ tab.attr|raw }}{% endif %}>
+                {{- tab.label -}}
+                {% if tab.count|default(null) is not null %} <span class="mng-tab-count">{{ tab.count }}</span>{% endif %}
+                {% if tab.attention|default %}<span class="mng-tab-dot" title="{{ tab.attention }}"><span class="visually-hidden">{{ tab.attention }}</span></span>{% endif %}
+            </a>
+        {% endfor %}
+    </div>
+</nav>

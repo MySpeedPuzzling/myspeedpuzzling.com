@@ -5,11 +5,13 @@
     translation key, LeagueRuleFamilies::paramLabelKeys()).
 #}
 {% if warnings is not empty %}
-    <div class="alert alert-warning" data-league-rule-warnings>
-        <ul class="mb-0 ps-3">
-            {% for warning in warnings %}
-                <li data-league-warning="{{ warning.kind.value }}">{{ include('league_manage/_warning_text.html.twig', {warning: warning, param_labels: param_labels}) }}</li>
-            {% endfor %}
-        </ul>
-    </div>
+    {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.warnings'|trans, attr: 'data-league-rule-warnings'} %}
+        {% block body %}
+            <ul class="mng-plain-list">
+                {% for warning in warnings %}
+                    <li data-league-warning="{{ warning.kind.value }}">{{ include('league_manage/_warning_text.html.twig', {warning: warning, param_labels: param_labels}) }}</li>
+                {% endfor %}
+            </ul>
+        {% endblock %}
+    {% endembed %}
 {% endif %}

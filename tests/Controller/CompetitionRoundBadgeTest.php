@@ -17,7 +17,7 @@ use Symfony\Component\DomCrawler\Crawler;
 /**
  * The round's name is shown on a badge in its colour wherever the round appears, the text colour picked for contrast
  * (RoundBadgeColor). The round form asks only for the colour, previews the badge and explains it; the organiser's
- * round list shows the badge exactly as the event pages do.
+ * round list shows the colour as a square before the name.
  */
 final class CompetitionRoundBadgeTest extends WebTestCase
 {
@@ -32,11 +32,11 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[name="competition_round_form[badgeTextColor]"]'));
         self::assertSame('', (string) $crawler->filter('input[name="competition_round_form[badgeBackgroundColor]"]')->attr('value'));
         self::assertStringContainsString(
-            'The text color is always chosen for you',
+            'the round gets a colour of its own',
             $crawler->filter('#competition_round_form_badgeBackgroundColor_help')->text(),
         );
 
-        $form = $crawler->filter('form[data-controller="round-badge-preview"]');
+        $form = $crawler->filter('form[data-controller~="round-badge-preview"]');
         self::assertCount(1, $form);
         // The event has no round yet: the new one gets the first palette colour
         self::assertSame(RoundBadgeColor::PALETTE[0], $form->attr('data-round-badge-preview-automatic-color-value'));
@@ -57,7 +57,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Automatic Round',
             'competition_round_form[minutesLimit]' => '60',
             'competition_round_form[startsAt]' => '24.10.2030 10:00',
@@ -68,10 +68,10 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertNull($round->badgeBackgroundColor);
         self::assertNull($round->badgeTextColor);
 
-        // The organiser's list shows it as the event pages do: the event's first round, first palette colour
+        // The organiser's list shows it: the event's first round, first palette colour
         $crawler = $browser->followRedirect();
         $badge = $this->badgeOf($crawler, 'Automatic Round');
-        self::assertStringContainsString('background-color: ' . RoundBadgeColor::PALETTE[0], (string) $badge->attr('style'));
+        self::assertSame('--round-color: ' . RoundBadgeColor::PALETTE[0], $badge->attr('style'));
     }
 
     public function testRoundAddedWithAColourKeepsItAndTheMatchingTextColour(): void
@@ -80,7 +80,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Navy Round',
             'competition_round_form[minutesLimit]' => '60',
             'competition_round_form[startsAt]' => '24.10.2030 10:00',
@@ -104,7 +104,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
 
         self::assertCount(0, $crawler->filter('[name="competition_round_form[badgeTextColor]"]'));
         self::assertSame('#ffc107', $crawler->filter('input[name="competition_round_form[badgeBackgroundColor]"]')->attr('value'));
-        self::assertSame(RoundBadgeColor::PALETTE[1], $crawler->filter('form[data-controller="round-badge-preview"]')->attr('data-round-badge-preview-automatic-color-value'));
+        self::assertSame(RoundBadgeColor::PALETTE[1], $crawler->filter('form[data-controller~="round-badge-preview"]')->attr('data-round-badge-preview-automatic-color-value'));
 
         $badge = $crawler->filter('[data-round-badge-preview-target="badge"]');
         self::assertSame('Final Round', $badge->text());
@@ -112,7 +112,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertStringContainsString('color: #000000', (string) $badge->attr('style'));
         self::assertNotNull($crawler->filter('[data-round-badge-preview-target="automaticNote"]')->attr('hidden'));
 
-        $browser->submitForm('Save Changes', ['competition_round_form[badgeBackgroundColor]' => '#800000']);
+        $browser->submitForm('Save changes', ['competition_round_form[badgeBackgroundColor]' => '#800000']);
         $this->assertResponseRedirects();
 
         $round = $this->roundNamed('Final Round', CompetitionFixture::COMPETITION_WJPC_2024);
@@ -121,7 +121,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
 
         // Emptied: back to the automatic colour
         $browser->request('GET', '/en/edit-event-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL);
-        $browser->submitForm('Save Changes', ['competition_round_form[badgeBackgroundColor]' => '']);
+        $browser->submitForm('Save changes', ['competition_round_form[badgeBackgroundColor]' => '']);
         $this->assertResponseRedirects();
 
         $round = $this->roundNamed('Final Round', CompetitionFixture::COMPETITION_WJPC_2024);
@@ -135,7 +135,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-event-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL);
-        $browser->submitForm('Save Changes', ['competition_round_form[badgeBackgroundColor]' => 'red']);
+        $browser->submitForm('Save changes', ['competition_round_form[badgeBackgroundColor]' => 'red']);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('body', 'Enter a colour like #1e88e5');
@@ -158,7 +158,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertStringContainsString('background-color: ' . RoundBadgeColor::PALETTE[1], (string) $crawler->filter('[data-round-badge-preview-target="badge"]')->attr('style'));
         self::assertNull($crawler->filter('[data-round-badge-preview-target="automaticNote"]')->attr('hidden'));
 
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         $this->assertResponseRedirects();
 
         $round = $this->roundNamed('Final Round', CompetitionFixture::COMPETITION_WJPC_2024);
@@ -166,7 +166,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertNull($round->badgeTextColor);
     }
 
-    public function testRoundListShowsTheBadgeAsTheEventPagesDoAndEveryCategory(): void
+    public function testRoundListShowsTheRoundsColourAndEveryCategory(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
@@ -174,10 +174,9 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/manage-event-rounds/' . CompetitionFixture::COMPETITION_WJPC_2024);
         $this->assertResponseIsSuccessful();
 
-        // Computed, never the stored text colour - white reads best on this blue (APCA)
-        $badge = $this->badgeOf($crawler, 'Qualification Round');
-        self::assertStringContainsString('background-color: #007bff', (string) $badge->attr('style'));
-        self::assertStringContainsString('color: ' . RoundBadgeColor::text('#007bff'), (string) $badge->attr('style'));
+        // Dark words with a square of the round's colour before them
+        self::assertSame('--round-color: #007bff', $this->badgeOf($crawler, 'Qualification Round')->attr('style'));
+        // The event's page writes on the colour: computed, never the stored text colour - white reads best on this blue (APCA)
         self::assertSame('#ffffff', RoundBadgeColor::text('#007bff'));
 
         // Solo rounds say so too, like pair and team rounds

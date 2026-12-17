@@ -59,6 +59,13 @@ final class GetReadyItemsTest extends TestCase
         self::assertNotNull($single);
         self::assertSame('event_wizard.get_ready.round_without_puzzle', $single->noteKey);
 
+        // Several: their number, and the first of them
+        $several = $item->row(self::facts(rounds: [self::round('r1', puzzles: 1), self::round('r2', puzzles: 0), self::round('r3', puzzles: 0)]));
+        self::assertNotNull($several);
+        self::assertSame('event_wizard.get_ready.rounds_without_puzzle', $several->noteKey);
+        self::assertSame(2, $several->noteParameters['%count%'] ?? null);
+        self::assertSame(['roundId' => 'r2'], $several->routeParameters);
+
         $done = $item->row(self::facts(rounds: [self::round('r1', puzzles: 1), self::round('r2', puzzles: 3)]));
         self::assertNotNull($done);
         self::assertTrue($done->done);

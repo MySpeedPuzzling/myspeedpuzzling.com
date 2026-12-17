@@ -18,7 +18,7 @@
                     {% elseif code == 'mark_first_tries' %}
                         <a class="btn btn-outline-primary btn-sm" href="{{ path('my_profile') }}">{{ 'insights.nudges.action.results'|trans }}</a>
                     {% elseif code in ['set_timezone', 'predictions_off'] %}
-                        <a class="btn btn-outline-primary btn-sm" href="{{ path('edit_profile') }}{{ code == 'set_timezone' ? '#timezone' }}">{{ 'insights.nudges.action.settings'|trans }}</a>
+                        <a class="btn btn-outline-primary btn-sm" href="{{ code == 'set_timezone' ? path('edit_profile') ~ '#timezone' : path('settings_features') ~ '#feature-time-predictions' }}">{{ 'insights.nudges.action.settings'|trans }}</a>
                     {% endif %}
                 </li>
             {% endfor %}

@@ -4,6 +4,24 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Event administration (`docs/features/organizer-pages.md`, 2026-12-17)
+- [ ] A round of which only the day is known, in an event of several days: its form has day and time in one field, so a start that
+  really is 12:00 cannot be told from "not known" and stays not known
+- [ ] The public event page counts a round without a time limit as over the moment it starts (`EditionRoundDetail::isOverAt()`)
+- [ ] Registration: "Close now" beside "Open" (today: set the closing time to now)
+- [ ] "You organize": drafts whose day is long over fold with the past ones
+- [ ] "You organize": a search field from about 30 rows
+- [ ] The delete question of an event, a date or a round that counts in a league does not say that it leaves the league too
+- [ ] An event's Photos page: "Share" and "Choose photos" in the darker coral of the other buttons, 44 px high on a phone
+- [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
+- [ ] Turn into an organization: the country field takes a third of the row - half, so that the longest name fits
+- [ ] The Sponsors form on a phone: the bin stands between the link and the logo - at the end of the entry
+
+## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
+- [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
+- [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)
+- [ ] Puzzle plan on phones: the line under "Pair" sits about 10 px higher than the one under the week
+
 ## iOS icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
 - [ ] First days of January 2027: the normal icon back in a January build after 1.2.0 (`build_icons.py --install prism --ios-only`,
@@ -1487,10 +1505,13 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Unread notifications of players not seen for a long time (488k rows, 1,097 players): prune them too?
 - [ ] Index `(player_id, notified_at DESC)` if the heaviest readers' 40 ms (a top-N sort of their rows) still matters
   after the prune
+- [ ] The apps' top bar: a dot without a number for new finishes only (the web's bell has it; `GET /native/unread-counts`
+  already says `newFinishes`, the shells draw numbers alone) - both shells, next app build
+- [ ] A fold counts only the rows that were read (20 in the dropdown, 30 a page): somebody's 25 finishes of one day say
+  "20 puzzles" in the dropdown and are split by "Show more" on the page - only if it turns out to matter
 - [ ] A player without a name shows as the bare code (`lxtxpk`) on bell rows and their pushes, the chat header and
   the conversation list (`GetNotifications` / `PlayerNotification::fromDatabaseRow()` / `GetConversations` fall back
-  to `code`); the rest of the site and the chat/followed pushes show `#LXTXPK`. The `'#' ~ targetPlayerCode|upper`
-  branches in `notifications/_rows.html.twig` are dead (no such property, the name already fell back)
+  to `code`); the rest of the site and the chat/followed pushes show `#LXTXPK`.
 
 ## Wishlist availability and ask to borrow (`docs/features/wishlist-availability.md`, 2026-10-26)
 
@@ -1876,8 +1897,7 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
       organization facts and the cards were fixed); "Save as draft" stays enabled on "Add several dates" while no date is
       checked (the server refuses); on "Move to another series" the address prefix sits above the label and the
       taken-address error still says "type another one" while a free suggestion is filled in; the "by <organization>"
-      link on series directory lines is 14 px tall; required-field markers read "* Required" in English on de/ja forms
-      (older than this feature).
+      link on series directory lines is 14 px tall.
 - [ ] The `competitionId` branch of `AddPuzzleSolvingTimeHandler` does not re-check visibility (the forms validate the
       picker's set and API v1 checks rounds, but the handler itself would link a time to a draft).
 - [ ] Anonymous pages are shared-cached for 60 s, so an unpublished (or newly hidden) item can linger that long on
@@ -3019,7 +3039,6 @@ Mirrored in [#212](https://github.com/MySpeedPuzzling/myspeedpuzzling.com/issues
 - [ ] Empty states with one sentence + one button on the owner's own empty profile, collections and wishlist
       (only empty statistics has one today); link to the guide's anchors `#track`, `#library`
 - [ ] Welcome e-mail with the same first steps + the guide link (today only the verification mail goes out)
-- [ ] Edit profile: basic form (name, photo, country…) to the top, developer cards (tokens, applications) folded at the bottom
 - [ ] `membership.full_description` is out of date: no Insights / picker filters, "coming soon" items that shipped
 
 **Verify / decide**
@@ -3355,3 +3374,22 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A rate limit for the management actions (none today, like every v1 write) - only if a client misbehaves
 - [ ] The client confirms the puzzle ids, not the reveal scope (how far each comes out) nor the stopwatch state the website's hash covers - add a `reveal_confirmation` echo of `stopwatchStartHash()` if an organiser needs the exact website semantics
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
+
+## Settings (docs/features/settings.md)
+
+- [ ] A private player whose membership ended cannot open "Who can see my profile" (a members' page), so they cannot remove
+  anybody from the list. Let them open it to remove people only.
+- [ ] The apps' native Back leaves Edit profile without asking about unsaved text (needs the shells' help).
+
+## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
+
+- [ ] Adding the first division takes every night out of the weeks (a message and the overview show the way back): keep
+  them in their weeks and ask for each night's division instead
+- [ ] Two nights of one week with the same teams: the ticket import enters a team into every night of its division when
+  neither a weekday in the ticket's title nor a place tells them apart, so the puzzle plan has one cell for two nights (it names them) - ask at the import which night a
+  ticket is for
+- [ ] "Add several nights": "Untick all", the button at the top too, and a mark on a night that is in another league
+- [ ] A night named "Make-up night" comes with "make-up" ticked
+- [ ] "Weeks that count" takes 1-60 in a league of 10 weeks: say "The league has 10 weeks"
+- [ ] The breadcrumb says "Your leagues" here and "You organize" elsewhere - one way back
+- [ ] Teams: choose the division of several teams at once

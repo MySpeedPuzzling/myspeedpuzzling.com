@@ -19,36 +19,35 @@
     {# Opened from an event menu: back where it was opened (return= / return_title=, safe_return_url) #}
     {{ include('_return_back_button.html.twig') }}
 
-    <div class="pb-4" data-league-list>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <h1 class="h2 mb-0">{{ 'league_manage.list.title'|trans }}</h1>
-            <a href="{{ path('league_new', series_id ? {series: series_id} : (organization_id ? {organization: organization_id} : {})) }}" class="btn btn-sm btn-primary ms-auto" data-league-new-link>
-                <i class="bi bi-plus-lg me-1"></i>{{ 'league_manage.list.new'|trans }}
-            </a>
-        </div>
-        <p class="text-muted" style="max-width: 48rem;">{{ 'league_manage.list.intro'|trans }}</p>
-        {% if is_admin %}
-            <p class="small text-muted" data-league-list-admin>{{ 'league_manage.list.admin_all'|trans }}</p>
-        {% endif %}
+    <div class="mng pb-4" data-league-list>
+        {% set new_link %}<a href="{{ path('league_new', series_id ? {series: series_id} : (organization_id ? {organization: organization_id} : {})) }}" class="btn btn-primary" data-league-new-link><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.list.new'|trans }}</a>{% endset %}
+        {% embed 'organizer/_header.html.twig' with {title: 'league_manage.list.title'|trans} %}
+            {% block actions %}{% if leagues is not empty %}{{ new_link }}{% endif %}{% endblock %}
+        {% endembed %}
 
         {% if leagues is empty %}
-            <p data-league-list-empty>{{ 'league_manage.list.empty'|trans }}</p>
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-trophy', title: 'league_manage.list.empty'|trans, text: 'league_manage.list.intro'|trans, attr: 'data-league-list-empty'} %}
+                {% block actions %}{{ new_link }}{% endblock %}
+            {% endembed %}
         {% else %}
-            <div class="list-group" style="max-width: 48rem;">
-                {% for league in leagues %}
-                    <a href="{{ path('league_manage', {leagueId: league.id}) }}" class="list-group-item list-group-item-action" data-league-list-item="{{ league.id }}">
-                        <div class="d-flex flex-wrap gap-2 align-items-baseline">
-                            <strong>{{ league.name }}</strong>
-                            {% if not league.published %}<span class="badge text-bg-secondary">{{ 'league_manage.badge.not_published'|trans }}</span>{% endif %}
-                            <span class="small text-muted ms-auto">{{ league.homeName }}</span>
-                        </div>
-                        <div class="small text-muted">
-                            {{ ('league_manage.form.category_choice.' ~ league.category.value)|trans }}
-                            · {{ 'league_manage.list.weeks'|trans({'%count%': league.weekCount}) }}
-                            · {{ 'league_manage.list.teams'|trans({'%count%': league.teamCount}) }}
-                        </div>
-                    </a>
-                {% endfor %}
+            <p class="mng-section-help mb-3">{{ 'league_manage.list.intro'|trans }}{% if is_admin %} <span data-league-list-admin>{{ 'league_manage.list.admin_all'|trans }}</span>{% endif %}</p>
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% for league in leagues %}
+                        <li class="mng-row mng-row--link">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title"><a href="{{ path('league_manage', {leagueId: league.id}) }}" class="mng-row-link" data-league-list-item="{{ league.id }}">{{ league.name }}</a></div>
+                                <ul class="mng-facts mng-facts--small">
+                                    <li>{{ ('league_manage.form.category_choice.' ~ league.category.value)|trans }}</li>
+                                    <li>{{ league.homeName }}</li>
+                                    {% if league.weekCount > 0 %}<li>{{ 'league_manage.list.weeks'|trans({'%count%': league.weekCount}) }}</li>{% endif %}
+                                    {% if league.teamCount > 0 %}<li>{{ 'league_manage.list.teams'|trans({'%count%': league.teamCount}) }}</li>{% endif %}
+                                </ul>
+                            </div>
+                            <div class="mng-row-aside"><span class="mng-pill mng-pill--{{ league.published ? 'ok' : 'draft' }}">{{ (league.published ? 'league_manage.head.published' : 'league_manage.head.draft')|trans }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></div>
+                        </li>
+                    {% endfor %}
+                </ul>
             </div>
         {% endif %}
     </div>

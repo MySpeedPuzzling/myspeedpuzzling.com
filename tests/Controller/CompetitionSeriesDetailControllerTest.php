@@ -127,7 +127,7 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
         self::assertSame('Date not set', trim($crawler->filter('[data-edition-date-not-set]')->text()));
         // ... with its edit and delete buttons, so the organiser can fix or remove it
         self::assertCount(1, $crawler->filter(sprintf('a[href^="/en/edit-event/%s"]', $undatedId)));
-        self::assertCount(1, $crawler->filter(sprintf('#deleteEditionModal-%s', $undatedId)));
+        self::assertCount(1, $crawler->filter(sprintf('#edition-%s form[data-delete-edition]', $undatedId)));
     }
 
     /**

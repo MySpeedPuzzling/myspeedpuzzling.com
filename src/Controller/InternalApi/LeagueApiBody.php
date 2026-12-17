@@ -149,7 +149,7 @@ final class LeagueApiBody
     }
 
     /**
-     * AddRoundsToLeague: `[{"roundId", "divisionId"?, "makeUp"?, "weekId"?, "place"?, "sideId"?}]` - no week = by puzzle, then by date.
+     * AddRoundsToLeague: `[{"roundId", "divisionId"?, "makeUp"?, "weekId"?, "place"?, "sideId"?}]` - no week = by puzzle (an earlier week's = its make-up; the same puzzles in three or more weeks = no make-ups), then by date.
      *
      * @param array<string, mixed> $body
      *

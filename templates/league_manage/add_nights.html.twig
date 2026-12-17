@@ -1,87 +1,83 @@
 {% extends 'league_manage/_layout.html.twig' %}
 
 {#
-    "Add these nights to my league" (ManageLeagueAddNightsController). Variables: league (League), competition
-    (CompetitionEvent), rounds (list<LeagueCandidateRound> - the event's nights not in the league yet), weeks
-    (list<LeagueWeek>), divisions (list<LeagueDivision>), error.
+    "Add these nights to my league" (ManageLeagueAddNightsController): every night of the event ticked, its week
+    chosen by itself, its division by its name; an unticked night hides its choices. Variables: league (League), competition (CompetitionEvent), rounds
+    (list<LeagueCandidateRound> - the event's nights not in the league yet), choices (what is chosen for each, by round id), weeks (list<LeagueWeek>), divisions
+    (list<LeagueDivision>), error.
 #}
 
 {% set league_id = league.id.toString %}
 {% set league_name = league.name %}
 {% set page_title = 'league_manage.add_nights.title'|trans %}
 {% set active = 'weeks' %}
+{% set automatic = constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueAddNightsController::AUTOMATIC') %}
 
 {% block league_content %}
-    <div data-league-add-nights style="max-width: 56rem;">
-        <h2 class="h4">{{ 'league_manage.add_nights.heading'|trans({'%event%': competition.name}) }}</h2>
-        <p class="text-muted small">{{ 'league_manage.add_nights.intro'|trans }}</p>
+    <div data-league-add-nights>
+        {{ include('organizer/_section_head.html.twig', {title: 'league_manage.add_nights.heading'|trans({'%event%': competition.name}), help: 'league_manage.add_nights.intro'|trans}, with_context: false) }}
 
-        {% if error %}
-            <div class="alert alert-danger" data-league-add-nights-error>{{ error }}</div>
-        {% endif %}
+        {% if error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: error, attr: 'data-league-add-nights-error'}, with_context: false) }}{% endif %}
 
         {% if rounds is empty %}
-            <p data-league-add-nights-empty>{{ 'league_manage.add_nights.none'|trans }}</p>
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-check', title: 'league_manage.add_nights.none_title'|trans, text: 'league_manage.add_nights.none'|trans, attr: 'data-league-add-nights-empty'} %}
+                {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_manage.puzzles.to_weeks'|trans }}</a>{% endblock %}
+            {% endembed %}
         {% else %}
             {# "Make-up" needs a chosen week - with "Choose for me" the placement decides (puzzle-first) #}
             <style>
-                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueAddNightsController::AUTOMATIC') }}"]:checked) input[name$="[makeUp]"] { opacity: .35; pointer-events: none; }
+                [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ automatic }}"]:checked) .mng-check,
+                [data-league-add-night]:has(input[name$="[add]"]:not(:checked)) .mng-row-choices { display: none; }
             </style>
-            <form method="post" action="{{ path('league_add_rounds', {leagueId: league_id, competition: competition.id}) }}" data-league-add-nights-form>
+            <form method="post" action="{{ path('league_add_rounds', {leagueId: league_id, competition: competition.id}) }}" data-controller="organizer-edit-form" {% if error %}data-organizer-edit-form-refused-value="true" {% endif %}data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-league-add-nights-form>
                 <input type="hidden" name="_token" value="{{ csrf_token('league-add-nights-' ~ league_id) }}">
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle">
-                        <thead>
-                            <tr>
-                                <th scope="col">{{ 'league_manage.add_nights.add'|trans }}</th>
-                                <th scope="col">{{ 'league_manage.add_nights.night'|trans }}</th>
-                                {% if divisions is not empty %}<th scope="col">{{ 'league_manage.weeks.division'|trans }}</th>{% endif %}
-                                <th scope="col">{{ 'league_manage.add_nights.week'|trans }}</th>
-                                <th scope="col">{{ 'league_manage.weeks.make_up'|trans }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for round in rounds %}
-                                {% set name = 'nights[' ~ round.roundId ~ ']' %}
-                                <tr data-league-add-night="{{ round.roundId }}">
-                                    <td><input type="checkbox" class="form-check-input" name="{{ name }}[add]" value="1" checked aria-label="{{ 'league_manage.add_nights.add'|trans }}"></td>
-                                    <td>
-                                        {{ round.roundName }} <span class="small text-muted">({{ round.localDay|date('Y-m-d') }})</span>
-                                        {% if round.puzzles is not empty %}<div class="small text-muted" data-league-round-puzzles>{{ round.puzzles|map(p => p.name)|join(' · ') }}</div>{% endif %}
-                                    </td>
+                <div class="mng-card mng-card--list">
+                    <ul class="mng-list">
+                        {% for round in rounds %}
+                            {% set name = 'nights[' ~ round.roundId ~ ']' %}
+                            {% set chosen = choices[round.roundId] %}
+                            {% set division_missing = error and chosen.add and chosen.divisionId == '' %}
+                            <li class="mng-row" data-league-add-night="{{ round.roundId }}">
+                                <label class="mng-row-tick">
+                                    <input type="checkbox" class="form-check-input" name="{{ name }}[add]" value="1"{{ chosen.add ? ' checked' }}>
+                                    <span><span class="mng-row-title">{{ round.localDay|events_date('MMMEd') }}</span>
+                                        <span class="mng-row-sub">{{ round.roundName }}</span>
+                                        {% if round.puzzles is not empty %}<span class="mng-row-sub" data-league-round-puzzles>{{ round.puzzles|map(p => p.name)|join(' · ') }}</span>{% endif %}
+                                    </span>
+                                </label>
+                                <div class="mng-row-choices">
                                     {% if divisions is not empty %}
-                                        <td>
-                                            <select class="form-select form-select-sm" name="{{ name }}[divisionId]" aria-label="{{ 'league_manage.weeks.division'|trans }}">
-                                                {% for division in divisions %}<option value="{{ division.id.toString }}">{{ division.name }}</option>{% endfor %}
-                                                {% if divisions|length > 1 %}<option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') }}">{{ 'league_manage.weeks.all_divisions'|trans }}</option>{% endif %}
+                                        <label><span class="form-label d-block">{{ 'league_manage.weeks.division'|trans }}</span>
+                                            <select class="form-select{{ division_missing ? ' is-invalid' }}" name="{{ name }}[divisionId]"{{ division_missing ? ' aria-invalid="true"' }}>
+                                                {% if chosen.divisionId == '' %}<option value="">{{ 'league_manage.form.home_placeholder'|trans }}</option>{% endif %}
+                                                {% for division in divisions %}<option value="{{ division.id.toString }}"{{ chosen.divisionId == division.id.toString ? ' selected' }}>{{ division.name }}</option>{% endfor %}
+                                                {% if divisions|length > 1 %}<option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') }}"{{ chosen.divisionId == constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') ? ' selected' }}>{{ 'league_manage.weeks.all_divisions'|trans }}</option>{% endif %}
                                             </select>
-                                        </td>
+                                        </label>
                                     {% endif %}
-                                    <td>
-                                        <select class="form-select form-select-sm" name="{{ name }}[weekId]" aria-label="{{ 'league_manage.add_nights.week'|trans }}">
-                                            <option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueAddNightsController::AUTOMATIC') }}">{{ 'league_manage.add_nights.week_automatic'|trans }}</option>
-                                            {% for week in weeks %}
-                                                <option value="{{ week.id.toString }}">{{ week.name ?: 'league_manage.week_label'|trans({'%n%': week.position}) }}{% if week.startsOn %} ({{ week.startsOn|date('Y-m-d') }}){% endif %}</option>
-                                            {% endfor %}
+                                    <label><span class="form-label d-block">{{ 'league_manage.add_nights.week'|trans }}</span>
+                                        <select class="form-select" name="{{ name }}[weekId]">
+                                            <option value="{{ automatic }}">{{ 'league_manage.add_nights.week_automatic'|trans }}</option>
+                                            {% for week in weeks %}<option value="{{ week.id.toString }}"{{ chosen.weekId == week.id.toString ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|trans({'%n%': week.position}) }}{% if week.startsOn %} ({{ week.startsOn|events_date('MMMd') }}){% endif %}</option>{% endfor %}
                                         </select>
-                                    </td>
-                                    <td><input type="checkbox" class="form-check-input" name="{{ name }}[makeUp]" value="1" aria-label="{{ 'league_manage.weeks.make_up'|trans }}"></td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                                    </label>
+                                    <label class="mng-check"><input type="checkbox" class="form-check-input" name="{{ name }}[makeUp]" value="1"{{ chosen.makeUp ? ' checked' }}><span>{{ 'league_manage.weeks.make_up'|trans }}</span></label>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
                 </div>
-                <p class="form-text">{{ 'league_manage.add_nights.automatic_help'|trans }}</p>
-                <button type="submit" class="btn btn-primary" data-league-add-nights-save>{{ 'league_manage.add_nights.save'|trans }}</button>
+                <div class="mng-form-end">
+                    <button type="submit" class="btn btn-primary" data-league-add-nights-save>{{ 'league_manage.add_nights.save'|trans }}</button>
+                    <p>{{ 'league_manage.add_nights.automatic_help'|trans }}</p>
+                </div>
             </form>
         {% endif %}
 
-        <div class="card mt-4" data-league-make-up-help>
-            <div class="card-body small">
-                <h3 class="h6">{{ 'league_manage.weeks.make_up_title'|trans }}</h3>
-                <p class="mb-2">{{ 'league_manage.weeks.make_up_help'|trans }}</p>
-                <a href="{{ path('add_competition_round', {competitionId: competition.id}) }}" data-league-make-up-add-night>{{ 'league_manage.weeks.make_up_add_night'|trans }}</a>
-            </div>
-        </div>
+        <details class="mng-more mt-4" data-league-make-up-help>
+            <summary>{{ 'league_manage.weeks.make_up_title'|trans }}</summary>
+            <p class="mng-section-help mt-1">{{ 'league_manage.weeks.make_up_help'|trans }}</p>
+            <a href="{{ path('add_competition_round', {competitionId: competition.id}) }}" class="btn btn-outline-secondary mt-2" data-league-make-up-add-night>{{ 'league_manage.weeks.make_up_add_night'|trans }}</a>
+        </details>
     </div>
 {% endblock %}

@@ -1,11 +1,15 @@
 {#
-    The generic rules form (LeagueRulesFormType, J20): every rule family lists every registered strategy, each with the
-    fields of its paramsSchema() - nothing here names a strategy, so a new strategy class shows up without a change.
-    The fields of a strategy show only while it is chosen (CSS :has(), no script - without :has() they all show).
-    Variables: rules (the form view of LeagueRulesFormType).
+    The generic rules form (LeagueRulesFormType, J20), a row per rule family that says the choice made now and opens on
+    "Edit": every family lists every registered strategy as a card, each with the fields of its paramsSchema() - nothing here
+    names a strategy, so a new strategy class shows up without a change. The fields of a strategy show only while it is
+    chosen (CSS :has(), no script - without :has() they all show). The families most leagues never touch stand under "More
+    options". Variables: rules (the form view of LeagueRulesFormType), now (family => what is chosen, in words -
+    LeagueRulesInWords::choices()), together (what they mean, list of texts), unfinished
+    (LeagueRulesInWords::unfinishedPuzzle(), or null), with_sides (the league has sides).
 #}
 {% set single_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE') %}
 {% set list_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS') %}
+{% set now = now|default({}) %}
 
 <style>
     {% for family in single_families %}
@@ -16,66 +20,130 @@
     [data-rule-item]:not(:has(input[name$="[on]"]:checked)) [data-rule-item-params] { display: none; }
 </style>
 
+{# The form's own radio or tick without the theme's label - the card is its label #}
+{% macro tick(field, type) -%}
+    <input type="{{ type }}" class="form-check-input{{ field.vars.valid ? '' : ' is-invalid' }}" id="{{ field.vars.id }}" name="{{ field.vars.full_name }}" value="{{ field.vars.value }}"{{ field.vars.checked ? ' checked' }}{{ field.vars.disabled ? ' disabled' }}>
+{%- endmacro %}
+
+{% macro single(rules, family, now) %}
+    {% set family_form = rules[family] %}
+    {% embed 'organizer/_edit_row.html.twig' with {
+        id: 'rule-' ~ family,
+        title: ('league_manage.rules.family.' ~ family)|trans,
+        value: (now[family] ?? [])|map(text => text|trans)|join(', '),
+        open: family_form.vars.submitted and not family_form.vars.valid,
+        family_form: family_form,
+        family: family,
+    } only %}
+        {% block panel %}
+            {% import 'league_manage/_rules_form.html.twig' as rules_form %}
+            <fieldset data-rule-family="{{ family }}">
+                <legend class="visually-hidden">{{ title }}</legend>
+                <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|trans }}</p>
+                {{ form_errors(family_form.key) }}
+                <div class="mng-options">
+                    {% for choice in family_form.key %}
+                        {% set params = family_form.params[choice.vars.value] %}
+                        {# The only way there is: nothing to choose, its fields stand alone #}
+                        <div class="mng-option{{ family_form.key|length == 1 ? ' mng-option--only' }}" data-rule-choice="{{ choice.vars.value }}">
+                            <label class="mng-option-label">
+                                {{ rules_form.tick(choice, 'radio') }}{% do choice.setRendered %}
+                                <span><span class="mng-option-title">{{ choice.vars.label|trans }}</span><span class="mng-option-text">{{ choice.vars.attr['data-rule-help']|trans }}</span></span>
+                            </label>
+                            {% if params.children is not empty %}
+                                <div class="mng-option-more" data-rule-params="{{ choice.vars.value }}">
+                                    {% for field in params %}{{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name}}) }}{% endfor %}
+                                </div>
+                            {% endif %}
+                            {% do params.setRendered %}
+                        </div>
+                    {% endfor %}
+                </div>
+                {% do family_form.key.setRendered %}
+                {% do family_form.params.setRendered %}
+            </fieldset>
+        {% endblock %}
+    {% endembed %}
+{% endmacro %}
+
+{% macro list(rules, family, now) %}
+    {% set family_form = rules[family] %}
+    {% embed 'organizer/_edit_row.html.twig' with {
+        id: 'rule-' ~ family,
+        title: ('league_manage.rules.family.' ~ family)|trans,
+        value: (now[family] ?? [])|map(text => text|trans)|join(', ') ?: ('league_manage.rules.nothing.' ~ family)|trans,
+        open: family_form.vars.submitted and not family_form.vars.valid,
+        family_form: family_form,
+        family: family,
+    } only %}
+        {% block panel %}
+            {% import 'league_manage/_rules_form.html.twig' as rules_form %}
+            <fieldset data-rule-family="{{ family }}">
+                <legend class="visually-hidden">{{ title }}</legend>
+                <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|trans }}</p>
+                {{ form_errors(family_form) }}
+                <div class="mng-options">
+                    {% for item in family_form %}
+                        <div class="mng-option" data-rule-item="{{ item.vars.name }}">
+                            <label class="mng-option-label">
+                                {{ rules_form.tick(item.on, 'checkbox') }}
+                                <span><span class="mng-option-title">{{ item.on.vars.label|trans }}</span><span class="mng-option-text">{{ item.on.vars.help|trans }}</span></span>
+                            </label>
+                            {{ form_errors(item.on) }}
+                            {% if item.position is defined or item.params.children is not empty %}
+                                <div class="mng-option-more" data-rule-item-params>
+                                    {% if item.position is defined %}{{ form_row(item.position, {row_attr: {class: 'mb-2'}}) }}{% endif %}
+                                    {% for field in item.params %}{{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name}}) }}{% endfor %}
+                                </div>
+                            {% endif %}
+                            {% do item.params.setRendered %}
+                            {% do item.on.setRendered %}
+                        </div>
+                    {% else %}
+                        <p class="mb-0" data-rule-family-empty>{{ 'league_manage.rules.none_available'|trans }}</p>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endblock %}
+    {% endembed %}
+{% endmacro %}
+
 <div data-league-rules>
     {{ form_errors(rules) }}
 
-    {% for family in single_families %}
-        {% set family_form = rules[family] %}
-        <fieldset class="mb-4" data-rule-family="{{ family }}">
-            <legend class="h5 mb-1">{{ ('league_manage.rules.family.' ~ family)|trans }}</legend>
-            <div class="form-text mt-0 mb-2">{{ ('league_manage.rules.family_help.' ~ family)|trans }}</div>
-            {{ form_errors(family_form.key) }}
-            {% for choice in family_form.key %}
-                <div class="mb-2" data-rule-choice="{{ choice.vars.value }}">
-                    <div class="form-check">
-                        {{ form_widget(choice) }}{{ form_label(choice) }}
-                        <div class="form-text mt-0">{{ choice.vars.attr['data-rule-help']|trans }}</div>
-                    </div>
-                    {% set params = family_form.params[choice.vars.value] %}
-                    {% if params.children is not empty %}
-                        <div class="ms-4 mt-2 p-2 border-start" data-rule-params="{{ choice.vars.value }}">
-                            {% for field in params %}
-                                {{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name}}) }}
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                    {% do params.setRendered %}
-                </div>
-            {% endfor %}
-            {% do family_form.key.setRendered %}
-            {% do family_form.params.setRendered %}
-        </fieldset>
-    {% endfor %}
-
-    {% for family in list_families %}
-        {% set family_form = rules[family] %}
-        <fieldset class="mb-4" data-rule-family="{{ family }}">
-            <legend class="h5 mb-1">{{ ('league_manage.rules.family.' ~ family)|trans }}</legend>
-            <div class="form-text mt-0 mb-2">{{ ('league_manage.rules.family_help.' ~ family)|trans }}</div>
-            {{ form_errors(family_form) }}
-            {% for item in family_form %}
-                <div class="mb-2" data-rule-item="{{ item.vars.name }}">
-                    {{ form_row(item.on, {row_attr: {class: 'mb-1'}}) }}
-                    <div class="ms-4 p-2 border-start" data-rule-item-params>
-                        {% if item.position is defined %}
-                            {{ form_row(item.position, {row_attr: {class: 'mb-2'}}) }}
-                        {% endif %}
-                        {% for field in item.params %}
-                            {{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name}}) }}
-                        {% endfor %}
-                        {% do item.params.setRendered %}
-                    </div>
-                </div>
-            {% else %}
-                <p class="small text-muted mb-0" data-rule-family-empty>{{ 'league_manage.rules.none_available'|trans }}</p>
-            {% endfor %}
-        </fieldset>
-    {% endfor %}
-
-    <fieldset class="mb-4" data-rule-round-score>
-        <legend class="h5 mb-1">{{ 'league_manage.rules.round_score'|trans }}</legend>
-        {{ form_row(rules.penaltySecondsPerPiece, {row_attr: {class: 'mb-2'}}) }}
-        {{ form_row(rules.penaliseFinishedMissing, {row_attr: {class: 'mb-2'}}) }}
-        {{ form_row(rules.order, {row_attr: {class: 'mb-2'}}) }}
-    </fieldset>
+    {% set rare = single_families|filter(family => family == constant('SpeedPuzzling\\Web\\Value\\League\\LeagueRules::SIDES') and not with_sides|default(false)) %}
+    {% set rare_refused = rules.vars.submitted and (rare|merge(list_families)|filter(family => not rules[family].vars.valid) is not empty or not rules.penaltySecondsPerPiece.vars.valid or not rules.penaliseFinishedMissing.vars.valid or not rules.order.vars.valid) %}
+    {% if together|default([]) is not empty %}
+        <div class="mng-together">
+            <strong>{{ 'league_manage.rules.together'|trans }}</strong>
+            <ul data-league-rules-target="words" aria-live="polite" data-league-rules-together>{% for line in together %}<li>{{ line|trans }}</li>{% endfor %}</ul>
+        </div>
+    {% endif %}
+    <ul class="mng-list">
+        {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now) }}{% endfor %}
+    </ul>
+    <details class="mng-line-fold mng-line-fold--more" id="rules-more"{{ rare_refused ? ' open' }}>
+        <summary><span class="mng-row-title">{{ 'league_manage.rules.more'|trans }}</span><span class="mng-card-sub">{{ rare|merge(list_families)|map(family => ('league_manage.rules.family.' ~ family)|trans)|merge(['league_manage.rules.round_score'|trans])|join(', ') }}</span></summary>
+        <ul class="mng-list">
+            {% embed 'organizer/_edit_row.html.twig' with {
+                id: 'rule-unfinished',
+                title: 'league_manage.rules.round_score'|trans,
+                value: (unfinished ?? 'league_manage.rules.round_score_now')|trans,
+                text: rules.order.vars.data ? ('league_manage.rules.order_choice.' ~ rules.order.vars.data.value)|trans : '',
+                open: rules.vars.submitted and (not rules.penaltySecondsPerPiece.vars.valid or not rules.penaliseFinishedMissing.vars.valid or not rules.order.vars.valid),
+                rules: rules,
+            } only %}
+                {% block panel %}
+                    <fieldset data-rule-round-score>
+                        <legend class="visually-hidden">{{ title }}</legend>
+                        {{ form_row(rules.penaltySecondsPerPiece, {row_attr: {class: 'mb-3'}}) }}
+                        {{ form_row(rules.penaliseFinishedMissing, {row_attr: {class: 'mb-3'}}) }}
+                        {{ form_row(rules.order, {row_attr: {class: 'mb-0'}}) }}
+                    </fieldset>
+                {% endblock %}
+            {% endembed %}
+            {% for family in rare %}{{ _self.single(rules, family, now) }}{% endfor %}
+            {% for family in list_families %}{{ _self.list(rules, family, now) }}{% endfor %}
+        </ul>
+    </details>
 </div>

@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class FinishProfileControllerTest extends WebTestCase
 {
@@ -40,6 +41,28 @@ final class FinishProfileControllerTest extends WebTestCase
         $player = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
         self::assertSame('Renamed Puzzler', $player->name);
         self::assertSame('cz', $player->country);
+    }
+
+    public function testAnUnreadablePhotoIsSaidAndNothingIsSaved(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $form = $browser->request('GET', '/en/finish-profile')->selectButton('Save')->form();
+        $broken = tempnam(sys_get_temp_dir(), 'avatar');
+        self::assertIsString($broken);
+        // Says it is a JPEG, its picture is missing
+        file_put_contents($broken, "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00");
+        $values = $form->getPhpValues();
+        self::assertIsArray($values[$form->getName()]);
+        $values[$form->getName()]['name'] = 'Renamed Puzzler';
+        $browser->request('POST', $form->getUri(), $values, [
+            $form->getName() => ['avatar' => new UploadedFile($broken, 'me.jpg', 'image/jpeg', null, true)],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Please try another one.');
+        self::assertNotSame('Renamed Puzzler', $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->name);
     }
 
     public function testNationalityAndTimezoneAreAskedUpFront(): void

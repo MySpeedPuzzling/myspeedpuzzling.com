@@ -23,6 +23,7 @@ paths:
   - "src/FormData/League*.php"
   - "src/Query/Get*League*.php"
   - "templates/league_manage/**"
+  - "templates/organizer/**"
   - "templates/league/**"
   - "templates/league_roster/**"
   - "templates/league_wizard/**"
@@ -122,8 +123,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   hidden radios + labels (CSS only, ids by position; the live swap keeps the chosen radio, open `<details>` and scroll -
   `assets/live_swap_choices.js` in both adapters), per division `LeaguePublicTableState` (`LeaguePublicTablesBuilder`,
   clock-based): its season's weeks (`LeagueTable::$seasonWeekIds` / `$countedWeekIds`), gaps to the leader, next night,
-  "played but not published" notices, chips (scoring `explain()`, `LeagueCountPolicy::summary()`, missed week
-  `explain()`), "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`), the "without a place" line
+  "played but not published" notices, chips (scoring `explain()`, `LeagueCountPolicy::summary()`, a missed week),
+  "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`; **what a missed week does is said only by
+  `LeagueRulesInWords::missedWeek()`** - scoring, count and missed-week rule together, never the rule's own `explain()`;
+  settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "without a place" line
   from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
   `LeagueRow::$rank` is set); grid with place + team pinned left, total right; phones get one line per team with a
   week grid for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
@@ -152,6 +155,17 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   J17 explainer), `league_settings` (generic rules form + home move + delete, the delete `LEAGUE_DELETE`), `league_divisions_groups`,
   `league_weeks` (one form, `LeagueWeeksVersion`, stale save = 409), `league_add_rounds` + `league_add_event`
   ("Add these nights", "Choose for me"), `league_teams` + `league_team_edit` and the teams POSTs.
+- **Look** = the organiser pages' shared parts (`docs/features/organizer-pages.md`, `templates/organizer/`, `mng-`
+  classes). Head and publishing on every tab = `league_manage/_layout.html.twig` over `league_head()` (one statement).
+- **Weeks page** = `LeagueWeekRows` (a night shared by several divisions is ONE row, posted as `divisionIds[]`; `week` =
+  moved to that week's index; a refused save marks what differs from the saved season `open`) + `LeagueNights` (state and
+  counts only for events the viewer may `COMPETITION_EDIT`, puzzles via `RoundPuzzlesVisibleNow`, `LeagueNightName` = what
+  a night's own name says beyond week, day, place and division). One form, saved whole, every input always in the page.
+- **Settings** tell the rules as sentences (`LeagueRulesInWords`: `choices()` per family, `together()` for the whole; an
+  unfinished puzzle too - the penalty per missing piece matters only where times are added up);
+  while a choice is changed `league_rules_controller.js` posts the form with the header `X-League-Rules-In-Words` and gets
+  the sentences as JSON - nothing is saved. **Divisions and sides**: removing one in use asks first
+  (`data-league-divisions-confirm`).
 - **The rules form is generic** (J20): `LeagueRuleFamilies` + `LeagueRulesFormType` walk the registries and
   `paramsSchema()`; a validator refusal lands on the field it names (`LeagueRulesFormTest`).
 - **Teams page** = `LeagueTeamsOverview` over `organiserView()` (`LeagueView::$identity`, never re-derived): Needs a
@@ -162,9 +176,14 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   overview has one line with their count. "Add the partner" on the sheet only for pairs with one person. **People are named only from events the viewer may
   `COMPETITION_EDIT`** - `maskLinks()` on the pages, `LeagueTeamRefusals::names()` in refusals and flashes (others
   counted, `league_link.errors.others_elsewhere`). Make-ups move only to an earlier week (`NOT_AN_EARLIER_WEEK`).
-- Tab "Puzzles" (`league_puzzles`, `SetLeagueDivisionPuzzles`: pairs listed change, null = automatic); overview warning
+- Tab "Puzzles" (`league_puzzles`, `SetLeagueDivisionPuzzles`: pairs listed change, null = automatic) - a switch per division over the select, back to the
+  automatic value = automatic again (`league_puzzles_controller.js`); overview warning
   `puzzles_not_assigned` + "Nights" card; "Enter times" (`live_results`) next to a night only when the viewer may
   `COMPETITION_EDIT` its event (overview + weeks page).
+- **The first division takes the nights out of their weeks** (`SetLeagueDivisionsHandler`): the page answers with a notice
+  (`ManageLeagueWeeksController::NOTICE_FLASH`) "Put the nights back"; while every week is empty the overview and the
+  weeks page (a link per event) count the nights that could fill them (`LeagueCandidateRounds::forEmptyWeeks()` - the home's events first, the season's days).
+- A team without a division in a league that has them is in no table: named on the overview, teams page and puzzle plan.
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
 
 ## Puzzle plan (2026-12) - as built

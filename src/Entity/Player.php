@@ -443,6 +443,11 @@ class Player
         $this->twitch = $twitch;
     }
 
+    public function changeAvatar(string $avatar): void
+    {
+        $this->avatar = $avatar;
+    }
+
     /**
      * @throws CanNotFavoriteYourself
      * @throws PlayerIsAlreadyInFavorites

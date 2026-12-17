@@ -16,7 +16,7 @@
 {% block content %}
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
         {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
         {label: 'competition_standing.list.title'|trans, url: path('competition_standings_manage', {competitionId: competition.id})},
         {label: page_title},

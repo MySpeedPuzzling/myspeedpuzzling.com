@@ -9,60 +9,63 @@
 {% set league_name = league.name %}
 {% set page_title = entrant.name %}
 {% set active = 'teams' %}
+{% set landing = error ? 'team-edit' : '' %}
 
 {% block league_content %}
     {% set division_rows = divisions|map(d => {id: d.id.toString, name: d.name}) %}
     {% set side_rows = sides|map(s => {id: s.id.toString, name: s.name}) %}
-    <div style="max-width: 40rem;" data-league-team-page>
-        <h2 class="h4 text-break">{{ entrant.name }}</h2>
-        {% if error %}<div class="alert alert-danger small" data-league-team-error>{{ error }}</div>{% endif %}
-        <form method="post" action="{{ path('league_team_edit', {leagueId: league_id, entrantId: entrant.id.toString}) }}" class="mb-4">
-            <input type="hidden" name="_token" value="{{ csrf_token('league-team-edit-' ~ entrant.id.toString) }}">
+    {% set entrant_id = entrant.id.toString %}
+    <div class="mng-narrow" data-league-team-page>
+        <p class="web-back"><a href="{{ path('league_teams', {leagueId: league_id}) }}#team-{{ entrant_id }}" class="mng-quiet"><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ 'league_manage.tabs.teams'|trans }}</a></p>
+        {{ include('organizer/_section_head.html.twig', {title: entrant.name}, with_context: false) }}
+
+        <form method="post" action="{{ path('league_team_edit', {leagueId: league_id, entrantId: entrant_id}) }}" class="mng-card" id="team-edit" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}"{% if error %} data-organizer-edit-form-refused-value="true"{% endif %}>
+            <input type="hidden" name="_token" value="{{ csrf_token('league-team-edit-' ~ entrant_id) }}">
+            {% if error %}<p class="mng-field-error mt-0 mb-3" role="alert" data-league-team-error>{{ error }}</p>{% endif %}
             {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: division_rows, sides: side_rows}) }}
-            <button type="submit" class="btn btn-primary btn-sm" data-league-team-save>{{ 'league_link.team.save'|trans }}</button>
+            <div class="mng-edit-actions">
+                <button type="submit" class="btn btn-primary" data-league-team-save>{{ 'league_link.team.save'|trans }}</button>
+            </div>
         </form>
 
-        <h3 class="h5">{{ 'league_link.links.title'|trans }}</h3>
-        {% for link in links %}
-            <form method="post" action="{{ path(link.refused ? 'league_link_participant' : 'league_unlink', {leagueId: league_id}) }}" class="small d-flex gap-2 align-items-center" data-league-link="{{ link.participantId }}">
-                {% if link.ofOwnEvent %}
-                    <span class="{{ link.refused ? 'text-decoration-line-through text-muted' : '' }}">{{ link.participantName }}</span>
-                    <span class="text-muted">· {{ link.competitionName }}{% if link.refused %} · {{ 'league_link.links.refused'|trans }}{% endif %}</span>
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_link.links.title'|trans, help: 'league_link.links.help'|trans}, with_context: false) }}
+            <div class="mng-card">
+                {% if links is empty %}
+                    <p class="mb-0">{{ 'league_link.links.none'|trans }}</p>
                 {% else %}
-                    {# A participant of an event the viewer does not manage - never named #}
-                    <span class="text-muted" data-league-link-masked>{{ 'league_link.links.other_event'|trans }}{% if link.refused %} · {{ 'league_link.links.refused'|trans }}{% endif %}</span>
+                    <ul class="mng-links">
+                        {% for link in links %}
+                            {{ include('league_manage/_team_link.html.twig', {league_id: league_id, entrant_id: entrant_id, participant_id: link.participantId, name: link.ofOwnEvent ? link.participantName : '', facts: link.ofOwnEvent ? [link.competitionName, link.substitute ? 'league_link.entry.substitute'|trans : ''] : [], refused: link.refused, attr: 'data-league-link="' ~ link.participantId ~ '"'}, with_context: false) }}
+                        {% endfor %}
+                    </ul>
                 {% endif %}
-                <input type="hidden" name="_token" value="{{ csrf_token((link.refused ? 'league-link-participant-' : 'league-unlink-') ~ league_id) }}">
-                <input type="hidden" name="participantId" value="{{ link.participantId }}">
-                <input type="hidden" name="entrantId" value="{{ entrant.id.toString }}">
-                {% if link.refused %}
-                    <button type="submit" class="btn btn-link btn-sm p-0" data-league-link-again>{{ 'league_link.links.link_again'|trans }}</button>
-                {% else %}
-                    <button type="submit" class="btn btn-link btn-sm p-0" data-league-not-this-team>{{ 'league_link.links.not_this_team'|trans }}</button>
-                {% endif %}
-            </form>
-        {% else %}
-            <p class="small text-muted">{{ 'league_link.links.none'|trans }}</p>
-        {% endfor %}
+            </div>
+        </section>
 
         {% if others is not empty %}
-            <h3 class="h5 mt-4">{{ 'league_link.merge.title'|trans }}</h3>
-            <form method="post" action="{{ path('league_team_merge', {leagueId: league_id}) }}" class="d-flex flex-wrap gap-2 align-items-center" data-league-team-merge>
-                <input type="hidden" name="_token" value="{{ csrf_token('league-team-merge-' ~ league_id) }}">
-                <input type="hidden" name="fromEntrantId" value="{{ entrant.id.toString }}">
-                <select class="form-select form-select-sm w-auto mw-100" name="intoEntrantId" aria-label="{{ 'league_link.merge.title'|trans }}">
-                    {% for id, name in others %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
-                </select>
-                <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'league_link.merge.save'|trans }}</button>
-            </form>
-            <p class="form-text">{{ 'league_link.merge.help'|trans }}</p>
+            <section class="mng-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'league_link.merge.title'|trans, help: 'league_link.merge.help'|trans}, with_context: false) }}
+                <form method="post" action="{{ path('league_team_merge', {leagueId: league_id}) }}" class="mng-card" data-league-team-merge
+                    data-mng-confirm="{{ 'league_link.merge.question'|trans({'%name%': entrant.name}) }}" data-mng-confirm-text="{{ 'league_link.merge.confirm'|trans }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('league-team-merge-' ~ league_id) }}">
+                    <input type="hidden" name="fromEntrantId" value="{{ entrant_id }}">
+                    <label class="d-block"><span class="form-label d-block">{{ 'league_link.merge.into'|trans }}</span>
+                        <select class="form-select" name="intoEntrantId" required>
+                            <option value="">{{ 'league_link.entry.choose'|trans }}</option>
+                            {% for id, name in others %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <div class="mng-edit-actions"><button type="submit" class="btn btn-outline-secondary">{{ 'league_link.merge.save'|trans }}</button></div>
+                </form>
+            </section>
         {% endif %}
 
-        <form method="post" action="{{ path('league_team_remove', {leagueId: league_id}) }}" class="mt-4" data-league-team-remove>
+        <form method="post" action="{{ path('league_team_remove', {leagueId: league_id}) }}" data-league-team-remove
+            data-mng-confirm="{{ 'league_link.team.remove_question'|trans({'%name%': entrant.name}) }}" data-mng-confirm-text="{{ 'league_link.team.remove_help'|trans }}" data-mng-confirm-danger>
             <input type="hidden" name="_token" value="{{ csrf_token('league-team-remove-' ~ league_id) }}">
-            <input type="hidden" name="entrantId" value="{{ entrant.id.toString }}">
-            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'league_link.team.remove'|trans }}</button>
-            <div class="form-text">{{ 'league_link.team.remove_help'|trans }}</div>
+            <input type="hidden" name="entrantId" value="{{ entrant_id }}">
+            <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'league_link.team.remove'|trans }}</button>
         </form>
     </div>
 {% endblock %}

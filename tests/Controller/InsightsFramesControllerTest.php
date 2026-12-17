@@ -228,7 +228,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
         $rating = $this->frame($browser, '/en/insights/rating');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $rating->filter('[data-testid="insights-section-rating"] [data-testid="insights-predictions-off"] a[href$="/edit-profile"]'));
+        self::assertCount(1, $rating->filter('[data-testid="insights-section-rating"] [data-testid="insights-predictions-off"] a[href$="/settings/features#feature-time-predictions"]'));
         self::assertCount(0, $rating->filter('[data-testid="insights-rating-moves"]'));
         self::assertCount(1, $rating->filter('[data-testid="insights-forecast-predictions-off"]'));
         self::assertStringNotContainsString('best moves', $rating->filter('[data-testid="insights-section-forecast"] .ins-legend')->text());
@@ -238,7 +238,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
         $shelf = $this->frame($browser, '/en/insights/shelf');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $shelf->filter('[data-testid="insights-predictions-off"] a[href$="/edit-profile"]'));
+        self::assertCount(1, $shelf->filter('[data-testid="insights-predictions-off"] a[href$="/settings/features#feature-time-predictions"]'));
         self::assertCount(0, $shelf->filter('[data-testid="insights-shelf-picks"]'));
 
         $top = $this->frame($browser, '/en/insights/top-findings');
@@ -249,7 +249,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
         $resolve = $this->frame($browser, '/en/insights/re-solve');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $resolve->filter('[data-testid="insights-predictions-off"] a[href$="/edit-profile"]'));
+        self::assertCount(1, $resolve->filter('[data-testid="insights-predictions-off"] a[href$="/settings/features#feature-time-predictions"]'));
         self::assertCount(0, $resolve->filter('[data-testid="insights-resolve-list"]'));
 
         // How you do together stays (it is about results), without the paces' expected time

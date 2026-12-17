@@ -117,7 +117,7 @@ final class EventWizardBasicsController extends AbstractController
             $progress = $this->access->draft($competitionId, EventWizardStep::Basics);
 
             if ($progress === null) {
-                return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);
+                return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId]);
             }
 
             $competition = $this->competitionRepository->get($competitionId);

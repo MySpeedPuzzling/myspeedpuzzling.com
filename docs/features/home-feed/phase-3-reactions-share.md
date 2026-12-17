@@ -656,7 +656,7 @@ comes back stale.
 | Drafts / unapproved events | **none of the new surfaces prints an event or competition name**: not the reactions row, the who list, the bell rows, the pushes, the share page or the drawn card. If one ever gains an event tag (the feed card already has one, phase 2), it goes through `IsCompetitionPubliclyVisible` and into `DraftCanaryTest` | stated in the rule file |
 | Home's feed | the reactions row carries the time id only (`.rx-<timeId>`, form fields) - never a player id | `HomeFeedCanaryTest` (the reactions row on a finish card of a pair with a private member) |
 | Copy photos | the card draws only the result's finish photo or the box (`ResultCardPhoto`), never `copy_photo` | `CopyPhotosPrivacyCanaryTest` gets the card |
-| User text | names on the card are drawn, not HTML; the bell rows print their translations with `raw` (`notifications/_rows.html.twig`), so the new rows escape every name and puzzle name by hand (`e`) and join `HtmlEscapingCanaryTest`; og tags escape with `e('html_attr')` | `HtmlEscapingCanaryTest` |
+| User text | names on the card are drawn, not HTML; the bell rows print their translations with `raw` (`notifications/_event.html.twig`), so the new rows escape every name and puzzle name by hand (`e`) and join `HtmlEscapingCanaryTest`; og tags escape with `e('html_attr')` | `HtmlEscapingCanaryTest` |
 | Members-only | none: reactions and sharing are free for everybody (no `_benefits.html.twig` change) | - |
 
 ## Statement budget
@@ -747,7 +747,7 @@ The entry to add (the `HOME_FEED` shape):
 
 - `NotificationType` (+ `ResultReactions`, `FasterThanYou`), `PushCategory` (+ `Reactions` default on, `Faster` default
   off, `tab()` = `home`, `ofNotificationType()`), `PushComposer` (two arms, the title by content), `GetNotifications` +
-  `PlayerNotification` + `templates/notifications/_rows.html.twig`, `Notification::happenedAgain()`.
+  `PlayerNotification` + `templates/notifications/_event.html.twig`, `Notification::happenedAgain()`.
 - `PushOnNotificationCreated::namedPlayerIds()` (+ the named applauder, public and not blocked either way) and the two
   reaction push limiters.
 - `PushNotificationSettingsController` + `templates/push/settings.html.twig` (categories by visibility, keep hidden

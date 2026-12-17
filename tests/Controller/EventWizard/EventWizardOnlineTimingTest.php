@@ -231,11 +231,11 @@ final class EventWizardOnlineTimingTest extends WebTestCase
 
         // Still the checklist's two statements
         $this->startCountingQueries($this->browser);
-        $this->browser->request('GET', '/en/edit-event/' . $competitionId);
+        $this->browser->request('GET', '/en/manage-event/' . $competitionId);
         self::assertResponseIsSuccessful();
         self::assertCount(2, array_filter(
             $this->executedSql($this->browser),
-            static fn (string $sql): bool => str_contains($sql, 'AS overlays_count') || str_contains($sql, 'AS with_table_number'),
+            static fn (string $sql): bool => str_contains($sql, 'AS overlays_count') || str_contains($sql, 'AS secret_count'),
         ));
     }
 
@@ -312,7 +312,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
 
     private function editPage(string $competitionId): Crawler
     {
-        $crawler = $this->browser->request('GET', '/en/edit-event/' . $competitionId);
+        $crawler = $this->browser->request('GET', '/en/manage-event/' . $competitionId);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-get-ready]');
 

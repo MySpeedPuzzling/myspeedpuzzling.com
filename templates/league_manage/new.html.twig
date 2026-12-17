@@ -18,31 +18,31 @@
         {label: 'league_manage.new.title'|trans},
     ]}) }}
 
-    <div class="pb-4" data-league-new style="max-width: 40rem;">
-        <h1 class="h2">{{ 'league_manage.new.title'|trans }}</h1>
-        <p class="text-muted">{{ 'league_manage.new.intro'|trans }}</p>
-
-        {% if competition %}
-            <p class="alert alert-info small" data-league-new-for-event>{{ 'league_manage.new.for_event'|trans({'%event%': competition.name}) }}</p>
-        {% endif %}
+    <div class="mng mng-narrow pb-4" data-league-new>
+        {{ include('organizer/_header.html.twig', {title: 'league_manage.new.title'|trans}, with_context: false) }}
 
         {% if not has_homes %}
-            <div class="alert alert-warning" data-league-new-no-home>
-                {{ 'league_manage.new.no_home'|trans }}
-                <div class="mt-2"><a href="{{ path('add_organization') }}" class="btn btn-sm btn-outline-primary">{{ 'league_manage.new.add_organization'|trans }}</a></div>
-            </div>
-        {% endif %}
-
-        {% if has_homes %}
-        {{ form_start(form) }}
-            {{ form_errors(form) }}
-            {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
-            {{ form_row(form.category, {row_attr: {class: 'mb-3'}}) }}
-            {{ form_row(form.home, {row_attr: {class: 'mb-3'}}) }}
-            {{ form_row(form.description, {row_attr: {class: 'mb-3'}}) }}
-            <p class="form-text">{{ 'league_manage.new.rules_later'|trans }}</p>
-            <button type="submit" class="btn btn-primary" data-league-new-save>{{ 'league_manage.new.save'|trans }}</button>
-        {{ form_end(form) }}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-people', title: 'league_manage.new.no_home_title'|trans, text: 'league_manage.new.no_home'|trans, attr: 'data-league-new-no-home'} %}
+                {% block actions %}<a href="{{ path('add_organization') }}" class="btn btn-primary">{{ 'league_manage.new.add_organization'|trans }}</a>{% endblock %}
+            {% endembed %}
+        {% else %}
+            <p class="mng-section-help mb-3">{{ 'league_manage.new.intro'|trans }}{% if competition %} <span data-league-new-for-event>{{ 'league_manage.new.for_event'|trans({'%event%': competition.name}) }}</span>{% endif %}</p>
+            {{ form_start(form, {attr: {'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+                {{ form_errors(form) }}
+                <div class="mng-card">
+                    {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
+                    <fieldset class="mb-3">
+                        <legend class="form-label required">{{ 'league_manage.form.category'|trans }}</legend>
+                        {{ include('league_manage/_category_options.html.twig', {field: form.category}, with_context: false) }}
+                    </fieldset>
+                    {{ form_row(form.home, {row_attr: {class: 'mb-3'}}) }}
+                    {{ form_row(form.description, {row_attr: {class: 'mb-0'}}) }}
+                </div>
+                <div class="mng-form-end">
+                    <button type="submit" class="btn btn-primary" data-league-new-save>{{ 'league_manage.new.save'|trans }}</button>
+                    <p>{{ 'league_manage.new.rules_later'|trans }}</p>
+                </div>
+            {{ form_end(form) }}
         {% endif %}
     </div>
 {% endblock %}

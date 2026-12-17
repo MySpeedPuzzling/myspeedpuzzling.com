@@ -44,7 +44,7 @@ final class SocialLoginFlowTest extends WebTestCase
      * The generic message of a refused auto-link: naming the reason would
      * tell a stranger which sign-in methods the account has.
      */
-    private const string NOT_POSSIBLE_GOOGLE = "We couldn't sign you in with Google. Please sign in with your e-mail or password, then connect Google in your profile settings.";
+    private const string NOT_POSSIBLE_GOOGLE = "We couldn't sign you in with Google. Please sign in with your e-mail or password, then connect Google in your settings.";
 
     protected function setUp(): void
     {
@@ -194,7 +194,7 @@ final class SocialLoginFlowTest extends WebTestCase
             'Google has not confirmed that the address belongs to you.',
             $crawler->text(),
         );
-        self::assertStringContainsString('then connect Google in your profile settings', $crawler->text());
+        self::assertStringContainsString('then connect Google in Settings → Sign-in and security', $crawler->text());
 
         $connection = $browser->getContainer()->get(Connection::class);
         $identityCount = self::countRows(
@@ -416,7 +416,7 @@ final class SocialLoginFlowTest extends WebTestCase
         self::assertSame("different+{$suffix}@gmail.com", $identityRow['email_at_link']);
         self::assertNull($identityRow['last_used_at'], 'A settings link is not a sign-in');
 
-        // The edit-profile page turns the outcome into the site-wide flash on
+        // The security settings turn the outcome into the site-wide flash on
         // a clean URL (a reload must not repeat it) ...
         $browser->request('GET', $location);
         self::assertResponseRedirects();
@@ -426,8 +426,8 @@ final class SocialLoginFlowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main > .container .alert-success', 'Google is connected. You can now use it to sign in.');
         // ... and the card marks the freshly connected row quietly, no alert box
-        self::assertAnySelectorTextContains('.card .text-success', 'Connected — you can now use it to sign in.');
-        self::assertSelectorNotExists('.card .alert');
+        self::assertAnySelectorTextContains('[data-testid="settings-sign-in-methods"] .text-success', 'Connected — you can now use it to sign in.');
+        self::assertSelectorNotExists('[data-testid="settings-sign-in-methods"] .alert');
 
         // Once only: the next visit shows the row as usual
         $crawler = $browser->request('GET', (string) $browser->getRequest()->getUri());
@@ -521,7 +521,7 @@ final class SocialLoginFlowTest extends WebTestCase
         self::assertResponseRedirects('/login');
         $crawler = $browser->followRedirect();
         self::assertStringContainsString('but that address has not been verified yet', $crawler->text());
-        self::assertStringContainsString('then connect Google in your profile settings', $crawler->text());
+        self::assertStringContainsString('then connect Google in Settings → Sign-in and security', $crawler->text());
 
         self::assertSame(0, $this->identityCount($browser, "g-unverified-{$suffix}"));
         $this->assertNotLoggedIn($browser);

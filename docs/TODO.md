@@ -3363,8 +3363,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 
 - [ ] Adding the first division takes every night out of the weeks (a message and the overview show the way back): keep
   them in their weeks and ask for each night's division instead
-- [ ] Two nights of one week with the same teams: the ticket import enters a team into every night of its division when the
-  nights have no place, so the puzzle plan has one cell for two nights (it names them) - ask at the import which night a
+- [ ] Two nights of one week with the same teams: the ticket import enters a team into every night of its division when
+  neither a weekday in the ticket's title nor a place tells them apart, so the puzzle plan has one cell for two nights (it names them) - ask at the import which night a
   ticket is for
 - [ ] "Add several nights": "Untick all", the button at the top too, and a mark on a night that is in another league
 - [ ] A night named "Make-up night" comes with "make-up" ticked

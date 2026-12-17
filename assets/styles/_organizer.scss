@@ -2807,6 +2807,22 @@ html:has(.has-bar) {
     }
 }
 
+// Choices whose words say more than a name ("From the title: Competitive")
+.mng-row-choices--words {
+    @include media-breakpoint-up(md) {
+        .form-select {
+            width: 18rem;
+            max-width: 100%;
+        }
+    }
+
+    @include media-breakpoint-down(md) {
+        > label:not(.mng-check) {
+            display: block;
+        }
+    }
+}
+
 .mng-row-sub--danger {
     color: $mng-danger;
 }
@@ -2815,13 +2831,13 @@ html:has(.has-bar) {
     color: $mng-warn;
 }
 
-// The end of a page's one form: its Save and a line about what comes next
-// A choice still to be made
-.mng-select--warn {
+// A choice still to be made - its colour goes as soon as something is chosen
+.mng-select--warn:has(option[value=""]:checked) {
     border-color: $mng-warn;
     background-color: $mng-warn-soft;
 }
 
+// The end of a page's one form: its Save and a line about what comes next
 .mng-form-end {
     display: flex;
     flex-wrap: wrap;

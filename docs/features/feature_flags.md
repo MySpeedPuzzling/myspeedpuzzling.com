@@ -286,7 +286,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 - **Feature:** a player with a percentage voucher buys a discounted store product (`docs/features/mobile-apps/in-app-discounts.md`).
 - **Flag:** env vars with percentages separated by commas (`5,10,15,20`, default empty) → `StoreBillingSettings::discountsIn()`,
   read by `InAppDiscounts` for the paywall, which also asks for app 1.1.0 or newer.
-- **Production:** iOS on with `5,10,15,20` since 2026-12-16, Android empty until the app is in Google Play.
+- **Production:** iOS on with `5,10,15,20` since 2026-12-16, Android the same since 2026-12-17.
 - **Off (empty):** the paywall says that the discount cannot be used in the app and sells the standard products.
 - **Display only:** `StoreDiscountAuthorization` decides who gets a discounted membership, whatever is listed here.
 - **Turn on** a percentage only once that store's products of it can be bought.
@@ -680,7 +680,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 
 - **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0
 - **Switch:** `StreakWidget::isOut()` (Twig `streak_widget_is_out()`) - `STREAK_WIDGET_PUBLIC` (`config/services.php`, default `0`), website and apps alike: test builds carry the number 1.1.0 before the widget is in them. **In the apps** also the app's own version, 1.1.0 or newer - an older app never reads about a widget it does not have
-- **Status: off.** Set `STREAK_WIDGET_PUBLIC=1` on lily once 1.1.0 is out in both stores
+- **Status: on in production since 2026-12-17** (`STREAK_WIDGET_PUBLIC=1` on lily)
 - **Remove when:** 1.1.0 is out and the line is on - then the switch goes, the apps' version check once `NATIVE_APP_MIN_VERSION_*` is at least 1.1.0
 
 ## Store numbers (`APP_STORE_CONNECT_*`, `GOOGLE_PLAY_REPORTS_BUCKET`, `APP_STORE_PROVIDER_TOKEN`)

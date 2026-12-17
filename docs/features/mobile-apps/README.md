@@ -166,5 +166,5 @@ Guideline numbers in brackets.
 
 **Google Play**
 - [x] Merchant payment method verified 2026-12-07
-- [x] Production access granted 2026-12-17; first public release 1.2.0 (build 1577) in Google's review since the same day;
+- [x] Production access granted 2026-12-17; first public release 1.2.0 (build 1577) live the same evening;
   App access with `app-review@` and the pre-launch report with `play-review@` (releasing.md).

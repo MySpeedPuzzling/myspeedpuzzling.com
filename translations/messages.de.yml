@@ -3496,7 +3496,7 @@ badges:
     button: "Ist angekommen"
     title: "Es ist angekommen!"
     intro: "In welche Sammlung kommt %puzzle%?"
-    help: "In %list% wandert es zu „Angekommen“ – das siehst nur du."
+    help: "In „%list%“ wandert es zu „Angekommen“ – das siehst nur du."
     not_owned: "Diese Liste ist nicht für Puzzles, die du hast. Wähle eine andere Sammlung."
   practice:
     none: "Noch kein Versuch"

@@ -3553,7 +3553,7 @@ competition_referees:
     button: "Il est arrivé"
     title: "Il est arrivé !"
     intro: "Dans quelle collection ranger %puzzle% ?"
-    help: "Dans %list%, il passe dans « Reçus », que personne d'autre ne voit."
+    help: "Dans « %list% », il passe dans « Reçus », que personne d'autre ne voit."
     not_owned: "Cette liste n'est pas pour les puzzles que tu as. Choisis une autre collection."
   practice:
     none: "Pas encore d'essai"

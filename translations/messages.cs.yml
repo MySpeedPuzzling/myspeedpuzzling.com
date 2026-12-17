@@ -3562,7 +3562,7 @@ recap_progress:
     button: "Dorazilo"
     title: "Dorazilo!"
     intro: "Do které sbírky patří %puzzle%?"
-    help: "V seznamu %list% se přesune do části „Dorazilo“, kterou vidíš jen ty."
+    help: "V seznamu „%list%“ se přesune do části „Dorazilo“, kterou vidíš jen ty."
     not_owned: "Tenhle seznam není pro puzzle, která máš doma. Vyber jinou sbírku."
   practice:
     none: "Zatím žádný pokus"

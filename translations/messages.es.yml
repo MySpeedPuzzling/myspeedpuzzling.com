@@ -3497,7 +3497,7 @@ badges:
     button: "Ya llegó"
     title: "¡Ya llegó!"
     intro: "¿En qué colección guardas %puzzle%?"
-    help: "En %list% pasa a «Recibidos», que solo ves tú."
+    help: "En «%list%» pasa a «Recibidos», que solo ves tú."
     not_owned: "Esa lista no es para puzzles que tienes. Elige otra colección."
   practice:
     none: "Aún sin intentos"

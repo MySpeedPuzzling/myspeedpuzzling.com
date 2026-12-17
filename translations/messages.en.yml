@@ -4105,7 +4105,7 @@ collections:
         button: "It arrived"
         title: "It arrived!"
         intro: "Which collection does %puzzle% go into?"
-        help: "On %list% it moves to Arrived, which only you see."
+        help: "“%list%” keeps it under Arrived, which only you see."
         not_owned: "That list is not for puzzles you have. Pick another collection."
     practice:
         none: "No attempt yet"

@@ -144,6 +144,9 @@ final class LeagueWizardTest extends WebTestCase
         self::assertStringContainsString('15 Dec 2026', $crawler->filter('[data-league-wizard-awards-night]')->text());
         self::assertStringContainsString('America/Denver', str_replace(' ', '_', $crawler->filter('[data-league-wizard-preview]')->text()));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
+        // An answer changed after the preview: the page's script shows this instead of the button
+        self::assertCount(1, $crawler->filter('[data-league-wizard-stale][hidden] button[form="league-wizard-places"]'));
+        self::assertCount(1, $crawler->filter('form#league-wizard-places'));
         $this->browser->submit($crawler->filter('form[data-league-wizard-create-nights]')->form());
         self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/scoring');
 

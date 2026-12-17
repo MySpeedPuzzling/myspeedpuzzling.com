@@ -19220,6 +19220,7 @@ league_wizard:
         time_clock_change: "%date%はこの時刻にこの場所で時計が切り替わります。別の開始時刻を選んでください。"
         preview: "夜の日程を表示"
         preview_again: "夜の日程を再表示"
+        changed: "回答が変更されました。上の日程は最新ではありません。"
         preview_title: "作成される内容"
         check_answers: "あと少しです。下のメモを確認してください。"
         preview_place: "最初の夜 %first%、最後の夜 %last%（%zone%）"

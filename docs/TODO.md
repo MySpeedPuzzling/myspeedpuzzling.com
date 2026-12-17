@@ -964,9 +964,8 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       their own in its picker from 1.1.0 on (`widget.md`). Left: iOS - My puzzling comes in its own pull request for
       1.1.0, Puzzlers I follow there is not planned yet (the endpoint is ready).
 - [ ] Launch checklist from the production purchase test (2026-12-03, `billing-runbook.md`; all store paths passed:
-      Android test + real charge with refund, iOS TestFlight): right before the Play production release untick the
-      "MSP closed testers" list in Play Console → License testing (else those testers get free test purchases in
-      production - Jan agreed); delete the three purchase-test accounts on production (Jan's +aliases / company
+      Android test + real charge with refund, iOS TestFlight): ~~untick the "MSP closed testers" list in
+      Play Console → License testing~~ (done 2026-12-17 after the release, "MSP team" stays for our own free test purchases); delete the three purchase-test accounts on production (Jan's +aliases / company
       address, Jan agreed to keep them until then); after the App Store release drop `--store=google_play`
       from the lily reconcile cron row (the marker is `.on` again since 2026-12-04, Google Play only), re-run the Apple production test
       notification and turn Streamlined Purchasing off once an approved binary has the purchase-intent APIs. Selling

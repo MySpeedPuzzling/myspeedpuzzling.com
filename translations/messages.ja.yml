@@ -16907,6 +16907,7 @@ advancement_step:
         broken: "このステップは設定どおりに機能しなくなりました："
     drawing:
         go_on: "{0}進出者なし|]0,Inf[%count%人が進出"
+        go_on_at_least: "{0}各国の上位が進出|]0,Inf[%count%人以上が進出"
         marked_go_on: "マークした人が進出"
         come: "{0}ここへ来る人はいません|]0,Inf[%count%人がここへ"
         come_between: "%low%〜%high%人がここへ"

@@ -16911,6 +16911,7 @@ advancement_step:
         broken: "Cette étape ne fonctionne plus comme déclarée :"
     drawing:
         go_on: "{0}Personne ne se qualifie|{1}1 se qualifie|[2,Inf[%count% se qualifient"
+        go_on_at_least: "{0}Les meilleurs de chaque pays se qualifient|{1}Au moins 1 se qualifie|[2,Inf[Au moins %count% se qualifient"
         marked_go_on: "Ceux que vous marquez se qualifient"
         come: "{0}Personne n'arrive ici|{1}1 arrive ici|[2,Inf[%count% arrivent ici"
         come_between: "%low% ou %high% arrivent ici"

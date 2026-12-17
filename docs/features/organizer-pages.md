@@ -247,8 +247,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   changing, moving, removing (an empty name removes; entries that lose it are asked about by the answer); "Add a division" shows one
   line, the next appears once it is typed (CSS `:placeholder-shown`); each round its divisions as ticks in a line.
 - **Who advances**: the path as a drawing per category (`_advancement_drawing.html.twig`, not the public bracket's partial): stages,
-  between two stages once "8 go on", each round a box (name with state, when - today in red - "4 come here") leading to its
-  Results desk; side by side from 992 px for up to three stages, else one column with a round a line. Then the steps as rows with
+  between two stages once "8 go on" ("At least 8 go on" when the best of each country come on top), each round a box (name with
+  state, when - today in red - "4 come here" when it is known before the results, then "Results 12 / 12 · qualified 4") leading
+  to its Results desk; side by side from 992 px for up to three stages, else one column with a round a line. Then the steps as rows with
   their sentence and ⋯ (Change, Delete with a question). The step form reads as one sentence: 1 from which rounds · 2 how many ·
   3 where to, then how they are spread (the map inside "By the round they come from"), the country rule and the name folded.
 - **Standings** (`competition_standings_manage`): a card for each with its state, Publish (solid only on the first one that has

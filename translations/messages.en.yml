@@ -17165,6 +17165,7 @@ advancement_step:
         broken: "This step no longer works as declared:"
     drawing:
         go_on: "{0}Nobody goes on|{1}1 goes on|[2,Inf[%count% go on"
+        go_on_at_least: "{0}The best of each country go on|{1}At least 1 goes on|[2,Inf[At least %count% go on"
         marked_go_on: "Those you mark go on"
         come: "{0}Nobody comes here|{1}1 comes here|[2,Inf[%count% come here"
         come_between: "%low% or %high% come here"

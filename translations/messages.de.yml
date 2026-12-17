@@ -16915,6 +16915,7 @@ advancement_step:
         broken: "Dieser Schritt funktioniert nicht mehr wie festgelegt:"
     drawing:
         go_on: "{0}Niemand kommt weiter|{1}1 kommt weiter|[2,Inf[%count% kommen weiter"
+        go_on_at_least: "{0}Die Besten jedes Landes kommen weiter|{1}Mindestens 1 kommt weiter|[2,Inf[Mindestens %count% kommen weiter"
         marked_go_on: "Wen du markierst, kommt weiter"
         come: "{0}Niemand kommt hierher|{1}1 kommt hierher|[2,Inf[%count% kommen hierher"
         come_between: "%low% oder %high% kommen hierher"

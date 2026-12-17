@@ -16913,12 +16913,13 @@ advancement_step:
         broken: "Tento krok už nefunguje tak, jak byl nastaven:"
     drawing:
         go_on: "{0}Nikdo nepostupuje|{1}1 postupuje|[2,4]%count% postupují|[5,Inf[%count% postupuje"
+        go_on_at_least: "{0}Postupují nejlepší z každé země|{1}Postupuje aspoň 1|[2,4]Postupují aspoň %count%|[5,Inf[Postupuje aspoň %count%"
         marked_go_on: "Postupují ti, které označíš"
         come: "{0}Nikdo sem nepřijde|{1}Přijde sem 1|[2,4]Přijdou sem %count%|[5,Inf[Přijde sem %count%"
         come_between: "Přijde sem %low% nebo %high%"
         marked_come: "Přijdou sem ti, které označíš"
     form:
-        intro: "Stejné volby jako „Posunout postupující“ na Výsledkovém pultu, uložené pro událost. Postupující dál označuješ a posouváš sám - krok jen předvyplňuje."
+        intro: "Stejné volby jako „Posunout postupující“ na Výsledkovém pultu, uložené pro událost. Postupující dál označuješ a posouváš ty - krok jen předvyplňuje."
         name: "Název"
         name_help: "Nepovinné, například „Skupiny → Semifinále“. Bez názvu se krok jmenuje podle svých kol."
         sources: "Z kola (kol)"

@@ -15,9 +15,11 @@
             {% for round in stage %}{% set feed = bracket.feedOf(round.id) %}{% if feed is not null %}{% set steps = steps|merge({(feed.step.id): feed.step.settings}) %}{% endif %}{% endfor %}
             {% set marked = steps|filter(s => s.qualifyCount is null) is not empty %}
             {% set going = steps|reduce((sum, s) => sum + (s.qualifyCount ?? 0) * (s.qualifyScope.value == 'overall' ? 1 : s.sourceRoundIds|length), 0) %}
+            {#- The best of each country come on top of the count: then it is the least that go on -#}
+            {% set floor = steps|filter(s => s.bestOfEachCountry is not null) is not empty %}
             <div class="adv-between" data-advancement-goes-on="{{ marked ? 'marked' : going }}">
                 <i class="bi bi-arrow-down adv-arrow" aria-hidden="true"></i>
-                <span>{{ marked ? 'advancement_step.drawing.marked_go_on'|trans : 'advancement_step.drawing.go_on'|trans({'%count%': going}) }}</span>
+                <span>{{ marked ? 'advancement_step.drawing.marked_go_on'|trans : (floor ? 'advancement_step.drawing.go_on_at_least' : 'advancement_step.drawing.go_on')|trans({'%count%': going}) }}</span>
             </div>
         {% endif %}
         <section class="adv-stage" data-bracket-stage="{{ loop.index }}" aria-labelledby="adv-stage-{{ bracket.category.value }}-{{ loop.index }}">
@@ -32,9 +34,15 @@
                         {% set s = feed.step.settings %}
                         {% if s.qualifyCount is null %}
                             {% set come = 'advancement_step.drawing.marked_come'|trans %}
+                        {% elseif s.bestOfEachCountry is not null %}
+                            {#- Who comes on top for their country is known only from the results -#}
+                            {% set come = null %}
                         {% elseif s.targetBySource is not empty %}
-                            {% set mine = s.targetBySource|filter(target => target|lower == round.id|lower)|length %}
-                            {% set come = 'advancement_step.drawing.come'|trans({'%count%': s.qualifyCount * mine}) %}
+                            {#- Top N of all the source rounds together: how many of them come from which round is known only from the results -#}
+                            {% if s.qualifyScope.value != 'overall' %}
+                                {% set mine = s.targetBySource|filter(target => target|lower == round.id|lower)|length %}
+                                {% set come = 'advancement_step.drawing.come'|trans({'%count%': s.qualifyCount * mine}) %}
+                            {% endif %}
                         {% else %}
                             {% set total = s.qualifyCount * (s.qualifyScope.value == 'overall' ? 1 : s.sourceRoundIds|length) %}
                             {% set targets = max(1, s.targetRoundIds|length) %}

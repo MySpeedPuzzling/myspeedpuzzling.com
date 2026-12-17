@@ -16918,6 +16918,7 @@ advancement_step:
         broken: "Este paso ya no funciona como se definió:"
     drawing:
         go_on: "{0}No avanza nadie|{1}Avanza 1|[2,Inf[Avanzan %count%"
+        go_on_at_least: "{0}Avanzan los mejores de cada país|{1}Avanza al menos 1|[2,Inf[Avanzan al menos %count%"
         marked_go_on: "Avanzan los que marques"
         come: "{0}No llega nadie aquí|{1}Llega 1 aquí|[2,Inf[Llegan %count% aquí"
         come_between: "Llegan %low% o %high% aquí"

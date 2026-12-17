@@ -25,6 +25,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Puzzle picker: after a brand only, or after a puzzle chosen with a mouse, the field shrinks 22-24 px when it loses the focus; in Chromium at 375 px the first tap on the field below can be lost (needs a second tap, nothing saved wrong). Also before the redesign (21ceb5d0f). Check on a real phone before touching the shared picker.
 
 ## Event day (`docs/features/organizer-pages.md` "The event day", PR #992, 2026-12-17)
+- [ ] German and Czech still say "Sie" / "vy" in the stopwatch's reveal texts, round formats, the desk's puzzle errors and the
+  round page (`competition_toolkit.reveal_stopwatch.*`, `round_format.*`, `desk_puzzles.*`, `round_page.*`, `reveal_missed.*`) -
+  du / ty as the hall tools got it (2026-12-17)
 - [ ] Check-in by pairs: one tap for both partners, and "Partner missing" that goes from here to the pair. The check-in is a list
   of people; a pair belongs to a round, so it needs the round of the day and what one absent partner means for the result
 - [ ] Name tags "only those without one yet": the site does not know whose tag was printed (a date on the participant)

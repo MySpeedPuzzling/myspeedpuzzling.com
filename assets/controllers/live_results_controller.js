@@ -4399,9 +4399,12 @@ export default class extends Controller {
         this.sayKept();
     }
 
+    /** Asked of this one result, not of the phone: what was sent before the connection went stays "Saved". */
     sayKept() {
         if (this.toastSaid) {
-            this.setText(this.toastTextTarget, this.t(this.outbox.status().offline || navigator.onLine === false ? 'toastKept' : 'toastSaved', this.toastSaid));
+            const waits = (this.outbox.status().offline || navigator.onLine === false)
+                && [this.toastItem].flat().some((saved) => this.outbox.all().some((item) => item.entryRef === saved?.entryRef && item.field === saved.field));
+            this.setText(this.toastTextTarget, this.t(waits ? 'toastKept' : 'toastSaved', this.toastSaid));
         }
     }
 

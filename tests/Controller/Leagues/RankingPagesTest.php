@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
 
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
+use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\RankingData;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingEventCounts;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 
 /**
  * A ranking over time as its organiser and its visitors meet it (docs/features/leagues/ranking.md): created in "Leagues",
@@ -104,11 +109,15 @@ final class RankingPagesTest extends WebTestCase
         self::assertSame(5, $this->linesOf($ranking));
 
         $crawler = $this->get('/en/manage-ranking/' . $ranking . '/points');
-        self::assertCount(1, $crawler->filter('[data-ranking-imports] form'));
+        self::assertCount(1, $crawler->filter('[data-ranking-imports] li'));
 
-        // The same file again, corrected: instead of its own lines, the round's stays
+        // Hardly anything of the old list is in it, so it is asked and not guessed; in its place, the round's line stays
         $crawler = $this->upload($ranking, "Name;Event;Date;Points\nKim Marsh;Winter;5.12.2025;35\n");
+        self::assertCount(0, $crawler->filter('[data-ranking-replaces]'));
+        $this->browser->submit($crawler->filter('[data-ranking-next-to] button')->form());
+        $crawler = $this->browser->followRedirect();
         self::assertCount(1, $crawler->filter('[data-ranking-replaces]'));
+        self::assertSame('3', $crawler->filter('[data-ranking-gone]')->attr('data-ranking-gone'));
         $this->browser->submit($crawler->filter('[data-ranking-import-apply]')->form());
         self::assertResponseStatusCodeSame(303);
         self::assertSame(2, $this->linesOf($ranking));
@@ -123,7 +132,7 @@ final class RankingPagesTest extends WebTestCase
         $this->browser->submit($crawler->filter('[data-ranking-import-apply]')->form());
         self::assertSame(3, $this->linesOf($ranking));
         $crawler = $this->get('/en/manage-ranking/' . $ranking . '/points');
-        $this->browser->submit($crawler->filter('[data-ranking-imports] form')->first()->form());
+        $this->browser->submit($crawler->filter('[data-ranking-imports] form[data-mng-confirm]')->first()->form());
         self::assertResponseStatusCodeSame(303);
         self::assertSame(2, $this->linesOf($ranking));
         self::assertContains('2026-03-07 Robin Vale -> P' . 2 . ': 1', $this->data->lines($ranking), $spring['round']);
@@ -271,10 +280,187 @@ final class RankingPagesTest extends WebTestCase
 
         $this->organiser();
         $crawler = $this->get('/en/manage-ranking/' . $ranking);
-        $this->browser->submit($crawler->filter('[data-ranking-names-hidden] form')->form());
+        $crawler = $this->browser->click($crawler->filter('[data-ranking-names-hidden] a')->link());
+        self::assertSame('hidden', $crawler->filter('[data-ranking-imports] [data-ranking-names]')->attr('data-ranking-names'));
+        $this->browser->submit($crawler->filter('[data-ranking-imports] form:not([data-mng-confirm])')->form());
         self::assertResponseStatusCodeSame(303);
         $this->get($page);
         self::assertStringContainsString('Kim Marsh', $this->text());
+
+        // And back, from the settings - the state is written there too
+        $crawler = $this->get('/en/manage-ranking/' . $ranking . '/settings');
+        self::assertSame('shown', $crawler->filter('[data-ranking-names]')->attr('data-ranking-names'));
+        $this->browser->submit($crawler->filter('[data-ranking-imports] form')->form());
+        self::assertResponseStatusCodeSame(303);
+        $this->get($page);
+        self::assertStringNotContainsString('Kim Marsh', $this->text());
+        self::assertSelectorNotExists('[data-ranking-names-hidden]', 'the note is for the organisers of a preview');
+    }
+
+    public function testAListThatIsHereAlreadyIsPutInPlaceOfTheOldOneWhateverItsFileIsCalled(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->organiser();
+        $list = "Name;Event;Date;Points\nRobin Vale;Winter;5.12.2025;40\nKim Marsh;Winter;5.12.2025;30\nZoe Field;Winter;5.12.2025;20\n";
+        $this->browser->submit($this->upload($ranking, $list)->filter('[data-ranking-import-apply]')->form());
+        $robin = $this->data->database->fetchOne("SELECT id FROM league_ranking_person WHERE league_id = :league AND name = 'Robin Vale'", ['league' => $ranking]);
+
+        $crawler = $this->upload($ranking, $list . "Sam Reed;Winter;5.12.2025;not yet\nSam Reed;Spring;7.3.2026;5\n", 'points final.csv');
+        self::assertCount(1, $crawler->filter('[data-ranking-replaces]'));
+        self::assertSame(['3', '1', '1'], [$crawler->filter('[data-ranking-unchanged]')->attr('data-ranking-unchanged'), $crawler->filter('[data-ranking-new-lines]')->attr('data-ranking-new-lines'), $crawler->filter('[data-ranking-new-people]')->attr('data-ranking-new-people')]);
+        self::assertCount(1, $crawler->filter('[data-ranking-import-refused]'));
+        self::assertStringContainsString('not yet', $crawler->filter('[data-ranking-refused]')->text());
+
+        // "It is another list": next to the old one it would count its events twice, which is said - and back again
+        $this->browser->submit($crawler->filter('[data-ranking-replaces] button')->form());
+        self::assertResponseStatusCodeSame(303, $this->text());
+        $crawler = $this->browser->followRedirect();
+        self::assertCount(0, $crawler->filter('[data-ranking-replaces]'));
+        self::assertStringContainsString('Winter', $crawler->filter('[data-ranking-counted-already]')->text());
+        $this->browser->submit($crawler->filter('[data-ranking-next-to] button')->form());
+        $crawler = $this->browser->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-ranking-replaces]'));
+        $this->browser->submit($crawler->filter('[data-ranking-import-apply]')->form());
+        self::assertResponseStatusCodeSame(303, $this->text());
+
+        self::assertSame(4, $this->linesOf($ranking));
+        self::assertSame($robin, $this->data->database->fetchOne("SELECT id FROM league_ranking_person WHERE league_id = :league AND name = 'Robin Vale'", ['league' => $ranking]));
+        self::assertCount(1, $this->get('/en/manage-ranking/' . $ranking . '/points')->filter('[data-ranking-imports] li'));
+    }
+
+    public function testAnEventOfAListPublishedHereLaterIsAskedAboutOnTheRankingsPage(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->data->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 30)]);
+        $cup = $this->data->event('Spring Cup', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
+        $this->data->league($ranking);
+        $this->data->bus->dispatch(new RecalculateRankingRound($ranking, $cup['round']), [new TransportNamesStamp(['sync'])]);
+        $page = $this->data->published($ranking);
+        $this->organiser();
+
+        $crawler = $this->get('/en/manage-ranking/' . $ranking);
+        $crawler = $this->browser->click($crawler->filter('[data-ranking-twice] a')->link());
+        self::assertSame('open', $crawler->filter('[data-ranking-pair]')->attr('data-ranking-pair'));
+        $this->browser->submit($crawler->filter('[data-ranking-pair] button[value="brought"]')->form());
+        self::assertResponseStatusCodeSame(303, $this->text());
+        $crawler = $this->browser->followRedirect();
+        self::assertSame('brought', $crawler->filter('[data-ranking-pair]')->attr('data-ranking-pair'), 'it can be changed');
+        self::assertCount(1, $crawler->filter('[data-ranking-pair] [aria-pressed="true"]'));
+        self::assertCount(0, $this->get('/en/manage-ranking/' . $ranking)->filter('[data-ranking-twice]'));
+
+        $crawler = $this->get($page);
+        self::assertStringContainsString('Points of some earlier events come from the organiser', $crawler->text());
+        $lines = $this->get((string) $crawler->filter('[data-ranking-rows] turbo-frame')->attr('src'));
+        self::assertSame(['brought_counts', 'counted'], self::sorted($lines->filter('[data-ranking-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-ranking-line'))));
+    }
+
+    public function testACommaWithThreeDigitsIsAskedAboutBeforeAnythingIsAdded(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->organiser();
+        $crawler = $this->upload($ranking, "Name;Event;Date;Points;Country\nVale, Robin;Winter;5.12.2025;1,234;cz\nKim Marsh;Winter;5.12.2025;980;nowhere\n");
+        self::assertCount(1, $crawler->filter('[data-ranking-separator-unsure]'));
+        self::assertCount(0, $crawler->filter('[data-ranking-import-apply]'));
+        self::assertStringContainsString('nowhere', $crawler->filter('[data-ranking-ignored]')->text());
+
+        $this->browser->submit($crawler->filter('[data-ranking-separator-unsure] button[value="decimals"]')->form());
+        $crawler = $this->browser->followRedirect();
+        self::assertCount(0, $crawler->filter('[data-ranking-separator-unsure]'));
+        self::assertCount(1, $crawler->filter('[data-ranking-import-ignored]'));
+        $this->browser->submit($crawler->filter('[data-ranking-import-apply]')->form());
+        self::assertSame(['2025-12-05 Kim Marsh -> P1: 980', '2025-12-05 Robin Vale -> P2: 1.23'], $this->data->lines($ranking));
+    }
+
+    public function testThePointsMayBeOnAnotherSheetOfTheWorkbook(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->organiser();
+        $path = sys_get_temp_dir() . '/ranking-' . bin2hex(random_bytes(6)) . '.xlsx';
+        $writer = new Writer();
+        $writer->openToFile($path);
+        $writer->getCurrentSheet()->setName('Read me');
+        $writer->addRow(Row::fromValues(['Points of our events, kept since 2019']));
+        $writer->addNewSheetAndMakeItCurrent()->setName('Points');
+        $writer->addRow(Row::fromValues(['Name', 'Event', 'When', 'Points', 'MSP ID', 'Remarks']));
+        $writer->addRow(Row::fromValues(['Robin Vale', 'Winter', '2025-12-05', 40, '', 'A long road']));
+        $writer->close();
+
+        $crawler = $this->upload($ranking, (string) file_get_contents($path), 'points.xlsx');
+        unlink($path);
+        self::assertCount(0, $crawler->filter('[data-ranking-missing-columns]'));
+        self::assertStringContainsString('Robin Vale', $crawler->filter('[data-ranking-preview-lines]')->text());
+    }
+
+    public function testSettingsSayTheAllowedRangeAndWhatCountsAsOneEvent(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->organiser();
+        $form = $this->get('/en/manage-ranking/' . $ranking . '/settings')->filter('[data-ranking-settings]')->form();
+        $name = $form->getName();
+        self::assertSame('once', $form->getValues()[$name . '[eventCounts]'] ?? null);
+
+        $this->browser->submit($form, [$name . '[periodParams][last_months][months]' => '0']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Choose a number from 1 to 120.', $this->text());
+
+        $this->browser->submit($form, [$name . '[periodParams][last_months][months]' => '24', $name . '[eventCounts]' => 'every_round']);
+        self::assertResponseStatusCodeSame(303, $this->text());
+        self::assertSame(RankingEventCounts::EveryRound, $this->data->league($ranking)->rankingRules()->eventCounts);
+    }
+
+    public function testTheOrganisersPreviewSpeaksOfARankingAndOfTheNamesItLeavesOut(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->data->import($ranking, [RankingData::imported('Kim Marsh', 'Winter', '2025-12-05', 30)], namesMayBeShown: false);
+        $slug = $this->data->database->fetchOne('SELECT slug FROM league WHERE id = :id', ['id' => $ranking]);
+        self::assertIsString($slug);
+        $this->organiser();
+        $crawler = $this->get('/en/leagues/' . $slug);
+
+        self::assertStringContainsString('this ranking is not published yet', $crawler->filter('[data-league-preview-banner]')->text());
+        self::assertCount(1, $crawler->filter('[data-ranking-hidden-names]'));
+        self::assertStringNotContainsString('Kim Marsh', $this->text());
+    }
+
+    public function testAnAccountOfSomebodyElseLeadsToPuttingThemTogether(): void
+    {
+        $this->data->event('Spring', '2026-03-07 10:00:00', ['Robin Vale' => ['seconds' => 1800, 'player' => PlayerFixture::PLAYER_REGULAR]]);
+        $this->data->event('Summer', '2026-06-07 10:00:00', ['Bobby Vale' => 1900]);
+        $ranking = $this->data->ranking();
+        $this->organiser();
+        $crawler = $this->get('/en/manage-ranking/' . $ranking . '/people?q=bobby');
+        $crawler = $this->browser->click($crawler->filter('[data-ranking-people] a')->first()->link());
+        $code = $this->data->database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($code);
+        $this->browser->submit($crawler->filter('form[action$="/connect"]')->form(), ['code' => $code]);
+        self::assertResponseStatusCodeSame(303);
+        $crawler = $this->browser->followRedirect();
+        self::assertStringContainsString('Robin Vale', $crawler->filter('[data-ranking-account-taken]')->text());
+
+        // Whoever of the two stays, the page after it is there
+        $this->browser->submit($crawler->filter('[data-ranking-account-taken] form')->form());
+        self::assertResponseStatusCodeSame(303, $this->text());
+        $crawler = $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('[data-ranking-line]'));
+        self::assertSame(1, $this->data->database->fetchOne('SELECT COUNT(*) FROM league_ranking_person WHERE league_id = :league', ['league' => $ranking]));
+    }
+
+    public function testTwoPeopleOfOneNameAreToldApartInTheQuestion(): void
+    {
+        $this->data->event('Spring', '2026-03-07 10:00:00', ['Anna Kowal' => ['seconds' => 1800, 'country' => 'cz'], 'Anna Kowal#2' => ['seconds' => 1900, 'country' => 'pl']]);
+        $this->data->event('Summer', '2026-06-07 10:00:00', ['Anna Kowal' => ['seconds' => 1800, 'country' => 'pl']]);
+        $ranking = $this->data->ranking();
+        $this->organiser();
+        $crawler = $this->get('/en/manage-ranking/' . $ranking . '/who-is-who');
+        $candidates = $crawler->filter('[data-ranking-candidate]');
+
+        self::assertCount(2, $candidates);
+        self::assertCount(2, array_unique($candidates->each(static fn (Crawler $candidate): string => $candidate->text())), 'no two answers read the same');
+        self::assertStringContainsString('Spring', $candidates->first()->text());
+        self::assertStringContainsString('Place', $candidates->first()->text());
+        self::assertCount(1, $candidates->filter('[data-ranking-likely]'));
+        self::assertCount(1, $candidates->first()->filter('[data-ranking-likely]'), 'the Polish one, first in the list');
     }
 
     public function testOnlyItsOrganisersManageIt(): void

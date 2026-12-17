@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingEventCounts;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -64,9 +65,10 @@ final readonly class RankingData
         return $id->toString();
     }
 
-    public static function rules(int $months = 24, null|int $best = null, int $needed = 0, string $scoring = 'points_field_size'): RankingRules
+    public static function rules(int $months = 24, null|int $best = null, int $needed = 0, string $scoring = 'points_field_size', RankingEventCounts $eventCounts = RankingEventCounts::Once): RankingRules
     {
         return new RankingRules(
+            eventCounts: $eventCounts,
             scoring: new LeagueRuleChoice($scoring),
             period: new LeagueRuleChoice('last_months', ['months' => $months]),
             count: new LeagueRuleChoice('best_n', ['n' => $best, 'minWeeks' => $needed, 'dropTiming' => 'every_week']),

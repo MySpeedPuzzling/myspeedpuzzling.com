@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingCalculator;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\Rules\LastMonthsPeriod;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsFieldSizeScoring;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingEventCounts;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingLineStatus;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingTogether;
 
@@ -103,6 +104,29 @@ final class RankingCalculatorTest extends TestCase
         self::assertSame([RankingLineStatus::Counted, RankingLineStatus::NotAmongBest, RankingLineStatus::OlderThanPeriod], [$verdicts['newer']->status, $verdicts['equal']->status, $verdicts['old']->status]);
     }
 
+    public function testAnEventCountsOnceWithTheBestRoundOfIt(): void
+    {
+        $lines = [
+            new RankingLineInput('morning', '2026-09-01', 3000, eventKey: 'cup'),
+            new RankingLineInput('final', '2026-09-02', 5000, eventKey: 'cup'),
+            new RankingLineInput('other', '2026-06-01', 2000, eventKey: 'open'),
+        ];
+        $once = self::rules(best: 2, needed: 3);
+        $today = new DateTimeImmutable(self::TODAY);
+
+        // The minimum counts events as well
+        $row = RankingCalculator::compute($once, [new RankingPersonInput('robin', $lines)], $today)->notRanked[0];
+        self::assertSame([7000, 2, 1], [$row->total, $row->played, $row->toGo]);
+        $verdicts = RankingCalculator::verdicts($once, $lines, $today);
+        self::assertSame([RankingLineStatus::OtherRound, RankingLineStatus::Counted, RankingLineStatus::Counted], [$verdicts['morning']->status, $verdicts['final']->status, $verdicts['other']->status]);
+
+        $every = self::rules(best: 2, needed: 3, eventCounts: RankingEventCounts::EveryRound);
+        $row = RankingCalculator::compute($every, [new RankingPersonInput('robin', $lines)], $today)->ranked[0];
+        self::assertSame([8000, 3], [$row->total, $row->played]);
+        $verdicts = RankingCalculator::verdicts($every, $lines, $today);
+        self::assertSame([RankingLineStatus::Counted, RankingLineStatus::NotAmongBest], [$verdicts['morning']->status, $verdicts['other']->status]);
+    }
+
     /**
      * @param array<string, list<array{string, int}>> $people
      */
@@ -117,13 +141,14 @@ final class RankingCalculatorTest extends TestCase
         return RankingCalculator::compute($rules, $inputs, new DateTimeImmutable(self::TODAY));
     }
 
-    private static function rules(int $months = 24, null|int $best = null, int $needed = 0, RankingTogether $together = RankingTogether::Sum): RankingResolvedRules
+    private static function rules(int $months = 24, null|int $best = null, int $needed = 0, RankingTogether $together = RankingTogether::Sum, RankingEventCounts $eventCounts = RankingEventCounts::Once): RankingResolvedRules
     {
         return new RankingResolvedRules(
             new LeagueResolvedRule(new PointsFieldSizeScoring(), []),
             new LeagueResolvedRule(new LastMonthsPeriod(), ['months' => $months]),
             new LeagueResolvedRule(new BestNCountPolicy(), ['n' => $best, 'minWeeks' => $needed, 'dropTiming' => 'every_week']),
             $together,
+            eventCounts: $eventCounts,
         );
     }
 

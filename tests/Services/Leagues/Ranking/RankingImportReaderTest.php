@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingImportRow;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingImportReader;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportField;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingReading;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 
 final class RankingImportReaderTest extends TestCase
@@ -31,6 +32,7 @@ final class RankingImportReaderTest extends TestCase
     public static function provideHeadings(): iterable
     {
         yield 'English' => ['Full name|Event|Date|Pts.|Place|Out of|MySpeedPuzzling code', 'name0 event1 day2 points3 place4 field5 code6'];
+        yield 'headings of people who wrote it for themselves' => ['Name|Event|When|Pts|MSP ID|Remarks', 'name0 event1 day2 points3 code4 note5'];
         yield 'Czech' => ['Jméno|Soutěž|Datum|Body|Umístění|Počet účastníků|Země|Poznámka', 'name0 event1 day2 points3 place4 field5 country6 note7'];
         yield 'German' => ['Punkte|Platz|Name|Veranstaltung|Tag', 'points0 place1 name2 event3 day4'];
         yield 'Spanish' => ['Nombre|Evento|Fecha|Puntos|Puesto', 'name0 event1 day2 points3 place4'];
@@ -94,6 +96,47 @@ final class RankingImportReaderTest extends TestCase
         yield 'too many' => ['99999999', null];
     }
 
+    /**
+     * @param list<string> $points
+     */
+    #[DataProvider('provideSeparators')]
+    public function testOneSeparatorWithThreeDigitsIsAskedAboutOnce(array $points, null|string $expected): void
+    {
+        self::assertSame($expected, RankingImportReader::separator(new ParticipantSheet(['Points'], array_map(static fn (string $value): array => [$value], $points)), ['points' => 0]));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, null|string}>
+     */
+    public static function provideSeparators(): iterable
+    {
+        yield 'nobody can tell' => [['1,234', '980', '45'], null];
+        yield 'a point too' => [['1.234', '980'], null];
+        yield 'another one with a comma before one digit' => [['1,234', '98,5'], RankingReading::DECIMALS];
+        yield 'both separators somewhere' => [['1,234', '98.5'], RankingReading::THOUSANDS];
+        yield 'both in one number' => [['1,234', '2,345.5'], RankingReading::THOUSANDS];
+        yield 'nothing to ask' => [['980', '45,5', '0,125'], RankingReading::THOUSANDS];
+    }
+
+    public function testTheAnswerHoldsForTheWholeFile(): void
+    {
+        $points = fn (string $separator): array => array_map(static fn (RankingImportRow $row): null|int => $row->line?->points, $this->read([['Robin Vale', 'Spring', '2026-03-07', '1,234'], ['Kim Marsh', 'Spring', '2026-03-07', '12.500'], ['Zoe Field', 'Spring', '2026-03-07', '45']], separator: $separator));
+
+        self::assertSame([123400, 1250000, 4500], $points(RankingReading::THOUSANDS));
+        self::assertSame([123, 1250, 4500], $points(RankingReading::DECIMALS));
+    }
+
+    public function testTheSurnameInFrontIsTurnedAround(): void
+    {
+        $names = fn (string $name, bool $surnameFirst = false): null|string => $this->read([[$name, 'Spring', '2026-03-07', '5']], surnameFirst: $surnameFirst)[0]->line?->name;
+
+        self::assertSame('Robin Vale', $names('Vale, Robin'));
+        self::assertSame('Robin de la Vale', $names('de la Vale, Robin'));
+        self::assertSame('Vale Robin', $names('Vale Robin'));
+        self::assertSame('Robin Vale', $names('Vale Robin', surnameFirst: true));
+        self::assertSame('Robin', $names('Robin', surnameFirst: true));
+    }
+
     public function testWhatTheLineStillSaysAndWhatItCannot(): void
     {
         [$whole, $together, $wrong, $noName] = $this->read([
@@ -137,7 +180,7 @@ final class RankingImportReaderTest extends TestCase
      *
      * @return list<RankingImportRow>
      */
-    private function read(array $rows, bool $dayFirst = true): array
+    private function read(array $rows, bool $dayFirst = true, null|string $separator = null, bool $surnameFirst = false): array
     {
         $numbered = [];
 
@@ -145,6 +188,6 @@ final class RankingImportReaderTest extends TestCase
             $numbered[$index + 2] = array_pad($cells, count(self::HEADERS), '');
         }
 
-        return RankingImportReader::read(new ParticipantSheet(self::HEADERS, $numbered), RankingImportReader::columns(self::HEADERS), $dayFirst, new DateTimeImmutable('2026-10-14 12:00:00'));
+        return RankingImportReader::read(new ParticipantSheet(self::HEADERS, $numbered), RankingImportReader::columns(self::HEADERS), new RankingReading($dayFirst, RankingReading::separator($separator), $surnameFirst), new DateTimeImmutable('2026-10-14 12:00:00'));
     }
 }

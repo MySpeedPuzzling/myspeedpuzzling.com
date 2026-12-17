@@ -852,13 +852,15 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 
     /**
      * A ranking over time (leagues/ranking.md): names, events and notes typed or imported, its own name and description -
-     * on the public page, the opened lines, the embed and the organiser's pages.
+     * on the public page, the opened lines, the embed and the organiser's pages (one event from two sources, who is who).
      */
     public function testARankingOverTime(): void
     {
         $browser = self::createClient();
         $browser->disableReboot();
         $data = $this->rankingData();
+        // The same event published here as well: asked about on the points page, a candidate of its own on "Who is who?"
+        $data->event(self::PAYLOAD, '2026-03-07 10:00:00', [self::PAYLOAD . ' A' => ['seconds' => 1800, 'country' => 'cz']]);
         $ranking = $data->ranking(name: self::PAYLOAD);
         $data->database->executeStatement('UPDATE league SET description = :text WHERE id = :id', ['text' => self::PAYLOAD, 'id' => $ranking]);
         $line = static fn (string $name, string $event, string $day, null|string $country): RankingImportedLine => new RankingImportedLine($name, $event, $day, 500, place: 1, fieldSize: 3, note: self::PAYLOAD, country: $country);
@@ -867,7 +869,8 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $crawler = $browser->request('GET', $page);
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'A ranking');
         $lines = (string) $crawler->filter('turbo-frame')->attr('src');
-        $person = $data->database->fetchOne('SELECT id FROM league_ranking_person WHERE league_id = :id', ['id' => $ranking]);
+        $person = $data->database->fetchOne('SELECT id FROM league_ranking_person WHERE league_id = :id LIMIT 1', ['id' => $ranking]);
+        self::assertGreaterThan(0, $data->database->fetchOne('SELECT COUNT(*) FROM league_ranking_event_pair WHERE league_id = :id', ['id' => $ranking]), 'No canary: no event twice');
         self::assertIsString($person);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $manage = '/en/manage-ranking/' . $ranking;

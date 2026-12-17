@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Leagues\Ranking;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LeagueRankingPerson;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
+use SpeedPuzzling\Web\Exceptions\RankingAccountTaken;
 use SpeedPuzzling\Web\Exceptions\RankingPeopleNotOne;
 use SpeedPuzzling\Web\Message\AnswerRankingWho;
 use SpeedPuzzling\Web\Message\ConnectRankingPerson;
@@ -261,10 +262,19 @@ final class RankingRoundsTest extends KernelTestCase
         $code = $this->data->database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         self::assertIsString($code);
 
-        $this->data->bus->dispatch(new ConnectRankingPerson($ranking, $this->personId($ranking, 'Robin Vale'), $code));
-        $this->recalculate($ranking);
+        $robin = $this->personId($ranking, 'Robin Vale');
+        $bobby = $this->personId($ranking, 'Bobby Vale');
 
-        // The player had a person already: the two are one
+        // The player is somebody here already: whose account it is is told, and the organiser says whether they are one
+        try {
+            $this->data->bus->dispatch(new ConnectRankingPerson($ranking, $robin, $code));
+            self::fail('Two people of one account');
+        } catch (RankingAccountTaken $taken) {
+            self::assertSame($bobby, $taken->personId);
+        }
+
+        $this->data->bus->dispatch(new MergeRankingPeople($ranking, $bobby, $robin));
+        $this->recalculate($ranking);
         self::assertSame(['2026-03-07 Robin Vale -> P1: 1', '2026-09-07 Bobby Vale -> P1: 1'], $this->data->lines($ranking));
         self::assertSame(1, $this->rowsOf('league_ranking_person', $ranking, 'AND player_id IS NOT NULL'));
     }

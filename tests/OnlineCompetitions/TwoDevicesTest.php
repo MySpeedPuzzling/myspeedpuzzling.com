@@ -329,6 +329,23 @@ final class TwoDevicesTest extends KernelTestCase
         self::assertSame('confirmed', $this->reviewStatus());
     }
 
+    public function testInASimpleTimerRoundTheDoneButtonAloneIsReady(): void
+    {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $startMs = $this->startOnlineRound();
+        $this->connection->executeStatement('UPDATE online_entry SET ready_at = NULL');
+        $this->entityManager()->clear();
+        $this->record(self::NOTEBOOK, [self::ready($startMs - 9_000, camera: false, controls: true, sound: true)]);
+        $readyAt = fn (): mixed => $this->connection->fetchOne('SELECT ready_at FROM online_entry WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        self::assertNull($readyAt(), 'a camera round: the one that films is ready');
+
+        $this->connection->executeStatement('UPDATE online_round SET camera_mode = :none', ['none' => 'none']);
+        $this->entityManager()->clear();
+        $this->record(self::NOTEBOOK, [self::ready($startMs - 5_000, camera: false, controls: true, sound: true)]);
+        self::assertNotNull($readyAt());
+        self::assertNotSame(self::NOTEBOOK, $this->activeDevice(), 'it never holds the entry all the same');
+    }
+
     public function testACameraRoundNobodyFilmedWaitsForAPerson(): void
     {
         $this->confirmation(OnlineConfirmation::Automatic);

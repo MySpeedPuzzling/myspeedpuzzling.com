@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDevicePairs;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineEventInput;
@@ -322,6 +323,17 @@ readonly final class RecordOnlineEntryEventsHandler
     private function applyReady(OnlineEntry $onlineEntry, OnlineEventInput $input, string $deviceId, array $devices, null|array $roles): bool
     {
         if ($roles !== null && $roles['camera'] === false) {
+            // A round that films nothing (the simple timer): the Done button alone is ready - with a camera round the device
+            // that films is (the page refuses a ready without one)
+            if (
+                $onlineEntry->readyAt === null
+                && $this->onlineRoundRepository->ofRound($onlineEntry->entry->round->id->toString())?->cameraMode === OnlineCameraMode::None
+            ) {
+                $onlineEntry->readyAt = new DateTimeImmutable('@' . intdiv($input->clientMs, 1000));
+                $onlineEntry->clockOffsetMs = $input->offsetMs;
+                $onlineEntry->clockRttMs = $input->rttMs;
+            }
+
             if ($onlineEntry->activeDeviceId === $deviceId) {
                 $onlineEntry->activeDeviceId = null;
 

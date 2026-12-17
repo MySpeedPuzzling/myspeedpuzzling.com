@@ -24,6 +24,10 @@ venue's files:
 - Others watch a time-lapse while the owner allows it, for as long as the video exists. Downloading stays the owner's.
 - Time-lapses are free for every participant, guests included.
 - In the lounge people unmute freely until 12 microphones are open, then they raise a hand.
+- **The finish photo becomes the result's photo** when the result goes to the profile and the camera was on. The
+  window after Done shows it with "Remove" and "Choose another"; it is the sharpest full-size still 1-4 s after the tap
+  (hands off the puzzle), taken by the camera device when it learns of the Done, so also for a Done on the other device.
+  The get-ready switch covers result and photo; a guest's photo goes along when they claim the result later.
 - The 300-connection test runs on rented servers (§2.5).
 - The solve recorded in advance (J) and the organisation ranking (K) are ready **before 24 February** too.
 

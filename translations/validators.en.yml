@@ -48,6 +48,11 @@ auth:
     password_required: "Enter a password."
     password_too_short: "Use at least {{ limit }} characters."
     current_password_required: "Enter your current password."
+league_wizard:
+    category_required: "Choose who plays."
+    country_required: "Choose the country."
+    first_night_required: "Choose the first week."
+    weeks_required: "Enter how many weeks you puzzle."
 competition:
     participants:
         import:
@@ -75,3 +80,4 @@ organizer_form:
     round_target_required: "Choose where the round goes."
     brand_required: "Choose a brand."
     puzzle_required: "Choose a puzzle."
+    pieces_required: "Enter how many pieces it has."

@@ -29,11 +29,21 @@ final class LeagueWizardPuzzleGroupFormType extends AbstractType
             'label' => 'league_wizard.puzzles.mode',
             'expanded' => true,
             'choices' => [
+                'league_wizard.puzzles.mode_keep' => LeagueWizardPuzzleGroupFormData::KEEP,
                 'league_wizard.puzzles.mode_later' => LeagueWizardPuzzleGroupFormData::LATER,
                 'league_wizard.puzzles.mode_weekly' => LeagueWizardPuzzleGroupFormData::WEEKLY,
                 'league_wizard.puzzles.mode_pool' => LeagueWizardPuzzleGroupFormData::POOL,
             ],
         ]);
+
+        foreach (['poolShown', 'poolKept'] as $name) {
+            $builder->add($name, CollectionType::class, [
+                'entry_type' => HiddenType::class,
+                'label' => false,
+                'allow_add' => true,
+                'allow_delete' => true,
+            ]);
+        }
 
         foreach (['pool', 'weekly'] as $name) {
             $builder->add($name, CollectionType::class, [

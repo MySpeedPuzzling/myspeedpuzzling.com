@@ -4,68 +4,64 @@
     Required: competition, rounds (list<CompetitionRound>), rounds_puzzles (round id => list<RoundPuzzleForManagement>),
     advancement_steps, standings
 #}
-<div class="card shadow-sm mb-3" data-event-wizard-review-rounds>
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start gap-2">
-            <h2 class="h6 mb-2">{{ 'event_wizard.review.rounds'|trans({'%count%': rounds|length}) }}</h2>
-            <span class="small flex-shrink-0">
-                <a href="{{ path('event_wizard_structure', {competitionId: competition.id}) }}">{{ 'event_wizard.review.edit_structure'|trans }}</a>
-                · <a href="{{ path('event_wizard_puzzles', {competitionId: competition.id}) }}">{{ 'event_wizard.review.edit_puzzles'|trans }}</a>
-            </span>
-        </div>
+<section class="mng-card mng-card--list" data-event-wizard-review-rounds>
+    <header class="mng-card-head">
+        <h2 class="mng-card-title">{{ 'event_wizard.review.rounds'|trans({'%count%': rounds|length}) }}</h2>
+        <span class="mng-push">
+            <a class="mng-quiet" href="{{ path('event_wizard_structure', {competitionId: competition.id, from: 'review'}) }}">{{ 'event_wizard.review.edit_structure'|trans }}</a>
+            <a class="mng-quiet" href="{{ path('event_wizard_puzzles', {competitionId: competition.id, from: 'review'}) }}">{{ 'event_wizard.review.edit_puzzles'|trans }}</a>
+        </span>
+    </header>
+    <ul class="wz-rounds">
         {% for round in rounds %}
             {%- set round_puzzles = rounds_puzzles[round.id.toString] ?? [] -%}
-            <div class="border-top py-2 small" data-event-wizard-review-round>
-                <div class="d-flex flex-wrap justify-content-between gap-1">
-                    <span class="fw-semibold">{{ round.name }}</span>
-                    <span class="text-muted">{{ zoned_datetime(round.startsAt, round.displayTimezone, round.timezoneAssumed) }}</span>
+            <li data-event-wizard-review-round>
+                <div class="wz-round-what">
+                    <div class="mng-row-title">{{ round.name }}</div>
+                    <small>
+                        {{- organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed, round.startTimeKnown) }} ·
+                        {{ (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans -}}
+                        {%- if round.category.value == 'team' and round.teamSize is not null %} ({{ 'event_wizard.review.team_of'|trans({'%count%': round.teamSize}) }}){% endif -%}
+                        {%- if round.minutesLimit is not null %} · {{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}{% endif -%}
+                    </small>
                 </div>
-                <div class="text-muted">
-                    {{- (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans -}}
-                    {%- if round.category.value == 'team' and round.teamSize is not null %} ({{ 'event_wizard.review.team_of'|trans({'%count%': round.teamSize}) }}){% endif -%}
-                    {%- if round.minutesLimit is not null %} · {{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}{% endif -%}
+                <div class="wz-round-puzzles">
+                    {% for round_puzzle in round_puzzles %}
+                        <div>
+                            {%- if round_puzzle.customLabel is not null %}<b data-event-wizard-review-label>{{ round_puzzle.customLabel }}</b> {% endif -%}
+                            {{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}
+                            {%- if round.unboxed or round_puzzle.unboxed %} <span data-event-wizard-review-unboxed>· <i class="bi bi-box-seam" aria-hidden="true"></i> {{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% endif -%}
+                            {%- if round_puzzle.hideUntilRoundStarts %} · <i class="bi bi-lock" aria-hidden="true"></i> {{ include('event_wizard/_secret_line.html.twig', {round: round, round_puzzle: round_puzzle}, with_context = false) }}{% endif -%}
+                            </small>
+                        </div>
+                    {% else %}
+                        <div class="wz-quiet" data-event-wizard-review-puzzle-later>{{ 'event_wizard.review.puzzle_later'|trans }}</div>
+                    {% endfor %}
+                    {% if round.puzzleFormat.value == 'pick' %}
+                        <div>{{ include('competition_toolkit/_round_format_summary.html.twig', {puzzle_format: round.puzzleFormat.value, puzzles_to_solve: round.puzzlesToSolve, puzzles_count: round_puzzles|length}, with_context = false) }}</div>
+                    {% endif %}
                 </div>
-                {% for round_puzzle in round_puzzles %}
-                    <div>
-                        {%- if round_puzzle.customLabel is not null %}<span class="fw-medium" data-event-wizard-review-label>{{ round_puzzle.customLabel }}</span> · {% endif -%}
-                        {{ round_puzzle.manufacturerName }} · {{ round_puzzle.puzzleName }} · {{ round_puzzle.piecesCount }}
-                        {%- if round.unboxed or round_puzzle.unboxed %} <span class="text-muted" data-event-wizard-review-unboxed>· <i class="bi bi-box-seam"></i> {{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% endif %}
-                        {% if round_puzzle.hideUntilRoundStarts %}
-                            <span class="text-muted">
-                                · <i class="ci-locked"></i>
-                                {%- if round_puzzle.revealMode.value == 'automatic' %}
-                                    {{ 'event_wizard.review.secret_automatic'|trans({'%time%': zoned_datetime(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)}) }}
-                                {%- else %}
-                                    {{ (round_puzzle.revealMode.value == 'stopwatch' and round.stopwatchRevealDelayMinutes > 0 ? 'event_wizard.review.secret_stopwatch_delayed' : 'event_wizard.review.secret_' ~ round_puzzle.revealMode.value)|trans({'%minutes%': round.stopwatchRevealDelayMinutes}) }}
-                                {%- endif -%}
-                            </span>
-                        {% endif %}
-                    </div>
-                {% else %}
-                    <div class="text-muted" data-event-wizard-review-puzzle-later>{{ 'event_wizard.review.puzzle_later'|trans }}</div>
-                {% endfor %}
-                {% if round.puzzleFormat.value == 'pick' %}
-                    <div>{{ include('competition_toolkit/_round_format_summary.html.twig', {puzzle_format: round.puzzleFormat.value, puzzles_to_solve: round.puzzlesToSolve, puzzles_count: round_puzzles|length}, with_context = false) }}</div>
-                {% endif %}
-            </div>
+            </li>
         {% else %}
-            <p class="small text-muted mb-0">{{ 'event_wizard.review.no_rounds'|trans }}</p>
+            <li class="wz-quiet">{{ 'event_wizard.review.no_rounds'|trans }}</li>
         {% endfor %}
+    </ul>
 
-        {% if advancement_steps is not empty or standings is not empty %}
-            <div class="border-top pt-2 small" data-event-wizard-review-toolkit>
+    {% if advancement_steps is not empty or standings is not empty %}
+        <div class="wz-card-body wz-card-body--line" data-event-wizard-review-toolkit>
+            <ul class="wz-items">
                 {% for advancement_step in advancement_steps %}
-                    <div><i class="ci-arrow-right me-1"></i>{{ advancement_step.name ?? '' }}: {{ 'event_wizard.structure.advance_summary'|trans({'%count%': advancement_step.settings.qualifyCount ?? 0}) }}</div>
+                    <li data-event-wizard-review-advance><i class="bi bi-arrow-right-short" aria-hidden="true"></i><span>{{ advancement_step.name ?? '' }}: {{ 'event_wizard.structure.advance_summary'|trans({'%count%': advancement_step.settings.qualifyCount ?? 0}) }}</span></li>
                 {% endfor %}
                 {% for standing in standings %}
-                    <div><i class="ci-list me-1"></i>{{ standing.name }} <span class="text-muted">· {{ 'event_wizard.structure.standing_unpublished'|trans }}</span></div>
-                    <div class="text-muted ms-4" data-event-wizard-review-standing-rules>{{ include('standing/_rules.html.twig', {rules: standing.rules}, with_context = false) }}</div>
+                    <li><i class="bi bi-list-ol" aria-hidden="true"></i><span>{{ standing.name }} <small>{{ 'event_wizard.structure.standing_unpublished'|trans }}</small>
+                        <small class="d-block" data-event-wizard-review-standing-rules>{{ include('standing/_rules.html.twig', {rules: standing.rules}, with_context = false) }}</small></span></li>
                 {% endfor %}
-                {% if standings is not empty %}
-                    {#- The same table for a whole championship can only be copied once entries exist (seating.md "Same tables") -#}
-                    <div class="mt-2" data-event-wizard-review-same-tables><i class="ci-info me-1"></i>{{ 'event_wizard.review.same_tables'|trans }}</div>
-                {% endif %}
-            </div>
-        {% endif %}
-    </div>
-</div>
+            </ul>
+            {% if standings is not empty %}
+                {#- The same table for a whole championship can only be copied once entries exist (seating.md "Same tables") -#}
+                <p class="form-text mb-0" data-event-wizard-review-same-tables>{{ 'event_wizard.review.same_tables'|trans }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>

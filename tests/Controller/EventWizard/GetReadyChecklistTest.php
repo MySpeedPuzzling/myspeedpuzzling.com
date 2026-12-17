@@ -205,9 +205,9 @@ final class GetReadyChecklistTest extends WebTestCase
 
         $crawler = $this->browser()->request('GET', '/en/new-event/' . $competitionId . '/review');
         $this->browser()->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
 
-        $crawler = $this->browser()->followRedirect();
+        $crawler = $this->browser()->request('GET', '/en/manage-event/' . $competitionId);
         self::assertSelectorTextContains('[data-get-ready-heading]', "Published - here's what's left");
         self::assertSame('true', $crawler->filter('[data-get-ready]')->attr('data-get-ready-force-open-value'));
         self::assertSame('todo', $crawler->filter('[data-get-ready-row="rounds"]')->attr('data-get-ready-state'));

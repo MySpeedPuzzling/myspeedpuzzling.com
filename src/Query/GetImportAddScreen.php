@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\DataImportLimits;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\DataImportStatus;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * What the "Add" screens of a spreadsheet import read (docs/features/data-import/adding-screens.md): what is ready
@@ -82,6 +83,8 @@ readonly final class GetImportAddScreen
         // "Nothing to wish for": a solve of the puzzle - an unfinished result is none (unfinished-results-plan.md, step 3), as
         // in ImportNeverTwice::hasSolved()
         $solved = CountsAsSolve::condition('result');
+        // ... or a puzzle they own - as ImportRowAdder
+        $owned = OwnedCollectionItem::condition('item');
         $import = $imports !== null ? '' : <<<SQL
 import AS (
     SELECT data_import.id, data_import.status, data_import.cells_wiped_at
@@ -152,7 +155,7 @@ judged AS (
             ) AS can_own,
             ready.choice <> 'unlisted' AND ready.is_wish
                 AND ready.puzzle_id NOT IN (SELECT wish.puzzle_id FROM wish_list_item wish WHERE wish.player_id = :playerId)
-                AND ready.puzzle_id NOT IN (SELECT item.puzzle_id FROM collection_item item WHERE item.player_id = :playerId)
+                AND ready.puzzle_id NOT IN (SELECT item.puzzle_id FROM collection_item item WHERE item.player_id = :playerId AND {$owned})
                 AND ready.puzzle_id NOT IN (SELECT result.puzzle_id FROM puzzle_solving_time result WHERE result.player_id = :playerId AND {$solved})
                 AS can_wish
         FROM ready

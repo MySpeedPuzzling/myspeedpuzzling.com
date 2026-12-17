@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueWizardNightTimeRefused;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotManaged;
-use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlacesFormData;
 use SpeedPuzzling\Web\FormType\LeagueWizardPlacesFormType;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
@@ -94,9 +93,8 @@ final class LeagueWizardPlacesController extends AbstractController
         $country = $state->homeCountryCode ?? $player->countryCode?->name;
         $data = new LeagueWizardPlacesFormData();
         $data->country = $country;
-        $place = new LeagueWizardPlaceFormData();
-        $place->timezone = LeagueWizardTimezones::onlyZoneOf($country);
-        $data->places = [$place];
+        // Its zone filled in from the country, as in the event wizard
+        $data->places = [LeagueWizardPlacesFormType::emptyPlace($country)];
         $data->hasDivisions = $state->divisions !== [];
         $data->divisions = $state->divisions !== [] ? array_map(static fn (array $division): string => $division['name'], $state->divisions) : ['', ''];
 
@@ -106,6 +104,9 @@ final class LeagueWizardPlacesController extends AbstractController
             unset($answers[self::REMOVE_GROUPS], $answers['divisions']);
             $answers['hasDivisions'] = '0';
         }
+
+        $answers = self::withoutEmptyPlaces($answers);
+        $zonesToCheck = [];
 
         // The answers name another country (read through the form - its values are not the codes): its zones are
         // offered first, and a zone of another country (filled in for the country before) is no answer - the place's
@@ -117,7 +118,7 @@ final class LeagueWizardPlacesController extends AbstractController
 
             if ($probe->country !== $country && $zones !== []) {
                 $country = $probe->country;
-                $answers = self::withoutZonesOutside($answers, $zones);
+                [$answers, $zonesToCheck] = self::withoutZonesOutside($answers, $country, $zones);
             }
         }
 
@@ -129,6 +130,11 @@ final class LeagueWizardPlacesController extends AbstractController
 
         if ($request->isMethod('POST') || $answers !== []) {
             $form->submit($answers, true);
+        }
+
+        // The country changed on the page: its default zone is filled in, and shown before anything is made of it
+        foreach ($zonesToCheck as $index) {
+            $form->get('places')->get((string) $index)->get('timezone')->addError(new FormError($this->translator->trans('event_wizard.basics.timezone_check')));
         }
 
         // Read before anything is answered completely: whatever is still missing is no refusal here
@@ -224,23 +230,49 @@ final class LeagueWizardPlacesController extends AbstractController
 
     /**
      * @param array<mixed> $answers
-     * @param list<string> $zones
+     * @param list<string> $zones the zones of the country
      *
-     * @return array<mixed>
+     * @return array{array<mixed>, list<int|string>} the answers, and the places whose zone the organiser should look at
      */
-    private static function withoutZonesOutside(array $answers, array $zones): array
+    private static function withoutZonesOutside(array $answers, null|string $country, array $zones): array
     {
+        $toCheck = [];
+
         if (!is_array($answers['places'] ?? null)) {
-            return $answers;
+            return [$answers, $toCheck];
         }
 
         foreach ($answers['places'] as $index => $place) {
             if (is_array($place) && is_string($place['timezone'] ?? null) && $place['timezone'] !== '' && !in_array($place['timezone'], $zones, true)) {
-                // The country's one zone, else empty - the organiser picks
-                $place['timezone'] = count($zones) === 1 ? $zones[0] : '';
+                $place['timezone'] = LeagueWizardTimezones::defaultOf($country);
                 $answers['places'][$index] = $place;
+
+                if (LeagueWizardTimezones::hasSeveralClocks($country)) {
+                    $toCheck[] = $index;
+                }
             }
         }
+
+        return [$answers, $toCheck];
+    }
+
+    /**
+     * A row with nothing typed is no place (its zone was filled in by the page) - the first one stays when there is no
+     * other, so that what is missing is said at its fields
+     *
+     * @param array<mixed> $answers
+     *
+     * @return array<mixed>
+     */
+    private static function withoutEmptyPlaces(array $answers): array
+    {
+        if (!is_array($answers['places'] ?? null) || $answers['places'] === []) {
+            return $answers;
+        }
+
+        $typed = static fn (mixed $place, string $field): bool => is_array($place) && is_string($place[$field] ?? null) && trim($place[$field]) !== '';
+        $started = array_filter($answers['places'], static fn (mixed $place): bool => $typed($place, 'name') || $typed($place, 'weekday') || $typed($place, 'startTime'));
+        $answers['places'] = $started !== [] ? $started : array_slice($answers['places'], 0, 1, true);
 
         return $answers;
     }

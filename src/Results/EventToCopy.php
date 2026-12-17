@@ -16,7 +16,6 @@ readonly final class EventToCopy
         public string $name,
         public null|string $seriesName,
         public null|DateTimeImmutable $dateFrom,
-        public bool $isDraft,
     ) {
     }
 }

@@ -17,7 +17,7 @@ final class LeagueWizardScoringFormData
     #[Assert\NotBlank]
     public null|string $scoring = null;
 
-    #[Assert\Range(min: 1, max: BestNCountPolicy::WEEKS_MAX)]
+    #[Assert\Range(min: 1, max: BestNCountPolicy::WEEKS_MAX, notInRangeMessage: 'organizer_form.number_range')]
     public null|int $bestOf = null;
 
     #[Assert\NotBlank]
@@ -27,6 +27,6 @@ final class LeagueWizardScoringFormData
     public null|string $missedWeek = null;
 
     #[Assert\NotNull]
-    #[Assert\Range(min: 0, max: 600)]
+    #[Assert\Range(min: 0, max: 600, notInRangeMessage: 'organizer_form.number_range')]
     public null|int $penaltySecondsPerPiece = 0;
 }

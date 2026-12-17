@@ -265,7 +265,7 @@ readonly final class ImportRowAdder
         if ($isWish) {
             if (
                 $this->wishListItemRepository->findByPlayerAndPuzzle($player, $puzzle) !== null
-                || $this->collectionItemRepository->findByPlayerAndPuzzle($playerId, $puzzle->id->toString()) !== []
+                || $this->collectionItemRepository->findOwnedByPlayerAndPuzzle($playerId, $puzzle->id->toString()) !== []
                 || $this->neverTwice->hasSolved($player, $puzzle)
             ) {
                 // On the list already - or owned or solved: nothing to wish for

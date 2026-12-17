@@ -1,0 +1,15 @@
+{#
+    The end of a review: Publish or Keep as draft in the bar, with what publishing does in one line above them, and Back.
+    The last thing in the form that holds the whole review (the bar stands at the bottom of the window from the start).
+    `back`, `publish_text`; a league: `publish_label`, `draft_label`, `draft_url` (a link: nothing to save)
+#}
+<div class="wz-bar wz-bar--three">
+    <p class="wz-bar-line" data-event-wizard-approval>{{ publish_text }}</p>
+    <a href="{{ back }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="wz-bar-word">{{ 'event_wizard.back'|trans }}</span></a>
+    <button type="submit" name="action" value="publish" class="btn btn-primary" data-event-wizard-publish>{{ publish_label|default('event_wizard.review.publish'|trans) }}</button>
+    {% if draft_url|default(null) is not null %}
+        <a href="{{ draft_url }}" class="btn btn-outline-secondary" data-event-wizard-keep-draft>{{ draft_label }}</a>
+    {% else %}
+        <button type="submit" name="action" value="draft" class="btn btn-outline-secondary" data-event-wizard-keep-draft>{{ 'event_wizard.review.keep_draft'|trans }}</button>
+    {% endif %}
+</div>

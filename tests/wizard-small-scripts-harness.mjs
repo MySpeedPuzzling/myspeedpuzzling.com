@@ -1,0 +1,149 @@
+// Runs two small controllers of the event wizard in jsdom with the real Stimulus, for tests/WizardSmallScriptsTest.php:
+// stale_preview_controller.js ("Add the next dates": the button creates what the list shows) and past_day_controller.js
+// ("This day has passed"). Prints {scenario: "ok" | error}.
+
+import assert from 'node:assert/strict';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        return specifier === '@hotwired/stimulus' ? { url: stimulusUrl, format: 'module', shortCircuit: true } : nextResolve(specifier, context);
+    },
+});
+
+const { window } = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/new-event', pretendToBeVisual: true });
+
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FormData']) {
+    globalThis[name] = name === 'window' ? window : window[name];
+}
+
+const { Application } = await import(stimulusUrl);
+const { default: StalePreviewController } = await import('../assets/controllers/stale_preview_controller.js');
+const { default: PastDayController } = await import('../assets/controllers/past_day_controller.js');
+
+const application = Application.start(document.documentElement);
+application.register('stale-preview', StalePreviewController);
+application.register('past-day', PastDayController);
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const hidden = (id) => document.getElementById(id).hidden;
+
+function put(id, value, event) {
+    document.getElementById(id).value = value;
+    document.getElementById(id).dispatchEvent(new Event(event, { bubbles: true }));
+}
+
+// As templates/event_wizard/series_dates.html.twig renders it with a preview
+async function dates() {
+    document.body.innerHTML = `
+        <div data-controller="stale-preview" data-action="input->stale-preview#check change->stale-preview#check click->stale-preview#checkSoon formdata->stale-preview#keep">
+            <form id="answers" data-stale-preview-target="answers"><input id="count" name="count" value="6"><div id="rows"></div><button type="button" id="add">Add</button></form>
+            <form><div data-stale-preview-target="item" data-dates-item="2027-01-16"><input id="name" name="names[2027-01-16]" data-pattern-name="January" value="January"><input type="checkbox" id="tick" data-proposed="1" checked>
+                    <div data-date-rounds><div data-round-rows-target="list"><div data-round-row><input id="start" data-field="startTime" value="19:00"></div></div></div></div>
+                <div data-stale-preview-target="item" data-dates-item="2027-01-23" data-own-rounds><input data-pattern-name="23 January" value="23 January"><input type="checkbox" data-proposed="0">
+                    <div data-date-rounds><div data-round-rows-target="list"></div></div></div>
+                <div id="note" data-stale-preview-target="stale" hidden></div>
+                <button id="again" data-stale-preview-target="stale" hidden></button><button id="create" data-stale-preview-target="fresh"></button></form>
+        </div>`;
+    await settle();
+}
+
+const day = (shift) => {
+    const date = new Date();
+    date.setDate(date.getDate() + shift);
+
+    return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}.${date.getFullYear()}`;
+};
+
+// As templates/event_wizard/basics.html.twig
+async function when(first, last = '', several = false) {
+    document.body.innerHTML = `
+        <div data-controller="past-day" data-action="change->past-day#check">
+            <input id="first" data-past-day-target="first" value="${first}"><input type="checkbox" id="several" data-past-day-target="several"${several ? ' checked' : ''}>
+            <input id="last" data-past-day-target="last" value="${last}"><p id="past" data-past-day-target="note" hidden></p>
+        </div>`;
+    await settle();
+}
+
+const scenarios = {
+    async 'an answer changed after the list: no "Add the dates", back with the answer'() {
+        await dates();
+        assert.deepEqual([hidden('create'), hidden('again'), hidden('note')], [false, true, true]);
+        put('count', '7', 'input');
+        assert.deepEqual([hidden('create'), hidden('again'), hidden('note')], [true, false, false]);
+        put('count', '6', 'input');
+        assert.deepEqual([hidden('create'), hidden('again'), hidden('note')], [false, true, true]);
+    },
+    async 'a round added by its button counts, a name in the list does not'() {
+        await dates();
+        put('name', 'New Year Cup', 'input');
+        assert.equal(hidden('create'), false);
+        document.getElementById('add').addEventListener('click', () => { document.getElementById('rows').innerHTML = '<input name="moreRounds[1][category]" value="duo">'; });
+        document.getElementById('add').click();
+        await settle();
+        assert.equal(hidden('create'), true);
+    },
+    async 'the list made again takes along only what was changed by hand'() {
+        // jsdom raises no "formdata" of its own
+        const sent = () => {
+            const event = Object.assign(new Event('formdata', { bubbles: true }), { formData: new FormData() });
+            document.getElementById('answers').dispatchEvent(event);
+
+            return [...event.formData].map((entry) => entry.join('='));
+        };
+        await dates();
+        assert.deepEqual(sent(), ['kept[rounds][2027-01-23]=']);
+        put('name', 'Christmas Eve Special', 'input');
+        document.getElementById('tick').checked = false;
+        put('start', '20:30', 'input');
+        assert.equal(hidden('create'), false);
+        assert.deepEqual(sent(), ['kept[names][2027-01-16]=Christmas Eve Special', 'kept[ticks][2027-01-16]=0', 'kept[rounds][2027-01-16][0][startTime]=20:30', 'kept[rounds][2027-01-23]=']);
+        put('name', ' ', 'input');
+        assert.equal(sent().length, 3);
+    },
+    async 'a restored page still knows the previewed answers'() {
+        await dates();
+        put('count', '7', 'input');
+        const copy = document.body.firstElementChild;
+        copy.remove();
+        await settle();
+        document.body.append(copy);
+        await settle();
+        assert.equal(hidden('create'), true);
+    },
+    async 'only a day before today is said to have passed'() {
+        for (const [first, past] of [[day(-1), true], [day(0), false], [day(1), false], ['', false], ['soon', false]]) {
+            await when(first);
+            assert.equal(!hidden('past'), past, first);
+        }
+        put('first', day(-30), 'change');
+        assert.equal(hidden('past'), false);
+    },
+    async 'an event of more days has passed with its last one'() {
+        await when(day(-1), day(1), true);
+        assert.equal(hidden('past'), true);
+        document.getElementById('several').checked = false;
+        document.getElementById('several').dispatchEvent(new Event('change', { bubbles: true }));
+        assert.equal(hidden('past'), false);
+    },
+};
+
+const results = {};
+
+for (const [name, scenario] of Object.entries(scenarios)) {
+    try {
+        await scenario();
+        results[name] = 'ok';
+    } catch (error) {
+        results[name] = String(error?.message ?? error);
+    }
+}
+
+console.log(JSON.stringify(results));
+process.exit(0);

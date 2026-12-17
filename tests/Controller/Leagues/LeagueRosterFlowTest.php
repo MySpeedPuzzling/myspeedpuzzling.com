@@ -49,6 +49,9 @@ final class LeagueRosterFlowTest extends WebTestCase
         // Mid-season: the league has teams, so these late sign-ups join weeks 4 and 5 - the nights still to come
         LeagueFixture::reopenWeeks(self::getContainer()->get(Connection::class), 4, 5);
 
+        $this->browser->request('GET', self::IMPORT_URL);
+        self::assertSelectorNotExists('[data-league-wizard-back]', 'A published league has no setting up to go back to');
+
         $this->upload([$this->copy('tickets-export.csv'), $this->copy('questionnaire.csv')]);
         $location = (string) $this->browser->getResponse()->headers->get('Location');
         self::assertMatchesRegularExpression('#^' . self::IMPORT_URL . '/[0-9a-f]{32}$#', $location);
@@ -95,8 +98,11 @@ final class LeagueRosterFlowTest extends WebTestCase
 
         $this->browser->submit($crawler->filter('#league-roster-confirm')->form());
         self::assertResponseRedirects('/en/manage-league/' . self::LEAGUE . '/teams', 303);
+        // Still being set up: the way back to the wizard stands there after the upload too
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE league SET published_at = NULL WHERE id = ?', [self::LEAGUE]);
         $this->browser->followRedirect();
         self::assertSelectorTextContains('.alert-success', 'Done. New teams:');
+        self::assertSelectorTextContains('[data-league-wizard-back]', 'Back to setting up');
 
         $database = self::getContainer()->get(Connection::class);
         self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $database->fetchOne("SELECT e.division_id FROM league_entrant e INNER JOIN league_entrant_ticket t ON t.entrant_id = e.id WHERE t.league_id = ? AND t.external_id = '1004-2'", [self::LEAGUE]));

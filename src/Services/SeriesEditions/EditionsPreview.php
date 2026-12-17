@@ -31,7 +31,7 @@ readonly final class EditionsPreview
     /**
      * @param array<mixed> $postedIds the ids the page carried, by day - a missing or malformed one is made anew
      * @param array<mixed> $postedNames the names typed on the list, by day - an empty one takes the pattern's
-     * @return list<array{date: DateTimeImmutable, value: string, name: string, taken: bool, id: string}>
+     * @return list<array{date: DateTimeImmutable, value: string, name: string, patternName: string, taken: bool, id: string}>
      */
     public function of(AddEditionsFormData $data, string $seriesId, string $locale, array $postedIds, array $postedNames = []): array
     {
@@ -43,10 +43,13 @@ readonly final class EditionsPreview
             $postedName = $postedNames[$value] ?? null;
             $typedName = is_string($postedName) ? mb_substr(trim($postedName), 0, self::NAME_MAX_LENGTH) : '';
 
+            $patternName = $data->nameFor($this->eventsPageDates->format($date, 'yMMMMd', $locale));
+
             $items[] = [
                 'date' => $date,
                 'value' => $value,
-                'name' => $typedName !== '' ? $typedName : $data->nameFor($this->eventsPageDates->format($date, 'yMMMMd', $locale)),
+                'name' => $typedName !== '' ? $typedName : $patternName,
+                'patternName' => $patternName,
                 'taken' => isset($taken[$value]),
                 'id' => isset($postedIds[$value]) && is_string($postedIds[$value]) && Uuid::isValid($postedIds[$value])
                     ? strtolower($postedIds[$value])

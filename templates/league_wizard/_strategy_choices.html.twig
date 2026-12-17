@@ -1,21 +1,9 @@
 {#
-    A rule family's strategies as radio cards: each choice with its own name and help translations (J20 - whatever is
-    registered shows up). Required: field (an expanded ChoiceType view), strategies (list<LeagueRule>)
+    A rule family's strategies as option cards: each choice with its own name and help translations (J20 - whatever is
+    registered shows up). Required: field (an expanded ChoiceType view), strategies (list<LeagueRule>), labelledby
 #}
 {%- set helps = {} -%}
-{%- for strategy in strategies -%}{%- set helps = helps|merge({(strategy.key): strategy.helpKey}) -%}{%- endfor -%}
-<fieldset class="mb-3">
-    <legend class="form-label">{{ field.vars.label|trans }}</legend>
-    {{ form_errors(field) }}
-    <div class="d-grid gap-2">
-        {% for choice in field %}
-            <label class="card card-body flex-row align-items-start gap-3 py-2" for="{{ choice.vars.id }}" style="cursor: pointer;" data-league-wizard-strategy="{{ choice.vars.value }}">
-                {{ form_widget(choice, {attr: {class: 'form-check-input mt-1 flex-shrink-0'}}) }}
-                <span>
-                    <span class="d-block fw-semibold">{{ choice.vars.label|trans }}</span>
-                    {% if helps[choice.vars.value] is defined %}<span class="d-block small text-muted">{{ helps[choice.vars.value]|trans }}</span>{% endif %}
-                </span>
-            </label>
-        {% endfor %}
-    </div>
-</fieldset>
+{%- for strategy in strategies -%}{%- set helps = helps|merge({(strategy.key): strategy.helpKey|trans}) -%}{%- endfor -%}
+{%- set hooks = {} -%}
+{%- for choice in field -%}{%- set hooks = hooks|merge({(choice.vars.value): 'data-league-wizard-strategy="' ~ choice.vars.value|e('html_attr') ~ '"'}) -%}{%- endfor -%}
+{{ include('event_wizard/_choices.html.twig', {field: field, labelledby: labelledby, texts: helps, hooks: hooks, class: 'wz-choices--wide'}, with_context = false) }}

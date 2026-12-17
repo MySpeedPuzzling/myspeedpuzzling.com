@@ -16,6 +16,8 @@ final readonly class LeagueWizardNightState
     /**
      * @param list<string> $puzzleIds the round's puzzles in their order
      * @param list<string> $puzzleNames the same, "name (pieces)" - organiser pages only
+     * @param array<string, string> $puzzleRows round puzzle id → puzzle id
+     * @param list<string> $secretPuzzleIds those of them kept secret on this night
      */
     public function __construct(
         public string $weekId,
@@ -39,7 +41,19 @@ final readonly class LeagueWizardNightState
         public null|string $place = null,
         /** The side that plays here - null = none */
         public null|string $sideId = null,
+        public array $secretPuzzleIds = [],
+        public array $puzzleRows = [],
     ) {
+    }
+
+    /**
+     * The puzzles not kept secret on this night, by their place in $puzzleIds
+     *
+     * @return array<int, string>
+     */
+    public function openPuzzleIds(): array
+    {
+        return array_diff($this->puzzleIds, $this->secretPuzzleIds);
     }
 
     /**

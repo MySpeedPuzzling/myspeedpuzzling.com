@@ -39,7 +39,7 @@ final class LeagueWizardBasicsFormType extends AbstractType
         $builder->add('name', TextType::class, [
             'label' => 'league_wizard.basics.name',
             'help' => 'league_wizard.basics.name_help',
-            'constraints' => [new NotBlank(), new Length(max: League::NAME_MAX_LENGTH)],
+            'constraints' => [new NotBlank(message: 'organizer_form.name_required'), new Length(max: League::NAME_MAX_LENGTH, maxMessage: 'organizer_form.too_long')],
             'attr' => ['maxlength' => League::NAME_MAX_LENGTH, 'placeholder' => 'league_wizard.basics.name_placeholder'],
         ]);
 
@@ -50,7 +50,7 @@ final class LeagueWizardBasicsFormType extends AbstractType
             'help' => $options['category_locked'] === true ? 'league_wizard.basics.category_locked' : null,
             'disabled' => $options['category_locked'] === true,
             'choice_label' => static fn (RoundCategory $category): string => 'league_wizard.basics.category_choice.' . $category->value,
-            'constraints' => [new NotBlank()],
+            'constraints' => [new NotBlank(message: 'league_wizard.category_required')],
         ]);
 
         if ($options['existing'] === true) {
@@ -59,20 +59,18 @@ final class LeagueWizardBasicsFormType extends AbstractType
 
         /** @var list<LeagueHomeChoice> $homes */
         $homes = $options['homes'];
-        $choices = [$this->translator->trans('league_wizard.basics.home_new') => LeagueWizardBasicsFormData::NEW_SERIES];
+        $names = [LeagueWizardBasicsFormData::NEW_SERIES => $this->translator->trans('league_wizard.basics.home_new')];
 
         foreach ($homes as $home) {
-            $label = $this->translator->trans(
-                $home->kind === LeagueHomeChoice::SERIES ? 'league_wizard.basics.home_series' : 'league_wizard.basics.home_organization',
-                ['%name%' => $home->name],
-            );
-            $choices[$label] = $home->value();
+            $names[$home->value()] = $home->name;
         }
 
         $builder->add('home', ChoiceType::class, [
             'label' => 'league_wizard.basics.home',
             'help' => 'league_wizard.basics.home_help',
-            'choices' => $choices,
+            // The values alone: two pages of one name stay two choices
+            'choices' => array_keys($names),
+            'choice_label' => static fn (string $value): string => $names[$value],
             'expanded' => true,
             'choice_translation_domain' => false,
             'constraints' => [new NotBlank()],

@@ -14,8 +14,10 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\CandidateCentreSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\StatisticalInputsSql;
 use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
 use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzlePickerGap;
 use SpeedPuzzling\Web\Value\PuzzlePickerOrder;
+use SpeedPuzzling\Web\Value\PuzzlePickerSource;
 use SpeedPuzzling\Web\Value\TasteState;
 
 /**
@@ -85,7 +87,8 @@ readonly final class GetPuzzlePickerSuggestions
         $params = [
             'now' => $now->format('Y-m-d H:i:s'),
             'playerId' => $playerId,
-            'source' => $criteria->source->value,
+            // Collections picked by name are the source themselves, also a list that does not count as owned
+            'source' => $criteria->collectionIds !== [] ? PuzzlePickerSource::Any->value : $criteria->source->value,
             'includeLentOut' => $criteria->includeLentOut ? 1 : 0,
             'solvedMin' => $criteria->solvedMin,
             'solvedMax' => $criteria->solvedMax,
@@ -246,6 +249,8 @@ SQL;
         // The player's solves - an unfinished result is not one (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
 
+        $owned = OwnedCollectionItem::joinedCondition('c');
+
         $query = <<<SQL
 WITH RECURSIVE {$predictionCte} my_solves AS (
     SELECT
@@ -287,8 +292,10 @@ my_items AS (
     SELECT
         ci.puzzle_id,
         array_remove(array_agg(ci.collection_id), NULL) AS collection_ids,
-        bool_or(ci.collection_id IS NULL) AS has_system
+        bool_or(ci.collection_id IS NULL) AS has_system,
+        bool_or({$owned}) AS owned
     FROM collection_item ci
+    LEFT JOIN collection c ON c.id = ci.collection_id
     WHERE :playerId::uuid IS NOT NULL
         AND ci.player_id = :playerId
     GROUP BY ci.puzzle_id
@@ -317,7 +324,7 @@ picked AS (
         LEAST(s.fastest_team_seconds, ts.fastest_team_seconds) AS my_fastest_team_seconds,
         COALESCE(s.relax_solve_count, 0) + COALESCE(ts.relax_solve_count, 0) AS my_relax_solve_count,
         GREATEST(s.last_solved_at, ts.last_solved_at) AS my_last_solved_at,
-        (mi.puzzle_id IS NOT NULL) AS in_my_collection,
+        COALESCE(mi.owned, FALSE) AS in_my_collection,
         (b.puzzle_id IS NOT NULL) AS is_borrowed,
         (lo.puzzle_id IS NOT NULL) AS is_lent_out,
         {$predictedSelect}
@@ -332,8 +339,8 @@ picked AS (
         AND (p.hide_until IS NULL OR p.hide_until < :now::timestamp)
         AND (
             :source = 'any'
-            OR (:source = 'mine' AND (mi.puzzle_id IS NOT NULL OR b.puzzle_id IS NOT NULL))
-            OR (:source = 'not_mine' AND mi.puzzle_id IS NULL)
+            OR (:source = 'mine' AND (mi.owned OR b.puzzle_id IS NOT NULL))
+            OR (:source = 'not_mine' AND mi.owned IS NOT TRUE)
         )
         AND (:includeLentOut = 1 OR lo.puzzle_id IS NULL)
         {$collectionsCondition}

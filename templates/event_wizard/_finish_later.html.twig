@@ -1,0 +1,12 @@
+{#
+    "Finish later" (a submit button of the step's form), on a line of its own above Back and Continue. `button` - the form's
+    field; `shown` (default true) - false while there is no draft yet: a first step saves nothing before it is complete
+#}
+{% if shown ?? true %}
+    <div class="wz-later">
+        <span>{{ 'event_wizard.finish_later_help'|trans }}</span>
+        {{ form_widget(button, {attr: {class: 'btn'}}) }}
+    </div>
+{% else %}
+    {% do button.setRendered %}
+{% endif %}

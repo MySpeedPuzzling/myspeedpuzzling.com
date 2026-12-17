@@ -1,0 +1,45 @@
+{#
+    The frame of both wizards (docs/features/organizer-pages.md "Wizards"): breadcrumb, the steps (a phone: a bar above
+    the title; from 992 px: a column beside the first card), the title with one line under it, the step itself. `wizard_name`
+    = what is being set up, null before it exists. Blocks: wizard_crumbs, wizard_steps (rendered twice, `steps_part` =
+    progress | list), wizard_title, wizard_intro, wizard_content.
+#}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block content %}
+    {%- set wizard_name = wizard_name|default(null) -%}
+    {%- set steps_part = 'progress' -%}
+    {%- set progress_html %}{% block wizard_steps %}{% endblock %}{% endset -%}
+    {%- set steps_part = 'list' -%}
+    {%- set steps_html %}{{ block('wizard_steps') }}{% endset -%}
+    {#- On a phone the name stands above the bar: not a second time in the breadcrumb -#}
+    <div class="{{ progress_html|trim is not empty and wizard_name is not empty ? 'wz-crumbs' }}">
+        {% block wizard_crumbs %}
+            {{ include('_breadcrumb.html.twig', {items: wizard_name is empty ? [
+                {label: 'events.title'|trans, url: path('events')},
+                {label: 'competition.add_event'|trans},
+            ] : [
+                {label: 'events.title'|trans, url: path('events')},
+                {label: 'competition.add_event'|trans, url: path('event_wizard')},
+                {label: wizard_name},
+            ]}) }}
+        {% endblock %}
+    </div>
+
+    {%- set intro_html %}{% block wizard_intro %}{% endblock %}{% endset -%}
+    <div class="mng wz{{ steps_html|trim is not empty ? ' wz--steps' }}">
+        {#- What an answer opens is hidden from the first paint on; without JavaScript all of it stands there -#}
+        <noscript><style>[data-organizer-form-target='part'][hidden]:not([data-event-wizard-timezone]) { display: block !important; }</style></noscript>
+        {{ progress_html }}
+        <header class="wz-head">
+            <h1 class="mng-title">{% block wizard_title %}{% endblock %}</h1>
+            {% if intro_html|trim is not empty %}<div class="wz-intro">{{ intro_html }}</div>{% endif %}
+        </header>
+        {{ steps_html }}
+        <div class="wz-main"{% block wizard_main_attr %}{% endblock %}>
+            {% block wizard_content %}{% endblock %}
+        </div>
+    </div>
+{% endblock %}

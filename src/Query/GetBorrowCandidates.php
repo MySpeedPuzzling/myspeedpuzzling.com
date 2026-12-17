@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\BorrowCandidate;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * Who the asker may ask to borrow these puzzles from (docs/features/wishlist-availability.md) - the one rule, for the
@@ -42,6 +43,8 @@ readonly final class GetBorrowCandidates
             return [];
         }
 
+        // A list of puzzles the owner does not (necessarily) have lends nothing, whoever may see it
+        $owned = OwnedCollectionItem::joinedCondition('c');
         $sharedMain = CollectionAccess::sqlSharedMainCollection('owner', ':askerId');
         $sharedCustom = CollectionAccess::sqlSharedCustomCollection('c', ':askerId');
 
@@ -70,6 +73,7 @@ JOIN collection_item ci ON ci.player_id = owner.id AND ci.puzzle_id = ANY(:puzzl
 LEFT JOIN collection c ON c.id = ci.collection_id
 JOIN puzzle p ON p.id = ci.puzzle_id
 WHERE owner.id <> :askerId
+    AND {$owned}
     AND (
         (ci.collection_id IS NULL AND (owner.puzzle_collection_visibility = 'public' OR {$sharedMain}))
         OR c.visibility = 'public'

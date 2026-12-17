@@ -12,8 +12,9 @@ use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Takes the selected puzzles out of every collection of the player, the system one included. Puzzles in none of them
- * (a borrowed puzzle on the unsolved page) are counted as skipped.
+ * Takes the selected puzzles out of every collection of the player's own puzzles, the system one included - a list of
+ * puzzles they do not (necessarily) have keeps them (OwnedCollectionItem). Puzzles in none of them (a borrowed puzzle on
+ * the unsolved page) are counted as skipped.
  */
 #[AsMessageHandler]
 readonly final class RemovePuzzlesFromAllCollectionsHandler
@@ -33,7 +34,7 @@ readonly final class RemovePuzzlesFromAllCollectionsHandler
         $puzzleIds = array_values(array_unique($message->puzzleIds));
         $removed = [];
 
-        foreach ($this->collectionItemRepository->findByPlayerAndPuzzles($player, $puzzleIds) as $item) {
+        foreach ($this->collectionItemRepository->findOwnedByPlayerAndPuzzles($player, $puzzleIds) as $item) {
             $removed[$item->puzzle->id->toString()] = true;
             $this->collectionItemRepository->delete($item);
         }

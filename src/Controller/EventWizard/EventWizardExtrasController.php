@@ -33,12 +33,14 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Results\CompetitionRefereeListItem;
 use SpeedPuzzling\Web\Results\EventWizardExtrasState;
 use SpeedPuzzling\Web\Security\CompetitionToolkitVoter;
+use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplaysPresence;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingsPerCategory;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardExtras;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Value\CompetitionRefereeAddition;
 use SpeedPuzzling\Web\Value\CompetitorPageSettings;
@@ -52,6 +54,7 @@ use SpeedPuzzling\Web\Value\StandingRules;
 use SpeedPuzzling\Web\Value\TableLabelGenerator;
 use SpeedPuzzling\Web\Value\TableLabels;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -100,6 +103,7 @@ final class EventWizardExtrasController extends AbstractController
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private readonly EntityManagerInterface $entityManager,
         private readonly OfficialResultsLiveUpdates $officialResultsLiveUpdates,
+        private readonly CompetitionDetailUrl $competitionDetailUrl,
     ) {
     }
 
@@ -120,7 +124,7 @@ final class EventWizardExtrasController extends AbstractController
 
         $state = $this->extras->of($competitionId, $this->isGranted(CompetitionToolkitVoter::COMPETITION_TOOLKIT_MANAGE, $competitionId));
         $form = $this->createForm(EventWizardExtrasFormType::class, EventWizardExtrasFormData::fromState($state), [
-            'action' => $this->generateUrl('event_wizard_extras', ['competitionId' => $competitionId]),
+            'action' => $this->generateUrl('event_wizard_extras', ['competitionId' => $competitionId, ...ReviewReturn::parameters($request)]),
             'state' => $state,
         ]);
         $form->handleRequest($request);
@@ -139,6 +143,14 @@ final class EventWizardExtrasController extends AbstractController
                 $refused = $this->write($form, $data, $state, $registration, $tableLabels, $player->playerId, $request->getLocale());
 
                 if ($refused === false) {
+                    $later = $form->get('later');
+                    if ($later instanceof ClickableInterface && $later->isClicked()) {
+                        $this->addFlash('success', $this->translator->trans('event_wizard.flash.saved_for_later'));
+
+                        return $this->redirect($this->competitionDetailUrl->of($competitionId), Response::HTTP_SEE_OTHER);
+                    }
+
+                    // The last step before Review on every path: "Back to review" leads the same way
                     $next = $progress->next(EventWizardStep::Extras) ?? EventWizardStep::Review;
 
                     return $this->redirectToRoute($next->route(), ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);

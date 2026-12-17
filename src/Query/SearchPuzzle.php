@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\AutocompletePuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\PiecesRange;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchList;
@@ -385,7 +386,7 @@ SQL;
      * "Solved" is a time of the player's own or one as a team member - the team
      * test is a jsonb containment so custom_pst_team_puzzlers_gin answers it, and
      * it names the player by the constant parameter (see GetUnsolvedPuzzles).
-     * "Unsolved" = in any of my collections or borrowed by me, and not solved -
+     * "Unsolved" = in any of my collections of own puzzles or borrowed by me, and not solved -
      * the definition of GetUserPuzzleStatuses.
      *
      * @return array{string, array<string, string>}
@@ -406,6 +407,8 @@ SQL;
         $teamSolved = "pst.team IS NOT NULL AND (pst.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:listPlayerId AS UUID)))";
         // Solved / unsolved: an unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
+        // Only "unsolved" asks what the player owns - a collection picked by name shows what is in it, whatever its type
+        $owned = OwnedCollectionItem::condition('ci');
 
         $subquery = match ($list->kind) {
             PuzzleSearchListKind::Library => 'SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :listPlayerId AND ci.collection_id IS NULL',
@@ -418,7 +421,7 @@ SQL;
                 UNION ALL
                 SELECT pst.puzzle_id FROM puzzle_solving_time pst WHERE {$teamSolved} AND {$countsAsSolve}",
             PuzzleSearchListKind::Unsolved => "SELECT owned.puzzle_id FROM (
-                    SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :listPlayerId
+                    SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :listPlayerId AND {$owned}
                     UNION
                     {$borrowed}
                 ) owned

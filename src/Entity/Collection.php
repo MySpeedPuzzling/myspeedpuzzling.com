@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 
 #[Entity]
@@ -42,6 +43,13 @@ class Collection
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $createdAt,
+        /**
+         * What the collection is for (docs/features/collections/types-and-look.md) - only an `owned` one says that its
+         * puzzles are at home (OwnedCollectionItem)
+         */
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(type: Types::STRING, enumType: CollectionType::class, options: ['default' => 'owned'])]
+        public CollectionType $type = CollectionType::Owned,
     ) {
     }
 
@@ -63,5 +71,18 @@ class Collection
     public function changeVisibility(CollectionVisibility $visibility): void
     {
         $this->visibility = $visibility;
+    }
+
+    /**
+     * Nothing of the items changes - comments, copies, photos and own fields stay and are back when the type is. A
+     * collection that stops counting as owned can not stay the player's default: the pickers fall back to the main one.
+     */
+    public function changeType(CollectionType $type): void
+    {
+        $this->type = $type;
+
+        if ($type->countsAsOwned() === false) {
+            $this->player->forgetDefaultCollection($this);
+        }
     }
 }

@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
 use SpeedPuzzling\Web\Value\BrandCodeList;
@@ -162,6 +163,7 @@ final class EventWizardPuzzlesController extends AbstractController
                 return $this->redirectToRoute('event_wizard_puzzles', array_filter([
                     'competitionId' => $competitionId,
                     'another' => strtolower($another),
+                    ...ReviewReturn::parameters($request),
                     // The Challenges plan stays for the rows not filled in yet (spws-wizard.md)
                     self::CHALLENGES => array_map(static fn (array $numbers): string => implode(',', $numbers), array_diff_key($challenges, array_flip($fromNames))),
                     '_fragment' => 'round-' . strtolower($another),
@@ -175,7 +177,7 @@ final class EventWizardPuzzlesController extends AbstractController
                 return $this->redirect($this->competitionDetailUrl->of($competitionId), Response::HTTP_SEE_OTHER);
             }
 
-            $next = $progress->next(EventWizardStep::Puzzles) ?? EventWizardStep::Review;
+            $next = ReviewReturn::isAsked($request) ? EventWizardStep::Review : $progress->next(EventWizardStep::Puzzles) ?? EventWizardStep::Review;
 
             return $this->redirectToRoute($next->route(), ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
         }

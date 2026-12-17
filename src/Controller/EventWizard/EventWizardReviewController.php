@@ -19,10 +19,10 @@ use SpeedPuzzling\Web\Results\EventWizardProgress;
 use SpeedPuzzling\Web\Results\ManagedSeries;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionToolkitVoter;
-use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardExtras;
+use SpeedPuzzling\Web\Services\EventWizard\WizardAnswers;
 use SpeedPuzzling\Web\Services\Restructuring\MoveRefusalText;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardPath;
 use SpeedPuzzling\Web\Services\EventWizard\GetReady\EventGetReadyChecklist;
@@ -42,8 +42,8 @@ use Throwable;
  * whether it is public at once (under an approved organization - OrganizationApprovalPolicy approved it on creation)
  * or after an admin's check (several rounds, W5: every round's start, who competes, puzzles with their secret and reveal,
  * and the toolkit's advancement steps and standings); then **Publish** (PublishCompetition - the admins' e-mail on the first publish, never for
- * an admin) → the event's edit page (with "Part of one of your series?" answered, the draft becomes a date of that series
- * first - PublishEventIntoSeries), or **Keep as draft** → the draft's page, as the classic form does.
+ * an admin), or **Keep as draft** - both end on "All set" (EventWizardDoneController). With "Part of one of your series?"
+ * answered (on Basics), the draft becomes a date of that series first - PublishEventIntoSeries.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EventWizardReviewController extends AbstractController
@@ -56,13 +56,13 @@ final class EventWizardReviewController extends AbstractController
         private readonly CompetitionRepository $competitionRepository,
         private readonly CompetitionRoundRepository $competitionRoundRepository,
         private readonly GetRoundPuzzlesForManagement $getRoundPuzzlesForManagement,
-        private readonly CompetitionDetailUrl $competitionDetailUrl,
         private readonly EventWizardDefaults $defaults,
         private readonly EventWizardExtras $extras,
         private readonly GetCompetitionAdvancementSteps $getCompetitionAdvancementSteps,
         private readonly GetCompetitionStandings $getCompetitionStandings,
         private readonly GetManagedSeries $getManagedSeries,
         private readonly MoveRefusalText $moveRefusalText,
+        private readonly WizardAnswers $wizardAnswers,
     ) {
     }
 
@@ -96,18 +96,11 @@ final class EventWizardReviewController extends AbstractController
                 // An admin's own publish puts nothing in front of the admins
                 $this->messageBus->dispatch(new PublishCompetition($competitionId, notifyAdmin: $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false));
 
-                $competition = $this->competitionRepository->get($competitionId);
-                $approved = $competition->isApproved() && $competition->isRejected() === false;
-                $this->addFlash('success', $this->translator->trans($approved ? 'drafts_core.flash.published' : 'drafts_core.flash.published_waiting'));
                 // The edit page opens its "Get ready" checklist with "Published - here's what's left" (W2)
                 $this->addFlash(EventGetReadyChecklist::PUBLISHED_FLASH, '1');
-
-                return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
             }
 
-            $this->addFlash('success', $this->translator->trans('organizer_tools.flash.saved_as_draft'));
-
-            return $this->redirect($this->competitionDetailUrl->of($competitionId), Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('event_wizard_done', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
         }
 
         return $this->page($progress, $competitionId, $player->playerId);
@@ -135,17 +128,11 @@ final class EventWizardReviewController extends AbstractController
             return $this->page($progress, $competitionId, $playerId, $refusal, $seriesId);
         }
 
-        if ($publish === false) {
-            $this->addFlash('success', $this->translator->trans('organizer_tools.flash.saved_as_draft'));
-
-            return $this->redirect($this->competitionDetailUrl->of($competitionId), Response::HTTP_SEE_OTHER);
+        if ($publish) {
+            $this->addFlash(EventGetReadyChecklist::PUBLISHED_FLASH, '1');
         }
 
-        $isPublic = $this->competitionRepository->get($competitionId)->isPubliclyVisible();
-        $this->addFlash('success', $this->translator->trans($isPublic ? 'drafts_core.flash.published' : 'event_wizard.review.flash_series_not_public'));
-        $this->addFlash(EventGetReadyChecklist::PUBLISHED_FLASH, '1');
-
-        return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('event_wizard_done', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
     }
 
     private function page(EventWizardProgress $progress, string $competitionId, string $playerId, null|string $error = null, null|string $chosenSeriesId = null): Response
@@ -164,6 +151,12 @@ final class EventWizardReviewController extends AbstractController
         }
         $toolkit = $severalRounds && $this->isGranted(CompetitionToolkitVoter::COMPETITION_TOOLKIT_MANAGE, $competitionId);
 
+        $managedSeries = $this->getManagedSeries->forPlayer($playerId);
+        // "Part of one of your series?" was answered on Basics: said here. Not answered in this session (a draft of another
+        // device, an older page), refused or gone meanwhile: asked here
+        $answer = $error === null ? $this->wizardAnswers->of($competitionId, EventWizardBasicsController::PART_OF_SERIES) : null;
+        $answeredSeries = array_find($managedSeries, static fn (ManagedSeries $series): bool => $series->id === $answer);
+
         return $this->render('event_wizard/review.html.twig', [
             'progress' => $progress,
             'step' => EventWizardStep::Review,
@@ -180,7 +173,9 @@ final class EventWizardReviewController extends AbstractController
             'advancement_steps' => $toolkit ? $this->getCompetitionAdvancementSteps->ofCompetition($competitionId) : [],
             'standings' => $toolkit ? $this->getCompetitionStandings->ofCompetition($competitionId) : [],
             'approved_at_once' => $competition->isApproved() && $competition->isRejected() === false,
-            'managed_series' => $this->getManagedSeries->forPlayer($playerId),
+            'managed_series' => $managedSeries,
+            'ask_series' => $managedSeries !== [] && $answer !== '' && $answeredSeries === null,
+            'answered_series' => $answeredSeries,
             'chosen_series_id' => $chosenSeriesId,
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\EventWizard;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use SpeedPuzzling\Web\FormData\EventWizardDateRoundFormData;
 use SpeedPuzzling\Web\FormData\EventWizardDatesFormData;
 use SpeedPuzzling\Web\Results\EventWizardSeriesEdition;
@@ -16,8 +17,9 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 /**
  * "Add the next dates" (W3) asks only what the series' last dates do not say (Jan's smart forms): the rule when the last
  * dates follow one (every week on a weekday, the Nth or the last weekday of every month), starting the day after the
- * last one, and the last date's rounds - who competes, the time limit, the start time of each. Nothing inferable = the
- * form's defaults.
+ * last one, and the rounds of the latest date that has any - who competes, the time limit, the start time of each, never
+ * its puzzles or people. A last date still without rounds does not make the next ones empty too; "No rounds" is
+ * preselected only when none of the last dates has one. Nothing inferable = the form's defaults.
  */
 final class EventWizardDatesPrefill
 {
@@ -25,32 +27,42 @@ final class EventWizardDatesPrefill
 
     /**
      * @param list<EventWizardSeriesEdition> $editions the series' editions by day (GetEventWizardSeries::editions())
+     * @return null|DateTimeImmutable the day whose rounds were filled in
      */
-    public static function apply(EventWizardDatesFormData $data, array $editions): void
+    public static function apply(EventWizardDatesFormData $data, array $editions): null|DateTimeImmutable
     {
-        $dated = array_values(array_filter($editions, static fn (EventWizardSeriesEdition $edition): bool => $edition->dateFrom !== null));
+        $dated = [];
 
-        if ($dated === []) {
-            return;
+        foreach ($editions as $edition) {
+            $day = self::dayOf($edition);
+
+            if ($day !== null) {
+                $dated[] = ['day' => $day, 'rounds' => $edition->rounds];
+            }
         }
 
-        $last = $dated[array_key_last($dated)];
-        assert($last->dateFrom !== null);
-        $data->starting = $last->dateFrom->modify('+1 day');
-        $data->weekday = (int) $last->dateFrom->format('N');
+        $dated = array_slice($dated, -self::DATES_READ);
+        $last = array_last($dated)['day'] ?? null;
 
-        $days = array_map(static fn (EventWizardSeriesEdition $edition): DateTimeImmutable => $edition->dateFrom ?? $last->dateFrom, array_slice($dated, -self::DATES_READ));
-        self::applyRule($data, $days);
+        if ($last === null) {
+            return null;
+        }
 
-        if ($last->rounds === []) {
+        $data->starting = $last->modify('+1 day');
+        $data->weekday = (int) $last->format('N');
+        self::applyRule($data, array_column($dated, 'day'));
+
+        $like = array_find(array_reverse($dated), static fn (array $date): bool => $date['rounds'] !== []);
+
+        if ($like === null) {
             $data->withRounds = false;
 
-            return;
+            return null;
         }
 
         // Its rounds, the first as the first round, the rest as more rounds (at most the template's number)
         $data->withRounds = true;
-        $rounds = array_slice($last->rounds, 0, DateRoundRow::MAX_PER_DATE);
+        $rounds = array_slice($like['rounds'], 0, DateRoundRow::MAX_PER_DATE);
         $first = array_shift($rounds);
         $data->category = $first->category;
         $data->teamSize = $first->teamSize;
@@ -62,6 +74,22 @@ final class EventWizardDatesPrefill
             minutesLimit: $round->minutesLimit ?? EventWizardDefaults::MINUTES_LIMIT,
             teamSize: $round->teamSize,
         ), $rounds);
+
+        return $like['day'];
+    }
+
+    /**
+     * The edition's own day, else its first round's (an edition may be dated by its rounds alone)
+     */
+    private static function dayOf(EventWizardSeriesEdition $edition): null|DateTimeImmutable
+    {
+        $first = $edition->rounds[0] ?? null;
+
+        if ($edition->dateFrom !== null || $first === null) {
+            return $edition->dateFrom;
+        }
+
+        return new DateTimeImmutable(RoundTimezone::toLocal($first->startsAt, RoundTimezone::resolve($first->timezone))->format('Y-m-d'), new DateTimeZone('UTC'));
     }
 
     private static function startTime(EventWizardSeriesRound $round): null|string

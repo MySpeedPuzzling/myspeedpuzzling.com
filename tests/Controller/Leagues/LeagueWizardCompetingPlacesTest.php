@@ -32,6 +32,25 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
     }
 
+    /**
+     * Organisers follow a guide written for this step (creation-wizard.md "A league"): its questions keep their order.
+     */
+    public function testTheQuestionsStandInTheOrderOfTheGuide(): void
+    {
+        $leagueId = $this->startLeague('Guide Order League');
+        $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/places');
+        $names = [];
+
+        foreach ($crawler->filter('form[data-league-wizard-places]')->filter('input, select')->each(static fn (Crawler $field): string => (string) $field->attr('name')) as $name) {
+            if (preg_match('/^places\[(\w+)\](?:\[0\]\[(\w+)\])?/', $name, $parts) === 1) {
+                $names[$parts[2] ?? $parts[1]] = true;
+            }
+        }
+
+        $expected = ['sides', 'name', 'weekday', 'startTime', 'timezone', 'side', 'country', 'firstNight', 'weeks', 'awardsNight', 'awardsDate', 'minutesLimit', 'hasDivisions'];
+        self::assertSame($expected, array_values(array_intersect(array_keys($names), $expected)));
+    }
+
     public function testSixNightsWithABreakTwoSidesAndAnAwardsNight(): void
     {
         $leagueId = $this->startLeague('Two Shores Pairs League');
@@ -107,7 +126,7 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
         }
 
         $this->browser->submit($crawler->filter('form[data-league-wizard-publish]')->form());
-        self::assertResponseRedirects('/en/manage-league/' . $leagueId);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/done');
         self::assertNotNull($this->database->fetchOne('SELECT published_at FROM league WHERE id = :id', ['id' => $leagueId]));
 
         // The weeks can still be changed afterwards, the awards night among them

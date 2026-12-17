@@ -4,131 +4,114 @@
 
 {% block wizard_title %}{{ 'event_wizard.basics.title'|trans }}{% endblock %}
 
+{% block wizard_intro %}
+    {% if organization_name is not null %}<span data-event-wizard-organization><i class="bi bi-building me-1" aria-hidden="true"></i>{{ 'event_wizard.basics.under'|trans({'%organization%': organization_name}) }}</span>{% endif %}
+{% endblock %}
+
 {% block wizard_content %}
-    {% if organization_name is not null %}
-        <p class="text-muted small mb-3" data-event-wizard-organization><i class="ci-users me-1"></i>{{ 'event_wizard.basics.under'|trans({'%organization%': organization_name}) }}</p>
-    {% endif %}
+    {{ form_start(form, {attr: {
+        'data-controller': 'organizer-form wizard-step',
+        'data-action': 'change->organizer-form#update',
+        'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
+        'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
+        novalidate: 'novalidate',
+    }}) }}
+        {#- Enter in a field means Continue, not "Finish later" -#}
+        <button type="submit" class="d-none" tabindex="-1" aria-hidden="true"></button>
+        {#- The calendar path ("Something else" - no rounds): what kind of event it is comes first and is required -#}
+        {%- set calendar = progress.path.value == 'calendar' -%}
+        {{ form_errors(form) }}
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-            {{ form_start(form) }}
-            {#- The calendar path ("Something else" - no rounds): what kind of event it is comes first and is required -#}
-            {%- set calendar = progress.path.value == 'calendar' -%}
-            <div data-controller="organizer-form" data-action="change->organizer-form#update">
-                {{ form_errors(form) }}
-                <div class="required">{{ form_row(form.name) }}</div>
-                {% if calendar %}
-                    {#- Its label carries the "Required" mark like the other required labels (the field itself is not `required`:
-                        a checkbox group - and label_attr on form_row would mark every checkbox too) -#}
-                    <fieldset class="mb-3" data-event-wizard-calendar-types>
-                        {{ form_label(form.eventTypes, null, {label_attr: {class: 'form-label required'}}) }}
-                        {{ form_widget(form.eventTypes) }}
-                        {{ form_help(form.eventTypes) }}
-                        {{ form_errors(form.eventTypes) }}
-                    </fieldset>
-                {% endif %}
+        <section class="mng-card wz-q">
+            <div class="wz-q-head"><h2 class="wz-q-title">{{ form_label(form.name, null, {label_attr: {class: 'wz-q-label'}}) }}</h2></div>
+            <div class="wz-q-body">
+                {{ form_widget(form.name) }}
+                {{ form_errors(form.name) }}
+                {{ form_help(form.name) }}
+            </div>
+        </section>
 
-                <div class="mb-3">
-                    {{ form_label(form.isOnline, 'event_wizard.basics.where'|trans, {label_attr: {class: 'form-label required'}}) }}
-                    <div class="d-flex flex-wrap gap-3">
-                        {% for child in form.isOnline %}
-                            <div class="form-check">
-                                {{ form_widget(child, {attr: {class: 'form-check-input'}}) }}
-                                {{ form_label(child, null, {label_attr: {class: 'form-check-label'}}) }}
-                            </div>
-                        {% endfor %}
+        {% if calendar %}
+            <fieldset class="mng-card wz-q" data-event-wizard-calendar-types>
+                <div class="wz-q-head">
+                    <h2 class="wz-q-title">{{ form_label(form.eventTypes, null, {label_attr: {class: 'wz-q-label'}}) }}</h2>
+                    {% if form.eventTypes.vars.help is not empty %}<p class="wz-q-help">{{ form.eventTypes.vars.help|trans(form.eventTypes.vars.help_translation_parameters) }}</p>{% endif %}
+                </div>
+                <div class="wz-q-body">
+                    {{ form_widget(form.eventTypes) }}
+                    {{ form_errors(form.eventTypes) }}
+                </div>
+            </fieldset>
+        {% endif %}
+
+        {{ include('event_wizard/_belongs.html.twig', {form: form}, with_context = false) }}
+
+        <section class="mng-card wz-q">
+            <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-where">{{ 'event_wizard.basics.where'|trans }}</h2></div>
+            <div class="wz-q-body">
+                {{ include('event_wizard/_choices.html.twig', {field: form.isOnline, labelledby: 'event-wizard-where', icons: {'0': 'bi-geo-alt', '1': 'bi-globe2'}}, with_context = false) }}
+                <div class="wz-fields">
+                    {# The place - of an event in person only #}
+                    <div data-organizer-form-target="part" data-show-field="isOnline" data-show-values="0"{{ form.isOnline.vars.value == '1' ? ' hidden' }}>
+                        {{ form_label(form.location, null, {label_attr: {class: 'form-label required'}}) }}
+                        {{ form_widget(form.location) }}
+                        {{ form_errors(form.location) }}
                     </div>
-                    {{ form_errors(form.isOnline) }}
-                </div>
-
-                {# The place - of an event in person only #}
-                <div data-organizer-form-target="part" data-show-field="isOnline" data-show-values="0">
-                    {{ form_label(form.location, null, {label_attr: {class: 'form-label required'}}) }}
-                    {{ form_widget(form.location) }}
-                    {{ form_errors(form.location) }}
-                    <div class="mb-3"></div>
-                </div>
-                <div data-controller="country-autocomplete">
-                    {{ form_row(form.locationCountryCode, {help: 'event_wizard.basics.country_help'}) }}
-                </div>
-
-                {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
-                {%- if form.startTime is defined -%}
-                    {#- The start's zone follows the country chosen on the page, or the zone question while it is shown -#}
-                    {%- set start_zone_label = start_time_zone_label(start_zone, start_zone_assumed) -%}
-                {%- endif %}
-                <div class="row"{% if form.startTime is defined %} {{ start_time_hint.controller({label: start_zone_label, zone_select: '#' ~ form.timezone.vars.id, country_select: '#' ~ form.locationCountryCode.vars.id, country_zones: form.vars.country_zones, fallback_zone: constant('SpeedPuzzling\\Web\\Value\\RoundTimezone::FALLBACK')}) }}{% endif %}>
-                    <div class="col-12 col-sm-7 mb-3">
-                        {{ form_label(form.dateFrom, 'event_wizard.basics.date'|trans, {label_attr: {class: 'form-label required'}}) }}
-                        <div class="input-group">
-                            {{ form_widget(form.dateFrom, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y"}'}}) }}
-                            <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
-                        </div>
-                        {{ form_errors(form.dateFrom) }}
-                        {% if calendar %}<div class="form-text">{{ 'event_wizard.calendar.date_help'|trans }}</div>{% endif %}
+                    <div data-controller="country-autocomplete">
+                        {{ form_row(form.locationCountryCode, {help: form.startTime is defined ? 'event_wizard.basics.country_help' : null, row_attr: {class: 'mb-0'}}) }}
                     </div>
+                </div>
+            </div>
+        </section>
+
+        {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+        {%- if form.startTime is defined -%}
+            {#- The start's zone follows the country chosen on the page, or the zone question while it is shown -#}
+            {%- set start_zone_label = start_time_zone_label(start_zone, start_zone_assumed) -%}
+        {%- endif %}
+        <section class="mng-card wz-q">
+            <div class="wz-q-head">
+                <h2 class="wz-q-title">{{ 'event_wizard.basics.when'|trans }}</h2>
+                {% if calendar %}<p class="wz-q-help">{{ 'event_wizard.calendar.date_help'|trans }}</p>{% endif %}
+                {% if form.startTime is not defined and (progress.state.roundsCount ?? 0) > 0 %}<p class="wz-q-help" data-event-wizard-rounds-move>{{ 'event_wizard.basics.rounds_move_help'|trans }}</p>{% endif %}
+            </div>
+            <div class="wz-q-body"{% if form.startTime is defined %} {{ start_time_hint.controller({label: start_zone_label, zone_select: '#' ~ form.timezone.vars.id, country_select: '#' ~ form.locationCountryCode.vars.id, country_zones: form.vars.country_zones, fallback_zone: constant('SpeedPuzzling\\Web\\Value\\RoundTimezone::FALLBACK')}) }}{% endif %}>
+                <div data-controller="past-day" data-action="change->past-day#check">
+                <div class="wz-fields">
+                    {{ include('event_wizard/_date_field.html.twig', {field: form.dateFrom, label: 'event_wizard.basics.date', required: true, target: 'first'}, with_context = false) }}
                     {% if form.startTime is defined %}
-                        <div class="col-7 col-sm-5 mb-3">
+                        <div>
                             {{ form_label(form.startTime, null, {label_attr: {class: 'form-label required'}}) }}
                             {{ form_widget(form.startTime, {attr: form.startTime.vars.attr|merge({'data-start-time-hint-target': 'field'})}) }}
                             {{ form_errors(form.startTime) }}
-                        </div>
-                        <div class="col-12 mt-n2 mb-2">
-                            {{ start_time_hint.help(start_zone_label, 'form-text mt-0') }}
+                            {{ start_time_hint.help(start_zone_label, 'form-text') }}
                             {{ start_time_hint.alert(form.startTime.vars.value, start_zone_label) }}
                         </div>
                         {#- Asked only while the country keeps more than one clock (US, Canada, Australia…) - its zones first;
                             changed on the page to another such country, the server asks it back with that country's zones -#}
-                        <div class="col-12 col-sm-7 mb-3" data-organizer-form-target="part" data-show-field="locationCountryCode" data-show-values="{{ form.vars.several_clock_values|join(' ') }}" data-event-wizard-timezone{% if form.locationCountryCode.vars.value not in form.vars.several_clock_values %} hidden{% endif %}>
+                        <div data-organizer-form-target="part" data-show-field="locationCountryCode" data-show-values="{{ form.vars.several_clock_values|join(' ') }}" data-event-wizard-timezone{% if form.locationCountryCode.vars.value not in form.vars.several_clock_values %} hidden{% endif %}>
                             {{ form_row(form.timezone) }}
                         </div>
-                    {% elseif (progress.state.roundsCount ?? 0) > 0 %}
-                        <div class="col-12 form-text mt-n2 mb-2" data-event-wizard-rounds-move>{{ 'event_wizard.basics.rounds_move_help'|trans }}</div>
                     {% endif %}
                 </div>
-
-                {{ form_row(form.multiDay) }}
-                <div data-organizer-form-target="part" data-show-field="multiDay" data-show-values="1">
-                    <div class="col-12 col-sm-7 mb-3">
-                        {{ form_label(form.dateTo, 'event_wizard.basics.date_to'|trans, {label_attr: {class: 'form-label'}}) }}
-                        <div class="input-group">
-                            {{ form_widget(form.dateTo, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y"}'}}) }}
-                            <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
-                        </div>
-                        {{ form_errors(form.dateTo) }}
+                <div class="wz-fields">
+                    <div>{{ form_row(form.multiDay, {row_attr: {class: 'mb-0'}, attr: {'data-past-day-target': 'several'}}) }}</div>
+                    <div data-organizer-form-target="part" data-show-field="multiDay" data-show-values="1"{{ form.multiDay.vars.checked ? '' : ' hidden' }}>
+                        {{ include('event_wizard/_date_field.html.twig', {field: form.dateTo, label: 'event_wizard.basics.date_to', target: 'last'}, with_context = false) }}
                     </div>
                 </div>
-
-                {#- Rarely needed when an event is created - closed unless something in it was refused -#}
-                {%- set details_open = form.description.vars.errors|length > 0 or form.link.vars.errors|length > 0 or form.logo.vars.errors|length > 0 or form.shortcut.vars.errors|length > 0 or form.eligibility.vars.errors|length > 0 -%}
-                <details class="mb-3 border rounded p-3"{% if details_open %} open{% endif %} data-event-wizard-details>
-                    <summary class="fw-semibold">{{ 'event_wizard.basics.more_details'|trans }}</summary>
-                    <div class="mt-3">
-                        {{ form_row(form.description) }}
-                        {{ form_row(form.link) }}
-                        {{ include('_competition_logo_field.html.twig', {
-                            field: form.logo,
-                            current_logo: current_logo,
-                            kept_photo: (kept_photos|default({})).logo ?? null,
-                        }, with_context = false) }}
-                        {{ form_row(form.shortcut) }}
-                        <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
-                            {{ form_row(form.maintainers) }}
-                        </div>
-                        {{ form_row(form.eligibility) }}
-                        {% if calendar == false %}{{ form_row(form.eventTypes) }}{% endif %}
-                    </div>
-                </details>
-
-                <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary" data-event-wizard-continue>{{ 'event_wizard.save_continue'|trans }} <i class="ci-arrow-right ms-1"></i></button>
-                    {% if progress.competitionId is null %}
-                        <a href="{{ path('event_wizard') }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
-                    {% endif %}
-                    {{ form_widget(form.later, {attr: {class: 'btn btn-link text-muted ms-auto'}}) }}
+                {#- Only said: a day that has passed can be saved -#}
+                <div class="wz-past-day" role="status" data-past-day-target="note" data-event-wizard-past-day hidden>
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    <span>{{ 'event_wizard.basics.past_day'|trans }} <a class="wz-link" href="{{ path('event_wizard_past') }}">{{ 'event_wizard_backfill.entry.past'|trans }}</a></span>
+                </div>
                 </div>
             </div>
-            {{ form_end(form) }}
-        </div>
-    </div>
+        </section>
+
+        {{ include('event_wizard/_more_details.html.twig', {form: form, current_logo: current_logo, kept_photos: kept_photos|default({}), types: not calendar}, with_context = false) }}
+
+        {{ include('event_wizard/_finish_later.html.twig', {button: form.later, shown: progress.competitionId is not null}, with_context = false) }}
+        {{ include('event_wizard/_bar.html.twig', {back: progress.competitionId is null ? path('event_wizard') : null, review: progress.competitionId is not null ? path('event_wizard_review', {competitionId: progress.competitionId}) : null, label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
+    {{ form_end(form) }}
 {% endblock %}

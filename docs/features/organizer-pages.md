@@ -228,9 +228,37 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   chosen category show, but one already ticked stays in sight with its category, so a refusal explains itself.
 - Styles of these pages: `assets/styles/_organizer-toolkit.scss`.
 
+## Wizards
+
+The event wizard and the league wizard are one wizard to the organiser: one frame, `event_wizard/_page.html.twig` (both
+`_layout.html.twig`s extend it), styles `assets/styles/_organizer-wizard.scss` (`wz-`) on top of the parts above.
+
+| Part | Use it for |
+|---|---|
+| `_steps.html.twig` | the steps: a column from 992 px, "Step 2 of 6" with a bar below it; a done step is a link |
+| `wz-q` (`wz-q-head` > `wz-q-title`, `wz-q-help`; `wz-q-body`) | one question group per card; `wz-q--wide` = its choices need the whole width |
+| `_choices.html.twig` | a radio field as option cards (names, ids and values stay the form's); `wz-choices--wide` for long texts |
+| `wz-part` + `data-organizer-form-target="part"` | a field that belongs to one answer only |
+| `mng-more wz-fold` + `wizard-fold` | what is rarely needed, the choice made now in words |
+| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge (in the apps above the tab bar). `review` = Review's address: opened by Review's "Edit" the button says "Save and back to review" |
+| `_finish_later.html.twig` | what is kept and the way out; not before there is a draft |
+| `_review…`, `wz-facts--edit` | the last step: every answer with its "Edit" |
+| `_publish.html.twig` | the bar of the last step: what publishing does in one line above Publish and Keep as draft |
+| `done.html.twig` | "All set": who sees it now, then at most two things that are missing (`WizardNextThing`) |
+
+- **No cards inside cards:** choices inside a question card are flat (a border only). Only where the choices are the page
+  itself ("What do you want to add?", the ways to bring teams) does each carry the card's shadow.
+- A required answer is marked "* Required" at its label and refused in our words at the field (`novalidate` on the form),
+  all missing ones at once. A step left out on the way says "later" and leaves a gap in the phone's bar.
+- `wizard-step` on a step's `<form>`: a refused answer is scrolled to, its field focused, the fold around it opened; leaving
+  with changed answers asks first (the same guard as everywhere). A refusal stands at the field and keeps what was typed.
+- Back of a step is a link and no `web-back`: in the apps it goes to the step before, not to the page before.
+- Fields stand in the order of the guides the organisers get by e-mail: league, "Where and when": sides, places, country,
+  first week, weeks, weeks without puzzling, awards night and its date, time limit, groups. Never move or rename one.
+
 ## Left for the next package
 
-- Results overview, Results desk, the online timing pages and the wizard still show 12:00 for a round of which only the day is
+- Results overview, Results desk and the online timing pages still show 12:00 for a round of which only the day is
   known, and write times with `format_datetime` / `zoned_datetime` (the Round Stopwatch page too).
 - The toolkit says "Judges" where the event's pages say "Referees".
 - The pages a referee reaches from the referee link, and what a referee finds in "You organize".

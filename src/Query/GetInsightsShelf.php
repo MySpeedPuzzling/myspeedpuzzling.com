@@ -9,10 +9,12 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\Insights\InsightsPuzzleRef;
 use SpeedPuzzling\Web\Results\Insights\ShelfPuzzle;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * The player's shelf for Insights (rating first tries, shelf picks, the re-solve radar's "on your shelf"): a puzzle is
- * on the shelf when it is in one of the player's collections (the system one included) and not lent out, or borrowed
+ * on the shelf when it is in one of the player's collections of own puzzles (the system one included,
+ * OwnedCollectionItem) and not lent out, or borrowed
  * by the player - the Puzzle Picker's "mine" (docs/features/insights/computation.md §4c.1).
  */
 readonly final class GetInsightsShelf
@@ -28,8 +30,10 @@ readonly final class GetInsightsShelf
      */
     public static function sqlOnShelf(string $puzzleColumn, string $playerParameter = ':playerId'): string
     {
+        $owned = OwnedCollectionItem::condition('shelf_ci');
+
         return "(
-            (EXISTS (SELECT 1 FROM collection_item shelf_ci WHERE shelf_ci.player_id = {$playerParameter} AND shelf_ci.puzzle_id = {$puzzleColumn})
+            (EXISTS (SELECT 1 FROM collection_item shelf_ci WHERE shelf_ci.player_id = {$playerParameter} AND shelf_ci.puzzle_id = {$puzzleColumn} AND {$owned})
                 AND NOT EXISTS (SELECT 1 FROM lent_puzzle shelf_out WHERE shelf_out.owner_player_id = {$playerParameter} AND shelf_out.puzzle_id = {$puzzleColumn} AND shelf_out.current_holder_player_id IS DISTINCT FROM {$playerParameter}))
             OR EXISTS (SELECT 1 FROM lent_puzzle shelf_in WHERE shelf_in.current_holder_player_id = {$playerParameter} AND shelf_in.puzzle_id = {$puzzleColumn})
         )";
@@ -45,6 +49,7 @@ readonly final class GetInsightsShelf
     {
         $puzzleColumns = InsightsPuzzleRef::sqlColumns();
         $secret = InsightsPuzzleRef::sqlSecret();
+        $owned = OwnedCollectionItem::condition('ci');
         // Done = solved - an unfinished result is not a solve (CountsAsSolve)
         $ownCountsAsSolve = CountsAsSolve::condition('own');
         $togetherCountsAsSolve = CountsAsSolve::condition('together');
@@ -54,6 +59,7 @@ WITH shelf AS (
     SELECT ci.puzzle_id
     FROM collection_item ci
     WHERE ci.player_id = :playerId
+        AND {$owned}
         AND NOT EXISTS (SELECT 1 FROM lent_puzzle lp WHERE lp.owner_player_id = :playerId AND lp.puzzle_id = ci.puzzle_id AND lp.current_holder_player_id IS DISTINCT FROM :playerId)
     UNION
     SELECT lp.puzzle_id

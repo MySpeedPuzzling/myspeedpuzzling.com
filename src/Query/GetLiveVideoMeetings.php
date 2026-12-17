@@ -74,13 +74,13 @@ SQL;
     }
 
     /**
-     * Read before the event goes: its rooms go with it
+     * Read before the event goes: its rooms go with it. Without an app there is nobody to ask, so nothing is read.
      *
      * @return list<LiveVideoMeeting>
      */
     public function ofCompetition(string $competitionId): array
     {
-        if (Uuid::isValid($competitionId) === false) {
+        if ($this->settings->isAvailable() === false || Uuid::isValid($competitionId) === false) {
             return [];
         }
 
@@ -95,7 +95,7 @@ SQL;
      */
     public function ofSeries(string $seriesId): array
     {
-        if (Uuid::isValid($seriesId) === false) {
+        if ($this->settings->isAvailable() === false || Uuid::isValid($seriesId) === false) {
             return [];
         }
 

@@ -3,6 +3,9 @@ import { Controller } from '@hotwired/stimulus';
 import { visit } from '@hotwired/turbo';
 import { LeaveGuard } from '../organizer_leave_guard.js';
 
+// The bar names the first few of many changes
+const MAX_NAMES = 4;
+
 /**
  * A long organiser form that is read first and edited on demand (docs/features/organizer-pages.md "Saving"). One Save at a
  * time: changes inside one open panel are that panel's own (its Save and Cancel); changes anywhere else, or in several
@@ -16,6 +19,7 @@ import { LeaveGuard } from '../organizer_leave_guard.js';
  * - `carry` on a link of a panel whose `return` address leads back to it: what was typed in the panel's fields with
  *   `data-organizer-edit-form-carry="name"` goes along as that query parameter of the way back (the page fills them in), and
  *   with nothing else unsaved nobody is asked
+ * - `restored` (organizer-edit-form:restored) is told after Cancel and Undo have put fields back, which fires no `change`
  * - leaving with something unsaved asks first (LeaveGuard)
  * An opened panel takes the focus, and its Cancel stands in for the "Close" of its summary (`is-ready`).
  * Without JavaScript every panel opens, every button submits and the bar is always there.
@@ -91,6 +95,7 @@ export default class extends Controller {
         panel.open = false;
         panel.querySelector('summary')?.focus({ preventScroll: true });
         this.refresh();
+        this.dispatch('restored');
     }
 
     undo() {
@@ -107,6 +112,7 @@ export default class extends Controller {
         this.panels().forEach(panel => { panel.open = false; });
         this.renumber(false);
         this.refresh();
+        this.dispatch('restored');
         this.focusItem(first);
     }
 
@@ -195,7 +201,7 @@ export default class extends Controller {
 
         if (this.hasNamesTarget) {
             const names = [...new Set([...changes, ...this.refusedPanels.map(refused => ({ panel: refused }))].map(change => this.nameOf(change)).filter(name => name !== ''))];
-            this.namesTarget.textContent = names.length > 0 ? `: ${names.join(', ')}` : '';
+            this.namesTarget.textContent = names.length > 0 ? `: ${names.slice(0, MAX_NAMES).join(', ')}${names.length > MAX_NAMES ? ` +${names.length - MAX_NAMES}` : ''}` : '';
         }
 
         // The message of the last save stands above the bar, not on it (.mng-toast)

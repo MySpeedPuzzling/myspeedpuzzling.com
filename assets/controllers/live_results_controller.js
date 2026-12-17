@@ -229,6 +229,8 @@ export default class extends Controller {
         // "Puzzle missing" list on/off
         this.choice = [];
         this.choicePlanned = false;
+        // "Change" of a planned entry's puzzle: all the round's puzzles instead of the one line
+        this.choosing = false;
         this.plannedPuzzles = {};
         // v2 C3: the choice shown is the pending proposal's, untouched by the judge (a push may update it)
         this.choiceFromProposal = false;
@@ -2730,9 +2732,17 @@ export default class extends Controller {
                 && !(this.choicePlanned && (value === null || value === undefined))
                 && !(allSolved && (value === null || value === undefined));
 
+            // The plan knows the entry's puzzle: one line with it (or with the one saved or chosen instead), not all ten.
+            // On the confirm step it stands above the time; its own "Change" leads back to both
+            const one = plannedChip && note === null && (confirming || !this.choosing) && format.toSolve === 1 ? options.find((chip) => chip.order > 0) ?? null : null;
+
             html = `<div class="small fw-medium mb-1${missing ? ' text-warning-emphasis' : ' text-muted'}">${escapeHtml(missing ? this.t('puzzlesMissingNote') : head)}${plannedChip ? ` <span class="text-nowrap" data-planned>· ${escapeHtml(this.t('puzzlePlanned', { '%puzzle%': plannedChip.label }))}</span>` : ''}</div>
                 ${note !== null ? `<div class="small fw-semibold text-info-emphasis mb-1" data-proposal-choice="${note.key}">${escapeHtml(this.t(note.key, { '%labels%': note.labels ?? '' }))}</div>` : ''}
-                <div class="lr-chips">${chips}</div>
+                ${one === null ? `<div class="lr-chips">${chips}</div>` : `<div class="lr-planned" data-planned-puzzle>
+                    ${one.imageUrl ? `<img src="${escapeHtml(one.imageUrl)}" alt="" width="40" height="40">` : ''}
+                    <span class="lr-planned-name"><strong>${escapeHtml(one.label)}</strong> ${escapeHtml(one.name ?? '')}${one.hidden ? ` <i class="bi bi-lock" title="${escapeHtml(this.t('puzzleHidden'))}" aria-label="${escapeHtml(this.t('puzzleHidden'))}"></i>` : ''}</span>
+                    ${confirming ? '' : `<button type="button" class="btn btn-outline-secondary" data-action="live-results#changePuzzle" aria-label="${escapeHtml(`${this.t('puzzleChange')}: ${one.label} ${one.name ?? ''}`)}">${escapeHtml(this.t('puzzleChange'))}</button>`}
+                </div>`}
                 ${canSaveChoice ? `<button type="button" class="btn btn-outline-primary w-100 mt-2" data-action="live-results#saveChoice">${escapeHtml(this.t(allSolved ? 'puzzlesSaveOrder' : 'puzzlesSave'))}</button>` : ''}`;
         }
 
@@ -3315,6 +3325,7 @@ export default class extends Controller {
         const record = format === null ? null : shownValue(entry, 'puzzles', this.outbox?.all() ?? []).value;
         // ... completed from the pending proposal's puzzles (v2 C3) - shown only, Confirm or Save sends it
         this.choice = choiceOf(format, record);
+        this.choosing = false;
         this.applyProposalChoice(entry, true);
         this.startFromPlan(entry, record);
         this.showTimeForm();
@@ -3873,6 +3884,17 @@ export default class extends Controller {
         }
     }
 
+    /** "Change" beside the planned puzzle: all the round's puzzles to choose from - folded again once one is chosen. */
+    changePuzzle() {
+        const entry = this.openRef !== null ? this.entry(this.openRef) : null;
+
+        if (entry !== null) {
+            this.choosing = true;
+            this.renderEntryInfo();
+            this.puzzlesTarget.querySelector('.lr-chip-on')?.focus({ preventScroll: true });
+        }
+    }
+
     pickPuzzle(event) {
         const format = pickFormat(this.round);
         const entry = this.openRef !== null ? this.entry(this.openRef) : null;
@@ -3885,6 +3907,7 @@ export default class extends Controller {
         this.choice = togglePick(this.choice, event.currentTarget.dataset.id, format.toSolve);
         this.choiceFromProposal = false;
         this.choicePlanned = false;
+        this.choosing = false;
         this.openPuzzles = openAfterPick(before, this.choice, this.openPuzzles);
         this.proposalNeedsChoice = false;
 

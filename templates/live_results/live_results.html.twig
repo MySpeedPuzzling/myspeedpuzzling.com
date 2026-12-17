@@ -165,6 +165,7 @@
     lineupNotInRound: 'live_results.tags.lineup_not_in_round'|trans({'%round%': '%round%'}),
     puzzlesPickOne: 'live_results.puzzles.pick_one'|trans,
     puzzlePlanned: 'league_manage.puzzle_plan.planned_puzzle'|trans,
+    puzzleChange: 'live_results.confirm.change'|trans,
     puzzlesPickK: 'live_results.puzzles.pick_k'|trans({'%count%': '%count%'}),
     puzzlesMissingNote: 'live_results.puzzles.missing_note'|trans,
     puzzlesSave: 'live_results.puzzles.save'|trans,
@@ -367,6 +368,11 @@
         .lr-prow .lr-chip { min-height: 2.75rem; }
         .lr-prow .lr-time-input { height: 3rem; font-size: 1.5rem; padding: .25rem .5rem; background-image: none; }
         .lr-prow .lr-pparsed { display: grid; grid-column: 1 / -1; min-height: 1.25rem; font-size: .875rem; line-height: 1.25; text-align: right; font-variant-numeric: tabular-nums; }
+        .lr-planned { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; padding: .25rem .375rem .25rem .75rem; border: 1px solid #dae1e7; border-radius: .5rem; }
+        .lr-planned-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+        .lr-planned-name strong { margin-right: .25rem; font-size: 1.25rem; }
+        .lr-planned img { flex: none; border-radius: .25rem; object-fit: cover; }
+        .lr-planned .btn { flex: none; min-height: 2.75rem; }
         .lr-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); gap: .375rem; }
         .lr-srow { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .375rem 0; border-top: 1px solid var(--cz-border-color, #e3e9ef); }
         {# Real events L6: the puzzle label keeps its width - the time moves to the next line at phone width instead #}

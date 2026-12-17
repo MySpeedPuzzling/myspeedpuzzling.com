@@ -64,7 +64,8 @@
                                         <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}
                                     </a>
                                 {% endif %}
-                                {% if item.availability.isAvailable or item.online %}
+                                {#- A round without a time limit: its settings page says what to add first -#}
+                                {% if item.availability.isAvailable or item.online or item.availability.value == 'no_time_limit' %}
                                     <a href="{{ path('online_round_settings', {roundId: item.round.id, return: app.request.requestUri, return_title: 'online_rounds.links.title'|trans}) }}" class="btn btn-sm btn-outline-primary{{ item.online ? '' : ' ms-sm-auto' }}" data-online-round-settings-link>
                                         {{ (item.online ? 'online_rounds.links.rounds.settings' : 'online_rounds.links.rounds.set_up')|trans }}
                                     </a>

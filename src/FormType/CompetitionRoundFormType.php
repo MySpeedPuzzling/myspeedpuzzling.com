@@ -57,6 +57,7 @@ final class CompetitionRoundFormType extends AbstractType
 
         $builder->add('minutesLimit', NumberType::class, [
             'label' => 'competition.round.form.minutes_limit',
+            'required' => $options['minutes_limit_required'] === true,
         ]);
 
         if ($isSingleDay) {
@@ -252,6 +253,8 @@ final class CompetitionRoundFormType extends AbstractType
             'single_day' => false,
             // false = a saved round of which only the day is known - its time may stay empty
             'start_time_known' => true,
+            // false = a saved round without a time limit - it may stay empty (CompetitionRoundFormData::$minutesLimitUnknown)
+            'minutes_limit_required' => true,
             'timezone_offset_at' => null,
             'reveal_confirmation' => false,
             'timezone_assumed' => false,

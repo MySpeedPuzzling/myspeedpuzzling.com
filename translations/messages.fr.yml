@@ -11341,6 +11341,7 @@ online_rounds:
             in_person_event: "Le chronométrage en ligne est réservé aux événements en ligne – cet événement a lieu en personne."
             pick_format: "Le chronométrage en ligne fonctionne pour les manches avec un seul résultat par manche. Dans cette manche, chaque concurrent choisit certains de ses puzzles - modifiez d'abord cela dans les réglages de la manche."
             edit_event: "Modifier l'événement"
+            no_time_limit: "Le chronométrage en ligne termine une manche à sa limite de temps, et cette manche n’en a pas. Ajoutez d’abord la limite de temps."
         off:
             title: "Cette manche n'utilise pas encore le chronométrage en ligne"
             intro: "Avec le chronométrage en ligne, chacun participe depuis chez soi sur son propre téléphone : le chronomètre de la manche lance une même horloge pour tous, et un appui sur « Terminé » enregistre son temps. Vous choisissez un chronomètre simple ou une caméra sur le puzzle."
@@ -11443,6 +11444,7 @@ online_rounds:
             pick_format: "Un seul résultat par manche uniquement"
             set_up: "Configurer"
             settings: "Paramètres"
+            no_time_limit: "Sans limite de temps"
         list_title: "Liens personnels"
         intro: "Chaque participant concourt avec son propre lien – il ouvre sa page de compétition avec le chronomètre, la caméra et le bouton « Terminé ». Quiconque possède un lien participe en tant que ce participant : n'envoyez donc chaque lien qu'à son titulaire. « Nouveau lien » désactive immédiatement l'ancien."
         intro_simple: "Chaque participant concourt avec son propre lien – il ouvre sa page de compétition avec le chronomètre et le bouton « Terminé ». Quiconque possède un lien participe en tant que ce participant : n'envoyez donc chaque lien qu'à son titulaire. « Nouveau lien » désactive immédiatement l'ancien."
@@ -21872,6 +21874,7 @@ event_manage:
         elsewhere_none: "Aucun"
         start_unknown: "Pour l’instant, seul le jour est connu. Ajoutez l’heure dès que vous l’avez."
         start_unknown_noon: "Pour l’instant, seul le jour est connu ; 12:00 est provisoire. Modifiez l’heure dès que vous l’avez."
+        limit_unknown: "La limite de temps n’est pas connue. Vous pouvez laisser ce champ vide."
     puzzles:
         empty_title: "Pas encore de puzzle"
         empty: "Ajoutez les puzzles de cette manche. Vous pouvez les garder secrets jusqu'au début."

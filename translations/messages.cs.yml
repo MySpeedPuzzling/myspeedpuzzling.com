@@ -11344,6 +11344,7 @@ online_rounds:
             in_person_event: "Online časomíra je pro online události - tato událost probíhá prezenčně."
             pick_format: "Online časomíra funguje pro kola s jedním výsledkem za kolo. V tomto kole si každý soutěžící vybírá některá z puzzlí - nejdřív to změňte v nastavení kola."
             edit_event: "Upravit událost"
+            no_time_limit: "Online časomíra ukončí kolo po uplynutí časového limitu a toto kolo žádný nemá. Nejdřív ho doplň."
         off:
             title: "Toto kolo zatím online časomíru nepoužívá"
             intro: "S online časomírou soutěží všichni z domova na svém telefonu: stopky kola spustí jeden čas pro všechny a klepnutí na Hotovo zaznamená jejich čas. Vyberete jednoduchou časomíru, nebo kameru nad puzzle."
@@ -11446,6 +11447,7 @@ online_rounds:
             pick_format: "Jen jeden výsledek za kolo"
             set_up: "Nastavit"
             settings: "Nastavení"
+            no_time_limit: "Bez časového limitu"
         list_title: "Osobní odkazy"
         intro: "Každý účastník soutěží přes svůj vlastní odkaz - ten mu otevře soutěžní stránku se stopkami, kamerou a tlačítkem Hotovo. Kdo má odkaz, soutěží jako daný účastník, proto každý odkaz pošlete jen jeho majiteli. „Nový odkaz“ ten starý okamžitě zneplatní."
         intro_simple: "Každý účastník soutěží přes svůj vlastní odkaz - ten mu otevře soutěžní stránku se stopkami a tlačítkem Hotovo. Kdo má odkaz, soutěží jako daný účastník, proto každý odkaz pošlete jen jeho majiteli. „Nový odkaz“ ten starý okamžitě zneplatní."
@@ -21875,6 +21877,7 @@ event_manage:
         elsewhere_none: "Žádné"
         start_unknown: "Zatím je známý jen den. Čas doplň, až ho budeš znát."
         start_unknown_noon: "Zatím je známý jen den, 12:00 jen drží místo. Čas změň, až ho budeš znát."
+        limit_unknown: "Časový limit není známý. Pole můžeš nechat prázdné."
     puzzles:
         empty_title: "Zatím žádná puzzle"
         empty: "Přidej puzzle tohoto kola. Do začátku kola je můžeš nechat tajná."

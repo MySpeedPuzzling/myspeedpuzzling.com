@@ -68,6 +68,7 @@
             </div>
             <div>
                 {{ form_row(form.minutesLimit, {attr: {class: 'mng-input-short'}}) }}
+                {% if round and round.minutesLimit is null and not form.minutesLimit.vars.required %}<p class="form-text mb-0" data-limit-unknown>{{ 'event_manage.round_form.limit_unknown'|trans }}</p>{% endif %}
                 {# A player typed this limit while recording an unfinished result (unfinished-results-plan.md "Typed time limit") - saving the round makes it the organiser's #}
                 {% if round and round.minutesLimitFilledFromResult %}
                     <p class="form-text mb-0" data-testid="round-limit-from-result">

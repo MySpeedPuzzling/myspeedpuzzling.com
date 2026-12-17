@@ -11592,6 +11592,7 @@ online_rounds:
             in_person_event: "Online timing is for online events - this event takes place in person."
             pick_format: "Online timing works for rounds with one result for the round. This round lets each entrant pick some of its puzzles - change that in the round's settings first."
             edit_event: "Edit the event"
+            no_time_limit: "Online timing ends a round at its time limit, and this round has none. Add the time limit first."
         off:
             title: "This round does not use online timing yet"
             intro: "With online timing, everybody competes from home on their own phone: the round's stopwatch starts one clock for everybody, and a Finished tap records their time. You choose a simple timer or a camera on the puzzle."
@@ -11694,6 +11695,7 @@ online_rounds:
             pick_format: "One result per round only"
             set_up: "Set up"
             settings: "Settings"
+            no_time_limit: "No time limit"
         list_title: "Personal links"
         intro: "Each participant competes through their own link - it opens their competition page with the stopwatch, the camera and the Finished button. Whoever has a link competes as that participant, so send each link only to its owner. \"New link\" stops the old one at once."
         intro_simple: "Each participant competes through their own link - it opens their competition page with the stopwatch and the Finished button. Whoever has a link competes as that participant, so send each link only to its owner. \"New link\" stops the old one at once."
@@ -22137,6 +22139,7 @@ event_manage:
         elsewhere_none: "None"
         start_unknown: "Only the day is known so far. Enter the time when you have it."
         start_unknown_noon: "Only the day is known so far, 12:00 just holds the place. Change the time when you have it."
+        limit_unknown: "The time limit isn't known. You can leave it empty."
     puzzles:
         empty_title: "No puzzles yet"
         empty: "Add the puzzles of this round. You can keep them secret until the round starts."

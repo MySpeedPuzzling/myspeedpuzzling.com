@@ -68,13 +68,14 @@ final class UpdateCompetitionRoundController extends AbstractController
         $input->addViolations($this->validator->validate($data));
         $input->throwIfInvalid();
 
-        assert($data->name !== null && $data->minutesLimit !== null && $data->timezone !== null);
+        assert($data->name !== null && $data->timezone !== null);
 
         $this->messageBus->dispatch(new EditCompetitionRound(
             roundId: $round->id->toString(),
             competitionId: $round->competition->id->toString(),
             name: $data->name,
-            minutesLimit: $data->minutesLimit,
+            // Null only when left out for a round without a limit - then kept (keepFields)
+            minutesLimit: $data->minutesLimit ?? 0,
             startsAt: $startsAt,
             timezone: $data->timezone,
             badgeBackgroundColor: $data->badgeBackgroundColor,

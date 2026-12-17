@@ -24,7 +24,7 @@ final class CompetitionRoundFormData
         #[Assert\NotBlank]
         #[Assert\Length(max: 250)]
         public null|string $name = null,
-        #[Assert\NotNull]
+        #[Assert\When(expression: 'this.minutesLimitUnknown === false', constraints: [new Assert\NotNull()])]
         #[Assert\Positive]
         public null|int $minutesLimit = null,
         // Multi-day event: the local date and time in $timezone, carried as a wall clock (see fromCompetitionRound)
@@ -76,6 +76,9 @@ final class CompetitionRoundFormData
         // A saved round of which only the day is known (CompetitionRound::$startTimeKnown = false): the "H:i" that holds its
         // place (noon). Null = the start is known
         public null|string $unknownStartTime = null,
+        // A saved round without a time limit (a past or imported event, or a copy of one): empty stays allowed and keeps it so.
+        // False = a limit is required
+        public bool $minutesLimitUnknown = false,
     ) {
     }
 
@@ -95,6 +98,7 @@ final class CompetitionRoundFormData
         $data = new self();
         $data->name = $round->name;
         $data->minutesLimit = $round->minutesLimit;
+        $data->minutesLimitUnknown = $round->minutesLimit === null;
         $data->timezone = $timezone;
         // DateTimeType shows a value in the server's zone - hand it the local wall clock in that zone, untouched
         $data->startsAt = new DateTimeImmutable($localStart->format('Y-m-d H:i:s'));

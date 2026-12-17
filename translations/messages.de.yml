@@ -11346,6 +11346,7 @@ online_rounds:
             in_person_event: "Die Online-Zeitmessung ist für Online-Veranstaltungen gedacht – diese Veranstaltung findet vor Ort statt."
             pick_format: "Online-Zeitmessung funktioniert für Runden mit einem Ergebnis für die Runde. In dieser Runde wählt jeder Teilnehmer einige ihrer Puzzles – ändern Sie das zuerst in den Einstellungen der Runde."
             edit_event: "Veranstaltung bearbeiten"
+            no_time_limit: "Die Online-Zeitmessung beendet eine Runde mit dem Zeitlimit, und diese Runde hat keins. Trage zuerst das Zeitlimit ein."
         off:
             title: "Diese Runde nutzt noch keine Online-Zeitmessung"
             intro: "Mit der Online-Zeitmessung nehmen alle von zu Hause auf ihrem eigenen Handy teil: Die Stoppuhr der Runde startet eine Uhr für alle, und ein Tipp auf „Fertig“ erfasst ihre Zeit. Sie wählen eine einfache Zeitmessung oder eine Kamera auf dem Puzzle."
@@ -11448,6 +11449,7 @@ online_rounds:
             pick_format: "Nur ein Ergebnis pro Runde"
             set_up: "Einrichten"
             settings: "Einstellungen"
+            no_time_limit: "Kein Zeitlimit"
         list_title: "Persönliche Links"
         intro: "Jeder Teilnehmer nimmt über seinen eigenen Link teil – er öffnet seine Wettbewerbsseite mit der Stoppuhr, der Kamera und dem „Fertig“-Button. Wer einen Link hat, nimmt als dieser Teilnehmer teil – senden Sie jeden Link also nur an die Person, der er gehört. „Neuer Link“ macht den alten sofort ungültig."
         intro_simple: "Jeder Teilnehmer nimmt über seinen eigenen Link teil – er öffnet seine Wettbewerbsseite mit der Stoppuhr und dem „Fertig“-Button. Wer einen Link hat, nimmt als dieser Teilnehmer teil – senden Sie jeden Link also nur an die Person, der er gehört. „Neuer Link“ macht den alten sofort ungültig."
@@ -21876,6 +21878,7 @@ event_manage:
         elsewhere_none: "Keine"
         start_unknown: "Bisher steht nur der Tag fest. Trage die Uhrzeit ein, sobald du sie kennst."
         start_unknown_noon: "Bisher steht nur der Tag fest, 12:00 ist nur ein Platzhalter. Ändere die Uhrzeit, sobald du sie kennst."
+        limit_unknown: "Das Zeitlimit ist nicht bekannt. Du kannst das Feld leer lassen."
     puzzles:
         empty_title: "Noch keine Puzzles"
         empty: "Füge die Puzzles dieser Runde hinzu. Bis zum Start der Runde kannst du sie geheim halten."

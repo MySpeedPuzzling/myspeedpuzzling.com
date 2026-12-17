@@ -11346,6 +11346,7 @@ online_rounds:
             in_person_event: "El cronometraje en línea es para eventos en línea: este evento es presencial."
             pick_format: "El cronometraje en línea funciona en rondas con un resultado por ronda. Esta ronda deja que cada participante elija algunos de sus puzzles: cámbialo primero en los ajustes de la ronda."
             edit_event: "Editar el evento"
+            no_time_limit: "El cronometraje en línea termina la ronda al llegar al límite de tiempo, y esta ronda no tiene. Añade primero el límite de tiempo."
         off:
             title: "Esta ronda aún no usa cronometraje en línea"
             intro: "Con el cronometraje en línea, cada participante compite desde casa con su propio móvil: el cronómetro de la ronda pone en marcha un mismo reloj para todos y al tocar «Terminado» se registra su tiempo. Puedes elegir un cronómetro sencillo o una cámara sobre el puzzle."
@@ -11448,6 +11449,7 @@ online_rounds:
             pick_format: "Solo un resultado por ronda"
             set_up: "Configurar"
             settings: "Ajustes"
+            no_time_limit: "Sin límite de tiempo"
         list_title: "Enlaces personales"
         intro: "Cada participante compite a través de su propio enlace, que abre su página de competición con el cronómetro, la cámara y el botón «Terminado». Quien tenga un enlace compite como ese participante, así que envía cada enlace solo a su dueño. «Nuevo enlace» anula el anterior al instante."
         intro_simple: "Cada participante compite a través de su propio enlace, que abre su página de competición con el cronómetro y el botón «Terminado». Quien tenga un enlace compite como ese participante, así que envía cada enlace solo a su dueño. «Nuevo enlace» anula el anterior al instante."
@@ -21879,6 +21881,7 @@ event_manage:
         elsewhere_none: "Ninguno"
         start_unknown: "De momento solo se sabe el día. Añade la hora cuando la tengas."
         start_unknown_noon: "De momento solo se sabe el día; las 12:00 son provisionales. Cambia la hora cuando la tengas."
+        limit_unknown: "No se conoce el límite de tiempo. Puedes dejarlo vacío."
     puzzles:
         empty_title: "Todavía no hay puzzles"
         empty: "Añade los puzzles de esta ronda. Puedes mantenerlos en secreto hasta que empiece."

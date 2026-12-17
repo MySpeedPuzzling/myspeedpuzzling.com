@@ -136,6 +136,8 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - **A round of which only the day is known** (`competition_round.start_time_known = false`, its start is noon of the day) shows no
   time: `EventRound::$time` is null, `organizer_moment(…, timeKnown)` writes the day. In its form a time typed makes it known;
   another name, day or zone alone does not. Where the field holds day and time together, 12:00 stays "not known".
+- **A round without a time limit** (a past or imported event, or a copy of one) may be saved without one; a new round, a round that has one
+  and a round with online timing need it. Online timing cannot be turned on without it (`OnlineTimingAvailability::NoTimeLimit`).
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.

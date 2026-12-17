@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Results\MyData\MyCollectionTotals;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * The totals of My data's Puzzles tab (docs/features/collections/home-collection/README.md "Owner tools"): the
@@ -33,7 +34,8 @@ readonly final class GetMyCollectionTotals
         }
 
         $parameters = ['playerId' => $playerId, 'topBrands' => self::TOP_BRANDS];
-        $collectionCondition = '';
+        // All = the puzzles the player owns; one collection picked by name = what is in it, whatever its type
+        $collectionCondition = 'AND ' . OwnedCollectionItem::condition('ci');
 
         if ($collectionId === Collection::SYSTEM_ID) {
             $collectionCondition = 'AND ci.collection_id IS NULL';

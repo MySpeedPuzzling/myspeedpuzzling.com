@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
 readonly final class GetCollectionItems
@@ -99,14 +100,14 @@ SQL;
 
     /**
      * How many copies of a puzzle the player owns: the largest number of copies over their items of it, 0 when no
-     * collection of theirs holds it (docs/features/collections/home-collection/README.md "One player, one puzzle, one
+     * collection of their own puzzles holds it (OwnedCollectionItem, as SoldCopyLeavesHome) (docs/features/collections/home-collection/README.md "One player, one puzzle, one
      * collection - the copies"). The sold dialog decides on it.
      */
     public function ownedCopies(string $playerId, string $puzzleId): int
     {
         $result = $this->database
             ->executeQuery(
-                'SELECT COALESCE(MAX(copies), 0) FROM collection_item WHERE player_id = :playerId AND puzzle_id = :puzzleId',
+                'SELECT COALESCE(MAX(ci.copies), 0) FROM collection_item ci WHERE ci.player_id = :playerId AND ci.puzzle_id = :puzzleId AND ' . OwnedCollectionItem::condition('ci'),
                 ['playerId' => $playerId, 'puzzleId' => $puzzleId],
             )
             ->fetchOne();

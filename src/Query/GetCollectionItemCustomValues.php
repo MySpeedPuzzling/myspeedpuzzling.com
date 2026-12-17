@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Value\CustomValues;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * THE reader of the owner's own values on collection items (docs/features/custom-fields.md "Collection items") - the
@@ -189,7 +190,7 @@ SQL;
 
     /**
      * The viewer's own numbers over their collection puzzles for their ready-made fields with the given keys (My
-     * data's totals: the puzzles with "Missing pieces", the sum of "Price paid") - all, or one collection
+     * data's totals: the puzzles with "Missing pieces", the sum of "Price paid") - all they own, or one collection
      * (Collection::SYSTEM_ID = the main one); each puzzle once (in two collections: the larger number). Keyed by the
      * field's key - only the fields the viewer has (in use, for collection puzzles): the sum (none = 0) and how many
      * puzzles hold a number above 0. One statement.
@@ -204,7 +205,8 @@ SQL;
         }
 
         $parameters = ['viewerPlayerId' => $viewerPlayerId, 'keys' => $standardKeys];
-        $collectionCondition = '';
+        // As GetMyCollectionTotals, the other half of the strip: all = the puzzles the player owns
+        $collectionCondition = 'AND ' . OwnedCollectionItem::condition('ci');
 
         if ($collectionId === Collection::SYSTEM_ID) {
             $collectionCondition = 'AND ci.collection_id IS NULL';

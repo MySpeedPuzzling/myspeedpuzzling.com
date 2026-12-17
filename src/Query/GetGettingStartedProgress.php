@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\GettingStartedProgress;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Value\HintType;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 readonly final class GetGettingStartedProgress
 {
@@ -26,11 +27,14 @@ readonly final class GetGettingStartedProgress
 
     public function forPlayer(PlayerProfile $profile): GettingStartedProgress
     {
+        // "Add a puzzle you own" - a puzzle on a list of wanted or sold ones is none
+        $owned = OwnedCollectionItem::condition('collection_item');
+
         $query = <<<SQL
 SELECT
     player.registered_at > :newcomerSince AS is_newcomer,
     EXISTS (SELECT 1 FROM puzzle_solving_time WHERE puzzle_solving_time.player_id = player.id) AS has_logged_puzzle,
-    EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = player.id) AS has_puzzle_in_library,
+    EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = player.id AND {$owned}) AS has_puzzle_in_library,
     EXISTS (SELECT 1 FROM dismissed_hint WHERE dismissed_hint.player_id = player.id AND dismissed_hint.type = :hintType) AS dismissed,
     EXISTS (SELECT 1 FROM dismissed_hint WHERE dismissed_hint.player_id = player.id AND dismissed_hint.type = :statisticsSeen) AS has_seen_statistics,
     EXISTS (SELECT 1 FROM dismissed_hint WHERE dismissed_hint.player_id = player.id AND dismissed_hint.type = :leaderboardSeen) AS has_seen_leaderboard

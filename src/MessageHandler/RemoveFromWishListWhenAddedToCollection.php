@@ -18,6 +18,11 @@ readonly final class RemoveFromWishListWhenAddedToCollection
 
     public function __invoke(PuzzleAddedToCollection $event): void
     {
+        // A list of puzzles the player does not (necessarily) have takes nothing off the wishlist
+        if ($event->countsAsOwned === false) {
+            return;
+        }
+
         $wishListItem = $this->wishListItemRepository->findByPlayerIdAndPuzzleIdWithRemoveFlag(
             $event->playerId,
             $event->puzzleId,

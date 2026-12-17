@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * A fingerprint of everything of the player's own the Insights page is computed from, so a cached part is never
@@ -13,7 +14,8 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * pair/team they are in, whoever tracked it; an edit of the time, the dates, the puzzle, the flags (suspicious,
  * unboxed, first try) or the group changes it, as does an added or deleted result - their pairs/teams as the page
  * shows them (the team's name, each member's name, code and whether this viewer may see them: a teammate turning
- * private, or a guest renamed, is never served from the cache), their collections and their lending, and which
+ * private, or a guest renamed, is never served from the cache), their collections (with the type of
+ * one that does not count as owned: a changed type changes the shelf) and their lending, and which
  * teammates blocked them (the pairs section leaves a pair/team blocked either way out). One statement
  * over the player's indexes (~1-3 ms for the heaviest player); the hashes are summed, so the order of rows never
  * matters. Other players' results reach the page only through the batch, covered by the generation - which the same
@@ -43,6 +45,9 @@ readonly final class GetInsightsFingerprint
         $resultHash = "hashtext(concat_ws('|', pst.id, pst.puzzle_id, pst.seconds_to_solve, pst.finished_at, pst.tracked_at, pst.suspicious, pst.unboxed, pst.first_attempt, pst.puzzling_type, pst.puzzling_team_id, pst.competition_id, pst.competition_series_id, pst.pieces_placed, pst.seconds_spent))";
 
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('member');
+        // The type only of a collection that does not count as owned: concat_ws() skips the NULL of every other one, so
+        // the hash of a player without such lists is what it was before collections had types
+        $owned = OwnedCollectionItem::joinedCondition('c');
 
         /** @var array{generation: null|int|string, own: string, together: string, teams: string, collections: string, lending: string, blocked_by: string}|false $row */
         $row = $this->database->fetchAssociative(
@@ -64,8 +69,9 @@ readonly final class GetInsightsFingerprint
                     WHERE me.player_id = :playerId
                 ) AS teams,
                 (
-                    SELECT COUNT(*) || ':' || COALESCE(SUM(hashtext(concat_ws('|', ci.puzzle_id, ci.collection_id))), 0)
+                    SELECT COUNT(*) || ':' || COALESCE(SUM(hashtext(concat_ws('|', ci.puzzle_id, ci.collection_id, CASE WHEN {$owned} THEN NULL ELSE c.type END))), 0)
                     FROM collection_item ci
+                    LEFT JOIN collection c ON c.id = ci.collection_id
                     WHERE ci.player_id = :playerId
                 ) AS collections,
                 (

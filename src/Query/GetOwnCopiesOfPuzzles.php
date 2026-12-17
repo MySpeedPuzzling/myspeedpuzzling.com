@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\OwnCopy;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * Which of the given puzzles the player owns ("You own this" in the site search - docs/features/collections/
@@ -33,6 +34,8 @@ readonly final class GetOwnCopiesOfPuzzles
             return [];
         }
 
+        $owned = OwnedCollectionItem::condition('ci');
+
         $query = <<<SQL
 SELECT DISTINCT ON (ci.puzzle_id)
     ci.puzzle_id,
@@ -40,6 +43,7 @@ SELECT DISTINCT ON (ci.puzzle_id)
     MAX(ci.copies) OVER (PARTITION BY ci.puzzle_id) AS copies
 FROM collection_item ci
 WHERE ci.player_id = :playerId
+    AND {$owned}
     AND ci.puzzle_id IN (:puzzleIds)
 ORDER BY ci.puzzle_id, (ci.collection_id IS NULL) DESC, ci.added_at, ci.id
 SQL;

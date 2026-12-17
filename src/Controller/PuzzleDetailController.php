@@ -117,7 +117,7 @@ final class PuzzleDetailController extends AbstractController
         $estimate = $estimates?->of($puzzleId);
         $collectionContext = null;
 
-        if ($estimate !== null && $loggedPlayer !== null && $puzzleCollections !== []) {
+        if ($estimate !== null && $loggedPlayer !== null && in_array($puzzle->puzzleId, $puzzleStatuses->collection, true)) {
             $collectionContext = $this->resolvePersonalEstimates->collectionContext($loggedPlayer, $estimate);
         }
 

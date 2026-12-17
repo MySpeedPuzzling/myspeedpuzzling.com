@@ -21,13 +21,13 @@ readonly final class UserPuzzleStatuses
      * @param list<string> $solved
      * @param list<string> $wishlist
      * @param list<string> $unsolved
-     * @param list<string> $collection
+     * @param list<string> $collection The puzzles the player owns: in their main collection or another one that counts as owned (OwnedCollectionItem)
      * @param list<string> $borrowed
      * @param list<string> $lent
      * @param list<string> $sellSwap
      * @param array<string, string> $lentPuzzleIds Mapping puzzleId -> lentPuzzleId (for owned lent puzzles)
      * @param array<string, string> $borrowedPuzzleIds Mapping puzzleId -> lentPuzzleId (for borrowed puzzles)
-     * @param array<string, array<string, string>> $puzzleCollections Mapping puzzleId -> [collectionId => collectionName]
+     * @param array<string, array<string, string>> $puzzleCollections Mapping puzzleId -> [collectionId => collectionName] - every collection holding it, also the lists that do not count as owned: never ask it whether the player has the puzzle
      * @param array<string, string> $sellSwapItemIds Mapping puzzleId -> sellSwapListItemId
      * @param array<string, string> $lentToNames Mapping puzzleId -> holderName (who has the puzzle)
      * @param array<string, string> $borrowedFromNames Mapping puzzleId -> ownerName (who lent the puzzle)

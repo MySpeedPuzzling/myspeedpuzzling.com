@@ -327,6 +327,29 @@ final class UnlistedPuzzlesTest extends KernelTestCase
         self::assertSame(UnlistedPairingOutcome::SAME_REQUEST, $this->undoPairing($player, (string) $outcome->pairingId)->status);
     }
 
+    /**
+     * docs/features/collections/types-and-look.md "Owned - one rule"
+     */
+    public function testAWishPairedWithAPuzzleOnlyOnAListIsStillAWish(): void
+    {
+        $player = $this->seedPairingPlayer('list-pairing');
+        $brand = $this->seedBrand('Zqlistpair');
+        $listed = $this->seedCataloguePuzzle('Zq List Catalogue Dream', 1000, $brand);
+        $list = Uuid::uuid7()->toString();
+        $this->pairingDatabase()->insert('collection', ['id' => $list, 'player_id' => $player->id->toString(), 'name' => 'Seen somewhere', 'visibility' => 'private', 'type' => 'list', 'created_at' => '2020-01-01 00:00:00']);
+        $this->pairingDatabase()->insert('collection_item', ['id' => Uuid::uuid7()->toString(), 'collection_id' => $list, 'player_id' => $player->id->toString(), 'puzzle_id' => $listed, 'added_at' => '2020-01-01 00:00:00']);
+
+        [$import, $sheet] = $this->importOf($player);
+        $this->wishRow($import, $sheet, 'Zq List My Dream Copy', 1000, 'Zqlistpair');
+        $this->pair($import);
+        $this->keepUnlisted($import, $player, 'Zq List My Dream Copy');
+        $this->addAndWork($import, $player);
+
+        $this->pairUnlisted($player, $this->unlistedPuzzle($player, 'Zq List My Dream Copy')['id'], $listed);
+
+        self::assertSame([$listed], $this->pairingDatabase()->fetchFirstColumn('SELECT puzzle_id FROM wish_list_item WHERE player_id = :id', ['id' => $player->id->toString()]));
+    }
+
     public function testAnUnlistedResultThatKnowsOnlyItsMonthBecomesAResultOfThatPrecisionWhenPaired(): void
     {
         $player = $this->seedPairingPlayer('pairing-month');

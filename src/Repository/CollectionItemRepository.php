@@ -62,6 +62,28 @@ readonly final class CollectionItemRepository
             ]);
     }
 
+    /**
+     * The player's items of a puzzle that say they have it at home (OwnedCollectionItem), the collections loaded along.
+     *
+     * @return list<CollectionItem>
+     */
+    public function findOwnedByPlayerAndPuzzle(string $playerId, string $puzzleId): array
+    {
+        /** @var list<CollectionItem> $items */
+        $items = $this->entityManager->createQueryBuilder()
+            ->select('item', 'collection')
+            ->from(CollectionItem::class, 'item')
+            ->leftJoin('item.collection', 'collection')
+            ->where('item.player = :player')
+            ->andWhere('item.puzzle = :puzzle')
+            ->setParameter('player', $playerId)
+            ->setParameter('puzzle', $puzzleId)
+            ->getQuery()
+            ->getResult();
+
+        return self::owned($items);
+    }
+
     public function findByCollectionPlayerAndPuzzle(null|Collection $collection, Player $player, Puzzle $puzzle): null|CollectionItem
     {
         return $this->entityManager->getRepository(CollectionItem::class)
@@ -152,13 +174,14 @@ readonly final class CollectionItemRepository
     }
 
     /**
-     * The player's items of the selected puzzles in every collection, the system one included
-     * (docs/features/collections/bulk-actions.md).
+     * The player's items of the selected puzzles in every collection of their own puzzles, the system one included
+     * (docs/features/collections/bulk-actions.md) - never the ones on a list of puzzles they do not (necessarily) have
+     * (OwnedCollectionItem). One statement, the collections loaded along.
      *
      * @param list<string> $puzzleIds
      * @return list<CollectionItem>
      */
-    public function findByPlayerAndPuzzles(Player $player, array $puzzleIds): array
+    public function findOwnedByPlayerAndPuzzles(Player $player, array $puzzleIds): array
     {
         $puzzleIds = array_values(array_filter($puzzleIds, static fn (string $id): bool => Uuid::isValid($id)));
 
@@ -168,9 +191,10 @@ readonly final class CollectionItemRepository
 
         /** @var list<CollectionItem> $items */
         $items = $this->entityManager->createQueryBuilder()
-            ->select('item', 'puzzle')
+            ->select('item', 'puzzle', 'collection')
             ->from(CollectionItem::class, 'item')
             ->join('item.puzzle', 'puzzle')
+            ->leftJoin('item.collection', 'collection')
             ->where('item.player = :player')
             ->andWhere('puzzle.id IN (:puzzleIds)')
             ->setParameter('player', $player->id->toString())
@@ -178,7 +202,16 @@ readonly final class CollectionItemRepository
             ->getQuery()
             ->getResult();
 
-        return $items;
+        return self::owned($items);
+    }
+
+    /**
+     * @param list<CollectionItem> $items
+     * @return list<CollectionItem>
+     */
+    private static function owned(array $items): array
+    {
+        return array_values(array_filter($items, static fn (CollectionItem $item): bool => $item->countsAsOwned()));
     }
 
     public function countByCollection(null|Collection $collection, Player $player): int

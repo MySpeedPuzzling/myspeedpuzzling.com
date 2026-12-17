@@ -57,7 +57,7 @@ readonly final class VenueCheckInRepeat
         $this->requestRepository->refresh($record);
 
         if (
-             $record->venue->id->toString() !== strtolower($venueId)
+            $record->venue->id->toString() !== strtolower($venueId)
             || $record->competition->id->toString() !== strtolower($competitionId)
             || $record->createdAt < $now->modify('-' . self::FRESH_MINUTES . ' minutes')
             || $record->player?->id->toString() !== ($playerId !== null ? strtolower($playerId) : null)

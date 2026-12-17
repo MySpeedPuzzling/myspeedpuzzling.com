@@ -180,6 +180,7 @@ use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
+use SpeedPuzzling\Web\Message\SetLeaguePlanVisibility;
 use SpeedPuzzling\Web\Message\SetLeaguePuzzleSets;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
@@ -192,6 +193,7 @@ use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SplFileInfo;
@@ -476,6 +478,7 @@ final class SerializedByLockMessagesTest extends TestCase
             new SetLeagueGroups($leagueId, []),
             new SetLeagueDivisionPuzzles($leagueId, []),
             new SetLeaguePuzzleSets($leagueId, []),
+            new SetLeaguePlanVisibility($leagueId, LeaguePlanVisibility::NightStart),
             new PlanLeaguePuzzles($leagueId, 1),
             new SetLeaguePlannedPuzzles($leagueId, []),
             new SetLeagueWeeks($leagueId, [], 'version', null),

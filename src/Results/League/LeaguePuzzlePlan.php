@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\League;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanProblemKind;
 
 /**
  * A league's puzzle plan as LeaguePuzzlePlanReader reads it for the organiser (docs/features/leagues/puzzle-plan.md):
  * the sets, the nights, every team with its places, how many copies each night uses and what does not fit. Organisers
- * only - nothing public is ever built from it.
+ * only: what a team's own player may see is a LeagueTeamPuzzle, never this.
  */
 final readonly class LeaguePuzzlePlan
 {
@@ -46,7 +47,14 @@ final readonly class LeaguePuzzlePlan
         public int $teamsWithoutDivision = 0,
         // Empty places "Fill" can give a puzzle now (LeaguePuzzlePlanOpenPlaces) - for the others only copies, puzzles or a shuffle help
         public int $fillableCells = 0,
+        // What the teams themselves see of it now
+        public LeaguePlanTeamsView $teamsView = new LeaguePlanTeamsView(LeaguePlanVisibility::Organisers, false, 0, 0),
     ) {
+    }
+
+    public function withTeamsView(LeaguePlanTeamsView $teamsView): self
+    {
+        return clone($this, ['teamsView' => $teamsView]);
     }
 
     public function setKey(null|string $divisionId): string

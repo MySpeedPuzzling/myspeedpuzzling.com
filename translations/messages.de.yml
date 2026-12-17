@@ -18991,6 +18991,33 @@ league_manage:
             no_puzzles: "%division% hat noch keine Puzzles - nimm einen Satz für die ganze Liga oder füge den Abenden der Division Puzzles hinzu."
             second_night: "{1}1 Team ist an zwei Abenden einer Woche eingetragen. Der Plan gibt ihm ein Puzzle pro Woche, für den ersten Abend - ohne eines: %nights%. Nimm es aus dem Abend heraus, an dem es nicht spielt.|[0,Inf[%count% Teams sind an zwei Abenden einer Woche eingetragen. Der Plan gibt einem Team ein Puzzle pro Woche, für den ersten Abend - ohne eines: %nights%. Nimm jedes Team aus dem Abend heraus, an dem es nicht spielt."
             second_night_one: "%team% ist an zwei Abenden einer Woche eingetragen. Der Plan gibt einem Team ein Puzzle pro Woche, für den ersten Abend - ohne eines: %nights%. Nimm das Team aus dem Abend heraus, an dem es nicht spielt."
+        visibility:
+            title: "Wer den Plan sieht"
+            who: "Nur angemeldete Spieler, die mit einem Team verknüpft sind, sehen ihn - und nur das Puzzle ihres eigenen Teams. Wer nur selbst seinen Namen aus der Liste des Events gewählt hat, zählt erst, wenn du ihn bestätigst. Ein noch geheimes Puzzle bleibt geheim."
+            organisers:
+                title: "Nur Organisatoren"
+                help: "Die Teams sehen nichts davon - nicht einmal, dass es einen Plan gibt."
+            night_start:
+                title: "Teams sehen ihr Puzzle, wenn ihr Abend beginnt"
+                help: "Es erscheint zu Beginn des Abends auf der Seite der Liga."
+            before_night:
+                title: "Teams sehen ihr Puzzle schon vor dem Abend"
+                help: "Das Puzzle ihres nächsten Abends steht auf der Seite der Liga, sobald es geplant ist. Sie könnten es üben."
+            now:
+                organisers: "Die Teams sehen jetzt nichts davon."
+                not_public: "Die Teams sehen noch nichts - die Seite der Liga ist nicht öffentlich."
+                none: "Gerade sieht kein Team ein Puzzle."
+                some: "Gerade sieht 1 von %teams% Teams sein Puzzle.|Gerade sehen %count% von %teams% Teams ihr Puzzle."
+            gaps:
+                others: "Die anderen: %reasons%."
+                all: "Warum: %reasons%."
+                separator: ", "
+                no_player: "%count% ohne verknüpften Spieler|%count% ohne verknüpften Spieler"
+                to_confirm: "bei %count% musst du den Spieler noch bestätigen|bei %count% musst du den Spieler noch bestätigen"
+                not_started: "%count% wartet auf den Beginn des Abends|%count% warten auf den Beginn ihres Abends"
+                not_planned: "%count% ohne geplantes Puzzle|%count% ohne geplantes Puzzle"
+                secret: "%count% mit noch geheimem Puzzle|%count% mit noch geheimem Puzzle"
+                over: "%count% ohne weiteren Abend|%count% ohne weiteren Abend"
         error:
             no_puzzles: "Gib mindestens bei einem Puzzle eine Anzahl an."
             changed: "Die Liga hat sich inzwischen geändert. So ist es jetzt gespeichert - mach deine Änderung noch einmal."
@@ -19029,6 +19056,7 @@ league_manage:
 
 league_public:
     manage: "Liga verwalten"
+    your_puzzle: "Dein Puzzle|Deine Puzzles"
     title: "Ligatabelle"
     week: "Woche %number%"
     week_short: "W%number%"
@@ -19167,6 +19195,32 @@ league_link:
         link_again: "Wieder verknüpfen"
         other_event: "Ein Spieler eines Events, das du nicht verwaltest"
         help: "Wessen Ergebnisse für dieses Team zählen, weil sie verknüpft wurden."
+    confirm:
+        flash:
+            confirmed: "%count% Spieler bestätigt.|%count% Spieler bestätigt."
+            not_them: "Getrennt - das Konto gehört nicht mehr zu diesem Namen.|Getrennt - die Konten gehören nicht mehr zu diesen Namen."
+            changed: "Eine Verknüpfung hat sich inzwischen geändert, dort ist nichts passiert. Schau noch einmal hin."
+        teams: "%count% Team hat einen Spieler, der seinen Namen selbst gewählt hat.|%count% Teams haben einen Spieler, der seinen Namen selbst gewählt hat."
+        check: "Prüfen"
+        help: "Ist es wirklich ihr Konto? Sobald du es bestätigst, zählt der Spieler zum Team und kann dessen Puzzle sehen."
+        on_list: "Auf der Liste: %name%"
+        account: "Konto:"
+        unseen: "Du kannst nicht sehen, wessen Profil das ist. Frag %name%, bevor du bestätigst."
+        unseen_question: "Hat %name% dir gesagt, dass es das eigene Konto ist?"
+        unseen_text: "Du kannst nicht sehen, wessen Profil das ist. Gehört es jemand anderem, würde diese Person zum Team zählen und könnte dessen Puzzle sehen."
+        unseen_yes: "Ja, bestätigen"
+        picked: "hat den eigenen Namen selbst gewählt"
+        earlier: "früher verknüpft, unbekannt von wem"
+        disputed: "ein anderer Spieler hat diesen Namen auch angefragt"
+        one: "Bestätigen"
+        all: "Alle %count% bestätigen"
+        all_question: "Alle %count% Spieler bestätigen?"
+        all_text: "Du sagst damit, dass jedes Konto der Person auf der Liste gehört."
+        all_rest: "Ein Name, den zwei Spieler angefragt haben, oder ein Profil, das du nicht siehst, bleibt in der Liste - darüber entscheidest du einzeln."
+        not_them_question: "%account% von „%name%“ trennen?"
+        not_them_question_hidden: "Das Konto von „%name%“ trennen?"
+        not_them_text_hidden: "Der Spieler kann diesen Namen nicht mehr selbst verknüpfen."
+        other_event: "%count% gehört zum Event eines anderen Organisators - nur dieser kann bestätigen.|%count% gehören zum Event eines anderen Organisators - nur dieser kann bestätigen."
     unlinked:
         title: "Noch nicht in der Liga"
         help: "Ergebnisse deiner Abende, die noch kein Team hat. Nur du siehst sie."

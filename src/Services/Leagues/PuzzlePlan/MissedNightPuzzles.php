@@ -28,7 +28,7 @@ final class MissedNightPuzzles
     private array $makeUpWeeks = [];
     /** @var array<string, array<string, list<string>>> division => week id => its regular nights */
     private array $regularNights = [];
-    /** @var array<string, array<string, list<array{ref: string, result: bool, weekId: null|string}>>> round id => team id => its entries */
+    /** @var array<string, array<string, list<array{ref: string, result: bool, absent: bool, weekId: null|string}>>> round id => team id => its entries */
     private array $entriesOfTeams = [];
 
     /**
@@ -72,22 +72,75 @@ final class MissedNightPuzzles
 
         foreach ($this->entriesOf($roundId) as $teamId => $entries) {
             foreach ($entries as $entry) {
-                $candidates = [];
+                $missed = $this->missed($roundId, (string) $teamId, $entry['weekId']);
 
-                foreach ($this->weeksMadeUp($roundId, (string) $teamId, $entry['weekId']) as $weekId) {
-                    $candidates = [...$candidates, ...$this->missedIn($weekId, (string) $teamId, $roundId)];
-                }
-
-                $candidates = array_values(array_unique($candidates));
-                $roundPuzzleId = count($candidates) === 1 ? $this->season['roundPuzzles'][$roundId][$candidates[0]] ?? null : null;
-
-                if ($roundPuzzleId !== null) {
-                    $puzzles[$entry['ref']] = $roundPuzzleId;
+                if ($missed !== null) {
+                    $puzzles[$entry['ref']] = $this->season['roundPuzzles'][$roundId][$missed['puzzleId']];
                 }
             }
         }
 
         return $puzzles;
+    }
+
+    /**
+     * The make-up nights a team is entered in (one it did not come to is none), for "Your puzzle" (TeamPuzzlesNow): the
+     * week, the puzzle it starts from - null when none is certain - and the weeks whose regular night it stands for.
+     *
+     * @return list<array{roundId: string, weekId: string, standsFor: list<string>, puzzleId: null|string, played: bool}>
+     */
+    public function nightsOf(string $teamId): array
+    {
+        $nights = [];
+
+        foreach (array_keys($this->makeUpWeeks) as $roundId) {
+            $roundId = (string) $roundId;
+            $entries = array_values(array_filter($this->entriesOf($roundId)[$teamId] ?? [], static fn (array $entry): bool => $entry['absent'] === false));
+            $entry = array_find($entries, static fn (array $entry): bool => $entry['result']) ?? $entries[0] ?? null;
+            $weeks = $entry !== null ? $this->weeksMadeUp($roundId, $teamId, $entry['weekId']) : [];
+
+            if ($entry === null || $weeks === []) {
+                continue;
+            }
+
+            $missed = $entry['result'] ? null : $this->missed($roundId, $teamId, $entry['weekId']);
+            $nights[] = [
+                'roundId' => $roundId,
+                'weekId' => $missed['weekId'] ?? $weeks[0],
+                'standsFor' => match (true) {
+                    $missed !== null => [$missed['weekId']],
+                    // Played, and nobody said for which of the weeks: their own nights go on as planned
+                    $entry['result'] && count($weeks) > 1 => [],
+                    default => $weeks,
+                },
+                'puzzleId' => $missed['puzzleId'] ?? null,
+                'played' => $entry['result'],
+            ];
+        }
+
+        return $nights;
+    }
+
+    /**
+     * The one puzzle a make-up night can mean for a team, when the night holds it.
+     *
+     * @return null|array{weekId: string, puzzleId: string}
+     */
+    private function missed(string $roundId, string $teamId, null|string $weekSetByHand): null|array
+    {
+        $weekOfPuzzle = [];
+
+        foreach ($this->weeksMadeUp($roundId, $teamId, $weekSetByHand) as $weekId) {
+            foreach ($this->missedIn($weekId, $teamId, $roundId) as $puzzleId) {
+                $weekOfPuzzle[$puzzleId] ??= $weekId;
+            }
+        }
+
+        $puzzleId = array_key_first($weekOfPuzzle);
+
+        return $puzzleId !== null && count($weekOfPuzzle) === 1 && isset($this->season['roundPuzzles'][$roundId][$puzzleId])
+            ? ['weekId' => $weekOfPuzzle[$puzzleId], 'puzzleId' => (string) $puzzleId]
+            : null;
     }
 
     /**
@@ -145,7 +198,7 @@ final class MissedNightPuzzles
     }
 
     /**
-     * @return array<string, list<array{ref: string, result: bool, weekId: null|string}>> by team id
+     * @return array<string, list<array{ref: string, result: bool, absent: bool, weekId: null|string}>> by team id
      */
     private function entriesOf(string $roundId): array
     {
@@ -163,6 +216,7 @@ final class MissedNightPuzzles
                     'ref' => $entry['ref'],
                     // As the plan's page says it (LeaguePuzzlePlanReader): "did not start" is no result
                     'result' => ($entry['recorded'] && $entry['didNotStart'] === false) || $entry['roundPuzzleIds'] !== [],
+                    'absent' => $entry['recorded'] && $entry['didNotStart'] && $entry['roundPuzzleIds'] === [],
                     'weekId' => $resolution->weekId !== null ? strtolower($resolution->weekId) : null,
                 ];
             }

@@ -191,8 +191,16 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   (`league_puzzle_set_item`, one for the league or one per division), team + night → puzzle (`league_planned_puzzle`).
   `LeaguePuzzlePlanner` is pure and seeded, never makes a conflict; a hand-made one is saved, marked, listed. Copies count
   per night (event + place + start), a result is a fact, a missed night keeps its puzzle and uses no copy.
-- **Organisers only**: nothing public reads the two tables. A secret puzzle is its letter; templates and JSON write
-  `LeaguePuzzlePlanPuzzle::$key`, never `$id`.
+- **Who sees the plan** (`league.plan_visibility`, default organisers only; `LeaguePlanVisibility`): when opened, a
+  signed-in player linked to a team (no substitute; not by only picking a name from the list, `isConfirmed()`) sees **their own team's one puzzle** in "Your puzzle" on the league's
+  page - from the night's start, or before it. One rule for the block and the organiser's "what teams see now" line:
+  `TeamPuzzlesNow`. The block sits **outside** the table part (guests' `LeagueSnapshots`, fragment) and makes the answer
+  `private, no-store`; never in the fragment, JSON, embed, live push or API v1, not even that there is a plan. Secret
+  puzzles, non-public events and leagues: nothing. No people named. Canaries + `LeagueYourPuzzleTest`.
+- **Confirm a picked name**: the card lists teams whose only linked players picked their own names (`LeagueNamesToConfirm`),
+  the Teams page has the same "Confirm": `ConfirmParticipantLinks` makes the link the organiser's. Only people of events the
+  viewer may edit are named, others counted; forms carry `ParticipantToConfirm::formValue()`, never a player id.
+- In the organiser's plan a secret puzzle is its letter; templates and JSON write `LeaguePuzzlePlanPuzzle::$key`, never `$id`.
 - Entry surfaces get `plannedPuzzles` ("pick 1" rounds, `PlannedRoundPuzzles`, absent when none) and only **start** from it
   (`assets/planned_puzzles.js`): saved record > draft > proposal > planned; never saved without a result, never "replaced".
   On a make-up night = the puzzle the team missed that week (`MissedNightPuzzles`, per team, nothing when unsure).

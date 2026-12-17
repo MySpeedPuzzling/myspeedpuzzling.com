@@ -31,6 +31,19 @@ enum ParticipantLinkMethod: string
     case JoinInvite = 'join_invite';
 
     /**
+     * Somebody or something besides the player says who they are: the organiser, a personal link, or the row is the
+     * player's own. A name picked from the list (`claim`) is nobody's proof - and neither is NULL, a link from before this
+     * was recorded (TimeProposalOwnership, the league plan's "Your puzzle").
+     */
+    public function isConfirmed(): bool
+    {
+        return match ($this) {
+            self::Claim => false,
+            self::SelfJoin, self::ClaimApproved, self::ClaimLink, self::OnlineLink, self::Organiser, self::Import, self::JoinLink, self::JoinInvite => true,
+        };
+    }
+
+    /**
      * The player linked the row themselves - the import says so when it keeps the link (participant-linking.md §7.3)
      */
     public function isThePlayersOwn(): bool

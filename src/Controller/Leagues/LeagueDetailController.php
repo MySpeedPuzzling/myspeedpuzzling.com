@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Results\League\LeagueHome;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeaguePublicRenderer;
+use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\LeagueTeamPuzzles;
 use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,7 +19,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The public page of a league (leagues PUB, J8, docs/features/leagues/README.md "Public"): 404 unless the league is
  * published and its home publicly visible. Guests: the head (1 statement, every request) + the table part from
- * LeagueSnapshots; signed in: the table part for the viewer.
+ * LeagueSnapshots; signed in: the table part for the viewer, and above it "Your puzzle" when the organisers opened the plan
+ * to the teams (LeagueTeamPuzzles) - the page is then `private, no-store`.
  *
  * Preview: an unpublished league is shown to whoever may edit it (LEAGUE_EDIT - admins and the home's editors) as the
  * public will see it (LeagueReader::publicView with `preview`), with the preview banner + Publish, `noindex` and
@@ -31,6 +33,7 @@ final class LeagueDetailController extends AbstractController
         private readonly LeaguePublicRenderer $leaguePublicRenderer,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly ViewerOrganizing $viewerOrganizing,
+        private readonly LeagueTeamPuzzles $leagueTeamPuzzles,
     ) {
     }
 
@@ -57,6 +60,9 @@ final class LeagueDetailController extends AbstractController
             throw new LeagueNotFound();
         }
 
+        // "Your puzzle" of the plan (puzzle-plan.md "Who sees the plan"): this player's alone, so outside the table part too
+        $yourPuzzles = $preview === false && $viewer !== null ? $this->leagueTeamPuzzles->ofPlayer($head, $viewer->playerId) : [];
+
         $response = $this->render('league/detail.html.twig', [
             'head' => $head,
             'home_url' => $head->home->kind === LeagueHome::SERIES
@@ -73,9 +79,10 @@ final class LeagueDetailController extends AbstractController
                 && $viewer !== null
                 && ($viewer->isAdmin || $this->viewerOrganizing->leagues())
                 && $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $head->id),
+            'your_puzzles' => $yourPuzzles,
         ]);
 
-        if ($preview) {
+        if ($preview || $yourPuzzles !== []) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
 

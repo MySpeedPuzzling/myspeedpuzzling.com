@@ -18,8 +18,8 @@ use Ramsey\Uuid\UuidInterface;
 /**
  * One puzzle of a league's puzzle set (docs/features/leagues/puzzle-plan.md): how many copies of it the organiser has on
  * a night. A set is simply the rows of one division - or, with `league_division` null, the one set the whole league
- * plays; never both (SetLeaguePuzzleSets, under LeagueLock). `position` gives the plan's letter (1 = A). Organiser-only:
- * no public page, JSON, embed or API v1 reads it. Changed in place - Doctrine inserts before it deletes, so a pair is
+ * plays; never both (SetLeaguePuzzleSets, under LeagueLock). `position` gives the plan's letter (1 = A). The set is
+ * organiser-only, whoever sees the plan: no public page, JSON, embed or API v1 reads it. Changed in place - Doctrine inserts before it deletes, so a pair is
  * never deleted and inserted again in one flush.
  */
 #[Entity]

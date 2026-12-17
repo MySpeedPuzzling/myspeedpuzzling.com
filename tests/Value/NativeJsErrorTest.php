@@ -123,7 +123,7 @@ final class NativeJsErrorTest extends TestCase
 
     public function testTheNetworkOfThePhone(): void
     {
-        foreach (['TypeError: Load failed', 'TypeError: Failed to fetch', 'AbortError: The operation was aborted.', 'TypeError: NetworkError when attempting to fetch resource.'] as $message) {
+        foreach (['TypeError: Load failed', 'TypeError: TypeError: Load failed', 'TypeError: Failed to fetch', 'AbortError: The operation was aborted.', 'TypeError: NetworkError when attempting to fetch resource.'] as $message) {
             self::assertTrue(NativeJsError::fromPayload(['kind' => 'unhandledrejection', 'message' => $message])?->isNetworkNoise(), $message);
         }
 

@@ -186,6 +186,15 @@ class CompetitionParticipant
     }
 
     /**
+     * Call through ParticipantLinks. The organiser vouches for a link the player made by picking a name: the same player,
+     * linked since the same moment - only whose word it is changes.
+     */
+    public function confirmLink(): void
+    {
+        $this->connectedVia = ParticipantLinkMethod::Organiser;
+    }
+
+    /**
      * Call through ParticipantLinks. Whatever the link was made with goes with it: the claim token only when the link was
      * made with it (`claim_link`, R6) - a used claim link never links a second person; any other link leaves the token
      * as it is, so the slip the organiser printed or the link they sent keeps working for the right person.

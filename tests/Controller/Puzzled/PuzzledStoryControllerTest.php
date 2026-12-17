@@ -395,6 +395,9 @@ final class PuzzledStoryControllerTest extends WebTestCase
         $geometry = new JigsawGeometry();
         $edges = $geometry->edges(4, 3, 11);
         $tiles = $crawler->filter('[data-testid="puzzled-slide-intro"] .pz-mos svg.pz-tile');
+        // The background is drawn, never pictures the phone blurs itself (the iPhone app's crash loop, 2026-12-17)
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-intro"] .pz-wash.pz-wash--glow'));
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-slide-intro"] .pz-wash img'));
         self::assertCount(12, $tiles);
 
         foreach ($tiles as $n => $tile) {

@@ -14,8 +14,7 @@ namespace SpeedPuzzling\Web\Value\EventWizard;
  *   back = one round solving them in order, one total time per category (docs/features/competitions-management/spws-wizard.md);
  * - Empty (not sure yet): no round - the organiser adds them one by one, or picks a template later.
  *
- * Asked on the entry screen, carried to the Structure step as `?structure=` - it is only the step's preselected
- * template, nothing stored.
+ * Asked on the Structure step; `?structure=` of a link only preselects it, nothing is stored.
  */
 enum EventWizardStructureTemplate: string
 {

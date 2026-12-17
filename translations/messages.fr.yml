@@ -10493,7 +10493,7 @@ organization:
 drafts_core:
     flash:
         published: "Publié – tout le monde peut le voir maintenant."
-        published_waiting: "Publié – tout le monde pourra le voir dès qu'un administrateur l'aura approuvé."
+        published_waiting: "Publié. Il apparaîtra dans nos listes dès qu'un administrateur l'aura approuvé, généralement sous un jour ; d'ici là, toute personne ayant le lien peut l'ouvrir."
         published_series_draft: "Publié – visible dès que la série sera publiée elle aussi."
         unpublished: "Repassé en brouillon – il n'est plus visible que par vous et votre équipe."
         cannot_unpublish: "Impossible de le repasser en brouillon : %reasons%."
@@ -17322,6 +17322,8 @@ event_wizard_series:
         remove_round: "Retirer cette manche"
         minutes_short: "min"
         list_rounds_help: "Chaque date avec ses manches : changez ici l'heure de début ou qui participe, retirez une manche ou ajoutez-en une."
+        rounds_like: "Elles sont préremplies d'après votre date du %date%, sans ses puzzles ni ses participants."
+        list_no_rounds_help: "Ces dates n'auront pas de manches : seuls les jours figurent au calendrier."
         too_many_rounds: "Au plus %max% manches à une même date."
         category_required: "Choisissez qui participe."
         invalid_local_time_row: "Cette heure n'existe pas ce jour-là (changement d'heure cette nuit-là) - choisissez une autre heure."
@@ -17369,7 +17371,7 @@ event_wizard_backfill:
         organization_new: "Une nouvelle organisation…"
         new_organization_name: "Nom de l'organisation"
         organization_help: "Seules les organisations dont vous faites partie de l'équipe peuvent être choisies - un administrateur vérifie toute nouvelle organisation."
-        approval_note: "Un administrateur vérifie chaque nouvel événement avant qu'il soit public (généralement sous un jour). Vos résultats sont liés dès son approbation."
+        approval_note: "Un administrateur vérifie chaque nouvel événement avant qu'il apparaisse dans nos listes (généralement sous un jour). Vos résultats sont liés dès son approbation."
     matches:
         title: "S'agit-il de l'un de ceux-ci ?"
         help: "Ils sont déjà sur MySpeedPuzzling - choisissez le vôtre au lieu de l'ajouter une deuxième fois."
@@ -17412,7 +17414,7 @@ event_wizard_backfill:
         action: "Lier mes résultats"
     done:
         title: "C'est fait"
-        pending: "En attente de l'approbation d'un administrateur - d'ici là, vous seul le voyez."
+        pending: "Il apparaîtra dans nos listes dès qu'un administrateur l'aura approuvé, généralement sous un jour ; d'ici là, toute personne ayant le lien peut l'ouvrir."
         rounds: "Manches"
         no_rounds: "Aucune pour l'instant"
         results: "Résultats"

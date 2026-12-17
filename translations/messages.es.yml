@@ -10420,7 +10420,7 @@ organization:
 drafts_core:
     flash:
         published: "Publicado: ya lo puede ver todo el mundo."
-        published_waiting: "Publicado: todo el mundo podrá verlo cuando un administrador lo apruebe."
+        published_waiting: "Publicado. Aparecerá en nuestras listas cuando un administrador lo apruebe, normalmente en un día; hasta entonces puede abrirlo cualquiera que tenga el enlace."
         published_series_draft: "Publicado: será visible cuando también se publique la serie."
         unpublished: "Vuelve a ser un borrador: solo tú y tu equipo pueden verlo."
         cannot_unpublish: "No puede volver a ser un borrador: %reasons%."
@@ -17329,6 +17329,8 @@ event_wizard_series:
         remove_round: "Quitar esta ronda"
         minutes_short: "min"
         list_rounds_help: "Cada fecha con sus rondas: cambia aquí mismo la hora de inicio o quién compite, quita una ronda o añade otra."
+        rounds_like: "Las hemos rellenado como en tu fecha del %date%, sin sus puzzles ni participantes."
+        list_no_rounds_help: "Estas fechas no tendrán rondas: en el calendario solo se ven los días."
         too_many_rounds: "Como máximo %max% rondas en una fecha."
         category_required: "Elige quién compite."
         invalid_local_time_row: "Esta hora no existe ese día (esa noche cambia la hora): elige otra hora."
@@ -17376,7 +17378,7 @@ event_wizard_backfill:
         organization_new: "Una organización nueva…"
         new_organization_name: "Nombre de la organización"
         organization_help: "Solo puedes elegir organizaciones de cuyo equipo formas parte; un administrador revisa las nuevas."
-        approval_note: "Un administrador revisa cada evento nuevo antes de que sea público (normalmente en un día). Tus resultados se vinculan en cuanto se aprueba."
+        approval_note: "Un administrador revisa cada evento nuevo antes de que aparezca en nuestras listas (normalmente en un día). Tus resultados se vinculan en cuanto se aprueba."
     matches:
         title: "¿Es uno de estos?"
         help: "Ya están en MySpeedPuzzling: elige el tuyo en lugar de añadirlo dos veces."
@@ -17419,7 +17421,7 @@ event_wizard_backfill:
         action: "Vincular mis resultados"
     done:
         title: "Todo listo"
-        pending: "Pendiente de la aprobación de un administrador: hasta entonces solo tú lo ves."
+        pending: "Aparecerá en nuestras listas cuando un administrador lo apruebe, normalmente en un día; hasta entonces puede abrirlo cualquiera que tenga el enlace."
         rounds: "Rondas"
         no_rounds: "Aún ninguna"
         results: "Resultados"

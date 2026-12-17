@@ -36,7 +36,9 @@ export default class extends Controller {
     }
 
     showProblem() {
-        const problem = [...this.element.querySelectorAll(PROBLEM)].find(element => !element.closest('[hidden], template, .d-none') && element.textContent.trim() + (element.name ?? '') !== '');
+        const problem = [...this.element.querySelectorAll(PROBLEM)]
+            // A picked date keeps its own input hidden, what is seen has no name
+            .find(element => !element.closest('[hidden], [type="hidden"], template, .d-none') && (element.matches('.is-invalid') || element.textContent.trim() !== ''));
 
         if (!problem) {
             return;
@@ -46,7 +48,7 @@ export default class extends Controller {
             fold.open = true;
         }
 
-        const place = problem.closest('.mb-3, fieldset, .wz-q') ?? problem;
+        const place = problem.closest('.mb-3, fieldset, .wz-table-row, .wz-q') ?? problem;
         place.scrollIntoView({ block: place.getBoundingClientRect().height < window.innerHeight / 2 ? 'center' : 'start', behavior: 'instant' });
 
         const field = problem.matches('input, select, textarea') ? problem : place.querySelector('input:not([type="hidden"]), select, textarea');

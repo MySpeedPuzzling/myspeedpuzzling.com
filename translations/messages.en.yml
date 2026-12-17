@@ -10746,7 +10746,7 @@ organization:
 drafts_core:
     flash:
         published: "Published - everyone can see it now."
-        published_waiting: "Published - everyone can see it once an admin approves it."
+        published_waiting: "Published. It shows in our lists once an admin approves it, usually within a day - until then whoever has the link can open it."
         published_series_draft: "Published - visible once the series is published too."
         unpublished: "Back to draft - only you and your team can see it."
         cannot_unpublish: "It cannot go back to draft: %reasons%."
@@ -17572,6 +17572,8 @@ event_wizard_series:
         remove_round: "Remove this round"
         minutes_short: "min"
         list_rounds_help: "Each date with its rounds - change a start time or who competes right here, remove a round or add one."
+        rounds_like: "They are filled in from your date of %date% - without its puzzles and participants."
+        list_no_rounds_help: "These dates get no rounds - only the days show in the calendar."
         too_many_rounds: "At most %max% rounds on one date."
         category_required: "Choose who competes."
         invalid_local_time_row: "This time does not exist on this day (the clocks change that night) - choose another time."
@@ -17624,7 +17626,7 @@ event_wizard_backfill:
         organization_new: "A new organization…"
         new_organization_name: "Name of the organization"
         organization_help: "Only organizations whose team you are on can be picked - an admin checks a new one."
-        approval_note: "An admin checks every new event before it is public (usually within a day). Your results are linked the moment it is approved."
+        approval_note: "An admin checks every new event before it shows in our lists (usually within a day). Your results are linked the moment it is approved."
     matches:
         title: "Is it one of these?"
         help: "These are already on MySpeedPuzzling - pick yours instead of adding it twice."
@@ -17667,7 +17669,7 @@ event_wizard_backfill:
         action: "Link my results"
     done:
         title: "All set"
-        pending: "Waiting for an admin's approval - until then only you see it."
+        pending: "It shows in our lists once an admin approves it, usually within a day - until then whoever has the link can open it."
         rounds: "Rounds"
         no_rounds: "None yet"
         results: "Results"

@@ -11,6 +11,7 @@
 
 {% block wizard_content %}
     {{ form_start(form, {attr: {
+        novalidate: 'novalidate',
         'data-controller': 'organizer-form wizard-step',
         'data-action': 'change->organizer-form#update',
         'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,

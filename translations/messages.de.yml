@@ -10420,7 +10420,7 @@ organization:
 drafts_core:
     flash:
         published: "Veröffentlicht – jetzt kann es jeder sehen."
-        published_waiting: "Veröffentlicht – alle können es sehen, sobald ein Administrator es genehmigt hat."
+        published_waiting: "Veröffentlicht. In unseren Listen erscheint es, sobald ein Administrator es genehmigt hat, meist innerhalb eines Tages – bis dahin kann es jeder mit dem Link öffnen."
         published_series_draft: "Veröffentlicht – sichtbar, sobald auch die Serie veröffentlicht ist."
         unpublished: "Zurück im Entwurf – nur Sie und Ihr Team können es sehen."
         cannot_unpublish: "Es kann nicht in den Entwurf zurückgesetzt werden: %reasons%."
@@ -17326,6 +17326,8 @@ event_wizard_series:
         remove_round: "Diese Runde entfernen"
         minutes_short: "Min."
         list_rounds_help: "Jeder Termin mit seinen Runden – Beginn oder wer antritt direkt hier ändern, eine Runde entfernen oder hinzufügen."
+        rounds_like: "Sie sind wie bei deinem Termin am %date% vorausgefüllt – ohne dessen Puzzles und Teilnehmer."
+        list_no_rounds_help: "Diese Termine bekommen keine Runden – im Kalender stehen nur die Tage."
         too_many_rounds: "Höchstens %max% Runden an einem Termin."
         category_required: "Wähle, wer antritt."
         invalid_local_time_row: "Diese Uhrzeit gibt es an diesem Tag nicht (in dieser Nacht wird die Uhr umgestellt) – wähle eine andere Uhrzeit."
@@ -17373,7 +17375,7 @@ event_wizard_backfill:
         organization_new: "Eine neue Organisation…"
         new_organization_name: "Name der Organisation"
         organization_help: "Nur Organisationen, in deren Team du bist, können gewählt werden – eine neue prüft ein Administrator."
-        approval_note: "Ein Administrator prüft jede neue Veranstaltung, bevor sie öffentlich wird (meist innerhalb eines Tages). Deine Ergebnisse werden verknüpft, sobald sie genehmigt ist."
+        approval_note: "Ein Administrator prüft jede neue Veranstaltung, bevor sie in unseren Listen erscheint (meist innerhalb eines Tages). Deine Ergebnisse werden verknüpft, sobald sie genehmigt ist."
     matches:
         title: "Ist es eine davon?"
         help: "Diese sind schon auf MySpeedPuzzling – wähle deine, statt sie doppelt hinzuzufügen."
@@ -17416,7 +17418,7 @@ event_wizard_backfill:
         action: "Meine Ergebnisse verknüpfen"
     done:
         title: "Alles erledigt"
-        pending: "Wartet auf die Genehmigung eines Administrators – bis dahin siehst nur du sie."
+        pending: "Sie erscheint in unseren Listen, sobald ein Administrator sie genehmigt hat, meist innerhalb eines Tages – bis dahin kann sie jeder mit dem Link öffnen."
         rounds: "Runden"
         no_rounds: "Noch keine"
         results: "Ergebnisse"

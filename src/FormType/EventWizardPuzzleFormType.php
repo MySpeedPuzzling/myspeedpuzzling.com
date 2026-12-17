@@ -68,12 +68,12 @@ final class EventWizardPuzzleFormType extends AbstractType
             ],
         ]);
 
-        // The generated name is a hint, not a value: empty keeps it and lets it follow who competes
+        // Empty = the generated name, which follows who competes
         $builder->add('roundName', TextType::class, [
             'label' => 'event_wizard.puzzle.round_name',
             'help' => 'event_wizard.puzzle.round_name_help',
             'required' => false,
-            'attr' => ['maxlength' => 250, 'placeholder' => $options['generated_name'], 'autocomplete' => 'off'],
+            'attr' => ['maxlength' => 250, 'autocomplete' => 'off'],
         ]);
 
         // A page opened before the name was asked here: the round keeps its name
@@ -178,8 +178,6 @@ final class EventWizardPuzzleFormType extends AbstractType
             'puzzle_format' => false,
             // The round's puzzles now - "Solve all N" names N
             'puzzles_count' => 0,
-            // What the round is called while it has no name of its own
-            'generated_name' => '',
         ]);
 
         $resolver->setRequired('competition_id');

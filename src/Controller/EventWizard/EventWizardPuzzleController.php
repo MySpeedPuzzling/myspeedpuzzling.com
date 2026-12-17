@@ -136,7 +136,6 @@ final class EventWizardPuzzleController extends AbstractController
         $form = $this->createForm(EventWizardPuzzleFormType::class, $formData, [
             'action' => $request->getRequestUri(),
             'competition_id' => $competitionId,
-            'generated_name' => $this->defaults->roundName($round->category),
             'stopwatch_reveal' => $toolkit,
             // How the puzzles are solved - a toolkit setting; a round using it keeps it (the edit round form's rule).
             // Asked once the round has a puzzle: the format is meant for the second one and every later one

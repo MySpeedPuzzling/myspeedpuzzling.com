@@ -11,8 +11,8 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Results\EventWizardState;
 
 /**
- * One statement, for one event or several: what the event creation wizard needs to know about an event to find its path and its steps' state
- * (EventWizardSteps). Plain DBAL on purpose: it also answers after a failed insert closed the entity manager (two submits
+ * One statement, for one event or several: what the event creation wizard needs to know about an event to find its path
+ * and its steps' state (EventWizardSteps). Plain DBAL on purpose: it also answers after a failed insert closed the entity manager (two submits
  * of the same new page at once). Organiser tooling - the callers check COMPETITION_EDIT; a draft (`is_draft`) is what the wizard
  * works on, a published event is sent to its edit page.
  */

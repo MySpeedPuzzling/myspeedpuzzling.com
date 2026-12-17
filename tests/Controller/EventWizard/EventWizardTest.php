@@ -163,7 +163,6 @@ final class EventWizardTest extends WebTestCase
 
         $name = $this->browser->request('GET', $page)->filter('input[name="event_wizard_puzzle_form[roundName]"]');
         self::assertSame('', (string) $name->attr('value'));
-        self::assertSame('Solo', $name->attr('placeholder'));
         $this->browser->submit($this->browser->getCrawler()->selectButton('Finish later')->form(), ['event_wizard_puzzle_form[roundName]' => 'Morning Cup']);
         self::assertSame('Morning Cup', $round());
 

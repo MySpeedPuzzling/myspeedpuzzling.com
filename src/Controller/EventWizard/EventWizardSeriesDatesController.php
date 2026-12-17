@@ -126,7 +126,7 @@ final class EventWizardSeriesDatesController extends AbstractController
             starting: $today,
             namePattern: AddEditionsFormData::defaultNamePattern($series->name),
         );
-        EventWizardDatesPrefill::apply($data, $editions);
+        $roundsLike = EventWizardDatesPrefill::apply($data, $editions);
 
         // The next dates are never in the past, however long ago the last one was
         if ($data->starting === null || $data->starting->format('Y-m-d') < $today->format('Y-m-d')) {
@@ -224,6 +224,8 @@ final class EventWizardSeriesDatesController extends AbstractController
             'max_rounds_per_date' => DateRoundRow::MAX_PER_DATE,
             'csrf_token_id' => self::CSRF_TOKEN_PREFIX . $seriesId,
             'existing_count' => count($editions),
+            // The date whose rounds are filled in - said until the form is sent
+            'rounds_like' => $form->isSubmitted() ? null : $roundsLike,
             'name_example' => $this->nameExample($form, $preview, $request->getLocale()),
             'timezone' => $seriesZone,
             'timezone_assumed' => RoundTimezone::isAssumed(null, $series->locationCountryCode?->name),

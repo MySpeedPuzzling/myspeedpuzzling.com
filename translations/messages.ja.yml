@@ -10411,7 +10411,7 @@ organization:
 drafts_core:
     flash:
         published: "公開しました。誰でも見られるようになりました。"
-        published_waiting: "公開しました。管理者が承認すると、誰でも見られるようになります。"
+        published_waiting: "公開しました。管理者が承認すると一覧に表示されます（通常1日以内）。それまでもリンクを知っている人は開けます。"
         published_series_draft: "公開しました。シリーズも公開されると表示されます。"
         unpublished: "下書きに戻しました。あなたとチームだけが見られます。"
         cannot_unpublish: "下書きに戻せません：%reasons%。"
@@ -17318,6 +17318,8 @@ event_wizard_series:
         remove_round: "このラウンドを削除"
         minutes_short: "分"
         list_rounds_help: "日程ごとのラウンドです。開始時刻や参加形式をここで変更したり、ラウンドを削除・追加したりできます。"
+        rounds_like: "%date%の開催日に合わせて入力してあります（パズルと参加者は引き継がれません）。"
+        list_no_rounds_help: "これらの日付にはラウンドがありません。カレンダーには日付だけが表示されます。"
         too_many_rounds: "1つの日程のラウンドは最大%max%個です。"
         category_required: "参加形式を選んでください。"
         invalid_local_time_row: "この日にはこの時刻がありません（その夜に時刻が切り替わります）。別の時刻を選んでください。"
@@ -17365,7 +17367,7 @@ event_wizard_backfill:
         organization_new: "新しい団体…"
         new_organization_name: "団体名"
         organization_help: "選べるのは、チームに所属している団体だけです。新しい団体は管理者が確認します。"
-        approval_note: "新しいイベントはすべて、公開前に管理者が確認します（通常1日以内）。承認されるとすぐに、あなたの結果が紐付けられます。"
+        approval_note: "新しいイベントはすべて、一覧に表示される前に管理者が確認します（通常1日以内）。承認されるとすぐに、あなたの結果が紐付けられます。"
     matches:
         title: "これらのどれかですか？"
         help: "これらはすでにMySpeedPuzzlingにあります。二重に追加せず、該当するものを選んでください。"
@@ -17408,7 +17410,7 @@ event_wizard_backfill:
         action: "結果を紐付け"
     done:
         title: "完了しました"
-        pending: "管理者の承認待ちです。承認されるまでは、あなただけが見られます。"
+        pending: "管理者が承認すると一覧に表示されます（通常1日以内）。それまでもリンクを知っている人は開けます。"
         rounds: "ラウンド"
         no_rounds: "まだありません"
         results: "結果"

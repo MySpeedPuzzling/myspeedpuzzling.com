@@ -94,6 +94,10 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
 - A day in the past is said on Basics ("Did the event already happen?" with the link to that path) and can be saved. "Add
   the next dates" starts today at the earliest, and a list whose answers changed since offers "Update the list of dates"
   instead of "Add N dates" (`stale_preview_controller.js`) - as the league's nights do (`league_places_controller.js`).
+- **The next dates get rounds like the latest date that has any** (`EventWizardDatesPrefill`, of the last four; said under
+  "Rounds on each date" with that day; never its puzzles or people). "No rounds" is preselected only when none has one.
+- **Who sees what:** a draft only the organiser and the team; what waits for approval is in no list, but its link opens for
+  everybody - no text calls it private. (A league whose home waits is the exception: its page is a 404 until then.)
 
 ## Your series first (2026-12-15)
 

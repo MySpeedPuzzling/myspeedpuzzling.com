@@ -10496,7 +10496,7 @@ organization:
 drafts_core:
     flash:
         published: "Zveřejněno – nyní to vidí každý."
-        published_waiting: "Zveřejněno – každý to uvidí, jakmile to schválí administrátor."
+        published_waiting: "Zveřejněno. V našich seznamech se ukáže, jakmile to schválí administrátor, obvykle do jednoho dne – do té doby to otevře každý, kdo má odkaz."
         published_series_draft: "Zveřejněno – uvidí to každý, jakmile bude zveřejněna i série."
         unpublished: "Vráceno do konceptu – vidíte to jen vy a váš tým."
         cannot_unpublish: "Do konceptu to vrátit nelze: %reasons%."
@@ -17324,6 +17324,8 @@ event_wizard_series:
         remove_round: "Odebrat toto kolo"
         minutes_short: "min"
         list_rounds_help: "Každý termín se svými koly – čas začátku nebo kdo soutěží změníš přímo tady, kolo můžeš odebrat nebo přidat."
+        rounds_like: "Předvyplnili jsme je podle termínu %date% – bez jeho puzzlí a účastníků."
+        list_no_rounds_help: "Tyto termíny budou bez kol – v kalendáři se ukážou jen dny."
         too_many_rounds: "Jeden termín může mít nejvýš %max% kol."
         category_required: "Zvol, kdo soutěží."
         invalid_local_time_row: "Tento čas v tento den neexistuje (tu noc se mění čas) – zvolte jiný čas."
@@ -17371,7 +17373,7 @@ event_wizard_backfill:
         organization_new: "Nová organizace…"
         new_organization_name: "Název organizace"
         organization_help: "Vybrat jde jen organizace, v jejichž týmu jsi – novou organizaci zkontroluje administrátor."
-        approval_note: "Každou novou událost zkontroluje administrátor, než bude veřejná (obvykle do jednoho dne). Tvoje výsledky se propojí ve chvíli, kdy ji schválí."
+        approval_note: "Každou novou událost zkontroluje administrátor, než se ukáže v našich seznamech (obvykle do jednoho dne). Tvoje výsledky se propojí ve chvíli, kdy ji schválí."
     matches:
         title: "Je to jedna z těchto?"
         help: "Tyto už na MySpeedPuzzling jsou – vyber tu svou, ať ji nepřidáváš dvakrát."
@@ -17414,7 +17416,7 @@ event_wizard_backfill:
         action: "Propojit mé výsledky"
     done:
         title: "Hotovo"
-        pending: "Čeká na schválení administrátorem – do té doby ji vidíš jen ty."
+        pending: "V našich seznamech se ukáže, jakmile ji schválí administrátor, obvykle do jednoho dne – do té doby ji otevře každý, kdo má odkaz."
         rounds: "Kola"
         no_rounds: "Zatím žádná"
         results: "Výsledky"

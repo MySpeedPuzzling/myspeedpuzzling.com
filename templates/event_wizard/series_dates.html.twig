@@ -89,7 +89,7 @@
                 <div class="wz-part" data-organizer-form-target="part" data-show-field="withRounds" data-show-values="1" data-event-wizard-round-template{{ form.withRounds.vars.value == '1' ? '' : ' hidden' }}
                      data-controller="round-rows" data-round-rows-prefix-value="moreRounds" data-round-rows-max-value="{{ max_rounds_per_date }}">
                     <h3 class="wz-q-title">{{ 'event_wizard_series.dates.rounds_on_each_date'|trans }}</h3>
-                    <p class="wz-q-help mb-3">{{ 'event_wizard_series.dates.rounds_on_each_date_help'|trans }}</p>
+                    <p class="wz-q-help mb-3">{{ 'event_wizard_series.dates.rounds_on_each_date_help'|trans }}{% if rounds_like is not null %} <span data-dates-rounds-like>{{ 'event_wizard_series.dates.rounds_like'|trans({'%date%': rounds_like|events_date('yMMMEd')}) }}</span>{% endif %}</p>
                     <div data-round-rows-target="list">
                         {{ include('event_wizard/_date_round_row.html.twig', {
                             row: {category: form.category.vars.value ?: 'solo', startTime: form.startTime.vars.value, minutesLimit: form.minutesLimit.vars.value, teamSize: form.teamSize.vars.value},
@@ -160,6 +160,8 @@
                     <input type="hidden" name="date_rounds_sent" value="1">
                     <p class="mng-section-help" data-dates-rounds-help>{{ 'event_wizard_series.dates.list_rounds_help'|trans }}</p>
                     <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'mng-section-help mb-3') }}</div>
+                {% else %}
+                    <p class="mng-section-help mb-3" data-dates-no-rounds>{{ 'event_wizard_series.dates.list_no_rounds_help'|trans }}</p>
                 {% endif %}
                 <ul class="mng-card mng-card--list wz-date-list">
                     {% for item in preview %}

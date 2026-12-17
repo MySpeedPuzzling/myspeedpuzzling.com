@@ -34,7 +34,7 @@ final class EventWizardPuzzleFormData
             constraints: [new Assert\Range(min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX)],
         )]
         public null|int $teamSize = null,
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(message: 'league_wizard.minutes_required')]
         #[Assert\Positive]
         #[Assert\LessThanOrEqual(1440)]
         public null|int $minutesLimit = null,

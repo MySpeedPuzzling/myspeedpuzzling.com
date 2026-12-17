@@ -13,6 +13,7 @@
          data-time-form-autocomplete-puzzle-required-message-value="{{ 'forms.required_field'|trans }}"
          data-action="puzzle-search-picker:picked->time-form-autocomplete#pickFound">
         {{ form_start(form, {attr: {
+            novalidate: 'novalidate',
             'data-controller': 'organizer-form wizard-step',
             'data-action': 'change->organizer-form#update',
             'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,

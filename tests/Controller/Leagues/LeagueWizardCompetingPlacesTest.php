@@ -126,7 +126,7 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
         }
 
         $this->browser->submit($crawler->filter('form[data-league-wizard-publish]')->form());
-        self::assertResponseRedirects('/en/manage-league/' . $leagueId);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/done');
         self::assertNotNull($this->database->fetchOne('SELECT published_at FROM league WHERE id = :id', ['id' => $leagueId]));
 
         // The weeks can still be changed afterwards, the awards night among them

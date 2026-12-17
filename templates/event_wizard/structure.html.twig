@@ -233,7 +233,10 @@
                             {%- set round = planned[index] -%}
                             {#- The same refusal of several rounds is read once; the other rows are only marked -#}
                             {%- set row_refusal = row.vars.valid or row.vars.errors|length == 0 ? null : (row.vars.errors|first).message -%}
-                            <div class="wz-table-row{{ row.vars.valid ? '' : ' is-refused' }}" data-event-wizard-starts-row="{{ index }}" {{ start_time_hint.controller(start_hint) }}>
+                            {#- What is missing in the row, else its day (outside the event's days) -#}
+                            {%- set refused_time = row_refusal is not null and row.time.vars.value is empty -%}
+                            {%- set refused_day = row_refusal is not null and (row.date.vars.value is empty or not refused_time) -%}
+                            <div class="wz-table-row" data-event-wizard-starts-row="{{ index }}" {{ start_time_hint.controller(start_hint) }}>
                                 <div class="wz-cell-wide">
                                     {{ form_label(row.name, null, {label_attr: {class: 'form-label'}}) }}
                                     {{ form_widget(row.name, {attr: {'aria-describedby': 'starts-meta-' ~ index}}) }}
@@ -242,11 +245,11 @@
                                 </div>
                                 <div>
                                     {{ form_label(row.date, null, {label_attr: {class: 'form-label'}}) }}
-                                    {{ form_widget(row.date, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, minDate: event_days[0], maxDate: event_days[1]}|json_encode, 'data-event-wizard-days-target': 'day', 'data-action': 'change->event-wizard-days#picked'}}) }}
+                                    {{ form_widget(row.date, {attr: {class: 'form-control date-picker' ~ (refused_day ? ' is-invalid'), autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, minDate: event_days[0], maxDate: event_days[1]}|json_encode, 'data-event-wizard-days-target': 'day', 'data-action': 'change->event-wizard-days#picked'}}) }}
                                 </div>
                                 <div>
                                     {{ form_label(row.time, null, {label_attr: {class: 'form-label'}}) }}
-                                    {{ form_widget(row.time, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
+                                    {{ form_widget(row.time, {attr: {class: 'form-control date-picker' ~ (refused_time ? ' is-invalid'), autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
                                 </div>
                                 {{ start_time_hint.alert(row.time.vars.value, start_zone_label, 'wz-cell-all') }}
                                 {% if not row.vars.valid %}<div class="wz-cell-all{{ row_refusal is not null and row_refusal == refusal ? ' visually-hidden' }}" data-event-wizard-starts-error>{{ form_errors(row) }}</div>{% endif %}

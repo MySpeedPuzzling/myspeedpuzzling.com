@@ -347,6 +347,7 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertSame('60', self::value($form, 'minutesLimit'));
         self::assertSame('solo', self::value($form, 'category'));
         self::assertSame('1', self::value($form, 'withRounds'));
+        self::assertSelectorTextContains('[data-dates-rounds-like]', 'Sat, 18 Dec 2027');
 
         $form['count'] = '2';
         $crawler = $this->browser->submit($form);

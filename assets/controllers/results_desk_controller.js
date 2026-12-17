@@ -857,11 +857,6 @@ export default class extends Controller {
         return result.didNotStart ? this.t('did_not_start') : '';
     }
 
-    /**
-     * A `pick` round row's record under its result: the chosen puzzles in solving order - label (the name only of a
-     * puzzle that is out), ✓ + the time it was finished at (+ its own time on a K ≥ 2 round, real events W4), or the
-     * pieces of a puzzle not finished. Unsaved values show.
-     */
     /** A time (or pieces) without the puzzle it belongs to - asked only where the round leaves a choice of puzzles */
     lacksPuzzle(entry) {
         const format = this.pickFormat();
@@ -876,6 +871,11 @@ export default class extends Controller {
         return (Number.isInteger(result?.seconds) || Number.isInteger(result?.piecesPlaced)) && (!Array.isArray(record) || record.length === 0);
     }
 
+    /**
+     * A `pick` round row's record under its result: the chosen puzzles in solving order - label (the name only of a
+     * puzzle that is out), ✓ + the time it was finished at (+ its own time on a K ≥ 2 round, real events W4), or the
+     * pieces of a puzzle not finished. Unsaved values show.
+     */
     recordHtml(entry) {
         const format = this.pickFormat();
 

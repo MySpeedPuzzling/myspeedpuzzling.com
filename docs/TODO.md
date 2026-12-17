@@ -16,6 +16,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
 - [ ] Turn into an organization: the country field takes a third of the row - half, so that the longest name fits
 - [ ] The Sponsors form on a phone: the bin stands between the link and the logo - at the end of the entry
+- [ ] Puzzle picker: after a brand only, or after a puzzle chosen with a mouse, the field shrinks 22-24 px when it loses the focus; in Chromium at 375 px the first tap on the field below can be lost (needs a second tap, nothing saved wrong). Also before the redesign (21ceb5d0f). Check on a real phone before touching the shared picker.
 
 ## Event day (`docs/features/organizer-pages.md` "The event day", PR #992, 2026-12-17)
 - [ ] Check-in by pairs: one tap for both partners, and "Partner missing" that goes from here to the pair. The check-in is a list

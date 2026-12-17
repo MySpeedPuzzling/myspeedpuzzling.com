@@ -290,10 +290,10 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertTrue(self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->newsletterEnabled);
     }
 
-    public function testEditProfileSavesOnlyLetOthersMessageMe(): void
+    public function testPrivacySavesOnlyMessagesFromOthers(): void
     {
         $browser = $this->signedIn();
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/privacy');
         $form = $crawler->filter('form[name="messaging_settings_form"]')->form();
         $field = $form['messaging_settings_form[allowDirectMessages]'];
         self::assertInstanceOf(ChoiceFormField::class, $field);
@@ -308,7 +308,7 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertTrue($player->importEmails);
     }
 
-    public function testEditProfilesSaveKeepsStoredEmailChoices(): void
+    public function testPrivacysSaveKeepsStoredEmailChoices(): void
     {
         $browser = $this->signedIn();
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditMessagingSettings(
@@ -320,7 +320,7 @@ final class NotificationSettingsTest extends WebTestCase
             resultEmailsEnabled: false,
         ));
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/privacy');
         $form = $crawler->filter('form[name="messaging_settings_form"]')->form();
         $field = $form['messaging_settings_form[allowDirectMessages]'];
         self::assertInstanceOf(ChoiceFormField::class, $field);

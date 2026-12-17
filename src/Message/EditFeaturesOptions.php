@@ -8,9 +8,12 @@ readonly final class EditFeaturesOptions
 {
     public function __construct(
         public string $playerId,
-        public bool $streakOptedOut,
-        public bool $rankingOptedOut,
-        public bool $timePredictionsOptedOut,
+        /** Null = keep the stored preference: the player flipped another switch */
+        public null|bool $streakOptedOut,
+        /** Null = keep the stored preference */
+        public null|bool $rankingOptedOut,
+        /** Null = keep the stored preference */
+        public null|bool $timePredictionsOptedOut,
         /** Null = field not shown (feature-flagged), keep the stored preference. */
         public null|bool $experienceSystemOptedOut = null,
         /** Null = field not shown (karma launches with XP), keep the stored preference. */

@@ -69,7 +69,7 @@ final class ApiUsageControllerTest extends WebTestCase
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $browser->getResponse()->getContent());
     }
 
-    public function testEditProfileLinksEveryTokenToItsUsage(): void
+    public function testTheDeveloperSettingsLinkEveryTokenToItsUsage(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -80,7 +80,7 @@ final class ApiUsageControllerTest extends WebTestCase
             ['id' => PlayerFixture::PLAYER_REGULAR],
         );
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/developers');
 
         self::assertResponseIsSuccessful();
         $link = $crawler->filter('a[href$="show=pat-' . $tokenId . '"]');

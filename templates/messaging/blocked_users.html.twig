@@ -17,4 +17,6 @@
 
     {{ include('_blocked_players_list.html.twig') }}
 {% endif %}
+
+<p class="mt-4 mb-0 small text-muted">{{ 'blocklist.other_direction'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')})|raw }}</p>
 {% endblock %}

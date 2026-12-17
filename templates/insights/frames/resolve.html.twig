@@ -13,7 +13,7 @@
     {% if radar is null %}
         <p class="ins-take" data-testid="insights-predictions-off">
             {{ 'insights.resolve.predictions_off'|trans }}
-            <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+            <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
         </p>
     {% elseif not is_member %}
         {{ include('insights/_lock.html.twig', {

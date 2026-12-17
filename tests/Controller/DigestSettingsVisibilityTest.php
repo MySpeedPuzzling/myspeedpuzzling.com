@@ -19,11 +19,11 @@ final class DigestSettingsVisibilityTest extends WebTestCase
             $browser = self::createClient();
             TestingLogin::asPlayer($browser, $playerId);
 
-            $browser->request('GET', '/en/edit-profile');
+            $browser->request('GET', '/en/settings/features');
 
             self::assertResponseIsSuccessful();
             $content = (string) $browser->getResponse()->getContent();
-            self::assertStringContainsString('experienceSystemOptedOut', $content);
+            self::assertStringContainsString('feature_switches_form[experienceSystem]', $content);
             self::ensureKernelShutdown();
         }
     }

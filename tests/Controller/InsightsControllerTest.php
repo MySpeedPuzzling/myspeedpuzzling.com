@@ -266,7 +266,7 @@ final class InsightsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertCount(1, $page->filter('[data-testid="insights-predictions-off"]'));
-        self::assertCount(1, $page->filter('[data-testid="insights-predictions-off"] a[href$="/edit-profile"], [data-testid="insights-predictions-off"] a'));
+        self::assertCount(1, $page->filter('[data-testid="insights-predictions-off"] a[href$="/settings/features#feature-time-predictions"]'));
         self::assertCount(1, $page->filter('[data-testid="insights-nudge-predictions_off"]'));
         self::assertCount(0, $page->filter('[id^="ins-chart-expected"]'));
         self::assertCount(0, $page->filter('[data-testid="insights-finding-surprises"]'));

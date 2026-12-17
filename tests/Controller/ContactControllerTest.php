@@ -187,21 +187,21 @@ final class ContactControllerTest extends WebTestCase
         self::assertCount(1, $menu->filter('[data-testid="legal-link-terms"]'));
         self::assertCount(1, $menu->filter('[data-testid="legal-link-data-deletion"]'));
 
-        // Next to the account settings too, outside the header the apps may replace with native chrome
-        $crawler = $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => $userAgent]);
+        // In the settings too, outside the header the apps may replace with native chrome
+        $crawler = $browser->request('GET', '/en/settings', server: ['HTTP_USER_AGENT' => $userAgent]);
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="edit-profile-legal-links"] [data-testid="legal-link-privacy"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="settings-legal-links"] [data-testid="legal-link-privacy"]'));
     }
 
-    public function testTheWebKeepsItsFooterAndNoExtraLinksInEditProfile(): void
+    public function testTheWebKeepsItsFooterAndNoExtraLinksInSettings(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings');
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="edit-profile-legal-links"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="settings-legal-links"]'));
         self::assertCount(0, $crawler->filter('#navbarCollapse [data-testid="legal-link-support"]'));
     }
 

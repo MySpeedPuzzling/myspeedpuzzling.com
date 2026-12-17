@@ -438,7 +438,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-locked'));
         self::assertStringContainsString('You have opted out of time predictions', $content);
-        self::assertGreaterThan(0, $crawler->filter('.puzzle-picker-prediction-opted-out a[href*="edit-profile"], .puzzle-picker-prediction-opted-out a[href*="/en/"]')->count(), 'Link to the settings');
+        self::assertGreaterThan(0, $crawler->filter('.puzzle-picker-prediction-opted-out a[href$="/settings/features#feature-time-predictions"]')->count(), 'Link to the settings');
 
         // Filters modal: difficulty on, prediction controls off with the notice, community budget engine
         self::assertCount(0, $crawler->filter('#puzzlePickerFilters fieldset[data-picker-group="insights"][disabled]'));

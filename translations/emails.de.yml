@@ -88,7 +88,7 @@ unread_messages:
     pending_requests_only: "Jemand möchte dich erreichen! Du hast %count% neue Konversationsanfrage(n), die auf deine Genehmigung warten."
     pending_requests_context: "Es könnte um ein Puzzle vom Marktplatz gehen, eine Frage zu deiner Sammlung oder einfach ein Gruß von einem Puzzler."
     view_requests: "Konversationsanfragen ansehen"
-    opt_out: 'Du kannst diese E-Mail-Benachrichtigungen in deinen <a href="%settingsUrl%">Profileinstellungen</a> verwalten oder <a href="%unsubscribeUrl%">E-Mails zu neuen Nachrichten abbestellen</a>.'
+    opt_out: 'Du kannst diese E-Mail-Benachrichtigungen in deinen <a href="%settingsUrl%">Einstellungen</a> verwalten oder <a href="%unsubscribeUrl%">E-Mails zu neuen Nachrichten abbestellen</a>.'
 
 oauth2_client_request:
     subject: "Neue OAuth2-Client-Anfrage: %clientName%"
@@ -353,7 +353,7 @@ oauth_identity_linked:
         <p>Wenn du das warst, musst du nichts weiter tun.</p>
     not_you_title: "Das warst nicht du?"
     not_you: |
-        <p>Dann kann sich möglicherweise jemand anderes in dein Konto einloggen. Melde dich an, öffne deine Profileinstellungen und trenne %provider% unter „Connected sign-in methods" – und <a href="%resetPasswordUrl%">ändere sicherheitshalber dein Passwort</a>.</p>
+        <p>Dann kann sich möglicherweise jemand anderes in dein Konto einloggen. Melde dich an, öffne deine Einstellungen und trenne %provider% unter „Anmeldung und Sicherheit" – und <a href="%resetPasswordUrl%">ändere sicherheitshalber dein Passwort</a>.</p>
     button: "Meine Anmeldemethoden prüfen"
 
 result_review:

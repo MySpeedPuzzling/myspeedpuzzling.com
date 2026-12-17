@@ -287,7 +287,7 @@ final class MyPuzzleQaTest extends WebTestCase
         $this->browser->request('GET', self::URL);
         self::assertResponseStatusCodeSame(404);
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile');
+        $crawler = $this->browser->request('GET', '/en/settings/privacy');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="edit-profile-my-questions"]'));
 
@@ -300,10 +300,10 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="feed-settings-my-questions"]'));
     }
 
-    public function testEditProfileAndCustomizeFeedLinkThePage(): void
+    public function testPrivacyAndCustomizeFeedLinkThePage(): void
     {
         TestingLogin::asPlayer($this->browser, self::ME);
-        $crawler = $this->browser->request('GET', '/en/edit-profile');
+        $crawler = $this->browser->request('GET', '/en/settings/privacy');
         self::assertResponseIsSuccessful();
 
         self::assertSame(self::URL, $crawler->filter('[data-testid="edit-profile-my-questions"]')->attr('href'));
@@ -328,17 +328,17 @@ final class MyPuzzleQaTest extends WebTestCase
     {
         TestingLogin::asPlayer($this->browser, self::ME);
 
-        $this->browser->request('GET', '/en/edit-profile');
+        $this->browser->request('GET', '/en/settings/privacy');
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
-        self::assertStringContainsString('Your comments, questions, answers and tips are shown as Hidden Puzzler too.', $content);
+        self::assertStringContainsString('Your results, comments, questions and tips show “Hidden Puzzler”.', $content);
 
         $this->overrideFeatureFlagEnv('FEED_QA', false);
-        $this->browser->request('GET', '/en/edit-profile');
+        $this->browser->request('GET', '/en/settings/privacy');
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
-        self::assertStringContainsString('Your times are shown anonymously, as a Hidden Puzzler', $content, 'the member sees the visibility form - no canary otherwise');
-        self::assertStringNotContainsString('questions, answers and tips', $content);
+        self::assertStringContainsString('Your results show “Hidden Puzzler”. You leave', $content, 'the member sees the switch - no canary otherwise');
+        self::assertStringNotContainsString('comments, questions and tips', $content);
     }
 
     private function seed(string $kind, string $playerId, string $text, null|string $questionId = null, string $ago = '0 minutes'): string

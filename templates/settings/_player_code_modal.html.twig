@@ -1,0 +1,16 @@
+{# EditPlayerCodeController in the page's dialog (Turbo-Frame: modal-frame) #}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="" data-testid="player-code-modal">
+        {{ form_start(form, {action: path('edit_player_code'), attr: {'data-turbo-frame': 'modal-frame', novalidate: 'novalidate'}}) }}
+            <div class="modal-header">
+                <h5 class="modal-title">{{ 'settings.profile_link.title'|trans }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+            </div>
+            <div class="modal-body">{{ include('settings/_player_code_form.html.twig') }}</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+                <button type="submit" class="btn btn-primary" data-testid="player-code-save">{{ 'forms.save'|trans }}</button>
+            </div>
+        {{ form_end(form) }}
+    </div>
+</turbo-frame>

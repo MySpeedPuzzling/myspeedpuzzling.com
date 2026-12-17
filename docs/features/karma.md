@@ -105,7 +105,7 @@ Launch: run the command once before the XP readiness marker flips (`docs/feature
 
 ## Hide my karma (opt-out)
 
-`player.karma_opted_out` (Jan, 2026-10-11) - its own switch in edit-profile → feature options ("Hide my karma",
+`player.karma_opted_out` (Jan, 2026-10-11) - its own switch in Settings → Features ("Karma", off = hidden,
 `EditFeaturesOptions::$karmaOptedOut`, shown with the other progression switches once XP is launched), independent of
 the XP opt-out and the ranking opt-out (karma ignores both). Opted out: no karma chip on the profile for anybody (the
 owner included), left out of the karma list under every filter (`GetXpLeaderboard::karma()`). Kept as before: the

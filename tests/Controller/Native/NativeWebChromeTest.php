@@ -127,7 +127,7 @@ final class NativeWebChromeTest extends WebTestCase
         self::assertCount(0, $app->filter('header .topbar'), 'no topbar for a player');
         self::assertCount(1, $app->filter('header .navbar-avatar-toggle'), 'their own menu');
         self::assertGreaterThan(0, $app->filter('header a[href="/logout"]')->count(), 'sign out');
-        self::assertGreaterThan(0, $app->filter('header a[href="/en/edit-profile"]')->count(), 'edit profile');
+        self::assertGreaterThan(0, $app->filter('header a[href="/en/settings"]')->count(), 'settings');
         self::assertCount(1, $app->filter('header [data-controller="notifications-dropdown"]'), 'the bell');
         self::assertCount(0, $app->filter('header .dropdown-menu a[href="/en/my-profile"]'), 'the Profile tab is their profile');
         self::assertCount(1, $app->filter('header [data-testid="native-menu-feedback"][data-turbo-frame="modal-frame"]'));
@@ -184,10 +184,10 @@ final class NativeWebChromeTest extends WebTestCase
 
         // Connecting a provider to the account is web only too
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $web = $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
+        $web = $browser->request('GET', '/en/settings/security', server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
         self::assertGreaterThan(0, $web->filter('a[href^="/account/social/"]')->count(), 'control: the web connects providers');
 
-        $app = $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => $userAgent]);
+        $app = $browser->request('GET', '/en/settings/security', server: ['HTTP_USER_AGENT' => $userAgent]);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $app->filter('a[href^="/account/social/"]'));
     }

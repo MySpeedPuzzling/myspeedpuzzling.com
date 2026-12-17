@@ -27,10 +27,10 @@ final class DataDeletionControllerTest extends WebTestCase
 
         self::assertSame($path, $router->generate('data_deletion', ['_locale' => $locale]));
         self::assertCount(1, $crawler->filter('h1'));
-        self::assertStringNotContainsString('%edit_profile_link%', $content);
+        self::assertStringNotContainsString('%delete_link%', $content);
         self::assertStringNotContainsString('%privacy_link%', $content);
         self::assertStringNotContainsString('data_deletion.content', $content);
-        self::assertGreaterThan(0, $crawler->filter(sprintf('a[href="%s"]', $router->generate('edit_profile', ['_locale' => $locale])))->count());
+        self::assertGreaterThan(0, $crawler->filter(sprintf('a[href="%s"]', $router->generate('settings_delete_account', ['_locale' => $locale])))->count());
         self::assertGreaterThan(0, $crawler->filter(sprintf('a[href="%s"]', $router->generate('privacy_policy', ['_locale' => $locale])))->count());
         self::assertGreaterThan(0, $crawler->filter('a[href="mailto:support@myspeedpuzzling.com"]')->count());
     }

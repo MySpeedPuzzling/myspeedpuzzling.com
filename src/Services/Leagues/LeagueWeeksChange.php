@@ -15,7 +15,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * What a save of the weeks page did, in words ("Tue, 15 Dec is now in Week 4.") and where on the page it is - the
  * organiser lands there (docs/features/organizer-pages.md "After a save"). Several things at once: "Weeks saved.", at the
- * first of them.
+ * first of them - but a week removed after its nights were moved is told with where they are now.
  *
  * @phpstan-import-type PostedWeek from LeagueWeekRows
  */
@@ -60,6 +60,7 @@ readonly final class LeagueWeeksChange
 
         $nightsBefore = self::nights($weeksBefore, $renames);
         $nightsAfter = self::nights($weeksAfter, []);
+        $outOfRemovedWeek = 0;
 
         foreach ($nightsAfter as $roundId => $night) {
             $was = $nightsBefore[$roundId] ?? null;
@@ -69,6 +70,7 @@ readonly final class LeagueWeeksChange
             }
 
             $moved = $was === null || $was['weeks'] !== $night['weeks'];
+            $outOfRemovedWeek += $was !== null && array_diff($was['weeks'], array_keys($weeksAfter)) !== [] && array_diff($night['weeks'], $was['weeks']) !== [] ? 1 : 0;
             $elsewhere = !$moved && count($night['places']) === 1 && $night['places'] !== $was['places'] && reset($night['places']) !== '';
             $changes[] = [
                 $moved ? 'night_in_week' : ($elsewhere ? 'night_at_place' : 'night_saved'),
@@ -108,6 +110,17 @@ readonly final class LeagueWeeksChange
             [$key, $parameters, $target] = $changes[0];
 
             return ['message' => $this->translator->trans('league_manage.weeks.done.' . $key, $parameters), 'target' => $target];
+        }
+
+        if ($outOfRemovedWeek > 0) {
+            $told = array_filter($changes, static fn (array $change): bool => in_array($change[0], ['week_removed', 'night_in_week'], true));
+            $sentences = array_map(fn (array $change): string => $this->translator->trans('league_manage.weeks.done.' . $change[0], $change[1]), $told);
+
+            if (count($told) < count($changes)) {
+                $sentences[] = $this->translator->trans('league_manage.weeks.saved');
+            }
+
+            return ['message' => implode(' ', $sentences), 'target' => $changes[0][2]];
         }
 
         return ['message' => $this->translator->trans('league_manage.weeks.saved'), 'target' => $changes[0][2] ?? ''];

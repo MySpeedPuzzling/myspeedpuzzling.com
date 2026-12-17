@@ -94,15 +94,16 @@ final class PlayerBlocklistTest extends WebTestCase
         );
     }
 
-    public function testEditProfileListsOwnBlocksAndUnblocks(): void
+    public function testSettingsCountOwnBlocksAndTheirPageUnblocks(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
-        self::assertResponseIsSuccessful();
+        $row = $browser->request('GET', '/en/settings/privacy')->filter('#blocked-players');
+        self::assertSame('1', $row->filter('.ns-row-value')->text());
 
-        $section = $crawler->filter('#blocked-players');
+        $section = $browser->click($row->link())->filter('main');
+        self::assertResponseIsSuccessful();
         self::assertCount(1, $section->filter('.list-group-item'));
         // Jane is private and John not on her list: a masked row (galleries G3/E3) - never
         // her name, code or id; Unblock goes by the block's own id
@@ -140,8 +141,8 @@ final class PlayerBlocklistTest extends WebTestCase
         $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertResponseStatusCodeSame(404);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
-        self::assertCount(0, $crawler->filter('#blocked-players .list-group-item'));
+        $crawler = $browser->request('GET', '/en/settings/privacy');
+        self::assertSame('None', $crawler->filter('#blocked-players .ns-row-value')->text());
 
         $crawler = $browser->request('GET', '/en/blocked-users');
         self::assertCount(0, $crawler->filter('.list-group-item'));

@@ -67,21 +67,29 @@ final class SocialProviderButtonsTest extends WebTestCase
         }
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertResponseIsSuccessful();
-        $this->assertProviderOrder((string) $browser->getResponse()->getContent(), 'settings');
+        self::assertSame(
+            ['/account/social/google/connect', '/account/social/microsoft/connect', '/account/social/apple/connect', '/account/social/facebook/connect'],
+            $crawler->filter('a[href^="/account/social/"]')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+        );
     }
 
-    public function testSettingsConnectButtonsAreTheSameBrandedButtons(): void
+    public function testSettingsConnectRowsShowEachProvidersOwnLogo(): void
     {
         $this->enableAllProvidersPublicly();
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertResponseIsSuccessful();
 
-        $this->assertBrandedButtons($crawler, '/account/social/');
+        foreach (['google', 'microsoft', 'apple', 'facebook'] as $provider) {
+            $row = $crawler->filter('a[href="/account/social/' . $provider . '/connect"]')->closest('.ns-row');
+            self::assertNotNull($row, $provider);
+            self::assertCount(1, $row->filter(".social-identity-badge-$provider svg.social-identity-logo"), $provider);
+        }
+
         self::assertCount(0, $crawler->filter('.bi-google, .bi-apple, .bi-facebook'), 'Icon-font glyphs are not the providers\' logos');
     }
 
@@ -96,6 +104,7 @@ final class SocialProviderButtonsTest extends WebTestCase
         assert($player->userId !== null);
         $userAccount = $container->get(UserAccountRepository::class)->findByUserId($player->userId);
         assert($userAccount !== null);
+        $userAccount->changePassword('hash');
         $entityManager = $container->get(EntityManagerInterface::class);
         $entityManager->persist(new OauthIdentity(
             id: Uuid::uuid7(),
@@ -107,28 +116,28 @@ final class SocialProviderButtonsTest extends WebTestCase
         ));
         $entityManager->flush();
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertResponseIsSuccessful();
 
-        $rows = $crawler->filter('.social-identity-list > li.social-identity');
+        $rows = $crawler->filter('[data-testid="settings-sign-in-methods"] .ns-row');
         self::assertCount(4, $rows);
 
         // Connected first: Apple's own logo artwork in the badge, email, Disconnect with CSRF
         $apple = $rows->eq(0);
         self::assertSame('0 0 31 44', $apple->filter('.social-identity-badge-apple svg.social-identity-logo')->attr('viewBox'));
-        self::assertStringContainsString('x7k2m9q4pz@privaterelay.appleid.com', $apple->filter('.social-identity-email')->text());
-        self::assertCount(1, $apple->filter('form[action="/account/social/apple/disconnect"] input[name="_token"]'));
+        self::assertStringContainsString('x7k2m9q4pz@privaterelay.appleid.com', $apple->text());
+        self::assertCount(1, $crawler->filter('form[action="/account/social/apple/disconnect"] input[name="_token"]'));
         self::assertSame('Disconnect', trim($apple->filter('button[type="submit"]')->text()));
-        self::assertCount(0, $apple->filter('a.btn-apple-signin'));
+        self::assertCount(0, $apple->filter('a'));
 
-        // Then the not connected ones, each with its branded connect button
+        // Then the not connected ones, each with its logo and Connect
         self::assertCount(1, $rows->eq(1)->filter('.social-identity-badge-google svg.social-identity-logo path[fill="#4285F4"]'));
-        self::assertCount(1, $rows->eq(1)->filter('a.btn-google-signin[href^="/account/social/google"]'));
+        self::assertCount(1, $rows->eq(1)->filter('a[href="/account/social/google/connect"]'));
         self::assertCount(1, $rows->eq(2)->filter('.social-identity-badge-microsoft svg.social-identity-logo rect[fill="#F25022"]'));
-        self::assertCount(1, $rows->eq(2)->filter('a.btn-microsoft-signin[href^="/account/social/microsoft"]'));
+        self::assertCount(1, $rows->eq(2)->filter('a[href="/account/social/microsoft/connect"]'));
         self::assertStringContainsString('Outlook.com, Hotmail, Live or Xbox account', $rows->eq(2)->text());
         self::assertCount(1, $rows->eq(3)->filter('.social-identity-badge-facebook svg.social-identity-logo'));
-        self::assertCount(1, $rows->eq(3)->filter('a.btn-facebook-signin[href^="/account/social/facebook"]'));
+        self::assertCount(1, $rows->eq(3)->filter('a[href="/account/social/facebook/connect"]'));
         self::assertStringContainsString('also for Instagram users', $rows->eq(3)->text());
     }
 
@@ -178,7 +187,7 @@ final class SocialProviderButtonsTest extends WebTestCase
         }
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertResponseIsSuccessful();
 
         self::assertCount(1, $crawler->filter('a[href="/account/social/google/connect"]'));
@@ -192,10 +201,10 @@ final class SocialProviderButtonsTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertResponseIsSuccessful();
 
-        self::assertCount(1, $crawler->filter('a.btn-facebook-signin[href="/account/social/facebook/connect"]'));
+        self::assertCount(1, $crawler->filter('a[href="/account/social/facebook/connect"]'));
     }
 
     /**
@@ -225,13 +234,16 @@ final class SocialProviderButtonsTest extends WebTestCase
         ));
         $entityManager->flush();
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertResponseIsSuccessful();
 
-        $rows = $crawler->filter('.social-identity-list > li.social-identity');
+        $rows = $crawler->filter('[data-testid="settings-sign-in-methods"] .ns-row');
         self::assertCount(1, $rows);
         self::assertCount(1, $rows->eq(0)->filter('.social-identity-badge-facebook'));
-        self::assertCount(1, $rows->eq(0)->filter('form[action="/account/social/facebook/disconnect"]'));
+        self::assertCount(1, $crawler->filter('form[action="/account/social/facebook/disconnect"]'));
+        // Nothing else signs this account in: no button that would only be refused
+        self::assertCount(1, $crawler->filter('[data-testid="settings-only-sign-in"]'));
+        self::assertCount(0, $crawler->filter('form[action="/account/social/facebook/disconnect"] button'));
         self::assertCount(0, $crawler->filter('a[href="/account/social/facebook/connect"]'));
     }
 
@@ -246,7 +258,7 @@ final class SocialProviderButtonsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('a[href^="/login/social/"]'));
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('a[href^="/account/social/"]'));
     }
@@ -258,7 +270,7 @@ final class SocialProviderButtonsTest extends WebTestCase
         // A regular (non-admin) player - the admin-only stage is gone
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertResponseIsSuccessful();
 
         self::assertCount(1, $crawler->filter('a[href="/account/social/google/connect"]'));

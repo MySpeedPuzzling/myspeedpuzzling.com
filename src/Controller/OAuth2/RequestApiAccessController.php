@@ -78,7 +78,7 @@ final class RequestApiAccessController extends AbstractController
 
             $this->addFlash('success', $this->translator->trans('flashes.oauth2_request_submitted'));
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_developers');
         }
 
         return $this->render('oauth2/request-api-access.html.twig', [

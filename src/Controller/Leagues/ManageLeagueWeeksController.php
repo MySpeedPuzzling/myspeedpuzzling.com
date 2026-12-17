@@ -523,12 +523,14 @@ final class ManageLeagueWeeksController extends AbstractController
     private static function submitted(Request $request, array $divisionIds): array
     {
         $weeks = [];
-        $posted = array_filter($request->request->all('weeks'), static fn (mixed $week): bool => is_array($week) && ($week['remove'] ?? '') !== '1');
+        $all = array_filter($request->request->all('weeks'), is_array(...));
+        $posted = array_filter($all, static fn (array $week): bool => ($week['remove'] ?? '') !== '1');
         $moved = [];
         $movedAway = [];
 
-        // A night moved to another week (`week` = that week's index) goes there; one of a week removed with it stays out
-        foreach ($posted as $index => $week) {
+        // A night moved to another week (`week` = that week's index) goes there, also out of a week removed in the same
+        // save; one moved to the removed week stays where it was
+        foreach ($all as $index => $week) {
             foreach (is_array($week['rounds'] ?? null) ? $week['rounds'] : [] as $key => $round) {
                 $target = is_array($round) && is_string($round['week'] ?? null) ? $round['week'] : '';
 

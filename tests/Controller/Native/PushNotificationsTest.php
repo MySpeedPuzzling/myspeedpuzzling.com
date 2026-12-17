@@ -387,14 +387,15 @@ final class PushNotificationsTest extends WebTestCase
         self::assertStringNotContainsString('turned off in your phone settings', $html);
     }
 
-    public function testEditProfileLinksNotificationSettingsEverywhere(): void
+    public function testSettingsLinkNotificationSettingsEverywhere(): void
     {
         foreach ([self::IOS_UA, self::BROWSER_UA] as $userAgent) {
             $browser = $this->signedInApp($userAgent);
-            $crawler = $browser->request('GET', '/en/edit-profile');
+            $crawler = $browser->request('GET', '/en/settings');
             self::assertResponseIsSuccessful();
-            self::assertSame('/en/notification-settings', $crawler->filter('[data-testid="edit-profile-notification-settings-link"]')->attr('href'));
-            // Only "Let others message me" is left there; the bell's and e-mail switches moved
+            self::assertSame('/en/notification-settings', $crawler->filter('[data-testid="settings-open-notifications"]')->attr('href'));
+            // Privacy has only "Messages from others", never the bell's and e-mail switches
+            $crawler = $browser->request('GET', '/en/settings/privacy');
             self::assertCount(1, $crawler->filter('[name="messaging_settings_form[allowDirectMessages]"]'));
             self::assertCount(0, $crawler->filter('[name$="[resultEmailsEnabled]"]'));
             self::assertCount(0, $crawler->filter('[name$="[notifyFaster]"]'));

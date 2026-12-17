@@ -88,7 +88,7 @@ unread_messages:
     pending_requests_only: "Někdo se vám snaží napsat! Máte %count% nových žádostí o konverzaci čekajících na vaše schválení."
     pending_requests_context: "Může jít o puzzle z tržiště, dotaz ohledně vaší sbírky, nebo jen pozdrav od puzzlera."
     view_requests: "Zobrazit žádosti o konverzaci"
-    opt_out: 'Tato e-mailová upozornění můžete spravovat v <a href="%settingsUrl%">nastavení profilu</a>, nebo <a href="%unsubscribeUrl%">e-maily o nových zprávách úplně vypnout</a>.'
+    opt_out: 'Tato e-mailová upozornění můžete spravovat v <a href="%settingsUrl%">nastavení</a>, nebo <a href="%unsubscribeUrl%">e-maily o nových zprávách úplně vypnout</a>.'
 
 competition_submitted:
     subject: "Nová událost odeslána: %competitionName%"
@@ -353,7 +353,7 @@ oauth_identity_linked:
         <p>Pokud jste to byli vy, nemusíte nic dalšího dělat.</p>
     not_you_title: "Nebyli jste to vy?"
     not_you: |
-        <p>Pak se k vašemu účtu může přihlásit někdo jiný. Přihlaste se, otevřete nastavení profilu a v části „Connected sign-in methods" odpojte %provider% — a pro jistotu si <a href="%resetPasswordUrl%">změňte heslo</a>.</p>
+        <p>Pak se k vašemu účtu může přihlásit někdo jiný. Přihlaste se, otevřete Nastavení a v části „Přihlášení a zabezpečení" odpojte %provider% — a pro jistotu si <a href="%resetPasswordUrl%">změňte heslo</a>.</p>
     button: "Zkontrolovat způsoby přihlášení"
 
 result_review:

@@ -197,11 +197,11 @@ final class ProfileLinkTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'image/png');
 
         $crawler = $browser->request('GET', '/en/edit-profile');
-        self::assertStringContainsString('myspeedpuzzling.com/@johnny', $crawler->filter('[data-testid="profile-link"]')->text());
+        self::assertStringContainsString('myspeedpuzzling.com/@johnny', $crawler->filter('#settings-profile-link')->text());
 
         // A code from before the rule keeps the long address
         $this->setCode(self::JOHN, 'old_code');
-        self::assertCount(0, $browser->request('GET', '/en/edit-profile')->filter('[data-testid="profile-link"]'));
+        self::assertStringNotContainsString('@old_code', $browser->request('GET', '/en/edit-profile')->filter('main')->text());
         self::assertStringEndsWith('/player-profile/' . self::JOHN, self::getContainer()->get(ProfileLinkUrl::class)->of(self::JOHN, 'old_code-1'));
     }
 

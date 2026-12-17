@@ -20017,6 +20017,9 @@ community_today:
     "show_month": "Voir ce mois-ci"
     "show_all_time": "Voir depuis toujours"
 puzzled:
+    rest:
+        text: "La story s’est arrêtée deux fois sur cet appareil. Fermer les autres applications aide souvent ; réessayez ensuite."
+        again: "Réessayer"
     admin_preview: "Aperçu administrateur : l’année de %player%. Lecture seule : rien ici ne peut être partagé ni modifié."
     public:
         title: "%name% de %player%"

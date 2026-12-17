@@ -165,6 +165,9 @@ the doc and this file when behaviour changes.
 - **Never a live `filter: blur()` of pictures over the whole screen**: the intro's blurred covers are the likely reason the
   iPhone app closed all its pages again and again (2026-12-17); its background is `.pz-wash--glow`, gradients only (doc
   "The intro's background").
+- **Crash guard** (`_crash_guard.html.twig`, inline, first in `<body>`; doc "When the story dies"): a story that ended its own page
+  opens calm (`pz-calm`: intro still, no covers), then as a plain page (`pz-off`). The intro's covers stay in `data-pz-cover`
+  until the intro's inline script puts them in - never a plain `href`.
 - Standalone page with its own Encore entry `puzzled_story` (Stimulus + `assets/puzzled/*` only - no `app` bundle, no
   Turbo, no Bootstrap; outside split chunks, in the service worker's `PRECACHE_SKIP_ENTRIES`). Background inline
   before first paint (no white flash).

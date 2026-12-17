@@ -20024,6 +20024,9 @@ community_today:
     "show_month": "Ver este mes"
     "show_all_time": "Ver de siempre"
 puzzled:
+    rest:
+        text: "La historia se ha detenido dos veces en este dispositivo. Suele ayudar cerrar otras aplicaciones; después, inténtalo de nuevo."
+        again: "Intentar de nuevo"
     admin_preview: "Vista previa de administrador: el año de %player%. Solo lectura: aquí no se puede compartir ni cambiar nada."
     public:
         title: "%name% de %player%"

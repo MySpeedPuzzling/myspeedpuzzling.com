@@ -320,6 +320,28 @@ as before (107 MB). **That memory is the reason is likely, not proven** - the cr
 So: never a live `blur()` of pictures over the whole screen here. To get the covers' colours back, the server draws one
 small blurred picture (docs/TODO.md "Puzzled 2026").
 
+### When the story dies
+
+`templates/puzzled/_crash_guard.html.twig`, an inline script, first in `<body>` - a story that ends its own page does so
+within a second of being drawn, before `puzzled_story.js` could help. It exists because the iPhone app loads an ended
+page again by itself, without a limit (the section above), and works in every installed version.
+
+- The page notes that it started (`sessionStorage`) and takes the note back after 6 s, when it is left or goes off the
+  screen. A note at most 60 s old at the next load = the last try died.
+- **Once** → `pz-calm` on `<html>`: the intro's pieces lie still in plain colours, no covers loaded (`data-pz-cover`, put in by the
+  intro's own inline script - a picture only hidden by CSS would still be decoded). That browser keeps the calm version for a day
+  (`localStorage`); the other slides are unchanged.
+- **Twice** → `pz-off`: a plain page (`.pz-rest`, `puzzled.rest.*`) with Try again, which opens the calm version.
+- Apps only: each step goes to `/native/js-error` ("Puzzled story ended by itself, opened calm" / "... as the plain
+  page") - Sentry and Loki show whether stories still die.
+- **sessionStorage, not localStorage**: iOS suspends an app before localStorage is written down, so leaving within the first
+  seconds and quitting the app looked like a death. **Not a cookie**: a reload's request leaves before the old page can take
+  the note back.
+- Without storage, or with an error in it, the story is as always.
+- Tests: `PuzzledCrashGuardScriptTest` (the rendered script in a fake browser). Walked in the iOS app (27.2 simulator,
+  2026-12-17) by ending WebKit's graphics process three times, twice over: full → calm → plain page. Closing and opening
+  again at once, switching apps, quitting the app: always the full story.
+
 ### Page, bundle, platforms
 
 - **Standalone page**, no site chrome: Encore entry `puzzled_story` (`assets/puzzled_story.js`: Stimulus + the four

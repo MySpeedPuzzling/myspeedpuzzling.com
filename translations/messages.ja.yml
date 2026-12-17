@@ -19985,6 +19985,9 @@ community_today:
     "show_month": "今月を見る"
     "show_all_time": "全期間を見る"
 puzzled:
+    rest:
+        text: "この端末でストーリーが2回止まりました。ほかのアプリを閉じてから、もう一度お試しください。"
+        again: "もう一度試す"
     admin_preview: "管理者プレビュー：%player%さんの1年。閲覧のみで、ここでは共有も切り替えもできません。"
     public:
         title: "%player%さんの%name%"

@@ -677,6 +677,74 @@ body {
     }
 }
 
+// The calm version, after the story ended by itself (_crash_guard.html.twig): the intro finished and still
+.pz-calm .pz-sl[data-slide="intro"] {
+    .pz-pop,
+    .pz-word .pz-w span,
+    .pz-mos > .pz-tile,
+    .pz-mos > .pz-mos-seams {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+}
+
+// ... and the plain page when the calm version ended by itself too
+.pz-rest {
+    display: none;
+}
+
+.pz-off {
+    .pz-stage {
+        display: none;
+    }
+
+    .pz-rest {
+        box-sizing: border-box;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 32px 24px;
+        text-align: center;
+
+        svg {
+            width: 72px;
+            height: 72px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        p {
+            max-width: 22rem;
+            margin: 0;
+            color: rgba(255, 255, 255, .85);
+        }
+
+        button {
+            min-height: 48px;
+            padding: 12px 28px;
+            border: 0;
+            border-radius: 12px;
+            background: #fff;
+            color: #c8314a;
+            font: 700 17px/1.2 Rubik, system-ui, sans-serif;
+            cursor: pointer;
+        }
+
+        a {
+            padding: 12px;
+            color: #fff;
+        }
+    }
+}
+
 // 2 - pieces: guess first
 .pz-opts {
     display: grid;

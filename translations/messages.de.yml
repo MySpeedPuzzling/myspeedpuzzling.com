@@ -20021,6 +20021,9 @@ community_today:
     "show_month": "Diesen Monat anzeigen"
     "show_all_time": "Insgesamt anzeigen"
 puzzled:
+    rest:
+        text: "Die Story wurde auf diesem Gerät zweimal beendet. Meist hilft es, andere Apps zu schließen - versuch es dann noch einmal."
+        again: "Noch einmal versuchen"
     admin_preview: "Admin-Vorschau: das Jahr von %player%. Nur zum Ansehen - hier lässt sich nichts teilen oder umschalten."
     public:
         title: "%name% von %player%"

@@ -552,8 +552,8 @@
   "player_code_help": "Ein eindeutiger Spielercode - mindestens 3 Zeichen, bis zu 8 Zeichen. Er darf nur Buchstaben und Zahlen enthalten, keine Sonderzeichen oder Leerzeichen."
   "global_search_placeholder": "Puzzle oder Spieler suchen..."
   "private_profile": "Privates Profil"
-  "private_profile_help": "Ihre Zeiten werden anonym angezeigt, als Versteckter Puzzler - Ihr Name wird nie mit Ihren Ergebnissen verbunden. Ihr Name erscheint weiterhin dort, wo Sie persönlich auftreten: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Sie können Spieler auswählen, die Ihren Namen zusammen mit Ihren Ergebnissen sehen dürfen."
-  "private_profile_help_qa": "Ihre Zeiten werden anonym angezeigt, als Versteckter Puzzler - Ihr Name wird nie mit Ihren Ergebnissen verbunden. Auch Ihre Kommentare, Fragen, Antworten und Tipps erscheinen als Versteckter Puzzler. Ihr Name erscheint weiterhin dort, wo Sie persönlich auftreten: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Sie können Spieler auswählen, die Ihren Namen zusammen mit Ihren Ergebnissen sehen dürfen."
+  "private_profile_help": "Ihre Zeiten werden anonym angezeigt, als Versteckter Puzzler. Bei Veranstaltungen, an denen Sie teilnehmen, zeigen die offiziellen Ergebnisse und das Live-Video den Namen, den der Veranstalter eingetragen hat. Ihr Name erscheint weiterhin dort, wo Sie persönlich auftreten: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Sie können Spieler auswählen, die Ihren Namen zusammen mit Ihren Ergebnissen sehen dürfen."
+  "private_profile_help_qa": "Ihre Zeiten werden anonym angezeigt, als Versteckter Puzzler. Auch Ihre Kommentare, Fragen, Antworten und Tipps erscheinen als Versteckter Puzzler. Bei Veranstaltungen, an denen Sie teilnehmen, zeigen die offiziellen Ergebnisse und das Live-Video den Namen, den der Veranstalter eingetragen hat. Ihr Name erscheint weiterhin dort, wo Sie persönlich auftreten: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Sie können Spieler auswählen, die Ihren Namen zusammen mit Ihren Ergebnissen sehen dürfen."
   "add_puzzle_to_collection":
     "choose_collection": "- Sammlung wählen -"
     "collection": "Sammlung"
@@ -7935,7 +7935,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Wer mein Profil sehen kann"
-    intro: "Ihr Profil ist privat, daher sehen Sie alle als Versteckten Puzzler. Die Spieler, die Sie hier hinzufügen, sehen Sie so, als wäre Ihr Profil öffentlich: Ihren Namen, Ihr Profil und Ihre Ergebnisse bei Puzzles, in den letzten Aktivitäten und in ihren Benachrichtigungen. Niemand sonst, und Sie können jeden jederzeit wieder entfernen. Globale Ranglisten und die MSP-Rating-Rangliste bleiben für private Profile für alle geschlossen."
+    intro: "Ihr Profil ist privat, daher steht bei Ihren Ergebnissen „Versteckter Puzzler“ statt Ihres Namens. Die Spieler, die Sie hier hinzufügen, sehen Sie so, als wäre Ihr Profil öffentlich: Ihren Namen, Ihr Profil und Ihre Ergebnisse bei Puzzles, in den letzten Aktivitäten und in ihren Benachrichtigungen. Niemand sonst, und Sie können jeden jederzeit wieder entfernen. Bei Veranstaltungen, an denen Sie teilnehmen, zeigen die offiziellen Ergebnisse und das Live-Video den Namen, den der Veranstalter eingetragen hat. Globale Ranglisten und die MSP-Rating-Rangliste bleiben für private Profile für alle geschlossen."
     profile_is_public: "Ihr Profil ist derzeit öffentlich, daher hat diese Liste keine Wirkung. Sie bleibt gespeichert, falls Sie wieder zu einem privaten Profil wechseln."
     membership_ended: "Ihre Mitgliedschaft ist abgelaufen. Sie können weiterhin Personen aus der Liste entfernen, aber um jemanden hinzuzufügen, brauchen Sie eine Mitgliedschaft."
     back_to_settings: "Privatsphäre"
@@ -22404,8 +22404,8 @@ settings:
             'on': "Deine Ergebnisse zeigen „Versteckter Puzzler“"
             'off': "Aus: Alle sehen deinen Namen und deine Ergebnisse"
             members: "Zeigt „Versteckter Puzzler“ statt deines Namens"
-            more: "Deine Ergebnisse zeigen „Versteckter Puzzler“. Du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name erscheint weiterhin dort, wo du persönlich auftrittst: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Du kannst Spieler auswählen, die dich weiterhin sehen."
-            more_qa: "Deine Ergebnisse, Kommentare, Fragen und Tipps zeigen „Versteckter Puzzler“. Du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name erscheint weiterhin dort, wo du persönlich auftrittst: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Du kannst Spieler auswählen, die dich weiterhin sehen."
+            more: "Deine Ergebnisse zeigen „Versteckter Puzzler“. Du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name erscheint weiterhin dort, wo du persönlich auftrittst: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Bei Veranstaltungen, an denen du teilnimmst, zeigen die offiziellen Ergebnisse und das Live-Video den Namen, den der Veranstalter eingetragen hat. Du kannst Spieler auswählen, die dich weiterhin sehen."
+            more_qa: "Deine Ergebnisse, Kommentare, Fragen und Tipps zeigen „Versteckter Puzzler“. Du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name erscheint weiterhin dort, wo du persönlich auftrittst: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Bei Veranstaltungen, an denen du teilnimmst, zeigen die offiziellen Ergebnisse und das Live-Video den Namen, den der Veranstalter eingetragen hat. Du kannst Spieler auswählen, die dich weiterhin sehen."
             failed: "Speichern hat nicht geklappt. Dein Profil ist noch öffentlich, bitte versuche es noch einmal."
             ended: "Deine Mitgliedschaft ist abgelaufen"
             ended_help: "Dein Profil bleibt privat. Du kannst es jederzeit öffentlich machen, aber um es wieder privat zu stellen, brauchst du eine Mitgliedschaft."
@@ -22427,7 +22427,7 @@ settings:
         wrote: "Was du geschrieben hast"
         ask_private:
             title: "Dein Profil privat machen?"
-            text: "Deine Ergebnisse zeigen „Versteckter Puzzler“ statt deines Namens, und du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name bleibt bei Marktplatz-Angeboten, Bewertungen, Nachrichten, Ausleihen und Funktionswünschen sichtbar."
+            text: "Deine Ergebnisse zeigen „Versteckter Puzzler“ statt deines Namens, und du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name bleibt bei Marktplatz-Angeboten, Bewertungen, Nachrichten, Ausleihen und Funktionswünschen sichtbar. Bei Veranstaltungen, an denen du teilnimmst, zeigen die offiziellen Ergebnisse und das Live-Video den Namen, den der Veranstalter eingetragen hat."
             links: "1 geteilter Galerie-Link funktioniert nicht mehr, bis du ihn bestätigst.|%count% geteilte Galerie-Links funktionieren nicht mehr, bis du sie bestätigst."
             yes: "Privat machen"
         ask_public:

@@ -291,7 +291,8 @@ column (blue-green). LiveKit, our own server, keeps its identities (`p:{particip
 `{serverNowMs, people: [{id, name, country, avatar, video}], hosts: [{video, name}]}` - `id` the participant, `video` their id in
 the rooms of the round's day (null before their first key). A private player the viewer may not see has the name the official
 results show (shortened when the event shortens names) and the organiser's flag, nothing of the profile - **decided by Jan,
-2026-12-17**: in the live video as in the official results, never "Hidden Puzzler". `hosts` is empty with
+2026-12-17**: in the live video as in the official results, never "Hidden Puzzler". The
+help of a private profile (Settings → Privacy, the old form, the allow list) says so. `hosts` is empty with
 LiveKit (the token names them); a private host has the name null.
 
 - **Cached 3 s:** only the event's raw rows (`OnlinePeopleDirectory`), never a decision. A new number forgets them, so the

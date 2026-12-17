@@ -310,7 +310,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         VisitErrorBeacon.send(location, error)
         ShellTrail.visitFailed(navigator.configuration.name, location, ErrorKind.of(error).key, (error as? HttpError)?.statusCode)
         stuck.settle("error screen")
-        OverlayComponent.releaseFor(this)
+        HeldBack.releaseFor(this)
         super.onVisitErrorReceived(location, error)
         (activity as? MainActivity)?.visitSettled(this)
         FirstPaint.pageShown()
@@ -351,7 +351,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     // A new page (or none, on an error) has nothing open over it yet: system Back is not held for the old one. Whether
     // it starts in front decides if its reports count (AuthStateTracker.counts)
     override fun onVisitStarted(location: String) {
-        OverlayComponent.releaseFor(this)
+        HeldBack.releaseFor(this)
         (activity as? MainActivity)?.visitStarted(navigator)
         (activity as? MainActivity)?.pageVisitStarted(navigator, this)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
@@ -363,7 +363,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     }
 
     override fun onColdBootPageStarted(location: String) {
-        OverlayComponent.releaseFor(this)
+        HeldBack.releaseFor(this)
         (activity as? MainActivity)?.visitStarted(navigator)
         (activity as? MainActivity)?.pageVisitStarted(navigator, this)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)

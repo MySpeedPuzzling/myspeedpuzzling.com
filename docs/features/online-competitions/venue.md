@@ -13,6 +13,24 @@ venue's files:
 - Photos and videos of online rounds = **Cloudflare R2**. The site's other photos stay where they are.
 - One person may use **one or two devices**. Guests need no account.
 
+**Product decisions (Jan, 2026-12-17):**
+
+- A result goes to the player's profile by itself when they joined with their MSP account. Each person has a switch on
+  the get-ready page, on by default.
+- A Done becomes the official result after its undo, also in camera rounds. Organisers can still correct it or choose review.
+- A guest who types the name of a participant linked to an account is let in by the host (§3).
+- The privacy texts naming Cloudflare are written now, in their own branch (§7).
+- Retention: time-lapse pictures 7 days, videos 30 days, chat 30 days.
+- Others watch a time-lapse while the owner allows it, for as long as the video exists. Downloading stays the owner's.
+- Time-lapses are free for every participant, guests included.
+- In the lounge people unmute freely until 12 microphones are open, then they raise a hand.
+- **The finish photo becomes the result's photo** when the result goes to the profile and the camera was on. The
+  window after Done shows it with "Remove" and "Choose another"; it is the sharpest full-size still 1-4 s after the tap
+  (hands off the puzzle), taken by the camera device when it learns of the Done, so also for a Done on the other device.
+  The get-ready switch covers result and photo; a guest's photo goes along when they claim the result later.
+- The 300-connection test runs on rented servers (§2.5).
+- The solve recorded in advance (J) and the organisation ranking (K) are ready **before 24 February** too.
+
 ## 1. Parts
 
 | | Part | Built on | Ready in the sandbox |
@@ -27,7 +45,8 @@ venue's files:
 | F | Lounge with moderation | new | 10 February |
 | H | Unofficial results | official results | 10 February |
 | I | Giveaways | new | 10 February |
-| J, K | Solve recorded in advance, organisation ranking | - | March |
+| J | Solve recorded in advance, checked by a host | personal links, time-lapse pictures | 14 February |
+| K | Organisation ranking | leagues' rules (`LeagueRules`) | 14 February |
 
 ## 2. Live video (V)
 
@@ -198,8 +217,8 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   (H.264, 30 fps) with the round's clock, the final time and two logos. Starts when the last chunk is in, or 3 minutes
   after Done. Many people finish close together: measure the seconds per video before choosing the worker's size.
 - "Your time-lapse is ready" = the page, the bell and a push. It is also shown on the round's results page.
-- Watching: short-lived signed links. Downloading: only the owner. Others watch while the owner allows it and the
-  window is open.
+- Watching: short-lived signed links. Downloading: only the owner. Others watch while the owner allows it, until the
+  video is deleted (30 days).
 
 ## 6. Files on R2
 

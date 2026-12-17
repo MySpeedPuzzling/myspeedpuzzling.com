@@ -38,7 +38,7 @@ final class GetNotificationsTest extends KernelTestCase
 
         $found = false;
         foreach ($notifications as $notification) {
-            if ($notification->isPuzzleSolvingNotification() && $notification->firstAttempt === true && $notification->unboxed === false) {
+            if ($notification->isFollowedFinish() && $notification->firstAttempt === true && $notification->unboxed === false) {
                 $found = true;
                 break;
             }
@@ -53,7 +53,7 @@ final class GetNotificationsTest extends KernelTestCase
 
         $found = false;
         foreach ($notifications as $notification) {
-            if ($notification->isPuzzleSolvingNotification() && $notification->unboxed === true) {
+            if ($notification->isFollowedFinish() && $notification->unboxed === true) {
                 $found = true;
                 break;
             }
@@ -68,7 +68,7 @@ final class GetNotificationsTest extends KernelTestCase
 
         $found = false;
         foreach ($notifications as $notification) {
-            if ($notification->isPuzzleSolvingNotification() && $notification->firstAttempt === false) {
+            if ($notification->isFollowedFinish() && $notification->firstAttempt === false) {
                 $found = true;
                 break;
             }

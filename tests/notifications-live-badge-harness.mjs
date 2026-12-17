@@ -75,8 +75,8 @@ frame().setAttribute = (name, value) => {
 };
 const requests = () => loads;
 const answer = async (newRows, lookedAt) => {
-    frame().innerHTML = `<data hidden data-looked-at="${lookedAt}"></data><table><tbody>`
-        + '<tr class="table-active-player" data-new></tr>'.repeat(newRows) + '<tr></tr></tbody></table>';
+    frame().innerHTML = `<data hidden data-looked-at="${lookedAt}"></data><ul class="ntf-list">`
+        + '<li class="ntf-row is-new" data-new></li>'.repeat(newRows) + '<li class="ntf-row"></li></ul>';
     frame().dispatchEvent(new window.Event('turbo:frame-load', { bubbles: true }));
     await wait(20);
 
@@ -84,7 +84,7 @@ const answer = async (newRows, lookedAt) => {
 };
 const list = () => ({
     bell: $('[data-notifications-dropdown-target="count"]').textContent,
-    marked: frame().querySelectorAll('tr.table-active-player[data-new]').length,
+    marked: frame().querySelectorAll('li.is-new[data-new]').length,
     showNew: !$('[data-notifications-dropdown-target="fresh"]').hidden,
     requests: requests(),
     src: frame().getAttribute('src'),

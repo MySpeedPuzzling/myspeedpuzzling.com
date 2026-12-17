@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetNotifications
 {
@@ -159,6 +160,9 @@ SQL;
 
         $notHidden = $this->notHidden();
         $socialShown = $this->socialRowsShown();
+        // Also an approved puzzle hidden by hand (PuzzleSecrecy does not call it secret): until 2026-12 the row showed its
+        // brand only, naming it must not tell more than its own page does
+        $puzzleIsSecret = '(' . PuzzleSecrecy::sqlSecret('puzzle') . ' OR (puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp))';
         $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
 
         // The page is picked from the reader's notifications alone, then only its rows are joined: a branch never reads
@@ -191,6 +195,8 @@ SELECT * FROM (
         {$targetIsPrivate} AS target_player_is_private,
         puzzle.id AS puzzle_id,
         puzzle.name AS puzzle_name,
+        -- Kept secret now (PuzzleSecrecy): a followed puzzler's finish does not name it
+        {$puzzleIsSecret} AS puzzle_is_secret,
         manufacturer.name AS manufacturer_name,
         puzzle.pieces_count,
         puzzle_solving_time.seconds_to_solve AS time,
@@ -212,6 +218,7 @@ SELECT * FROM (
                     'player_name', COALESCE(p.name, player_elem.player ->> 'player_name'),
                     'player_code', p.code,
                     'player_country', p.country,
+                    'player_avatar', p.avatar,
                     'is_private', {$this->privateProfileAccess->sqlIsPrivate('p')}
                 ) ORDER BY player_elem.ordinality
             )
@@ -307,6 +314,7 @@ SELECT * FROM (
         named.name AS reaction_named_player_name,
         named.code AS reaction_named_player_code,
         named.avatar AS reaction_named_player_avatar,
+        named.country AS reaction_named_player_country,
         -- FasterThanYou: the reader's solo timed best on the puzzle now ("vs your 41:12" while it is still slower)
         CASE WHEN notification.type = 'FasterThanYou' THEN (
             SELECT MIN(mine.seconds_to_solve)
@@ -331,6 +339,7 @@ SELECT * FROM (
         newest_comment.named_name AS comment_named_player_name,
         newest_comment.named_code AS comment_named_player_code,
         newest_comment.named_avatar AS comment_named_player_avatar,
+        newest_comment.named_country AS comment_named_player_country,
         newest_comment.content AS comment_text,
         newest_comment.id AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -346,7 +355,7 @@ SELECT * FROM (
     LEFT JOIN LATERAL json_array_elements(puzzle_solving_time.team -> 'puzzlers') WITH ORDINALITY AS player_elem(player, ordinality) ON true
     LEFT JOIN player p ON p.id = (player_elem.player ->> 'player_id')::UUID
     LEFT JOIN LATERAL (
-        SELECT np.id, np.name, np.code, np.avatar
+        SELECT np.id, np.name, np.code, np.avatar, np.country
         FROM result_reaction rr
             INNER JOIN player np ON np.id = rr.player_id
         WHERE notification.type = 'ResultReactions'
@@ -368,7 +377,8 @@ SELECT * FROM (
             CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.id END AS named_id,
             CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.name END AS named_name,
             CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.code END AS named_code,
-            CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.avatar END AS named_avatar
+            CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.avatar END AS named_avatar,
+            CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.country END AS named_country
         FROM result_comment c
             INNER JOIN player cp ON cp.id = c.player_id
         WHERE notification.type IN ('ResultComments', 'ResultCommentReplies')
@@ -378,7 +388,7 @@ SELECT * FROM (
     ) newest_comment ON true
     WHERE notification.target_solving_time_id IS NOT NULL
         {$solvingTimeNotHidden}
-    GROUP BY notification.id, notification.player_id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar, newest_comment.id, newest_comment.content, newest_comment.named_id, newest_comment.named_name, newest_comment.named_code, newest_comment.named_avatar
+    GROUP BY notification.id, notification.player_id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar, named.country, newest_comment.id, newest_comment.content, newest_comment.named_id, newest_comment.named_name, newest_comment.named_code, newest_comment.named_avatar, newest_comment.named_country
 
     UNION ALL
 
@@ -389,14 +399,16 @@ SELECT * FROM (
         notification.read_at,
         notification.type AS notification_type,
         -- Puzzle solving fields (NULL for lending notifications)
-        NULL::uuid AS target_player_id,
-        NULL::varchar AS target_player_name,
-        NULL::varchar AS target_player_code,
-        NULL::varchar AS target_player_country,
-        NULL::varchar AS target_player_avatar,
-        NULL::boolean AS target_player_is_private,
+        -- Who the row shows: the other side of the hand-over. Named either way (bilateral history); is_private = no link
+        lending_person.id AS target_player_id,
+        lending_person.name AS target_player_name,
+        lending_person.code AS target_player_code,
+        lending_person.country AS target_player_country,
+        lending_person.avatar AS target_player_avatar,
+        {$this->privateProfileAccess->sqlIsPrivate('lending_person')} AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -500,6 +512,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -508,6 +521,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -521,6 +535,11 @@ SELECT * FROM (
     LEFT JOIN player from_player ON lpt.from_player_id = from_player.id
     LEFT JOIN player to_player ON lpt.to_player_id = to_player.id
     LEFT JOIN player owner_player ON COALESCE(lpt.owner_player_id, lp.owner_player_id) = owner_player.id
+    LEFT JOIN player lending_person ON lending_person.id = CASE
+        WHEN notification.type IN ('PuzzleLentToYou', 'PuzzleTakenBack') THEN owner_player.id
+        WHEN notification.type IN ('PuzzleBorrowedFromYou', 'PuzzlePassedFromYou') THEN to_player.id
+        ELSE from_player.id
+    END
     WHERE notification.target_transfer_id IS NOT NULL
 
     UNION ALL
@@ -540,6 +559,7 @@ SELECT * FROM (
         NULL::boolean AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -642,6 +662,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -650,6 +671,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -677,6 +699,7 @@ SELECT * FROM (
         NULL::boolean AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -779,6 +802,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -787,6 +811,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -806,14 +831,16 @@ SELECT * FROM (
         notification.read_at,
         notification.type AS notification_type,
         -- Puzzle solving fields (NULL)
-        NULL::uuid AS target_player_id,
-        NULL::varchar AS target_player_name,
-        NULL::varchar AS target_player_code,
-        NULL::varchar AS target_player_country,
-        NULL::varchar AS target_player_avatar,
-        NULL::boolean AS target_player_is_private,
+        -- Who the row shows: the other side of the deal, named either way (bilateral history)
+        rated_person.id AS target_player_id,
+        rated_person.name AS target_player_name,
+        rated_person.code AS target_player_code,
+        rated_person.country AS target_player_country,
+        rated_person.avatar AS target_player_avatar,
+        {$this->privateProfileAccess->sqlIsPrivate('rated_person')} AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -922,6 +949,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -930,6 +958,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -940,6 +969,7 @@ SELECT * FROM (
     INNER JOIN puzzle ON ssi.puzzle_id = puzzle.id
     INNER JOIN player seller ON ssi.seller_id = seller.id
     LEFT JOIN player buyer ON ssi.buyer_player_id = buyer.id
+    LEFT JOIN player rated_person ON rated_person.id = CASE WHEN ssi.seller_id = notification.player_id THEN buyer.id ELSE seller.id END
     WHERE notification.target_sold_swapped_item_id IS NOT NULL
 
     UNION ALL
@@ -951,14 +981,16 @@ SELECT * FROM (
         notification.read_at,
         notification.type AS notification_type,
         -- Puzzle solving fields (NULL)
-        NULL::uuid AS target_player_id,
-        NULL::varchar AS target_player_name,
-        NULL::varchar AS target_player_code,
-        NULL::varchar AS target_player_country,
-        NULL::varchar AS target_player_avatar,
-        NULL::boolean AS target_player_is_private,
+        -- Who the row shows: the one who writes, named either way
+        initiator.id AS target_player_id,
+        initiator.name AS target_player_name,
+        initiator.code AS target_player_code,
+        initiator.country AS target_player_country,
+        initiator.avatar AS target_player_avatar,
+        {$this->privateProfileAccess->sqlIsPrivate('initiator')} AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -1061,6 +1093,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -1069,6 +1102,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -1098,6 +1132,7 @@ SELECT * FROM (
         NULL::boolean AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -1200,6 +1235,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -1208,6 +1244,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -1235,6 +1272,7 @@ SELECT * FROM (
         NULL::boolean AS target_player_is_private,
         puzzle.id AS puzzle_id,
         puzzle.name AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         manufacturer.name AS manufacturer_name,
         puzzle.pieces_count,
         NULL::int AS time,
@@ -1337,6 +1375,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -1345,6 +1384,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -1373,6 +1413,7 @@ SELECT * FROM (
         NULL::boolean AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -1475,6 +1516,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -1483,6 +1525,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -1511,6 +1554,7 @@ SELECT * FROM (
         false AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -1613,6 +1657,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -1621,6 +1666,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -1649,6 +1695,7 @@ SELECT * FROM (
         false AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -1751,6 +1798,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -1759,6 +1807,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -1789,6 +1838,7 @@ SELECT * FROM (
         {$actorIsPrivate} AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -1891,6 +1941,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -1899,6 +1950,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -1933,6 +1985,7 @@ SELECT * FROM (
         {$actorIsPrivate} AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -2040,6 +2093,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -2048,6 +2102,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -2079,6 +2134,7 @@ SELECT * FROM (
         {$actorIsPrivate} AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -2181,6 +2237,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -2189,6 +2246,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -2218,6 +2276,7 @@ SELECT * FROM (
         {$actorIsPrivate} AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -2325,6 +2384,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -2333,6 +2393,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -2363,6 +2424,7 @@ SELECT * FROM (
         {$actorIsPrivate} AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -2471,6 +2533,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -2479,6 +2542,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -2516,6 +2580,7 @@ SELECT * FROM (
         CASE WHEN actor.id IS NULL THEN NULL ELSE {$actorIsPrivate} END AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -2624,6 +2689,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -2632,6 +2698,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -2663,6 +2730,7 @@ SELECT * FROM (
         NULL::boolean AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         NULL::varchar AS manufacturer_name,
         NULL::int AS pieces_count,
         NULL::int AS time,
@@ -2766,6 +2834,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -2774,6 +2843,7 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_name,
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
         NULL::text AS comment_text,
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
@@ -2800,6 +2870,7 @@ SELECT * FROM (
         NULL::boolean AS target_player_is_private,
         puzzle.id AS puzzle_id,
         puzzle.name AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
         manufacturer.name AS manufacturer_name,
         puzzle.pieces_count,
         NULL::int AS time,
@@ -2902,6 +2973,7 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
         NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
         NULL::uuid AS result_time_id,
@@ -2916,6 +2988,7 @@ SELECT * FROM (
         qa_named.named_name AS comment_named_player_name,
         qa_named.named_code AS comment_named_player_code,
         qa_named.named_avatar AS comment_named_player_avatar,
+        qa_named.named_country AS comment_named_player_country,
         CASE WHEN notification.type = 'PuzzleQuestionAnswered' THEN qa_named.content ELSE qa_target.content END AS comment_text,
         NULL::uuid AS comment_newest_id,
         qa_target.id AS qa_entry_id,
@@ -2937,7 +3010,8 @@ SELECT * FROM (
             CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.id END AS named_id,
             CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.name END AS named_name,
             CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.code END AS named_code,
-            CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.avatar END AS named_avatar
+            CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.avatar END AS named_avatar,
+            CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.country END AS named_country
         FROM puzzle_qa_entry qa_person
             LEFT JOIN player qa_player ON qa_player.id = qa_person.player_id
         WHERE (notification.type = 'PuzzleQuestionAnswered' AND qa_person.question_id = qa_question.id AND {$qaAnswersForReaderPerson})

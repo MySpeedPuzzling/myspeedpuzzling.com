@@ -3,14 +3,9 @@
     answer is this partial again inside the same frame (notifications/_more.html.twig).
       - notifications, position_offset (int), next_offset (null|int: null = nothing more), new_since
 #}
-<div class="table-responsive custom-table-wrapper notifications-list {{ position_offset == 0 ? 'mt-3' }} mb-4">
-    {# No stripes: the unread rows carry the one tint (.table-active-player), read rows are plain - the dropdown's look #}
-    <table class="table custom-table table-hover mb-0">
-        <tbody>
-            {{ include('notifications/_rows.html.twig') }}
-        </tbody>
-    </table>
-</div>
+<ul class="ntf-list ntf-page{{ is_android() ? ' is-android' }}">
+    {{ include('notifications/_rows.html.twig') }}
+</ul>
 
 {% if next_offset is not null %}
     {# target _top: the rows' links open their pages, only "Show more" loads into the frame #}

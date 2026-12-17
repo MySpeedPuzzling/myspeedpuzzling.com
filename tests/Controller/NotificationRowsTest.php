@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bridge\Doctrine\DataCollector\DoctrineDataCollector;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpKernel\Profiler\Profile;
+
+/**
+ * The rows of the bell and the page (docs/features/notifications.md "The rows"): a finish names its puzzle, opens its
+ * result and can be applauded and commented on in place - with the rules of every other place
+ */
+final class NotificationRowsTest extends WebTestCase
+{
+    private const string READER = PlayerFixture::PLAYER_WITH_FAVORITES;
+    private const string TIME = PuzzleSolvingTimeFixture::TIME_01;
+
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->db()->executeStatement('DELETE FROM notification WHERE player_id = :reader', ['reader' => self::READER]);
+    }
+
+    public function testAFinishNamesThePuzzleOpensTheResultAndIsApplaudedInPlace(): void
+    {
+        $row = $this->finishRow(self::TIME);
+
+        self::assertStringStartsWith('New:', trim($row->text()));
+        self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $row->filter('.ntf-names a')->attr('href'));
+        $opens = $row->filter('a[data-row-link-target="link"]');
+        self::assertSame($this->puzzleNameOf(self::TIME), trim($opens->text()));
+        self::assertSame('/en/result/' . self::TIME, $opens->attr('href'));
+        self::assertSame('modal-frame', $opens->attr('data-turbo-frame'));
+        self::assertSame('row-link', $row->attr('data-controller'));
+        // The flag is on the avatar (or is the avatar), never in the text
+        self::assertCount(1, $row->filter('.ntf-who .fi-cz'));
+        self::assertCount(0, $row->filter('.ntf-main .fi'));
+        // Applause and comments: the one control of every list
+        self::assertCount(1, $row->filter('#sc-bell-' . self::TIME . ' .rx-clap'));
+        self::assertCount(1, $row->filter('#sc-bell-' . self::TIME . ' a[href="/en/result/' . self::TIME . '?focus=comments"]'));
+    }
+
+    public function testAHiddenPuzzlersFinishOpensAndOffersNothing(): void
+    {
+        $this->db()->executeStatement('DELETE FROM private_profile_viewer');
+        $row = $this->finishRow(PuzzleSolvingTimeFixture::TIME_44);
+
+        self::assertStringContainsString('Hidden Puzzler', $row->text());
+        self::assertCount(0, $row->filter('a'));
+        self::assertCount(0, $row->filter('.social-compact'));
+        self::assertNull($row->attr('data-controller'));
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $row->outerHtml());
+    }
+
+    public function testASecretPuzzleIsNeitherNamedNorPicturedNorOpened(): void
+    {
+        $name = $this->puzzleNameOf(self::TIME);
+        $this->db()->executeStatement(
+            "UPDATE puzzle SET image = 'told-too-early.jpg', hide_until = " . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)",
+            ['time' => self::TIME],
+        );
+        $row = $this->finishRow(self::TIME);
+
+        self::assertStringContainsString('A puzzle kept secret for now', $row->text());
+        self::assertStringNotContainsString($name, $row->outerHtml());
+        self::assertStringNotContainsString('told-too-early', $row->outerHtml());
+        self::assertCount(0, $row->filter('a[data-row-link-target], .social-compact'));
+    }
+
+    public function testApplauseAndCommentsSwitchedOffAreNotInTheRows(): void
+    {
+        $this->db()->executeStatement('UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id', ['id' => self::READER]);
+
+        self::assertCount(0, $this->finishRow(self::TIME)->filter('.social-compact'));
+    }
+
+    public function testATypeThisReleaseDoesNotKnowIsLeftOut(): void
+    {
+        $this->notify('SomethingFromTheNextRelease', self::TIME);
+        $row = $this->finishRow(self::TIME);
+
+        self::assertCount(1, $row);
+    }
+
+    public function testMoreRowsCostNoMoreQueries(): void
+    {
+        $times = array_values(array_filter(
+            $this->db()->fetchFirstColumn('SELECT id FROM puzzle_solving_time WHERE team IS NULL AND player_id <> :reader ORDER BY id LIMIT 8', ['reader' => self::READER]),
+            is_string(...),
+        ));
+        self::assertCount(8, $times);
+        $this->notify('SubscribedPlayerAddedTime', $times[0]);
+        TestingLogin::asPlayer($this->browser, self::READER);
+        // The first request of a process fills the caches
+        $this->open();
+        $this->open();
+        $one = $this->queriesOf();
+
+        foreach (array_slice($times, 1) as $time) {
+            $this->notify('SubscribedPlayerAddedTime', $time);
+        }
+
+        // This one marks them read, the next only lists
+        $this->open();
+        self::assertCount(8, $this->open()->filter('.ntf-row'));
+        self::assertSame($one, $this->queriesOf());
+    }
+
+    private function finishRow(string $timeId): Crawler
+    {
+        $this->notify('SubscribedPlayerAddedTime', $timeId);
+        TestingLogin::asPlayer($this->browser, self::READER);
+        $rows = $this->open()->filter('.ntf-row');
+        self::assertCount(1, $rows);
+        self::assertSame('finish', $rows->attr('data-notification-kind'));
+
+        return $rows;
+    }
+
+    private function open(): Crawler
+    {
+        $this->browser->enableProfiler();
+        $crawler = $this->browser->request('GET', '/en/notifications-dropdown', server: ['HTTP_TURBO_FRAME' => 'notifications-dropdown']);
+        self::assertResponseIsSuccessful();
+
+        return $crawler;
+    }
+
+    private function queriesOf(): int
+    {
+        $profile = $this->browser->getProfile();
+        self::assertInstanceOf(Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+
+        return $collector->getQueryCount();
+    }
+
+    private function notify(string $type, string $timeId): void
+    {
+        $this->db()->executeStatement(
+            'INSERT INTO notification (id, player_id, type, notified_at, target_solving_time_id) VALUES (:id, :player, :type, ' . TestClock::SQL_NOW . ', :time)',
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::READER, 'type' => $type, 'time' => $timeId],
+        );
+    }
+
+    private function puzzleNameOf(string $timeId): string
+    {
+        $name = $this->db()->fetchOne('SELECT p.name FROM puzzle p JOIN puzzle_solving_time t ON t.puzzle_id = p.id WHERE t.id = :id', ['id' => $timeId]);
+        self::assertIsString($name);
+
+        return $name;
+    }
+
+    private function db(): Connection
+    {
+        return self::getContainer()->get(Connection::class);
+    }
+}

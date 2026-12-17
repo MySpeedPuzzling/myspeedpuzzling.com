@@ -244,7 +244,7 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   the entry films: "I'm ready" stays off and the page says why, with "Film with this device" beside it
   (`cameraMissing()`; the same notice while the round waits or runs). It is never asked for the camera by itself. The
   server keeps its own check: the review flag `no_camera` (every device that was ready said it did not film) holds the
-  automatic confirmation. "Film with this device" makes the device `both` (it keeps Done - the other one may be
+  automatic confirmation. In a simple-timer round, which films nothing, the Done button alone is ready (`readyAt`). "Film with this device" makes the device `both` (it keeps Done - the other one may be
   dead); a Done-button device that never agreed to the photos gets the welcome first and claims the camera right after
   it, and a heartbeat still naming the dead phone never sends it back to `controls` before its claim is through. A second
   browser on the same link that chooses "Use this device as the Done button" (the checklist, the "Opened on another
@@ -287,7 +287,8 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     control room's tile has a chip (`waitsLateMs`). A round the organiser reviews anyway is unchanged.
   - The puzzler's page: "Your result is saved and waits for the organiser …" - from the state (`entry.waitsForHost`, only
     then), and already offline once the event in the outbox can only arrive too late (`compete_flow.js waitsForHost()`,
-    `LATE_MAX_MS` pinned to the PHP constant). It asks for the state when the event left the outbox, then every 30 s.
+    `LATE_MAX_MS` pinned to the PHP constant). When the event left the outbox it asks for the state
+    until that knows the event, then every 30 s for the decision.
   - The event keeps its id and moment in IndexedDB over a reload or a closed page (`online-outbox-harness.mjs`).
   - `ARRIVED_LATE` (30 s, the device heard meanwhile) stays a flag of the review only; a moment later than its arrival
     (`clock_ahead`) is held as before. Part D's live results must show `waitsForHost` results as waiting.

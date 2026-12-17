@@ -1015,6 +1015,19 @@ export function resultReport(finish, progress) {
 }
 
 /**
+ * Does the state know the reported event? A Done is in its taps of the run; the pieces are the entry's reported ones.
+ */
+export function reportKnown(state, eventId) {
+    if (eventId === null) {
+        return true;
+    }
+
+    const taps = Array.isArray(state?.entry?.runTaps) ? state.entry.runTaps : [];
+
+    return taps.some((tap) => tap?.eventId === eventId) || Number.isFinite(state?.entry?.reportedPieces);
+}
+
+/**
  * The result waits for the organiser (venue.md §4) in a round that records results by itself: the server got it too
  * late (the state's `entry.waitsForHost` - its word about the same finish), or it is still on this device and can only
  * arrive too late. The moment itself is never changed.

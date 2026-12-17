@@ -66,6 +66,7 @@ import {
     LATE_MAX_MS,
     LATE_WATCH_MS,
     RELOAD_DECIDE_WITHIN_MS,
+    reportKnown,
     resultReport,
     reloadReported,
     runKeyOf,
@@ -1059,32 +1060,49 @@ export default class extends Controller {
             finish: this.shownFinish(),
             progress: this.progress,
             isPending: (eventId) => this.eventsOutbox?.isPending(eventId) ?? false,
-            arrivedLate: this.arrivedLate ?? null,
+            arrivedLate: this.arrivedReport?.late === true ? this.arrivedReport.eventId : null,
             serverNowMs: serverNow,
         });
     }
 
     /**
-     * A Done (or the pieces) that stayed on this device for a while has left it: the state says how the server took it -
-     * until it does, one that was certainly too late waits for the organiser
+     * A Done (or the pieces) that left this device long after its moment: the state says how the server took it - until it
+     * does, one that was too late waits for the organiser
      */
     watchLateReport() {
-        const serverNow = this.clock.serverNow();
         const report = resultReport(this.shownFinish(), this.progress);
 
-        if (report !== null && this.eventsOutbox?.isPending(report.eventId) === true && serverNow - report.momentMs > LATE_WATCH_MS) {
-            this.lateReport = report;
+        if (report !== null && this.eventsOutbox?.isPending(report.eventId) === true) {
+            this.pendingReport = report;
 
             return;
         }
 
-        const late = this.lateReport ?? null;
+        const left = this.pendingReport ?? null;
 
-        if (late !== null && this.eventsOutbox?.isPending(late.eventId) === false) {
-            this.lateReport = null;
-            this.arrivedLate = serverNow - late.momentMs > LATE_MAX_MS ? late.eventId : null;
-            this.refreshState();
+        if (left === null || this.eventsOutbox?.isPending(left.eventId) !== false) {
+            return;
         }
+
+        this.pendingReport = null;
+        const age = this.clock.serverNow() - left.momentMs;
+
+        if (age > LATE_WATCH_MS) {
+            this.arrivedReport = { eventId: left.eventId, late: age > LATE_MAX_MS };
+            this.askAboutReport();
+        }
+    }
+
+    /**
+     * Fetches the state until it knows the report - a fetch already on its way may have been answered before the server
+     * stored it
+     */
+    askAboutReport(tries = 5) {
+        this.refreshState().finally(() => {
+            if (!this.closed && (this.arrivedReport ?? null) !== null && tries > 1) {
+                window.setTimeout(() => this.askAboutReport(tries - 1), 2000);
+            }
+        });
     }
 
     startPractice() {
@@ -1190,6 +1208,7 @@ export default class extends Controller {
             },
         }).then((outbox) => {
             this.eventsOutbox = outbox;
+            this.watchLateReport();
 
             return outbox;
         }).catch(() => null);
@@ -1406,8 +1425,12 @@ export default class extends Controller {
         }
 
         this.state = next;
-        // The server's word about the late report from here on
-        this.arrivedLate = null;
+
+        // The server's word about the late report from here on - once it has it
+        if (reportKnown(next, this.arrivedReport?.eventId ?? null)) {
+            this.arrivedReport = null;
+        }
+
         this.afterStateChange(previous);
     }
 

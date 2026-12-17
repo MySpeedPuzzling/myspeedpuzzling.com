@@ -22,8 +22,10 @@ import {
     DEVICE_KEY,
     emptyProgress,
     fill,
+    browserStorage,
     finishCaption,
     LATE_MAX_MS,
+    reportKnown,
     resultReport,
     waitsForHost,
     GO_SHOWN_MS,
@@ -1286,11 +1288,32 @@ Object.assign(scenarios, {
         assert.equal(ask(0, { state: held, isPending: () => false }), true);
         assert.equal(ask(0, { state: held, isPending: () => false, finish: { eventId: 'tap-2', momentMs: START } }), false);
 
+        // A state answered before the event was stored says nothing about it
+        assert.equal(reportKnown(auto, 'tap-1'), false);
+        assert.equal(reportKnown({ entry: { runTaps: [{ eventId: 'tap-1' }], reportedPieces: null } }, 'tap-1'), true);
+        assert.equal(reportKnown({ entry: { runTaps: [], reportedPieces: 0 } }, 'pieces-1'), true);
+
         // The pieces at time-up too
         const progress = { ...emptyProgress(), pieces: { measure: 'left', pieces: 12, eventId: 'pieces-1', momentMs: START } };
         assert.equal(waitsForHost({ state: auto, finish: null, progress, isPending: (id) => id === 'pieces-1', serverNowMs: START + LATE_MAX_MS + 1 }), true);
         assert.deepEqual(resultReport(null, progress), { eventId: 'pieces-1', momentMs: START });
         assert.equal(resultReport(null, { pieces: { measure: 'left', pieces: 12 } }), null, 'pieces an older page kept');
+    },
+
+    async 'the pairing page and the compete page of one browser are the same device'() {
+        const storage = memoryStorage();
+        const had = globalThis.window;
+        globalThis.window = { localStorage: storage };
+
+        try {
+            let made = 0;
+            const id = () => deviceIdFrom(browserStorage() ?? memoryStorage(), () => `device-number-${made += 1}`);
+
+            assert.equal(id(), 'device-number-1', 'the pairing page, opened first');
+            assert.equal(id(), 'device-number-1', 'the compete page after it');
+        } finally {
+            globalThis.window = had;
+        }
     },
 
     async 'a Done and the pieces made offline survive a reload with their own event and moment'() {

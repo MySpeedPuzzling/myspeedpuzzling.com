@@ -9,9 +9,10 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * Two small scripts of the event wizard - "Add the next dates" never creates a list its answers no longer describe
- * (assets/controllers/stale_preview_controller.js), and a day in the past is said (past_day_controller.js) - real Stimulus
- * in jsdom, tests/wizard-small-scripts-harness.mjs. Every scenario must report "ok".
+ * Three small scripts of the wizards - "Add the next dates" never creates a list its answers no longer describe
+ * (assets/controllers/stale_preview_controller.js), a day in the past is said (past_day_controller.js), and Back and Continue
+ * have a ground only while they float over the content (wizard_bar_controller.js) - real Stimulus in jsdom,
+ * tests/wizard-small-scripts-harness.mjs. Every scenario must report "ok".
  */
 final class WizardSmallScriptsTest extends TestCase
 {
@@ -27,7 +28,7 @@ final class WizardSmallScriptsTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(5, count($results));
+        self::assertGreaterThanOrEqual(6, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

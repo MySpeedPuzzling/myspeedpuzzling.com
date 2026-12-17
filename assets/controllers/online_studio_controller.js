@@ -64,6 +64,8 @@ export default class extends Controller {
             joinOptions: {
                 // Who is who, as the hosts may see it
                 people: new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) }),
+                // A guest on air stays on the stage while the names are late (live_session.js)
+                showUnnamed: true,
                 allowSubscribers: 'all',
             },
             onSession: (session) => this.joined(session),
@@ -627,7 +629,8 @@ export default class extends Controller {
         const busy = spec.kind === 'guest' && this.busy.has(spec.id);
         const error = spec.kind === 'guest' ? this.errors.get(spec.id) : null;
         const errorKey = error && error.until > Date.now() ? error.key : null;
-        const label = spec.kind === 'screen' ? this.t('stage_screen', { name: spec.name }) : spec.name;
+        const name = spec.nameLoading ? this.t('name_loading') : spec.name;
+        const label = spec.kind === 'screen' ? this.t('stage_screen', { name }) : name;
         const states = [];
 
         if (spec.kind === 'cohost') {
@@ -650,6 +653,7 @@ export default class extends Controller {
 
         tile.key = key;
         tile.name.textContent = label;
+        tile.element.dataset.name = spec.nameLoading ? 'loading' : 'known';
         tile.state.textContent = states.join(' · ');
         tile.state.hidden = states.length === 0;
         tile.element.dataset.video = videoTrack === null ? 'none' : 'live';

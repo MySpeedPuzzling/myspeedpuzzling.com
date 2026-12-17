@@ -11398,6 +11398,7 @@ compete:
         connecting: "Dieser Link wird mit Ihrem Profil verknüpft…"
         failed: "Dieser Link konnte nicht mit Ihrem Profil verknüpft werden – zum Teilnehmen funktioniert er trotzdem."
     video:
+        names_loading: "Namen werden geladen…"
         title: "Live-Video"
         status_connecting: "Video: wird verbunden"
         status_live: "Video an"
@@ -12047,6 +12048,7 @@ online_rounds:
             median_delta: "Median der Tipp-Verzögerung"
             unknown: "Unbekannt"
     console:
+        names_loading: "Namen werden geladen…"
         title: "Video"
         intro: "Alle Puzzle-Kameras der Runde, live. Klicken Sie auf eine Kamera – oder drücken Sie darauf die Eingabetaste –, um sie groß zu sehen. Schalten Sie das Mikrofon ein, um mit allen im Saal zu sprechen."
         open_studio: "Studio"
@@ -12135,6 +12137,7 @@ online_rounds:
             unavailable: "Live-Video ist auf diesem Server noch nicht verfügbar, daher lässt sich das Studio nicht öffnen."
             "off": "Das Live-Video ist für diese Runde ausgeschaltet. Schalten Sie es in der Online-Zeitmessung der Runde ein und öffnen Sie das Studio dann erneut."
         stage:
+            name_loading: "Name wird geladen…"
             title: "Auf der Bühne"
             you: "Sie"
             on_air: "Auf Sendung"

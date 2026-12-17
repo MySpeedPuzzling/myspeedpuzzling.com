@@ -11396,6 +11396,7 @@ compete:
         connecting: "Propojování odkazu s vaším profilem…"
         failed: "Tento odkaz se nepodařilo propojit s vaším profilem - soutěžit s ním ale můžete dál."
     video:
+        names_loading: "Jména se načítají…"
         title: "Živé video"
         status_connecting: "Video: připojování"
         status_live: "Video zapnuté"
@@ -12045,6 +12046,7 @@ online_rounds:
             median_delta: "Medián prodlevy klepnutí"
             unknown: "Neznámé"
     console:
+        names_loading: "Jména se načítají…"
         title: "Video"
         intro: "Všechny kamery na puzzle v tomto kole, živě. Klikněte na kameru - nebo na ní stiskněte Enter - a uvidíte ji v detailu. Zapněte mikrofon a mluvte ke všem v sále."
         open_studio: "Studio"
@@ -12133,6 +12135,7 @@ online_rounds:
             unavailable: "Živé video na tomto serveru zatím není k dispozici, proto studio nelze otevřít."
             "off": "Živé video je pro toto kolo vypnuté. Zapněte ho v online časomíře kola a pak studio otevřete znovu."
         stage:
+            name_loading: "Jméno se načítá…"
             title: "Na scéně"
             you: "Vy"
             on_air: "Ve vysílání"

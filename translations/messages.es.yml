@@ -10237,8 +10237,8 @@ participants_sheet_people:
     "dates": "Fechas"
     "place": "Lugar"
     "website": "Sitio web"
-    "times_online": "Las horas están en %zone%. Junto a cada ronda verás también tu propia hora."
-    "times_in_person": "Las horas están en %zone%, donde se celebra el evento."
+    "times_online": "Para todas las rondas: %zone%. Junto a cada ronda verás también tu propia hora."
+    "times_in_person": "Para todas las rondas, según el lugar del evento: %zone%."
 "series_page":
   "facts":
     "editions": "%count% edición|%count% ediciones"
@@ -17245,7 +17245,7 @@ event_wizard:
         intro: "Activa lo que necesite tu evento: todo es opcional. ¿Nada activado? Simplemente continúa."
         registration: "Inscripción en MySpeedPuzzling"
         registration_help: "Los puzzleros se inscriben aquí; tú ves la lista, las plazas libres y quién ha pagado."
-        registration_zone: "Horas en %zone%."
+        registration_zone: "Para las dos fechas: %zone%."
         elsewhere: "Inscripción o resultados en otro sitio"
         elsewhere_help: "Enlaza la página donde la gente se inscribe o donde están los resultados."
         elsewhere_link_required: "Añade al menos un enlace, o desactiva esta opción."

@@ -87,6 +87,6 @@ final class ResendEmailVerificationController extends AbstractController
             return $this->redirect((string) $returnUrl);
         }
 
-        return $this->redirectToRoute('edit_profile');
+        return $this->redirectToRoute('settings_security');
     }
 }

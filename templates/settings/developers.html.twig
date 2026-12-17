@@ -1,0 +1,93 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{#
+    Settings → For developers (DeveloperSettingsController): the API usage policy first, then tokens and the player's own
+    applications. A new token is shown once, right here.
+#}
+
+{% import 'settings/_rows.html.twig' as rows %}
+
+{% set settings_page = 'developers' %}
+
+{% block settings_title %}{{ 'menu.for_developers'|trans }}{% endblock %}
+
+{% block settings_content %}
+    <p class="ns-lead">{{ 'settings.developers.lead'|trans }}</p>
+
+    {% for flash_token in app.flashes('pat_created') %}
+        <section class="ns-section" data-testid="pat-created" role="status">
+            <div class="ns-group settings-token">
+                <h2 class="settings-text-title">{{ 'edit_profile.pat_created_title'|trans }}</h2>
+                <p>{{ 'edit_profile.pat_created_warning'|trans }}</p>
+                <code class="settings-token-value user-select-all">{{ flash_token }}</code>
+                <p class="ns-row-help mb-0">{{ 'edit_profile.pat_created_hint'|trans }}</p>
+            </div>
+        </section>
+    {% endfor %}
+
+    {% if not player.fairUsePolicyAccepted %}
+        <section class="ns-section" aria-labelledby="developers-start">
+            <h2 class="ns-section-title" id="developers-start">{{ 'settings.developers.start'|trans }}</h2>
+            <div class="ns-group">
+                <div class="ns-row settings-text">
+                    <h3 class="settings-text-title">{{ 'settings.developers.policy'|trans }}</h3>
+                    <p>{{ 'settings.developers.policy_text'|trans }}</p>
+                    <a href="{{ path('fair_use_policy') }}" class="btn btn-outline-secondary ns-btn">{{ 'settings.developers.policy_button'|trans }}</a>
+                </div>
+            </div>
+        </section>
+    {% else %}
+        <section class="ns-section" id="access-tokens" aria-labelledby="developers-tokens">
+            <h2 class="ns-section-title" id="developers-tokens">{{ 'settings.developers.tokens'|trans }}</h2>
+            <div class="ns-group" data-testid="settings-tokens">
+                {% for token in personal_access_tokens %}
+                    <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('revoke_personal_access_token', {tokenId: token.id}) }}" data-turbo-confirm="{{ 'edit_profile.pat_revoke_confirm'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('revoke_pat_' ~ token.id) }}">
+                        <span class="ns-row-main">
+                            <span class="ns-row-label text-break">{{ token.name }}</span>
+                            <span class="ns-row-help"><code>{{ token.tokenPrefix }}…</code></span>
+                            <span class="ns-row-help">{{ 'edit_profile.pat_created_at'|trans }}: {{ token.createdAt|format_date('medium') }} · {{ 'edit_profile.last_used_at'|trans }}: {{ token.lastUsedAt is not null ? token.lastUsedAt|format_date('medium') : 'edit_profile.pat_never_used'|trans }}</span>
+                            <span class="ns-row-help"><a href="{{ path('api_usage', {show: 'pat-' ~ token.id}) }}">{{ 'api_usage.requests_last_30_days'|trans({'%count%': api_usage.personalAccessToken(token.id)}) }}</a></span>
+                        </span>
+                        <button type="submit" class="btn btn-outline-danger ns-btn">{{ 'edit_profile.revoke_access'|trans }}</button>
+                    </form>
+                {% endfor %}
+                <form class="ns-row settings-text" method="post" action="{{ path('create_personal_access_token') }}" data-testid="settings-create-token">
+                    <label for="token_name" class="settings-text-title">{{ 'settings.developers.create_token'|trans }}</label>
+                    <p>{{ 'settings.developers.create_token_help'|trans }}</p>
+                    <div class="settings-inline-form">
+                        <input type="text" class="form-control" id="token_name" name="token_name" required maxlength="100" placeholder="{{ 'edit_profile.pat_name_placeholder'|trans }}" autocomplete="off">
+                        <button type="submit" class="btn btn-outline-secondary ns-btn">{{ 'settings.developers.create_token_button'|trans }}</button>
+                    </div>
+                </form>
+            </div>
+            <p class="ns-footer">{{ 'settings.developers.token_footer'|trans }} <code>Authorization: Token msp_pat_…</code></p>
+        </section>
+
+        <section class="ns-section" id="applications" aria-labelledby="developers-applications">
+            <h2 class="ns-section-title" id="developers-applications">{{ 'settings.developers.applications'|trans }}</h2>
+            <div class="ns-group" data-testid="settings-applications">
+                {% for app in my_applications %}
+                    <div class="ns-row ns-row-static">
+                        <span class="ns-row-main">
+                            <span class="ns-row-label text-break">{{ app.clientName }}</span>
+                            {% if app.clientIdentifier is not null %}<span class="ns-row-help text-break">Client ID: <code>{{ app.clientIdentifier }}</code></span>{% endif %}
+                            {% if app.rejectionReason is not null %}<span class="ns-row-help">{{ app.rejectionReason }}</span>{% endif %}
+                            <span class="ns-row-help">{{ 'edit_profile.pat_created_at'|trans }}: {{ app.createdAt|format_date('medium') }}</span>
+                            {% if app.clientIdentifier is not null %}<span class="ns-row-help"><a href="{{ path('api_usage', {show: 'own-' ~ app.clientIdentifier}) }}">{{ 'api_usage.app_requests_last_30_days'|trans({'%count%': api_usage.ownApp(app.clientIdentifier)}) }}</a></span>{% endif %}
+                        </span>
+                        <span class="ns-row-value">{{ ('settings.developers.status.' ~ (app.status in ['pending', 'approved'] ? app.status : 'rejected'))|trans }}</span>
+                    </div>
+                {% endfor %}
+                {{ rows.open(path('request_api_access'), 'edit_profile.request_api_access'|trans, {help: 'settings.developers.request_help'|trans, testid: 'settings-request-api-access'}) }}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="ns-section">
+        <div class="ns-group">
+            {{ rows.open(path('api_usage'), 'api_usage.title'|trans, {help: 'settings.developers.usage_help'|trans, testid: 'settings-api-usage'}) }}
+            {{ rows.open(path('for_developers'), 'settings.developers.documentation'|trans) }}
+        </div>
+    </section>
+{% endblock %}

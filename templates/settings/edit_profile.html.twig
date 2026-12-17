@@ -1,0 +1,127 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{#
+    Settings → Edit profile (EditProfileController, docs/features/settings.md): who the player is, in two parts - what
+    everyone sees and what only they see - with one Save, kept in reach once something is changed (profile_form_controller.js).
+    The profile link saves in its own dialog. On a computer the card beside the form shows how others see it, as it is typed.
+#}
+
+{% set settings_page = 'profile' %}
+{% set settings_wide = true %}
+{# Addresses of settings that lived on this page until 2026-12-17: old links, e-mails and pages still open in the apps #}
+{% set moved_anchors = {
+    'danger-zone': path('settings_delete_account'),
+    'result-photos': path('settings_privacy') ~ '#result-photos',
+    'blocked-players': path('settings_privacy') ~ '#blocked-players',
+    'custom-fields': path('my_fields'),
+    'notification-settings': path('push_notification_settings'),
+} %}
+
+{% block settings_title %}{{ 'edit_profile.title'|trans }}{% endblock %}
+{% block settings_page_attributes %} data-settings-page-moved-value="{{ moved_anchors|json_encode|e('html_attr') }}"{% endblock %}
+
+{% macro field(field, label, help = null, attr = {}) %}
+    <div class="set-field">
+        {{ form_label(field, label) }}
+        {{ form_widget(field, {attr: attr, help: null}) }}
+        {{ form_errors(field) }}
+        {% if help %}<p class="form-text">{{ help }}</p>{% endif %}
+    </div>
+    {%- do field.setRendered -%}
+{% endmacro %}
+
+{% macro social(field, icon, name) %}
+    <div class="set-social">
+        <i class="bi {{ icon }}" aria-hidden="true"></i>
+        {{ form_label(field, name, {label_attr: {class: 'set-social-label'}, translation_domain: false}) }}
+        {{ form_widget(field, {attr: {placeholder: 'settings.profile.social_placeholder'|trans, 'data-profile-form-target': 'social', 'data-icon': icon}}) }}
+    </div>
+    {{ form_errors(field) }}
+    {%- do field.setRendered -%}
+{% endmacro %}
+
+{% block settings_content %}
+    {% set display_name = player_display_name(player.playerName, player.code) %}
+    {% set refused = form.vars.submitted and not form.vars.valid %}
+    <div class="set-profile" data-controller="profile-form" data-profile-form-refused-value="{{ refused ? 'true' : 'false' }}" data-profile-form-code-value="#{{ player.code|upper }}">
+        <div class="set-profile-form">
+            {# The apps: saving replaces this form by its result instead of stacking profile → form → profile
+               (native-chrome.md "You page") #}
+            {{ form_start(form, {attr: {'data-profile-form-target': 'form', 'data-testid': 'edit-profile-form'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})}) }}
+                {{ form_errors(form) }}
+
+                <div class="set-photo">
+                    <span class="set-photo-now" data-profile-form-target="avatar">
+                        {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) -}}
+                    </span>
+                    <div>
+                        <label class="btn btn-outline-secondary ns-btn" for="{{ form.avatar.vars.id }}"><i class="bi bi-camera me-2" aria-hidden="true"></i>{{ (player.avatar is null ? 'settings.profile.add_photo' : 'settings.profile.change_photo')|trans }}</label>
+                        {{ form_widget(form.avatar, {attr: {class: 'visually-hidden', accept: 'image/*', 'data-profile-form-target': 'photo'}}) }}
+                        {{ form_errors(form.avatar) }}
+                    </div>
+                </div>
+                {% do form.avatar.setRendered %}
+
+                <div class="set-link-phone">
+                    {{ include('settings/_profile_link.html.twig', {player_id: player.playerId, code: player.code, can_change: player.activeMembership}, with_context = false) }}
+                </div>
+
+                <section class="ns-section" aria-labelledby="profile-seen">
+                    <h2 class="ns-section-title" id="profile-seen">{{ (player.isPrivate ? 'settings.profile.seen_private' : 'settings.profile.seen')|trans }}</h2>
+                    {% if player.isPrivate %}<p class="ns-section-lead">{{ 'settings.profile.seen_private_help'|trans }}</p>{% endif %}
+                    <div class="set-fields">
+                        {{ _self.field(form.name, 'settings.profile.name'|trans, null, {'data-profile-form-target': 'name'}) }}
+                        {{ include('_country_field.html.twig', {field: form.country, row: {label: 'forms.nationality'|trans, row_attr: {class: 'set-field'}}}) }}
+                        {{ _self.field(form.city, 'settings.profile.city'|trans, null, {'data-profile-form-target': 'city'}) }}
+                        {{ _self.field(form.bio, 'forms.about_me'|trans, null, {rows: 3, class: 'set-bio', 'data-profile-form-target': 'bio'}) }}
+                        <fieldset class="set-socials">
+                            <legend>{{ 'settings.profile.find_me'|trans }}</legend>
+                            {{ _self.social(form.instagram, 'bi-instagram', 'Instagram') }}
+                            {{ _self.social(form.facebook, 'bi-facebook', 'Facebook') }}
+                            {{ _self.social(form.twitch, 'bi-twitch', 'Twitch') }}
+                        </fieldset>
+                    </div>
+                </section>
+
+                <section class="ns-section" aria-labelledby="profile-mine">
+                    <h2 class="ns-section-title" id="profile-mine"><i class="bi bi-lock me-2" aria-hidden="true"></i>{{ 'settings.profile.just_you'|trans }}</h2>
+                    <div class="set-fields">
+                        {{ include('_timezone_field.html.twig', {field: form.timezone, row: {help: 'settings.profile.timezone_help'|trans, row_attr: {class: 'set-field'}}}) }}
+                        {# Private, never shown (docs/features/player-birth-year.md) - a native select on every platform #}
+                        {{ _self.field(form.birthYear, 'player_birth_year.label'|trans, 'settings.profile.birth_year_help'|trans) }}
+                    </div>
+                </section>
+
+                <div class="set-save" data-profile-form-target="bar">
+                    <span class="set-save-state" role="status" data-profile-form-target="state" data-text="{{ 'settings.profile.not_saved'|trans }}"></span>
+                    <button type="button" class="btn btn-outline-secondary" data-profile-form-target="discard" data-action="profile-form#discard" hidden>{{ 'settings.profile.discard'|trans }}</button>
+                    <button type="submit" class="btn btn-primary" data-testid="edit-profile-save">{{ 'forms.save'|trans }}</button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+
+        {% if is_web() %}
+            <aside class="set-preview" aria-labelledby="profile-preview">
+                <h2 class="set-preview-title" id="profile-preview">{{ 'settings.profile.preview'|trans }}</h2>
+                <div class="ns-group set-preview-card" data-testid="profile-preview">
+                    <span data-profile-form-target="avatar">
+                        {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) -}}
+                    </span>
+                    <strong data-profile-form-target="previewName">{{ display_name }}</strong>
+                    <span class="set-preview-code" id="settings-preview-code">#{{ player.code|upper }}</span>
+                    <span data-profile-form-target="previewPlace">{{ [player.countryCode ? player.countryCode.localizedName(app.request.locale) : null, player.city]|filter(part => part is not empty)|join(' · ') }}</span>
+                    <p data-profile-form-target="previewBio">{{ player.bio }}</p>
+                    <span class="set-preview-social" data-profile-form-target="previewSocial" aria-hidden="true"></span>
+                </div>
+            </aside>
+        {% endif %}
+
+        {{ include('settings/_ask.html.twig', {
+            controller: 'profile-form',
+            title: 'settings.profile.leave_title'|trans,
+            texts: ['settings.profile.leave_text'|trans],
+            no: 'settings.profile.discard'|trans,
+            yes: 'settings.profile.keep_editing'|trans,
+        }, with_context = false) }}
+    </div>
+{% endblock %}

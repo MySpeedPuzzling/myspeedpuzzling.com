@@ -1,0 +1,50 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{# Settings → Features (FeatureSettingsController, docs/features/opt-out.md): on = shown, each switch saves itself #}
+
+{% import 'settings/_rows.html.twig' as rows %}
+{% import 'push/_settings_macros.html.twig' as ns %}
+
+{% set settings_page = 'features' %}
+
+{% block settings_title %}{{ 'settings.features.title'|trans }}{% endblock %}
+
+{% macro feature(form, field, key, with_more) %}
+    {% import 'settings/_rows.html.twig' as rows %}
+    {% if form[field] is defined %}
+        {{ rows.field(form[field], ('settings.features.' ~ key ~ '.label')|trans, {
+            help: ('settings.features.' ~ key ~ '.help')|trans,
+            more: with_more ? ('settings.features.' ~ key ~ '.more')|trans : null,
+            row_id: 'feature-' ~ key|replace({'_': '-'}),
+        }) }}
+    {% endif %}
+{% endmacro %}
+
+{% block settings_content %}
+    <p class="ns-lead">{{ 'settings.features.lead'|trans }}</p>
+
+    {{ form_start(form, {action: path('settings_features'), attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'settings-features-form'}}) }}
+        <section class="ns-section" aria-labelledby="features-profile">
+            <h2 class="ns-section-title" id="features-profile">{{ 'settings.features.on_profile'|trans }}</h2>
+            <p class="ns-section-lead">{{ 'settings.features.on_profile_lead'|trans }}</p>
+            <div class="ns-group">
+                {{ ns.errors(form) }}
+                {{ _self.feature(form, 'streak', 'streak', false) }}
+                {{ _self.feature(form, 'ranking', 'ranking', true) }}
+                {{ _self.feature(form, 'experienceSystem', 'experience_system', true) }}
+                {{ _self.feature(form, 'achievements', 'achievements', true) }}
+                {{ _self.feature(form, 'karma', 'karma', true) }}
+            </div>
+        </section>
+
+        <section class="ns-section" aria-labelledby="features-see">
+            <h2 class="ns-section-title" id="features-see">{{ 'settings.features.you_see'|trans }}</h2>
+            <div class="ns-group">
+                {{ _self.feature(form, 'timePredictions', 'time_predictions', true) }}
+                {{ _self.feature(form, 'reactions', 'reactions', false) }}
+                {{ _self.feature(form, 'comments', 'comments', false) }}
+                {{ rows.noscript_save() }}
+            </div>
+        </section>
+    {{ form_end(form) }}
+{% endblock %}

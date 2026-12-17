@@ -27,7 +27,7 @@
     {% elseif not_on_board == 'private' %}
         {{ include('_leaderboard_not_on_board.html.twig', {
             text: 'leaderboards.times.private_note'|trans,
-            link_href: path('edit_profile'),
+            link_href: path('settings_privacy') ~ '#private-profile',
             link_label: 'statistics.change_in_settings'|trans,
         }) }}
     {% elseif not_on_board == 'no_time' %}

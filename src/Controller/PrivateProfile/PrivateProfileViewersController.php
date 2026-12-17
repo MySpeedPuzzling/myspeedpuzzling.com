@@ -52,7 +52,7 @@ final class PrivateProfileViewersController extends AbstractController
 
         // The private profile itself is members-exclusive, and so is its allow list
         if ($owner->activeMembership === false) {
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_privacy');
         }
 
         $data = new AllowPrivateProfileViewersFormData();

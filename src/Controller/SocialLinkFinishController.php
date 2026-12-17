@@ -130,7 +130,7 @@ final class SocialLinkFinishController extends AbstractController
 
     private function linkResult(Request $request, OauthProvider $provider, string $result): Response
     {
-        $response = $this->redirectToRoute('edit_profile', [
+        $response = $this->redirectToRoute('settings_security', [
             'social_link_result' => $result,
             'social_link_provider' => $provider->value,
         ]);

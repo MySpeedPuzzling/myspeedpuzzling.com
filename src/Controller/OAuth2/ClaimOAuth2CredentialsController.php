@@ -51,25 +51,25 @@ final class ClaimOAuth2CredentialsController extends AbstractController
         if ($request === null) {
             $this->addFlash('danger', 'Invalid or expired claim link.');
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_developers');
         }
 
         if ($request->player->id->toString() !== $player->playerId) {
             $this->addFlash('danger', 'This claim link belongs to a different user.');
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_developers');
         }
 
         if ($request->credentialClaimExpiresAt !== null && $request->credentialClaimExpiresAt < $this->clock->now()) {
             $this->addFlash('danger', 'This claim link has expired.');
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_developers');
         }
 
         if ($request->credentialsClaimed) {
             $this->addFlash('danger', 'Credentials have already been claimed.');
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_developers');
         }
 
         $clientIdentifier = $request->clientIdentifier;

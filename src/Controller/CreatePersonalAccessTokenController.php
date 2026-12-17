@@ -59,7 +59,7 @@ final class CreatePersonalAccessTokenController extends AbstractController
         if ($name === '') {
             $this->addFlash('danger', $this->translator->trans('flashes.pat_name_required'));
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_developers');
         }
 
         $tokenId = Uuid::uuid7()->toString();
@@ -78,6 +78,6 @@ final class CreatePersonalAccessTokenController extends AbstractController
 
         $this->addFlash('pat_created', $plainToken);
 
-        return $this->redirectToRoute('edit_profile');
+        return $this->redirectToRoute('settings_developers');
     }
 }

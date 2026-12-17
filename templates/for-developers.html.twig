@@ -439,7 +439,7 @@ HTTP/1.1 200 OK
                     </div>
                     <p class="text-muted mb-3">{{ 'for_developers.get_started_personal_description'|trans }}</p>
                     {% if logged_user.profile is not null %}
-                        <a href="{{ path('edit_profile') }}" class="btn btn-primary btn-sm text-wrap">
+                        <a href="{{ path('settings_developers') }}" class="btn btn-primary btn-sm text-wrap">
                             <i class="bi bi-gear me-1"></i> {{ 'for_developers.get_started_personal_button'|trans }}
                         </a>
                     {% else %}

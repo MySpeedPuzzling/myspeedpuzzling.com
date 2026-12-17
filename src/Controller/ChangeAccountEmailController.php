@@ -106,7 +106,7 @@ final class ChangeAccountEmailController extends AbstractController
 
             $this->addFlash('success', $this->translator->trans('edit_profile.change_email_saved'));
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_security');
         }
 
         return $this->renderPage($form, $user);

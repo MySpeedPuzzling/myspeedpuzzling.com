@@ -1,0 +1,9 @@
+{# The code is saved: the dialog closes, the link changes in place - what is typed on the page behind it stays #}
+<turbo-stream action="replace" target="settings-profile-link">
+    <template>{{ include('settings/_profile_link.html.twig', {player_id: player_id, code: code, can_change: true}) }}</template>
+</turbo-stream>
+<turbo-stream action="update" target="settings-preview-code">
+    <template>#{{ code|upper }}</template>
+</turbo-stream>
+{{ include('_toast_stream.html.twig', {message: message}) }}
+{{ include('_modal_close_stream.html.twig') }}

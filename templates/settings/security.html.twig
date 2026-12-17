@@ -1,0 +1,101 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{#
+    Settings → Sign-in and security (SecuritySettingsController): e-mail and password (their own pages, each asks for the
+    current password), the connected sign-in methods, who has access.
+#}
+
+{% import 'settings/_rows.html.twig' as rows %}
+
+{% set settings_page = 'security' %}
+
+{% block settings_title %}{{ 'settings.security.title'|trans }}{% endblock %}
+
+{% block settings_content %}
+    <section class="ns-section" aria-labelledby="security-sign-in">
+        <h2 class="ns-section-title" id="security-sign-in">{{ 'settings.security.how'|trans }}</h2>
+        <div class="ns-group">
+            {{ rows.open(path('change_account_email'), 'settings.security.email'|trans, {help: account_email, value: account_email_verified ? 'settings.security.confirmed'|trans : null, value_ok: account_email_verified, testid: 'settings-email'}) }}
+            {% if not account_email_verified %}
+                <form class="ns-row ns-row-static ns-row-action" action="{{ path('resend_email_verification') }}" method="post" data-testid="settings-email-unconfirmed">
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResendEmailVerificationController::CSRF_TOKEN_ID')) }}">
+                    <span class="ns-row-main">
+                        <span class="ns-row-label">{{ 'settings.security.not_confirmed'|trans }}</span>
+                        <span class="ns-row-help">{{ 'settings.security.not_confirmed_help'|trans }}</span>
+                    </span>
+                    <button type="submit" class="btn btn-outline-secondary ns-btn">{{ 'settings.security.send_again'|trans }}</button>
+                </form>
+            {% endif %}
+            {% if account_has_password %}
+                {{ rows.open(path('change_account_password'), 'edit_profile.change_password'|trans, {help: 'settings.security.password_help'|trans, testid: 'settings-password'}) }}
+            {% else %}
+                {# Social-only account (password IS NULL): the change flow demands the current password, so the door here is
+                   set-password - it also opens the e-mail + password and reset flows (auth hardening PR 2) #}
+                {{ rows.open(path('account_set_password'), 'edit_profile.social.set_password_button'|trans, {help: 'settings.security.add_password_help'|trans, testid: 'settings-set-password'}) }}
+            {% endif %}
+        </div>
+    </section>
+
+    {#
+        Connected sign-in methods (auth hardening PR 2, settled D13 UI): connected ones first - also one whose provider was
+        switched off or hidden since, it can still be disconnected -, then the shown ones not connected yet. The apps
+        cannot connect a provider (D8, docs/features/mobile-apps/README.md), disconnecting works there. Connect runs rule
+        5: the identity attaches to THIS account, no matching e-mail needed.
+    #}
+    {% if (social_login.isAnyAvailable() and is_web()) or connected_oauth_identities is not empty %}
+        {% set just_connected_providers = app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Settings\\SecuritySettingsController::JUST_CONNECTED_FLASH')) %}
+        {% set connected_providers = connected_oauth_identities|map(identity => identity.provider.value) %}
+        {% set provider_names = {google: 'Google', microsoft: 'Microsoft', apple: 'Apple', facebook: 'Facebook'} %}
+        <section class="ns-section" id="sign-in-methods" aria-labelledby="security-providers" data-testid="settings-sign-in-methods">
+            <h2 class="ns-section-title" id="security-providers">{{ 'settings.security.one_tap'|trans }}</h2>
+            <div class="ns-group">
+                {% for identity in connected_oauth_identities %}
+                    {% set provider = identity.provider.value %}
+                    <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('social_unlink', {provider: provider}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('social_unlink_' ~ provider) }}">
+                        <span class="social-identity-badge social-identity-badge-{{ provider }}">
+                            {{- include('_social_provider_logo.html.twig', {provider: provider, class: 'social-identity-logo'}) -}}
+                        </span>
+                        <span class="ns-row-main">
+                            <span class="ns-row-label">{{ identity.provider.displayName }}</span>
+                            {% if identity.emailAtLink %}<span class="ns-row-help text-truncate" title="{{ identity.emailAtLink }}">{{ identity.emailAtLink }}</span>{% endif %}
+                            {% if provider in just_connected_providers %}
+                                <span class="ns-row-help text-success"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'edit_profile.social.just_connected'|trans }}</span>
+                            {% elseif only_way_to_sign_in %}
+                                <span class="ns-row-help" data-testid="settings-only-sign-in">{{ 'settings.security.only_way'|trans }}</span>
+                            {% elseif identity.lastUsedAt is not null %}
+                                <span class="ns-row-help">{{ 'edit_profile.last_used_at'|trans }}: {{ identity.lastUsedAt|format_date('medium') }}</span>
+                            {% endif %}
+                        </span>
+                        {% if not only_way_to_sign_in %}
+                            <button type="submit" class="btn btn-outline-secondary ns-btn" aria-label="{{ 'edit_profile.social.disconnect'|trans }} {{ identity.provider.displayName }}">{{ 'edit_profile.social.disconnect'|trans }}</button>
+                        {% endif %}
+                    </form>
+                {% endfor %}
+                {% for provider in ['google', 'microsoft', 'apple', 'facebook'] %}
+                    {% if social_login.isProviderAvailable(provider) and provider not in connected_providers and is_web() %}
+                        <div class="ns-row ns-row-static ns-row-action">
+                            <span class="social-identity-badge social-identity-badge-{{ provider }}">
+                                {{- include('_social_provider_logo.html.twig', {provider: provider, class: 'social-identity-logo'}) -}}
+                            </span>
+                            <span class="ns-row-main">
+                                <span class="ns-row-label">{{ provider_names[provider] }}</span>
+                                {% if provider in ['microsoft', 'facebook'] %}<span class="ns-row-help">{{ ('auth.social.' ~ provider ~ '_hint')|trans }}</span>{% endif %}
+                            </span>
+                            <a class="btn btn-outline-secondary ns-btn" href="{{ path('social_link_start', {provider: provider}) }}" data-turbo="false" aria-label="{{ 'edit_profile.social.connect'|trans({'%provider%': provider_names[provider]}) }}">{{ 'settings.security.connect'|trans }}</a>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <p class="ns-footer">{{ 'settings.security.one_tap_footer'|trans }}</p>
+        </section>
+    {% endif %}
+
+    <section class="ns-section" aria-labelledby="security-access">
+        <h2 class="ns-section-title" id="security-access">{{ 'settings.security.access'|trans }}</h2>
+        <div class="ns-group">
+            {{ rows.open(path('settings_connected_apps'), 'settings.security.apps'|trans, {value: connected_apps_count > 0 ? connected_apps_count : 'settings.security.no_apps'|trans, row_id: 'connected-apps', testid: 'settings-connected-apps'}) }}
+            {{ rows.open(path('account_recent_activity'), 'settings.security.activity'|trans, {testid: 'settings-recent-activity'}) }}
+        </div>
+    </section>
+{% endblock %}

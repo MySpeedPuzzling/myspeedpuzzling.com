@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Notification settings (push/settings.html.twig): a switch saves as it is flipped, like the phones' own settings - no
+ * The settings pages (docs/features/settings.md): a switch saves as it is flipped, like the phones' own settings - no
  * Save button. Posts the whole form (its CSRF token included) with the header `X-Settings-Autosave: 1`; the server answers
- * `{"saved": true}` instead of a redirect with a flash (PushNotificationSettingsController).
+ * `{"saved": true}` instead of a redirect with a flash (Services/SettingsAutosave.php).
  *
  * - **One request at a time on the whole page** (a module-level chain, not one per form): the sections share stored
  *   rows, so two saves never overlap. A change made while a save of the same form waits in the chain rides with it (the
@@ -11,8 +11,17 @@ import { Controller } from '@hotwired/stimulus';
  * - **Saved means the server said so**: a 2xx that was not redirected (a signed-out player is sent to /login, which
  *   answers 200) and whose body is `{"saved": true}`. Anything else - offline, 422, 500, a redirect - is a failure.
  * - **A failure puts the form back** to what was last stored (switches, selects, radios), so the page never shows a value
- *   that was not saved, and the status line keeps saying it could not save until the next save succeeds.
+ *   that was not saved, and it keeps saying it could not save until the next save succeeds.
+ * - **Said where the player looks**: "✓ Saved" next to the changed row's label for a moment, a failure under it. The words
+ *   come from the page's status line (`.ns-toast`, settings/_saved_line.html.twig), which screen readers read out; it is
+ *   shown itself only when the changed control has no row.
+ * - A row's help may depend on its switch: `data-ns-when="on|off"`.
+ * - `reload` (value): show the page again once saved - the change takes the switch itself away.
  */
+const SAVED_FOR_MS = 1800;
+/** On the `change` events of a control put back: nobody changed it (settings_ask_controller.js) */
+export const RESTORED = 'mspRestored';
+
 let chain = Promise.resolve();
 
 export function controlsOf(form) {
@@ -24,13 +33,27 @@ function stateOf(form) {
     return controlsOf(form).map((control) => (control.tagName === 'SELECT' ? control.value : control.checked));
 }
 
+function showHelpOf(control) {
+    if (control?.type === 'checkbox') {
+        control.closest('.ns-row')?.querySelectorAll('[data-ns-when]').forEach((help) => {
+            help.hidden = (help.dataset.nsWhen === 'on') !== control.checked;
+        });
+    }
+}
+
 export default class extends Controller {
+    static values = { reload: { type: Boolean, default: false } };
+
     connect() {
         this.queued = false;
+        this.changed = new Set();
         this.reverting = false;
         this.stored = stateOf(this.element);
-        this.onChange = () => {
+        this.onChange = (event) => {
+            showHelpOf(event.target);
+
             if (!this.reverting) {
+                this.changed.add(event.target);
                 this.enqueue();
             }
         };
@@ -61,6 +84,7 @@ export default class extends Controller {
     async send() {
         this.queued = false;
         const sent = stateOf(this.element);
+        const rows = this.changedRows();
         let saved = false;
 
         try {
@@ -83,11 +107,33 @@ export default class extends Controller {
             this.stored = sent;
             // Nothing here waits to be saved any more (native_unsaved_work.js)
             this.element.dispatchEvent(new CustomEvent('msp:settled', { bubbles: true }));
+
+            if (this.reloadValue) {
+                window.Turbo.visit(window.location.href, { action: 'replace' });
+
+                return;
+            }
         } else {
             this.restore();
         }
 
-        this.announce(saved);
+        this.announce(saved, rows);
+    }
+
+    // The rows of the controls changed since the last request, each with what it says when it could not be saved
+    changedRows() {
+        const rows = new Map();
+
+        this.changed.forEach((control) => {
+            const row = control.closest?.('.ns-row');
+
+            if (row) {
+                rows.set(row, control.type === 'checkbox' && control.checked ? row.dataset.nsFailedOn : undefined);
+            }
+        });
+        this.changed.clear();
+
+        return rows;
     }
 
     // Back to what the server last stored; a `change` per moved control keeps dependent parts (the digest's frequency)
@@ -119,29 +165,62 @@ export default class extends Controller {
                     control.checked = value;
                 }
 
-                control.dispatchEvent(new Event('change', { bubbles: true }));
+                const event = new Event('change', { bubbles: true });
+                event[RESTORED] = true;
+                control.dispatchEvent(event);
             });
         } finally {
             this.reverting = false;
         }
     }
 
-    announce(saved) {
+    announce(saved, rows) {
         const toast = document.querySelector('.ns-toast');
 
         if (toast === null) {
             return;
         }
 
-        toast.querySelector('.ns-toast-saved').hidden = !saved;
-        toast.querySelector('.ns-toast-failed').hidden = saved;
-        toast.classList.add('is-shown');
+        const savedWords = toast.querySelector('.ns-toast-saved');
+        const failedWords = toast.querySelector('.ns-toast-failed');
+
+        // A new answer replaces what was said before
+        document.querySelectorAll('.ns-row-saved, .ns-row-failed').forEach((note) => note.remove());
+        rows.forEach((failedOn, row) => this.noteIn(row, saved, saved ? savedWords : failedWords, failedOn));
+
+        savedWords.hidden = !saved;
+        failedWords.hidden = saved;
+        toast.classList.toggle('is-shown', rows.size === 0);
         toast.classList.toggle('is-failed', !saved);
         clearTimeout(this.constructor.toastTimer);
 
         // "Saved" for a moment; "Could not save" stays until a save succeeds
         if (saved) {
-            this.constructor.toastTimer = setTimeout(() => toast.classList.remove('is-shown'), 1600);
+            this.constructor.toastTimer = setTimeout(() => {
+                toast.classList.remove('is-shown');
+                savedWords.hidden = true;
+                document.querySelectorAll('.ns-row-saved').forEach((note) => note.remove());
+            }, SAVED_FOR_MS);
+        }
+    }
+
+    // Read out by the status line - here only for the eyes
+    noteIn(row, saved, words, failedOn) {
+        const note = document.createElement('span');
+        note.className = saved ? 'ns-row-saved' : 'ns-row-failed';
+        note.setAttribute('aria-hidden', 'true');
+        note.append(...[...words.childNodes].map((node) => node.cloneNode(true)));
+
+        if (!saved && failedOn) {
+            note.lastChild.textContent = failedOn;
+        }
+
+        const label = row.querySelector('.ns-row-label');
+
+        if (saved && label !== null) {
+            label.after(note);
+        } else {
+            (row.querySelector('.ns-row-main') ?? row).append(note);
         }
     }
 }

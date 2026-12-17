@@ -1,0 +1,30 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{# Settings → Sign-in and security → Apps connected to your account (ConnectedAppsSettingsController) #}
+
+{% set settings_page = 'security' %}
+{% set settings_parent = {url: path('settings_security'), label: 'settings.security.title'|trans} %}
+
+{% block settings_title %}{{ 'settings.security.apps'|trans }}{% endblock %}
+
+{% block settings_content %}
+    <p class="ns-lead">{{ 'settings.security.apps_lead'|trans }}</p>
+    <section class="ns-section">
+        <div class="ns-group" data-testid="settings-apps-list">
+            {% for consent in oauth2_consents %}
+                <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('revoke_oauth2_consent', {consentId: consent.id}) }}" data-turbo-confirm="{{ 'edit_profile.revoke_confirm'|trans }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('revoke_oauth2_consent_' ~ consent.id) }}">
+                    <span class="ns-row-main">
+                        <span class="ns-row-label">{{ consent.clientName }}</span>
+                        <span class="ns-row-help">{{ 'edit_profile.consented_at'|trans }}: {{ consent.consentedAt|format_date('medium') }}{% if consent.lastUsedAt is not null %} · {{ 'edit_profile.last_used_at'|trans }}: {{ consent.lastUsedAt|format_date('medium') }}{% endif %}</span>
+                        <span class="ns-row-help"><a href="{{ path('api_usage', {show: 'app-' ~ consent.clientIdentifier}) }}">{{ 'api_usage.requests_last_30_days'|trans({'%count%': api_usage.connectedApp(consent.clientIdentifier)}) }}</a></span>
+                        <span class="ns-row-scopes">{% for scope in consent.scopes %}<code>{{ scope }}</code>{% endfor %}</span>
+                    </span>
+                    <button type="submit" class="btn btn-outline-danger ns-btn">{{ 'edit_profile.revoke_access'|trans }}</button>
+                </form>
+            {% else %}
+                <div class="ns-row ns-row-static"><span class="ns-row-main"><span class="ns-row-label">{{ 'settings.security.no_apps'|trans }}</span></span></div>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

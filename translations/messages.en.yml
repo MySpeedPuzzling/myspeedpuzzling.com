@@ -8285,6 +8285,7 @@ private_profile_viewers:
     title: "Who can see my profile"
     intro: "Your profile is private, so everyone sees you as a Hidden Puzzler. The players you add here see you as if your profile were public: your name, your profile and your results on puzzles, in recent activity and in their notifications. Nobody else does, and you can remove anyone at any time. Global rankings and the MSP Rating ladder stay closed to private profiles for everybody."
     profile_is_public: "Your profile is public right now, so this list has no effect. It is kept for when you switch back to a private profile."
+    membership_ended: "Your membership has ended. You can still remove people from the list, but adding somebody needs a membership."
     back_to_settings: "Privacy"
     add_title: "Let somebody see me"
     add_label: "Players"

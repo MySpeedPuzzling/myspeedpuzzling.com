@@ -372,11 +372,8 @@ SQL,
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[data-league-divisions-in-use]');
 
-        $form = $page->filter('[data-league-list-save="divisions"]')->form();
-        $form['items[0][name]'] = '';
-        $form['items[1][name]'] = '';
-        $this->tick($form, 'confirm_clearing');
-        $this->browser->submit($form);
+        // The question keeps what was asked for; its answer is the button that says yes
+        $this->browser->submit($page->filter('[data-league-divisions-confirm]')->form());
 
         self::assertResponseStatusCodeSame(303);
         $this->browser->followRedirect();

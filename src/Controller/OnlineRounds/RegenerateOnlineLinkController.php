@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotUsed;
 use SpeedPuzzling\Web\Exceptions\ParticipantIsWaitlisted;
 use SpeedPuzzling\Web\Message\RegenerateOnlineToken;
@@ -87,6 +88,8 @@ final class RegenerateOnlineLinkController extends AbstractController
                     $oldToken !== null || is_string($replaced) ? 'online_rounds.links.flash.regenerated' : 'online_rounds.links.flash.created',
                     ['%name%' => $name],
                 ));
+                // Turbo loses the "#" of a redirect
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'participant-' . $participantId);
             } catch (ParticipantIsWaitlisted) {
                 $this->addFlash('warning', $this->translator->trans('online_rounds.links.flash.waitlisted', ['%name%' => $name]));
             } catch (OnlineTimingNotUsed) {

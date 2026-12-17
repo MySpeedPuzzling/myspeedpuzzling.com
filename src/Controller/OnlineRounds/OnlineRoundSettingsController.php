@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineReferenceImageUnreadable;
@@ -33,8 +34,11 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
+use SpeedPuzzling\Web\Value\OnlineJoinWindow;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Form\FormError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -160,19 +164,20 @@ final class OnlineRoundSettingsController extends AbstractController
         // The live video switches only while a media server is configured - without one they keep their values
         $videoAvailable = $this->liveVideoSettings->isAvailable();
         $detectionLocked = $onlineRound?->detectionModeLockedAt($this->clock->now()) === true;
+        // A refused save came back with something typed that is not stored
+        $unsaved = false;
 
         if ($onlineRound !== null) {
-            $form = $this->createForm(OnlineRoundSettingsFormType::class, OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), [
-                'action' => $pageUrl,
-                'video_available' => $videoAvailable,
-                'detection_locked' => $detectionLocked,
-            ]);
+            $options = ['action' => $pageUrl, 'video_available' => $videoAvailable, 'detection_locked' => $detectionLocked];
+            $form = $this->createForm(OnlineRoundSettingsFormType::class, OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), $options);
             $form->handleRequest($request);
+            $unsaved = $form->isSubmitted();
 
             if ($form->isSubmitted() && $form->isValid()) {
                 $data = $form->getData();
                 assert($data->detectionMode !== null && $data->unfinishedMeasure !== null && $data->missingPieceRule !== null);
                 assert($data->cameraMode !== null && $data->confirmation !== null);
+                $changed = $this->firstChangedRow(OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), $data);
 
                 try {
                     $this->messageBus->dispatch(new UpdateOnlineRoundSettings(
@@ -194,13 +199,20 @@ final class OnlineRoundSettingsController extends AbstractController
                     $this->settingsLiveUpdates->settingsChanged($roundId);
 
                     $this->addFlash('success', $this->translator->trans('online_rounds.settings.flash.saved', ['%round%' => $round->name]));
+                    $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $changed);
 
                     return $this->redirect($pageUrl, Response::HTTP_SEE_OTHER);
-                } catch (OnlineDetectionModeLocked) {
-                    // Nothing saved - the form says why (422: an invalid form)
-                    $form->get('detectionMode')->addError(new FormError($this->translator->trans(OnlineDetectionModeLocked::TRANSLATION_KEY)));
-                } catch (OnlineCameraModeLocked) {
-                    $form->get('cameraMode')->addError(new FormError($this->translator->trans(OnlineCameraModeLocked::TRANSLATION_KEY)));
+                } catch (OnlineDetectionModeLocked | OnlineCameraModeLocked $refused) {
+                    // Nothing saved - the form says why (422). It comes back without what the refused change brought along,
+                    // else the next save would store that; whatever else was typed stays typed
+                    $detectionLocked = true;
+                    $form = $this->createForm(OnlineRoundSettingsFormType::class, OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), ['detection_locked' => true] + $options);
+                    $form->submit($this->withoutSuggestedConfirmation($request->request->all($form->getName()), $onlineRound));
+                    $unsaved = $form->getData() != OnlineRoundSettingsFormData::fromOnlineRound($onlineRound);
+                    [$field, $reason] = $refused instanceof OnlineCameraModeLocked
+                        ? ['cameraMode', OnlineCameraModeLocked::TRANSLATION_KEY]
+                        : ['detectionMode', OnlineDetectionModeLocked::TRANSLATION_KEY];
+                    $form->get($field)->addError(new FormError($this->translator->trans($reason)));
                 }
             }
         }
@@ -227,6 +239,7 @@ final class OnlineRoundSettingsController extends AbstractController
                         $this->messageBus->dispatch(new SetOnlineRoundReferenceImage($roundId, $image));
 
                         $this->addFlash('success', $this->translator->trans('online_rounds.settings.reference.flash.saved'));
+                        $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'online-reference-image');
 
                         return $this->redirect($pageUrl . '#online-reference-image', Response::HTTP_SEE_OTHER);
                     } catch (OnlineReferenceImageUnreadable) {
@@ -251,6 +264,8 @@ final class OnlineRoundSettingsController extends AbstractController
             'csrf_token_id' => self::CSRF_TOKEN_ID,
             'enable_field' => self::ENABLE_FIELD,
             'detection_locked' => $detectionLocked,
+            'unsaved' => $unsaved,
+            'round_over' => $round->resultsPublishedAt !== null || RoundClock::fromRound($round, $this->clock->now())->hasEnded(),
             'completeness_check' => $completenessCheck,
             'reference_form' => $referenceForm,
             'reference_preview_url' => $referencePreviewUrl,
@@ -268,6 +283,23 @@ final class OnlineRoundSettingsController extends AbstractController
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
+    }
+
+    /**
+     * The line of the page a save has changed, the first of them (the page lands on it, organizer_landing_controller.js)
+     */
+    private function firstChangedRow(OnlineRoundSettingsFormData $before, OnlineRoundSettingsFormData $after): string
+    {
+        return match (true) {
+            $before->cameraMode !== $after->cameraMode => 'setting-camera-mode',
+            $before->confirmation !== $after->confirmation => 'setting-confirmation',
+            $before->detectionMode !== $after->detectionMode => 'setting-detection',
+            $before->unfinishedMeasure !== $after->unfinishedMeasure => 'setting-unfinished',
+            $before->missingPieceRule !== $after->missingPieceRule => 'setting-missing-pieces',
+            $before->videoEnabled !== $after->videoEnabled,
+            $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
+            default => 'setting-camera-mode',
+        };
     }
 
     /**
@@ -293,10 +325,34 @@ final class OnlineRoundSettingsController extends AbstractController
     }
 
     /**
+     * The page suggests how results are recorded with another way of taking part (online_round_settings_controller.js):
+     * the camera goes with "Confirmed by you", the simple timer with "Recorded automatically". The way refused, its
+     * suggestion goes back to what is stored.
+     *
+     * @param array<array-key, mixed> $submitted
+     *
+     * @return array<array-key, mixed>
+     */
+    private function withoutSuggestedConfirmation(array $submitted, OnlineRound $onlineRound): array
+    {
+        $cameraMode = is_string($submitted['cameraMode'] ?? null) ? OnlineCameraMode::tryFrom($submitted['cameraMode']) : null;
+
+        if ($cameraMode !== null && $cameraMode !== $onlineRound->cameraMode) {
+            $suggested = $cameraMode === OnlineCameraMode::None ? OnlineConfirmation::Automatic : OnlineConfirmation::Review;
+
+            if (($submitted['confirmation'] ?? null) === $suggested->value) {
+                $submitted['confirmation'] = $onlineRound->confirmation->value;
+            }
+        }
+
+        return $submitted;
+    }
+
+    /**
      * The "Join link" card (docs/features/online-competitions/join-link.md §3.4): the event's link (null = off), its QR,
      * how many joined through it, and this round's offering
      *
-     * @return array{url: null|string, qr: null|string, joined: int, round_open: bool, round_closes: string}
+     * @return array{url: null|string, qr: null|string, joined: int, round_open: bool, round_closes: string, round_closed: bool}
      */
     private function joinLinkCard(Competition $competition, OnlineRound $onlineRound): array
     {
@@ -310,6 +366,7 @@ final class OnlineRoundSettingsController extends AbstractController
             'joined' => $url !== null ? $this->countOnlineJoiners->of($competition->id->toString()) : 0,
             'round_open' => $onlineRound->joinOpen,
             'round_closes' => $onlineRound->joinCloses->value,
+            'round_closed' => OnlineJoinWindow::clockAllows($onlineRound, $this->clock->now()) === false,
         ];
     }
 }

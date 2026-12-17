@@ -1,0 +1,27 @@
+{#
+    One question of the online timing settings as option cards. `field` (an expanded choice of the form), `key` (its
+    texts: `<key>.<value>`, `<key>.<value>_line` for a value named in `lines`), `lines` (the values that have such a line),
+    `help`, `beta` (a value tagged Beta), `fieldset_attr`, `input_attr`, `option_attr` (a data-* attribute holding the
+    value). The words of the chosen one stand on the closed line too (online_round_settings_controller.js).
+#}
+<fieldset class="online-setting"{% if fieldset_attr|default %} {{ fieldset_attr|raw }}{% endif %}{% if help|default %} aria-describedby="{{ field.vars.id }}_help"{% endif %}>
+    <legend class="visually-hidden">{{ field.vars.label|trans }}</legend>
+    {% if help|default %}<p class="mng-section-help mb-3" id="{{ field.vars.id }}_help">{{ help }}</p>{% endif %}
+    <div class="mng-options">
+        {% for choice in field %}
+            {% set value = choice.vars.value %}
+            <div class="mng-option">
+                <label class="mng-option-label"{% if option_attr|default %} {{ option_attr }}="{{ value }}"{% endif %}>
+                    <input type="radio" class="form-check-input" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ value }}"{{ choice.vars.checked ? ' checked' }}{{ choice.vars.disabled ? ' disabled' }} data-words="{{ (key ~ '.' ~ value)|trans }}"{% if input_attr|default %} {{ input_attr|raw }}{% endif %}>
+                    <span>
+                        <span class="mng-option-title">{{ (key ~ '.' ~ value)|trans }}{% if beta|default == value %} <span class="mng-pill">{{ 'online_rounds.settings.camera_mode.beta'|trans }}</span>{% endif %}</span>
+                        {% if value in lines|default([]) %}<span class="mng-option-text">{{ (key ~ '.' ~ value ~ '_line')|trans }}</span>{% endif %}
+                    </span>
+                </label>
+            </div>
+            {% do choice.setRendered %}
+        {% endfor %}
+    </div>
+    {{ form_errors(field) }}
+</fieldset>
+{% do field.setRendered %}

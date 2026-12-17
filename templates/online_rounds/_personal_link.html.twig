@@ -1,0 +1,50 @@
+{#
+    One person's link on the event's "Online timing" page: their name, Copy, and in the ⋯ menu the QR code and a new link.
+    The link itself shows when copying is refused and the field takes the focus, or without a script
+    (online_rounds.scss). Variables: item ({row: OnlineLinkRow, url}), competition ({id}), csrf,
+    flags (somebody on the list has a country: the others keep the flag's place).
+#}
+{% set row = item.row %}
+{% set regenerate = path('online_link_regenerate', {competitionId: competition.id, participantId: row.participantId}) %}
+<li class="mng-row{{ item.url is not null ? ' mng-row--menu' }} online-link" id="participant-{{ row.participantId }}" data-online-link="{{ row.participantId }}" data-organizer-filter-target="item" data-organizer-filter-text="{{ [row.name]|merge(row.teams)|join(' ') }}"
+    {%- if item.url is not null %} data-controller="copy-link" data-copy-link-url-value="{{ item.url }}" data-copy-link-copied-value="{{ 'online_join.copied'|trans }}"{% endif %}>
+    <div class="mng-row-main">
+        <div class="mng-row-title"><span>{% if flags %}<span class="{{ row.country ? 'shadow-custom fi fi-' ~ row.country : 'fi' }} me-1" aria-hidden="true"></span> {% endif %}<span data-online-link-name>{{ row.name }}</span></span></div>
+        {# Pairs/teams (join-link.md §3.3): every member has a link, the team they share #}
+        {% for team in row.teams %}<span class="mng-row-sub" data-online-link-team><i class="bi bi-people-fill me-1" aria-hidden="true"></i><span class="visually-hidden">{{ 'compete.page.team_label'|trans }}: </span>{{ team }}</span>{% endfor %}
+        {% if row.player is not null %}
+            <span class="mng-row-sub" data-online-link-profile>
+                {%- if not row.player.visible -%}
+                    {{- 'participants_sheet_core.people.profile_hidden'|trans -}}
+                {%- else -%}
+                    <a href="{{ row.player.profileUrl }}">{{ player_display_name(row.player.name, row.player.code) }}</a>{% if row.player.code %} #{{ row.player.code|upper }}{% endif -%}
+                {%- endif -%}
+            </span>
+        {% endif %}
+        {% if item.url is null %}
+            {# A join-link pair/team competes on its captain's phone, with the captain's link #}
+            {% if row.joinLinkPartner %}<span class="mng-row-sub" data-online-link-captains>{{ 'online_rounds.links.captains_link'|trans }}</span>
+            {% else %}<span class="mng-row-sub" data-online-link-missing>{{ 'online_rounds.links.no_link'|trans }}</span>{% endif %}
+        {% endif %}
+    </div>
+    {% if item.url is not null %}
+        <input type="text" class="form-control online-link-field" value="{{ item.url }}" readonly tabindex="-1" data-copy-link-target="field" aria-label="{{ 'online_rounds.links.link_label'|trans({'%name%': row.name}) }}" data-online-link-url>
+        <button type="button" class="btn btn-outline-secondary mng-needs-script" data-copy-link-target="button" data-action="copy-link#copy" aria-label="{{ 'online_rounds.links.copy_label'|trans({'%name%': row.name}) }}" data-online-link-copy><span>{{ 'online_rounds.links.copy'|trans }}</span></button>
+        {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': row.name})} %}
+            {% block items %}
+                <li><a href="{{ path('online_links_qr_sheet', {competitionId: competition.id, participant: row.participantId}) }}" class="mng-menu-item" data-turbo="false" aria-label="{{ 'online_rounds.links.qr_label'|trans({'%name%': row.name}) }}" data-online-link-qr><i class="bi bi-qr-code" aria-hidden="true"></i>{{ 'online_rounds.links.qr'|trans }}</a></li>
+                <li>
+                    <form method="post" action="{{ regenerate }}" data-mng-confirm="{{ 'online_rounds.links.new_link_question'|trans({'%name%': row.name}) }}" data-mng-confirm-text="{{ 'online_rounds.links.new_link_text'|trans }}" data-mng-confirm-yes="{{ 'online_rounds.links.regenerate'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <button type="submit" class="mng-menu-item" data-online-link-regenerate aria-label="{{ 'online_rounds.links.regenerate_label'|trans({'%name%': row.name}) }}"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ 'online_rounds.links.regenerate'|trans }}</button>
+                    </form>
+                </li>
+            {% endblock %}
+        {% endembed %}
+    {% else %}
+        <form method="post" action="{{ regenerate }}">
+            <input type="hidden" name="_token" value="{{ csrf }}">
+            <button type="submit" class="btn btn-outline-secondary" data-online-link-regenerate aria-label="{{ 'online_rounds.links.create_label'|trans({'%name%': row.name}) }}">{{ 'online_rounds.links.create'|trans }}</button>
+        </form>
+    {% endif %}
+</li>

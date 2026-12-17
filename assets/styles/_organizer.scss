@@ -1599,7 +1599,8 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
 // A card holds content, never only a button: with nothing to save (and without JavaScript) the button stands plain at the
 // end of the form, flush with the cards above. Unsaved, the bar floats over the content and has a ground of its own - as
-// high as before (the same padding, a transparent border), so nothing below it jumps at the first change.
+// high as before (the same padding, a transparent border), so nothing below it jumps at the first change - but on a phone in
+// a language whose words need a line of their own.
 .mng-savebar {
     display: flex;
     gap: .5rem .75rem;
@@ -1609,6 +1610,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     padding: .625rem 0;
     border: solid transparent;
     border-width: 1px 0;
+
+    // A phone: where a language's words do not fit beside the buttons, they stand above them - Save never leaves the bar
+    @include media-breakpoint-down(md) {
+        flex-wrap: wrap;
+        row-gap: .125rem;
+        justify-content: flex-end;
+    }
 
     .is-dirty & {
         position: sticky;
@@ -1624,10 +1632,18 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
 .mng-savebar-state {
     display: none;
+    flex: 0 1 auto;
     gap: .5rem;
     align-items: center;
+    min-width: 0;
     color: $mng-ink;
     font-size: .9375rem;
+    line-height: 1.3;
+
+    @include media-breakpoint-down(md) {
+        flex: 1 0 auto;
+        max-width: 100%;
+    }
 
     &::before {
         flex: none;
@@ -1641,25 +1657,32 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     .is-dirty & {
         display: inline-flex;
     }
+}
 
-    ~ .btn {
-        flex: none;
-        margin-left: auto;
-    }
-
-    .is-dirty & ~ .btn {
-        margin-left: 0;
-    }
+// The buttons stay together, at the right
+.mng-savebar-do {
+    display: flex;
+    flex: none;
+    gap: .5rem .75rem;
+    align-items: center;
+    margin-left: auto;
 }
 
 // A form that adds something: the button on the left with Cancel as in the short forms - the bar only on a phone and unsaved
 .mng-savebar--adds {
-    .is-dirty & > .btn {
-        margin-left: auto;
-    }
+    @include media-breakpoint-down(md) {
+        .mng-savebar-do {
+            flex: 1 1 auto;
+            justify-content: space-between;
+        }
 
-    > .mng-quiet {
-        order: -1;
+        .is-dirty & .mng-savebar-do {
+            flex: none;
+        }
+
+        .mng-quiet {
+            order: -1;
+        }
     }
 
     @include media-breakpoint-up(md) {
@@ -1677,13 +1700,8 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
             order: 1;
         }
 
-        > .btn,
-        .is-dirty & > .btn {
+        .mng-savebar-do {
             margin-left: 0;
-        }
-
-        > .mng-quiet {
-            order: 0;
         }
     }
 }
@@ -1691,7 +1709,6 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 .mng-savebar-undo {
     display: none;
     flex: none;
-    margin-left: auto;
 
     .is-dirty & {
         display: inline-flex;
@@ -4340,6 +4357,40 @@ html:has(.has-bar) {
     color: $mng-ink;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+// As high whatever it says: the start button below it stays under the finger
+.round-clock-ready {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .75rem;
+    align-items: center;
+    min-height: 2.75rem;
+    margin: 0 0 .75rem;
+    color: $mng-ink;
+    font-variant-numeric: tabular-nums;
+
+    // On a phone the number and "Who is missing?" can take two lines in some languages: both are kept from the start
+    @media (max-width: 575.98px) {
+        min-height: 4.25rem;
+    }
+}
+
+.round-clock-nobody:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.375rem;
+    align-items: center;
+
+    > .mng-fact-warn {
+        color: $mng-warn;
+        font-weight: 500;
+    }
+
+    // Below the words its text starts where they do
+    > .mng-quiet {
+        margin-left: -.625rem;
+    }
 }
 
 .round-clock-actions {

@@ -128,6 +128,7 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         $crawler = $browser->followRedirect();
         self::assertStringContainsString('The online timing settings of Online Round are saved.', $crawler->filter('.alert-success')->text());
         self::assertSame('shadow', $crawler->filter('input[name="online_round_settings_form[detectionMode]"][checked]')->attr('value'));
+        self::assertSame('setting-detection', $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'), 'lands on what the save changed');
 
         // A value that is no choice: 422, nothing saved
         $form = $crawler->selectButton('Save settings')->form();
@@ -151,7 +152,7 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('form[name="online_round_settings_form"]'));
         self::assertNull($this->settings(self::SECOND_ROUND));
 
-        $browser->submitForm('Turn on online timing');
+        $browser->submitForm('Use our timer');
 
         self::assertResponseRedirects(self::url(self::SECOND_ROUND), 303);
         self::assertSame(['off', 'left', 'complete_required'], $this->settings(self::SECOND_ROUND));
@@ -229,6 +230,37 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         );
         $crawler = $browser->request('GET', self::url(self::ROUND));
         self::assertCount(0, $crawler->filter('[data-online-not-entered]'));
+    }
+
+    /**
+     * While the round runs somebody late can still be entered; over, nothing is asked - and joining says when it closed
+     */
+    public function testARoundThatIsOverAsksForNobody(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $connection = $this->connection($browser);
+        $connection->executeStatement("UPDATE competition SET online_join_token = 'JoinTokenOfTheSettingsTest' WHERE id = :id", ['id' => self::COMPETITION]);
+        $connection->executeStatement('UPDATE online_round SET join_open = true WHERE round_id = :id', ['id' => self::ROUND]);
+        $seen = [];
+
+        foreach (['before' => [null, null, null], 'running' => ['running', '-5 minutes', null], 'ended' => ['stopped', '-90 minutes', '-30 minutes']] as $case => [$status, $startedAt, $stoppedAt]) {
+            self::setStopwatch($connection, $status, $startedAt, $stoppedAt);
+            $crawler = $browser->request('GET', self::url(self::ROUND));
+            $seen[$case] = [
+                $crawler->filter('[data-online-not-entered]')->count(),
+                $crawler->filter('[data-online-later-links]')->count(),
+                trim($crawler->filter('#setting-join-round .mng-setting-value')->text()),
+            ];
+        }
+
+        self::assertSame([
+            'before' => [1, 1, 'Offered until the round starts'],
+            'running' => [1, 1, 'Joining closed when the round started'],
+            'ended' => [0, 0, 'Joining closed when the round started'],
+        ], $seen);
+
+        $connection->executeStatement("UPDATE online_round SET join_closes = 'round_end' WHERE round_id = :id", ['id' => self::ROUND]);
+        self::assertSame('Joining closed when the round ended', trim($browser->request('GET', self::url(self::ROUND))->filter('#setting-join-round .mng-setting-value')->text()));
     }
 
     /**
@@ -366,7 +398,8 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         $crawler = $browser->submit($stale);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('The round has started (or its start is set), so finish detection can\'t change any more.', $crawler->filter('[data-online-timing-on]')->text());
+        self::assertStringContainsString('The round has started (or its start is set), so finish detection can\'t change any more.', $crawler->filter('.mng-notice--error')->text());
+        self::assertSame('settings-refused', $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'));
         self::assertSame(['off', 'left', 'complete_required'], $this->settings(self::ROUND), 'nothing saved - not the other settings either');
         self::assertCount(3, $crawler->filter('input[name="online_round_settings_form[detectionMode]"][disabled]'));
 

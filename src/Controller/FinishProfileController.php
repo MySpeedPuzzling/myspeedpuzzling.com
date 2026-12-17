@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Exceptions\PlayerAvatarUnreadable;
 use SpeedPuzzling\Web\FormData\EditProfileFormData;
 use SpeedPuzzling\Web\FormType\EditProfileFormType;
 use SpeedPuzzling\Web\Message\EditProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -57,13 +59,18 @@ final class FinishProfileController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->messageBus->dispatch(
-                EditProfile::fromFormData($player->playerId, $form->getData()),
-            );
+            try {
+                $this->messageBus->dispatch(
+                    EditProfile::fromFormData($player->playerId, $form->getData()),
+                );
 
-            $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
+                $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
 
-            return $this->redirectToRoute('hub');
+                return $this->redirectToRoute('hub');
+            } catch (PlayerAvatarUnreadable) {
+                // Nothing is saved; what was typed stays in the form
+                $form->get('avatar')->addError(new FormError($this->translator->trans('settings.photo.error_unreadable')));
+            }
         }
 
         return $this->render('onboarding/finish_profile.html.twig', [

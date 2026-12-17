@@ -11,13 +11,16 @@ const SIDE_PICKS = 4;
  *   the first night, the number of weeks, a weekday or a skipped week changes - the calendar is never counted here;
  * - the awards night follows the season (a week after its last night) until the organiser picks another day;
  * - "Plays for": the sides typed at the other places are one tap away, and while only one side has a place the
- *   page says which place is missing, next to the button that adds it.
+ *   page says which place is missing, next to the button that adds it;
+ * - "Create the nights" writes what the preview above the form shows: with an answer changed since, it makes way for
+ *   "Show the nights again" ([data-league-wizard-stale]) until the answers are the previewed ones again.
  */
 export default class extends Controller {
     static targets = ['season', 'place', 'side', 'picks', 'addPlace', 'oneSide', 'awardsDate'];
 
     connect() {
         this.awardsDefault = this.seasonAwardsDefault();
+        this.rememberPreviewed();
         this.updateSides();
     }
 
@@ -35,11 +38,40 @@ export default class extends Controller {
         }
 
         this.updateSides();
+        this.updatePreview();
     }
 
     rowsChanged() {
         this.readSeasonSoon();
         this.updateSides();
+        this.updatePreview();
+    }
+
+    answers() {
+        return new URLSearchParams(new FormData(this.element)).toString();
+    }
+
+    createForm() {
+        return document.querySelector('[data-league-wizard-create-nights]');
+    }
+
+    // Kept on the element: Back brings the page from Turbo's cache with the changed answers in it
+    rememberPreviewed() {
+        const create = this.createForm();
+
+        if (create && create.dataset.previewed === undefined) {
+            create.dataset.previewed = this.answers();
+        }
+    }
+
+    updatePreview() {
+        const create = this.createForm();
+
+        if (create) {
+            const changed = this.answers() !== create.dataset.previewed;
+            create.hidden = changed;
+            document.querySelector('[data-league-wizard-stale]').hidden = !changed;
+        }
     }
 
     readSeasonSoon() {
@@ -62,6 +94,7 @@ export default class extends Controller {
         }
 
         this.followAwards();
+        this.updatePreview();
     }
 
     seasonAwardsDefault() {
@@ -126,6 +159,7 @@ export default class extends Controller {
         button.addEventListener('click', () => {
             input.value = name;
             this.updateSides();
+            this.updatePreview();
         });
 
         return button;

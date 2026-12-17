@@ -41,6 +41,13 @@ the apps have their own Back (`web-back`).
   Back changes the address before anybody is asked: the script listens before Turbo does (browsers call the window's
   listeners in the order they were added, capture or not), puts the address back and then asks. Not held: the apps' native
   Back.
+- **The photo** has its own step and its own Save: a chosen photo opens "Position your photo" (`profile_photo_controller.js`,
+  geometry in `assets/photo_position.js`): round frame, drag, pinch / wheel / slider up to 4x, quarter turns, arrow keys.
+  "Save photo" sends the cut-out square (at most 800 px) to `change_player_avatar` → `ChangePlayerAvatar`, always stored as a
+  JPEG without metadata; "Photo saved" stands beside it. It never touches the form: unsaved text stays, the choice is no
+  change of the page. A photo the browser cannot show (a HEIC outside Safari) is sent whole after the window says so.
+  Without a script (and on `finish_profile`) the file goes with the profile's form, stored the same way
+  (`PlayerAvatarStorage`); an unreadable one is said at the field and nothing is saved. No 2 MB limit any more (the site's photo rule, 60 MB).
 - The profile link (player code) saves in its own dialog: it is a members' feature and changes an address, not a text.
 
 ## Old addresses

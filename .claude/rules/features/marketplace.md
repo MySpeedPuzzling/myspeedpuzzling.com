@@ -8,6 +8,8 @@ paths:
   - "src/**/*Lend*"
   - "src/**/*Collection*"
   - "tests/**/*OnAListAreNotOwned*"
+  - "tests/*CollectionItem*"
+  - "tests/**/*CollectionItem*"
   - "src/**/*PuzzleList*"
   - "src/**/*PuzzleSelection*"
   - "src/**/*SelectedPuzzles*"

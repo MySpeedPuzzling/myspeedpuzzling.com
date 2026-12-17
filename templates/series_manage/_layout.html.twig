@@ -55,6 +55,7 @@
                         {# A rejected one taken back to draft: its page opens by its link again #}
                         {% if head.ownDraft and head.isRejected %}<li>{{ include('organizer/_publish.html.twig', {head: head, return: series_home, button_class: 'mng-menu-item', in_menu: true}, with_context: false) }}</li>{% endif %}
                         <li><a href="{{ path('event_wizard_series_next_dates', {seriesId: series_id}) }}" class="mng-menu-item"><i class="bi bi-calendar-plus" aria-hidden="true"></i>{{ 'event_wizard_series.next_dates.button'|trans }}</a></li>
+                        <li><a href="{{ path('manage_series_collection', {seriesId: series_id}) }}" class="mng-menu-item" data-event-collection-link><i class="bi bi-basket" aria-hidden="true"></i>{{ (head.isOnline ? 'event_collection.settings.title_online' : 'event_collection.title')|trans }}</a></li>
                         {% if not head.isDraft %}
                             <li>{{ include('organizer/_unpublish.html.twig', {head: head, return: series_home, blockers: head.unpublishBlockers}, with_context: false) }}</li>
                         {% endif %}

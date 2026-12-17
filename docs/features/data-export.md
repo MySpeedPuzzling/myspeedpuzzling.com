@@ -220,6 +220,12 @@ it in one click; a separate sheet would only duplicate rows.
     `event_photo_id`, `event_id`, `event_name`, `event_series_name`, `uploaded_at`, `hidden_by_event` (the event's team
     hid it), `photo_url` (the `/original/` file - their own upload). Official photos are the event's, never here.
     Empty until Community uploads exist (E3). One statement (`GetExportableEventPhotos`).
+12. **`event_puzzles`** (added 2026-12 with events' collections - a new section, `FORMAT_VERSION` unchanged;
+    docs/features/collections/event-collections.md) - `event_collection_entry` where `player_id = me`: the puzzles the player
+    added to an event or a whole series, also where the list is turned off or they are not going any more:
+    `event_puzzle_id`, `event_id`, `event_name` (both empty for a series' list), `event_series_id`, `event_series_name`,
+    `added_at` and the puzzle's columns. Never who else brings the puzzle; a puzzle that is secret at the moment is left out.
+    One statement (`GetExportableEventPuzzles`).
 
 Deliberately **not** in this export (candidates for a later "everything" export): ratings given/received
 (`transaction_rating`), conversations, notifications, profile settings, puzzles bought by me

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Query\GetReactableResult;
 use SpeedPuzzling\Web\Query\GetPuzzleQa;
 use SpeedPuzzling\Web\Query\GetResultComments;
+use SpeedPuzzling\Web\Services\EventCollection\ReportableEventPuzzle;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -48,6 +49,7 @@ final class ReportContentController extends AbstractController
         readonly private GetResultComments $getResultComments,
         readonly private GetPuzzleQa $getPuzzleQa,
         readonly private GetReactableResult $getReactableResult,
+        readonly private ReportableEventPuzzle $reportableEventPuzzle,
     ) {
     }
 
@@ -56,7 +58,7 @@ final class ReportContentController extends AbstractController
         name: 'report_content',
         requirements: [
             '_locale' => 'en|cs|es|ja|fr|de',
-            'type' => 'player|result|listing|gallery|event_photo|result_comment|puzzle_qa_entry',
+            'type' => 'player|result|listing|gallery|event_photo|result_comment|puzzle_qa_entry|event_puzzle',
             'subjectId' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ],
         methods: ['GET', 'POST'],
@@ -87,6 +89,11 @@ final class ReportContentController extends AbstractController
 
         // A question, answer or tip (docs/features/home-feed/phase-5-puzzle-qa.md): one the reporter is shown, never their own
         if ($subjectType === ReportedContentType::PuzzleQaEntry && $this->getPuzzleQa->isReportableBy($subjectId, $player->playerId) === false) {
+            throw new ReportedContentNotFound();
+        }
+
+        // A puzzle somebody brings to an event (docs/features/collections/event-collections.md): one the reporter is shown
+        if ($subjectType === ReportedContentType::EventPuzzle && $this->reportableEventPuzzle->isReportableBy($subjectId, $player->playerId) === false) {
             throw new ReportedContentNotFound();
         }
 

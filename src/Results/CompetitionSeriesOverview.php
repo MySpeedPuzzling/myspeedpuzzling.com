@@ -41,6 +41,9 @@ readonly final class CompetitionSeriesOverview
         public null|EventTypes $eventTypes = null,
         // The public leagues living in this series (leagues PUB) - only byId()/bySlug() read them
         public array $leagues = [],
+        // A collection of puzzles people bring is turned on for the whole series
+        // (docs/features/collections/event-collections.md) - only byId()/bySlug() read it
+        public bool $hasEventCollection = false,
     ) {
         $this->link = $link !== null
             ? $link . (str_contains($link, '?') ? '&' : '?') . 'utm_source=myspeedpuzzling'

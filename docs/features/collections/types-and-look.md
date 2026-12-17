@@ -145,6 +145,6 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 | 1a type column, one "owned" rule, no visible change | built 2026-12-17 (#993): `collection.type`, `Value\OwnedCollectionItem`, every reader and writer of `collection_item` classified. Left for 1b: no page offers a type yet, and a list's own page still shows the tools of owned puzzles (copies, copy photos, lend, sell) |
 | 1b form, types, icon, colour, player search, Done | |
 | 2 library page, order | |
-| 3 event collections (`event-collections.md`) | |
+| 3 event collections (`event-collections.md`) | built 2026-12-17 |
 | 4 adding together | |
 | 1c Wishlist type | |

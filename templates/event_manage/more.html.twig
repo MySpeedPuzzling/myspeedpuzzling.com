@@ -20,6 +20,7 @@
         ]},
         {title: 'event_manage.more.page', lines: [
             {icon: 'bi-layout-text-window-reverse', label: 'page_sections.manage_button', unset: setup.pageSections == 0, value: setup.pageSections > 0 ? 'event_manage.more.sections'|trans({'%count%': setup.pageSections}) ~ (setup.hiddenPageSections > 0 ? ' · ' ~ 'event_manage.more.sections_hidden'|trans({'%count%': setup.hiddenPageSections}) : '') : 'event_manage.more.sections_none'|trans, url: path('manage_competition_page', back)},
+            {icon: 'bi-basket', label: head.isOnline ? 'event_collection.settings.title_online' : 'event_collection.title', unset: setup.collectionAdders is null and not setup.seriesHasCollection, value: (setup.collectionAdders ? 'event_collection.more.' ~ setup.collectionAdders.value : (setup.seriesHasCollection ? 'event_collection.more.series' : 'event_collection.more.off'))|trans, url: path('manage_event_collection', back), attr: 'data-event-collection-link'},
             {icon: 'bi-images', label: 'event_photos.menu.photos', unset: setup.officialPhotos == 0, value: setup.officialPhotos > 0 ? 'event_manage.more.photos'|trans({'%count%': setup.officialPhotos}) : 'event_manage.more.photos_none'|trans, url: path('event_photos_by_id', back|merge({view: 'official'}))},
         ]},
     ] %}

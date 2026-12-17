@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
+use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleMergeAudit;
@@ -226,6 +228,39 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
         self::assertTrue($live($olderOnSurvivor), 'the revert brings the dropped tip back');
         self::assertSame(PuzzleFixture::PUZZLE_500_04, self::asText($connection->fetchOne('SELECT puzzle_id::text FROM puzzle_qa_entry WHERE id = :id', ['id' => $olderOnSurvivor])));
         self::assertSame(PuzzleFixture::PUZZLE_500_05, self::asText($connection->fetchOne('SELECT puzzle_id::text FROM puzzle_qa_entry WHERE id = :id', ['id' => $newerOnMerged])));
+    }
+
+    /**
+     * Puzzles people bring to an event (docs/features/collections/event-collections.md): the merge moves the entries of the
+     * merged puzzle onto the survivor - one person's second entry there is dropped -, the revert moves them back
+     */
+    public function testMergeAndRevertMoveThePuzzlesPeopleBringToAnEvent(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $collectionId = EventCollectionSeeding::ofEvent($connection, MarketplaceEventFixture::COMPETITION_SWAP_FAIR);
+        $both = EventCollectionSeeding::entry($connection, $collectionId, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_04);
+        EventCollectionSeeding::entry($connection, $collectionId, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_05);
+        $moved = EventCollectionSeeding::entry($connection, $collectionId, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::PUZZLE_500_05);
+        $entries = static fn (): array => $connection->fetchAllKeyValue('SELECT player_id::text || puzzle_id::text, id FROM event_collection_entry ORDER BY 1');
+
+        $mergeRequestId = $this->merge('Merged Name');
+
+        self::assertEqualsCanonicalizing([
+            PlayerFixture::PLAYER_REGULAR . PuzzleFixture::PUZZLE_500_04 => $both,
+            PlayerFixture::PLAYER_WITH_STRIPE . PuzzleFixture::PUZZLE_500_04 => $moved,
+        ], $entries());
+
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new RevertPuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            adminId: PlayerFixture::PLAYER_ADMIN,
+            survivorPuzzleId: PuzzleFixture::PUZZLE_500_04,
+        ));
+
+        $restored = $entries();
+        self::assertSame($both, $restored[PlayerFixture::PLAYER_REGULAR . PuzzleFixture::PUZZLE_500_04] ?? null);
+        self::assertSame($moved, $restored[PlayerFixture::PLAYER_WITH_STRIPE . PuzzleFixture::PUZZLE_500_05] ?? null);
+        self::assertArrayNotHasKey(PlayerFixture::PLAYER_WITH_STRIPE . PuzzleFixture::PUZZLE_500_04, $restored);
     }
 
     public function testRevertingTwiceIsRefused(): void

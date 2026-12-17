@@ -1,0 +1,400 @@
+// Puzzles people bring to an event (docs/features/collections/event-collections.md): the section on the event's page, the
+// whole list, the page that adds to it, and its line in the Puzzle Picker
+
+$ec-shadow: 0 1px 2px rgba($gray-900, .06), 0 4px 14px rgba($gray-900, .08);
+
+.ec-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem 1rem;
+}
+
+.ec-count {
+    color: $ev-muted;
+    font-weight: 400;
+}
+
+.ec-all {
+    padding: .625rem 0;
+    font-size: $font-size-sm;
+    white-space: nowrap;
+}
+
+.ec-grid {
+    display: grid;
+    gap: .625rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .75rem;
+    }
+}
+
+.ec-page .ec-grid {
+    @include media-breakpoint-up(xl) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.ec-card {
+    display: flex;
+    gap: .75rem;
+    min-width: 0;
+    padding: .75rem;
+    border-radius: .75rem;
+    background: $white;
+    box-shadow: $ec-shadow;
+}
+
+.ec-card-image {
+    display: flex;
+    flex: 0 0 72px;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.ec-card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ec-card-name {
+    display: block;
+    color: $ev-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+a.ec-card-name:hover {
+    color: $primary;
+}
+
+.ec-card-facts,
+.ec-bringers {
+    display: block;
+    margin: .125rem 0 0;
+    color: $ev-muted;
+    font-size: .8125rem;
+    line-height: 1.4;
+}
+
+.ec-bringers {
+    display: flex;
+    gap: .375rem;
+    margin-top: .25rem;
+    color: $ev-ink-2;
+    overflow-wrap: anywhere;
+
+    > .bi {
+        flex: none;
+        color: $ev-muted;
+    }
+
+    a {
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: $ev-line;
+        text-underline-offset: .15em;
+    }
+}
+
+.ec-sale {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    margin-top: .375rem;
+    padding: .1875rem .625rem;
+    border-radius: 1rem;
+    background: $ev-coral-soft;
+    color: $ev-coral-ink;
+    font-size: .8125rem;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+        color: $ev-coral-ink;
+        text-decoration: underline;
+    }
+}
+
+.ec-menu {
+    flex: none;
+    margin: -.5rem -.5rem 0 0;
+}
+
+.ec-menu-button {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: $ev-ink-2;
+    place-items: center;
+
+    &:hover,
+    &[aria-expanded='true'] {
+        background: $ev-sunken;
+    }
+}
+
+// Ten people can bring the same puzzle
+.ec-menu-list {
+    max-height: 60vh;
+    overflow-y: auto;
+
+    .dropdown-item {
+        min-height: 44px;
+        white-space: normal;
+    }
+
+    a.dropdown-item {
+        display: flex;
+        align-items: center;
+    }
+}
+
+.ec-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    .ec-section & {
+        margin-top: .75rem;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+
+        @include media-breakpoint-up(md) {
+            min-height: 0;
+        }
+    }
+}
+
+.ec-empty-line {
+    margin: 0;
+    color: $ev-ink-2;
+}
+
+.ec-empty {
+    margin: 0;
+    padding: 2rem 1rem;
+    color: $ev-ink-2;
+    text-align: center;
+}
+
+.ec-nobody {
+    margin: 0;
+    padding: 1rem;
+    color: $ev-muted;
+}
+
+.ec-note {
+    display: flex;
+    gap: .5rem;
+    margin: 0 0 1rem;
+    padding: .625rem .875rem;
+    border-radius: .625rem;
+    background: $ev-sky-soft;
+    color: $ev-ink;
+    font-size: $font-size-sm;
+
+    > .bi {
+        flex: none;
+        color: $ev-sky-ink;
+    }
+}
+
+.ec-panel {
+    padding: 1.25rem;
+    border-radius: .75rem;
+    background: $white;
+    box-shadow: $ec-shadow;
+}
+
+.ec-panel-title {
+    margin: 0 0 .25rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.ec-add-page {
+    max-width: 44rem;
+    margin: 0 auto;
+}
+
+.ec-search {
+    display: flex;
+    gap: .5rem;
+}
+
+.ec-search-field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+
+    > i {
+        position: absolute;
+        top: 50%;
+        left: .875rem;
+        color: $ev-muted;
+        transform: translateY(-50%);
+    }
+
+    > .form-control {
+        height: 48px;
+        padding-left: 2.5rem;
+        // 16 px: iOS zooms into a smaller field
+        font-size: 1rem;
+    }
+}
+
+.ec-scan {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    font-size: 1.25rem;
+}
+
+.ec-add-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1rem;
+    margin: .5rem 0;
+    color: $ev-ink-2;
+    font-size: $font-size-sm;
+
+    > a {
+        padding: .75rem 0;
+    }
+}
+
+.ec-results {
+    display: block;
+
+    &[busy] {
+        opacity: .6;
+        transition: opacity .15s .2s;
+    }
+}
+
+.ec-rows {
+    margin: 0;
+    padding: 0;
+    border-radius: .75rem;
+    background: $white;
+    box-shadow: $ec-shadow;
+    list-style: none;
+}
+
+.ec-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .625rem .75rem;
+
+    + .ec-row {
+        border-top: 1px solid $ev-line;
+    }
+}
+
+.ec-row-image {
+    display: flex;
+    flex: 0 0 56px;
+    justify-content: center;
+}
+
+.ec-row-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ec-row-action {
+    flex: none;
+
+    form {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .ec-add {
+        min-width: 5rem;
+        min-height: 44px;
+    }
+}
+
+.ec-added {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    color: $ev-go;
+    font-size: $font-size-sm;
+    font-weight: 600;
+}
+
+.ec-quiet {
+    min-height: 44px;
+    padding: 0 .25rem;
+    border: 0;
+    background: transparent;
+    color: $ev-muted;
+    font-size: .8125rem;
+    text-decoration: underline;
+
+    &:hover {
+        color: $ev-danger-ink;
+    }
+}
+
+.ec-choices {
+    display: grid;
+    gap: .25rem;
+    margin-bottom: .75rem;
+}
+
+.ec-choice {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    padding: .375rem .75rem;
+    border: 1px solid $ev-line;
+    border-radius: .625rem;
+    cursor: pointer;
+
+    > .form-check-input {
+        flex: none;
+        margin: 0;
+    }
+
+    &:has(:checked) {
+        border-color: $primary;
+        background: $ev-coral-soft;
+    }
+}
+
+.ec-picker-from {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: .75rem;
+    font-size: 1rem;
+
+    > .bi {
+        color: $primary;
+    }
+}

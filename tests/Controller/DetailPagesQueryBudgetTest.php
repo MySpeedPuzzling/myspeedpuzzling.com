@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
@@ -158,6 +159,36 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
 
         $browser->getCookieJar()->clear();
         self::assertSame($guest, $this->measure($browser, self::PARTNER_FINDER_OPEN), 'a guest pays nothing for the link');
+    }
+
+    /**
+     * The puzzles people bring (docs/features/collections/event-collections.md): an event without a list pays nothing for
+     * the question (it rides on the event's own statement - the numbers above), one with a list exactly two statements, the
+     * collection and its puzzles with everybody who brings them, however many there are.
+     */
+    public function testACollectionCostsTwoStatementsHoweverManyPuzzlesAreInIt(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $targets = [
+            self::HILLTOP => fn (): string => EventCollectionSeeding::ofEvent($connection, EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, 'everybody'),
+            self::SEASON_ONE => fn (): string => EventCollectionSeeding::ofSeries($connection, EventsPageFixture::SERIES_SPRINT_LEAGUE, 'everybody'),
+            self::HARBOR => fn (): string => EventCollectionSeeding::ofSeries($connection, EventsPageFixture::SERIES_HARBOR_NIGHTS, 'everybody'),
+        ];
+
+        foreach ($targets as $url => $turnOn) {
+            $without = $this->measure($browser, $url);
+            $collectionId = $turnOn();
+
+            foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE] as $playerId) {
+                foreach ([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_9000] as $puzzleId) {
+                    EventCollectionSeeding::entry($connection, $collectionId, $playerId, $puzzleId);
+                }
+            }
+
+            self::assertSame($without + 2, $this->measure($browser, $url), $url);
+            self::assertSelectorCount(3, '[data-event-collection] [data-event-puzzle]');
+        }
     }
 
     /**

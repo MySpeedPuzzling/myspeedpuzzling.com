@@ -280,9 +280,8 @@ As built (2026-12-17):
   SortableJS knows only the window's own edges (a finger would have to leave the list). While reordering, the strip
   beside the card belongs to its row, so a thumb that drifts off the card still moves it.
 - Walked with real touches on 2026-12-17 in the iOS app (simulator, iOS 27.2) and the Android app (emulator, API 36):
-  scrolling, pull-to-refresh beside the handles, swipe back and the autoscroll both ways. Known: Hotwire Android hears
-  about a handle only after the page handled the touch, so on a very slow page the first pull of a handle at the very top
-  can still refresh the page (once in about 20 tries); nothing is saved then.
+  scrolling, pull-to-refresh beside the handles, swipe back with the handles shown and the autoscroll both ways. Not every
+  drag landed - the two open observations are in `docs/TODO.md`.
 - The API's collection lists and the library export are in the same order. `/me/collections` still leaves out an empty
   main collection.
 

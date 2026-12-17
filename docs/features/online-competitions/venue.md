@@ -437,7 +437,7 @@ retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an acc
 - **Nothing moves under a host's finger** (second walk: a double tap on "Let in as Sophia" also let in Ethan, whose card
   had moved up). The answered row stays in its place at its height and says what was done, with the person's name
   (`card` = `_answered.html.twig`: "Sophia Thomas is in" + Undo = the take-back with its question; a no and a take-back
-  have no Undo; Undo is at the far right, never where the buttons were). A refusal stands under the row's buttons, the
+  have no Undo; Undo is at the far right of the first line, away from where the buttons were, and asks first). A refusal stands under the row's buttons, the
   form stays usable. Every swap of the list, also one from outside, waits until the host has not touched it for 3 s, no
   answer is on its way and no question is open (`HeldList`; a list fetched before an answer got through is thrown away);
   then the first row still there keeps its place on the screen. A tap on a button that appeared or moved less than 700 ms

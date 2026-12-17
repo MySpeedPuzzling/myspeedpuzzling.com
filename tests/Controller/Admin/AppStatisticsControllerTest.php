@@ -40,9 +40,9 @@ final class AppStatisticsControllerTest extends WebTestCase
 
         // App users: the Android tester of 10-12 is not an Android user, the iOS player of two days is one
         self::assertSame(['1', '1'], self::tile($crawler, 'users'));
-        // Yesterday: the Android app was not public yet
-        self::assertSame(['1'], self::tile($crawler, 'yesterday'));
-        self::assertStringContainsString('public only since 14 Oct', $crawler->filter('[data-tile="yesterday"] [data-app="android"]')->text());
+        // The last whole day: the Android app was not public yet
+        self::assertSame(['1'], self::tile($crawler, 'last_day'));
+        self::assertStringContainsString('public only since 14 Oct', $crawler->filter('[data-tile="last_day"] [data-app="android"]')->text());
         // New in the apps: the Android tester first seen before the launch is not new
         self::assertSame(['1', '1'], self::tile($crawler, 'new'));
         self::assertStringContainsString('1 of them new accounts', $crawler->filter('[data-tile="new"] [data-app="android"]')->text());
@@ -91,27 +91,31 @@ final class AppStatisticsControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $database = $browser->getContainer()->get(Connection::class);
 
-        foreach ([
+        $apps = [
             [PlayerFixture::PLAYER_REGULAR, 'ios', '2026-10-13 09:00', 'paid'],
             [PlayerFixture::PLAYER_PRIVATE, 'android', '2026-10-14 09:00', 'new'],
             // An Android tester
             [PlayerFixture::PLAYER_WITH_FAVORITES, 'android', '2026-10-12 09:00', 'free'],
             // A tester long before the iOS launch
             [PlayerFixture::PLAYER_WITH_STRIPE, 'ios', '2026-08-01 09:00', 'trial'],
-        ] as [$player, $platform, $firstSeen, $startedAs]) {
+        ];
+
+        foreach ($apps as [$player, $platform, $firstSeen, $startedAs]) {
             $database->insert('player_app', ['id' => Uuid::uuid7()->toString(), 'player_id' => $player, 'platform' => $platform, 'first_seen_at' => $firstSeen . '+00', 'last_seen_at' => '2026-10-14 10:00+00', 'started_as' => $startedAs]);
         }
 
-        foreach ([
+        $activity = [
             [PlayerFixture::PLAYER_REGULAR, '2026-10-13', 'seen_ios'],
             [PlayerFixture::PLAYER_REGULAR, '2026-10-14', 'seen_ios'],
             [PlayerFixture::PLAYER_PRIVATE, '2026-10-14', 'seen_android'],
             [PlayerFixture::PLAYER_WITH_FAVORITES, '2026-10-12', 'seen_android'],
-        ] as [$player, $day, $seen]) {
+        ];
+
+        foreach ($activity as [$player, $day, $seen]) {
             $database->insert('player_activity_day', ['id' => Uuid::uuid7()->toString(), 'player_id' => $player, 'day' => $day, 'first_seen_at' => $day . ' 10:00+00', $seen => 'true']);
         }
 
-        foreach ([
+        $metrics = [
             ['2026-10-14', 'membership_page', 'ios_app', 'not_member', 7],
             ['2026-10-14', 'get_app_click', 'web_ios', 'footer', 3],
             ['2026-10-13', 'get_app_click', 'web_ios', 'newsletter', 4],
@@ -123,7 +127,9 @@ final class AppStatisticsControllerTest extends WebTestCase
             ['2026-10-12', 'store_installs', 'android_app', '', 1234],
             ['2026-10-12', 'store_rating', 'android_app', '', 456],
             ['2026-10-12', 'store_campaign_installs', 'ios_app', 'newsletter', 11],
-        ] as [$day, $metric, $device, $segment, $value]) {
+        ];
+
+        foreach ($metrics as [$day, $metric, $device, $segment, $value]) {
             $database->insert('app_metric_day', ['id' => Uuid::uuid7()->toString(), 'day' => $day, 'metric' => $metric, 'device' => $device, 'segment' => $segment, 'value' => $value]);
         }
 

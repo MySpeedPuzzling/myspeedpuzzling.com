@@ -59,7 +59,7 @@
     {# The few numbers that matter, one line per app #}
     {% set tiles = [
         {key: 'users', title: 'App users', help: 'Players signed in to the app on at least one day of the period', kind: 'logs'},
-        {key: 'yesterday', title: 'Active on ' ~ yesterday|date('j M', 'UTC'), help: 'Players signed in to the app on that UTC day (the last whole day)', kind: 'logs'},
+        {key: 'last_day', title: 'Active on ' ~ yesterday|date('j M', 'UTC'), help: 'Players signed in to the app on that UTC day (the last whole day)', kind: 'logs'},
         {key: 'new', title: 'New in the apps', help: 'Players signed in to an app for the first time in the period (in their first app only)', kind: 'logs'},
         {key: 'installs', title: 'Store installs', help: 'First-time installs as the stores report them; the stores are a few days behind', kind: 'store'},
     ] %}
@@ -81,7 +81,7 @@
                                 {% elseif tile.key == 'users' %}
                                     <span class="fs-4 fw-semibold lh-1" data-value>{{ app.users|plain_number }}</span>
                                     <span class="text-muted fs-xs">players {{ since_note }}</span>
-                                {% elseif tile.key == 'yesterday' %}
+                                {% elseif tile.key == 'last_day' %}
                                     {% if app.usersYesterday is null %}
                                         <span class="text-muted fs-sm">public only since {{ app.since|date('j M', 'UTC') }}</span>
                                     {% else %}

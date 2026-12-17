@@ -569,8 +569,8 @@
   "player_code_help": "Un código de jugador único - al menos 3 caracteres, hasta 8 caracteres. Solo puede contener letras y números, sin caracteres especiales o espacios."
   "global_search_placeholder": "Buscar puzzle o jugador..."
   "private_profile": "Perfil privado"
-  "private_profile_help": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto: tu nombre nunca se relaciona con tus resultados. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
-  "private_profile_help_qa": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto: tu nombre nunca se relaciona con tus resultados. Tus comentarios, preguntas, respuestas y consejos también se muestran como Puzzlero Oculto. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
+  "private_profile_help": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
+  "private_profile_help_qa": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto. Tus comentarios, preguntas, respuestas y consejos también se muestran como Puzzlero Oculto. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
   "clear_ean": "Borrar"
   "ean_nudge": "Escanea el código de barras y la próxima persona con esta caja encontrará el puzzle con un solo escaneo."
   "ean_nudge_karma": "Ganas karma por ello."
@@ -7964,7 +7964,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Quién puede ver mi perfil"
-    intro: "Tu perfil es privado, así que todos te ven como Puzzlero Oculto. Los jugadores que añadas aquí te verán como si tu perfil fuera público: tu nombre, tu perfil y tus resultados en los puzzles, en la actividad reciente y en sus notificaciones. Nadie más, y puedes quitar a cualquiera cuando quieras. Las clasificaciones globales y la clasificación MSP Rating siguen cerradas a los perfiles privados para todos."
+    intro: "Tu perfil es privado, así que tus resultados muestran «Puzzlero Oculto» en lugar de tu nombre. Los jugadores que añadas aquí te verán como si tu perfil fuera público: tu nombre, tu perfil y tus resultados en los puzzles, en la actividad reciente y en sus notificaciones. Nadie más, y puedes quitar a cualquiera cuando quieras. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Las clasificaciones globales y la clasificación MSP Rating siguen cerradas a los perfiles privados para todos."
     profile_is_public: "Tu perfil es público ahora mismo, así que esta lista no tiene efecto. Se conserva por si vuelves a un perfil privado."
     membership_ended: "Tu membresía ha terminado. Puedes seguir quitando personas de la lista, pero para añadir a alguien necesitas una membresía."
     back_to_settings: "Privacidad"
@@ -22446,8 +22446,8 @@ settings:
             'on': "Tus resultados muestran «Puzzlero Oculto»"
             'off': "Desactivado: todos ven tu nombre y tus resultados"
             members: "Muestra «Puzzlero Oculto» en lugar de tu nombre"
-            more: "Tus resultados muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que te sigan viendo."
-            more_qa: "Tus resultados, comentarios, preguntas y consejos muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que te sigan viendo."
+            more: "Tus resultados muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Puedes elegir jugadores que te sigan viendo."
+            more_qa: "Tus resultados, comentarios, preguntas y consejos muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Puedes elegir jugadores que te sigan viendo."
             failed: "No se pudo guardar. Tu perfil sigue siendo público, inténtalo de nuevo."
             ended: "Tu membresía ha terminado"
             ended_help: "Tu perfil sigue siendo privado. Puedes hacerlo público cuando quieras, pero para volver a hacerlo privado necesitas una membresía."
@@ -22469,7 +22469,7 @@ settings:
         wrote: "Lo que has escrito"
         ask_private:
             title: "¿Hacer privado tu perfil?"
-            text: "Tus resultados mostrarán «Puzzlero Oculto» en lugar de tu nombre, y saldrás de la clasificación MSP Rating y de la de XP. Tu nombre seguirá apareciendo en anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones."
+            text: "Tus resultados mostrarán «Puzzlero Oculto» en lugar de tu nombre, y saldrás de la clasificación MSP Rating y de la de XP. Tu nombre seguirá apareciendo en anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador."
             links: "1 enlace de galería que compartes dejará de funcionar hasta que lo confirmes.|%count% enlaces de galería que compartes dejarán de funcionar hasta que los confirmes."
             yes: "Hacer privado"
         ask_public:

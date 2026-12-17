@@ -610,8 +610,8 @@ forms:
     player_code_help: "A unique player code - at least 3 characters, up to 8 characters. It can only contain letters and numbers, no special characters or spaces."
     global_search_placeholder: "Search puzzle or player..."
     private_profile: "Private profile"
-    private_profile_help: "Your times are shown anonymously, as a Hidden Puzzler - your name is never connected to your results. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
-    private_profile_help_qa: "Your times are shown anonymously, as a Hidden Puzzler - your name is never connected to your results. Your comments, questions, answers and tips are shown as Hidden Puzzler too. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
+    private_profile_help: "Your times are shown anonymously, as a Hidden Puzzler. At events you take part in, the official results and the live video show the name the organiser entered. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
+    private_profile_help_qa: "Your times are shown anonymously, as a Hidden Puzzler. Your comments, questions, answers and tips are shown as Hidden Puzzler too. At events you take part in, the official results and the live video show the name the organiser entered. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
     add_puzzle_to_collection:
         collection: "Collection"
         collection_help: "Choose existing collection or add the new collection name."
@@ -8465,7 +8465,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Who can see my profile"
-    intro: "Your profile is private, so everyone sees you as a Hidden Puzzler. The players you add here see you as if your profile were public: your name, your profile and your results on puzzles, in recent activity and in their notifications. Nobody else does, and you can remove anyone at any time. Global rankings and the MSP Rating ladder stay closed to private profiles for everybody."
+    intro: "Your profile is private, so your results show “Hidden Puzzler” instead of your name. The players you add here see you as if your profile were public: your name, your profile and your results on puzzles, in recent activity and in their notifications. Nobody else does, and you can remove anyone at any time. At events you take part in, the official results and the live video show the name the organiser entered. Global rankings and the MSP Rating ladder stay closed to private profiles for everybody."
     profile_is_public: "Your profile is public right now, so this list has no effect. It is kept for when you switch back to a private profile."
     membership_ended: "Your membership has ended. You can still remove people from the list, but adding somebody needs a membership."
     back_to_settings: "Privacy"
@@ -22704,8 +22704,8 @@ settings:
             'on': "Your results show “Hidden Puzzler”"
             'off': "Off: everyone sees your name and results"
             members: "Shows “Hidden Puzzler” instead of your name"
-            more: "Your results show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who still see you."
-            more_qa: "Your results, comments, questions and tips show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who still see you."
+            more: "Your results show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered. You can choose players who still see you."
+            more_qa: "Your results, comments, questions and tips show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered. You can choose players who still see you."
             failed: "Couldn't save. Your profile is still public, please try again."
             ended: "Your membership has ended"
             ended_help: "Your profile stays private. You can make it public any time, but going private again needs a membership."
@@ -22727,7 +22727,7 @@ settings:
         wrote: "What you wrote"
         ask_private:
             title: "Make your profile private?"
-            text: "Your results show “Hidden Puzzler” instead of your name, and you leave the MSP Rating ladder and the XP leaderboard. Your name still shows in marketplace listings, ratings, messages, lending and feature requests."
+            text: "Your results show “Hidden Puzzler” instead of your name, and you leave the MSP Rating ladder and the XP leaderboard. Your name still shows in marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered."
             links: "1 gallery link you share stops working until you confirm it.|%count% gallery links you share stop working until you confirm them."
             yes: "Make private"
         ask_public:

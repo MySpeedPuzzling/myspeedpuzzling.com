@@ -62,6 +62,9 @@ readonly final class RoundResultsOverview implements \JsonSerializable
         // A night of a league nobody advances from (RoundIsLeagueNight): the desk leaves "Qualified" out while nobody is
         // marked - the JSON's `leagueNight`, absent otherwise
         public bool $isLeagueNight = false,
+        // The round's own zone (RoundTimezone::resolve()): its day is the one at the venue, whatever device reads it -
+        // the JSON's `timezone`
+        public null|string $timezone = null,
     ) {
     }
 
@@ -119,6 +122,11 @@ readonly final class RoundResultsOverview implements \JsonSerializable
         // Only on a round whose secret puzzles missed the stopwatch start (a count - labels and names stay where they were)
         if ($this->stopwatchRevealMissed > 0) {
             $json['stopwatchRevealMissed'] = $this->stopwatchRevealMissed;
+        }
+
+        // The zone the round's day is shown in - a display's and a competitor page's overview are read without it
+        if ($this->timezone !== null) {
+            $json['timezone'] = $this->timezone;
         }
 
         // Only on a round that uses divisions - every other answer is unchanged (RoundResultsStateGoldenTest)

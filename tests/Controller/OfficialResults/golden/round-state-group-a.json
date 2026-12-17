@@ -32,7 +32,8 @@
             "qualified": 2
         },
         "seated": false,
-        "tablesReadiness": false
+        "tablesReadiness": false,
+        "timezone": "Europe/Prague"
     },
     "rounds": [
         {
@@ -60,7 +61,8 @@
                 "qualified": 2
             },
             "seated": false,
-            "tablesReadiness": false
+            "tablesReadiness": false,
+            "timezone": "Europe/Prague"
         },
         {
             "id": "018d0020-0000-0000-0000-000000000102",
@@ -87,7 +89,8 @@
                 "qualified": 2
             },
             "seated": true,
-            "tablesReadiness": false
+            "tablesReadiness": false,
+            "timezone": "Europe/Prague"
         },
         {
             "id": "018d0020-0000-0000-0000-000000000104",
@@ -114,7 +117,8 @@
                 "qualified": 2
             },
             "seated": false,
-            "tablesReadiness": false
+            "tablesReadiness": false,
+            "timezone": "Europe/Prague"
         },
         {
             "id": "018d0020-0000-0000-0000-000000000103",
@@ -141,7 +145,8 @@
                 "qualified": 0
             },
             "seated": false,
-            "tablesReadiness": false
+            "tablesReadiness": false,
+            "timezone": "Europe/Prague"
         },
         {
             "id": "018d0020-0000-0000-0000-000000000105",
@@ -168,7 +173,8 @@
                 "qualified": 0
             },
             "seated": true,
-            "tablesReadiness": false
+            "tablesReadiness": false,
+            "timezone": "Europe/Prague"
         }
     ],
     "entries": [

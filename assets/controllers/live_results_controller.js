@@ -1125,7 +1125,7 @@ export default class extends Controller {
      */
     applySettings() {
         const settings = this.settings;
-        const key = JSON.stringify([settings, this.rounds.map((round) => [round.id, round.name, round.startsAt ?? null, round.stopwatch?.status ?? null, round.resultsPublished === true, round.entries?.withResult ?? 0, round.entries?.total ?? 0])]);
+        const key = JSON.stringify([settings, this.rounds.map((round) => [round.id, round.name, round.startsAt ?? null, round.timezone ?? null, round.stopwatch?.status ?? null, round.resultsPublished === true, round.entries?.withResult ?? 0, round.entries?.total ?? 0])]);
 
         if (this.settingsKey === key) {
             return;
@@ -1144,7 +1144,7 @@ export default class extends Controller {
 
         // The round picker: every round of the event, this one selected
         const options = roundOptions(this.rounds, this.roundIdValue, this.t('stopwatchRunning'), (round) => [
-            roundDay(round.startsAt, this.localeValue, Date.now()),
+            roundDay(round.startsAt, this.localeValue, Date.now(), round.timezone),
             round.entries ? `${round.entries.withResult}/${round.entries.total}` : '',
             round.resultsPublished === true ? this.t('roundPublished') : '',
         ]);
@@ -1826,7 +1826,7 @@ export default class extends Controller {
         const done = entries.filter((entry) => (shownValue(entry, 'result', byEntry.get(entry.ref) ?? []).value ?? null) !== null).length;
         const published = this.round.resultsPublished === true;
 
-        this.setText(this.roundFactsTarget, [roundDay(this.round.startsAt, this.localeValue, Date.now()), this.t('roundEntered', { '%done%': done, '%total%': entries.length })].filter((part) => part !== '').join(' · '));
+        this.setText(this.roundFactsTarget, [roundDay(this.round.startsAt, this.localeValue, Date.now(), this.round.timezone), this.t('roundEntered', { '%done%': done, '%total%': entries.length })].filter((part) => part !== '').join(' · '));
         this.setText(this.roundPublishedTarget, this.t(published ? 'roundPublished' : 'roundNotPublished'));
         this.roundPublishedTarget.dataset.published = published ? '1' : '0';
         this.setText(this.replacedCountTarget, this.replacedSaves.size > 0 ? this.replaceTexts.t(published ? 'count_published' : 'count_saved', {}, this.replacedSaves.size) : '');

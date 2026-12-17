@@ -144,20 +144,35 @@ export function roundOptions(rounds, currentRoundId, runningLabel, factsOf = () 
 }
 
 /**
- * A round's day as the header and the picker show it ("Tue 1 Dec", another year's with the year), in the device's time
- * zone; '' when unknown. English reads day first (en-GB) like the site's event pages.
+ * A round's day as the header and the picker show it ("Tue 1 Dec", another year's with the year), in the round's own
+ * time zone (the state's `timezone`) - an evening in Chicago stays that day on a phone in Europe. Without one (a round kept
+ * on the device before the state had it, a moment that is no round's) the device's zone; '' when unknown. English reads
+ * day first (en-GB) like the site's event pages.
  */
-export function roundDay(startsAt, locale, now) {
+export function roundDay(startsAt, locale, now, timeZone = null) {
     const at = new Date(startsAt ?? '');
 
     if (Number.isNaN(at.getTime())) {
         return '';
     }
 
-    const year = at.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' };
+    const day = (zone) => {
+        const yearOf = (date) => new Intl.DateTimeFormat('en', { year: 'numeric', ...zone }).format(date);
+        const year = yearOf(at) === yearOf(new Date(now)) ? {} : { year: 'numeric' };
+
+        return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : (locale || undefined), { weekday: 'short', day: 'numeric', month: 'short', ...year, ...zone }).format(at);
+    };
+
+    if (timeZone) {
+        try {
+            return day({ timeZone });
+        } catch (e) {
+            // A zone this browser does not know - the device's below
+        }
+    }
 
     try {
-        return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : (locale || undefined), { weekday: 'short', day: 'numeric', month: 'short', ...year }).format(at);
+        return day({});
     } catch (e) {
         return at.toISOString().slice(0, 10);
     }

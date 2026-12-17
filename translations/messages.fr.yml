@@ -1858,13 +1858,12 @@ competition_referees:
 "notifications":
   "settings": "Réglages des notifications"
   "title": "Notifications"
-  "solved_puzzle_with_time": "en"
-  "solved_puzzle": "a résolu le puzzle"
   "group_time_edited": "a modifié votre résultat commun pour"
   "group_time_edited_now": "le temps est désormais"
   "no_notifications": "Vous n'avez aucune notification pour l'instant. Abonnez-vous à quelques joueurs en les ajoutant aux favoris."
   "show_all": "Tout afficher"
   "show_new": "Voir les nouvelles"
+  "unfinished": "Pas terminé : %pieces%"
   "show_more": "Afficher plus"
   "mark_all_as_read": "Tout marquer comme lu"
   "mark_as_read": "Marquer comme lu"
@@ -15668,7 +15667,6 @@ unfinished_result:
     no_rank: "Sans classement - pas terminé dans le temps imparti"
     day_count: "Pas terminé dans le temps imparti – %count%"
     see_round_results: "Voir les résultats de la manche"
-    notification: "a concouru avec le puzzle"
     split_pieces: "%pieces% pièces"
     round_changed: "Ce résultat n'a pas été terminé dans le temps limite et sa manche a changé depuis (plus de temps limite ou d'autres puzzles) - il n'a pas été enregistré."
     form:

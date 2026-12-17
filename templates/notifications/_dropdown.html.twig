@@ -9,10 +9,8 @@
     {% if notifications is empty %}
         <p class="text-muted fs-sm text-center px-3 py-4 mb-0">{{ 'notifications.no_notifications'|trans }}</p>
     {% else %}
-        <table class="table custom-table table-hover notifications-dropdown-table mb-0">
-            <tbody>
-                {{ include('notifications/_rows.html.twig', {position_offset: 0}) }}
-            </tbody>
-        </table>
+        <ul class="ntf-list{{ is_android() ? ' is-android' }}">
+            {{ include('notifications/_rows.html.twig', {position_offset: 0}) }}
+        </ul>
     {% endif %}
 </turbo-frame>

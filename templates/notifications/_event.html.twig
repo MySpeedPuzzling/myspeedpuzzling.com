@@ -1,0 +1,392 @@
+{#
+    Every notification but a followed puzzler's finish: who at the left edge, one sentence, the puzzle's picture at the
+    right (docs/features/notifications.md "The rows"). The whole row opens what it is about (row_link_controller.js on
+    the link marked data-row-link-target="link"); a button only where an answer is needed.
+
+    Each type fills `who`, `text` and, where it has them, `quote`, `actions`, `image` + `ratio`. A name in a sentence is a
+    link to the profile (never to one closed to the reader); names, puzzles and texts are escaped by hand: the
+    translations print with raw.
+
+    Inputs: notification (PlayerNotification), position (int), is_new (bool)
+#}
+{%- import _self as m -%}
+
+{#- A link that is the row's own -#}
+{%- macro go(url, words, frame = '_top') -%}
+    <a href="{{ url }}" data-turbo-frame="{{ frame }}" rel="nofollow" data-row-link-target="link">{{ words }}</a>
+{%- endmacro -%}
+
+{#- The same when the whole sentence is the link -#}
+{%- macro sentence(url, words) -%}
+    <a class="ntf-sentence" href="{{ url }}" data-turbo-frame="_top" rel="nofollow" data-row-link-target="link">{{ words }}</a>
+{%- endmacro -%}
+
+{#- A puzzler in a sentence: a link to a profile the reader may see -#}
+{%- macro person(id, name, linked = true) -%}
+    {%- if id is not null and linked -%}
+        <a class="ntf-person" href="{{ path('player_profile', {playerId: id}) }}">{{ name }}</a>
+    {%- else -%}
+        <b>{{ name }}</b>
+    {%- endif -%}
+{%- endmacro -%}
+
+{%- macro puzzle(name, pieces = null) -%}
+    <b>{{ name }}</b>
+    {%- if pieces is not null %} <span class="ntf-pieces">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}</span>{% endif -%}
+{%- endmacro -%}
+
+{%- set n = notification -%}
+{%- set type = n.notificationType.value|default('') -%}
+{%- set kind = null -%}
+{%- set testid = null -%}
+{%- set row_id = null -%}
+{%- set quote = null -%}
+{%- set image = null -%}
+{%- set ratio = null -%}
+{%- set actions -%}{%- endset -%}
+{#- The person most types are about (GetNotifications: target_player_*): somebody whose profile is closed to the reader is
+    named where the type says who it is, and only named - no link, picture, flag nor id -#}
+{%- set linked = n.targetPlayerId is not null and not n.targetPlayerIsPrivate -%}
+{%- set target_html = m.person(n.targetPlayerId, n.targetPlayerName, linked) -%}
+{%- set target_who = linked ? {player_id: n.targetPlayerId, name: n.targetPlayerName, avatar: n.targetPlayerAvatar, country: n.targetPlayerCountry} : {player_id: null, name: n.targetPlayerName, avatar: null, country: null} -%}
+{%- set who = {name: null} -%}
+{%- set text -%}{%- endset -%}
+
+{%- if n.isChangeRequestNotification or n.isMergeRequestNotification -%}
+    {%- set merge = n.isMergeRequestNotification -%}
+    {%- set approved = type in ['PuzzleChangeRequestApproved', 'PuzzleMergeRequestApproved'] -%}
+    {%- set puzzle_id = merge ? n.mergeRequestPuzzleId : n.changeRequestPuzzleId -%}
+    {%- set who = {name: null, icon: merge ? 'bi-files' : 'bi-pencil', tone: approved ? 'good' : 'bad'} -%}
+    {%- set text -%}
+        {{ ('notifications.puzzle_report.' ~ (merge ? 'merge_' : 'change_') ~ (approved ? 'approved' : 'rejected'))|trans }}
+        <span class="ntf-about">{{ m.go(path('puzzle_detail', {puzzleId: puzzle_id}), merge ? n.mergeRequestPuzzleName : n.changeRequestPuzzleName) }}</span>
+    {%- endset -%}
+    {%- set quote = approved ? null : (merge ? n.mergeRequestRejectionReason : n.changeRequestRejectionReason) -%}
+    {%- set image = merge ? n.mergeRequestPuzzleImage : n.changeRequestPuzzleImage -%}
+{%- elseif n.isRatingNotification -%}
+    {%- set who = target_who|merge({icon: 'bi-star'}) -%}
+    {%- set rate_url = path('rate_transaction', {soldSwappedItemId: n.soldSwappedItemId, return: path('notifications')}) -%}
+    {%- set text -%}{{ 'native_app.push.rate_transaction'|trans({'%player%': m.person(n.ratingOtherPlayerId, n.ratingOtherPlayerName, linked), '%puzzle%': m.puzzle(n.ratingPuzzleName)})|raw }}{%- endset -%}
+    {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ rate_url }}" data-row-link-target="link">{{ 'messaging.rate_pending'|trans }}</a>{%- endset -%}
+    {%- set image = n.ratingPuzzleImage -%}
+{%- elseif n.isConversationRequestNotification -%}
+    {%- set about_puzzle = n.conversationIsMarketplace and n.conversationPuzzleName is not null -%}
+    {%- set who = target_who -%}
+    {%- set text -%}{{ ('notifications.conversation_request.' ~ (about_puzzle ? 'marketplace' : 'general'))|trans({'%player%': m.person(n.conversationInitiatorId, n.conversationInitiatorName, linked), '%puzzle%': m.puzzle(n.conversationPuzzleName)})|raw }}{%- endset -%}
+    {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ path('conversation_detail', {conversationId: n.conversationId}) }}" data-row-link-target="link">{{ 'partner_finder.notification.open_chat'|trans }}</a>{%- endset -%}
+    {%- set image = about_puzzle ? n.conversationPuzzleImage : null -%}
+{%- elseif n.isModeratorRoleNotification -%}
+    {%- set who = {name: null, icon: type == 'ModeratorRoleRevoked' ? 'bi-shield-x' : (type == 'ModeratorInvitationReceived' ? 'bi-envelope-heart' : 'bi-shield-check'), tone: type == 'ModeratorRoleGranted' ? 'good' : ''} -%}
+    {%- set words = {ModeratorInvitationReceived: 'invited', ModeratorRoleGranted: 'granted', ModeratorRoleRevoked: 'revoked'}[type] -%}
+    {%- set text = ('notifications.moderator_role.' ~ words)|trans -%}
+    {%- if type == 'ModeratorInvitationReceived' -%}
+        {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ path('moderator_guide') }}" data-row-link-target="link">{{ 'notifications.moderator_role.open_guide'|trans }}</a>{%- endset -%}
+    {%- elseif type == 'ModeratorRoleGranted' and is_granted('PUZZLE_MODERATION_ACCESS') -%}
+        {%- set text = m.sentence(path('admin_puzzle_change_requests'), text) -%}
+    {%- endif -%}
+{%- elseif n.isUnlistedPuzzlesNotification -%}
+    {#- The daily look found catalogue puzzles for the reader's unlisted puzzles - they confirm each themselves -#}
+    {%- set who = {name: null, icon: 'bi-bookmark-check'} -%}
+    {%- set text = m.sentence(path('unlisted_puzzles'), 'unlisted_puzzles.notification.found'|trans) -%}
+{%- elseif n.isGuestLinkNotification -%}
+    {#- "This guest of mine is you" - asked, or agreed to -#}
+    {%- set asked = type == 'GuestLinkRequested' -%}
+    {%- set who = target_who|merge({icon: asked ? 'bi-person-plus' : 'bi-person-check'}) -%}
+    {%- set text = m.sentence(asked ? path('pairs_and_teams_guest_link', {requestId: n.guestLinkRequestId}) : path('pairs_and_teams'), ('notifications.guest_link.' ~ (asked ? 'requested' : 'accepted'))|trans({'%player%': n.targetPlayerName, '%guest%': n.guestLinkGuestName})) -%}
+{%- elseif n.isPartnerRequestNotification -%}
+    {#- "I'd like to puzzle with you" on the player's partner finder listing (docs/features/partner-finder.md D6) - who
+        asks is named (their consent), their profile linked only when the reader may see it -#}
+    {%- set who = target_who -%}
+    {%- set row_id = 'partner-request-' ~ n.partnerRequestId -%}
+    {%- set text -%}{{ ('partner_finder.notification.text_' ~ (n.partnerRequestKind.value ?? 'pair'))|trans({'%player%': target_html, '%event%': '<b>' ~ n.partnerCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
+    {%- set quote = n.partnerRequestNote -%}
+    {%- set finder_url = partner_finder_url(n.partnerCompetitionSlug, n.partnerSeriesSlug) -%}
+    {%- set actions -%}
+        <form method="post" action="{{ path('partner_request_reply', {requestId: n.partnerRequestId}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('partner_request') }}">
+            <button type="submit" class="btn btn-sm {{ n.partnerRequestReplied ? 'btn-outline-secondary' : 'btn-dark' }}">{{ (n.partnerRequestReplied ? 'partner_finder.notification.open_chat' : 'partner_finder.notification.reply')|trans }}</button>
+        </form>
+        {%- if finder_url is not null -%}
+            <a class="ntf-quiet" href="{{ finder_url }}" data-row-link-target="link">{{ 'partner_finder.notification.see_listings'|trans }}</a>
+        {%- endif -%}
+    {%- endset -%}
+{%- elseif n.isPartnerTeamedUpNotification or n.isPartnerGroupMemberNotification -%}
+    {#- The actor's partner finder listing names the reader: they teamed up ("Found my partner" naming the reader) or the
+        reader is in their group (docs/features/partner-finder.md "Phase 2 as built") - still listed at the event = the
+        text asks to close the reader's own listing too -#}
+    {%- set who = target_who -%}
+    {%- set text -%}
+        {{ ('partner_finder.notification.text_' ~ (n.isPartnerTeamedUpNotification ? 'teamed_up' : 'group_member'))|trans({'%player%': target_html, '%event%': '<b>' ~ n.partnerCompetitionName|e ~ '</b>'})|raw }}
+        {%- if n.partnerReaderListed %} {{ 'partner_finder.notification.close_yours'|trans }}{% endif -%}
+    {%- endset -%}
+    {%- set finder_url = partner_finder_url(n.partnerCompetitionSlug, n.partnerSeriesSlug) -%}
+    {%- if finder_url is not null -%}
+        {%- set actions -%}<a class="{{ n.partnerReaderListed ? 'btn btn-sm btn-dark' : 'ntf-quiet' }}" href="{{ finder_url }}" data-row-link-target="link">{{ (n.partnerReaderListed ? 'partner_finder.notification.open_listing' : 'partner_finder.notification.see_listings')|trans }}</a>{%- endset -%}
+    {%- endif -%}
+{%- elseif n.isBorrowRequestNotification or n.isListingRequestNotification -%}
+    {#- "Could I borrow these?" (docs/features/wishlist-availability.md) and "Could I have these?" (docs/features/
+        marketplace/12-listing-requests.md): asked of the reader, answered, expired or gone for the reader - the player
+        shown is who asked / was asked -#}
+    {%- set listing = n.isListingRequestNotification -%}
+    {%- set asked = type in ['BorrowRequested', 'ListingRequested'] -%}
+    {%- set total = listing ? n.listingItemsTotal : n.borrowItemsTotal -%}
+    {%- set yes = listing ? n.listingItemsYes : n.borrowItemsYes -%}
+    {%- set state = asked ? 'requested' : (type in ['BorrowRequestAnswered', 'ListingRequestAnswered'] ? 'answered' : (type == 'ListingRequestUnavailable' ? 'unavailable' : 'expired')) -%}
+    {%- set texts = listing ? 'listing_request.notification.' : 'borrow_request.notification.' -%}
+    {%- set request_url = listing ? path('listing_request_detail', {requestId: n.listingRequestId}) : path('borrow_request_detail', {requestId: n.borrowRequestId}) -%}
+    {%- set who = target_who -%}
+    {%- set text -%}{{ (texts ~ state)|trans({'%player%': target_html, '%count%': state in ['answered', 'unavailable'] ? yes : total, '%total%': total})|raw }}{%- endset -%}
+    {%- set actions -%}<a class="{{ asked ? 'btn btn-sm btn-dark' : 'ntf-quiet' }}" href="{{ request_url }}" data-row-link-target="link">{{ (texts ~ (asked ? 'answer' : 'open'))|trans }}</a>{%- endset -%}
+{%- elseif n.isImportPartnerNotification -%}
+    {#- "<importer> added N results with you from a spreadsheet" (docs/features/data-import/people.md): one per "Add" of
+        somebody's import that put results on the reader's profile - nothing of the import itself -#}
+    {%- set testid = 'import-partner-notification' -%}
+    {%- set who = target_who -%}
+    {%- set text -%}{{ 'data_import.notification.with_you'|trans({'%count%': n.importRowsAdded, '%player%': target_html})|raw }}{%- endset -%}
+    {%- set actions -%}
+        <a class="ntf-quiet" href="{{ path('pairs_and_teams') }}" data-row-link-target="link" data-testid="import-partner-notification-link">{{ 'data_import.notification.with_you_open'|trans }}</a>
+        {#- "These are not mine": one action - the reader becomes a guest of their name on those results, and that
+            player's imports no longer find them (docs/features/data-import/people.md) -#}
+        {%- if n.targetPlayerId is not null -%}
+            <form action="{{ path('imported_results_leave', {importerId: n.targetPlayerId}) }}" data-turbo-confirm="{{ 'data_import.notification.leave_confirm'|trans({'%player%': n.targetPlayerName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'data_import.notification.leave_button'|trans }}" onsubmit="return window.confirm(this.dataset.turboConfirm)" method="post" data-turbo="false" data-testid="import-partner-leave">
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\LeaveImportedResultsController::CSRF_TOKEN_ID')) }}">
+                <button type="submit" class="ntf-quiet">{{ 'data_import.notification.leave'|trans }}</button>
+            </form>
+        {%- endif -%}
+    {%- endset -%}
+{%- elseif n.isImportNotification -%}
+    {#- "Your import is done" (docs/features/data-import/adding.md): one per finished "Add" of the reader's own spreadsheet
+        import, or an admin's Undo (neutral, with the reason they gave) -#}
+    {%- set taken_back = type == 'ImportRowsTakenBack' -%}
+    {%- set who = {name: null, icon: taken_back ? 'bi-arrow-counterclockwise' : 'bi-file-earmark-check', tone: taken_back ? '' : 'good'} -%}
+    {%- set words -%}
+        {%- if taken_back -%}
+            {{ 'data_import.notification.taken_back'|trans({'%count%': n.importResultsTakenBack, '%file%': n.importFileName}) }}
+            {%- if n.importTakenBackReason is not null %} {{ 'data_import.notification.taken_back_reason'|trans({'%reason%': n.importTakenBackReason}) }}{% endif -%}
+        {%- else -%}
+            {{ 'data_import.notification.done'|trans({'%file%': n.importFileName}) }} {{ 'data_import.notification.added'|trans({'%count%': n.importRowsAdded}) }} · {{ 'data_import.notification.already_yours'|trans({'%count%': n.importRowsAlreadyYours}) }} · {{ 'data_import.notification.not_added'|trans({'%count%': n.importRowsNotAdded}) }}
+        {%- endif -%}
+    {%- endset -%}
+    {%- set text = words -%}
+    {%- set actions -%}<a class="ntf-quiet" href="{{ path('data_import_detail', {importId: n.importId}) }}" data-row-link-target="link" data-testid="import-notification-link">{{ 'data_import.notification.open'|trans }}</a>{%- endset -%}
+{%- elseif n.isCompetitionJoinInviteNotification -%}
+    {#- A co-puzzler pick on an online event's join link (docs/features/online-competitions/join-link.md D5): who picked the
+        reader (named even when private, never by picture), the event; leads to the answer page -#}
+    {%- set testid = 'join-invite-notification' -%}
+    {%- set who = {name: null, icon: 'bi-people'} -%}
+    {%- set text -%}{{ 'online_join.notification.invited'|trans({'%name%': '<b>' ~ (n.targetPlayerName ?? '')|e ~ '</b>', '%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
+    {%- set actions -%}<a class="btn btn-sm btn-dark" href="{{ path('competition_join_invite', {participantId: n.participantLinkParticipantId}) }}" data-row-link-target="link" data-testid="join-invite-notification-answer">{{ 'online_join.notification.answer'|trans }}</a>{%- endset -%}
+{%- elseif n.isParticipantLinkNotification -%}
+    {#- Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's "people are
+        waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me" while the
+        organiser's link of the reader stands (§6.6) -#}
+    {%- set testid = 'participant-link-notification' -%}
+    {%- if n.participantLinkCompetitionSlug is null -%}
+        {%- set event_url = path('events') -%}
+    {%- else -%}
+        {%- set event_url = n.participantLinkSeriesSlug is not null
+            ? path('edition_detail', {seriesSlug: n.participantLinkSeriesSlug, editionSlug: n.participantLinkCompetitionSlug})
+            : path('event_detail', {slug: n.participantLinkCompetitionSlug}) -%}
+    {%- endif -%}
+    {%- set asked = type == 'ParticipantLinkRequested' -%}
+    {%- set who = {name: null, icon: asked ? 'bi-hourglass-split' : (type == 'ParticipantLinkDeclined' ? 'bi-person-x' : 'bi-person-check')} -%}
+    {%- set words = {ParticipantLinkRequested: 'requested', ParticipantLinkApproved: 'approved', ParticipantLinkDeclined: 'declined'}[type] ?? 'listed_you' -%}
+    {%- set sentence -%}{{ ('participant_linking.notification.' ~ words)|trans({'%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>', '%name%': '<b>' ~ n.participantLinkParticipantName|e ~ '</b>'})|raw }}{%- endset -%}
+    {%- set text = asked ? sentence : m.sentence(event_url, sentence) -%}
+    {%- set actions -%}
+        {%- if asked -%}
+            <a class="btn btn-sm btn-dark" href="{{ path('participants_sheet', {competitionId: n.participantLinkCompetitionId, tab: 'people', filter: 'asks'}) }}" data-row-link-target="link" data-testid="participant-link-notification-review">{{ 'participant_linking.notification.review'|trans }}</a>
+        {%- elseif type == 'ParticipantListedYou' and n.participantLinkNotMe -%}
+            <form action="{{ path('leave_competition', {competitionId: n.participantLinkCompetitionId}) }}" method="post" data-turbo="false" data-testid="participant-link-not-me">
+                <input type="hidden" name="not_me" value="1">
+                <input type="hidden" name="participant" value="{{ n.participantLinkParticipantId }}">
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_NOT_ME_PREFIX') ~ n.participantLinkParticipantId) }}">
+                <button type="submit" class="ntf-quiet" title="{{ 'participant_linking.notification.not_me_help'|trans }}">{{ 'participant_linking.notification.not_me'|trans }}</button>
+            </form>
+        {%- endif -%}
+    {%- endset -%}
+{%- elseif n.isEventCommunityPhotosNotification -%}
+    {#- New Community photos at an event the reader organises (docs/features/galleries.md §4.8) - one while unread, naming
+        no uploader; leads to the event's Community tab -#}
+    {%- set testid = 'event-photos-notification' -%}
+    {%- set who = {name: null, icon: 'bi-images'} -%}
+    {%- set text -%}<a class="ntf-sentence" href="{{ path('event_photos_by_id', {competitionId: n.participantLinkCompetitionId, view: 'community'}) }}" data-row-link-target="link" data-testid="event-photos-notification-open">{{ 'event_photos.notification.added'|trans({'%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}</a>{%- endset -%}
+{%- elseif n.isOfficialResultNotification -%}
+    {#- The official results of a round the player has a result in were published -#}
+    {%- if n.roundCompetitionSlug is null -%}
+        {%- set results_url = path('events') -%}
+    {%- elseif n.roundSlug is not null -%}
+        {%- set results_url = n.roundSeriesSlug is not null
+            ? path('edition_round_results', {seriesSlug: n.roundSeriesSlug, editionSlug: n.roundCompetitionSlug, roundSlug: n.roundSlug})
+            : path('event_round_results', {slug: n.roundCompetitionSlug, roundSlug: n.roundSlug}) -%}
+    {%- else -%}
+        {%- set results_url = n.roundSeriesSlug is not null
+            ? path('edition_detail', {seriesSlug: n.roundSeriesSlug, editionSlug: n.roundCompetitionSlug})
+            : path('event_detail', {slug: n.roundCompetitionSlug}) -%}
+    {%- endif -%}
+    {%- set who = {name: null, icon: 'bi-trophy', tone: 'good'} -%}
+    {%- set text = m.sentence(results_url, 'official_results.notification.published'|trans({'%round%': n.roundName, '%competition%': n.roundCompetitionName})) -%}
+{%- elseif n.isPuzzlingTeamRenamedNotification -%}
+    {#- A pair/team of the player was named or renamed by another member -#}
+    {%- set who = target_who|merge({icon: 'bi-people'}) -%}
+    {%- set text = m.sentence(
+        path('puzzling_team_detail', {teamId: n.teamId, return: path('notifications'), return_title: 'notifications.title'|trans}),
+        n.teamName is not null
+            ? 'notifications.puzzling_team.renamed'|trans({'%player%': n.targetPlayerName, '%name%': n.teamName})
+            : 'notifications.puzzling_team.name_removed'|trans({'%player%': n.targetPlayerName}),
+    ) -%}
+{%- elseif n.isLendingNotification -%}
+    {%- set who = target_who|merge({icon: 'bi-arrow-left-right'}) -%}
+    {%- set words = {
+        PuzzleLentToYou: 'lent_to_you',
+        PuzzleBorrowedFromYou: 'borrowed_from_you',
+        PuzzleReturnedToYou: 'returned_to_you',
+        PuzzleTakenBack: 'taken_back',
+        PuzzlePassedToYou: 'passed_to_you',
+        PuzzlePassedFromYou: 'passed_from_you',
+        YourPuzzleWasPassed: 'your_puzzle_passed',
+    }[type]|default('lent_to_you') -%}
+    {#- The one at the row's edge links to their profile, the others are only named (somebody without an account has no id) -#}
+    {%- set edge = n.targetPlayerId ?? 'nobody' -%}
+    {%- set owner_html = n.ownerPlayerId == edge ? target_html : m.person(null, n.ownerPlayerName) -%}
+    {%- set from_html = n.fromPlayerId == edge ? target_html : m.person(null, n.fromPlayerName) -%}
+    {%- set to_html = n.toPlayerId == edge ? target_html : m.person(null, n.toPlayerName) -%}
+    {%- set text -%}
+        {{ ('notifications.lending.' ~ words)|trans({'%owner%': owner_html, '%borrower%': to_html, '%holder%': from_html, '%from%': from_html, '%to%': to_html})|raw }}
+        <span class="ntf-about">{{ m.go(path('puzzle_detail', {puzzleId: n.lendingPuzzleId}), n.lendingPuzzleName) }} <span class="ntf-pieces">{{ 'pieces_count'|trans({'%count%': n.lendingPiecesCount})|raw }}</span></span>
+    {%- endset -%}
+    {%- set image = n.lendingPuzzleImage -%}
+    {%- set ratio = n.lendingPuzzleImageRatio -%}
+{%- elseif n.isEventResultClaimNotification -%}
+    {#- An imported event result (docs/features/event-results-import/README.md "Gates"): somebody joined a team the player
+        claimed (named, like the editor of a shared time), or the player's claim was taken back (never by whom) -#}
+    {%- set testid = 'event-result-notification' -%}
+    {%- set who = {name: null, icon: 'bi-people'} -%}
+    {%- set text -%}
+        {%- if type == 'EventResultClaimed' -%}
+            {{ 'event_result_claim.notification.claimed'|trans({'%player%': n.targetPlayerName, '%team%': n.teamName ?? '', '%event%': n.roundCompetitionName ?? ''}) }}
+        {%- elseif n.teamName is null -%}
+            {#- A single person's result has no team (solo-and-relays.md §1) -#}
+            {{ 'event_result_solo.claim_removed'|trans({'%event%': n.roundCompetitionName ?? ''}) }}
+        {%- else -%}
+            {{ 'event_result_claim.notification.claim_removed'|trans({'%team%': n.teamName, '%event%': n.roundCompetitionName ?? ''}) }}
+        {%- endif -%}
+        <span class="ntf-about">{{ m.go(path('puzzle_detail', {puzzleId: n.puzzleId}), n.puzzleName) }} <span class="ntf-pieces">{{ 'pieces_count'|trans({'%count%': n.piecesCount})|raw }}</span></span>
+    {%- endset -%}
+    {%- set image = n.puzzleImage -%}
+    {%- set ratio = n.puzzleImageRatio -%}
+{%- elseif n.isResultReactionsNotification -%}
+    {#- Applause on the reader's result (docs/features/home-feed/phase-3-reactions-share.md "ResultReactions"): one row per
+        result, its text built from the counts now; the named applauder is one the reader may see (never private to them,
+        never blocked either way) -#}
+    {%- set kind = 'reactions' -%}
+    {%- set named = n.reactionNamedPlayerDisplayName -%}
+    {%- set who = {player_id: n.reactionNamedPlayerId, name: named, avatar: n.reactionNamedPlayerAvatar, country: n.reactionNamedPlayerCountry, icon: 'applause'} -%}
+    {%- set puzzle_html = m.go(path('puzzle_result_detail', {timeId: n.resultTimeId}), n.puzzleName, 'modal-frame') -%}
+    {%- set name_html = named is not null ? m.person(n.reactionNamedPlayerId, named) : '' -%}
+    {%- if named is null -%}
+        {%- set text -%}{{ 'notifications.reactions.applause_anonymous'|trans({'%count%': n.reactionApplause, '%puzzle%': puzzle_html})|raw }}{%- endset -%}
+    {%- elseif n.reactionApplause == 1 -%}
+        {%- set text -%}{{ 'notifications.reactions.applause_named_alone'|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}{%- endset -%}
+    {%- else -%}
+        {%- set text -%}{{ 'notifications.reactions.applause_named'|trans({'%count%': n.reactionApplause - 1, '%name%': name_html, '%puzzle%': puzzle_html})|raw }}{%- endset -%}
+    {%- endif -%}
+    {%- set image = n.puzzleImage -%}
+    {%- set ratio = n.puzzleImageRatio -%}
+{%- elseif n.isResultCommentsNotification -%}
+    {#- Comments on the reader's result / replies in their sub-thread (docs/features/home-feed/phase-4-comments.md
+        "Notifications"): one row per result and type, read now with the thread's rules for the reader; the named commenter
+        is one the reader may see. The row opens the result's page at the thread (Jan 2026-12-10) - the page, never the
+        modal: the thread and the composer live there -#}
+    {%- set kind = 'comments' -%}
+    {%- set result_url = path('puzzle_result_detail', n.isCommentReply and n.commentNewestId is not null
+        ? {timeId: n.resultTimeId, comment: n.commentNewestId}
+        : {timeId: n.resultTimeId, focus: 'comments'}) -%}
+    {%- set named = n.commentNamedPlayerDisplayName -%}
+    {%- set who = {player_id: n.commentNamedPlayerId, name: named, avatar: n.commentNamedPlayerAvatar, country: n.commentNamedPlayerCountry, icon: 'bi-chat'} -%}
+    {%- set puzzle_html = m.go(result_url, n.puzzleName) -%}
+    {%- set name_html = named is not null ? m.person(n.commentNamedPlayerId, named) : '' -%}
+    {%- set texts = n.isCommentReply ? 'notifications.comment_replies.' : 'notifications.comments.' -%}
+    {%- set comment_count = max(1, n.commentCount) -%}
+    {%- set text -%}{{ (texts ~ (named is null ? 'anonymous' : (comment_count == 1 ? 'named_alone' : 'named')))|trans({'%count%': named is null ? comment_count : max(1, comment_count - 1), '%name%': name_html, '%puzzle%': puzzle_html})|raw }}{%- endset -%}
+    {%- set quote = n.commentText -%}
+    {%- set actions -%}<a class="btn btn-sm btn-outline-secondary" href="{{ result_url }}" data-turbo-frame="_top" rel="nofollow">{{ 'result_comments.reply'|trans }}</a>{%- endset -%}
+    {%- set image = n.puzzleImage -%}
+    {%- set ratio = n.puzzleImageRatio -%}
+{%- elseif n.isPuzzleQaNotification -%}
+    {#- Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications"): asked ("You solved X. Can you help Kate?"
+        - "has answers" once the question no longer needs help), answered (the asker; the newest answer with its own
+        author), helpful (the asker marked the reader's answer). The named person is one the reader may see - never blocked
+        either way; the asker of a routed question only when public by their own setting -#}
+    {%- set kind = 'puzzle-qa' -%}
+    {%- set question_url = path('puzzle_qa_question', {puzzleId: n.puzzleId, questionId: n.qaQuestionId}) -%}
+    {%- set named = n.commentNamedPlayerDisplayName -%}
+    {%- set who = {player_id: n.commentNamedPlayerId, name: named, avatar: n.commentNamedPlayerAvatar, country: n.commentNamedPlayerCountry, icon: 'bi-chat-square-text'} -%}
+    {%- set parts = {'%name%': named is not null ? m.person(n.commentNamedPlayerId, named) : '', '%puzzle%': m.go(question_url, n.puzzleName)} -%}
+    {%- if type == 'PuzzleQuestionAsked' -%}
+        {%- set text -%}{{ ('notifications.puzzle_question_asked.' ~ (n.qaNeedsHelp ? 'open' : 'has_answers') ~ (named is null ? '_masked' : ''))|trans(parts)|raw }}{%- endset -%}
+        {%- if n.qaNeedsHelp -%}
+            {%- set actions -%}<a class="btn btn-sm btn-outline-secondary" href="{{ question_url }}" data-turbo-frame="_top">{{ 'borrow_request.notification.answer'|trans }}</a>{%- endset -%}
+        {%- endif -%}
+    {%- elseif type == 'PuzzleQuestionAnswered' -%}
+        {%- set answerers = max(1, n.commentCount) -%}
+        {%- set text -%}{{ ('notifications.puzzle_question_answered.' ~ (named is null ? 'anonymous' : (answerers == 1 ? 'named_alone' : 'named')))|trans(parts|merge({'%count%': named is null ? answerers : max(1, answerers - 1)}))|raw }}{%- endset -%}
+    {%- else -%}
+        {%- set text -%}{{ ('notifications.puzzle_answer_helpful.' ~ (named is null ? 'masked' : 'named'))|trans(parts)|raw }}{%- endset -%}
+    {%- endif -%}
+    {%- set quote = n.commentText -%}
+    {%- set image = n.puzzleImage -%}
+    {%- set ratio = n.puzzleImageRatio -%}
+{%- elseif n.isFasterThanYouNotification -%}
+    {#- "Someone was faster than you" (FasterThanYou): shown only while it is still true (GetNotifications); never "beat you"
+        (.claude/rules/translations.md). The finisher's own result detail -#}
+    {%- set kind = 'faster' -%}
+    {%- set who = target_who -%}
+    {%- set text -%}
+        {{ 'notifications.faster.text'|trans({'%name%': target_html, '%puzzle%': m.go(path('puzzle_result_detail', {timeId: n.resultTimeId}), n.puzzleName, 'modal-frame')})|raw }}
+        {%- if n.time is not null -%}
+            <span class="ntf-about"><span class="ntf-time">{{ n.time|puzzlingTime }}</span>
+                {%- if n.fasterYourSeconds is not null and n.fasterYourSeconds > n.time %} <span class="ntf-muted">{{ 'notifications.faster.vs_yours'|trans({'%yours%': n.fasterYourSeconds|puzzlingTime}) }}</span>{% endif -%}
+            </span>
+        {%- endif -%}
+    {%- endset -%}
+    {%- set image = n.puzzleImage -%}
+    {%- set ratio = n.puzzleImageRatio -%}
+{%- elseif n.isGroupSolvingTimeEditedNotification -%}
+    {#- A pair/team time the player is part of was edited - the target player is the editor -#}
+    {%- set kind = 'group-edited' -%}
+    {%- set who = target_who -%}
+    {%- set text -%}
+        {{ target_html }} {{ 'notifications.group_time_edited'|trans }} {{ m.go(path('puzzle_result_detail', {timeId: n.resultTimeId}), n.puzzleName, 'modal-frame') }}
+        {%- if n.time is not null %} - {{ 'notifications.group_time_edited_now'|trans }} <span class="ntf-time">{{ n.time|puzzlingTime }}</span>{% endif -%}
+    {%- endset -%}
+    {%- set image = n.puzzleImage -%}
+    {%- set ratio = n.puzzleImageRatio -%}
+{%- elseif type in ['HiddenResultShown', 'HiddenResultNeedsAttention'] -%}
+    {#- The player's own hidden result (docs/features/hidden-results.md): shown now, or its release needs a look -#}
+    {%- set result_shown = type == 'HiddenResultShown' -%}
+    {%- set who = {name: null, icon: result_shown ? 'bi-eye' : 'bi-eye-slash', tone: result_shown ? 'good' : 'bad'} -%}
+    {%- set words = ('hidden_results.notification.' ~ (result_shown ? 'shown' : 'needs_attention'))|trans({'%puzzle%': ((n.manufacturerName ?? '') ~ ' ' ~ (n.puzzleName ?? ''))|trim}) -%}
+    {%- set text = result_shown and n.resultTimeId is null ? words : m.sentence(result_shown ? path('puzzle_result_detail', {timeId: n.resultTimeId}) : path('my_profile', {_fragment: 'hidden-results'}), words) -%}
+    {%- set image = result_shown ? n.puzzleImage : null -%}
+    {%- set ratio = n.puzzleImageRatio -%}
+{%- endif -%}
+
+{%- set opens = 'data-row-link-target' in text or 'data-row-link-target' in actions -%}
+<li class="ntf-row{{ image is null ? ' ntf-row-wide' }}{{ is_new ? ' is-new' }}"{% if row_id is not null %} id="{{ row_id }}"{% endif %}{% if kind is not null %} data-notification-kind="{{ kind }}"{% endif %}{% if testid is not null %} data-testid="{{ testid }}"{% endif %} data-type="{{ type }}"{% if n.isImportPartnerNotification %} data-results="{{ n.importRowsAdded }}"{% endif %}{% if is_new %} data-new{% endif %}{% if opens %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
+    <div class="ntf-who">{{ include('notifications/_who.html.twig', who, with_context = false) }}</div>
+
+    <div class="ntf-main">
+        {{ include('home_feed/_when.html.twig', {at: n.notifiedAt}) }}
+        <div class="ntf-text">
+            {%- if is_new %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
+            {{ text }}
+        </div>
+        {%- if quote is not null and quote != '' -%}<p class="ntf-quote">{{ quote }}</p>{%- endif -%}
+        {%- if actions is not empty -%}<div class="ntf-actions">{{ actions }}</div>{%- endif -%}
+    </div>
+
+    {% if image is not null %}
+        <div class="ntf-side">{{ include('notifications/_picture.html.twig', {image: image, ratio: ratio, position: position}) }}</div>
+    {% endif %}
+</li>

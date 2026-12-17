@@ -2336,13 +2336,12 @@ feedback:
 notifications:
     settings: "Notification settings"
     title: "Notifications"
-    solved_puzzle_with_time: "in"
-    solved_puzzle: "solved puzzle"
     group_time_edited: "edited your shared result for"
     group_time_edited_now: "the time is now"
     no_notifications: "You have no notifications so far. Subscribe to some players by adding them to favorites."
     show_all: "Show all"
     show_new: "Show new"
+    unfinished: "Didn't finish: %pieces%"
     show_more: "Show more"
     mark_all_as_read: "Mark all as read"
     mark_as_read: "Mark as read"
@@ -15919,7 +15918,6 @@ unfinished_result:
     no_rank: "No rank - didn't finish within the time limit"
     day_count: "Didn't finish within the time limit – %count%"
     see_round_results: "See round results"
-    notification: "competed with puzzle"
     split_pieces: "%pieces% pieces"
     round_changed: "This result didn't finish within the time limit, and its round has changed since (no time limit or other puzzles) - it was not saved."
     form:

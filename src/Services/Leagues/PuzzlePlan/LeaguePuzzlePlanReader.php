@@ -127,11 +127,18 @@ readonly final class LeaguePuzzlePlanReader
         $makeUpRounds = array_diff_key($makeUpRounds, $nights);
         $entriesOfTeam = self::entriesOfTeams($structure['rounds'], $entriesOfRound, $identity, $divisionsOfRound, $readable);
         $planTeams = [];
+        $withoutDivision = 0;
 
         foreach ($teams as $teamId => $team) {
             $divisionFits = $divisions === [] || ($team['divisionId'] !== null && isset($divisions[$team['divisionId']]));
 
-            if ($team['removed'] === false && $divisionFits) {
+            if ($team['removed']) {
+                continue;
+            }
+
+            if ($divisionFits === false) {
+                $withoutDivision++;
+            } else {
                 $planTeams[] = self::team((string) $teamId, $team, $weeks, $nights, $makeUpRounds, $divisionsOfRound, $entriesOfTeam[$teamId] ?? [], $stored['planned'], $sides, $now);
             }
         }
@@ -172,6 +179,7 @@ readonly final class LeaguePuzzlePlanReader
             otherSets: $divisions === [] ? [] : $sets($wholeLeague === false),
             nights: $nights,
             teams: $planTeams,
+            teamsWithoutDivision: $withoutDivision,
         ));
     }
 

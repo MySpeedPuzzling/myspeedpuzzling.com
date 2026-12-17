@@ -144,6 +144,11 @@
     {% if not_public_unnamed > 0 %}
         {% set problems = problems|merge([{kind: 'round_not_public', attr: {'data-league-event-not-public': ''}, text: 'league_manage.overview.events_not_public'|trans({'%count%': not_public_unnamed})}]) %}
     {% endif %}
+    {# A team without a division in a league that has them plays, but for no table #}
+    {% set without_division = league.divisions is empty ? 0 : league.teams|filter(t => not t.removed and not t.divisionId)|length %}
+    {% if without_division > 0 %}
+        {% set problems = problems|merge([{kind: 'no_division', text: 'league_manage.overview.no_division'|trans({'%count%': without_division}), url: path('league_teams', {leagueId: league_id}) ~ '#no-division', link: 'league_manage.overview.choose_division'|trans({'%count%': without_division})}]) %}
+    {% endif %}
     {# Once for the league, not per team and night - with the way to the button #}
     {% if partners_to_link > 0 %}
         {% set problems = problems|merge([{kind: 'partner_not_linked', text: 'league_manage.warnings.partner_not_linked'|trans({'%count%': partners_to_link}), url: path('league_teams', {leagueId: league_id}) ~ '#partners', link: 'league_manage.overview.link_partners'|trans}]) %}

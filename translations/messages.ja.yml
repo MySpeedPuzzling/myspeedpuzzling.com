@@ -18544,6 +18544,8 @@ league_manage:
         invalid_characters: "場所に縦線や改行は使えません。"
     overview:
         link_partners: "リンクする"
+        no_division: "%count%チームにディビジョンがなく、どの順位表にも入っていません。"
+        choose_division: "ディビジョンを選ぶ"
         puzzles_not_assigned: "{1}共有の夜のパズル1つがまだどのディビジョンにも入っていません。|[0,Inf[共有の夜のパズル%count%個がまだどのディビジョンにも入っていません。"
         warnings: "確認が必要"
         unlinked: "%count%件の結果がまだリーグに入っていません。"
@@ -18681,6 +18683,7 @@ league_manage:
         add_first: "最初のディビジョンを追加しますか？"
         remove_question: "%name%を削除しますか？"
         teams_stay: "{0}%count%チームはディビジョンなしでリーグに残ります。|[0,Inf[%count%チームはディビジョンなしでリーグに残ります。"
+        in_no_table: "ディビジョンを決めるまで、どの順位表にも入りません。"
         side_teams_stay: "{0}%count%チームはサイドなしでリーグに残ります。|[0,Inf[%count%チームはサイドなしでリーグに残ります。"
         nights_go: "{0}このディビジョンの%count%夜が週から外れます。イベントの夜と結果は残ります。|[0,Inf[このディビジョンの%count%夜が週から外れます。イベントの夜と結果は残ります。"
         yes_remove: "はい、削除する"
@@ -18860,6 +18863,7 @@ league_manage:
             to_teams: "チームへ"
         status:
             fine: "すべての場所にパズルがあり、問題ありません"
+            filled: "計画のすべての場所にパズルがあります"
             not_made: "まだ計画がありません"
             open: "%count%か所にパズルがありません"
             conflicts: "確認が必要な点が%count%件あります"
@@ -18919,6 +18923,7 @@ league_manage:
             nothing_left_one: "%where%：%team%に、まだ使っていないパズルが残っていません。シャッフルすると全員分が収まるかもしれません。"
             night_unknown: "%count%チームがどの夜に参加するか分かりません（%weeks%）。夜に登録するか、陣営を設定してください"
             night_unknown_one: "%team%がどの夜に参加するか分かりません（%weeks%）。夜に登録するか、陣営を設定してください"
+            no_division: "%count%チームはディビジョンがないため計画に入っていません"
         error:
             no_puzzles: "少なくとも1つのパズルの個数を入力してください。"
             changed: "その間にリーグが変更されました。現在保存されている内容です。もう一度変更してください。"
@@ -19065,6 +19070,7 @@ league_link:
         remove_help: "結果はイベントに残ります。チームは後で復元できます。"
         weeks_played: "{0}まだプレイした週はありません|[0,Inf[%count%週プレイ"
         partner_not_linked: "パートナーはまだリンクされていません"
+        no_division: "ディビジョンなし"
         one_person: "ペアに1人しかいない夜が%count%回あります。パートナーを追加:"
         open_sheet: "参加者シート"
         new: "新しいチーム"

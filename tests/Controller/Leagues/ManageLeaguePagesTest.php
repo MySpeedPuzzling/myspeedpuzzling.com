@@ -404,6 +404,36 @@ SQL,
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
     }
 
+    public function testTeamsWithoutADivisionAreNamedOnEveryPage(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS);
+        self::assertCount(0, $page->filter('[data-league-warning="no_division"]'));
+
+        // The question before a division goes says it already - with another division left
+        $page = $this->browser->request('GET', self::PAIRS . '/divisions');
+        $form = $page->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[1][name]'] = '';
+        $page = $this->browser->submit($form);
+        self::assertStringContainsString('3 teams stay in the league, without a division. They are in no table until you give them a division.', $page->filter('[data-league-divisions-in-use]')->text());
+        $this->browser->submit($page->filter('[data-league-divisions-confirm]')->form());
+        self::assertResponseStatusCodeSame(303);
+
+        $said = '3 teams have no division - they are in no table.';
+        $problem = $this->browser->request('GET', self::PAIRS)->filter('[data-league-warning="no_division"]');
+        self::assertStringContainsString($said, $problem->text());
+        self::assertStringEndsWith('/teams#no-division', (string) $problem->filter('a')->attr('href'));
+
+        $page = $this->browser->request('GET', self::PAIRS . '/teams');
+        self::assertStringContainsString($said, $page->filter('[data-league-no-division]')->text());
+        self::assertStringContainsString('3', $page->filter('button#no-division')->text());
+        self::assertCount(3, $page->filter('[data-organizer-filter-tags~="no-division"] .mng-pill--warn'));
+
+        // Visitors are told the teams they can find in a table
+        $page = $this->browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG);
+        self::assertStringContainsString('5 pairs', $page->filter('[data-league-fact="teams"]')->text());
+    }
+
     public function testTheWayBackFromCreatingANightKeepsWhatWasChosen(): void
     {
         $week = $this->database->fetchOne('SELECT id FROM league_week WHERE league_id = :id ORDER BY position LIMIT 1', ['id' => LeagueFixture::LEAGUE_PAIRS]);

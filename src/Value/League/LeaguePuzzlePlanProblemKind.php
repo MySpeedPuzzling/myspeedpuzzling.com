@@ -19,6 +19,7 @@ enum LeaguePuzzlePlanProblemKind: string
     case NothingLeft = 'nothing_left';
     // Teams the plan cannot place
     case NightUnknown = 'night_unknown';
+    case NoDivision = 'no_division';
 
     public function isConflict(): bool
     {

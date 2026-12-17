@@ -37,7 +37,7 @@
     <li data-league-fact="teams">
         <i class="bi bi-people" aria-hidden="true"></i>
         <span>
-            {{- ('league_public.facts.' ~ noun)|trans({'%count%': season.teams}) -}}
+            {{- ('league_public.facts.' ~ noun)|trans({'%count%': season.teamsInTables}) -}}
             {%- if season.divisions > 1 %} {{ 'league_public.facts.in_divisions'|trans({'%count%': season.divisions}) }}{% endif -%}
         </span>
     </li>

@@ -42,6 +42,8 @@ final readonly class LeaguePuzzlePlan
         public array $used = [],
         public array $issues = [],
         public array $nightsToPrepare = [],
+        // In no table and in no row of the plan: the league has divisions and they have none
+        public int $teamsWithoutDivision = 0,
     ) {
     }
 

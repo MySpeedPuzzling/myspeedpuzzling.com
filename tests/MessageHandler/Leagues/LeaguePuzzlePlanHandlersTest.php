@@ -180,6 +180,24 @@ final class LeaguePuzzlePlanHandlersTest extends LeagueHandlerTestCase
         self::assertGreaterThanOrEqual(5, count(array_unique(array_filter($after['Team 18']))));
     }
 
+    public function testTeamsWithoutADivisionAreCounted(): void
+    {
+        $season = PuzzlePlanSeason::create(self::getContainer()->get('doctrine.orm.entity_manager'), PlayerFixture::PLAYER_WITH_STRIPE, new DateTimeImmutable('2026-10-20 00:00:00'), 2, [
+            'Monday' => ['teams' => self::teams(3), 'division' => 'Competitive'],
+        ], self::PUZZLES);
+        $this->setCopies($season, 3);
+        $this->messageBus->dispatch(new PlanLeaguePuzzles($season->leagueId, 1));
+        self::assertSame([], self::kinds($this->plan($season)));
+
+        $this->connection->executeStatement('UPDATE league_entrant SET division_id = NULL WHERE id IN (:one, :two)', ['one' => $season->teams['Team 01'], 'two' => $season->teams['Team 02']]);
+        $this->clear();
+        $plan = $this->plan($season);
+
+        self::assertSame(['no_division'], self::kinds($plan));
+        self::assertSame(2, $plan->issues[0]->without);
+        self::assertCount(1, $plan->teams);
+    }
+
     public function testWhatDoesNotFitIsSaid(): void
     {
         $season = $this->season(self::teams(19), weeks: 2);

@@ -45,8 +45,9 @@ final class LeaguePuzzlePlanChecks
             $plan->nights,
             $teams,
             $used,
-            [...$issues, ...self::whatDoesNotFit($plan)],
+            [...$issues, ...self::whatDoesNotFit($plan), ...self::leftOut($plan)],
             self::nightsToPrepare($plan),
+            $plan->teamsWithoutDivision,
         );
     }
 
@@ -205,6 +206,16 @@ final class LeaguePuzzlePlanChecks
         }
 
         return $issues;
+    }
+
+    /**
+     * What is in no row of the plan - never without a word.
+     *
+     * @return list<LeaguePuzzlePlanIssue>
+     */
+    private static function leftOut(LeaguePuzzlePlan $plan): array
+    {
+        return $plan->teamsWithoutDivision > 0 ? [new LeaguePuzzlePlanIssue(LeaguePuzzlePlanProblemKind::NoDivision, without: $plan->teamsWithoutDivision)] : [];
     }
 
     /**

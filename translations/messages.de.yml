@@ -18580,6 +18580,8 @@ league_manage:
         invalid_characters: "Ein Ort darf weder einen senkrechten Strich noch Zeilenumbrüche enthalten."
     overview:
         link_partners: "Verknüpfen"
+        no_division: "{1}1 Team hat keine Division - es steht in keiner Tabelle.|[0,Inf[%count% Teams haben keine Division - sie stehen in keiner Tabelle."
+        choose_division: "{1}Division wählen|[0,Inf[Ihre Division wählen"
         puzzles_not_assigned: "{1}Ein Puzzle eines gemeinsamen Abends ist noch in keiner Division.|[0,Inf[%count% Puzzles gemeinsamer Abende sind noch in keiner Division."
         warnings: "Bitte prüfen"
         unlinked: "1 Ergebnis ist noch nicht in der Liga.|%count% Ergebnisse sind noch nicht in der Liga."
@@ -18717,6 +18719,7 @@ league_manage:
         add_first: "Die ersten Divisionen hinzufügen?"
         remove_question: "%name% entfernen?"
         teams_stay: "{1}1 Team bleibt in der Liga, ohne Division.|[0,Inf[%count% Teams bleiben in der Liga, ohne Division."
+        in_no_table: "{1}Es steht in keiner Tabelle, bis du ihm eine Division gibst.|[0,Inf[Sie stehen in keiner Tabelle, bis du ihnen eine Division gibst."
         side_teams_stay: "{1}1 Team bleibt in der Liga, ohne Seite.|[0,Inf[%count% Teams bleiben in der Liga, ohne Seite."
         nights_go: "{1}1 Abend dieser Division verschwindet aus den Wochen. Im Event bleibt er mit seinen Ergebnissen.|[0,Inf[%count% Abende dieser Division verschwinden aus den Wochen. In den Events bleiben sie mit ihren Ergebnissen."
         yes_remove: "Ja, entfernen"
@@ -18896,6 +18899,7 @@ league_manage:
             to_teams: "Zu den Teams"
         status:
             fine: "Jeder Platz hat ein Puzzle und alles passt"
+            filled: "Jeder Platz im Plan hat ein Puzzle"
             not_made: "Es gibt noch keinen Plan"
             open: "1 Platz hat kein Puzzle|%count% Plätze haben kein Puzzle"
             conflicts: "1 Punkt zu prüfen|%count% Punkte zu prüfen"
@@ -18955,6 +18959,7 @@ league_manage:
             nothing_left_one: "%where%: Für %team% ist kein Puzzle übrig, das es noch nicht hatte. Mischen findet vielleicht für alle einen Platz."
             night_unknown: "Bei 1 Team ist nicht klar, an welchem Abend es spielt (%weeks%) - trage es für einen Abend ein oder gib ihm eine Seite|Bei %count% Teams ist nicht klar, an welchem Abend sie spielen (%weeks%) - trage sie für einen Abend ein oder gib ihnen eine Seite"
             night_unknown_one: "Es ist nicht klar, an welchem Abend %team% spielt (%weeks%) - trage es für einen Abend ein oder gib ihm eine Seite"
+            no_division: "{1}1 Team fehlt im Plan - es hat keine Division|[0,Inf[%count% Teams fehlen im Plan - sie haben keine Division"
         error:
             no_puzzles: "Gib mindestens bei einem Puzzle eine Anzahl an."
             changed: "Die Liga hat sich inzwischen geändert. So ist es jetzt gespeichert - mach deine Änderung noch einmal."
@@ -19101,6 +19106,7 @@ league_link:
         remove_help: "Seine Ergebnisse bleiben bei den Events. Du kannst das Team später wiederherstellen."
         weeks_played: "{0}Noch keine Woche gespielt|{1}1 Woche gespielt|[0,Inf[%count% Wochen gespielt"
         partner_not_linked: "Partner noch nicht verknüpft"
+        no_division: "Keine Division"
         one_person: "An 1 Abend nur eine Person im Paar – füge den Partner hinzu:|An %count% Abenden nur eine Person im Paar – füge den Partner hinzu:"
         open_sheet: "Teilnehmerblatt"
         new: "Neues Team"

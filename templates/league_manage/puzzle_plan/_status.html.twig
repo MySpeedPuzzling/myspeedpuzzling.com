@@ -18,7 +18,7 @@
                 {%- elseif open > 0 -%}
                     {{ 'league_manage.puzzle_plan.status.open'|trans({'%count%': open}) }}
                 {%- else -%}
-                    {{ 'league_manage.puzzle_plan.status.fine'|trans }}
+                    {{ (gaps is empty ? 'league_manage.puzzle_plan.status.fine' : 'league_manage.puzzle_plan.status.filled')|trans }}
                 {%- endif -%}
             </h3>
             {% if conflicts is not empty %}<p class="lpp-status-note">{{ 'league_manage.puzzle_plan.status.conflicts_note'|trans }}</p>{% endif %}

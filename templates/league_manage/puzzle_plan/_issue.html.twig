@@ -21,3 +21,4 @@
 {%- else -%}
     {{- ('league_manage.puzzle_plan.problem.' ~ issue.kind.value)|trans(parameters|merge({'%count%': issue.kind.value == 'over_copies' ? issue.available : issue.without})) -}}
 {%- endif -%}
+{%- if issue.kind.value == 'no_division' %} <a href="{{ path('league_teams', {leagueId: plan.leagueId}) }}#no-division" data-turbo-frame="_top">{{ 'league_manage.overview.choose_division'|trans({'%count%': issue.without}) }}</a>{% endif -%}

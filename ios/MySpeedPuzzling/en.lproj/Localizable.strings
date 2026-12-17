@@ -16,6 +16,8 @@
 "error.server.message" = "Our server had a problem with this page. Try again in a moment - we have been told about it.";
 "error.generic.title" = "The page could not be loaded";
 "error.generic.message" = "Try again in a moment.";
+"error.ended.title" = "This page keeps stopping";
+"error.ended.message" = "Your iPhone closed it twice in a row, most likely because it is short of memory. Closing other apps usually helps.";
 "error.retry" = "Try again";
 "alert.ok" = "OK";
 "alert.cancel" = "Cancel";

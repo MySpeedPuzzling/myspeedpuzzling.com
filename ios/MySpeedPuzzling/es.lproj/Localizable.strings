@@ -16,6 +16,8 @@
 "error.server.message" = "Nuestro servidor tuvo un problema con esta página. Inténtalo de nuevo en un momento; ya estamos avisados.";
 "error.generic.title" = "No se pudo cargar la página";
 "error.generic.message" = "Inténtalo de nuevo en un momento.";
+"error.ended.title" = "Esta página se cierra una y otra vez";
+"error.ended.message" = "Tu iPhone la ha cerrado dos veces seguidas, probablemente por falta de memoria. Suele ayudar cerrar otras aplicaciones.";
 "error.retry" = "Reintentar";
 "alert.ok" = "Aceptar";
 "alert.cancel" = "Cancelar";

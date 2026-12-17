@@ -161,9 +161,6 @@ final class SettingsSwitchesTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
         self::assertTrue($this->player($browser, PlayerFixture::PLAYER_PRIVATE)['is_private']);
-        // Its page is for members and would send them straight back
-        self::assertCount(0, $browser->request('GET', '/en/settings/privacy')->filter('[data-testid="settings-viewers"]'));
-
         $this->flip($browser, '/en/settings/privacy', 'player_visibility_form', 'isPrivate', false);
 
         self::assertFalse($this->player($browser, PlayerFixture::PLAYER_PRIVATE)['is_private']);

@@ -20,7 +20,6 @@ final class EndedPageTests: XCTestCase {
 
         try end(webView)
         XCTAssertTrue(webView.hasEnded)
-        XCTAssertEqual(hotwire.terminations, 1, "Hotwire hears it too")
 
         webView.load(URLRequest(url: try XCTUnwrap(URL(string: "about:blank"))))
         XCTAssertFalse(webView.hasEnded)
@@ -28,6 +27,45 @@ final class EndedPageTests: XCTestCase {
         try end(webView)
         webView.loadHTMLString("<p></p>", baseURL: nil)
         XCTAssertFalse(webView.hasEnded, "a cold visit with a form's response loads its HTML")
+    }
+
+    func testHotwireHearsOnlyWhatItShallLoadAgain() {
+        let hotwire = TerminationDelegate()
+        NavigationDelegateProxy(target: hotwire, onTerminate: { _ in false }).webViewWebContentProcessDidTerminate(WKWebView())
+        XCTAssertEqual(hotwire.terminations, 0)
+        NavigationDelegateProxy(target: hotwire, onTerminate: { _ in true }).webViewWebContentProcessDidTerminate(WKWebView())
+        XCTAssertEqual(hotwire.terminations, 1)
+    }
+
+    func testWhoBringsAnEndedPageBack() {
+        func recovery(inBackground: Bool = false, inWindow: Bool = true, inFront: Bool = true, again: Bool = false) -> EndedPage.Recovery {
+            EndedPage.recovery(inBackground: inBackground, inWindow: inWindow, inFront: inFront, endsAgainAndAgain: again)
+        }
+        XCTAssertEqual(recovery(), .hotwire, "the page in front comes back at once")
+        XCTAssertEqual(recovery(again: true), .errorScreen)
+        XCTAssertEqual(recovery(inWindow: false, inFront: false), .whenShown, "a hidden tab waits until it is opened")
+        XCTAssertEqual(recovery(inFront: false), .hotwire, "under a sheet nothing tells when it is shown again")
+        XCTAssertEqual(recovery(inBackground: true, inWindow: false, inFront: false), .hotwire, "in the background: Hotwire's, on the return")
+    }
+
+    func testThePageInFrontEndingTwiceWithinHalfAMinuteIsALoop() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        var loop = EndedPageLoop()
+        XCTAssertFalse(loop.ended(path: "/en/puzzled/2026", now: start), "the first time it loads again by itself")
+        XCTAssertTrue(loop.ended(path: "/en/puzzled/2026", now: start.addingTimeInterval(3)))
+
+        loop.startAgain()
+        XCTAssertFalse(loop.ended(path: "/en/puzzled/2026", now: start.addingTimeInterval(10)), "after the error screen: once by itself again")
+        XCTAssertFalse(loop.ended(path: "/en/hub", now: start.addingTimeInterval(12)), "another page")
+        XCTAssertFalse(loop.ended(path: "/en/hub", now: start.addingTimeInterval(50)), "long after")
+    }
+
+    func testThePageThatKeepsEndingHasItsOwnWords() {
+        XCTAssertEqual(ErrorKind(.pageKeepsEnding), .ended)
+        XCTAssertTrue(ErrorKind.ended.canRetry)
+        XCTAssertFalse(ConnectionReturn.retries(.ended), "never by itself")
+        XCTAssertNotEqual(ErrorKind.ended.title, "error.ended.title")
+        XCTAssertNotEqual(ErrorKind.ended.message, "error.ended.message")
     }
 
     /// Pins the gap in Hotwire 1.3.1 that EndedPage closes: a page loaded in a screen that never appeared is not its

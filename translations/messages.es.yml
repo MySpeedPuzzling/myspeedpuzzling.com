@@ -7785,6 +7785,7 @@ private_profile_viewers:
     title: "Quién puede ver mi perfil"
     intro: "Tu perfil es privado, así que todos te ven como Puzzlero Oculto. Los jugadores que añadas aquí te verán como si tu perfil fuera público: tu nombre, tu perfil y tus resultados en los puzzles, en la actividad reciente y en sus notificaciones. Nadie más, y puedes quitar a cualquiera cuando quieras. Las clasificaciones globales y la clasificación MSP Rating siguen cerradas a los perfiles privados para todos."
     profile_is_public: "Tu perfil es público ahora mismo, así que esta lista no tiene efecto. Se conserva por si vuelves a un perfil privado."
+    membership_ended: "Tu membresía ha terminado. Puedes seguir quitando personas de la lista, pero para añadir a alguien necesitas una membresía."
     back_to_settings: "Privacidad"
     add_title: "Permitir que alguien me vea"
     add_label: "Jugadores"
@@ -20054,6 +20055,9 @@ community_today:
     "show_month": "Ver este mes"
     "show_all_time": "Ver de siempre"
 puzzled:
+    rest:
+        text: "La historia se ha detenido dos veces en este dispositivo. Suele ayudar cerrar otras aplicaciones; después, inténtalo de nuevo."
+        again: "Intentar de nuevo"
     admin_preview: "Vista previa de administrador: el año de %player%. Solo lectura: aquí no se puede compartir ni cambiar nada."
     public:
         title: "%name% de %player%"

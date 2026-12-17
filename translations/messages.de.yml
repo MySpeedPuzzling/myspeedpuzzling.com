@@ -7784,6 +7784,7 @@ private_profile_viewers:
     title: "Wer mein Profil sehen kann"
     intro: "Ihr Profil ist privat, daher sehen Sie alle als Versteckten Puzzler. Die Spieler, die Sie hier hinzufügen, sehen Sie so, als wäre Ihr Profil öffentlich: Ihren Namen, Ihr Profil und Ihre Ergebnisse bei Puzzles, in den letzten Aktivitäten und in ihren Benachrichtigungen. Niemand sonst, und Sie können jeden jederzeit wieder entfernen. Globale Ranglisten und die MSP-Rating-Rangliste bleiben für private Profile für alle geschlossen."
     profile_is_public: "Ihr Profil ist derzeit öffentlich, daher hat diese Liste keine Wirkung. Sie bleibt gespeichert, falls Sie wieder zu einem privaten Profil wechseln."
+    membership_ended: "Ihre Mitgliedschaft ist abgelaufen. Sie können weiterhin Personen aus der Liste entfernen, aber um jemanden hinzuzufügen, brauchen Sie eine Mitgliedschaft."
     back_to_settings: "Privatsphäre"
     add_title: "Jemandem erlauben, mich zu sehen"
     add_label: "Spieler"
@@ -20051,6 +20052,9 @@ community_today:
     "show_month": "Diesen Monat anzeigen"
     "show_all_time": "Insgesamt anzeigen"
 puzzled:
+    rest:
+        text: "Die Story wurde auf diesem Gerät zweimal beendet. Meist hilft es, andere Apps zu schließen - versuch es dann noch einmal."
+        again: "Noch einmal versuchen"
     admin_preview: "Admin-Vorschau: das Jahr von %player%. Nur zum Ansehen - hier lässt sich nichts teilen oder umschalten."
     public:
         title: "%name% von %player%"

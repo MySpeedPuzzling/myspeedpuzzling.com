@@ -20,8 +20,9 @@ collections of 188 players, at least 22 hold sold or given-away puzzles (700) an
 5. "Who can see it?" of a new collection starts at "Only me". Picking "Only people I choose" shows the player search
    (multi-select, by name or #code) right in the form.
 6. Chosen people can get the right to add puzzles.
-7. Build order: types + look, library page, event collections, adding together. **The Wishlist type waits** for a
-   player's answer why the built-in wishlist did not fit; it is not offered in any form, API or import until then.
+7. Build order: types + look, the Wishlist type, library page, event collections, adding together. The Wishlist type first
+   waited for a player's answer; Jan decided to build it (2026-12-17): it is for **a part of the wishlist shown to chosen
+   people**.
 
 ## Three rules for types
 
@@ -35,7 +36,7 @@ collections of 188 players, at least 22 hold sold or given-away puzzles (700) an
 | Type (`value`) | Owned | What it does | When the puzzle is sold |
 |---|---|---|---|
 | My puzzles (`owned`) | yes | as every custom collection before | leaves (as before) |
-| Wishlist (`wishlist`, later) | no | offers, "Ask to borrow"; leaves once you get it | leaves |
+| Wishlist (`wishlist`) | no | a wish like on the built-in wishlist: offers, "Ask to borrow"; done once you get it | stays |
 | Ordered (`ordered`) | no | badge "Ordered" on the puzzle; "It arrived" puts it into a collection of own puzzles | stays |
 | To do (`to_do`) | says nothing | done once you add a result | stays |
 | Practice (`practice`) | says nothing | cards show your best time and attempts; stays after solving | stays |
@@ -76,6 +77,20 @@ collection = getting the puzzle (same effects as adding it, e.g. it leaves the w
 - **The Done section, its counts and the Practice facts are for the owner only** - the owner's solves may be private or
   hidden, and a shared list must not open them. Others see the open items.
 - Adding a done puzzle again opens it.
+
+## The Wishlist type
+
+The built-in wishlist stays everybody's one wishlist. A collection of this type is a part of it (or a separate one) that a
+member names and shares, usually with "Only people I choose".
+
+- **One rule "the player wishes for this puzzle"** = on the built-in wishlist, or an open item of a `wishlist` collection.
+  Everything that asks it uses that rule: marketplace "On your wishlist" label and filter, offers and favorites who could
+  lend, "Ask to borrow", the badge on a puzzle. A puzzle on both counts once. A coverage test as for "owned".
+- A puzzle may be on both. Adding to or removing from one never changes the other. From the wishlist, "Add to collection…"
+  puts ticked wishes into such a collection and they stay on the wishlist.
+- Getting the puzzle (it lands in an owned collection) finishes the item like "It arrived" does for Ordered: kept under
+  "Done" ("Got it"), for the owner only. The built-in wishlist keeps its own remove switch.
+- Others who may see the collection see the open wishes, never the owner's offers, borrow asks or Done.
 
 ## Look
 
@@ -132,4 +147,4 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 | 2 library page, order | |
 | 3 event collections (`event-collections.md`) | |
 | 4 adding together | |
-| Wishlist type | waits for an answer |
+| 1c Wishlist type | |

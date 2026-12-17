@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineReferenceImageUnreadable;
@@ -173,6 +174,7 @@ final class OnlineRoundSettingsController extends AbstractController
                 $data = $form->getData();
                 assert($data->detectionMode !== null && $data->unfinishedMeasure !== null && $data->missingPieceRule !== null);
                 assert($data->cameraMode !== null && $data->confirmation !== null);
+                $changed = $this->firstChangedRow(OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), $data);
 
                 try {
                     $this->messageBus->dispatch(new UpdateOnlineRoundSettings(
@@ -194,6 +196,7 @@ final class OnlineRoundSettingsController extends AbstractController
                     $this->settingsLiveUpdates->settingsChanged($roundId);
 
                     $this->addFlash('success', $this->translator->trans('online_rounds.settings.flash.saved', ['%round%' => $round->name]));
+                    $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $changed);
 
                     return $this->redirect($pageUrl, Response::HTTP_SEE_OTHER);
                 } catch (OnlineDetectionModeLocked) {
@@ -227,6 +230,7 @@ final class OnlineRoundSettingsController extends AbstractController
                         $this->messageBus->dispatch(new SetOnlineRoundReferenceImage($roundId, $image));
 
                         $this->addFlash('success', $this->translator->trans('online_rounds.settings.reference.flash.saved'));
+                        $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'online-reference-image');
 
                         return $this->redirect($pageUrl . '#online-reference-image', Response::HTTP_SEE_OTHER);
                     } catch (OnlineReferenceImageUnreadable) {
@@ -268,6 +272,23 @@ final class OnlineRoundSettingsController extends AbstractController
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
+    }
+
+    /**
+     * The line of the page a save has changed, the first of them (the page lands on it, organizer_landing_controller.js)
+     */
+    private function firstChangedRow(OnlineRoundSettingsFormData $before, OnlineRoundSettingsFormData $after): string
+    {
+        return match (true) {
+            $before->cameraMode !== $after->cameraMode => 'setting-camera-mode',
+            $before->confirmation !== $after->confirmation => 'setting-confirmation',
+            $before->detectionMode !== $after->detectionMode => 'setting-detection',
+            $before->unfinishedMeasure !== $after->unfinishedMeasure => 'setting-unfinished',
+            $before->missingPieceRule !== $after->missingPieceRule => 'setting-missing-pieces',
+            $before->videoEnabled !== $after->videoEnabled,
+            $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
+            default => 'setting-camera-mode',
+        };
     }
 
     /**

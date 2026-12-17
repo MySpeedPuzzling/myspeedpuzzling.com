@@ -128,6 +128,7 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         $crawler = $browser->followRedirect();
         self::assertStringContainsString('The online timing settings of Online Round are saved.', $crawler->filter('.alert-success')->text());
         self::assertSame('shadow', $crawler->filter('input[name="online_round_settings_form[detectionMode]"][checked]')->attr('value'));
+        self::assertSame('setting-detection', $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'), 'lands on what the save changed');
 
         // A value that is no choice: 422, nothing saved
         $form = $crawler->selectButton('Save settings')->form();
@@ -366,7 +367,8 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         $crawler = $browser->submit($stale);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('The round has started (or its start is set), so finish detection can\'t change any more.', $crawler->filter('[data-online-timing-on]')->text());
+        self::assertStringContainsString('The round has started (or its start is set), so finish detection can\'t change any more.', $crawler->filter('.mng-notice--error')->text());
+        self::assertSame('settings-refused', $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'));
         self::assertSame(['off', 'left', 'complete_required'], $this->settings(self::ROUND), 'nothing saved - not the other settings either');
         self::assertCount(3, $crawler->filter('input[name="online_round_settings_form[detectionMode]"][disabled]'));
 

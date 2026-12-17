@@ -21,6 +21,9 @@
     {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition_id})},
 ] %}
 {% set page_title = 'online_rounds.settings.title'|trans %}
+{% set why = form is null ? [] : form.vars.errors|map(e => e.message)|merge(form.cameraMode.vars.errors|map(e => e.message))|merge(form.detectionMode.vars.errors|map(e => e.message)) %}
+{% set refused = form is not null and form.vars.submitted and (not form.vars.valid or why is not empty) %}
+{% if refused %}{% set landing = 'settings-refused' %}{% endif %}
 
 {% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
 
@@ -74,10 +77,9 @@
             </p>
 
             {# A stale page's change of a locked setting: nothing is saved, and the reason stands here - its line opens nothing #}
-            {% set refused = form.vars.submitted and not form.vars.valid %}
+            {# (An error on a disabled field leaves the form "valid") #}
             {% if refused %}
-                {% set why = form.vars.errors|map(e => e.message)|merge(form.cameraMode.vars.errors|map(e => e.message))|merge(form.detectionMode.vars.errors|map(e => e.message)) %}
-                {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: why|join(' ')}, with_context: false) }}
+                {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: why|join(' '), attr: 'id="settings-refused"'}, with_context: false) }}
             {% endif %}
             {{ include('online_rounds/_settings_form.html.twig', {form: form, page_url: page_url, locked: detection_locked, without_camera: online_round.cameraMode.value == 'none', refused: refused}, with_context: false) }}
         </section>

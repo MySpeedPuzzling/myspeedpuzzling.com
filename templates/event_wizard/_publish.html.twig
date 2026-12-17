@@ -1,0 +1,16 @@
+{#
+    The one decision of a review: Publish or Keep as draft, each explained in a line, with Back beside them. Inside the
+    review's form. `back`, `publish_text`
+#}
+<section class="mng-card wz-decide" data-event-wizard-approval>
+    <h2 class="wz-q-title">{{ 'event_wizard.review.decide'|trans }}</h2>
+    <dl>
+        <div><dt>{{ 'event_wizard.review.publish'|trans }}</dt><dd>{{ publish_text }}</dd></div>
+        <div><dt>{{ 'event_wizard.review.keep_draft'|trans }}</dt><dd>{{ 'event_wizard.review.draft_help'|trans }}</dd></div>
+    </dl>
+</section>
+<div class="wz-bar wz-bar--three">
+    <a href="{{ back }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="wz-bar-word">{{ 'event_wizard.back'|trans }}</span></a>
+    <button type="submit" name="action" value="publish" class="btn btn-primary" data-event-wizard-publish>{{ 'event_wizard.review.publish'|trans }}</button>
+    <button type="submit" name="action" value="draft" class="btn btn-outline-secondary" data-event-wizard-keep-draft>{{ 'event_wizard.review.keep_draft'|trans }}</button>
+</div>

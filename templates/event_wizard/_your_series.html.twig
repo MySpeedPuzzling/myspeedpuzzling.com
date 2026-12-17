@@ -1,19 +1,22 @@
 {#
-    The organiser's series on the creation wizard's entry - each row leads to its next dates (event_wizard_series_next_dates).
-    Variables: series (list<ManagedSeries>)
+    The organiser's series on the creation wizard's entry - each leads to its next dates (event_wizard_series_next_dates).
+    Variables: series (list<ManagedSeries>), filter (true = found by typing, organizer-filter)
 #}
-<div class="list-group ev-your-series">
+<ul class="wz-series">
     {% for item in series %}
-        <a href="{{ path('event_wizard_series_next_dates', {seriesId: item.id}) }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3" data-your-series="{{ item.id }}">
-            <span class="flex-grow-1" style="min-width: 0;">
-                <span class="d-block fw-semibold text-break">{{ item.name }}</span>
-                <span class="d-block small text-muted">
-                    {{- 'event_wizard.entry.your_series_dates'|trans({'%count%': item.datesCount}) -}}
-                    {%- if item.organizationName is not null and item.organizationName not in item.name %} · {{ item.organizationName }}{% endif -%}
-                    {%- if item.isDraft %} · {{ 'restructure.draft_mark'|trans }}{% elseif not item.isApproved %} · {{ 'restructure.pending_mark'|trans }}{% endif -%}
+        <li{% if filter|default(false) %} data-organizer-filter-target="item"{% endif %}>
+            <a href="{{ path('event_wizard_series_next_dates', {seriesId: item.id}) }}" class="wz-series-link" data-your-series="{{ item.id }}">
+                <span class="flex-grow-1" style="min-width: 0;">
+                    <span class="wz-series-name">{{ item.name }}</span>
+                    <span class="wz-series-facts">
+                        {{- 'event_wizard.entry.your_series_dates'|trans({'%count%': item.datesCount}) -}}
+                        {%- if item.organizationName is not null and item.organizationName not in item.name %} · {{ item.organizationName }}{% endif -%}
+                        {%- if item.isDraft %} · {{ 'restructure.draft_mark'|trans }}{% elseif not item.isApproved %} · {{ 'restructure.pending_mark'|trans }}{% endif -%}
+                    </span>
                 </span>
-            </span>
-            <span class="text-primary fw-semibold flex-shrink-0"><i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>{{ 'event_wizard.entry.add_dates'|trans }}</span>
-        </a>
+                <span class="visually-hidden">{{ 'event_wizard.entry.add_dates'|trans }}</span>
+                <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+            </a>
+        </li>
     {% endfor %}
-</div>
+</ul>

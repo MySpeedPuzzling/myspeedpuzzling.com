@@ -1,0 +1,28 @@
+{#
+    Where one is in a wizard: the steps on the left from 992 px, "Step 2 of 6" with a bar below it. A step that can be opened
+    is a link. `items` (list of {label, url|null, done}), `position` (1-based), `hook` (the data-* prefix), `name` (what is
+    being set up, null before it exists)
+#}
+{%- set total = items|length -%}
+{%- set step_of = 'event_wizard.step_of'|trans({'%position%': position, '%total%': total}) -%}
+<div class="wz-progress" data-{{ hook }}-bar>
+    <div class="wz-progress-line"><span>{{ step_of }}</span><span>{{ items[position - 1].label|default('') }}</span></div>
+    <div class="wz-progress-bar" role="progressbar" aria-valuenow="{{ position }}" aria-valuemin="1" aria-valuemax="{{ total }}" aria-label="{{ step_of }}">
+        {% for item in items %}<span{{ loop.index <= position ? ' class="is-done"' }}></span>{% endfor %}
+    </div>
+</div>
+<nav class="wz-steps" aria-label="{{ 'event_wizard.steps'|trans }}" data-{{ hook }}-rail>
+    {% if name|default is not empty %}<div class="wz-steps-name">{{ name }}</div>{% endif %}
+    <ol>
+        {% for item in items %}
+            {%- set current = loop.index == position -%}
+            <li class="wz-step{{ current ? ' is-current' : (item.done ? ' is-done') }}"{% if current %} aria-current="step"{% endif %}>
+                {%- set line -%}
+                    <span class="wz-step-mark">{% if item.done and not current %}<i class="ci-check" aria-hidden="true"></i>{% else %}{{ loop.index }}{% endif %}</span>
+                    <span>{{ item.label }}</span>
+                {%- endset -%}
+                {% if item.url is not null and not current %}<a class="wz-step-line" href="{{ item.url }}">{{ line }}</a>{% else %}<span class="wz-step-line">{{ line }}</span>{% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

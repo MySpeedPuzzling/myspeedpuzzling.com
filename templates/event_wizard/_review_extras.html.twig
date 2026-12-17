@@ -4,53 +4,52 @@
     Required: extras - EventWizardExtrasState, progress - EventWizardProgress
 #}
 {%- set settings = extras.competitorPageSettings -%}
-<div class="card shadow-sm mb-3" data-event-wizard-review-extras>
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start gap-2">
-            <h2 class="h6 mb-2">{{ 'event_wizard.step.extras'|trans }}</h2>
-            <a class="small flex-shrink-0" href="{{ path('event_wizard_extras', progress.routeParameters) }}">{{ 'event_wizard.edit'|trans }}</a>
-        </div>
-        <ul class="list-unstyled small mb-0">
+<section class="mng-card mng-card--list" data-event-wizard-review-extras>
+    <header class="mng-card-head">
+        <h2 class="mng-card-title">{{ 'event_wizard.step.extras'|trans }}</h2>
+        <a class="mng-quiet mng-push" href="{{ path('event_wizard_extras', progress.routeParameters) }}">{{ 'event_wizard.edit'|trans }}</a>
+    </header>
+    <div class="wz-card-body">
+        <ul class="wz-items mb-0">
             {% if extras.registrationManaged %}
-                <li data-event-wizard-review-extra="registration"><i class="ci-check text-success me-1"></i>
-                    {{- extras.capacity is not null ? 'event_wizard.review.extras_registration_places'|trans({'%count%': extras.capacity}) : 'event_wizard.review.extras_registration'|trans -}}
+                <li data-event-wizard-review-extra="registration"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{- extras.capacity is not null ? 'event_wizard.review.extras_registration_places'|trans({'%count%': extras.capacity}) : 'event_wizard.review.extras_registration'|trans -}}</span>
                 </li>
             {% endif %}
             {% if extras.registrationLink is not null or extras.resultsLink is not null %}
-                <li data-event-wizard-review-extra="elsewhere"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.review.extras_elsewhere'|trans }}</li>
+                <li data-event-wizard-review-extra="elsewhere"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ 'event_wizard.review.extras_elsewhere'|trans }}</span></li>
             {% endif %}
             {% if extras.referees is not empty %}
-                <li data-event-wizard-review-extra="judges"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.review.extras_judges'|trans({'%count%': extras.referees|length}) }}</li>
+                <li data-event-wizard-review-extra="judges"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ 'event_wizard.review.extras_judges'|trans({'%count%': extras.referees|length}) }}</span></li>
             {% endif %}
             {% if extras.onlineTimingShown %}
-                <li data-event-wizard-review-extra="online_timing"><i class="ci-check text-success me-1"></i>{{ include('event_wizard/_online_timing_line.html.twig', {extras: extras}, with_context = false) }}</li>
+                <li data-event-wizard-review-extra="online_timing"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ include('event_wizard/_online_timing_line.html.twig', {extras: extras}, with_context = false) }}</span></li>
             {% endif %}
             {% if extras.toolkit %}
                 {% if settings.qrTagMode is not null %}
-                    <li data-event-wizard-review-extra="qr_tags"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.extras.qr_tags'|trans }} · {{ ('competitor_page.settings.qr_mode.' ~ settings.qrTagMode.value)|trans }}</li>
+                    <li data-event-wizard-review-extra="qr_tags"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ 'event_wizard.extras.qr_tags'|trans }} · {{ ('competitor_page.settings.qr_mode.' ~ settings.qrTagMode.value)|trans }}</span></li>
                 {% endif %}
                 {% if settings.competitorPages %}
-                    <li data-event-wizard-review-extra="competitor_pages"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.extras.competitor_pages'|trans }}
+                    <li data-event-wizard-review-extra="competitor_pages"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ 'event_wizard.extras.competitor_pages'|trans }}
                         {%- if settings.liveResultsBeforePublishing %} · {{ 'event_wizard.review.extras_live_results'|trans }}{% endif -%}
-                        {%- if settings.timeProposals %} · {{ 'event_wizard.review.extras_time_proposals'|trans }}{% endif -%}
+                        {%- if settings.timeProposals %} · {{ 'event_wizard.review.extras_time_proposals'|trans }}{% endif -%}</span>
                     </li>
                 {% endif %}
                 {% if extras.screensCount > 0 %}
-                    <li data-event-wizard-review-extra="timer_screen"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.extras.timer_screen_added'|trans({'%count%': extras.screensCount}) }}</li>
+                    <li data-event-wizard-review-extra="timer_screen"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ 'event_wizard.extras.timer_screen_added'|trans({'%count%': extras.screensCount}) }}</span></li>
                 {% endif %}
                 {% if extras.overlaysCount > 0 %}
-                    <li data-event-wizard-review-extra="overlay"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.extras.overlay_added'|trans({'%count%': extras.overlaysCount}) }}</li>
+                    <li data-event-wizard-review-extra="overlay"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ 'event_wizard.extras.overlay_added'|trans({'%count%': extras.overlaysCount}) }}</span></li>
                 {% endif %}
                 {% if extras.tableNamesShown %}
-                    <li data-event-wizard-review-extra="table_names"><i class="ci-check text-success me-1"></i>{{ include('event_wizard/_table_names_line.html.twig', {rounds: extras.namedTableRounds}, with_context = false) }}</li>
+                    <li data-event-wizard-review-extra="table_names"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ include('event_wizard/_table_names_line.html.twig', {rounds: extras.namedTableRounds}, with_context = false) }}</span></li>
                 {% endif %}
                 {% if extras.standingsCount > 0 %}
-                    <li data-event-wizard-review-extra="standings"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.extras.standings_set_up'|trans }}</li>
+                    <li data-event-wizard-review-extra="standings"><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ 'event_wizard.extras.standings_set_up'|trans }}</span></li>
                 {% endif %}
             {% endif %}
             {% if not extras.registrationManaged and extras.registrationLink is null and extras.resultsLink is null and extras.referees is empty and not extras.onlineTimingShown and (not extras.toolkit or (settings.qrTagMode is null and not settings.competitorPages and extras.screensCount == 0 and extras.overlaysCount == 0 and extras.standingsCount == 0 and not extras.tableNamesShown)) %}
-                <li class="text-muted" data-event-wizard-review-extra="none">{{ 'event_wizard.review.extras_none'|trans }}</li>
+                <li class="wz-quiet" data-event-wizard-review-extra="none">{{ 'event_wizard.review.extras_none'|trans }}</li>
             {% endif %}
         </ul>
     </div>
-</div>
+</section>

@@ -11,73 +11,60 @@
 {% block wizard_title %}{{ 'event_wizard.review.title'|trans }}{% endblock %}
 
 {% block wizard_content %}
-    {% if error is not null %}
-        <div class="alert alert-danger">{{ error }}</div>
-    {% endif %}
+    {% if error is not null %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context = false) }}{% endif %}
 
-    <div class="card shadow-sm mb-3" data-event-wizard-review-series>
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-start gap-2">
-                <h2 class="h5 mb-1">{{ series.name }}</h2>
-                <a class="small flex-shrink-0" href="{{ path('event_wizard_series_basics_edit', {seriesId: series.id}) }}">{{ 'event_wizard.edit'|trans }}</a>
-            </div>
-            <p class="mb-1">
-                {{ 'event_wizard_series.review.series'|trans }}
-                · {{ series.isOnline ? 'competition.form.event_type_online'|trans : (series.location ?? '') }}{% if series.locationCountryCode is not null %}<span class="visually-hidden">{{ series.isOnline or series.location is not empty ? ', ' }}{{ series.locationCountryCode.localizedName(app.request.locale) }}</span> <span class="fi fi-{{ series.locationCountryCode.name }}" aria-hidden="true"></span>{% endif %}
-            </p>
+    <section class="mng-card mng-card--list" data-event-wizard-review-series>
+        <header class="mng-card-head">
+            <h2 class="mng-card-title">{{ series.name }}</h2>
+            <a class="mng-quiet mng-push" href="{{ path('event_wizard_series_basics_edit', {seriesId: series.id}) }}">{{ 'event_wizard.edit'|trans }}</a>
+        </header>
+        <div class="wz-card-body">
+            <p class="mb-0">{{ 'event_wizard_series.review.series'|trans }} · {{ include('event_wizard/_place.html.twig', {item: series}, with_context = false) }}</p>
             {% if series.organization is not null %}
-                <p class="small text-muted mb-0">{{ 'event_wizard.basics.under'|trans({'%organization%': series.organization.name}) }}</p>
+                <p class="mng-section-help">{{ 'event_wizard.basics.under'|trans({'%organization%': series.organization.name}) }}</p>
             {% endif %}
         </div>
-    </div>
+    </section>
 
-    <div class="card shadow-sm mb-3" data-event-wizard-review-dates>
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-start gap-2">
-                <h2 class="h6 mb-2">{{ 'event_wizard_series.review.dates'|trans({'%count%': editions|length}) }}</h2>
-                <a class="small flex-shrink-0" href="{{ path('event_wizard_series_dates', {seriesId: series.id}) }}">{{ 'event_wizard_series.review.add_dates'|trans }}</a>
-            </div>
-            {% if editions is empty %}
-                <p class="text-muted small mb-0">{{ 'event_wizard_series.review.no_dates'|trans }}</p>
-            {% else %}
-                <ul class="list-unstyled mb-0 small">
-                    {% for edition in editions %}
-                        <li class="py-2{% if not loop.last %} border-bottom{% endif %}" data-event-wizard-review-date>
-                            <div class="fw-semibold">{{ edition.name }}</div>
+    <section class="mng-card mng-card--list" data-event-wizard-review-dates>
+        <header class="mng-card-head">
+            <h2 class="mng-card-title">{{ 'event_wizard_series.review.dates'|trans({'%count%': editions|length}) }}</h2>
+            <a class="mng-quiet mng-push" href="{{ path('event_wizard_series_dates', {seriesId: series.id}) }}">{{ 'event_wizard_series.review.add_dates'|trans }}</a>
+        </header>
+        {% if editions is empty %}
+            <div class="wz-card-body wz-quiet">{{ 'event_wizard_series.review.no_dates'|trans }}</div>
+        {% else %}
+            <ul class="wz-rounds">
+                {% for edition in editions %}
+                    <li data-event-wizard-review-date>
+                        <div class="wz-round-what"><div class="mng-row-title">{{ edition.name }}</div></div>
+                        <div class="wz-round-puzzles">
                             {% if edition.rounds is not empty %}
                                 {#- Every round of the date, by start (a date may have an individual and a pairs round) -#}
-                                <ul class="list-unstyled text-muted mb-0">
-                                    {% for round in edition.rounds %}
-                                        <li data-event-wizard-review-round>
-                                            {{ round.startTimeKnown ? zoned_datetime(round.startsAt, round.timezone ?? 'Europe/Prague') : round.startsAt|events_date('yMMMEd') }}
-                                            · {{- ' ' ~ round.name -}}
+                                {% for round in edition.rounds %}
+                                    <div data-event-wizard-review-round>
+                                        {{ round.startTimeKnown ? include('event_wizard/_when.html.twig', {round: {startsAt: round.startsAt, displayTimezone: round.timezone ?? 'Europe/Prague', timezoneAssumed: false}}, with_context = false) : round.startsAt|events_date('yMMMEd') }}
+                                        <small class="d-block">{{ round.name }}
                                             {%- if round.category.value == 'team' and round.teamSize is not null %} ({{ 'event_wizard.review.team_of'|trans({'%count%': round.teamSize}) }}){% endif -%}
-                                            {%- if round.minutesLimit is not null %} · {{ round.minutesLimit }} min{% endif -%}
-                                        </li>
-                                    {% endfor %}
-                                </ul>
+                                            {%- if round.minutesLimit is not null %} · {{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}{% endif -%}
+                                        </small>
+                                    </div>
+                                {% endfor %}
                             {% elseif edition.dateFrom is not null %}
-                                <div class="text-muted">{{ edition.dateFrom|events_date('yMMMEd') }} · {{ 'event_wizard_series.review.no_round'|trans }}</div>
+                                <div>{{ edition.dateFrom|events_date('yMMMEd') }} <small>{{ 'event_wizard_series.review.no_round'|trans }}</small></div>
                             {% else %}
-                                <div class="text-muted">{{ 'edition.date_not_set'|trans }}</div>
+                                <div class="wz-quiet">{{ 'edition.date_not_set'|trans }}</div>
                             {% endif %}
-                        </li>
-                    {% endfor %}
-                </ul>
-                <p class="form-text mb-0 mt-2">{{ 'event_wizard_series.review.puzzles_later'|trans }}</p>
-            {% endif %}
-        </div>
-    </div>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+            <div class="wz-card-body wz-card-body--line form-text">{{ 'event_wizard_series.review.puzzles_later'|trans }}</div>
+        {% endif %}
+    </section>
 
-    <div class="alert alert-light border d-flex align-items-start small" data-event-wizard-approval>
-        <i class="ci-announcement me-2 mt-1 text-primary"></i>
-        <span>{{ (approved_at_once ? 'event_wizard.review.public_at_once' : 'event_wizard.review.admin_checks')|trans }}</span>
-    </div>
-
-    <form method="post" action="{{ path('event_wizard_series_review', {seriesId: series.id}) }}" class="d-flex flex-wrap align-items-center gap-2 mt-3">
+    <form method="post" action="{{ path('event_wizard_series_review', {seriesId: series.id}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token('event_wizard_series_review_' ~ series.id) }}">
-        <button type="submit" name="action" value="publish" class="btn btn-primary" data-event-wizard-publish>{{ 'event_wizard.review.publish'|trans }}</button>
-        <button type="submit" name="action" value="draft" class="btn btn-outline-secondary" data-event-wizard-keep-draft>{{ 'event_wizard.review.keep_draft'|trans }}</button>
-        <a href="{{ path(progress.previous(step).route, progress.routeParameters) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
+        {{ include('event_wizard/_publish.html.twig', {back: path(progress.previous(step).route, progress.routeParameters), publish_text: (approved_at_once ? 'event_wizard.review.public_at_once' : 'event_wizard.review.admin_checks')|trans}, with_context = false) }}
     </form>
 {% endblock %}

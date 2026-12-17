@@ -4,131 +4,104 @@
 
 {% block wizard_title %}{{ 'event_wizard.puzzles.title'|trans }}{% endblock %}
 
+{% block wizard_intro %}{% if rounds is not empty %}<span data-event-wizard-decide-later>{{ 'event_wizard.puzzles.decide_later'|trans }}</span>{% endif %}{% endblock %}
+
 {% macro slot(slot, round_id, label = null, unboxed = null) %}
-    {#- W1's picker (time_form_autocomplete): brand, puzzle, a new puzzle's pieces - empty = "Decide later" -#}
-    <div class="border rounded p-2 mb-2"
-         data-controller="time-form-autocomplete"
-         data-time-form-autocomplete-optional-value="true"
-         data-time-form-autocomplete-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}"
-         data-time-form-autocomplete-add-new-puzzle-message-value="{{ 'forms.add_new_puzzle'|trans }}"
-         data-time-form-autocomplete-puzzle-required-message-value="{{ 'forms.required_field'|trans }}"
-         data-action="puzzle-search-picker:picked->time-form-autocomplete#pickFound"
-         data-event-wizard-puzzles-slot-picker>
-        <div data-controller="puzzle-search-picker" data-puzzle-search-picker-url-value="{{ path('puzzle_search_autocomplete') }}" data-puzzle-search-picker-no-results-label-value="{{ 'event_wizard_more.puzzle_search.no_results'|trans }}">
-{{ include('event_wizard/_puzzle_search.html.twig', {search_id: slot.vars.id ~ '_search'}, with_context = false) }}
-<div data-puzzle-search-picker-target="brandPath">
-        <div class="row g-2">
-            <div class="col-12 col-sm-6">{{ form_row(slot.brand, {attr: {'data-time-form-autocomplete-target': 'brand'}, help: false}) }}</div>
-            <div class="col-12 col-sm-6">{{ form_row(slot.puzzle, {attr: {'data-time-form-autocomplete-target': 'puzzle'}, help: false}) }}</div>
-        </div>
-        </div></div>
-        {%- if label is not null -%}
-            {#- Toolkit (spws-wizard.md): its label and "Unboxed" - beside the shared slot form -#}
-            <div class="row g-2 align-items-start mt-1" data-event-wizard-puzzles-slot-extras>
-                <div class="col-12 col-sm-6">{{ form_row(label, {row_attr: {class: 'mb-2'}}) }}</div>
-                <div class="col-12 col-sm-6 pt-sm-4">{{ form_row(unboxed, {row_attr: {class: 'mb-2'}}) }}</div>
-            </div>
-        {%- endif %}
-        <div data-time-form-autocomplete-target="newPuzzle" class="d-none">
-            <div class="row g-2 align-items-end">
-                <div class="col-6 col-sm-4">{{ form_row(slot.piecesCount) }}</div>
-                <div class="col-12 col-sm-8 small text-muted mb-3">
-                    {{ 'event_wizard.puzzles.new_puzzle_details'|trans }}
-                    <a href="{{ path('add_puzzle_to_round', {roundId: round_id}) }}">{{ 'event_wizard.puzzles.new_puzzle_form'|trans }}</a>
-                </div>
-            </div>
-        </div>
-    </div>
+    {% embed 'event_wizard/_puzzle_picker.html.twig' with {slot: slot, label: label, unboxed: unboxed, round_id: round_id, attr: 'data-event-wizard-puzzles-slot-picker'} only %}
+        {% block new_puzzle %}
+            <p class="form-text mt-0">
+                {{ 'event_wizard.puzzles.new_puzzle_details'|trans }}
+                <a class="wz-link" href="{{ path('add_puzzle_to_round', {roundId: round_id}) }}">{{ 'event_wizard.puzzles.new_puzzle_form'|trans }}</a>
+            </p>
+        {% endblock %}
+        {% block extras %}
+            {%- if label is not null -%}
+                {#- Toolkit (spws-wizard.md): its label and "Unboxed" - beside the shared slot form, rarely needed -#}
+                {%- set unboxed_mark = 'competition.round_puzzles.unboxed.badge'|trans -%}
+                <details class="mng-more" data-event-wizard-puzzles-slot-extras{% if not label.vars.valid or not unboxed.vars.valid %} open{% endif %} data-controller="wizard-fold" data-wizard-fold-groups-value="0" data-action="change->wizard-fold#changed">
+                    <summary>{{ label.vars.label|trans }} · {{ unboxed_mark }} <span class="mng-more-now" data-wizard-fold-target="now">{{ [label.vars.value, unboxed.vars.checked ? unboxed_mark : '']|filter(v => v is not empty)|join(', ') }}</span></summary>
+                    <div class="wz-fields">
+                        {{ form_row(label) }}
+                        {{ form_row(unboxed) }}
+                    </div>
+                </details>
+            {%- endif %}
+        {% endblock %}
+    {% endembed %}
 {% endmacro %}
 
 {% block wizard_content %}
+    {%- set back = path('event_wizard_structure', {competitionId: competition_id}) -%}
     {% if rounds is empty %}
-        <div class="alert alert-light border" data-event-wizard-puzzles-empty>
-            {{ 'event_wizard.puzzles.no_rounds'|trans }}
-            <a href="{{ path('event_wizard_structure', {competitionId: competition_id}) }}">{{ 'event_wizard.step.structure'|trans }}</a>
+        <div class="mng-card mng-empty" data-event-wizard-puzzles-empty>
+            <p class="mng-empty-text">{{ 'event_wizard.puzzles.no_rounds'|trans }}</p>
+            <div class="mng-empty-actions"><a class="btn btn-outline-secondary" href="{{ back }}">{{ 'event_wizard.step.structure'|trans }}</a></div>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-primary" href="{{ path('event_wizard_review', {competitionId: competition_id}) }}">{{ 'event_wizard.continue'|trans }} <i class="ci-arrow-right ms-1"></i></a>
-            <a href="{{ path('event_wizard_structure', {competitionId: competition_id}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
-        </div>
+        {{ include('event_wizard/_bar.html.twig', {back: back, href: path('event_wizard_review', {competitionId: competition_id})}, with_context = false) }}
     {% else %}
         <div data-controller="event-wizard-puzzles" data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
-            {{ form_start(form) }}
+            {{ form_start(form, {attr: {
+                'data-controller': 'wizard-step',
+                'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
+                'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
+            }}) }}
             {#- Enter in a field saves and continues - never the first row's "+ another puzzle" -#}
             <button type="submit" class="d-none" tabindex="-1" aria-hidden="true"></button>
             {{ form_errors(form) }}
 
             {#- One switch for every round: the reveal chosen once -#}
-            <div class="card shadow-sm mb-3" data-controller="organizer-form" data-action="change->organizer-form#update" data-event-wizard-puzzles-secret>
-                <div class="card-body">
-                    {{ form_row(form.secret) }}
-                    <div class="ms-4" data-organizer-form-target="part" data-show-field="secret" data-show-values="1">
-                        <div class="mb-3">
-                            <div class="form-label">{{ 'event_wizard.puzzle.reveal_label'|trans }}</div>
-                            {% for child in form.revealMode %}
-                                <div class="mb-1">
-                                    {{ form_widget(child) }}
-                                    {% if child.vars.value == 'stopwatch' %}
-                                        <div class="form-text mt-0 ms-4">{{ 'event_wizard.puzzle.reveal_stopwatch_help'|trans }}</div>
-                                        {#- Optional: the round's minutes after the stopwatch start (0 = right at the start) -#}
-                                        {% if form.stopwatchRevealDelayMinutes is defined %}
-                                            <div class="ms-4 mt-1" data-stopwatch-reveal-delay>{{ form_row(form.stopwatchRevealDelayMinutes, {row_attr: {class: 'mb-1'}}) }}</div>
-                                        {% endif %}
-                                    {% elseif child.vars.value == 'manual' %}
-                                        <div class="form-text mt-0 ms-4">{{ 'event_wizard.puzzle.reveal_manual_help'|trans }}</div>
-                                    {% endif %}
-                                </div>
-                            {% endfor %}
-                        </div>
-                        <div class="mb-1">
-                            <div class="form-label">{{ 'event_wizard.puzzle.hide_what'|trans }}</div>
-                            {% for child in form.hideMode %}
-                                <div class="form-check mb-1">
-                                    {{ form_widget(child, {attr: {class: 'form-check-input'}}) }}
-                                    {{ form_label(child, null, {label_attr: {class: 'form-check-label'}}) }}
-                                </div>
-                            {% endfor %}
-                        </div>
-                        <p class="form-text mb-0">{{ 'event_wizard.puzzles.secret_help'|trans }}</p>
-                    </div>
+            <section class="mng-card" data-controller="organizer-form" data-action="change->organizer-form#update" data-event-wizard-puzzles-secret>
+                <div class="form-switch wz-switch">{{ form_row(form.secret, {row_attr: {class: 'mb-0'}}) }}</div>
+                <div class="wz-part" data-organizer-form-target="part" data-show-field="secret" data-show-values="1"{{ form.secret.vars.checked ? '' : ' hidden' }}>
+                    {{ include('event_wizard/_secret.html.twig', {
+                        form: form,
+                        automatic: null,
+                        hide_help: {image_only: 'competition.round_puzzle.form.hide_mode_image_only_help'|trans, entirely: 'competition.round_puzzle.form.hide_mode_entirely_help'|trans},
+                        help: 'event_wizard.puzzles.secret_help'|trans,
+                    }, with_context = false) }}
                 </div>
-            </div>
+            </section>
 
             {% for round in rounds %}
                 {%- set round_id = round.id.toString -%}
                 {%- set row = form.rows[round_id] -%}
                 {%- set existing = round_puzzles[round_id] ?? [] -%}
-                <div class="card shadow-sm mb-3" id="round-{{ round_id }}" data-event-wizard-puzzles-row="{{ round_id }}">
-                    <div class="card-body">
-                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-1 mb-2">
-                            <h2 class="h6 mb-0">{{ round.name }}</h2>
-                            <span class="small text-muted">
-                                {{ zoned_datetime(round.startsAt, round.displayTimezone, round.timezoneAssumed) }}
-                                · {{ (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans }}
-                            </span>
-                        </div>
+                <section class="mng-card mng-card--list" id="round-{{ round_id }}" data-event-wizard-puzzles-row="{{ round_id }}">
+                    <header class="mng-card-head">
+                        <h2 class="mng-card-title">{{ round.name }}</h2>
+                        <span class="mng-card-sub">
+                            {{- include('event_wizard/_when.html.twig', {round: round}, with_context = false) }}
+                            · {{ (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans -}}
+                        </span>
+                    </header>
+                    <div class="wz-card-body">
                         {#- The round's automatic reveal this page names - a secret puzzle is added only while the round still has
                             it (AddPuzzleToCompetitionRound) -#}
                         <input type="hidden" name="automatic_reveal_at[{{ round_id }}]" value="{{ round.automaticRevealAt.timestamp }}">
 
                         {% if existing is not empty %}
-                            <ul class="list-unstyled small mb-2" data-event-wizard-puzzles-existing>
+                            <ul class="wz-items" data-event-wizard-puzzles-existing>
                                 {% for round_puzzle in existing %}
-                                    <li class="d-flex align-items-center gap-2 mb-1">
-                                        <span class="badge bg-light text-dark border">{{ round_puzzle.label }}</span>
-                                        <span class="text-truncate">{{ round_puzzle.manufacturerName }} · {{ round_puzzle.puzzleName }} · {{ round_puzzle.piecesCount }}</span>
-                                        {% if round.unboxed or round_puzzle.unboxed %}<span class="badge text-bg-light border flex-shrink-0{{ round_puzzle.hideUntilRoundStarts ? '' : ' ms-auto' }}" data-event-wizard-puzzles-unboxed><i class="bi bi-box-seam me-1"></i>{{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% endif %}
-                                        {% if round_puzzle.hideUntilRoundStarts %}<span class="badge bg-dark ms-auto flex-shrink-0"><i class="ci-locked me-1"></i>{{ ('event_wizard.puzzles.secret_' ~ round_puzzle.revealMode.value)|trans }}</span>{% endif %}
+                                    <li>
+                                        <span class="mng-pill">{{ round_puzzle.label }}</span>
+                                        <span>{{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}</small>
+                                            {#- Another round of the category has the same puzzle (shared puzzles) -#}
+                                            {% if round_puzzle.sharedWithRounds is not empty %}
+                                                <small class="d-block" data-event-wizard-puzzles-shared>
+                                                    {{ 'competition.round_puzzles.shared_with'|trans({'%rounds%': round_puzzle.sharedWithRounds|join(', ')}) }}{% if round_puzzle.sharedHideDiffers %} - {{ 'competition.round_puzzles.shared_hide_differs'|trans }}{% endif %}
+                                                </small>
+                                            {% endif %}
+                                        </span>
+                                        {% if round.unboxed or round_puzzle.unboxed or round_puzzle.hideUntilRoundStarts %}
+                                            <span class="wz-items-marks">
+                                                {% if round.unboxed or round_puzzle.unboxed %}<span class="mng-pill" data-event-wizard-puzzles-unboxed><i class="bi bi-box-seam" aria-hidden="true"></i> {{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% endif %}
+                                                {% if round_puzzle.hideUntilRoundStarts %}<span class="mng-pill"><i class="bi bi-lock" aria-hidden="true"></i> {{ ('event_wizard.puzzles.secret_' ~ round_puzzle.revealMode.value)|trans }}</span>{% endif %}
+                                            </span>
+                                        {% endif %}
                                     </li>
-                                    {#- Another round of the category has the same puzzle (shared puzzles) -#}
-                                    {% if round_puzzle.sharedWithRounds is not empty %}
-                                        <li class="form-text mt-0 mb-1" data-event-wizard-puzzles-shared>
-                                            {{ 'competition.round_puzzles.shared_with'|trans({'%rounds%': round_puzzle.sharedWithRounds|join(', ')}) }}{% if round_puzzle.sharedHideDiffers %} - {{ 'competition.round_puzzles.shared_hide_differs'|trans }}{% endif %}
-                                        </li>
-                                    {% endif %}
                                 {% endfor %}
                             </ul>
-                            <a class="small d-inline-block mb-2" href="{{ path('manage_round_puzzles', {roundId: round_id}) }}">{{ 'event_wizard.puzzle.manage_existing'|trans }}</a>
+                            <a class="mng-quiet mb-2" href="{{ path('manage_round_puzzles', {roundId: round_id}) }}">{{ 'event_wizard.puzzle.manage_existing'|trans }}</a>
                         {% endif %}
 
                         {%- set open = max(1, (open_slots[round_id] ?? 1) - (saved_counts[round_id] ?? 0)) -%}
@@ -142,46 +115,34 @@
                                 <template data-event-wizard-puzzles-slot>{{ _self.slot(slot, round_id, label, unboxed) }}</template>
                             {% endif %}
                         {% endfor %}
-                        {% if existing is empty %}<p class="form-text mt-0 mb-2"><i class="ci-time me-1"></i>{{ 'event_wizard.puzzles.decide_later'|trans }}</p>{% endif %}
 
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <button type="submit" name="another" value="{{ round_id }}" class="btn btn-sm btn-outline-secondary" data-action="event-wizard-puzzles#another" data-event-wizard-puzzles-another>
-                                <i class="ci-plus me-1"></i>{{ 'event_wizard.puzzles.another'|trans }}
-                            </button>
-                        </div>
+                        <button type="submit" name="another" value="{{ round_id }}" class="btn btn-outline-secondary" data-action="event-wizard-puzzles#another" data-event-wizard-puzzles-another>
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard.puzzles.another'|trans }}
+                        </button>
 
                         {% if row.puzzleFormat is defined %}
                             {#- Several puzzles (competition toolkit A2): shown once the round has or gets a second one - the round
                                 edit form's three choices (reliability hardening T1), K only for "Pick" -#}
-                            <div class="mt-2" data-controller="organizer-form" data-action="change->organizer-form#update" data-event-wizard-puzzles-pick{% if existing is empty and row.puzzleFormat.vars.value == 'total' and row.puzzlesToSolve.vars.valid %} hidden{% endif %}>
-                                <div class="form-label">{{ row.puzzleFormat.vars.label|trans }}</div>
-                                {% for child in row.puzzleFormat %}
-                                    <div class="form-check">
-                                        {{ form_widget(child, {attr: {class: 'form-check-input'}}) }}
-                                        {{ form_label(child, null, {label_attr: {class: 'form-check-label'}}) }}
-                                    </div>
-                                {% endfor %}
-                                {{ form_errors(row.puzzleFormat) }}
-                                <div class="col-8 col-sm-5 mt-2" data-organizer-form-target="part" data-show-field="puzzleFormat" data-show-values="pick">{{ form_row(row.puzzlesToSolve) }}</div>
+                            <div class="wz-part" data-controller="organizer-form" data-action="change->organizer-form#update" data-event-wizard-puzzles-pick{% if existing is empty and row.puzzleFormat.vars.value == 'total' and row.puzzlesToSolve.vars.valid %} hidden{% endif %}>
+                                <div class="form-label" id="{{ row.puzzleFormat.vars.id }}_label">{{ row.puzzleFormat.vars.label|trans }}</div>
+                                {{ include('event_wizard/_choices.html.twig', {field: row.puzzleFormat, labelledby: row.puzzleFormat.vars.id ~ '_label'}, with_context = false) }}
+                                <div class="wz-part" data-organizer-form-target="part" data-show-field="puzzleFormat" data-show-values="pick"{{ row.puzzleFormat.vars.value == 'pick' ? '' : ' hidden' }}><div class="mng-field-narrow">{{ form_row(row.puzzlesToSolve, {row_attr: {class: 'mb-0'}}) }}</div></div>
                             </div>
                         {% endif %}
 
-                        <details class="mt-2"{% if row.override.vars.value is not empty or not row.override.vars.valid %} open{% endif %} data-event-wizard-puzzles-override>
-                            <summary class="small">{{ 'event_wizard.puzzles.change_secret'|trans }}</summary>
-                            <div class="mt-2 col-12 col-sm-8">
-                                {{ form_row(row.override) }}
-                                <p class="form-text">{{ 'event_wizard.puzzles.automatic_at'|trans({'%time%': zoned_datetime(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
+                        <details class="mng-more"{% if row.override.vars.value is not empty or not row.override.vars.valid %} open{% endif %} data-event-wizard-puzzles-override>
+                            <summary>{{ 'event_wizard.puzzles.change_secret'|trans }}</summary>
+                            <div class="wz-fold-body mng-field-narrow">
+                                {{ form_row(row.override, {row_attr: {class: 'mb-2'}}) }}
+                                <p class="form-text mb-0">{{ 'event_wizard.puzzles.automatic_at'|trans({'%time%': include('event_wizard/_when.html.twig', {round: round, moment: round.automaticRevealAt}, with_context = false)}) }}</p>
                             </div>
                         </details>
                     </div>
-                </div>
+                </section>
             {% endfor %}
 
-            <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
-                <button type="submit" class="btn btn-primary" data-event-wizard-continue>{{ 'event_wizard.save_continue'|trans }} <i class="ci-arrow-right ms-1"></i></button>
-                <a href="{{ path('event_wizard_structure', {competitionId: competition_id}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
-                {{ form_widget(form.later, {attr: {class: 'btn btn-link text-muted ms-auto'}}) }}
-            </div>
+            {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}
+            {{ include('event_wizard/_bar.html.twig', {back: back, label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
             {{ form_end(form) }}
         </div>
     {% endif %}

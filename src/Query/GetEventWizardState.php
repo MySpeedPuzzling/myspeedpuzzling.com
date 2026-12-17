@@ -33,6 +33,7 @@ readonly final class GetEventWizardState
 
         $query = <<<SQL
 SELECT
+    c.name,
     c.is_draft,
     c.added_by_player_id::text AS added_by_player_id,
     c.series_id IS NOT NULL AS is_edition,
@@ -54,7 +55,7 @@ FROM competition c
 WHERE c.id = :competitionId
 SQL;
 
-        /** @var false|array{is_draft: bool, added_by_player_id: null|string, is_edition: bool, rounds_count: int|string, first_round_id: null|string, puzzles_count: int|string, extras_on: bool, rounds_without_puzzle: int|string, calendar_event: bool} $row */
+        /** @var false|array{name: string, is_draft: bool, added_by_player_id: null|string, is_edition: bool, rounds_count: int|string, first_round_id: null|string, puzzles_count: int|string, extras_on: bool, rounds_without_puzzle: int|string, calendar_event: bool} $row */
         $row = $this->database->executeQuery($query, ['competitionId' => $competitionId])->fetchAssociative();
 
         if ($row === false) {
@@ -74,6 +75,7 @@ SQL;
             extrasOn: (bool) $row['extras_on'],
             roundsWithoutPuzzle: (int) $row['rounds_without_puzzle'],
             calendarEvent: (bool) $row['calendar_event'],
+            name: $row['name'],
         );
     }
 }

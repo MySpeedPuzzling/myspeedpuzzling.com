@@ -1,0 +1,30 @@
+{#
+    The frame of both wizards (docs/features/organizer-pages.md "Wizards"): breadcrumb, the steps, the title with one line
+    under it, the step itself. Blocks: wizard_crumbs, wizard_steps, wizard_title, wizard_intro, wizard_content.
+#}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block content %}
+    {% block wizard_crumbs %}
+        {{ include('_breadcrumb.html.twig', {items: [
+            {label: 'events.title'|trans, url: path('events')},
+            {label: 'competition.add_event'|trans},
+        ]}) }}
+    {% endblock %}
+
+    {%- set steps_html %}{% block wizard_steps %}{% endblock %}{% endset -%}
+    {%- set intro_html %}{% block wizard_intro %}{% endblock %}{% endset -%}
+    <div class="mng wz{{ steps_html|trim is not empty ? ' wz--steps' }}">
+        {#- What an answer opens is hidden from the first paint on; without JavaScript all of it stands there -#}
+        <noscript><style>[data-organizer-form-target='part'][hidden]:not([data-event-wizard-timezone]) { display: block !important; }</style></noscript>
+        {{ steps_html }}
+        <div class="wz-main"{% block wizard_main_attr %}{% endblock %}>
+            <h1 class="mng-title">{% block wizard_title %}{% endblock %}</h1>
+            {% if intro_html|trim is not empty %}<div class="wz-intro">{{ intro_html }}</div>{% endif %}
+
+            {% block wizard_content %}{% endblock %}
+        </div>
+    </div>
+{% endblock %}

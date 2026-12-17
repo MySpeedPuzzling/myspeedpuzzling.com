@@ -1,0 +1,82 @@
+{#
+    A round's online timing settings: a line each with what is chosen, its choices behind "Edit" - one form, one Save at a
+    time (organizer_edit_form_controller.js), the fields of a closed line are posted too. Finish detection and how people
+    take part are locked from the round's start until a Reset: their lines say so and open nothing. Choosing the camera
+    shows its own lines and suggests the matching confirmation (online_round_settings_controller.js).
+    Variables: form, page_url, locked, without_camera (as the page came), refused, unsaved (the refused save left
+    something typed that is not stored).
+#}
+{% set key = 'online_rounds.settings.' %}
+{% macro words(field, key) %}
+    {%- set chosen = field.children|filter(choice => choice.vars.checked)|first -%}
+    <span data-online-round-settings-target="words" data-words-of="{{ field.vars.full_name }}">{{ chosen ? (key ~ '.' ~ chosen.vars.value)|trans }}</span>
+{%- endmacro %}
+{% set camera_only = 'data-camera-only data-online-round-settings-target="cameraOnly"' ~ (without_camera ? ' hidden') %}
+{% set options = 'online_rounds/_setting_options.html.twig' %}
+
+{{ form_start(form, {action: page_url, attr: {
+    'data-controller': 'organizer-edit-form online-round-settings',
+    'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans,
+    'data-organizer-edit-form-other-value': 'organizer.lose_other'|trans({'%name%': (key ~ 'title')|trans}),
+    'data-organizer-edit-form-refused-value': refused and unsaved ? 'true' : 'false',
+    'data-action': 'change->online-round-settings#draw organizer-edit-form:restored->online-round-settings#restored',
+}}) }}
+    {# Enter in a field saves #}
+    <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ (key ~ 'save')|trans }}</button>
+    <div class="mng-card mng-card--list">
+        <ul class="mng-list">
+            {# The simple timer, or the camera on the puzzle (join-link.md §3.1) #}
+            {% set camera_options %}{{ include(options, {field: form.cameraMode, key: key ~ 'camera_mode', lines: ['none', 'required'], beta: 'required', fieldset_attr: 'data-online-camera-mode', option_attr: 'data-online-camera-option', input_attr: 'data-action="online-round-settings#cameraModeChanged" data-online-round-settings-target="cameraMode"'}, with_context: false) }}{% endset %}
+            {% set camera_locked %}{% if locked %}<span data-camera-mode-locked><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ (key ~ 'camera_mode.locked')|trans }}</span>{% endif %}{% endset %}
+            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-camera-mode', title: form.cameraMode.vars.label|trans, value: _self.words(form.cameraMode, key ~ 'camera_mode'), text: camera_locked, locked: locked, open: refused and not form.cameraMode.vars.valid} %}
+                {% block panel %}{{ camera_options }}{% endblock %}
+            {% endembed %}
+
+            {% set confirmation_options %}{{ include(options, {field: form.confirmation, key: key ~ 'confirmation', lines: ['automatic', 'review'], help: (key ~ 'confirmation.help')|trans, fieldset_attr: 'data-online-confirmation data-online-round-settings-target="confirmation"'}, with_context: false) }}{% endset %}
+            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-confirmation', locked: false, title: form.confirmation.vars.label|trans, value: _self.words(form.confirmation, key ~ 'confirmation'), open: refused and not form.confirmation.vars.valid} %}
+                {% block panel %}{{ confirmation_options }}{% endblock %}
+            {% endembed %}
+
+            {# The camera's own lines - the simple timer has none (the entity forces them off) #}
+            {% set detection_options %}{{ include(options, {field: form.detectionMode, key: key ~ 'detection', lines: ['off', 'shadow', 'on'], help: (key ~ 'detection.how')|trans}, with_context: false) }}{% endset %}
+            {% set detection_locked %}{% if locked %}<span data-detection-locked><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ (key ~ 'detection.locked')|trans }}</span>{% endif %}{% endset %}
+            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-detection', title: form.detectionMode.vars.label|trans, value: _self.words(form.detectionMode, key ~ 'detection'), text: detection_locked, locked: locked, attr: camera_only, open: refused and not form.detectionMode.vars.valid} %}
+                {% block panel %}{{ detection_options }}{% endblock %}
+            {% endembed %}
+
+            {% set unfinished_options %}
+                {{ include(options, {field: form.unfinishedMeasure, key: key ~ 'unfinished', help: (key ~ 'unfinished.help')|trans}, with_context: false) }}
+                {# The photo comes only with the camera - the simple timer's phone asks for the number alone #}
+                <p class="mng-section-help" {{ camera_only|raw }}><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ (key ~ 'unfinished.camera_photo')|trans }}</p>
+            {% endset %}
+            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-unfinished', locked: false, title: form.unfinishedMeasure.vars.label|trans, value: _self.words(form.unfinishedMeasure, key ~ 'unfinished'), open: refused and not form.unfinishedMeasure.vars.valid} %}
+                {% block panel %}{{ unfinished_options }}{% endblock %}
+            {% endembed %}
+
+            {% set missing_options %}{{ include(options, {field: form.missingPieceRule, key: key ~ 'missing_pieces', help: (key ~ 'missing_pieces.help')|trans}, with_context: false) }}{% endset %}
+            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-missing-pieces', locked: false, title: form.missingPieceRule.vars.label|trans, value: _self.words(form.missingPieceRule, key ~ 'missing_pieces'), open: refused and not form.missingPieceRule.vars.valid} %}
+                {% block panel %}{{ missing_options }}{% endblock %}
+            {% endembed %}
+
+            {# Live video (contract phase-1b.md §2): only while a media server is configured - and only with the camera #}
+            {% if form.videoEnabled is defined %}
+                {% set video_options %}
+                    <fieldset>
+                        <legend class="visually-hidden">{{ (key ~ 'video.title')|trans }}</legend>
+                        {{ form_row(form.videoEnabled) }}
+                        {{ form_row(form.participantsSeeEachOther) }}
+                    </fieldset>
+                {% endset %}
+                {% set video_words %}<span data-online-round-settings-target="videoWords" data-off="{{ (key ~ 'video.is_off')|trans }}" data-on="{{ (key ~ 'video.is_on')|trans }}" data-each="{{ (key ~ 'video.is_on_each')|trans }}">{{ (key ~ 'video.' ~ (form.videoEnabled.vars.checked ? (form.participantsSeeEachOther.vars.checked ? 'is_on_each' : 'is_on') : 'is_off'))|trans }}</span>{% endset %}
+                {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-video', locked: false, title: (key ~ 'video.title')|trans, value: video_words, attr: 'data-online-video-settings ' ~ camera_only, open: refused and (not form.videoEnabled.vars.valid or not form.participantsSeeEachOther.vars.valid)} %}
+                    {% block panel %}{{ video_options }}{% endblock %}
+                {% endembed %}
+            {% endif %}
+        </ul>
+        {# What a page opened before the start still sends is compared with these #}
+        {% if locked %}<div hidden>{{ camera_options }}{{ detection_options }}</div>{% endif %}
+    </div>
+    {# OnlineRoundSettingsLiveUpdates: a push after the save, the heartbeat's settings hash without it #}
+    <p class="mng-section-help" data-online-settings-live>{{ (key ~ 'live_note')|trans }}</p>
+    {{ include('organizer/_save_bar.html.twig', {on_change: true, label: (key ~ 'save')|trans}, with_context: false) }}
+{{ form_end(form) }}

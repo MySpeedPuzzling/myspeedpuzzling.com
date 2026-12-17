@@ -129,6 +129,9 @@
 @import "series-page";
 @import "event-rounds";
 
+// The organiser's (manage) pages - the shared look (docs/features/organizer-pages.md)
+@import "organizer";
+
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";
 @import "league-puzzle-plan";

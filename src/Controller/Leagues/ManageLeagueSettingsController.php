@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Entity\LeagueEntrant;
+use SpeedPuzzling\Web\Entity\LeagueWeek;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueCategoryLocked;
@@ -17,23 +20,32 @@ use SpeedPuzzling\Web\FormType\LeagueSettingsFormType;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Query\GetLeagueHomeChoices;
+use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
+use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
+use SpeedPuzzling\Web\Repository\LeaguePuzzleSetItemRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRulesInWords;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesResolver;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRulesValidator;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -46,13 +58,21 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ManageLeagueSettingsController extends AbstractController
 {
+    public const string RULES_IN_WORDS_HEADER = 'X-League-Rules-In-Words';
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly LeagueRepository $leagueRepository,
+        private readonly LeagueWeekRepository $leagueWeekRepository,
         private readonly LeagueWeekRoundRepository $leagueWeekRoundRepository,
+        private readonly LeagueGroupRepository $leagueGroupRepository,
         private readonly GetLeagueHomeChoices $getLeagueHomeChoices,
         private readonly LeagueRuleFamilies $leagueRuleFamilies,
         private readonly LeagueRulesResolver $leagueRulesResolver,
+        private readonly LeagueRulesValidator $leagueRulesValidator,
+        private readonly LeagueEntrantRepository $leagueEntrantRepository,
+        private readonly LeaguePuzzleSetItemRepository $leaguePuzzleSetItemRepository,
+        private readonly LeagueRulesInWords $leagueRulesInWords,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
@@ -103,6 +123,14 @@ final class ManageLeagueSettingsController extends AbstractController
             'action' => $this->generateUrl('league_settings', ['leagueId' => $leagueId]),
         ]);
         $form->handleRequest($request);
+        $withSides = $this->leagueGroupRepository->ofLeague($league) !== [];
+        $weeks = $this->leagueWeekRepository->ofLeague($league);
+        $countingWeeks = count(array_filter($weeks, static fn (LeagueWeek $week): bool => $week->counts));
+
+        // What the rules chosen now would mean (league_rules_controller.js) - nothing is saved
+        if ($form->isSubmitted() && $request->headers->has(self::RULES_IN_WORDS_HEADER)) {
+            return $this->inWords($form->get('rules'), $storedRules, $countingWeeks, $withSides);
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $home = LeagueHomeChoice::parse($data->home);
@@ -110,13 +138,16 @@ final class ManageLeagueSettingsController extends AbstractController
             /** @var array<mixed> $rulesData */
             $rulesData = $form->get('rules')->getData();
 
+            $rules = LeagueRulesFormData::toRules($rulesData, $storedRules, $this->leagueRuleFamilies);
+            $changed = $this->changed($league, $data, $currentHome, $storedRules, $rules);
+
             try {
                 $this->messageBus->dispatch(new EditLeague(
                     leagueId: $leagueId,
                     name: $data->name ?? '',
                     description: $data->description,
                     category: $categoryLocked ? $league->category : ($data->category ?? $league->category),
-                    rules: LeagueRulesFormData::toRules($rulesData, $storedRules, $this->leagueRuleFamilies),
+                    rules: $rules,
                     slug: trim((string) $data->slug) !== '' ? trim((string) $data->slug) : null,
                 ));
 
@@ -131,6 +162,10 @@ final class ManageLeagueSettingsController extends AbstractController
 
                 $this->leagueLiveUpdates->changed($leagueId);
                 $this->addFlash('success', $this->translator->trans('league_manage.flash.saved'));
+
+                if ($changed !== null) {
+                    $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $changed);
+                }
 
                 return $this->redirectToRoute('league_settings', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueSlugTaken) {
@@ -155,12 +190,72 @@ final class ManageLeagueSettingsController extends AbstractController
             'form' => $form,
             'resolved' => $this->leagueRulesResolver->resolve($storedRules),
             'families' => $this->leagueRuleFamilies,
+            'choices' => $this->leagueRulesInWords->choices($storedRules, $countingWeeks),
+            'together' => $this->leagueRulesInWords->together($storedRules, $countingWeeks, $withSides),
+            'unfinished' => $this->leagueRulesInWords->unfinishedPuzzle($storedRules),
+            'with_sides' => $withSides,
+            // What deleting the league takes with it
+            'weeks_count' => count($weeks),
+            'teams_count' => count(array_filter($this->leagueEntrantRepository->ofLeague($league), static fn (LeagueEntrant $entrant): bool => $entrant->isRemoved() === false)),
+            'has_puzzle_plan' => $this->leaguePuzzleSetItemRepository->ofLeague($league) !== [],
             'param_labels' => $this->leagueRuleFamilies->paramLabelKeys($storedRules),
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    /**
+     * The row of the page whose setting differs - where it lands after the save; null = nothing does. Compared before the
+     * save: the league is changed by it.
+     */
+    private function changed(League $league, LeagueSettingsFormData $data, string $currentHome, LeagueRules $stored, LeagueRules $rules): null|string
+    {
+        // As the form itself would send them back unchanged, every param filled in
+        $before = LeagueRulesFormData::toRules(LeagueRulesFormData::fromRules($stored, $this->leagueRuleFamilies), $stored, $this->leagueRuleFamilies);
+
+        return match (true) {
+            $data->name !== $league->name, $data->slug !== $league->slug => 'setting-name',
+            $data->description !== $league->description => 'setting-description',
+            $data->category !== $league->category => 'setting-category',
+            $data->home !== $currentHome => 'setting-home',
+            $rules->scoring != $before->scoring => 'rule-' . LeagueRules::SCORING,
+            $rules->count != $before->count => 'rule-' . LeagueRules::COUNT,
+            $rules->missedWeek != $before->missedWeek => 'rule-' . LeagueRules::MISSED_WEEK,
+            $rules->sides != $before->sides => 'rule-' . LeagueRules::SIDES,
+            $rules->tieBreaks != $before->tieBreaks => 'rule-' . LeagueRules::TIE_BREAKS,
+            $rules->awards != $before->awards => 'rule-' . LeagueRules::AWARDS,
+            $rules != $before => 'rule-unfinished',
+            default => null,
+        };
+    }
+
+    /**
+     * @param FormInterface<mixed> $rulesForm
+     */
+    private function inWords(FormInterface $rulesForm, LeagueRules $stored, int $countingWeeks, bool $withSides): JsonResponse
+    {
+        $response = new JsonResponse(['lines' => []], Response::HTTP_UNPROCESSABLE_ENTITY);
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+
+        if ($rulesForm->isValid() === false) {
+            return $response;
+        }
+
+        /** @var array<mixed> $rulesData */
+        $rulesData = $rulesForm->getData();
+
+        try {
+            $rules = $this->leagueRulesValidator->validate(LeagueRulesFormData::toRules($rulesData, $stored, $this->leagueRuleFamilies));
+        } catch (InvalidLeagueRules) {
+            return $response;
+        }
+
+        $lines = array_map(fn (TranslatableMessage $line): string => $line->trans($this->translator), $this->leagueRulesInWords->together($rules, $countingWeeks, $withSides));
+
+        return $response->setData(['lines' => $lines])->setStatusCode(Response::HTTP_OK);
     }
 
     /**

@@ -115,13 +115,41 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-league-plan-block]'));
         $issues = $crawler->filter('[data-league-plan-issue]')->each(static fn (Crawler $issue): string => $issue->text());
         self::assertContains('Week 1, Week 2 · Competitive: 3 teams, but only 2 puzzles on the tables. One team has none.', $issues);
-        self::assertContains('2 nights, but only 1 puzzle - each team has one night without a new puzzle', $issues);
+        self::assertContains('Relaxed: 2 nights, but only 1 puzzle - each team has one night without a new puzzle', $issues);
 
         // Nothing chosen: said on the page, nothing saved
         $this->post($season, 'sets', ['mode' => 'divisions', 'copies' => [$competitive => [self::PUZZLES[0] => '0']]]);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[data-league-plan-error]');
         self::assertSame(3, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM league_puzzle_set_item WHERE league_id = :league', ['league' => $season->leagueId]));
+    }
+
+    public function testADivisionWithoutPuzzlesIsToldTheTwoWaysOnAndFillCountsWhatItCanPlace(): void
+    {
+        $season = $this->season([
+            'Long tables' => ['teams' => ['Amber Owls', 'Birch Street'], 'division' => 'Competitive'],
+            'Short tables' => ['teams' => ['Driftwood'], 'division' => 'Relaxed', 'puzzles' => []],
+        ], weeks: 2);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $said = 'Relaxed has no puzzles yet - use one set for the whole league, or add puzzles to its nights.';
+        $crawler = $this->browser->request('GET', $this->url($season));
+        self::assertStringContainsString($said, $crawler->filter('[data-league-plan-no-puzzles]')->text());
+
+        $competitive = $season->divisions['Competitive'];
+        $this->post($season, 'sets', ['mode' => 'divisions', 'plan' => '1', 'copies' => [$competitive => [self::PUZZLES[0] => '3', self::PUZZLES[1] => '3']]]);
+        $crawler = $this->browser->followRedirect();
+        $issue = $crawler->filter('[data-league-plan-issue]');
+        self::assertSame(['no_puzzles'], $issue->each(static fn (Crawler $issue): string => (string) $issue->attr('data-league-plan-issue')));
+        self::assertStringContainsString($said, $issue->text());
+        self::assertCount(1, $issue->filter('[data-league-plan-one-set]'));
+        self::assertCount(0, $crawler->filter('[data-league-plan-fill]'), 'nothing to press while nobody can be placed');
+
+        // One set for everybody: the places of Relaxed wait for the button, no line calls it a problem
+        $this->post($season, 'sets', ['mode' => 'league', 'copies' => ['league' => [self::PUZZLES[0] => '3', self::PUZZLES[1] => '3']]]);
+        $crawler = $this->browser->followRedirect();
+        self::assertStringContainsString('2 places can be filled now', $crawler->filter('[data-league-plan-status]')->text());
+        self::assertSame('Fill 2 empty places', trim($crawler->filter('[data-league-plan-fill]')->text()));
+        self::assertCount(0, $crawler->filter('[data-league-plan-issue]'));
     }
 
     public function testAPlayedPlaceIsAFactAndOnlyTheOrganiserSeesThePlan(): void
@@ -190,7 +218,7 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
      */
     private function post(PuzzlePlanSeason $season, string $action, array $values): void
     {
-        $token = $this->browser->request('GET', $this->url($season))->filter('input[name="_token"]')->first()->attr('value');
+        $token = $this->browser->request('GET', $this->url($season))->filter('form:not([data-league-publish]) input[name="_token"]')->first()->attr('value');
         $this->browser->request('POST', $this->url($season) . '/' . $action, ['_token' => $token, ...$values]);
     }
 

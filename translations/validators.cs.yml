@@ -48,3 +48,8 @@ auth:
     password_required: "Zadejte heslo."
     password_too_short: "Použijte alespoň {{ limit }} znaků."
     current_password_required: "Zadejte své současné heslo."
+competition:
+    participants:
+        import:
+            upload:
+                choose_file: "Nejdřív vyber soubor."

@@ -107,6 +107,7 @@ final class LeagueTeamsEditController extends AbstractController
                 ));
                 $this->leagueLiveUpdates->changed($leagueId);
                 $this->addFlash('success', $this->translator->trans('league_link.flash.team_saved'));
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'team-' . $entrantId);
 
                 return $this->redirectToRoute('league_teams', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused | LeagueExternalIdTaken | LeagueLinkRefused $refused) {

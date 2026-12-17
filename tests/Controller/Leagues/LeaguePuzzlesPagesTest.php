@@ -183,7 +183,9 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', self::MANAGE . '/weeks');
         self::assertCount(1, $crawler->filter(sprintf('[data-league-enter-times="%s"]', LeagueFixture::round('a', 'competitive', 5))));
-        self::assertCount(2, $crawler->filter(sprintf('[data-league-week-round="%s"]', LeagueFixture::round('a', 'competitive', 5))), 'the weeks page keeps a row per division');
+        $night = $crawler->filter(sprintf('[data-league-week-round="%s"]', LeagueFixture::round('a', 'competitive', 5)));
+        self::assertCount(1, $night, 'one row on the weeks page too');
+        self::assertCount(2, $night->filter('input[name$="[divisionIds][]"][checked]'));
     }
 
     public function testTheOrganisersChoicesWinAndTheSwitchSaves(): void

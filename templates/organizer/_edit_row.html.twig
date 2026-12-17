@@ -1,0 +1,23 @@
+{#
+    One setting of a card: what it is, what is chosen now, and its fields behind "Edit" (inside a form with
+    `organizer-edit-form`). `title`, `value` (the choice in words), `text` (a line under it), `id` (where a save lands; its
+    panel is `<id>-edit`), `open` (a refused field stands in it), `locked` (nothing to edit); embed it to fill `panel`.
+#}
+<li class="mng-row{{ locked|default(false) ? '' : ' mng-row--editable' }}" id="{{ id }}" data-organizer-edit-form-item{% if attr|default %} {{ attr|raw }}{% endif %}>
+    <div class="mng-row-main mng-setting">
+        <div class="mng-setting-name" data-organizer-edit-form-title>{{ title }}</div>
+        <div class="mng-setting-value">{{ value }}{% if text|default %}<span class="mng-row-sub">{{ text }}</span>{% endif %}</div>
+    </div>
+    {% if not locked|default(false) %}
+        <details class="mng-edit" id="{{ id }}-edit" data-organizer-edit-form-panel{{ open|default(false) ? ' open' }}>
+            {{ include('organizer/_edit_summary.html.twig', {of: title}, with_context: false) }}
+            <div class="mng-edit-panel">
+                {% block panel %}{% endblock %}
+                <div class="mng-edit-actions">
+                    <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
+                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
+                </div>
+            </div>
+        </details>
+    {% endif %}
+</li>

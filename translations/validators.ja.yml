@@ -48,3 +48,8 @@ auth:
     password_required: "パスワードを入力してください。"
     password_too_short: "{{ limit }}文字以上にしてください。"
     current_password_required: "現在のパスワードを入力してください。"
+competition:
+    participants:
+        import:
+            upload:
+                choose_file: "まずファイルを選んでください。"

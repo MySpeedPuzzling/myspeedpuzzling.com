@@ -116,7 +116,7 @@ final class LeaguePreviewTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_RIVERBEND);
         self::assertSame(self::PREVIEW, $crawler->filter('[data-league-public-link="preview"]')->attr('href'));
-        self::assertSame('Preview the public page', trim($crawler->filter('[data-league-public-link]')->text()));
+        self::assertSame('Preview the public page', $crawler->filter('[data-league-public-link]')->attr('title'));
 
         $crawler = $this->browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
         self::assertSame(self::PUBLISHED, $crawler->filter('[data-league-public-link="view"]')->attr('href'));

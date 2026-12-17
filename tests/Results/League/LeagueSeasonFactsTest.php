@@ -27,6 +27,7 @@ final class LeagueSeasonFactsTest extends TestCase
             ],
             teams: 21,
             divisions: 2,
+            teamsInTables: 19,
         );
 
         self::assertSame(4, $facts->weekday);
@@ -34,7 +35,7 @@ final class LeagueSeasonFactsTest extends TestCase
         self::assertSame('2026-12-03', $facts->firstDay?->format('Y-m-d'), 'the first night\'s local day, not its UTC day');
         self::assertSame('2026-12-10', $facts->lastDay?->format('Y-m-d'));
         self::assertSame(2, $facts->weeks);
-        self::assertSame(21, $facts->teams);
+        self::assertSame([21, 19], [$facts->teams, $facts->teamsInTables]);
         self::assertSame(2, $facts->divisions);
     }
 
@@ -51,6 +52,7 @@ final class LeagueSeasonFactsTest extends TestCase
             ],
             teams: 0,
             divisions: 0,
+            teamsInTables: 0,
         );
 
         self::assertNull($facts->weekday);
@@ -61,7 +63,7 @@ final class LeagueSeasonFactsTest extends TestCase
 
     public function testASeasonWithoutDatesHasNone(): void
     {
-        $facts = LeagueSeasonFacts::fromRows([['id' => 'w1', 'starts_on' => null]], [], teams: 3, divisions: 0);
+        $facts = LeagueSeasonFacts::fromRows([['id' => 'w1', 'starts_on' => null]], [], teams: 3, divisions: 0, teamsInTables: 3);
 
         self::assertNull($facts->firstDay);
         self::assertNull($facts->weekday);

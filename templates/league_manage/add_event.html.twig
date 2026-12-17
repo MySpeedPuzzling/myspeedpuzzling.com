@@ -2,7 +2,7 @@
 
 {#
     "Add these nights to my league" from an event (ManageLeagueAddEventController). Variables: competition
-    (CompetitionEvent), leagues (list<ManagedLeague> - the ones holding a night of the event first).
+    (CompetitionEvent), leagues (list<ManagedLeague> - of the event's kind, the ones holding a night of it first), has_league (of any kind).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -19,26 +19,28 @@
     ]}) }}
     {{ include('_return_back_button.html.twig') }}
 
-    <div class="pb-4" data-league-add-event style="max-width: 44rem;">
-        <h1 class="h2">{{ 'league_manage.add_event.title'|trans }}</h1>
-        <p class="text-muted">{{ 'league_manage.add_event.intro'|trans({'%event%': competition.name}) }}</p>
-
+    <div class="mng mng-narrow pb-4" data-league-add-event>
+        {{ include('organizer/_header.html.twig', {title: 'league_manage.add_event.title'|trans}, with_context: false) }}
         {% if leagues is not empty %}
-            <div class="list-group mb-3">
-                {% for league in leagues %}
-                    <a href="{{ path('league_add_rounds', {leagueId: league.id, competition: competition.id}) }}" class="list-group-item list-group-item-action" data-league-add-event-league="{{ league.id }}">
-                        <strong>{{ league.name }}</strong>
-                        <span class="small text-muted">· {{ league.homeName }} · {{ ('league_manage.form.category_choice.' ~ league.category.value)|trans }}</span>
-                        {% if league.holdsEvent %}<span class="badge text-bg-light ms-1">{{ 'league_manage.add_event.has_nights'|trans }}</span>{% endif %}
-                    </a>
-                {% endfor %}
+            <p class="mng-section-help mb-3">{{ 'league_manage.add_event.intro'|trans({'%event%': competition.name}) }}</p>
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% for league in leagues %}
+                        <li class="mng-row mng-row--link">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title"><a href="{{ path('league_add_rounds', {leagueId: league.id, competition: competition.id}) }}" class="mng-row-link" data-league-add-event-league="{{ league.id }}">{{ league.name }}</a>{% if league.holdsEvent %} <span class="mng-pill mng-pill--info">{{ 'league_manage.add_event.has_nights'|trans }}</span>{% endif %}</div>
+                                <ul class="mng-facts mng-facts--small"><li>{{ ('league_manage.form.category_choice.' ~ league.category.value)|trans }}</li><li>{{ league.homeName }}</li></ul>
+                            </div>
+                            <div class="mng-row-aside"><i class="bi bi-chevron-right" aria-hidden="true"></i></div>
+                        </li>
+                    {% endfor %}
+                </ul>
             </div>
+            <a href="{{ path('league_new', {competition: competition.id}) }}" class="btn btn-outline-secondary" data-league-add-event-new><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.add_event.new'|trans }}</a>
         {% else %}
-            <p data-league-add-event-none>{{ 'league_manage.add_event.none'|trans }}</p>
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-trophy', title: (has_league ? 'league_manage.add_event.none_fits' : 'league_manage.add_event.none')|trans, text: 'league_manage.list.intro'|trans, attr: 'data-league-add-event-none'} %}
+                {% block actions %}<a href="{{ path('league_new', {competition: competition.id}) }}" class="btn btn-primary" data-league-add-event-new><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.add_event.new'|trans }}</a>{% endblock %}
+            {% endembed %}
         {% endif %}
-
-        <a href="{{ path('league_new', {competition: competition.id}) }}" class="btn btn-primary" data-league-add-event-new>
-            <i class="bi bi-plus-lg me-1"></i>{{ 'league_manage.add_event.new'|trans }}
-        </a>
     </div>
 {% endblock %}

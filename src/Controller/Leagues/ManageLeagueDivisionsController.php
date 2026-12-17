@@ -11,8 +11,10 @@ use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
+use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamRefusals;
@@ -36,14 +38,16 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ManageLeagueDivisionsController extends AbstractController
 {
-    // Empty rows offered for new divisions or sides
-    private const int NEW_ROWS = 2;
+    // Empty rows offered for new divisions or sides while there are none - one alone would divide nothing
+    private const int FIRST_ROWS = 2;
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly LeagueRepository $leagueRepository,
         private readonly LeagueDivisionRepository $leagueDivisionRepository,
         private readonly LeagueGroupRepository $leagueGroupRepository,
+        private readonly LeagueEntrantRepository $leagueEntrantRepository,
+        private readonly LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private readonly LeagueTeamRefusals $leagueTeamRefusals,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
@@ -69,10 +73,8 @@ final class ManageLeagueDivisionsController extends AbstractController
         $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
 
         $league = $this->leagueRepository->get($leagueId);
-        $lists = [
-            'divisions' => array_map(static fn (object $item): array => ['id' => $item->id->toString(), 'name' => $item->name], $this->leagueDivisionRepository->ofLeague($league)),
-            'sides' => array_map(static fn (object $item): array => ['id' => $item->id->toString(), 'name' => $item->name], $this->leagueGroupRepository->ofLeague($league)),
-        ];
+        $saved = $this->saved($league);
+        $lists = array_map(static fn (array $names): array => array_map(static fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($names), array_values($names)), $saved);
         $errors = ['divisions' => null, 'sides' => null];
         $inUse = null;
 
@@ -89,6 +91,8 @@ final class ManageLeagueDivisionsController extends AbstractController
                 array_filter($lists[$list], static fn (array $row): bool => trim($row['name']) !== ''),
             ));
 
+            $eventOfNight = $this->eventOfNight($league);
+
             try {
                 if ($list === 'divisions') {
                     $envelope = $this->messageBus->dispatch(new SetLeagueDivisions($leagueId, $items, $request->request->getBoolean('confirm_clearing')));
@@ -100,7 +104,25 @@ final class ManageLeagueDivisionsController extends AbstractController
                 }
 
                 $this->leagueLiveUpdates->changed($leagueId);
-                $this->addFlash('success', $this->translator->trans('league_manage.divisions.saved_' . $list));
+                [$message, $landing] = $this->changed($list, $saved[$list], $this->saved($league)[$list]);
+                $nightsOut = $list === 'divisions' && $saved['divisions'] === [] ? array_diff_key($eventOfNight, $this->eventOfNight($league)) : [];
+
+                if ($nightsOut !== []) {
+                    // The first division took the nights out of the weeks: the way back is the next thing to do
+                    $events = array_values(array_unique($nightsOut));
+                    $this->addFlash(ManageLeagueWeeksController::NOTICE_FLASH, [
+                        'tone' => 'attention',
+                        'title' => $message,
+                        'text' => $this->translator->trans('league_manage.divisions.nights_out', ['%count%' => count($nightsOut)]),
+                        'url' => count($events) === 1
+                            ? $this->generateUrl('league_add_rounds', ['leagueId' => $leagueId, 'competition' => $events[0]])
+                            : $this->generateUrl('league_weeks', ['leagueId' => $leagueId]),
+                        'link' => $this->translator->trans('league_manage.put_nights_back'),
+                    ]);
+                } else {
+                    $this->addFlash('success', $message);
+                    $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $landing);
+                }
 
                 if ($unlinked !== []) {
                     $this->addFlash('warning', $this->translator->trans('league_manage.divisions.unlinked', [
@@ -111,14 +133,16 @@ final class ManageLeagueDivisionsController extends AbstractController
 
                 return $this->redirectToRoute('league_divisions_groups', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused $refused) {
-                $errors[$list] = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => $list === 'divisions' ? League::MAX_DIVISIONS : League::MAX_GROUPS]);
+                $errors[$list] = $this->translator->trans('league_manage.errors.' . $refused->reason . ($refused->reason === LeagueInputRefused::DUPLICATE ? '_' . $list : ''), ['%max%' => $list === 'divisions' ? League::MAX_DIVISIONS : League::MAX_GROUPS]);
             } catch (LeagueDivisionsInUse $refused) {
                 $inUse = $refused;
             }
         }
 
         foreach (['divisions' => League::MAX_DIVISIONS, 'sides' => League::MAX_GROUPS] as $list => $max) {
-            for ($added = 0; $added < self::NEW_ROWS && count($lists[$list]) < $max; $added++) {
+            $typed = array_filter($lists[$list], static fn (array $row): bool => $row['id'] === null) !== [];
+
+            for ($added = $typed ? 1 : 0, $rows = $saved[$list] === [] ? self::FIRST_ROWS : 1; $added < $rows && count($lists[$list]) < $max; $added++) {
                 $lists[$list][] = ['id' => null, 'name' => ''];
             }
         }
@@ -126,6 +150,8 @@ final class ManageLeagueDivisionsController extends AbstractController
         $response = $this->render('league_manage/divisions.html.twig', [
             'league' => $league,
             'lists' => $lists,
+            'saved' => $saved,
+            'counts' => $this->counts($league),
             'errors' => $errors,
             'in_use' => $inUse,
         ], new Response(status: $errors['divisions'] !== null || $errors['sides'] !== null || $inUse !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
@@ -133,6 +159,98 @@ final class ManageLeagueDivisionsController extends AbstractController
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    /**
+     * @return array{divisions: array<string, string>, sides: array<string, string>} id => name, in their order
+     */
+    private function saved(League $league): array
+    {
+        $saved = ['divisions' => [], 'sides' => []];
+
+        foreach ($this->leagueDivisionRepository->ofLeague($league) as $division) {
+            $saved['divisions'][$division->id->toString()] = $division->name;
+        }
+
+        foreach ($this->leagueGroupRepository->ofLeague($league) as $side) {
+            $saved['sides'][$side->id->toString()] = $side->name;
+        }
+
+        return $saved;
+    }
+
+    /**
+     * @return array<string, string> round id of a night in a week => its event's id
+     */
+    private function eventOfNight(League $league): array
+    {
+        $events = [];
+
+        foreach ($this->leagueWeekRoundRepository->ofLeague($league) as $weekRound) {
+            $events[$weekRound->round->id->toString()] = $weekRound->round->competition->id->toString();
+        }
+
+        return $events;
+    }
+
+    /**
+     * @return array<string, array{teams: int, nights: int}> id of a division or side => what uses it
+     */
+    private function counts(League $league): array
+    {
+        $teams = [];
+        $nights = [];
+
+        foreach ($this->leagueEntrantRepository->ofLeague($league) as $entrant) {
+            foreach ($entrant->isRemoved() ? [] : array_filter([$entrant->division, $entrant->group]) as $item) {
+                $teams[$item->id->toString()] = ($teams[$item->id->toString()] ?? 0) + 1;
+            }
+        }
+
+        foreach ($this->leagueWeekRoundRepository->ofLeague($league) as $weekRound) {
+            foreach (array_filter([$weekRound->leagueDivision, $weekRound->leagueGroup]) as $item) {
+                $nights[$item->id->toString()][$weekRound->round->id->toString()] = true;
+            }
+        }
+
+        $counts = [];
+
+        foreach (array_keys($teams + $nights) as $id) {
+            $counts[$id] = ['teams' => $teams[$id] ?? 0, 'nights' => count($nights[$id] ?? [])];
+        }
+
+        return $counts;
+    }
+
+    /**
+     * What a save did, in words, and where the page lands
+     *
+     * @param array<string, string> $before id => name
+     * @param array<string, string> $after
+     *
+     * @return array{string, string}
+     */
+    private function changed(string $list, array $before, array $after): array
+    {
+        $changes = [];
+
+        foreach (array_diff_key($after, $before) as $id => $name) {
+            $changes[] = ['added', $name, 'item-' . $id];
+        }
+
+        foreach (array_diff_key($before, $after) as $name) {
+            $changes[] = ['removed', $name, 'list-' . $list];
+        }
+
+        foreach (array_intersect_key($after, $before) as $id => $name) {
+            if ($name !== $before[$id]) {
+                $changes[] = ['renamed', $name, 'item-' . $id];
+            }
+        }
+
+        return count($changes) === 1
+            ? [$this->translator->trans('league_manage.divisions.done.' . $changes[0][0], ['%name%' => $changes[0][1]]), $changes[0][2]]
+            : [$this->translator->trans('league_manage.divisions.saved_' . $list), $changes[0][2] ?? 'list-' . $list];
     }
 
     /**

@@ -4923,7 +4923,7 @@ paths:
     post:
       summary: Add rounds to a league
       operationId: addLeagueRounds
-      description: '"Add rounds" (`AddRoundsToLeague`): no `weekId` = by puzzle, then by date.'
+      description: '"Add rounds" (`AddRoundsToLeague`): no `weekId` = by puzzle (a make-up of the earlier week that had it, unless the same puzzles are played in three or more weeks), then by date.'
       parameters:
       - $ref: '#/components/parameters/LeagueId'
       requestBody:
@@ -6434,8 +6434,8 @@ components:
       description: '{leagueId, wholeLeague, setsSaved, sets: [{divisionId, puzzles: [{puzzleId, letter, copies, secret, name, piecesCount,
         brand}], others}], weeks, nights: [{roundId, weekId, competitionId, startsAt, place, groupId, recorded, lacksPuzzles, used:
         [{divisionId, puzzleId, teams, copies}]}], teams: [{entrantId, name, divisionId, places: [{weekId, roundId, state (upcoming
-        / waiting / played / missed), puzzleId, letter, byHand, madeUp, conflicts}], nightUnknownWeekIds}], openPlaces, conflictPlaces,
-        issues: [{kind, weekIds, divisionId, entrantId, puzzleId, needed, available, without}]}'
+        / waiting / played / missed), puzzleId, letter, byHand, madeUp, conflicts}], nightUnknownWeekIds}], openPlaces, fillablePlaces, teamsWithoutDivision,
+        conflictPlaces, issues: [{kind, weekIds, roundIds, divisionId, entrantId, puzzleId, needed, available, without}]}'
     LeagueRosterPreview:
       type: object
       properties:

@@ -247,8 +247,7 @@
                 <div class="lg-how-body">
                     {% if state %}<p class="mb-2" data-league-how-count>{{ state.describe|trans }}</p>{% endif %}
                     <ul class="mb-2 ps-3">
-                        {# The count policy's line is said above in its own words (describe()) #}
-                        {% for rule in state ? tables.rules|filter(r => r != tables.countRule) : tables.rules %}<li>{{ rule|trans }}</li>{% endfor %}
+                        {% for rule in state ? state.rules : [] %}<li>{{ rule|trans }}</li>{% endfor %}
                         {% if tables.sidesRule is not null and league.result.groupTables|filter(t => t.divisionId == table.divisionId) is not empty %}<li>{{ tables.sidesRule|trans }}</li>{% endif %}
                     </ul>
                     <p class="mb-0 text-muted">{{ 'league_public.how.published'|trans }}</p>

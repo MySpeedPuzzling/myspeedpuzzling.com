@@ -71,10 +71,13 @@ final class LeaguePuzzlePlanJson
             'nights' => array_values($nights),
             'teams' => array_map(static fn (LeaguePuzzlePlanTeam $team): array => self::team($plan, $team), $plan->teams),
             'openPlaces' => $plan->openCells(),
+            'fillablePlaces' => $plan->fillableCells,
+            'teamsWithoutDivision' => $plan->teamsWithoutDivision,
             'conflictPlaces' => $plan->conflictCells(),
             'issues' => array_map(static fn (LeaguePuzzlePlanIssue $issue): array => [
                 'kind' => $issue->kind->value,
                 'weekIds' => $issue->weekIds,
+                'roundIds' => $issue->roundIds,
                 'divisionId' => $issue->divisionId,
                 'entrantId' => $issue->teamId,
                 'puzzleId' => $issue->puzzle?->key,

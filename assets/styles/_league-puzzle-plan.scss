@@ -1,5 +1,5 @@
-// A league's puzzle plan (templates/league_manage/puzzle_plan.html.twig, docs/features/leagues/puzzle-plan.md): white
-// cards with the soft shadow - what does not fit, the puzzles with their copies, the plan. A puzzle is its letter on its
+// A league's puzzle plan (templates/league_manage/puzzle_plan.html.twig, docs/features/leagues/puzzle-plan.md): the
+// organiser pages' cards (_organizer.scss) - what does not fit, the puzzles with their copies, the plan. A puzzle is its letter on its
 // own tint everywhere on the page. From md the whole season as a grid (the team column stays, the weeks scroll); on
 // phones the week bar shows one column and every place says its puzzle's name. Every class is `lpp-`.
 
@@ -8,7 +8,6 @@ $lpp-muted: #5b616d;
 $lpp-line: $gray-300;
 $lpp-danger: #c22f45;
 $lpp-ok: #1d7a4f;
-$lpp-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 4px 14px rgba(43, 52, 69, .06);
 
 // Twelve quiet tints, neighbours in the alphabet far apart; the letter in the same hue at 4.5:1 or more
 $lpp-tints: (
@@ -37,24 +36,6 @@ $lpp-tints: (
     display: block;
 }
 
-.lpp-intro {
-    max-width: 44rem;
-    margin-bottom: 1rem;
-    color: $lpp-muted;
-}
-
-.lpp-card {
-    margin-bottom: 1rem;
-    padding: 1rem;
-    border-radius: .75rem;
-    background: $white;
-    box-shadow: $lpp-shadow;
-
-    @include media-breakpoint-up(md) {
-        padding: 1.25rem;
-    }
-}
-
 .lpp-card-title,
 .lpp-status-title,
 .lpp-dialog-title {
@@ -76,19 +57,14 @@ $lpp-tints: (
     gap: .5rem;
 }
 
-// ---- What is missing before anything can be planned ----
-.lpp-todo {
-    display: grid;
-    gap: .625rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+// What is missing before anything can be planned
+.lpp-step-icon {
+    flex: none;
+    color: $gray-500;
+    font-size: 1.25rem;
 
-    li {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .25rem .625rem;
-        align-items: baseline;
+    &.bi-check-circle-fill {
+        color: $lpp-ok;
     }
 }
 
@@ -136,6 +112,20 @@ $lpp-tints: (
 
 .lpp-status--conflict .lpp-status-icon {
     color: $lpp-danger;
+}
+
+// The ways on from a line, under its words
+.lpp-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .375rem;
+
+    .btn {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+    }
 }
 
 .lpp-issues {
@@ -196,7 +186,7 @@ $lpp-tints: (
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    @include media-breakpoint-up(lg) {
+    @include media-breakpoint-up(xl) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
@@ -209,8 +199,17 @@ $lpp-tints: (
     min-width: 0;
 }
 
+.lpp-set-rows {
+    display: grid;
+    gap: 0 2rem;
+
+    @include media-breakpoint-up(lg) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 .lpp-set-row {
-    padding: .5rem 0;
+    padding: .375rem 0;
     border-top: 1px solid $lpp-line;
 }
 
@@ -258,23 +257,18 @@ $lpp-tints: (
 
 .lpp-puzzle-name {
     display: block;
-    overflow: hidden;
     color: $lpp-ink;
     font-size: .9375rem;
     font-weight: 600;
     line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .lpp-puzzle-more,
 .lpp-option-note {
     display: block;
-    overflow: hidden;
     color: $lpp-muted;
     font-size: .8125rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .lpp-copies {
@@ -282,20 +276,6 @@ $lpp-tints: (
     color: $lpp-muted;
     font-size: .875rem;
     white-space: nowrap;
-}
-
-.lpp-mode {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem 1.25rem;
-    margin-bottom: .75rem;
-}
-
-.lpp-mode-choice {
-    display: inline-flex;
-    gap: .5rem;
-    align-items: center;
-    cursor: pointer;
 }
 
 .lpp-set + .lpp-set {
@@ -317,11 +297,11 @@ $lpp-tints: (
 .lpp-stepper {
     display: inline-flex;
     flex: none;
-    gap: .25rem;
-    align-items: center;
 
     input {
-        width: 3.25rem;
+        width: 3rem;
+        min-height: 2.25rem;
+        padding: .25rem;
         text-align: center;
         -moz-appearance: textfield;
 
@@ -331,29 +311,81 @@ $lpp-tints: (
             -webkit-appearance: none;
         }
     }
+
+    // One control: − 3 +. On a phone the number alone - its keyboard is at hand, and the name keeps its room
+    @include media-breakpoint-up(md) {
+        input {
+            z-index: 1;
+            margin: 0 -1px;
+            border-radius: 0;
+        }
+    }
+
+    @include media-breakpoint-down(md) {
+        input {
+            width: 3.5rem;
+            min-height: 2.75rem;
+        }
+    }
 }
 
 .lpp-step {
     width: 2.25rem;
-    height: 2.25rem;
-    border: 1px solid $lpp-line;
-    border-radius: .5rem;
+    border: 1px solid $gray-400;
     background: $white;
     color: $lpp-ink;
     font-size: 1.125rem;
     line-height: 1;
+
+    &:first-child {
+        border-radius: .5rem 0 0 .5rem;
+    }
+
+    &:last-child {
+        border-radius: 0 .5rem .5rem 0;
+    }
 
     &:hover {
         background: $gray-200;
     }
 
     &:disabled {
-        opacity: .4;
+        color: $gray-500;
+    }
+
+    @include media-breakpoint-down(md) {
+        display: none;
     }
 }
 
 .lpp-sets .lpp-actions {
     margin-top: .875rem;
+}
+
+.lpp-sets-head > [aria-expanded="true"] {
+    visibility: hidden;
+}
+
+// On a phone the plan below is the thing to see: the puzzles in short
+@include media-breakpoint-down(md) {
+    .lpp-legend {
+        gap: .375rem;
+    }
+
+    .lpp-legend-item {
+        .lpp-puzzle-more {
+            display: none;
+        }
+
+        .lpp-puzzle-name {
+            font-weight: 500;
+        }
+
+        .lpp-thumb {
+            width: 2rem;
+            height: 2rem;
+        }
+    }
 }
 
 // ---- The plan ----
@@ -372,7 +404,7 @@ $lpp-tints: (
 
 .lpp-week {
     flex: none;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     padding: .375rem .875rem;
     border: 0;
     border-radius: 2rem;
@@ -471,11 +503,9 @@ button.lpp-chip {
 .lpp-chip-name {
     flex: 1 1 0;
     min-width: 0;
-    overflow: hidden;
     font-size: .875rem;
     line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .lpp-chip--open {
@@ -579,14 +609,6 @@ button.lpp-chip {
 }
 
 @include media-breakpoint-down(md) {
-    // Next to the stepper the name takes two lines rather than three letters
-    .lpp-set-row .lpp-puzzle-name {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        white-space: normal;
-    }
-
     .lpp-table,
     .lpp-table tbody,
     .lpp-table thead {
@@ -666,17 +688,13 @@ button.lpp-chip {
         right: .4375rem;
     }
 
-    .lpp-count-name {
-        display: inline-block;
-        max-width: 8.5rem;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        vertical-align: bottom;
-        white-space: nowrap;
+    // Its letter beside however many lines the name takes
+    .lpp-counts .lpp-team {
+        line-height: 1.3;
     }
 }
 
-// ---- The picker and "Shuffle": a dialog, on phones a sheet from the bottom ----
+// ---- The picker: a dialog, on phones a sheet from the bottom ----
 .lpp-dialog {
     width: min(26rem, calc(100vw - 2rem));
     max-height: min(40rem, 85vh);
@@ -702,13 +720,6 @@ button.lpp-chip {
         padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
         border-radius: 1rem 1rem 0 0;
     }
-}
-
-.lpp-dialog-actions {
-    display: flex;
-    gap: .5rem;
-    justify-content: flex-end;
-    margin-top: 1rem;
 }
 
 .lpp-picker-head {

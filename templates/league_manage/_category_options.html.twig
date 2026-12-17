@@ -1,0 +1,8 @@
+{# "Who plays" as option cards: `field` (LeagueSettingsFormType's category) with its error #}
+<div class="mng-options mng-options--short">
+    {% for choice in field %}
+        {{ include('organizer/_option.html.twig', {name: field.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans}, with_context: false) }}
+    {% endfor %}
+</div>
+{% for error in field.vars.errors %}<div class="invalid-feedback d-block">{{ error.message }}</div>{% endfor %}
+{% do field.setRendered %}

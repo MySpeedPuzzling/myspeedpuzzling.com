@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
+- [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
+- [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)
+- [ ] Puzzle plan on phones: the line under "Pair" sits about 10 px higher than the one under the week
+
 ## iOS icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
 - [ ] First days of January 2027: the normal icon back in a January build after 1.2.0 (`build_icons.py --install prism --ios-only`,
@@ -3356,3 +3361,16 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A private player whose membership ended cannot open "Who can see my profile" (a members' page), so they cannot remove
   anybody from the list. Let them open it to remove people only.
 - [ ] The apps' native Back leaves Edit profile without asking about unsaved text (needs the shells' help).
+
+## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
+
+- [ ] Adding the first division takes every night out of the weeks (a message and the overview show the way back): keep
+  them in their weeks and ask for each night's division instead
+- [ ] Two nights of one week with the same teams: the ticket import enters a team into every night of its division when
+  neither a weekday in the ticket's title nor a place tells them apart, so the puzzle plan has one cell for two nights (it names them) - ask at the import which night a
+  ticket is for
+- [ ] "Add several nights": "Untick all", the button at the top too, and a mark on a night that is in another league
+- [ ] A night named "Make-up night" comes with "make-up" ticked
+- [ ] "Weeks that count" takes 1-60 in a league of 10 weeks: say "The league has 10 weeks"
+- [ ] The breadcrumb says "Your leagues" here and "You organize" elsewhere - one way back
+- [ ] Teams: choose the division of several teams at once

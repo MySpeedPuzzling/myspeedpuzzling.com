@@ -1,0 +1,9 @@
+{# The one question dialog of a page (organizer_confirm_controller.js on an element around it and the forms) #}
+<dialog class="mng-dialog" aria-labelledby="mng-dialog-title" data-organizer-confirm-target="dialog" data-action="click->organizer-confirm#backdrop">
+    <h2 class="mng-dialog-title" id="mng-dialog-title" data-organizer-confirm-target="title"></h2>
+    <p class="mng-dialog-text" data-organizer-confirm-target="text"></p>
+    <div class="mng-dialog-actions">
+        <button type="button" class="btn btn-outline-secondary" autofocus data-action="organizer-confirm#no">{{ 'organizer.cancel'|trans }}</button>
+        <button type="button" class="btn btn-primary" data-action="organizer-confirm#yes" data-organizer-confirm-target="yes"></button>
+    </div>
+</dialog>

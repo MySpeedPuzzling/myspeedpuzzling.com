@@ -1,202 +1,236 @@
-{% extends 'base.html.twig' %}
+{% extends 'league_manage/_layout.html.twig' %}
 
-{% block title %}{{ 'league_roster.preview.title'|trans }} - {{ league.name }}{% endblock %}
+{#
+    The teams of the uploaded files before anything is saved (LeagueRosterPreviewController): what will happen and the one
+    button, what has to be chosen, the teams - each with its choices behind "Edit" - and the venues' participant lists.
+    Variables: league (LeagueRosterTargets), roster, plan, token, ticket_types
+    (LeagueRosterPreviewController::ticketTypes()), choices, not_editable, csrf_token_id.
+#}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% set league_id = league.leagueId %}
+{% set league_name = league.name %}
+{% set page_title = 'league_roster.preview.title'|trans %}
+{% set active = 'teams' %}
 
-{% block content %}
+{% macro select(name, label, items, selected, empty_label, disabled = false, missing = false) %}
+    <label class="mng-field">
+        <span class="form-label">{{ label }}</span>
+        <select name="{{ name }}" class="form-select{{ missing ? ' mng-select--warn' }}"{{ disabled ? ' disabled' }}>
+            <option value="">{{ empty_label }}</option>
+            {% for item in items %}<option value="{{ item.id }}"{{ item.id == selected ? ' selected' }}>{{ item.name }}</option>{% endfor %}
+        </select>
+    </label>
+{% endmacro %}
+
+{% block league_content %}
+    {% import 'league_roster/preview.html.twig' as ui %}
     {% set csrf = csrf_token(csrf_token_id) %}
     {% set has_divisions = league.divisions is not empty %}
     {% set has_sides = league.sides is not empty %}
     {% set has_many_venues = league.venues|length > 1 %}
+    {#- An event, or each place of an event holding several (J16) #}
+    {% set venues = league.venues|map(venue => {id: venue.id, name: venue.name}) %}
+    {# One event with several places: the place says it #}
+    {% set one_event = league.events|length == 1 %}
+    {% set can_confirm = plan.canBeApplied and not_editable is empty %}
+    {% set confirm_label = 'league_roster.preview.confirm'|trans({'%count%': plan.upserts|length}) %}
 
-    <div class="pb-4">
-        <h1 class="h2">{{ league.name }}</h1>
-        <h2 class="h4 mt-3">{{ 'league_roster.preview.title'|trans }}</h2>
+    {% embed 'organizer/_section_head.html.twig' with {title: 'league_roster.preview.title'|trans, help: 'league_roster.preview.help'|trans} %}
+        {% block actions %}
+            <form method="post" action="{{ path('league_roster_discard', {leagueId: league_id, token: token}) }}">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <button type="submit" class="mng-quiet"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>{{ 'league_roster.preview.start_over'|trans }}</button>
+            </form>
+        {% endblock %}
+    {% endembed %}
 
-        <div class="card shadow-sm mb-3">
-            <div class="card-body">
-                {{ include('league_roster/_files.html.twig', {roster: roster, captain_only: plan.captainOnly}) }}
-            </div>
-            <div class="card-footer bg-transparent">
-                <form method="post" action="{{ path('league_roster_discard', {leagueId: league.leagueId, token: token}) }}" class="d-inline">
-                    <input type="hidden" name="_token" value="{{ csrf }}">
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">{{ 'league_roster.preview.start_over'|trans }}</button>
-                </form>
-            </div>
+    {% if not_editable is not empty %}
+        {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'league_roster.preview.not_editable_title'|trans, text: 'league_roster.preview.not_editable'|trans({'%events%': not_editable|join(', ')})}, with_context: false) }}
+    {% endif %}
+
+    {# What happens, and the button that does it #}
+    <div class="mng-card">
+        <div class="mng-sum">
+            <ul class="mng-sum-lines" data-roster-summary>
+                <li class="is-ok">{{ 'league_roster.preview.new'|trans({'%count%': plan.count('new')}) }}</li>
+                {% if plan.count('known') > 0 %}<li>{{ 'league_roster.preview.known'|trans({'%count%': plan.count('known')}) }}</li>{% endif %}
+                {% if plan.count('removed') > 0 %}<li data-roster-removed>{{ 'league_roster.preview.removed'|trans({'%count%': plan.count('removed')}) }}</li>{% endif %}
+                {% if plan.count('needs_choice') > 0 %}<li class="is-warn" data-roster-needs-choice>{{ 'league_roster.preview.needs_choice'|trans({'%count%': plan.count('needs_choice')}) }}</li>{% endif %}
+                {% if plan.count('refused') > 0 %}<li class="is-warn" data-roster-refused>{{ 'league_roster.preview.refused'|trans({'%count%': plan.count('refused')}) }}</li>{% endif %}
+            </ul>
+            <form method="post" action="{{ path('league_roster_confirm', {leagueId: league_id, token: token}) }}" id="league-roster-confirm">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
+                <button type="submit" class="btn btn-primary"{{ can_confirm ? ' data-organizer-waits-for="league-roster-choices"' : ' disabled' }}>{{ confirm_label }}</button>
+                {% if can_confirm %}<p class="mng-row-sub mng-row-sub--warn mt-1 mb-0" role="status" data-organizer-waits-hint="league-roster-choices" hidden>{{ 'league_roster.preview.save_first'|trans }}</p>{% endif %}
+            </form>
         </div>
+        <details class="mng-more mt-2">
+            <summary>{{ 'league_roster.files_title'|trans }} <span class="mng-more-now">{{ roster.files|map(file => file.name)|join(', ') }}</span></summary>
+            {{ include('league_roster/_files.html.twig', {roster: roster, captain_only: plan.captainOnly}) }}
+        </details>
+    </div>
 
-        {# What happens #}
-        <ul class="list-unstyled mb-3" data-roster-summary>
-            <li>{{ 'league_roster.preview.new'|trans({'%count%': plan.count('new')}) }}</li>
-            <li>{{ 'league_roster.preview.known'|trans({'%count%': plan.count('known')}) }}</li>
-            {% if plan.count('removed') > 0 %}
-                <li class="text-warning-emphasis" data-roster-removed>{{ 'league_roster.preview.removed'|trans({'%count%': plan.count('removed')}) }}</li>
-            {% endif %}
-            {% if plan.count('needs_choice') > 0 %}
-                <li class="text-danger" data-roster-needs-choice>{{ 'league_roster.preview.needs_choice'|trans({'%count%': plan.count('needs_choice')}) }}</li>
-            {% endif %}
-            {% if plan.count('refused') > 0 %}
-                <li class="text-danger" data-roster-refused>{{ 'league_roster.preview.refused'|trans({'%count%': plan.count('refused')}) }}</li>
-            {% endif %}
-        </ul>
+    <form method="post" action="{{ path('league_roster_choices', {leagueId: league_id, token: token}) }}" data-turbo="false" id="league-roster-choices" data-controller="organizer-edit-form organizer-selected" data-action="change->organizer-selected#count" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}">
+        <input type="hidden" name="_token" value="{{ csrf }}">
+        {# Enter in a field saves the choices - never "Set for the selected" #}
+        <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ 'league_roster.preview.save_choices'|trans }}</button>
 
-        <form method="post" action="{{ path('league_roster_choices', {leagueId: league.leagueId, token: token}) }}" data-turbo="false" id="league-roster-choices">
-            <input type="hidden" name="_token" value="{{ csrf }}">
-
-            {% macro select(name, items, selected, empty_label, disabled = false) %}
-                <select name="{{ name }}" class="form-select form-select-sm" style="min-width: 9rem" {% if disabled %}disabled{% endif %}>
-                    <option value="">{{ empty_label }}</option>
-                    {% for item in items %}
-                        <option value="{{ item.id }}" {% if item.id == selected %}selected{% endif %}>{{ item.name }}</option>
-                    {% endfor %}
-                </select>
-            {% endmacro %}
-            {#- An event, or each place of an event holding several (J16) #}
-            {% set venues = league.venues|map(venue => {id: venue.id, name: venue.name}) %}
-
-            {# An order of several tickets whose known team changed its name: its teams side by side, confirmed once #}
-            {% set orders_to_confirm = plan.ordersToConfirm %}
-            {% if orders_to_confirm is not empty %}
-                <div class="alert alert-warning" data-roster-orders>
-                    <input type="hidden" name="orders_shown" value="1">
+        {# An order of several tickets whose known team changed its name: its teams side by side, confirmed once #}
+        {% set orders_to_confirm = plan.ordersToConfirm %}
+        {% if orders_to_confirm is not empty %}
+            <div class="mng-card mng-card--list" data-roster-orders>
+                <input type="hidden" name="orders_shown" value="1">
+                <div class="mng-card-head"><h3 class="mng-card-title">{{ 'league_roster.preview.orders_title'|trans }}</h3></div>
+                <ul class="mng-list">
                     {% for order in orders_to_confirm %}
-                        <div class="mb-2">
-                            <div>{{ 'league_roster.order_renumbered'|trans({'%order%': order}) }}</div>
-                            <ul class="small mb-1">
-                                {% for row in plan.teams|filter(row => row.team.orderNumber == order) %}
-                                    <li>{{ row.team.externalId }}: {% if row.knownName is not null and row.knownName != row.team.name %}<s>{{ row.knownName }}</s> → {% endif %}{{ row.team.name }}</li>
-                                {% endfor %}
-                            </ul>
-                            <label class="form-check">
-                                <input type="checkbox" class="form-check-input" name="orders[{{ order|lower|trim }}]" value="confirmed">
-                                <span class="form-check-label">{{ 'league_roster.preview.order_right'|trans }}</span>
-                            </label>
-                        </div>
+                        <li class="mng-row">
+                            <div class="mng-row-main">
+                                <p class="mng-row-text">{{ 'league_roster.order_renumbered'|trans({'%order%': order}) }}</p>
+                                <ul class="mng-plain-list my-2">
+                                    {% for row in plan.teams|filter(row => row.team.orderNumber == order) %}
+                                        <li>{{ row.team.externalId }}: {% if row.knownName is not null and row.knownName != row.team.name %}<s>{{ row.knownName }}</s> → {% endif %}{{ row.team.name }}</li>
+                                    {% endfor %}
+                                </ul>
+                                <label class="mng-check">
+                                    <input type="checkbox" class="form-check-input" name="orders[{{ order|lower|trim }}]" value="confirmed">
+                                    <span>{{ 'league_roster.preview.order_right'|trans }}</span>
+                                </label>
+                            </div>
+                        </li>
                     {% endfor %}
-                </div>
-            {% endif %}
-
-            {% if titles is not empty and (has_divisions or has_many_venues or has_sides) %}
-                <h3 class="h5">{{ 'league_roster.preview.ticket_types'|trans }}</h3>
-                <div class="table-responsive mb-3">
-                    <table class="table table-sm align-middle" data-roster-ticket-types>
-                        <thead><tr>
-                            <th>{{ 'league_roster.preview.ticket_type'|trans }}</th>
-                            {% if has_divisions %}<th>{{ 'league_roster.preview.division'|trans }}</th>{% endif %}
-                            {% if has_many_venues %}<th>{{ 'league_roster.preview.venue'|trans }}</th>{% endif %}
-                            {% if has_sides %}<th>{{ 'league_roster.preview.side'|trans }}</th>{% endif %}
-                        </tr></thead>
-                        <tbody>
-                            {% for key, title in titles %}
-                                {% set chosen = choices.tickets[key] ?? {} %}
-                                <tr>
-                                    <td>{{ title }}</td>
-                                    {% if has_divisions %}<td>{{ _self.select('tickets[' ~ key ~ '][division]', league.divisions, chosen.division ?? '', 'league_roster.preview.from_title'|trans) }}</td>{% endif %}
-                                    {% if has_many_venues %}<td>{{ _self.select('tickets[' ~ key ~ '][event]', venues, chosen.event ?? '', 'league_roster.preview.from_title'|trans) }}</td>{% endif %}
-                                    {% if has_sides %}<td>{{ _self.select('tickets[' ~ key ~ '][side]', league.sides, chosen.side ?? '', 'league_roster.preview.no_side'|trans) }}</td>{% endif %}
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
-
-            <h3 class="h5">{{ 'league_roster.preview.teams'|trans }}</h3>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle" data-roster-teams>
-                    <thead><tr>
-                        <th><span class="visually-hidden">{{ 'league_roster.preview.select'|trans }}</span></th>
-                        <th>{{ 'league_roster.preview.ticket'|trans }}</th>
-                        <th>{{ 'league_roster.preview.team'|trans }}</th>
-                        <th>{{ 'league_roster.preview.players'|trans }}</th>
-                        {% if has_divisions %}<th>{{ 'league_roster.preview.division'|trans }}</th>{% endif %}
-                        <th>{{ 'league_roster.preview.venue'|trans }}</th>
-                        {% if has_sides %}<th>{{ 'league_roster.preview.side'|trans }}</th>{% endif %}
-                        <th>{{ 'league_roster.preview.nights'|trans }}</th>
-                    </tr></thead>
-                    <tbody>
-                        {% for row in plan.teams %}
-                            {% set key = row.team.externalId|lower|trim %}
-                            {% set known_division = row.status in ['known', 'removed'] and row.divisionId is not null and row.knownName is not null %}
-                            <tr data-roster-team="{{ row.team.externalId }}" data-status="{{ row.status }}" data-division="{{ row.divisionId }}">
-                                <td><input type="checkbox" class="form-check-input" name="selected[]" value="{{ key }}" aria-label="{{ row.team.name }}"></td>
-                                <td class="text-nowrap">{{ row.team.externalId }}</td>
-                                <td class="text-break" style="min-width: 14rem">
-                                    {{ row.team.name }}
-                                    <span class="badge {{ row.status == 'new' ? 'text-bg-success' : (row.status == 'known' ? 'text-bg-secondary' : (row.status == 'removed' ? 'text-bg-warning' : 'text-bg-danger')) }}">{{ ('league_roster.status.' ~ row.status)|trans }}</span>
-                                    {% if row.refusal is not null %}
-                                        <div class="small text-danger" data-roster-refusal="{{ row.refusal }}">{{ ('league_roster.refused.' ~ row.refusal)|trans({'%max%': row.refusal == 'too_many_teams' ? constant('SpeedPuzzling\\Web\\Entity\\League::MAX_ENTRANTS') : (row.refusal == 'ticket_too_long' ? constant('SpeedPuzzling\\Web\\Entity\\LeagueEntrantTicket::EXTERNAL_ID_MAX_LENGTH') : constant('SpeedPuzzling\\Web\\Entity\\LeagueEntrant::NAME_MAX_LENGTH'))}) }}</div>
-                                    {% endif %}
-                                    {% if row.eventId is null or not_editable[row.eventId] is not defined %}
-                                        {% for message in plan.messagesOf(row) %}
-                                            <div class="small text-warning-emphasis" data-roster-team-message>{{ message|trans }}</div>
-                                        {% endfor %}
-                                    {% endif %}
-                                    {% if row.knownName is not null and row.knownName != row.team.name and row.status == 'known' %}
-                                        <div class="small text-muted">{{ 'league_roster.preview.renamed'|trans({'%name%': row.knownName}) }}</div>
-                                    {% endif %}
-                                </td>
-                                <td>{{ row.team.captain }}{% if row.team.partner is not empty %}, {{ row.team.partner }}{% else %} <span class="small text-muted">({{ 'league_roster.preview.partner_later'|trans }})</span>{% endif %}</td>
-                                {# A team's select holds only its own choice - what it gets otherwise (ticket type, the league, a guess) is the empty option, so a ticket type's choice still moves it #}
-                                {% set own = choices.teams[key] ?? {} %}
-                                {% set division_name = league.divisionName(row.divisionId) %}
-                                {% set venue_name = league.venueName(row.eventId, row.place) %}
-                                {% set side_name = league.sideName(row.sideId) %}
-                                {% if has_divisions %}<td>{{ _self.select('teams[' ~ key ~ '][division]', league.divisions, known_division ? row.divisionId : (own.division ?? ''), division_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': division_name}) : 'league_roster.preview.choose'|trans, known_division) }}</td>{% endif %}
-                                <td>{{ _self.select('teams[' ~ key ~ '][event]', venues, own.event ?? '', venue_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': venue_name}) : 'league_roster.preview.choose'|trans, row.status == 'removed') }}</td>
-                                {% if has_sides %}<td>{{ _self.select('teams[' ~ key ~ '][side]', league.sides, own.side ?? '', side_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': side_name}) : 'league_roster.preview.no_side'|trans, row.status == 'removed') }}</td>{% endif %}
-                                <td class="text-nowrap">
-                                    {{ row.rounds|length }}
-                                    {% if row.joinsFromWeek is not null %}<div class="small text-muted" data-roster-joins-from="{{ row.joinsFromWeek }}">{{ 'league_roster.preview.joins_from'|trans({'%week%': row.joinsFromWeek}) }}</div>{% endif %}
-                                    {% if row.joinsNoNight %}<div class="small text-muted text-wrap" data-roster-joins-no-night>{{ 'league_roster.preview.joins_no_night'|trans }}</div>{% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                </ul>
             </div>
-
-            <div class="d-flex flex-wrap align-items-end gap-2 mb-3" data-roster-bulk>
-                <span class="small fw-semibold">{{ 'league_roster.preview.bulk'|trans }}</span>
-                {% if has_divisions %}<div>{{ _self.select('bulk[division]', league.divisions, '', 'league_roster.preview.division'|trans) }}</div>{% endif %}
-                <div>{{ _self.select('bulk[event]', venues, '', 'league_roster.preview.venue'|trans) }}</div>
-                {% if has_sides %}<div>{{ _self.select('bulk[side]', league.sides, '', 'league_roster.preview.side'|trans) }}</div>{% endif %}
-                <button type="submit" name="apply_bulk" value="1" class="btn btn-outline-primary btn-sm">{{ 'league_roster.preview.apply_bulk'|trans }}</button>
-                <button type="submit" class="btn btn-outline-primary btn-sm ms-auto">{{ 'league_roster.preview.save_choices'|trans }}</button>
-            </div>
-        </form>
-
-        {# Each venue's participant list #}
-        <h3 class="h5">{{ 'league_roster.preview.venues'|trans }}</h3>
-        {% for event in plan.events %}
-            <div class="card mb-2" data-roster-venue="{{ event.event.id }}">
-                <div class="card-body py-2">
-                    <div class="fw-semibold">{{ event.event.name }}</div>
-                    <div class="small">{{ 'league_roster.preview.venue_people'|trans({'%new%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::New')), '%unchanged%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::Unchanged'))}) }}</div>
-                    {# A venue the user can not edit: its name only, none of its people (review 6) #}
-                    {% if not_editable[event.event.id] is not defined %}
-                        {# One-person pairs/teams are counted once above ("only their captain so far"), not per night here #}
-                        {% for message in event.plan.errors|merge(event.plan.warnings|filter(m => not (m.message ends with '.warning.team_single'))) %}
-                            <div class="small text-warning-emphasis">{{ message|trans }}</div>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-            </div>
-        {% else %}
-            <p class="text-muted">{{ 'league_roster.preview.no_venue_yet'|trans }}</p>
-        {% endfor %}
-
-        {% if not_editable is not empty %}
-            <div class="alert alert-warning">{{ 'league_roster.preview.not_editable'|trans({'%events%': not_editable|join(', ')}) }}</div>
         {% endif %}
 
-        <form method="post" action="{{ path('league_roster_confirm', {leagueId: league.leagueId, token: token}) }}" id="league-roster-confirm" class="mt-3">
-            <input type="hidden" name="_token" value="{{ csrf }}">
-            <input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
-            <button type="submit" class="btn btn-primary" {% if not plan.canBeApplied or not_editable is not empty %}disabled{% endif %}>
-                {{ 'league_roster.preview.confirm'|trans({'%count%': plan.upserts|length}) }}
-            </button>
-        </form>
+        {% if ticket_types is not empty and (has_divisions or has_many_venues or has_sides) %}
+            <section class="mng-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'league_roster.preview.ticket_types'|trans, help: 'league_roster.preview.ticket_types_help'|trans}, with_context: false) }}
+                <div class="mng-card mng-card--list">
+                    <ul class="mng-list" data-roster-ticket-types>
+                        {# What its teams wait for comes first, marked; the others say what their title told #}
+                        {% for type in ticket_types %}
+                            {% set key = type.key %}
+                            {% set chosen = choices.tickets[key] ?? {} %}
+                            {% set told = {
+                                division: type.division ? (league.divisions|length == 1 ? 'league_roster.preview.suggested' : 'league_roster.preview.from_title')|trans({'%name%': type.division}) : ('league_roster.preview.' ~ ('division' in type.missing ? 'choose_division' : 'choose'))|trans,
+                                venue: type.venue ? 'league_roster.preview.from_title'|trans({'%name%': type.venue}) : ('league_roster.preview.' ~ ('venue' in type.missing ? 'choose_venue' : 'choose'))|trans,
+                            } %}
+                            <li class="mng-row" data-roster-ticket-type="{{ key }}"{% if type.missing is not empty %} data-roster-type-missing="{{ type.missing|join(' ') }}"{% endif %}>
+                                <div class="mng-row-main"><div class="mng-row-title">{{ type.title }}</div></div>
+                                <div class="mng-row-choices mng-row-choices--words">
+                                    {% if has_divisions %}{{ ui.select('tickets[' ~ key ~ '][division]', 'league_roster.preview.division'|trans, league.divisions, chosen.division ?? '', told.division, false, 'division' in type.missing) }}{% endif %}
+                                    {% if has_many_venues %}{{ ui.select('tickets[' ~ key ~ '][event]', 'league_roster.preview.venue'|trans, venues, chosen.event ?? '', told.venue, false, 'venue' in type.missing) }}{% endif %}
+                                    {% if has_sides %}{{ ui.select('tickets[' ~ key ~ '][side]', 'league_roster.preview.side'|trans, league.sides, chosen.side ?? '', 'league_roster.preview.no_side'|trans) }}{% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </section>
+        {% endif %}
+
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_roster.preview.teams'|trans, help: 'league_roster.preview.teams_help'|trans}, with_context: false) }}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list" data-roster-teams>
+                    {# What needs a hand first #}
+                    {% set first = {needs_choice: 0, refused: 1} %}
+                    {% for row in plan.teams|sort((a, b) => (first[a.status] ?? 2) <=> (first[b.status] ?? 2)) %}
+                        {% set key = row.team.externalId|lower|trim %}
+                        {% set known_division = row.status in ['known', 'removed'] and row.divisionId is not null and row.knownName is not null %}
+                        {# A team's select holds only its own choice - what it gets otherwise (ticket type, the league, a guess) is the empty option, so a ticket type's choice still moves it #}
+                        {% set own = choices.teams[key] ?? {} %}
+                        {% set division_name = league.divisionName(row.divisionId) %}
+                        {% set venue_name = league.venueName(row.eventId, row.place) %}
+                        {% set side_name = league.sideName(row.sideId) %}
+                        <li class="mng-row mng-row--editable" data-roster-team="{{ row.team.externalId }}" data-status="{{ row.status }}" data-division="{{ row.divisionId }}" data-organizer-edit-form-item>
+                            <input type="checkbox" class="form-check-input mng-row-check" data-organizer-edit-form-ignore name="selected[]" value="{{ key }}" aria-label="{{ 'league_roster.preview.select'|trans }}: {{ row.team.name }}">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title"><span data-organizer-edit-form-title>{{ row.team.name }}</span> <span class="mng-pill{{ {new: ' mng-pill--ok', removed: ' mng-pill--warn', needs_choice: ' mng-pill--warn', refused: ' mng-pill--danger'}[row.status] ?? '' }}">{{ ('league_roster.status.' ~ row.status)|trans }}</span></div>
+                                <ul class="mng-facts mng-facts--small">
+                                    <li>{{ row.team.captain }}{% if row.team.partner is not empty %}, {{ row.team.partner }}{% else %} ({{ 'league_roster.preview.partner_later'|trans }}){% endif %}</li>
+                                    <li>{{ 'league_roster.preview.ticket'|trans }} {{ row.team.externalId }}</li>
+                                    {% if has_divisions and division_name is not null %}<li>{{ division_name }}</li>{% endif %}
+                                    {% if venue_name is not null %}<li>{{ one_event ? row.place ?? venue_name : venue_name }}</li>{% endif %}
+                                    {% if side_name is not null %}<li>{{ side_name }}</li>{% endif %}
+                                    {% if row.rounds is not empty %}<li>{{ 'league_manage.puzzle_plan.n_nights'|trans({'%count%': row.rounds|length}) }}</li>{% endif %}
+                                    {% if row.joinsFromWeek is not null %}<li data-roster-joins-from="{{ row.joinsFromWeek }}">{{ 'league_roster.preview.joins_from'|trans({'%week%': row.joinsFromWeek}) }}</li>{% endif %}
+                                </ul>
+                                {% if row.status == 'needs_choice' %}
+                                    {% set missing = (has_divisions and row.divisionId is null ? ['league_roster.preview.division'|trans] : [])|merge(row.eventId is null ? ['league_roster.preview.venue'|trans] : []) %}
+                                    {% if row.orderToConfirm or missing is not empty %}<p class="mng-row-sub mng-row-sub--warn">{{ row.orderToConfirm ? 'league_roster.preview.order_above'|trans : 'league_roster.preview.to_choose'|trans({'%what%': missing|join(', ')}) }}</p>{% endif %}
+                                {% endif %}
+                                {% if row.joinsNoNight %}<p class="mng-row-sub" data-roster-joins-no-night>{{ 'league_roster.preview.joins_no_night'|trans }}</p>{% endif %}
+                                {% if row.refusal is not null %}
+                                    <p class="mng-row-sub mng-row-sub--danger" data-roster-refusal="{{ row.refusal }}">{{ ('league_roster.refused.' ~ row.refusal)|trans({'%max%': row.refusal == 'too_many_teams' ? constant('SpeedPuzzling\\Web\\Entity\\League::MAX_ENTRANTS') : (row.refusal == 'ticket_too_long' ? constant('SpeedPuzzling\\Web\\Entity\\LeagueEntrantTicket::EXTERNAL_ID_MAX_LENGTH') : constant('SpeedPuzzling\\Web\\Entity\\LeagueEntrant::NAME_MAX_LENGTH'))}) }}</p>
+                                {% endif %}
+                                {% if row.eventId is null or not_editable[row.eventId] is not defined %}
+                                    {% for message in plan.messagesOf(row) %}<p class="mng-row-sub" data-roster-team-message>{{ message|trans }}</p>{% endfor %}
+                                {% endif %}
+                                {% if row.knownName is not null and row.knownName != row.team.name and row.status == 'known' %}<p class="mng-row-sub">{{ 'league_roster.preview.renamed'|trans({'%name%': row.knownName}) }}</p>{% endif %}
+                            </div>
+                            <details class="mng-edit" data-organizer-edit-form-panel>
+                                {{ include('organizer/_edit_summary.html.twig', {of: row.team.name}, with_context: false) }}
+                                <div class="mng-edit-panel">
+                                    <div class="mng-row-choices">
+                                        {% if has_divisions %}{{ ui.select('teams[' ~ key ~ '][division]', 'league_roster.preview.division'|trans, league.divisions, known_division ? row.divisionId : (own.division ?? ''), division_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': division_name}) : 'league_roster.preview.choose'|trans, known_division) }}{% endif %}
+                                        {{ ui.select('teams[' ~ key ~ '][event]', 'league_roster.preview.venue'|trans, venues, own.event ?? '', venue_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': venue_name}) : 'league_roster.preview.choose'|trans, row.status == 'removed') }}
+                                        {% if has_sides %}{{ ui.select('teams[' ~ key ~ '][side]', 'league_roster.preview.side'|trans, league.sides, own.side ?? '', side_name is not null ? 'league_roster.preview.suggested'|trans({'%name%': side_name}) : 'league_roster.preview.no_side'|trans, row.status == 'removed') }}{% endif %}
+                                    </div>
+                                    <div class="mng-edit-actions">
+                                        <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
+                                        <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
+                                    </div>
+                                </div>
+                            </details>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div class="mng-card-foot mng-bulk" data-organizer-edit-form-ignore data-roster-bulk>
+                    <span class="mng-bulk-title" aria-live="polite">{{ 'league_roster.preview.bulk'|trans }} <span data-organizer-selected-target="count"></span></span>
+                    <div class="mng-row-choices">
+                        {% if has_divisions %}{{ ui.select('bulk[division]', 'league_roster.preview.division'|trans, league.divisions, '', 'league_roster.preview.unchanged'|trans) }}{% endif %}
+                        {{ ui.select('bulk[event]', 'league_roster.preview.venue'|trans, venues, '', 'league_roster.preview.unchanged'|trans) }}
+                        {% if has_sides %}{{ ui.select('bulk[side]', 'league_roster.preview.side'|trans, league.sides, '', 'league_roster.preview.unchanged'|trans) }}{% endif %}
+                        <button type="submit" name="apply_bulk" value="1" class="btn btn-outline-secondary">{{ 'league_roster.preview.apply_bulk'|trans }}</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {{ include('organizer/_save_bar.html.twig', {on_change: true}, with_context: false) }}
+    </form>
+
+    {# Each venue's participant list #}
+    <section class="mng-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'league_roster.preview.venues'|trans}, with_context: false) }}
+        {% if plan.events is empty %}
+            <p class="mng-section-help">{{ 'league_roster.preview.no_venue_yet'|trans }}</p>
+        {% else %}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% for event in plan.events %}
+                        <li class="mng-row" data-roster-venue="{{ event.event.id }}">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title">{{ event.event.name }}</div>
+                                <p class="mng-row-sub">{{ 'league_roster.preview.venue_people'|trans({'%new%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::New')), '%unchanged%': event.plan.count(constant('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction::Unchanged'))}) }}</p>
+                                {# A venue the user can not edit: its name only, none of its people (review 6) #}
+                                {% if not_editable[event.event.id] is not defined %}
+                                    {# One-person pairs/teams are counted once above ("only their captain so far"), not per night here #}
+                                    {% for message in event.plan.errors|merge(event.plan.warnings|filter(m => not (m.message ends with '.warning.team_single'))) %}
+                                        <p class="mng-row-sub">{{ message|trans }}</p>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    </section>
+
+    <div class="mng-form-end">
+        {% if can_confirm %}<p class="mng-row-sub mng-row-sub--warn mb-0" data-organizer-waits-hint="league-roster-choices" hidden>{{ 'league_roster.preview.save_first'|trans }}</p>{% endif %}
+        <button type="submit" form="league-roster-confirm" class="btn btn-outline-primary"{{ can_confirm ? ' data-organizer-waits-for="league-roster-choices"' : ' disabled' }}>{{ confirm_label }}</button>
     </div>
 {% endblock %}

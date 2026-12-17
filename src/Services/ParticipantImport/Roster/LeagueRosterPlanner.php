@@ -360,6 +360,18 @@ readonly final class LeagueRosterPlanner
         return null;
     }
 
+    /**
+     * What a ticket's title says by itself, for the ticket type's choices ("From the title: Competitive").
+     *
+     * @return array{division: null|string, event: null|string} ids
+     */
+    public static function readFromTitle(string $title, null|string $chosenDivision, LeagueRosterTargets $targets): array
+    {
+        $division = self::guessDivision($title, $targets);
+
+        return ['division' => $division, 'event' => self::guessVenue($title, self::weekdayOf($title), $chosenDivision ?? $division, $targets)];
+    }
+
     private static function guessDivision(string $title, LeagueRosterTargets $targets): null|string
     {
         if (count($targets->divisions) === 1) {

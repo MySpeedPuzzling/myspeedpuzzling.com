@@ -48,3 +48,8 @@ auth:
     password_required: "Enter a password."
     password_too_short: "Use at least {{ limit }} characters."
     current_password_required: "Enter your current password."
+competition:
+    participants:
+        import:
+            upload:
+                choose_file: "Choose a file first."

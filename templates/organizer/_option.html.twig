@@ -1,0 +1,15 @@
+{#
+    One choice of a few as a card: `name`, `value`, `checked`, `title`, `text` (one line), `type` (radio|checkbox),
+    `attr` (the input's); embed it to fill `more` with what only this choice asks for.
+#}
+<div class="mng-option">
+    <label class="mng-option-label">
+        <input type="{{ type|default('radio') }}" class="form-check-input" name="{{ name }}" value="{{ value }}"{{ checked|default(false) ? ' checked' }}{% if attr|default %} {{ attr|raw }}{% endif %}>
+        <span>
+            <span class="mng-option-title">{{ title }}</span>
+            {% if text|default %}<span class="mng-option-text">{{ text }}</span>{% endif %}
+        </span>
+    </label>
+    {% set more_html %}{% block more %}{% endblock %}{% endset %}
+    {% if more_html|trim %}<div class="mng-option-more">{{ more_html }}</div>{% endif %}
+</div>

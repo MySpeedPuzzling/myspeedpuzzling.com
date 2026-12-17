@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Value\RoundTimezone;
+
+/**
+ * The nights of a league's manage pages in one statement: when and where each is, and how many of its entries have a
+ * result - counted as the results desk counts them (GetRoundResultsOverview: solo = its people going to the event, pairs
+ * and teams = its teams). Organiser-only: LeagueNights decides which nights' counts the viewer may read.
+ */
+readonly final class GetLeagueNightFacts
+{
+    public function __construct(
+        private Connection $database,
+    ) {
+    }
+
+    /**
+     * @param list<string> $alsoRoundIds nights to describe that are not in the league (a refused save shows them)
+     *
+     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: DateTimeImmutable, timezone: string, time_known: bool, published: bool, place: string, entries: int, with_result: int}> by round id
+     */
+    public function ofLeague(string $leagueId, array $alsoRoundIds = []): array
+    {
+        $going = CompetitionParticipantGoing::sql('cp');
+
+        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, published: bool, place: null|string, entries: int, with_result: int}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT
+    cr.id::text AS round_id,
+    cr.name AS round_name,
+    c.id::text AS competition_id,
+    c.name AS competition_name,
+    cr.starts_at,
+    cr.timezone,
+    c.location_country_code AS competition_country,
+    cs.location_country_code AS series_country,
+    cr.start_time_known AS time_known,
+    cr.results_published_at IS NOT NULL AS published,
+    (
+        SELECT MIN(placed.place)
+        FROM league_week_round placed
+        INNER JOIN league_week placed_week ON placed_week.id = placed.week_id
+        WHERE placed.round_id = cr.id AND placed_week.league_id = :leagueId
+    ) AS place,
+    entries.total AS entries,
+    entries.with_result
+FROM competition_round cr
+INNER JOIN competition c ON c.id = cr.competition_id
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+LEFT JOIN LATERAL (
+    SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE entry.has_result) AS with_result
+    FROM (
+        SELECT (cpr.result_seconds IS NOT NULL OR cpr.result_pieces_placed IS NOT NULL OR cpr.result_did_not_start) AS has_result
+        FROM competition_participant_round cpr
+        INNER JOIN competition_participant cp ON cp.id = cpr.participant_id AND {$going}
+        WHERE cpr.round_id = cr.id AND cr.category = 'solo'
+        UNION ALL
+        SELECT (ct.result_seconds IS NOT NULL OR ct.result_pieces_placed IS NOT NULL OR ct.result_did_not_start) AS has_result
+        FROM competition_team ct
+        WHERE ct.round_id = cr.id AND cr.category <> 'solo'
+    ) entry
+) entries ON TRUE
+WHERE cr.id IN (
+        SELECT lwr.round_id
+        FROM league_week_round lwr
+        INNER JOIN league_week lw ON lw.id = lwr.week_id
+        WHERE lw.league_id = :leagueId
+    )
+    OR cr.id::text IN (:alsoRoundIds)
+ORDER BY cr.starts_at, cr.name, cr.id
+SQL, [
+            'leagueId' => $leagueId,
+            'alsoRoundIds' => $alsoRoundIds === [] ? [''] : array_map(strtolower(...), $alsoRoundIds),
+        ], [
+            'alsoRoundIds' => ArrayParameterType::STRING,
+        ]);
+
+        $facts = [];
+
+        foreach ($rows as $row) {
+            $facts[$row['round_id']] = [
+                'round_id' => $row['round_id'],
+                'round_name' => $row['round_name'],
+                'competition_id' => $row['competition_id'],
+                'competition_name' => $row['competition_name'],
+                'starts_at' => new DateTimeImmutable($row['starts_at'], new \DateTimeZone('UTC')),
+                'timezone' => RoundTimezone::resolve($row['timezone'], $row['competition_country'], $row['series_country']),
+                'time_known' => $row['time_known'],
+                'published' => $row['published'],
+                'place' => $row['place'] ?? '',
+                'entries' => $row['entries'],
+                'with_result' => $row['with_result'],
+            ];
+        }
+
+        return $facts;
+    }
+}

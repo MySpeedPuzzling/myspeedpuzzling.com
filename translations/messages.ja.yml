@@ -1089,7 +1089,6 @@
 competition_referees:
   title: "審判"
   button: "審判"
-  intro: "審判はライブ入力でスマートフォンから結果を入力できます。それ以外はできません。イベント、参加者、ラウンド、テーブル番号、通過の変更や結果の公開はできません。審判にはMySpeedPuzzlingのアカウントが必要です。あなたとイベントの他の主催者は、いつでも結果を入力できます。"
   link:
     title: "審判用リンク"
     help: "審判に送るか、QRコードを読み取ってもらってください。リンクは常に現在進行中のラウンドを開き、審判はご自身のアカウントでサインインします。"
@@ -1110,16 +1109,10 @@ competition_referees:
     limit_reached: "1つのイベントに設定できる審判は最大%limit%人です。"
   list:
     title: "審判（%count%）"
-    empty: "審判はまだいません。"
-    player: "プレイヤー"
-    added: "追加日"
-    activity: "アクティビティ"
     activity_value: "{0}結果%count%件・最終 %time%（%round%）|]0,Inf[結果%count%件・最終 %time%（%round%）"
     activity_none: "まだ結果はありません"
-    activity_help: "アクティビティは、最後の変更をこの審判が行った結果の数です。"
   remove:
     button: "削除"
-    confirm: "%name%を審判から外しますか？入力済みの結果は残ります。"
     done: "審判を外しました。入力済みの結果は残ります。"
     expired: "ページを開いたまま時間が経ちすぎました。何も削除されていません。もう一度お試しください。"
 
@@ -5055,19 +5048,15 @@ qr_code:
     "closing": "あなたの成功を望んでいます。フェアにプレイすれば、私たちがサポートします。"
 "competition":
   "add_event": "イベントを追加"
-  "edit_event": "イベントを編集"
   "edit": "編集"
-  "pending_approval_info": "このイベントは管理者の承認待ちで、まだ他のユーザーには表示されていません。"
   "draft_info": "このイベントは下書きです。あなたとチームだけが見られます。"
   "draft_publish_admin_checks": "準備ができたら公開してください。公開前に管理者が確認します（通常1日以内）。"
   "draft_publish_public_at_once": "準備ができたら公開してください。公開するとすぐに誰でも見られるようになります。"
   "draft_publish_edition": "準備ができたら公開してください。"
   "rejected_info": "このイベントは承認されませんでした。"
-  "rejection_reason": "理由"
   "save_changes": "変更を保存"
   "manage_rounds": "ラウンド管理"
   "manage_editions": "エディション管理"
-  "rounds_count": "ラウンド"
   "manage_puzzles": "パズル管理"
   "back_to_edit": "イベントに戻る"
   "back_to_rounds": "ラウンドに戻る"
@@ -5079,17 +5068,14 @@ qr_code:
   "editions": "エディション"
   "puzzles": "パズル"
   "add_puzzle": "パズルを追加"
-  "remove": "削除"
   "no_rounds": "まだラウンドがありません。各ラウンドは制限時間付きのパズルセッションです。ラウンドを追加してパズルの割り当てとタイム計測を始めましょう。"
   "no_editions": "まだエディションがありません。各エディションはこの定期イベントの1回分です。最初のエディションを追加しましょう。"
-  "confirm_delete_round": "このラウンドを削除してもよろしいですか？"
   "hidden_until_start": "開始まで非表示"
   "participants_coming_soon": "参加者管理は%date%までに準備される予定です。"
   "round":
     "name": "名前"
     "starts_at": "開始時間"
     "minutes_limit": "制限時間"
-    "puzzles": "パズル"
     "category":
       "solo": "ソロ"
       "duo": "ペア"
@@ -5123,7 +5109,6 @@ qr_code:
   "puzzle":
     "name": "名前"
     "brand": "ブランド"
-    "pieces": "ピース"
     "hidden": "表示設定"
   "form":
     "name": "イベント名"
@@ -5186,12 +5171,9 @@ qr_code:
       "hide_new_puzzle": "新しいパズルの場合はMySpeedPuzzling全体（検索、ブランドページ、パズル自体のページを含む）で非公開になり、公開されるまではあなたを含め誰もタイムの追加、コレクションやウィッシュリストへの追加、出品、貸し出しができません。"
       "hide_existing_puzzle": "データベースにすでにある公開済みのパズルは、MySpeedPuzzlingの他の場所では公開のままで、イベントページでのみ非表示になります。まだ非公開のパズル（別のラウンドで使われているもの、または以前にあなたが追加したもの）は、それを非公開にしている最後のラウンドが公開するまで、すべての場所で非公開のままです。"
       "hide_mode_image_only": "画像のみ非表示"
-      "hide_mode_image_only_help": "非表示になるのは画像だけで、それに伴いEANとブランドコードも非表示になります（箱が分かってしまうため）。名前とブランドは公開されます（イベントページで、新しいパズルの場合はMySpeedPuzzling全体で）。"
       "hide_mode_entirely": "パズルを完全に非表示"
-      "hide_mode_entirely_help": "名前、ブランド、画像は公開まで非公開のままです。"
       "hide_help_round_started": "このラウンドはすでに始まっているため、今追加した非公開パズルはすぐに公開されます。"
   "reveal":
-    "round_start": "ラウンド開始：%time%"
     "after_start": "{0}ラウンド開始時|]0,Inf[ラウンド開始の%count%分後"
     "automatic_line": "自動公開：%after_start% – %time%"
     "change_delay": "変更"
@@ -5353,12 +5335,7 @@ qr_code:
     "converted_to_series": "イベントが定期シリーズに変換されました。"
     "deleted": "イベントを削除しました。"
   "convert_to_series":
-    "title": "定期シリーズに変換"
-    "description": "このイベントを定期シリーズに変換します。現在のイベントは新しいシリーズの最初のエディションになります。すべての参加者、ラウンド、データは保持されます。"
-    "button": "シリーズに変換"
-    "confirm": "このイベントを定期シリーズに変換してもよろしいですか？この操作は元に戻せません。"
   "delete":
-    "danger_zone_title": "危険ゾーン"
     "button": "イベントを削除"
     "modal_title": "イベントを削除"
     "modal_body": "\"%name%\"を削除してもよろしいですか？この操作は元に戻せません。"
@@ -5607,7 +5584,6 @@ competition_registration:
   settings:
     button: "参加登録"
     title: "参加登録"
-    intro: "イベントページ上でパズラーが直接参加登録できるようにします。参加者の上限、登録の受付期間、参加費を設定できます。満員になると新しい登録はキャンセル待ちになり、空いた枠を誰に割り当てるかは主催者が決めます。参加者ページで全員を確認し、支払い済みの人に印を付け、当日はチェックインを行えます。"
     no_payment_processing: "MySpeedPuzzlingでは支払いを一切処理しません。参加費は主催者ご自身で集め、参加者に「支払い済み」の印を付けてください。"
     managed: "MySpeedPuzzlingで参加登録を管理する"
     managed_help: "オンにするまでは、これまでどおり「参加予定」ボタンと（お持ちの場合は）ご自身の登録リンクで運用されます。"
@@ -5623,7 +5599,6 @@ competition_registration:
     entry_fee_help: "入力したとおりに公開されます（例：「チーム1組1500円、ソロ1000円」）。無料イベントの場合は空欄にしてください。"
     payment_instructions: "お支払い方法の案内"
     payment_instructions_help: "登録したパズラーと、その確認メールにのみ表示されます（例：銀行口座や支払い用のID）。"
-    save: "参加登録の設定を保存"
     not_public: "パズラーが登録できるのは、イベントが承認されて一般公開された後です。"
     going_count_warning: "{1}すでに1人が「参加予定」を押しています。管理をオンにすると、その人の枠が確保されます（予約済み）。|[0,Inf[すでに%count%人が「参加予定」を押しています。管理をオンにすると、その人たちの枠が確保されます（予約済み）。"
     waitlist_switch_off_warning: "{1}キャンセル待ちが1人います。管理をオフにすると、その人も他の人と同じく参加予定になり、枠が空いたことをメールでお知らせします。|[0,Inf[キャンセル待ちが%count%人います。管理をオフにすると、その人たちも他の人と同じく参加予定になり、枠が空いたことをメールでお知らせします。"
@@ -5784,10 +5759,9 @@ event_photos:
 page_sections:
   manage_button: "ページ内容"
   manage_title: "ページ内容"
-  view_page: "ページを見る"
-  intro: "イベントページに独自のセクション（ルール、FAQ、会場、写真、スポンサー、リンク、連絡先など）を追加できます。説明の下に、ここで設定した順に表示されます。追加するまでは、ページはこれまでと同じ表示です。"
-  intro_series: "ここで追加したセクションは、シリーズのページと各エディションのページに、エディション自身のセクションの後に表示されます。"
-  empty: "セクションはまだありません。"
+  intro: "イベントページの説明の下に表示される独自のセクションです。"
+  intro_series: "シリーズページの独自セクションです。各開催日のページにも、そのページのセクションの後に表示されます。"
+  empty: "何を伝えますか？"
   add_section: "セクションを追加"
   drag: "ドラッグして順番を変更"
   move_up: "上へ移動"
@@ -5797,7 +5771,6 @@ page_sections:
   hidden_badge: "非表示"
   edit: "編集"
   delete: "削除"
-  confirm_delete: "このセクションを削除しますか？この操作は元に戻せません。"
   reorder_failed: "新しい順番を保存できませんでした。ページを再読み込みして、もう一度お試しください。"
   inherited_title: "シリーズから"
   inherited_info: "シリーズのセクションは、上のセクションの後にこのエディションのページに表示されます。変更はシリーズのページで行います。"
@@ -5888,6 +5861,16 @@ page_sections:
     edit_link: "編集"
     remove_link: "削除"
     save_link: "保存"
+  type_help:
+    rich_text: "スケジュール、ルール、賞品など何でも"
+    faq: "よくある質問と回答"
+    gallery: "会場や過去の開催の写真"
+    venue: "住所、地図、駐車場"
+    sponsors: "名前とロゴ、リンク"
+    links: "チケット、ホテル、その他のページ"
+    contact: "連絡先"
+  not_shown_yet: "訪問者にはまだ表示されません"
+  delete_text: "元に戻せません。後で使う場合は非表示にしてください。"
 live_results:
   finished_missing_help: "ルールでペナルティとなるピースのみ。"
   title: "ライブ入力"
@@ -6797,25 +6780,16 @@ official_results:
     "edition_description_past": "%name%の結果：パズラーが記録したタイム%results%件と、ラウンド・パズル・参加者を掲載。%date%に開催された%series%のスピードパズル大会。"
     edition_description_past_official: "%name%の結果：ラウンドごとの公式結果と、パズル・参加者を掲載。%date%に開催された%series%のスピードパズル大会。"
   "manage": "シリーズ管理"
-  "edit_series": "シリーズを編集"
-  "upcoming_editions": "今後のエディション"
-  "past_editions": "過去のエディション"
-  rounds_and_times: "ラウンドと時刻"
-  edit_round: "ラウンドを編集"
-  "no_editions": "まだエディションがありません。各エディションはこの定期イベントの1回分です。最初のエディションを追加しましょう。"
   "flash":
     "deleted": "シリーズを削除しました。"
     "has_leagues": "このシリーズにはまだリーグがあります。先にリーグを別の場所へ移すか、削除してください。"
   "delete":
-    "danger_zone_title": "危険ゾーン"
-    "description": "このシリーズを削除すると、すべてのエディション、ラウンド、参加者、割り当てが削除されます。この操作は元に戻せません。"
     "button": "シリーズを削除"
     "modal_title": "シリーズを削除"
     "modal_body": "\"%name%\"とそのすべてのエディションを削除してもよろしいですか？この操作は元に戻せません。"
     "modal_cancel": "キャンセル"
     "confirm_button": "完全に削除"
 "edition":
-  "edit": "エディションを編集"
   "date_not_set": "日付未定"
   "form":
     "name": "エディション名"
@@ -6831,11 +6805,6 @@ official_results:
   "flash":
     "deleted": "エディションを削除しました。"
   "delete":
-    "button": "エディションを削除"
-    "modal_title": "エディションを削除"
-    "modal_body": "\"%name%\"を削除してもよろしいですか？この操作は元に戻せません。"
-    "modal_cancel": "キャンセル"
-    "confirm_button": "完全に削除"
 
 # Referral Program
 "referral":
@@ -10469,13 +10438,14 @@ organizer_tools:
     type:
         organization: "団体"
     organize:
-        note: "あなたが作成した、またはチームに所属している団体・イベント・シリーズです。各行の⋯ボタンからも同じ操作ができます。"
         add_organization: "団体を追加"
         directory: "すべての団体"
         empty_hint: "イベントまたはシリーズを追加してください。クラブ・協会・ショップとして複数運営している場合は、先に団体を追加します。"
-        under: "%name%のシリーズとイベント"
         series_count: "シリーズ%count%件"
         event_count: "単発イベント%count%件"
+        rest: "団体なし"
+        past: "過去のイベント（%count%件）"
+        nothing_under: "まだ何もありません。"
     menu:
         publish: "公開する"
         publish_series: "シリーズを公開する"
@@ -10601,13 +10571,12 @@ organization_page:
         submit: "承認のために送信"
         save_draft: "下書きとして保存"
         save: "変更を保存"
-        team_title: "チーム"
         team_note: "このリストはチームだけに表示されます。団体ページには名前は表示されません。"
         creator: "作成者"
-        pending: "承認待ちです。管理者が承認すると、団体ページを誰でも見られるようになります。"
-        rejected: "団体は却下されました：%reason%"
-        draft: "この団体は下書きです。団体ページはあなたとチームだけが見られます。準備ができたら、団体ページから公開してください。"
-        view_page: "団体ページを見る"
+        where_title: "所在地"
+        online_title: "ウェブ"
+        team_now: "現在のチーム"
+        delete_text: "シリーズもイベントもないため、他に削除されるものはありません。元に戻せません。"
     flash:
         submitted: "団体を追加しました。管理者が承認すると、誰でも見られるようになります。"
         saved_as_draft: "下書きとして保存しました。あなたとチームだけが見られます。"
@@ -10656,7 +10625,6 @@ restructure:
             moved: "%count%件のイベントがこのシリーズの日程になりました。"
     move_round:
         title: "別のイベントまたはエディションへ移動"
-        intro: "ラウンド%round%を%competition%から、管理している別のイベントまたはエディションへ移動します。"
         fact_moves: "パズル、その公開設定、テーブルレイアウトも一緒に移動します。"
         fact_times: "ラウンドのすべてのタイム記録も一緒に移動し、そのラウンドに残ります。"
         fact_refused: "参加者が登録されているラウンドは、まだ移動できません。"
@@ -10708,6 +10676,9 @@ restructure:
         flash:
             created: "団体を作成しました。シリーズは団体に含まれています。"
             created_waiting: "団体を作成しました。管理者が承認すると、誰でも見られるようになります。"
+    what_happens: "どうなりますか"
+    cannot_move: "このラウンドはまだ移動できません"
+    nowhere: "移動先がまだありません"
 series_picker:
     hint: "シリーズの場合はシリーズを選んでください。日程はパズルと完成日から判断します。日程を自分で選ぶには、名前か番号を入力してください。"
     next: "次回：%date%"
@@ -12167,6 +12138,7 @@ event_duplicate:
         labels: "パズルのラベル %count% 件"
         unboxed: "箱なしのパズル %count% 件"
         flash: "パズルのラベルと箱なしのパズルはコピーされません。コピー先のラウンドにパズルを追加したら設定し直してください: %rounds%。"
+    comes_along: "コピーされるもの"
 puzzle_tags:
     trait:
         large_uniform_areas: "大きな単色の部分"
@@ -17247,9 +17219,6 @@ event_wizard:
         heading_date: "%date%に向けた準備"
         published_heading: "公開しました - 残りの作業はこちら"
         done_count: "%total%件中%done%件完了"
-        state_done: "完了："
-        state_todo: "未完了："
-        state_tip: "ヒント："
         details: "イベントの詳細"
         rounds: "{1}ラウンドとパズル|[0,Inf[ラウンドとパズル"
         rounds_none: "出場者が解くラウンドと、そのパズルを追加してください。"
@@ -20181,7 +20150,6 @@ participant_names:
     title: "公開結果での名前の表示"
     button: "公開結果での名前の表示"
     intro: "このイベントの公開ページ（結果、参加者リスト、競技者ページ、総合順位、表示画面）で参加者の名前をどのように表示するかを選びます。"
-    organisers_see_full: "名前は常にフルネームで保存されます。あなたや他の主催者は、参加者シート、結果入力、エクスポート、名札では引き続きフルネームを見られます。"
     shown_label: "名前の表示方法"
     shown:
         full: "フルネーム"
@@ -21745,6 +21713,13 @@ organizer:
     today: "今日"
     leave_unsaved: "変更がまだ保存されていません。このまま移動しますか？"
     not_saved_pill: "未保存"
+    state:
+        rejected_series: "このシリーズは承認されませんでした"
+        rejected_organization: "この団体は承認されませんでした"
+        draft_series: "このシリーズは下書きです"
+        draft_organization: "この団体は下書きです"
+        draft_text_series: "公開するまで、シリーズとその開催日は自分とチームにだけ表示されます。"
+        draft_text_organization: "公開するまで、ページは自分とチームにだけ表示されます。"
 
 event_manage:
     tabs:
@@ -21923,6 +21898,42 @@ event_manage:
         differs_title: "ほかのラウンドで、秘密の設定が違うパズルがあります"
         differs_text: "どれかのラウンドがサイト全体で秘密にしている間は、サイト上では非表示のままです。公開したラウンドでは、そのイベントのページにだけ表示されます。"
         waiting_title: "ラウンドは始まっていますが、まだ非表示のパズルがあります"
+        add_help: "ブランドを選び、次にパズルを選びます。未登録のパズルはデータベースに追加されます。"
+        secret_title: "シークレットにしますか？"
     rejected_next: "足りないところを直してからご連絡ください。もう一度確認します。"
     change_details: "内容を変更する"
     write_to_us: "お問い合わせ"
+    registration_form:
+        not_yet: "まだ参加登録できません"
+        managed_help: "イベントページで参加登録できます。満員になるとキャンセル待ちになり、空きが出たら誰を入れるかは主催者が決めます。"
+        places: "定員"
+        dates: "受付期間"
+        payment: "参加費"
+        opens_empty: "すぐに"
+        closes_empty: "イベント終了時"
+    referees:
+        help: "スマートフォンからタイムを入力するだけで、他の変更はできません。全員にMySpeedPuzzlingのアカウントが必要です。"
+        remove_question: "%name%を審判から外しますか？"
+        remove_text: "入力済みの結果は残ります。"
+series_manage:
+    tabs:
+        dates: "開催日"
+        page: "ページの内容"
+        details: "詳細"
+    coming: "今後の開催"
+    nothing_coming: "予定されている開催日はありません。"
+    past: "過去の開催（%count%件）"
+    empty_title: "開催日はまだありません"
+    empty: "シリーズの各開催日は、ラウンド・参加者・結果を持つ個別のイベントです。"
+    more: "その他"
+    leagues: "複数の開催日にわたるポイントと順位表"
+    add_existing: "登録済みのイベントを開催日にします"
+    to_organization: "このシリーズ以外も主催する団体向け"
+    manage_date: "管理"
+    when_where_help: "ほとんどの開催日に共通すること。会場は開催日ごとに変更できます。"
+    team_help: "ここに登録された人はシリーズとすべての開催日を変更できます。"
+    delete:
+        question: "シリーズ「%name%」を削除しますか？"
+        goes: "一緒に削除されるもの：%count%件の開催日と、そのラウンド・参加者・入力した結果。"
+        date: "この開催日を削除"
+        date_text: "ラウンド、参加者、入力した結果も削除されます。プレイヤーが自分で登録したタイムはプロフィールに残ります。元に戻せません。"

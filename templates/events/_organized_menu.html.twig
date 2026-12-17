@@ -1,0 +1,6 @@
+{# The ⋯ menu of one item of "You organize": the same actions as on the events page (events/_manage_items.html.twig). Variables: item, return_title #}
+<details class="mng-menu" data-controller="organizer-menu">
+    {% set label = 'event_manage.head.more'|trans({'%name%': item.name}) %}
+    <summary aria-label="{{ label }}" title="{{ label }}"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
+    <div class="mng-menu-list">{{ include('events/_manage_items.html.twig', {item: item, return_url: path('organized_events'), return_title: return_title, unpublish_blockers: item.unpublishBlockers}) }}</div>
+</details>

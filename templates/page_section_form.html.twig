@@ -1,12 +1,14 @@
-{% extends 'base.html.twig' %}
+{% extends owner.isSeries ? 'series_manage/_layout.html.twig' : 'event_manage/_layout.html.twig' %}
 
 {# Add or edit one content section (AddPageSectionController / EditPageSectionController). Expects: section_type, owner
    (Value\PageSectionOwner), owner_name, submission (Results\PageSectionSubmission - what is in the form and what is
    wrong with it), form_action, manage_url, is_new #}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block title %}{{ ('page_sections.type.' ~ section_type.value)|trans }} - {{ owner_name }}{% endblock %}
+{% set competition_id = owner.competitionId %}
+{% set series_id = owner.isSeries ? owner.id : null %}
+{% set active = owner.isSeries ? 'page' : 'more' %}
+{% set crumbs = [{label: 'page_sections.manage_title'|trans, url: manage_url}] %}
+{% set page_title = ('page_sections.type.' ~ section_type.value)|trans %}
 
 {% macro image_upload(owner, token, name, image_path, preview_height) %}
     <div class="d-flex flex-wrap align-items-center gap-2"
@@ -19,45 +21,33 @@
     >
         <img {% if image_path %}src="{{ image_path|thumbnail('puzzle_small') }}" {% endif %}alt="" class="rounded{{ image_path ? '' : ' d-none' }}" style="height: {{ preview_height }}px;" data-section-image-upload-target="preview">
         <input type="hidden" name="{{ name }}" value="{{ image_path }}" data-section-image-upload-target="path">
-        <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm w-auto" aria-label="{{ 'page_sections.form.choose_image'|trans }}" data-section-image-upload-target="file" data-action="section-image-upload#upload">
+        <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control w-auto" aria-label="{{ 'page_sections.form.choose_image'|trans }}" data-section-image-upload-target="file" data-action="section-image-upload#upload">
         <span class="small text-muted d-none" data-section-image-upload-target="progress">{{ 'page_sections.upload.uploading'|trans }}</span>
         <div class="small text-danger w-100 d-none" role="alert" data-section-image-upload-target="error"></div>
     </div>
 {% endmacro %}
 
-{% block content %}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: manage_url, fallbackTitle: 'page_sections.manage_title'|trans}) }}
-
+{% block event_content %}
     {% set token = csrf_token(owner.csrfTokenId) %}
     {% set content = submission.content %}
+    <div class="mng-narrow">
+        {% if submission.errors is not empty %}
+            {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'organizer.not_saved'|trans, attr: 'data-page-section-errors'} %}
+                {% block body %}<ul class="mng-plain-list">{% for error in submission.errors %}<li>{{ error.key|trans(error.parameters) }}</li>{% endfor %}</ul>{% endblock %}
+            {% endembed %}
+        {% endif %}
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: ('page_sections.type_help.' ~ section_type.value)|trans}, with_context: false) }}
 
-    <div class="row justify-content-center pb-4">
-        <div class="col-lg-8">
-            <h1 class="h3 mb-1">{{ ('page_sections.type.' ~ section_type.value)|trans }}</h1>
-            <p class="text-muted">{{ owner_name }}</p>
-
-            {% if submission.errors is not empty %}
-                <div class="alert alert-danger" role="alert" data-page-section-errors>
-                    <ul class="mb-0 ps-3">
-                        {% for error in submission.errors %}
-                            <li>{{ error.key|trans(error.parameters) }}</li>
-                        {% endfor %}
-                    </ul>
+        <form method="post" action="{{ form_action }}" data-page-section-form data-controller="organizer-edit-form" data-organizer-edit-form-refused-value="{{ submission.errors is empty ? 'false' : 'true' }}" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <div class="mng-card mng-form-card">
+                <div>
+                    <label class="form-label" for="page-section-title">{{ 'page_sections.form.title'|trans }}</label>
+                    <input type="text" id="page-section-title" name="title" class="form-control" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\CompetitionPageSection::TITLE_MAX_LENGTH') }}" value="{{ submission.title }}">
+                    <div class="form-text">{{ 'page_sections.form.title_help'|trans }}</div>
                 </div>
-            {% endif %}
 
-            <form method="post" action="{{ form_action }}">
-                <input type="hidden" name="_token" value="{{ token }}">
-
-                <div class="card shadow-sm mb-3">
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <label class="form-label" for="page-section-title">{{ 'page_sections.form.title'|trans }}</label>
-                            <input type="text" id="page-section-title" name="title" class="form-control" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\CompetitionPageSection::TITLE_MAX_LENGTH') }}" value="{{ submission.title }}">
-                            <div class="form-text">{{ 'page_sections.form.title_help'|trans }}</div>
-                        </div>
-
-                        {% if section_type.value == 'rich_text' %}
+                {% if section_type.value == 'rich_text' %}
                             {# Every text of the editor is the page's language (review 2, A-F8): the toolbar is ours, with titles,
                                the link tooltip's texts - CSS content in Quill's theme - come as values (wysiwyg_controller.js) #}
                             <div data-controller="wysiwyg" class="page-section-editor"
@@ -101,39 +91,39 @@
                             <div data-controller="repeatable-rows">
                                 <div data-repeatable-rows-target="container">
                                     {% for item in content.items|default([{question: '', answer: ''}]) %}
-                                        <div class="card bg-light border mb-2 p-3" data-repeatable-row>
+                                        <div class="mng-subcard" data-repeatable-row>
                                             {# Real labels - a placeholder is gone once something is typed #}
                                             <div class="mb-2">
-                                                <label class="form-label small mb-1" for="faq-question-{{ loop.index0 }}">{{ 'page_sections.form.question'|trans }}</label>
+                                                <label class="form-label" for="faq-question-{{ loop.index0 }}">{{ 'page_sections.form.question'|trans }}</label>
                                                 <input type="text" id="faq-question-{{ loop.index0 }}" name="items[{{ loop.index0 }}][question]" class="form-control" value="{{ item.question }}">
                                             </div>
-                                            <label class="form-label small mb-1" for="faq-answer-{{ loop.index0 }}">{{ 'page_sections.form.answer'|trans }}</label>
+                                            <label class="form-label" for="faq-answer-{{ loop.index0 }}">{{ 'page_sections.form.answer'|trans }}</label>
                                             <textarea id="faq-answer-{{ loop.index0 }}" name="items[{{ loop.index0 }}][answer]" class="form-control" rows="3">{{ item.answer }}</textarea>
-                                            <button type="button" class="btn btn-sm btn-outline-danger mt-2 align-self-start" data-action="repeatable-rows#remove">
+                                            <button type="button" class="mng-quiet mt-2" data-action="repeatable-rows#remove">
                                                 <i class="bi bi-trash me-1"></i>{{ 'page_sections.form.remove_row'|trans }}
                                             </button>
                                         </div>
                                     {% endfor %}
                                 </div>
                                 <template data-repeatable-rows-target="template">
-                                    <div class="card bg-light border mb-2 p-3" data-repeatable-row>
+                                    <div class="mng-subcard" data-repeatable-row>
                                         <div class="mb-2">
-                                            <label class="form-label small mb-1" for="faq-question-__INDEX__">{{ 'page_sections.form.question'|trans }}</label>
+                                            <label class="form-label" for="faq-question-__INDEX__">{{ 'page_sections.form.question'|trans }}</label>
                                             <input type="text" id="faq-question-__INDEX__" name="items[__INDEX__][question]" class="form-control">
                                         </div>
-                                        <label class="form-label small mb-1" for="faq-answer-__INDEX__">{{ 'page_sections.form.answer'|trans }}</label>
+                                        <label class="form-label" for="faq-answer-__INDEX__">{{ 'page_sections.form.answer'|trans }}</label>
                                         <textarea id="faq-answer-__INDEX__" name="items[__INDEX__][answer]" class="form-control" rows="3"></textarea>
-                                        <button type="button" class="btn btn-sm btn-outline-danger mt-2 align-self-start" data-action="repeatable-rows#remove">
+                                        <button type="button" class="mng-quiet mt-2" data-action="repeatable-rows#remove">
                                             <i class="bi bi-trash me-1"></i>{{ 'page_sections.form.remove_row'|trans }}
                                         </button>
                                     </div>
                                 </template>
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-action="repeatable-rows#add">
+                                <button type="button" class="btn btn-outline-secondary" data-action="repeatable-rows#add">
                                     <i class="bi bi-plus-lg me-1"></i>{{ 'page_sections.form.add_question'|trans }}
                                 </button>
                             </div>
                         {% elseif section_type.value == 'gallery' %}{% if owner.competitionId is not null %}
-                            <div class="alert alert-light border small d-flex flex-wrap align-items-center gap-2" data-event-photos-hint>
+                            <div class="mng-together mng-together--inset d-flex flex-wrap align-items-center gap-2" data-event-photos-hint>
                                 <i class="bi bi-images" aria-hidden="true"></i>
                                 <span class="flex-grow-1">{{ 'event_photos.page_editor.hint'|trans }}</span>
                                 <a href="{{ path('event_photos_by_id', {competitionId: owner.competitionId}) }}">{{ 'event_photos.page_editor.link'|trans }}</a>
@@ -141,25 +131,25 @@
                             <div data-controller="repeatable-rows">
                                 <div data-repeatable-rows-target="container">
                                     {% for image in content.images|default([{path: '', caption: ''}]) %}
-                                        <div class="card bg-light border mb-2 p-3 gap-2" data-repeatable-row>
+                                        <div class="mng-subcard" data-repeatable-row>
                                             {{ _self.image_upload(owner, token, 'images[' ~ loop.index0 ~ '][path]', image.path, 56) }}
                                             <div class="d-flex gap-2">
-                                                <input type="text" name="images[{{ loop.index0 }}][caption]" class="form-control form-control-sm" placeholder="{{ 'page_sections.form.caption'|trans }}" aria-label="{{ 'page_sections.form.caption'|trans }}" value="{{ image.caption }}">
-                                                <button type="button" class="btn btn-sm btn-outline-danger" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
+                                                <input type="text" name="images[{{ loop.index0 }}][caption]" class="form-control" placeholder="{{ 'page_sections.form.caption'|trans }}" aria-label="{{ 'page_sections.form.caption'|trans }}" value="{{ image.caption }}">
+                                                <button type="button" class="mng-icon-btn" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
                                             </div>
                                         </div>
                                     {% endfor %}
                                 </div>
                                 <template data-repeatable-rows-target="template">
-                                    <div class="card bg-light border mb-2 p-3 gap-2" data-repeatable-row>
+                                    <div class="mng-subcard" data-repeatable-row>
                                         {{ _self.image_upload(owner, token, 'images[__INDEX__][path]', '', 56) }}
                                         <div class="d-flex gap-2">
-                                            <input type="text" name="images[__INDEX__][caption]" class="form-control form-control-sm" placeholder="{{ 'page_sections.form.caption'|trans }}" aria-label="{{ 'page_sections.form.caption'|trans }}">
-                                            <button type="button" class="btn btn-sm btn-outline-danger" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
+                                            <input type="text" name="images[__INDEX__][caption]" class="form-control" placeholder="{{ 'page_sections.form.caption'|trans }}" aria-label="{{ 'page_sections.form.caption'|trans }}">
+                                            <button type="button" class="mng-icon-btn" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
                                         </div>
                                     </div>
                                 </template>
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-action="repeatable-rows#add">
+                                <button type="button" class="btn btn-outline-secondary" data-action="repeatable-rows#add">
                                     <i class="bi bi-plus-lg me-1"></i>{{ 'page_sections.form.add_image'|trans }}
                                 </button>
                             </div>
@@ -181,27 +171,27 @@
                             <div data-controller="repeatable-rows">
                                 <div data-repeatable-rows-target="container">
                                     {% for sponsor in content.sponsors|default([{name: '', url: '', logoPath: ''}]) %}
-                                        <div class="card bg-light border mb-2 p-3 gap-2" data-repeatable-row>
+                                        <div class="mng-subcard" data-repeatable-row>
                                             <div class="d-flex flex-wrap gap-2">
-                                                <input type="text" name="sponsors[{{ loop.index0 }}][name]" class="form-control form-control-sm w-auto flex-fill" placeholder="{{ 'page_sections.form.sponsor_name'|trans }}" aria-label="{{ 'page_sections.form.sponsor_name'|trans }}" value="{{ sponsor.name }}">
-                                                <input type="url" name="sponsors[{{ loop.index0 }}][url]" class="form-control form-control-sm w-auto flex-fill" placeholder="https://" aria-label="{{ 'page_sections.form.sponsor_url'|trans }}" value="{{ sponsor.url }}">
-                                                <button type="button" class="btn btn-sm btn-outline-danger" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
+                                                <input type="text" name="sponsors[{{ loop.index0 }}][name]" class="form-control w-auto flex-fill" placeholder="{{ 'page_sections.form.sponsor_name'|trans }}" aria-label="{{ 'page_sections.form.sponsor_name'|trans }}" value="{{ sponsor.name }}">
+                                                <input type="url" name="sponsors[{{ loop.index0 }}][url]" class="form-control w-auto flex-fill" placeholder="https://" aria-label="{{ 'page_sections.form.sponsor_url'|trans }}" value="{{ sponsor.url }}">
+                                                <button type="button" class="mng-icon-btn" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
                                             </div>
                                             {{ _self.image_upload(owner, token, 'sponsors[' ~ loop.index0 ~ '][logoPath]', sponsor.logoPath, 40) }}
                                         </div>
                                     {% endfor %}
                                 </div>
                                 <template data-repeatable-rows-target="template">
-                                    <div class="card bg-light border mb-2 p-3 gap-2" data-repeatable-row>
+                                    <div class="mng-subcard" data-repeatable-row>
                                         <div class="d-flex flex-wrap gap-2">
-                                            <input type="text" name="sponsors[__INDEX__][name]" class="form-control form-control-sm w-auto flex-fill" placeholder="{{ 'page_sections.form.sponsor_name'|trans }}" aria-label="{{ 'page_sections.form.sponsor_name'|trans }}">
-                                            <input type="url" name="sponsors[__INDEX__][url]" class="form-control form-control-sm w-auto flex-fill" placeholder="https://" aria-label="{{ 'page_sections.form.sponsor_url'|trans }}">
-                                            <button type="button" class="btn btn-sm btn-outline-danger" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
+                                            <input type="text" name="sponsors[__INDEX__][name]" class="form-control w-auto flex-fill" placeholder="{{ 'page_sections.form.sponsor_name'|trans }}" aria-label="{{ 'page_sections.form.sponsor_name'|trans }}">
+                                            <input type="url" name="sponsors[__INDEX__][url]" class="form-control w-auto flex-fill" placeholder="https://" aria-label="{{ 'page_sections.form.sponsor_url'|trans }}">
+                                            <button type="button" class="mng-icon-btn" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
                                         </div>
                                         {{ _self.image_upload(owner, token, 'sponsors[__INDEX__][logoPath]', '', 40) }}
                                     </div>
                                 </template>
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-action="repeatable-rows#add">
+                                <button type="button" class="btn btn-outline-secondary" data-action="repeatable-rows#add">
                                     <i class="bi bi-plus-lg me-1"></i>{{ 'page_sections.form.add_sponsor'|trans }}
                                 </button>
                             </div>
@@ -210,25 +200,25 @@
                                 <div data-repeatable-rows-target="container">
                                     {% for link in content.links|default([{label: '', url: ''}]) %}
                                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-repeatable-row>
-                                            <input type="text" name="links[{{ loop.index0 }}][label]" class="form-control form-control-sm w-auto flex-fill" placeholder="{{ 'page_sections.form.link_label'|trans }}" aria-label="{{ 'page_sections.form.link_label'|trans }}" value="{{ link.label }}">
-                                            <input type="url" name="links[{{ loop.index0 }}][url]" class="form-control form-control-sm w-auto flex-fill" placeholder="https://" aria-label="{{ 'page_sections.form.link_url'|trans }}" value="{{ link.url }}">
-                                            <button type="button" class="btn btn-sm btn-outline-danger" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
+                                            <input type="text" name="links[{{ loop.index0 }}][label]" class="form-control w-auto flex-fill" placeholder="{{ 'page_sections.form.link_label'|trans }}" aria-label="{{ 'page_sections.form.link_label'|trans }}" value="{{ link.label }}">
+                                            <input type="url" name="links[{{ loop.index0 }}][url]" class="form-control w-auto flex-fill" placeholder="https://" aria-label="{{ 'page_sections.form.link_url'|trans }}" value="{{ link.url }}">
+                                            <button type="button" class="mng-icon-btn" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
                                         </div>
                                     {% endfor %}
                                 </div>
                                 <template data-repeatable-rows-target="template">
                                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-repeatable-row>
-                                        <input type="text" name="links[__INDEX__][label]" class="form-control form-control-sm w-auto flex-fill" placeholder="{{ 'page_sections.form.link_label'|trans }}" aria-label="{{ 'page_sections.form.link_label'|trans }}">
-                                        <input type="url" name="links[__INDEX__][url]" class="form-control form-control-sm w-auto flex-fill" placeholder="https://" aria-label="{{ 'page_sections.form.link_url'|trans }}">
-                                        <button type="button" class="btn btn-sm btn-outline-danger" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
+                                        <input type="text" name="links[__INDEX__][label]" class="form-control w-auto flex-fill" placeholder="{{ 'page_sections.form.link_label'|trans }}" aria-label="{{ 'page_sections.form.link_label'|trans }}">
+                                        <input type="url" name="links[__INDEX__][url]" class="form-control w-auto flex-fill" placeholder="https://" aria-label="{{ 'page_sections.form.link_url'|trans }}">
+                                        <button type="button" class="mng-icon-btn" data-action="repeatable-rows#remove" title="{{ 'page_sections.form.remove_row'|trans }}" aria-label="{{ 'page_sections.form.remove_row'|trans }}"><i class="bi bi-trash"></i></button>
                                     </div>
                                 </template>
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-action="repeatable-rows#add">
+                                <button type="button" class="btn btn-outline-secondary" data-action="repeatable-rows#add">
                                     <i class="bi bi-plus-lg me-1"></i>{{ 'page_sections.form.add_link'|trans }}
                                 </button>
                             </div>
                         {% elseif section_type.value == 'contact' %}
-                            <div class="alert alert-light border small">
+                            <div class="mng-together mng-together--inset">
                                 <i class="bi bi-shield-check me-2"></i>{{ 'page_sections.form.contact_note'|trans }}
                             </div>
                             <div class="mb-3">
@@ -244,14 +234,12 @@
                                 <textarea id="page-section-note" name="note" class="form-control" rows="2">{{ content.note|default('') }}</textarea>
                             </div>
                         {% endif %}
-                    </div>
-                </div>
+            </div>
 
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check-lg me-1"></i>{{ (is_new ? 'page_sections.form.add' : 'page_sections.form.save')|trans }}
-                </button>
-                <a href="{{ manage_url }}" class="btn btn-outline-secondary">{{ 'forms.cancel'|trans }}</a>
-            </form>
-        </div>
+            <div class="mng-form-end">
+                <button type="submit" class="btn btn-primary">{{ (is_new ? 'page_sections.form.add' : 'page_sections.form.save')|trans }}</button>
+                <a href="{{ manage_url }}" class="mng-quiet">{{ 'forms.cancel'|trans }}</a>
+            </div>
+        </form>
     </div>
 {% endblock %}

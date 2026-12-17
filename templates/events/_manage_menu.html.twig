@@ -13,5 +13,5 @@
             {%- elseif not item.isApproved %} · {{ 'events_organizer.menu.waiting_suffix'|trans }}{% endif -%}
         </span>
     </div>
-    {{ include('events/_manage_items.html.twig', {item: item, return_url: return_url, return_title: return_title, delete_return: delete_return|default(null), unpublish_blockers: unpublish_blockers|default(null), layout: 'menu'}) }}
+    {{ include('events/_manage_items.html.twig', {item: item, return_url: return_url, return_title: return_title, delete_return: delete_return|default(null), unpublish_blockers: unpublish_blockers|default(null)}) }}
 </div>

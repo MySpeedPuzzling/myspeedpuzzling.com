@@ -440,10 +440,9 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $line = $crawler->filter('[data-automatic-reveal]');
         self::assertStringContainsString('Automatic reveal: 25 minutes after the round starts – Thursday, October 24, 2030 at 10:30', $line->text());
-        self::assertStringContainsString('Automatic: 25 minutes after the round starts.', $crawler->filter($card)->text());
         self::assertStringContainsString(
             'Automatically, 25 minutes after the round starts – Thursday, October 24, 2030 at 10:30',
-            $crawler->filter('label[for="reveal-automatic-' . $roundPuzzleId . '"]')->text(),
+            $crawler->filter($card)->text(),
         );
         // The exact reveal time per puzzle stays
         self::assertStringContainsString('October 24, 2030 at 10:30', $crawler->filter($card . ' [data-reveal-status]')->text());
@@ -468,10 +467,8 @@ final class RoundRevealDelayFormTest extends WebTestCase
             $this->setDelayInDatabase($roundId, $minutes);
             $crawler = $browser->request('GET', $this->puzzlesUrl($roundId));
             self::assertStringContainsString('Automatic reveal: ' . $expected, $crawler->filter('[data-automatic-reveal]')->text());
-            self::assertStringContainsString('Automatically, ' . $expected, $crawler->filter('label[for="reveal-automatic-' . $roundPuzzleId . '"]')->text());
+            self::assertStringContainsString('Automatically, ' . $expected, $crawler->filter($card)->text());
         }
-
-        self::assertStringContainsString('Automatic: when the round starts.', $crawler->filter($card)->text());
     }
 
     public function testThePuzzlesPageNamesNoDelayWithoutAnAutomaticSecret(): void

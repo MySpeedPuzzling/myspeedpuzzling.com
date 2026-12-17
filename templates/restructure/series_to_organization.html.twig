@@ -1,70 +1,62 @@
-{% extends 'base.html.twig' %}
+{% extends 'series_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{# "Turn into an organization" (CreateOrganizationFromSeriesController). Variables: form, series, organization (the one it
+   belongs to already), approved_at_once. #}
 
-{% block title %}{{ 'restructure.to_organization.title'|trans }} - {{ series.name }}{% endblock %}
+{% set series_id = series.id ~ '' %}
+{% set active = 'dates' %}
+{% set page_title = 'restructure.to_organization.title'|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = refused ? form_landing(form, {
+    'new-organization': ['name', 'shortName', 'kind', 'countryCode', 'region', 'slug'],
+    'new-series': ['newSeriesName', 'newSeriesSlug'],
+}) : null %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block content %}
-    {% set series_url = path('manage_competition_series', {seriesId: series.id}) %}
-
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: series.name, url: series_url},
-        {label: 'restructure.to_organization.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: series_url, fallbackTitle: series.name}) }}
-
-    <div class="ev-restructure pb-4">
-        <h1 class="h2">{{ 'restructure.to_organization.title'|trans }}</h1>
-
+{% block event_content %}
+    <div class="ev-restructure">
         {% if organization is not null %}
-            <div class="alert alert-info" role="status">
-                {{ 'restructure.to_organization.already_in'|trans({'%organization%': organization.name}) }}
-                {# A draft organization's page answers 404 to anyone off its team #}
-                {% if organization.isDraft == false or is_granted('ORGANIZATION_EDIT', organization.id.toString) %}
-                    <a href="{{ path('organization_detail', {slug: organization.slug}) }}">{{ 'restructure.to_organization.open_organization'|trans }}</a>
-                {% endif %}
-            </div>
+            {% embed 'organizer/_notice.html.twig' with {title: 'restructure.to_organization.already_in'|trans({'%organization%': organization.name})} %}
+                {% block actions %}
+                    {# A draft organization's page answers 404 to anyone off its team #}
+                    {% if organization.isDraft == false or is_granted('ORGANIZATION_EDIT', organization.id.toString) %}
+                        <a href="{{ path('organization_detail', {slug: organization.slug}) }}" class="btn btn-outline-secondary">{{ 'restructure.to_organization.open_organization'|trans }}</a>
+                    {% endif %}
+                {% endblock %}
+            {% endembed %}
             {{ form_errors(form) }}
         {% else %}
-            <p class="text-muted mb-3">{{ 'restructure.to_organization.intro'|trans({'%series%': series.name}) }}</p>
-
-            <ul class="ev-restructure-facts small text-muted">
-                <li>{{ 'restructure.to_organization.fact_copied'|trans }}</li>
-                <li>{{ 'restructure.to_organization.fact_followers'|trans }}</li>
-                <li>{{ 'restructure.to_organization.fact_address'|trans }}</li>
-                <li>{{ approved_at_once ? 'restructure.to_organization.fact_approved'|trans : 'restructure.to_organization.fact_approval'|trans }}</li>
-            </ul>
-
-            <div class="card shadow-sm my-3">
-                <div class="card-body">
-                    {{ form_start(form) }}
-                    {{ form_errors(form) }}
-
-                    <fieldset class="mb-3">
-                        <legend class="h5">{{ 'restructure.to_organization.organization_legend'|trans }}</legend>
+            {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
+            {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'restructure.to_organization.intro'|trans({'%series%': series.name})}, with_context: false) }}
+            {{ form_start(form) }}
+                {{ form_errors(form) }}
+                <section class="mng-form-section">
+                    {{ include('organizer/_section_head.html.twig', {title: 'restructure.to_organization.organization_legend'|trans}, with_context: false) }}
+                    <div class="mng-card mng-form-card" id="new-organization">
                         <div class="required">{{ form_row(form.name) }}</div>
-                        {{ form_row(form.shortName) }}
-                        {{ form_row(form.kind) }}
-                        {{ form_row(form.countryCode) }}
-                        {{ form_row(form.region) }}
+                        <div class="mng-fields">
+                            {{ form_row(form.shortName) }}
+                            {{ form_row(form.kind) }}
+                            {{ form_row(form.countryCode) }}
+                            {{ form_row(form.region) }}
+                        </div>
                         {{ form_row(form.slug) }}
-                    </fieldset>
-
-                    <fieldset class="mb-3">
-                        <legend class="h5">{{ 'restructure.to_organization.series_legend'|trans }}</legend>
+                    </div>
+                </section>
+                <section class="mng-form-section">
+                    {{ include('organizer/_section_head.html.twig', {title: 'restructure.to_organization.series_legend'|trans}, with_context: false) }}
+                    <div class="mng-card mng-form-card" id="new-series">
                         {{ form_row(form.newSeriesName) }}
                         {{ form_row(form.newSeriesSlug) }}
-                    </fieldset>
-
-                    <button type="submit" class="btn btn-primary ev-restructure-submit">
-                        {{ 'restructure.to_organization.submit'|trans }}
-                    </button>
-                    {{ form_end(form) }}
+                    </div>
+                </section>
+                <div class="mng-form-aside">
+                    {{ include('restructure/_facts.html.twig', {facts: ['restructure.to_organization.fact_copied', 'restructure.to_organization.fact_followers', 'restructure.to_organization.fact_address', approved_at_once ? 'restructure.to_organization.fact_approved' : 'restructure.to_organization.fact_approval']}, with_context: false) }}
+                    <div class="mng-form-end">
+                        <button type="submit" class="btn btn-primary">{{ 'restructure.to_organization.submit'|trans }}</button>
+                        <a href="{{ series_home }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
+                    </div>
                 </div>
-            </div>
+            {{ form_end(form) }}
         {% endif %}
     </div>
 {% endblock %}

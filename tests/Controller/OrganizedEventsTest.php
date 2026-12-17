@@ -34,10 +34,10 @@ final class OrganizedEventsTest extends WebTestCase
 
         $riverbend = $this->item($crawler, OrganizationFixture::ORGANIZATION_RIVERBEND);
         self::assertSame('organization', $riverbend->attr('data-organized-kind'));
-        self::assertSame('/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG, $riverbend->filter('.ev-organized-name')->first()->attr('href'));
-        self::assertSame('Organization · 2 series · 1 one-time event · United States', $riverbend->filter('.ev-organized-sub')->first()->text());
+        self::assertSame('/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG, $riverbend->filter('[data-organized-name]')->first()->attr('href'));
+        self::assertSame(['Organization', '2 series', '1 one-time event', 'United States'], $riverbend->filter('[data-organized-head] [data-organized-facts] > li')->each(static fn (Crawler $fact): string => $fact->text()));
         // Approved and published: no badge of its own
-        self::assertCount(0, $riverbend->filter('.ev-organized-top')->first()->filter('.ev-badge'));
+        self::assertCount(0, $riverbend->filter('[data-organized-head] [data-organized-state]'));
 
         self::assertEqualsCanonicalizing([
             OrganizationFixture::SERIES_LANTERN_NIGHTS,
@@ -49,27 +49,27 @@ final class OrganizedEventsTest extends WebTestCase
         self::assertNotContains(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, $topLevel);
 
         $harbor = $this->item($crawler, OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT);
-        self::assertSame('Draft', $harbor->filter('.ev-organized-top')->first()->filter('.ev-badge')->text());
+        self::assertSame('Draft', $harbor->filter('[data-organized-head] [data-organized-state]')->text());
         self::assertSame([OrganizationFixture::SERIES_HARBOR_CLUB_MEETS], $this->nestedIds($harbor));
 
         // The rest: drafts first (after anything rejected), each with its Draft badge
         $draftNight = $this->item($crawler, OrganizationFixture::COMPETITION_DRAFT_NIGHT);
-        self::assertSame('Draft', $draftNight->filter('.ev-badge')->text());
-        self::assertSame('Draft', $this->item($crawler, OrganizationFixture::SERIES_QUIET_PINES_DRAFT)->filter('.ev-badge')->first()->text());
+        self::assertSame('Draft', $draftNight->filter('[data-organized-state]')->text());
+        self::assertSame('Draft', $this->item($crawler, OrganizationFixture::SERIES_QUIET_PINES_DRAFT)->filter('[data-organized-state]')->first()->text());
         // Pending and a draft: Draft (it is submitted by publishing it)
-        self::assertSame('Draft', $this->item($crawler, OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT)->filter('.ev-badge')->text());
+        self::assertSame('Draft', $this->item($crawler, OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT)->filter('[data-organized-state]')->text());
 
         $badges = array_map(
-            fn (string $id): string => $this->item($crawler, $id)->filter('.ev-badge')->first()->text(),
+            fn (string $id): string => $this->item($crawler, $id)->filter('[data-organized-state]')->first()->text(),
             array_slice($topLevel, 2),
         );
-        // Rejected, then Draft, then Waiting for approval, then the dated ones - never a step back
-        $rank = ['Rejected' => 0, 'Draft' => 1, 'Waiting for approval' => 2, 'Live' => 3, 'Upcoming' => 4, 'Date not set' => 5, 'Past' => 6];
-        $ranks = array_map(static fn (string $badge): int => $rank[$badge] ?? 99, $badges);
+        // What is on now, what was rejected, what is ahead (a draft too), what is over - never a step back
+        $rank = ['Live' => 0, 'Rejected' => 1, 'Past' => 3];
+        $ranks = array_map(static fn (string $badge): int => $rank[$badge] ?? 2, $badges);
         $sorted = $ranks;
         sort($sorted);
         self::assertSame($sorted, $ranks);
-        self::assertContains(1, $ranks);
+        self::assertContains('Draft', $badges);
 
         $this->assertTheCountIsTheHeaderButtons($browser, $crawler, count($topLevel));
     }
@@ -82,16 +82,16 @@ final class OrganizedEventsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/you-organize');
         self::assertResponseIsSuccessful();
 
-        // Draft, Waiting for approval, then the published one - nothing else is organised
+        // Those with something ahead first, the empty draft last - nothing else is organised
         self::assertSame([
-            OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT,
             OrganizationFixture::ORGANIZATION_MAPLE_PENDING,
             OrganizationFixture::ORGANIZATION_RIVERBEND,
+            OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT,
         ], $this->topLevelIds($crawler));
 
-        self::assertSame('Draft', $this->item($crawler, OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT)->filter('.ev-badge')->first()->text());
+        self::assertSame('Draft', $this->item($crawler, OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT)->filter('[data-organized-state]')->first()->text());
         $maple = $this->item($crawler, OrganizationFixture::ORGANIZATION_MAPLE_PENDING);
-        self::assertSame('Waiting for approval', $maple->filter('.ev-badge')->first()->text());
+        self::assertSame('Waiting for approval', $maple->filter('[data-organized-state]')->first()->text());
         self::assertSame([OrganizationFixture::SERIES_MAPLE_PENDING], $this->nestedIds($maple));
 
         $this->assertTheCountIsTheHeaderButtons($browser, $crawler, 3);
@@ -168,12 +168,12 @@ final class OrganizedEventsTest extends WebTestCase
 
         self::assertSame('/en/new-event', $crawler->filter('a[data-add-event]')->attr('href'));
         self::assertStringStartsWith('/en/add-organization?', (string) $crawler->filter('a[data-add-organization]')->attr('href'));
-        self::assertSame('/en/organizations', $crawler->filter('a.ev-organized-directory')->attr('href'));
+        self::assertSame('/en/organizations', $crawler->filter('a[data-organizations-directory]')->attr('href'));
     }
 
     private function assertTheCountIsTheHeaderButtons(KernelBrowser $browser, Crawler $page, int $expected): void
     {
-        self::assertSame((string) $expected, $page->filter('.ev-organized-total')->text());
+        self::assertCount($expected, $this->topLevelIds($page));
 
         $events = $browser->request('GET', '/en/events');
         self::assertSame((string) $expected, $events->filter('.ev-organize-button .ev-organize-count')->text());
@@ -184,7 +184,7 @@ final class OrganizedEventsTest extends WebTestCase
      */
     private function topLevelIds(Crawler $crawler): array
     {
-        return $crawler->filter('.ev-organized-page > ul.ev-organized > li[data-organized-id]')->each(
+        return $crawler->filter('section[data-organized-id], section[data-organized-rest] li[data-organized-id]')->each(
             static fn (Crawler $item): string => (string) $item->attr('data-organized-id'),
         );
     }
@@ -194,7 +194,7 @@ final class OrganizedEventsTest extends WebTestCase
      */
     private function nestedIds(Crawler $organization): array
     {
-        return $organization->filter('ul.ev-organized-nested > li[data-organized-id]')->each(
+        return $organization->filter('li[data-organized-id]')->each(
             static fn (Crawler $item): string => (string) $item->attr('data-organized-id'),
         );
     }

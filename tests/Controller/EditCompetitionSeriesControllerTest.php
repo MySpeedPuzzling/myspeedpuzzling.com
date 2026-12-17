@@ -41,9 +41,9 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         $browser->request('GET', '/en/edit-series/' . $seriesId);
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextSame(
-            '#deleteCompetitionSeriesModal-' . $seriesId . ' [data-series-delete-note]',
-            'Results logged at this series or its editions stay on the players\' profiles, without the event.',
+        $this->assertSelectorTextContains(
+            '[data-series-delete-note]',
+            'Times players saved themselves stay in their profiles.',
         );
     }
 

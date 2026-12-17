@@ -938,7 +938,6 @@
 competition_referees:
   title: "Schiedsrichter"
   button: "Schiedsrichter"
-  intro: "Schiedsrichter geben Ergebnisse auf ihren Handys in der Live-Eingabe ein – und sonst nichts: Sie können die Veranstaltung, ihre Teilnehmer, Runden, Tischnummern und die Qualifikation nicht ändern und keine Ergebnisse veröffentlichen. Jeder Schiedsrichter braucht ein MySpeedPuzzling-Konto. Sie und die anderen Veranstalter der Veranstaltung können immer auch selbst Ergebnisse eingeben."
   link:
     title: "Link für Schiedsrichter"
     help: "Schicken Sie ihn Ihren Schiedsrichtern oder lassen Sie sie den QR-Code scannen. Er öffnet immer die Runde, die gerade läuft; sie melden sich mit ihrem eigenen Konto an."
@@ -959,16 +958,10 @@ competition_referees:
     limit_reached: "Eine Veranstaltung kann höchstens %limit% Schiedsrichter haben."
   list:
     title: "Schiedsrichter (%count%)"
-    empty: "Noch keine Schiedsrichter."
-    player: "Spieler"
-    added: "Hinzugefügt"
-    activity: "Aktivität"
     activity_value: "{0}%count% Ergebnisse · zuletzt %time% (%round%)|{1}%count% Ergebnis · zuletzt %time% (%round%)|]1,Inf[%count% Ergebnisse · zuletzt %time% (%round%)"
     activity_none: "Noch keine Ergebnisse"
-    activity_help: "Die Aktivität zählt die Ergebnisse, deren letzte Änderung von diesem Schiedsrichter stammt."
   remove:
     button: "Entfernen"
-    confirm: "%name% als Schiedsrichter entfernen? Von dieser Person eingegebene Ergebnisse bleiben erhalten."
     done: "Schiedsrichter entfernt. Die eingegebenen Ergebnisse bleiben erhalten."
     expired: "Diese Seite war zu lange geöffnet – nichts wurde entfernt, versuchen Sie es erneut."
 
@@ -5065,19 +5058,15 @@ qr_code:
     "closing": "Wir möchten, dass Sie erfolgreich sind. Spielen Sie fair und wir werden Sie unterstützen."
 "competition":
   "add_event": "Veranstaltung hinzufügen"
-  "edit_event": "Veranstaltung bearbeiten"
   "edit": "Bearbeiten"
-  "pending_approval_info": "Diese Veranstaltung wartet auf die Genehmigung eines Administrators und ist noch nicht für andere Benutzer sichtbar."
   "draft_info": "Diese Veranstaltung ist ein Entwurf: Nur Sie und Ihr Team können sie sehen."
   "draft_publish_admin_checks": "Wenn sie fertig ist, veröffentlichen Sie sie – ein Administrator prüft sie dann, bevor sie öffentlich ist, meist innerhalb eines Tages."
   "draft_publish_public_at_once": "Wenn sie fertig ist, veröffentlichen Sie sie – sie ist sofort öffentlich, sobald Sie sie veröffentlichen."
   "draft_publish_edition": "Wenn sie fertig ist, veröffentlichen Sie sie."
   "rejected_info": "Diese Veranstaltung wurde nicht genehmigt."
-  "rejection_reason": "Grund"
   "save_changes": "Änderungen speichern"
   "manage_rounds": "Runden verwalten"
   "manage_editions": "Ausgaben verwalten"
-  "rounds_count": "Runden"
   "manage_puzzles": "Puzzle verwalten"
   "back_to_edit": "Zurück zur Veranstaltung"
   "back_to_rounds": "Zurück zu Runden"
@@ -5089,17 +5078,14 @@ qr_code:
   "editions": "Ausgaben"
   "puzzles": "Puzzles"
   "add_puzzle": "Puzzle hinzufügen"
-  "remove": "Entfernen"
   "no_rounds": "Noch keine Runden. Jede Runde ist eine Puzzle-Session mit Zeitlimit — fügen Sie eine hinzu, um Puzzles zuzuweisen und Zeiten zu messen."
   "no_editions": "Noch keine Editionen. Jede Edition ist ein Termin dieser wiederkehrenden Veranstaltung — fügen Sie die erste hinzu."
-  "confirm_delete_round": "Sind Sie sicher, dass Sie diese Runde löschen möchten?"
   "hidden_until_start": "Bis zum Start verborgen"
   "participants_coming_soon": "Die Teilnehmerverwaltung wird voraussichtlich bis %date% fertig sein."
   "round":
     "name": "Name"
     "starts_at": "Beginnt um"
     "minutes_limit": "Zeitlimit"
-    "puzzles": "Puzzles"
     "category":
       "solo": "Solo"
       "duo": "Paar"
@@ -5133,7 +5119,6 @@ qr_code:
   "puzzle":
     "name": "Name"
     "brand": "Marke"
-    "pieces": "Teile"
     "hidden": "Sichtbarkeit"
   "form":
     "name": "Veranstaltungsname"
@@ -5196,12 +5181,9 @@ qr_code:
       "hide_new_puzzle": "Bei einem neuen Puzzle gilt das auf ganz MySpeedPuzzling – Suche, Markenseiten und seine eigene Seite eingeschlossen – und bis zur Enthüllung kann niemand, auch Sie nicht, eine Zeit eintragen, es in eine Sammlung oder Wunschliste aufnehmen, anbieten oder verleihen."
       "hide_existing_puzzle": "Ein Puzzle, das schon in unserer Datenbank und öffentlich ist, bleibt anderswo auf MySpeedPuzzling öffentlich – es wird nur auf den Seiten Ihrer Veranstaltung verborgen. Eines, das noch geheim ist – in einer anderen Runde oder von Ihnen früher hinzugefügt –, bleibt überall geheim, bis die letzte Runde, die es geheim hält, es enthüllt."
       "hide_mode_image_only": "Nur Bild verbergen"
-      "hide_mode_image_only_help": "Nur das Bild wird verborgen und mit ihm EAN und Markencode (sie würden die Schachtel verraten). Name und Marke sind öffentlich – auf den Seiten Ihrer Veranstaltung und bei einem neuen Puzzle auf ganz MySpeedPuzzling."
       "hide_mode_entirely": "Puzzle vollständig verbergen"
-      "hide_mode_entirely_help": "Name, Marke und Bild bleiben bis zur Enthüllung geheim."
       "hide_help_round_started": "Diese Runde hat bereits begonnen, daher wird ein jetzt hinzugefügtes geheimes Puzzle sofort enthüllt."
   "reveal":
-    "round_start": "Runde beginnt %time%"
     "after_start": "{0}zu Rundenbeginn|{1}1 Minute nach Rundenbeginn|]1,Inf[%count% Minuten nach Rundenbeginn"
     "automatic_line": "Automatische Enthüllung: %after_start% – %time%"
     "change_delay": "Ändern"
@@ -5365,15 +5347,10 @@ qr_code:
   "delete":
     "button": "Veranstaltung löschen"
     "confirm_button": "Endgültig löschen"
-    "danger_zone_title": "Gefahrenzone"
     "modal_title": "Veranstaltung löschen"
     "modal_body": "Möchten Sie \"%name%\" wirklich löschen? Dies kann nicht rückgängig gemacht werden."
     "modal_cancel": "Abbrechen"
   "convert_to_series":
-    "title": "In wiederkehrende Serie umwandeln"
-    "description": "Wandeln Sie diese Veranstaltung in eine wiederkehrende Serie um. Die aktuelle Veranstaltung wird zur ersten Ausgabe der neuen Serie. Alle Teilnehmer, Runden und Daten bleiben erhalten."
-    "button": "In Serie umwandeln"
-    "confirm": "Sind Sie sicher, dass Sie diese Veranstaltung in eine wiederkehrende Serie umwandeln möchten? Diese Aktion kann nicht rückgängig gemacht werden."
   "participants":
     "import_title": "Teilnehmer importieren"
     "import_button": "Hochladen und prüfen"
@@ -5617,7 +5594,6 @@ competition_registration:
   settings:
     button: "Anmeldung"
     title: "Anmeldung"
-    intro: "Lassen Sie Puzzler sich direkt auf der Veranstaltungsseite anmelden: Sie legen ein Teilnehmerlimit, den Anmeldezeitraum und eine Startgebühr fest. Ist die Veranstaltung voll, kommen neue Anmeldungen auf eine Warteliste, und Sie entscheiden, wer einen freien Platz bekommt. Auf der Teilnehmerseite sehen Sie alle, markieren, wer bezahlt hat, und checken die Leute am Veranstaltungstag ein."
     no_payment_processing: "MySpeedPuzzling wickelt nie Zahlungen ab – Sie kassieren eine Startgebühr selbst und markieren Teilnehmer als bezahlt."
     managed: "Anmeldung über MySpeedPuzzling verwalten"
     managed_help: "Solange Sie dies nicht einschalten, funktioniert die Veranstaltung wie bisher: mit einem Button „Ich bin dabei“ und Ihrem eigenen Anmeldelink, falls Sie einen haben."
@@ -5633,7 +5609,6 @@ competition_registration:
     entry_fee_help: "Wird öffentlich so angezeigt, wie Sie es schreiben – z. B. „15 € pro Team, 10 € solo“. Leer lassen für eine kostenlose Veranstaltung."
     payment_instructions: "Zahlungshinweise"
     payment_instructions_help: "Nur für angemeldete Puzzler und in deren Bestätigungs-E-Mail sichtbar – z. B. Ihr Bankkonto oder Zahlungsadresse."
-    save: "Anmeldeeinstellungen speichern"
     not_public: "Puzzler können sich erst anmelden, wenn die Veranstaltung genehmigt und öffentlich sichtbar ist."
     going_count_warning: "{1}Eine Person hat bereits „Ich bin dabei“ gewählt. Wenn Sie die Verwaltung einschalten, hat sie einen Platz (reserviert).|[0,Inf[%count% Personen haben bereits „Ich bin dabei“ gewählt. Wenn Sie die Verwaltung einschalten, haben sie einen Platz (reserviert)."
     waitlist_switch_off_warning: "{1}Eine Person steht auf der Warteliste. Wenn Sie die Verwaltung ausschalten, nimmt sie wie alle anderen teil, und wir schicken ihr eine E-Mail, dass ein Platz frei geworden ist.|[0,Inf[%count% Personen stehen auf der Warteliste. Wenn Sie die Verwaltung ausschalten, nehmen sie wie alle anderen teil, und wir schicken ihnen eine E-Mail, dass ein Platz frei geworden ist."
@@ -5794,10 +5769,9 @@ event_photos:
 page_sections:
   manage_button: "Seiteninhalt"
   manage_title: "Seiteninhalt"
-  view_page: "Seite ansehen"
-  intro: "Fügen Sie der Veranstaltungsseite eigene Abschnitte hinzu: Regeln, FAQ, den Veranstaltungsort, Fotos, Sponsoren, Links oder Kontaktmöglichkeiten. Sie erscheinen unter der Beschreibung, in der Reihenfolge, die Sie hier festlegen. Solange Sie keinen hinzufügen, sieht die Seite genau so aus wie jetzt."
-  intro_series: "Hier hinzugefügte Abschnitte erscheinen auf der Serienseite und auf der Seite jeder Ausgabe, nach den eigenen Abschnitten der Ausgabe."
-  empty: "Noch keine Abschnitte."
+  intro: "Deine eigenen Abschnitte auf der Eventseite, unter der Beschreibung."
+  intro_series: "Deine eigenen Abschnitte auf der Serienseite. Auch die Seite jedes Termins zeigt sie, nach den eigenen."
+  empty: "Was möchtest du mitteilen?"
   add_section: "Abschnitt hinzufügen"
   drag: "Ziehen, um die Reihenfolge zu ändern"
   move_up: "Nach oben"
@@ -5807,7 +5781,6 @@ page_sections:
   hidden_badge: "Ausgeblendet"
   edit: "Bearbeiten"
   delete: "Löschen"
-  confirm_delete: "Diesen Abschnitt löschen? Das kann nicht rückgängig gemacht werden."
   reorder_failed: "Die neue Reihenfolge konnte nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es erneut."
   inherited_title: "Aus der Serie"
   inherited_info: "Die eigenen Abschnitte der Serie erscheinen auf der Seite dieser Ausgabe nach den obigen Abschnitten. Sie werden auf der Seite der Serie geändert."
@@ -5898,6 +5871,16 @@ page_sections:
     edit_link: "Bearbeiten"
     remove_link: "Entfernen"
     save_link: "Speichern"
+  type_help:
+    rich_text: "Zeitplan, Regeln, Preise oder alles andere"
+    faq: "Häufige Fragen mit deinen Antworten"
+    gallery: "Bilder vom Ort oder aus früheren Jahren"
+    venue: "Adresse, Karte und Parkplätze"
+    sponsors: "Namen und Logos mit Link"
+    links: "Tickets, Hotels oder deine anderen Seiten"
+    contact: "Wie man dich erreicht"
+  not_shown_yet: "Besucher sehen das noch nicht"
+  delete_text: "Das lässt sich nicht rückgängig machen. Willst du ihn später noch brauchen, blende ihn aus."
 live_results:
   finished_missing_help: "Nur Teile, die nach Ihren Regeln eine Strafe kosten."
   title: "Live-Eingabe"
@@ -6807,17 +6790,9 @@ official_results:
     "edition_description_past": "Ergebnisse von %name%: %results% von Puzzlern eingetragene Zeit, dazu Runden, Puzzles und Teilnehmer. %series% Speed Puzzle Wettbewerb am %date%.|Ergebnisse von %name%: %results% von Puzzlern eingetragene Zeiten, dazu Runden, Puzzles und Teilnehmer. %series% Speed Puzzle Wettbewerb am %date%."
     edition_description_past_official: "%name% Ergebnisse: die offiziellen Ergebnisse Runde für Runde, dazu die Puzzles und Teilnehmer. %series% Speed Puzzle Wettbewerb am %date%."
   "manage": "Serie verwalten"
-  "edit_series": "Serie bearbeiten"
-  "upcoming_editions": "Kommende Ausgaben"
-  "past_editions": "Vergangene Ausgaben"
-  rounds_and_times: "Runden & Zeiten"
-  edit_round: "Runde bearbeiten"
-  "no_editions": "Noch keine Editionen. Jede Edition ist ein Termin dieser wiederkehrenden Veranstaltung — fügen Sie die erste hinzu."
   "delete":
     "button": "Serie löschen"
     "confirm_button": "Endgültig löschen"
-    "danger_zone_title": "Gefahrenzone"
-    "description": "Beim Löschen dieser Serie werden alle zugehörigen Ausgaben, Runden, Teilnehmer und Zuweisungen entfernt. Dies kann nicht rückgängig gemacht werden."
     "modal_title": "Serie löschen"
     "modal_body": "Möchten Sie \"%name%\" und ALLE zugehörigen Ausgaben wirklich löschen? Dies kann nicht rückgängig gemacht werden."
     "modal_cancel": "Abbrechen"
@@ -6825,7 +6800,6 @@ official_results:
     "deleted": "Serie wurde gelöscht."
     "has_leagues": "Die Serie hat noch eine Liga – verschieben Sie die Liga zuerst an einen anderen Ort oder löschen Sie sie."
 "edition":
-  "edit": "Ausgabe bearbeiten"
   "date_not_set": "Datum noch offen"
   "form":
     "name": "Ausgabenname"
@@ -6839,11 +6813,6 @@ official_results:
     "link": "Website-URL"
     "link_help": "Erscheint auf der Seite der Ausgabe als Schaltfläche „Info“."
   "delete":
-    "button": "Ausgabe löschen"
-    "confirm_button": "Endgültig löschen"
-    "modal_title": "Ausgabe löschen"
-    "modal_body": "Möchten Sie \"%name%\" wirklich löschen? Dies kann nicht rückgängig gemacht werden."
-    "modal_cancel": "Abbrechen"
   "flash":
     "deleted": "Ausgabe wurde gelöscht."
 
@@ -10478,13 +10447,14 @@ organizer_tools:
     type:
         organization: "Organisation"
     organize:
-        note: "Organisationen, Veranstaltungen und Serien, die Sie erstellt haben oder in deren Team Sie sind. Die Schaltfläche ⋯ in ihren Zeilen öffnet dieselben Aktionen."
         add_organization: "Organisation hinzufügen"
         directory: "Alle Organisationen"
         empty_hint: "Fügen Sie eine Veranstaltung oder eine Serie hinzu – oder zuerst eine Organisation, wenn Sie mehrere davon als Club, Verband oder Geschäft betreiben."
-        under: "Serien und Veranstaltungen von %name%"
         series_count: "1 Serie|%count% Serien"
         event_count: "1 einmalige Veranstaltung|%count% einmalige Veranstaltungen"
+        rest: "Ohne Organisation"
+        past: "{1}1 vergangenes Event|]1,Inf[%count% vergangene Events"
+        nothing_under: "Hier ist noch nichts."
     menu:
         publish: "Veröffentlichen"
         publish_series: "Serie veröffentlichen"
@@ -10610,13 +10580,12 @@ organization_page:
         submit: "Zur Genehmigung einreichen"
         save_draft: "Als Entwurf speichern"
         save: "Änderungen speichern"
-        team_title: "Team"
         team_note: "Nur das Team sieht diese Liste – die Seite der Organisation zeigt keine Namen."
         creator: "Ersteller"
-        pending: "Genehmigung ausstehend – die Seite der Organisation ist für alle sichtbar, sobald ein Administrator sie genehmigt hat."
-        rejected: "Die Organisation wurde abgelehnt: %reason%"
-        draft: "Diese Organisation ist ein Entwurf – nur Sie und Ihr Team können ihre Seite sehen. Veröffentlichen Sie sie dort, wenn sie fertig ist."
-        view_page: "Seite der Organisation ansehen"
+        where_title: "Wo sie ist"
+        online_title: "Im Web"
+        team_now: "Das Team jetzt"
+        delete_text: "Sie hat keine Serien und Events, also verschwindet sonst nichts. Das lässt sich nicht rückgängig machen."
     flash:
         submitted: "Organisation hinzugefügt – für alle sichtbar, sobald ein Administrator sie genehmigt hat."
         saved_as_draft: "Als Entwurf gespeichert – nur Sie und Ihr Team können sie sehen."
@@ -10665,7 +10634,6 @@ restructure:
             moved: "{1}1 Veranstaltung ist jetzt ein Termin dieser Serie.|[0,Inf[%count% Veranstaltungen sind jetzt Termine dieser Serie."
     move_round:
         title: "In eine andere Veranstaltung oder Ausgabe verschieben"
-        intro: "Verschieben Sie die Runde %round% aus %competition% in eine andere Veranstaltung oder Ausgabe, die Sie verwalten."
         fact_moves: "Ihre Puzzles, deren Enthüllungseinstellungen und ihr Tischlayout werden mitverschoben."
         fact_times: "Jede Lösungszeit der Runde wird mitverschoben und bleibt in der Runde."
         fact_refused: "Eine Runde mit eingetragenen Teilnehmern kann noch nicht verschoben werden."
@@ -10717,6 +10685,9 @@ restructure:
         flash:
             created: "Die Organisation wurde erstellt. Ihre Serie ist Teil davon."
             created_waiting: "Die Organisation wurde erstellt. Sie ist für alle sichtbar, sobald ein Administrator sie genehmigt hat."
+    what_happens: "Was passiert"
+    cannot_move: "Diese Runde lässt sich noch nicht verschieben"
+    nowhere: "Es gibt noch kein Ziel dafür"
 series_picker:
     hint: "Bei einer Serie wählen Sie die Serie – den Termin ermitteln wir anhand von Puzzle und Datum. Um einen Termin selbst zu wählen, geben Sie seinen Namen oder seine Nummer ein."
     next: "Nächste: %date%"
@@ -12176,6 +12147,7 @@ event_duplicate:
         labels: "{1}1 Puzzle-Bezeichnung|[0,Inf[%count% Puzzle-Bezeichnungen"
         unboxed: "{1}1 Puzzle ohne Schachtel|[0,Inf[%count% Puzzles ohne Schachtel"
         flash: "Puzzle-Bezeichnungen und Puzzles ohne Schachtel werden nicht kopiert - legen Sie sie neu fest, sobald die Runden der Kopie ihre Puzzles haben: %rounds%."
+    comes_along: "Was mitkommt"
 puzzle_tags:
     trait:
         large_uniform_areas: "Große einfarbige Flächen"
@@ -17255,9 +17227,6 @@ event_wizard:
         heading_date: "Vorbereitung für %date%"
         published_heading: "Veröffentlicht – das bleibt noch zu tun"
         done_count: "%done% von %total% erledigt"
-        state_done: "Erledigt:"
-        state_todo: "Zu tun:"
-        state_tip: "Tipp:"
         details: "Angaben zur Veranstaltung"
         rounds: "{1}Runde und Puzzle|[0,Inf[Runden und Puzzles"
         rounds_none: "Fügen Sie die Runde hinzu, die Ihre Teilnehmer legen – und ihr Puzzle."
@@ -20217,7 +20186,6 @@ participant_names:
     title: "Namen in öffentlichen Ergebnissen"
     button: "Namen in öffentlichen Ergebnissen"
     intro: "Lege fest, wie die Namen der Teilnehmenden auf den öffentlichen Seiten dieser Veranstaltung erscheinen: Ergebnisse, Teilnehmerliste, Teilnehmerseiten, Gesamtwertungen und Bildschirme."
-    organisers_see_full: "Namen werden immer vollständig gespeichert. Du und die anderen Veranstalter seht weiterhin die vollen Namen in der Teilnehmertabelle, bei der Ergebniseingabe, in Exporten und auf Namensschildern."
     shown_label: "Wie Namen angezeigt werden"
     shown:
         full: "Volle Namen"
@@ -21781,6 +21749,13 @@ organizer:
     today: "Heute"
     leave_unsaved: "Deine Änderungen sind noch nicht gespeichert. Trotzdem verlassen?"
     not_saved_pill: "Nicht gespeichert"
+    state:
+        rejected_series: "Diese Serie wurde nicht freigegeben"
+        rejected_organization: "Diese Organisation wurde nicht freigegeben"
+        draft_series: "Diese Serie ist ein Entwurf"
+        draft_organization: "Diese Organisation ist ein Entwurf"
+        draft_text_series: "Bis du sie veröffentlichst, sehen nur du und dein Team sie und ihre Termine."
+        draft_text_organization: "Bis du sie veröffentlichst, sehen nur du und dein Team ihre Seite."
 
 event_manage:
     tabs:
@@ -21959,6 +21934,42 @@ event_manage:
         differs_title: "Andere Runden halten einige dieser Puzzles anders geheim"
         differs_text: "Solange eine Runde ein Puzzle auf der ganzen Website geheim hält, bleibt es dort verborgen. Eine Runde, die es enthüllt, zeigt es nur auf den eigenen Eventseiten."
         waiting_title: "Die Runde läuft schon, aber einige Puzzles sind noch verborgen"
+        add_help: "Wähle die Marke, dann das Puzzle. Kennen wir es noch nicht, kommt es in unsere Datenbank."
+        secret_title: "Ist es geheim?"
     rejected_next: "Ergänze, was fehlt, und schreib uns dann - wir sehen es uns noch einmal an."
     change_details: "Details ändern"
     write_to_us: "Schreib uns"
+    registration_form:
+        not_yet: "Noch kann sich niemand anmelden"
+        managed_help: "Alle melden sich direkt auf der Eventseite an. Ist es voll, kommen sie auf eine Warteliste, und du entscheidest, wer einen freien Platz bekommt."
+        places: "Plätze"
+        dates: "Wann sie offen ist"
+        payment: "Startgebühr"
+        opens_empty: "Sofort"
+        closes_empty: "Mit dem Ende des Events"
+    referees:
+        help: "Sie tragen Zeiten auf ihren Handys ein und können sonst nichts ändern. Alle brauchen ein MySpeedPuzzling-Konto."
+        remove_question: "%name% als Schiedsrichter entfernen?"
+        remove_text: "Eingetragene Ergebnisse bleiben."
+series_manage:
+    tabs:
+        dates: "Termine"
+        page: "Seiteninhalt"
+        details: "Details"
+    coming: "Demnächst"
+    nothing_coming: "Es ist kein Termin geplant."
+    past: "{1}1 vergangener Termin|]1,Inf[%count% vergangene Termine"
+    empty_title: "Noch keine Termine"
+    empty: "Jeder Termin der Serie ist ein eigenes Event mit Runden, Teilnehmern und Ergebnissen."
+    more: "Mehr"
+    leagues: "Punkte und Tabelle über mehrere Termine"
+    add_existing: "Events, die du schon hast, werden zu ihren Terminen"
+    to_organization: "Für einen Verein, der mehr als diese Serie veranstaltet"
+    manage_date: "Verwalten"
+    when_where_help: "Was die meisten Termine gemeinsam haben. Jeder kann einen eigenen Ort haben."
+    team_help: "Alle hier können die Serie und alle ihre Termine ändern."
+    delete:
+        question: "Serie „%name%“ löschen?"
+        goes: "{1}Damit verschwinden auch: 1 Termin mit Runden, Teilnehmern und eingetragenen Ergebnissen.|]1,Inf[Damit verschwinden auch: alle %count% Termine mit Runden, Teilnehmern und eingetragenen Ergebnissen."
+        date: "Diesen Termin löschen"
+        date_text: "Runden, Teilnehmer und eingetragene Ergebnisse verschwinden mit. Zeiten, die Spieler selbst gespeichert haben, bleiben in ihren Profilen. Das lässt sich nicht rückgängig machen."

@@ -1,89 +1,68 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{#- "Duplicate" (DuplicateCompetitionController): the copy's new date and name, what comes along and what does not. The
+    ?return= of the page goes on to the form, so a refused submit keeps the way back -#}
 
-{% block title %}{{ 'event_duplicate.title'|trans }} - {{ source.name }}{% endblock %}
+{% set competition_id = source.id.toString %}
+{% set active = null %}
+{% set page_title = 'event_duplicate.title'|trans %}
 
-{% block content %}
-    {#- "Duplicate" (DuplicateCompetitionController): the copy's new date and name. The ?return= of the page goes on to the
-        form, so a refused submit keeps the way back -#}
+{% block event_content %}
     {%- set back_query = app.request.query.has('return') ? {return: app.request.query.getString('return'), return_title: app.request.query.getString('return_title')} : {} -%}
-    {%- set edit_url = path('manage_competition', {competitionId: source.id.toString}) -%}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: source.name, url: edit_url},
-        {label: 'event_duplicate.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: edit_url, fallbackTitle: source.name}) }}
+    <div class="mng-narrow">
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'event_duplicate.help'|trans}, with_context: false) }}
 
-    <div class="pb-4">
-        <div class="row gy-3 pb-3">
-            <div class="col-lg-8">
-                <h1 class="h2">{{ 'event_duplicate.title'|trans }}</h1>
-                <p class="text-muted">{{ source.name }}</p>
-
-                <div class="card shadow my-4">
-                    <div class="card-body">
-                        {{ form_start(form, {action: path('duplicate_competition', {competitionId: source.id.toString}|merge(back_query)), attr: {'data-duplicate-form': ''}}) }}
-                        <input type="hidden" name="_token" value="{{ csrf_token('competition_duplicate') }}">
-
-                        <div class="mb-3 required">
-                            {{ form_label(form.dateFrom, null, {label_attr: {class: 'form-label'}}) }}
-                            {{ form_widget(form.dateFrom, {attr: {class: 'form-control date-picker', style: 'max-width: 16rem;', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode}}) }}
-                            {% if source_day %}
-                                <div class="form-text" data-source-date>{{ 'event_duplicate.form.source_date'|trans({'%date%': source_day|format_date('long', timezone: false)}) }}</div>
-                            {% endif %}
-                            {{ form_errors(form.dateFrom) }}
-                        </div>
-
-                        <div class="required">{{ form_row(form.name) }}</div>
-
-                        <p class="form-text mb-3" data-what-moves><i class="bi bi-info-circle me-1"></i>{{ 'event_duplicate.form.what_moves'|trans }}</p>
-                        <p class="form-text mb-3">{{ 'event_duplicate.help'|trans }}</p>
-                        {#- What each round keeps (spws-wizard.md package D) - only for an event with rounds -#}
-                        {% if has_rounds|default(false) %}
-                        <p class="form-text mb-3" data-duplicate-kept><i class="bi bi-check2 me-1"></i>{{ 'event_duplicate.kept'|trans }}</p>
-                        {% endif %}
-
-                        {#- Rounds are copied without puzzles: a `pick` round's copy is "One result for the round" (competition
-                            toolkit G3) - said here, and again in a flash after the copy -#}
-                        {% if pick_rounds|default([]) is not empty %}
-                            <div class="alert alert-warning small py-2 mb-3" data-duplicate-formats-reset>
-                                <i class="bi bi-exclamation-triangle me-1"></i>{{ 'event_duplicate.formats.notice'|trans }}
-                                <ul class="mb-0 mt-1 ps-4">
-                                    {% for round in pick_rounds %}
-                                        {#- The names of competition_toolkit/_round_format_summary.html.twig (as text, escaped once) -#}
-                                        {%- set format_name = round.puzzlesToSolve >= round.puzzleCount
-                                            ? 'competition_toolkit.round_format.name.all'|trans({'%count%': round.puzzleCount})
-                                            : 'competition_toolkit.round_format.name.pick'|trans({'%count%': round.puzzlesToSolve, '%puzzles%': round.puzzleCount}) -%}
-                                        <li data-duplicate-format-round="{{ round.id }}">{{ 'event_duplicate.formats.round'|trans({'%round%': round.name, '%format%': format_name}) }}</li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        {#- Puzzle labels and puzzles unboxed on their own go with the puzzles (spws-wizard.md package D) -#}
-                        {% if marked_rounds|default([]) is not empty %}
-                            <div class="alert alert-info small py-2 mb-3" data-duplicate-puzzle-marks>
-                                <i class="bi bi-info-circle me-1"></i>{{ 'event_duplicate.puzzle_marks.notice'|trans }}
-                                <ul class="mb-0 mt-1 ps-4">
-                                    {% for round in marked_rounds %}
-                                        <li data-duplicate-puzzle-marks-round="{{ round.id }}">{{ round.line }}</li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-copy me-1"></i>{{ 'event_duplicate.form.submit'|trans }}
-                            </button>
-                            <a href="{{ safe_return_url(app.request.query.get('return'), edit_url) }}" class="btn btn-outline-secondary">{{ 'event_duplicate.form.cancel'|trans }}</a>
-                        </div>
-                        {{ form_end(form) }}
-                    </div>
+        {{ form_start(form, {action: path('duplicate_competition', {competitionId: source.id.toString}|merge(back_query)), attr: {'data-duplicate-form': ''}}) }}
+            <input type="hidden" name="_token" value="{{ csrf_token('competition_duplicate') }}">
+            <div class="mng-card mng-form-card">
+                {{ form_errors(form) }}
+                <div class="required">
+                    {{ form_label(form.dateFrom, null, {label_attr: {class: 'form-label'}}) }}
+                    {{ form_widget(form.dateFrom, {attr: {class: 'form-control date-picker', placeholder: 'organizer.choose_day'|trans, autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode}}) }}
+                    {% if source_day %}
+                        <div class="form-text" data-source-date>{{ 'event_duplicate.form.source_date'|trans({'%date%': source_day|format_date('long', timezone: false)}) }}</div>
+                    {% endif %}
+                    {{ form_errors(form.dateFrom) }}
                 </div>
+                <div class="required">{{ form_row(form.name) }}</div>
             </div>
-        </div>
+
+            <div class="mng-card">
+                <h3 class="mng-card-title">{{ 'event_duplicate.comes_along'|trans }}</h3>
+                <ul class="mng-sum-lines mt-2">
+                    <li class="is-ok" data-what-moves>{{ 'event_duplicate.form.what_moves'|trans }}</li>
+                    {#- What each round keeps (spws-wizard.md package D) - only for an event with rounds -#}
+                    {% if has_rounds|default(false) %}<li class="is-ok" data-duplicate-kept>{{ 'event_duplicate.kept'|trans }}</li>{% endif %}
+                    {#- Rounds are copied without puzzles: a `pick` round's copy is "One result for the round" (competition
+                        toolkit G3) - said here, and again in a flash after the copy -#}
+                    {% if pick_rounds|default([]) is not empty %}
+                        <li class="is-warn" data-duplicate-formats-reset>{{ 'event_duplicate.formats.notice'|trans }}
+                            <ul class="mng-plain-list">
+                                {% for round in pick_rounds %}
+                                    {#- The names of competition_toolkit/_round_format_summary.html.twig (as text, escaped once) -#}
+                                    {%- set format_name = round.puzzlesToSolve >= round.puzzleCount
+                                        ? 'competition_toolkit.round_format.name.all'|trans({'%count%': round.puzzleCount})
+                                        : 'competition_toolkit.round_format.name.pick'|trans({'%count%': round.puzzlesToSolve, '%puzzles%': round.puzzleCount}) -%}
+                                    <li data-duplicate-format-round="{{ round.id }}">{{ 'event_duplicate.formats.round'|trans({'%round%': round.name, '%format%': format_name}) }}</li>
+                                {% endfor %}
+                            </ul>
+                        </li>
+                    {% endif %}
+                    {#- Puzzle labels and puzzles unboxed on their own go with the puzzles (spws-wizard.md package D) -#}
+                    {% if marked_rounds|default([]) is not empty %}
+                        <li class="is-warn" data-duplicate-puzzle-marks>{{ 'event_duplicate.puzzle_marks.notice'|trans }}
+                            <ul class="mng-plain-list">
+                                {% for round in marked_rounds %}<li data-duplicate-puzzle-marks-round="{{ round.id }}">{{ round.line }}</li>{% endfor %}
+                            </ul>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <div class="mng-form-end">
+                <button type="submit" class="btn btn-primary">{{ 'event_duplicate.form.submit'|trans }}</button>
+                <a href="{{ safe_return_url(app.request.query.get('return'), event_home) }}" class="mng-quiet">{{ 'event_duplicate.form.cancel'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
     </div>
 {% endblock %}

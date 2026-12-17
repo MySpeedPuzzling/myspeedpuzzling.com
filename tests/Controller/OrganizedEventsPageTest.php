@@ -49,15 +49,14 @@ final class OrganizedEventsPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/you-organize');
 
         $garden = $this->item($crawler, EventsPageFixture::COMPETITION_GARDEN_SWAP_REJECTED);
-        self::assertSame('Rejected', $garden->filter('.ev-badge')->text());
-        self::assertStringContainsString('ev-badge-rejected', (string) $garden->filter('.ev-badge')->attr('class'));
-        self::assertSame('Reason: ' . EventsPageFixture::GARDEN_SWAP_REJECTION_REASON, $garden->filter('.ev-organized-reason')->text());
+        self::assertSame('Rejected', $garden->filter('[data-organized-state]')->text());
+        self::assertSame('rejected', $garden->filter('[data-organized-state]')->attr('data-organized-state'));
+        self::assertSame('Reason: ' . EventsPageFixture::GARDEN_SWAP_REJECTION_REASON, $garden->filter('[data-organized-reason]')->text());
 
-        // Rejected first, then waiting for approval
+        // The rejected one before what waits for approval
         $ids = $crawler->filter('[data-organized-id]')->each(static fn (Crawler $item): string => (string) $item->attr('data-organized-id'));
-        self::assertSame(EventsPageFixture::COMPETITION_GARDEN_SWAP_REJECTED, $ids[0]);
-        self::assertSame(CompetitionFixture::COMPETITION_UNAPPROVED, $ids[1]);
-        self::assertSame('Waiting for approval', $this->item($crawler, CompetitionFixture::COMPETITION_UNAPPROVED)->filter('.ev-badge')->text());
+        self::assertLessThan(array_search(CompetitionFixture::COMPETITION_UNAPPROVED, $ids, true), array_search(EventsPageFixture::COMPETITION_GARDEN_SWAP_REJECTED, $ids, true));
+        self::assertSame('Waiting for approval', $this->item($crawler, CompetitionFixture::COMPETITION_UNAPPROVED)->filter('[data-organized-state]')->text());
     }
 
     public function testEveryItemCarriesItsActionsBackToThisPage(): void
@@ -104,9 +103,9 @@ final class OrganizedEventsPageTest extends WebTestCase
         self::assertSame([EventsPageFixture::EDITION_HARBOR_1], $crawler->filter('[data-organized-id]')->each(static fn (Crawler $item): string => (string) $item->attr('data-organized-id')));
 
         $item = $this->item($crawler, EventsPageFixture::EDITION_HARBOR_1);
-        self::assertStringContainsString(EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME, $item->filter('.ev-organized-name')->text());
-        self::assertStringStartsWith('Edition', $item->filter('.ev-organized-sub')->text());
-        self::assertSame('Upcoming', $item->filter('.ev-badge')->text());
+        self::assertStringContainsString(EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME, $item->filter('[data-organized-name]')->text());
+        self::assertStringStartsWith('Edition', $item->filter('[data-organized-facts]')->text());
+        self::assertSame('Upcoming', $item->filter('[data-organized-state]')->text());
         // A maintainer, not the owner: no Delete
         self::assertCount(0, $item->filter('details[data-delete]'));
         self::assertGreaterThan(0, $item->filter('a.ev-action')->count());
@@ -121,12 +120,12 @@ final class OrganizedEventsPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $harbor = $this->item($crawler, EventsPageFixture::SERIES_HARBOR_NIGHTS);
-        self::assertStringStartsWith('Series', $harbor->filter('.ev-organized-sub')->text());
-        self::assertStringContainsString('6 editions', $harbor->filter('.ev-organized-sub')->text());
+        self::assertStringStartsWith('Series', $harbor->filter('[data-organized-facts]')->text());
+        self::assertStringContainsString('6 editions', $harbor->filter('[data-organized-facts]')->text());
         self::assertSame('Manage series', $harbor->filter('a.ev-action')->first()->text());
 
         $pending = $this->item($crawler, CompetitionSeriesFixture::SERIES_UNAPPROVED);
-        self::assertSame('Waiting for approval', $pending->filter('.ev-badge')->text());
+        self::assertSame('Waiting for approval', $pending->filter('[data-organized-state]')->text());
         self::assertCount(1, $pending->filter('form[action="/admin/series/' . CompetitionSeriesFixture::SERIES_UNAPPROVED . '/approve"]'));
 
         // Somebody else's event is not the admin's to list here
@@ -148,7 +147,7 @@ final class OrganizedEventsPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/you-organize');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-organized-id]'));
-        self::assertSelectorTextContains('.ev-organized-empty', "You don't organise any event yet.");
+        self::assertSelectorTextContains('[data-organized-empty]', "You don't organise any event yet.");
     }
 
     public function testGuestsHaveNoButton(): void

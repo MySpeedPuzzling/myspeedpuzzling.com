@@ -1,59 +1,48 @@
-{% extends 'base.html.twig' %}
+{% extends 'series_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{# "Add existing events" (AddEventsToSeriesController): the organiser's one-time events, ticked into this series.
+   Variables: series, events, selected, error, csrf_token_id. #}
 
-{% block title %}{{ 'restructure.add_events.title'|trans }} - {{ series.name }}{% endblock %}
+{% set series_id = series.id ~ '' %}
+{% set active = 'dates' %}
+{% set page_title = 'restructure.add_events.title'|trans %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block content %}
-    {% set manage_url = path('manage_competition_series', {seriesId: series.id}) %}
-
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: series.name, url: manage_url},
-        {label: 'restructure.add_events.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: manage_url, fallbackTitle: series.name}) }}
-
-    <div class="ev-restructure pb-4">
-        <h1 class="h2">{{ 'restructure.add_events.title'|trans }}</h1>
-        <p class="text-muted mb-3">{{ 'restructure.add_events.intro'|trans({'%series%': series.name}) }}</p>
-
+{% block event_content %}
+    <div class="mng-narrow ev-restructure">
         {% if events is empty %}
-            <p data-no-events>{{ 'restructure.add_events.no_events'|trans }}</p>
-            <a href="{{ path('event_wizard_series_next_dates', {seriesId: series.id}) }}" class="btn btn-primary">{{ 'event_wizard_series.next_dates.button'|trans }}</a>
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-event', title: 'restructure.add_events.no_events'|trans, attr: 'data-no-events'} %}
+                {% block actions %}<a href="{{ path('event_wizard_series_next_dates', {seriesId: series.id}) }}" class="btn btn-primary">{{ 'event_wizard_series.next_dates.button'|trans }}</a>{% endblock %}
+            {% endembed %}
         {% else %}
-            <ul class="ev-restructure-facts small text-muted">
-                <li>{{ 'restructure.move_event.fact_stays'|trans }}</li>
-                <li>{{ 'restructure.move_event.fact_series'|trans }}</li>
-                <li>{{ 'restructure.move_event.fact_format'|trans }}</li>
-                <li>{{ 'restructure.move_edition.fact_address'|trans }}</li>
-            </ul>
-
-            <form method="post" action="{{ app.request.requestUri }}" class="mt-3"
+            {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'restructure.add_events.intro'|trans({'%series%': series.name})}, with_context: false) }}
+            {% if error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context: false) }}{% endif %}
+            <form method="post" action="{{ app.request.requestUri }}"
                   data-controller="checked-count" data-action="change->checked-count#update"
                   data-checked-count-message-value="{{ browser_translation('restructure.add_events.submit')|json_encode }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-                <ul class="ev-add-editions-dates-list">
-                    {% for event in events %}
-                        <li class="ev-add-editions-item" data-movable-event="{{ event.competitionId }}">
-                            <label class="ev-add-editions-date">
-                                <input type="checkbox" class="form-check-input" name="selected[]" value="{{ event.competitionId }}"{% if event.competitionId in selected %} checked{% endif %}>
-                                <span class="ev-add-editions-date-text">
-                                    <span class="ev-add-editions-day">{{ event.name }}</span>
-                                    <span class="ev-add-editions-name">
-                                        {{- event.date is not null ? event.date|events_date('yMMMEd') : 'edition.date_not_set'|trans -}}
-                                        {%- if event.roundsCount > 0 %} · {{ 'restructure.add_events.rounds'|trans({'%count%': event.roundsCount}) }}{% endif -%}
-                                        {%- if event.isDraft %} · {{ 'restructure.draft_mark'|trans }}{% endif -%}
+                <div class="mng-card mng-card--list">
+                    <ul class="mng-list">
+                        {% for event in events %}
+                            <li data-movable-event="{{ event.competitionId }}">
+                                <label class="mng-row mng-row-tick">
+                                    <input type="checkbox" class="form-check-input" name="selected[]" value="{{ event.competitionId }}"{% if event.competitionId in selected %} checked{% endif %}>
+                                    <span class="mng-row-main">
+                                        <span class="mng-row-title">{{ event.name }}{% if event.isDraft %} <span class="mng-pill mng-pill--draft">{{ 'events_organizer.badge.draft'|trans }}</span>{% endif %}</span>
+                                        <span class="mng-facts mng-facts--small">
+                                            <span>{{ event.date is not null ? event.date|events_date('yMMMEd') : 'edition.date_not_set'|trans }}</span>
+                                            {% if event.roundsCount > 0 %}<span>{{ 'restructure.add_events.rounds'|trans({'%count%': event.roundsCount}) }}</span>{% endif %}
+                                        </span>
                                     </span>
-                                </span>
-                            </label>
-                        </li>
-                    {% endfor %}
-                </ul>
-                <button type="submit" class="btn btn-primary ev-restructure-submit" data-checked-count-target="label">{{ 'restructure.add_events.submit'|trans({'%count%': selected|length}) }}</button>
+                                </label>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {{ include('restructure/_facts.html.twig', {facts: ['restructure.move_event.fact_stays', 'restructure.move_event.fact_series', 'restructure.move_event.fact_format', 'restructure.move_edition.fact_address']}, with_context: false) }}
+                <div class="mng-form-end">
+                    <button type="submit" class="btn btn-primary" data-checked-count-target="label">{{ 'restructure.add_events.submit'|trans({'%count%': selected|length}) }}</button>
+                    <a href="{{ series_home }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
+                </div>
             </form>
         {% endif %}
     </div>

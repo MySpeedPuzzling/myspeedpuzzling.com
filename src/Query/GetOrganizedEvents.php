@@ -197,6 +197,7 @@ SQL;
         // Per edition - summed per series: a series goes back to draft only when none of its editions holds anything,
         // and no series pick without an edition (series-level) either - repeated on every row of the series, added once
         $blocking = UnpublishBlockers::sqlColumns('c.id');
+        $organizationIsPublic = IsOrganizationPubliclyVisible::SQL_CONDITION;
         $seriesLevelTimes = UnpublishBlockers::sqlSeriesLevelColumn('cs.id');
 
         $query = <<<SQL
@@ -205,10 +206,12 @@ SELECT cs.id AS series_id, cs.name AS series_name, cs.slug AS series_slug, cs.is
     {$seriesLevelTimes},
     cs.location_country_code AS series_country_code,
     (cs.approved_at IS NOT NULL) AS is_approved, (cs.rejected_at IS NOT NULL) AS is_rejected, cs.rejection_reason,
-    cs.is_draft, cs.organization_id,
+    cs.is_draft, cs.organization_id, o.name AS organization_name,
+    COALESCE({$organizationIsPublic}, false) AS organization_is_public,
     c.id AS edition_id, c.location_country_code AS own_country_code, c.date_from, c.date_to,
     r.rounds, COALESCE(r.round_count, 0) AS round_count
 FROM competition_series cs
+LEFT JOIN organization o ON o.id = cs.organization_id
 LEFT JOIN competition c ON c.series_id = cs.id
 {$rounds}
 WHERE cs.id IN (:ids)
@@ -285,6 +288,8 @@ SQL;
                 lastEditionDate: $item['last'],
                 isDraft: (bool) $row['is_draft'],
                 organizationId: self::string($row['organization_id']),
+                organizationName: self::string($row['organization_name']),
+                organizationIsPublic: (bool) $row['organization_is_public'],
                 ownDraft: (bool) $row['is_draft'],
                 unpublishBlockers: new UnpublishCheck(...$item['blocking'])->blockers(),
             );

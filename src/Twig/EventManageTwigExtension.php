@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Twig;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Exceptions\CompetitionSeriesNotFound;
+use SpeedPuzzling\Web\Exceptions\OrganizationNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Query\GetEventDeletionFacts;
 use SpeedPuzzling\Web\Query\GetOrganizedEvents;
@@ -39,6 +41,8 @@ final class EventManageTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('event_head', $this->head(...)),
+            new TwigFunction('series_head', fn (string $seriesId): OrganizedEvent => $this->getOrganizedEvents->byIds([], [$seriesId])[0] ?? throw new CompetitionSeriesNotFound()),
+            new TwigFunction('organization_head', fn (string $organizationId): OrganizedEvent => $this->getOrganizedEvents->byIds([], [], [$organizationId])[0] ?? throw new OrganizationNotFound()),
             new TwigFunction('event_badge', fn (OrganizedEvent $event): OrganizerBadge => $event->badge($this->clock->now())),
             new TwigFunction('event_round', $this->round(...)),
             new TwigFunction('event_deletion', $this->getEventDeletionFacts->of(...)),

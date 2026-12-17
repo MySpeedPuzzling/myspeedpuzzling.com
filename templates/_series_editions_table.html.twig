@@ -1,116 +1,67 @@
-<div class="row g-3">
+{#
+    The dates of a series as rows (manage_competition_series.html.twig): its day, name, rounds (each one tap from its form and
+    back here) and people, the one thing to do, the rest in its ⋯ menu. Variables: editions (list<SeriesEdition>), coming,
+    edition_rounds, here ({return, return_title}).
+#}
+<ul class="mng-list">
     {% for edition in editions %}
-        <div class="col-12 col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <span class="fw-semibold">{{ edition.name }}</span>
-                        <div class="d-flex gap-1">
-                            <a href="{{ path('edit_competition', {'competitionId': edition.competitionId, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-sm btn-outline-primary" title="{{ 'edition.edit'|trans }}">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            {% if is_granted(constant('SpeedPuzzling\\Web\\Security\\CompetitionDeleteVoter::COMPETITION_DELETE'), edition.competitionId) %}
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteEditionModal-{{ edition.competitionId }}" title="{{ 'edition.delete.button'|trans }}">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    {% if is_granted(constant('SpeedPuzzling\\Web\\Security\\CompetitionDeleteVoter::COMPETITION_DELETE'), edition.competitionId) %}
-                        <div class="modal fade" tabindex="-1" id="deleteEditionModal-{{ edition.competitionId }}">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">{{ 'edition.delete.modal_title'|trans }}</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <p>{{ 'edition.delete.modal_body'|trans({'%name%': edition.name}) }}</p>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'edition.delete.modal_cancel'|trans }}</button>
-                                        <form method="post" action="{{ path('delete_competition_edition', {competitionId: edition.competitionId}) }}" class="d-inline">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('delete_competition_' ~ edition.competitionId) }}">
-                                            <button type="submit" class="btn btn-danger">
-                                                <i class="bi bi-trash me-1"></i>{{ 'edition.delete.confirm_button'|trans }}
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    {% endif %}
-
-
-                    <div class="small text-body-secondary mb-3">
-                        {% if edition.startsAt %}
-                            <i class="bi bi-calendar-event me-1"></i>{{ edition.startsAt|format_datetime('medium', 'short', timezone: edition.timezone) }}
-                        {% elseif edition.dateFrom %}
-                            <i class="bi bi-calendar-event me-1"></i>{{ include('_event_date_range.html.twig', {date_from: edition.dateFrom, date_to: edition.dateTo}) }}
-                        {% else %}
-                            {# No round and no date - listed with the upcoming editions so it can be fixed or deleted #}
-                            <span class="text-warning-emphasis" data-edition-date-not-set><i class="bi bi-calendar-x me-1"></i>{{ 'edition.date_not_set'|trans }}</span>
-                        {% endif %}
-                        <span class="mx-1">&middot;</span>
-                        {% if edition.minutesLimit and edition.roundCount <= 1 %}
-                            <i class="bi bi-stopwatch me-1"></i>{{ edition.minutesLimit }} min
-                            <span class="mx-1">&middot;</span>
-                        {% endif %}
-                        <i class="bi bi-list-ol me-1"></i>{{ edition.roundCount }} {{ 'competition.rounds_count'|trans }}
-                        <span class="mx-1">&middot;</span>
-                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ edition.puzzleCount }}
-                        <span class="mx-1">&middot;</span>
-                        <i class="bi bi-people me-1"></i>{{ edition.participantCount }}
-                    </div>
-
-                    {#- "Rounds & times": each round one tap from its edit form (time, solo / pairs / teams, limit) and back here -#}
-                    {%- set rounds = edition_rounds[edition.competitionId]|default([]) -%}
-                    {%- set back = {return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans} -%}
-                    <div class="ev-series-rounds mb-3" data-series-edition-rounds>
-                        <div class="small fw-semibold text-body-secondary mb-1">{{ 'series.rounds_and_times'|trans }}</div>
-                        {% if rounds is not empty %}
-                            <ul class="list-unstyled mb-1">
-                                {% for round in rounds %}
-                                    <li>
-                                        <a href="{{ path('edit_competition_round', {roundId: round.id}|merge(back)) }}" class="ev-series-round-link" data-series-round-edit>
-                                            <span class="ev-series-round-time">{{ round.startTimeKnown ? round.startsAt|format_datetime('none', 'short', timezone: round.timezone ?? edition.timezone) : '–' }}</span>
-                                            <span class="ev-series-round-name">{{ round.name }}</span>
-                                            {% set kind = (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans %}
-                                            {# A round named after its kind ("Solo") does not say it twice #}
-                                            {% set facts = (kind == round.name ? [] : [kind])|merge(round.minutesLimit is not null ? [round.minutesLimit ~ ' min'] : []) %}
-                                            {% if facts is not empty %}<span class="ev-series-round-meta">{{ facts|join(' · ') }}</span>{% endif %}
-                                            <i class="bi bi-pencil ms-auto" aria-hidden="true"></i>
-                                            <span class="visually-hidden">{{ 'series.edit_round'|trans }}</span>
-                                        </a>
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
-                        <a href="{{ path('add_competition_round', {competitionId: edition.competitionId}|merge(back)) }}" class="btn btn-sm btn-link px-0" data-series-add-round>
-                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}
-                        </a>
-                    </div>
-
-                    <div class="d-flex flex-wrap gap-1">
-                        {# One round without a puzzle: straight to its add-puzzle form, back here (event creation wizard, W3) #}
-                        {% if edition.singleRoundId is not null and edition.puzzleCount == 0 %}
-                            <a href="{{ path('add_puzzle_to_round', {roundId: edition.singleRoundId, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-sm btn-primary" data-quick-add-puzzle>
-                                <i class="bi bi-plus-lg me-1"></i>{{ 'event_wizard_series.quick_add_puzzle'|trans }}
-                            </a>
-                        {% endif %}
-                        <a href="{{ path('manage_competition_rounds', {'competitionId': edition.competitionId, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-list-ol me-1"></i>{{ 'competition.manage_rounds'|trans }}
-                        </a>
-                        <a href="{{ path('participants_sheet', {'competitionId': edition.competitionId, return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans}) }}" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-people me-1"></i>{{ 'participants_sheet.title'|trans }}
-                        </a>
-                        <a href="{{ path('competition_results_overview', {'competitionId': edition.competitionId}) }}" class="btn btn-sm btn-outline-primary" data-results-overview-link>
-                            <i class="bi bi-clipboard-data me-1"></i>{{ 'results_desk.overview.button'|trans }}
-                        </a>
-                    </div>
+        {% set own = {competitionId: edition.competitionId}|merge(here) %}
+        {% set rounds = edition_rounds[edition.competitionId]|default([]) %}
+        {# The local day: of its first round, else the date it was given #}
+        {% set day = edition.startsAt ? date(edition.startsAt|date('Y-m-d', edition.timezone)) : (edition.dateFrom ? date(edition.dateFrom|date('Y-m-d', false)) : null) %}
+        {% set home = path('manage_competition', {competitionId: edition.competitionId}) %}
+        <li class="mng-row mng-row--menu mng-row--open" id="edition-{{ edition.competitionId }}" data-series-edition="{{ edition.competitionId }}">
+            {% if day %}
+                {{ include('organizer/_day.html.twig', {day: day, today: day|date('Y-m-d', false) == now()|date('Y-m-d', edition.timezone), year: day|date('Y', false) != now()|date('Y', edition.timezone)}, with_context: false) }}
+            {% else %}
+                <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
+            {% endif %}
+            <div class="mng-row-main" data-series-edition-rounds>
+                <div class="mng-row-title"><a href="{{ home }}" class="mng-row-link">{{ edition.name }}</a></div>
+                <ul class="mng-facts mng-facts--small">
+                    {# No round and no date - listed with the upcoming ones so it can be fixed or deleted #}
+                    {% if day is null %}<li class="mng-fact-warn" data-edition-date-not-set>{{ 'edition.date_not_set'|trans }}</li>{% endif %}
+                    {% for round in rounds %}
+                        {% set kind = ('competition.round.category.' ~ round.category.value)|trans %}
+                        {% set time = round.startTimeKnown ? round.startsAt|format_datetime('none', 'short', timezone: round.timezone ?? edition.timezone) : null %}
+                        {# A round named after its kind ("Solo") does not say it twice #}
+                        <li{% if rounds|length > 1 %} class="mng-fact-line"{% endif %}><a href="{{ path('edit_competition_round', {roundId: round.id}|merge(here)) }}" data-series-round-edit>{{ [[time, round.name]|filter(part => part is not null)|join(' '), kind|lower in round.name|lower ? null : kind, round.minutesLimit ? 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) : null]|filter(part => part is not null)|join(', ') }}</a></li>
+                    {% else %}
+                        <li>{{ 'event_manage.rounds.empty_title'|trans }}</li>
+                    {% endfor %}
+                    {% if edition.puzzleCount > 0 %}<li{% if rounds|length > 1 %} class="mng-fact-line"{% endif %}>{{ 'event_manage.round.puzzles'|trans({'%count%': edition.puzzleCount}) }}</li>{% endif %}
+                    {% if edition.participantCount > 0 %}<li><a href="{{ path('participants_sheet', own) }}">{{ 'event_manage.overview.people'|trans({'%count%': edition.participantCount}) }}</a></li>{% endif %}
+                </ul>
+            </div>
+            {% set waits = rounds is not empty and edition.puzzleCount == 0 %}
+            <div class="mng-row-work{{ waits ? '' : ' mng-row-work--open' }}">
+                <div>{% if coming and waits %}<span class="mng-pill mng-pill--warn">{{ 'event_manage.round.no_puzzles'|trans }}</span>{% endif %}</div>
+                <div class="mng-row-actions">
+                    {% set named %}<span class="visually-hidden">: {{ edition.name }}</span>{% endset %}
+                    {# One round without a puzzle: straight to its add-puzzle form, back here (event creation wizard, W3) #}
+                    {% if edition.singleRoundId is not null and edition.puzzleCount == 0 %}<a href="{{ path('add_puzzle_to_round', {roundId: edition.singleRoundId}|merge(here)) }}" class="mng-quiet" data-quick-add-puzzle>{{ 'event_wizard_series.quick_add_puzzle'|trans }}{{ named }}</a>{% endif %}
+                    <a href="{{ home }}" class="btn btn-outline-secondary mng-row-open" data-series-edition-manage>{{ 'series_manage.manage_date'|trans }}{{ named }}</a>
                 </div>
             </div>
-        </div>
+            {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.round.menu'|trans({'%name%': edition.name})} %}
+                {% block items %}
+                    <li><a href="{{ path('manage_competition_rounds', own) }}" class="mng-menu-item"><i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'competition.manage_rounds'|trans }}</a></li>
+                    <li><a href="{{ path('add_competition_round', own) }}" class="mng-menu-item" data-series-add-round><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}</a></li>
+                    <li><a href="{{ path('participants_sheet', own) }}" class="mng-menu-item"><i class="bi bi-people" aria-hidden="true"></i>{{ 'participants_sheet.title'|trans }}</a></li>
+                    <li><a href="{{ path('competition_results_overview', {competitionId: edition.competitionId}) }}" class="mng-menu-item" data-results-overview-link><i class="bi bi-clipboard-data" aria-hidden="true"></i>{{ 'event_manage.tabs.results'|trans }}</a></li>
+                    <li><a href="{{ path('edit_competition', own) }}" class="mng-menu-item" data-series-edition-details><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'event_manage.tabs.details'|trans }}</a></li>
+                    <li><a href="{{ path('duplicate_competition', own) }}" class="mng-menu-item"><i class="bi bi-copy" aria-hidden="true"></i>{{ 'event_duplicate.button'|trans }}</a></li>
+                    {% if is_granted('COMPETITION_DELETE', edition.competitionId) %}
+                        <li>
+                            <form method="post" action="{{ path('delete_competition_edition', {competitionId: edition.competitionId}) }}" data-delete-edition data-mng-confirm="{{ 'event_manage.delete.question'|trans({'%name%': edition.name}) }}" data-mng-confirm-text="{{ 'series_manage.delete.date_text'|trans }}" data-mng-confirm-danger>
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete_competition_' ~ edition.competitionId) }}">
+                                <input type="hidden" name="return" value="{{ here.return }}">
+                                <button type="submit" class="mng-menu-item mng-menu-item--danger"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'series_manage.delete.date'|trans }}</button>
+                            </form>
+                        </li>
+                    {% endif %}
+                {% endblock %}
+            {% endembed %}
+        </li>
     {% endfor %}
-</div>
+</ul>

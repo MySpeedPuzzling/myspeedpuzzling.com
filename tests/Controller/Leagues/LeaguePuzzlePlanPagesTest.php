@@ -109,6 +109,13 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
         $czech = $this->browser->request('GET', '/sprava-ligy/' . $season->leagueId . '/plan-puzzli/tisk?part=cards');
         self::assertCount(2, $czech->filter('[data-league-plan-print="cards"].paper-a4'));
         self::assertSame('19.10.26', $czech->filter('[data-league-plan-card-when]')->first()->text());
+        // The night's place when it has one
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE league_week_round SET place = :place WHERE week_id IN (SELECT id FROM league_week WHERE league_id = :league)',
+            ['place' => 'Harbour Hall', 'league' => $season->leagueId],
+        );
+        $placed = $this->browser->request('GET', $this->url($season) . '/print?part=cards');
+        self::assertSame('10/19/26 · Harbour Hall', $placed->filter('[data-league-plan-card-when]')->first()->text());
     }
 
     public function testEachDivisionHasItsOwnCopiesAndWhatDoesNotFitIsSaidInWords(): void

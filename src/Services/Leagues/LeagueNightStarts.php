@@ -77,13 +77,14 @@ final readonly class LeagueNightStarts
         foreach ($typed as $roundId => $value) {
             $round = $rounds[$roundId] ?? null;
 
-            // Left empty or unchanged: as it is (the page always posts what it shows)
-            if ($round === null || $value['day'] === '' || $value === self::shown($round) || $mayEdit($round) === false) {
+            // Unchanged: as it is (the page always posts what it shows)
+            if ($round === null || $value === self::shown($round) || $mayEdit($round) === false) {
                 continue;
             }
 
             $day = DateTimeImmutable::createFromFormat('!Y-m-d', $value['day']);
 
+            // A night always has a day: an emptied date is asked again, never a silent "kept"
             if ($day === false || $day->format('Y-m-d') !== $value['day']) {
                 throw new LeagueNightStartRefused($roundId, LeagueNightStartRefused::DAY);
             }

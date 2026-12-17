@@ -580,9 +580,18 @@ SQL,
         $dayField = (string) $page->filter($night . ' [data-league-week-round-day]')->attr('name');
         $timeField = (string) $page->filter($night . ' [data-league-week-round-time]')->attr('name');
         // Shown as the round has it, in its own zone
-        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $form[$dayField]->getValue());
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $page->filter($night . ' [data-league-week-round-day]')->attr('value'));
+
+        // An emptied date is asked again, not silently kept
+        $form[$dayField] = '';
+        $form[$timeField] = '19:00';
+        $emptied = $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('pick the date from the calendar', $emptied->filter($night . ' [data-league-week-round-error]')->text());
+        self::assertSame($startBefore, $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]));
 
         // A time that cannot be read: nothing saved, said on the night, what was typed stays
+        $form = $emptied->filter('[data-league-weeks-save]')->form();
         $form[$dayField] = '2027-01-14';
         $form[$timeField] = '25:99';
         $refused = $this->browser->submit($form);

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Tests\SeedsCropTrustAnalyses;
 use SpeedPuzzling\Web\Value\PuzzleHistoryEntryKind;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
+use SpeedPuzzling\Web\Value\PuzzlePictureCheck;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -61,6 +62,34 @@ final class ConfirmPuzzlePictureHandlerTest extends KernelTestCase
         self::assertFalse(self::getContainer()->get(GetPuzzlesNeedingImprovement::class)->hintForPuzzle(self::PUZZLE, true)?->wrongPicture);
     }
 
+    /**
+     * The picture may not show the puzzle AND is too small: each claim is confirmed on its own.
+     */
+    public function testConfirmingOneMarkLeavesTheOther(): void
+    {
+        self::seedCropTrust(self::getContainer()->get(Connection::class), self::PUZZLE, 'improve-1500-01.jpg', ['resolution' => ['low_resolution_artwork'], 'notThePicture' => true]);
+        $query = self::getContainer()->get(GetPuzzlesNeedingImprovement::class);
+
+        $this->confirm(PuzzlePictureCheck::GoodResolution);
+        $this->confirm(PuzzlePictureCheck::GoodResolution);
+
+        $hint = $query->hintForPuzzle(self::PUZZLE, true);
+        self::assertNotNull($hint);
+        self::assertFalse($hint->imageNeedsImprovement);
+        self::assertTrue($hint->wrongPicture);
+
+        $puzzle = self::getContainer()->get(PuzzleRepository::class)->get(self::PUZZLE);
+        self::assertSame(PuzzleImageFingerprint::of('improve-1500-01.jpg'), $puzzle->pictureResolutionConfirmedFingerprint);
+        self::assertNull($puzzle->pictureConfirmedFingerprint);
+
+        $history = self::getContainer()->get(GetPuzzleHistory::class)->forPuzzle(self::PUZZLE);
+        self::assertSame(PuzzleHistoryEntryKind::PictureResolutionConfirmed, $history[0]->kind);
+        self::assertCount(1, array_filter($history, static fn ($entry): bool => $entry->kind === PuzzleHistoryEntryKind::PictureResolutionConfirmed));
+
+        $this->confirm();
+        self::assertTrue($query->hintForPuzzle(self::PUZZLE, true)?->isEmpty());
+    }
+
     public function testAHiddenPictureCannotBeConfirmed(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -78,11 +107,12 @@ final class ConfirmPuzzlePictureHandlerTest extends KernelTestCase
         self::assertNull(self::getContainer()->get(PuzzleRepository::class)->get(self::PUZZLE)->pictureConfirmedFingerprint);
     }
 
-    private function confirm(): void
+    private function confirm(PuzzlePictureCheck $check = PuzzlePictureCheck::ShowsPuzzle): void
     {
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new ConfirmPuzzlePicture(
             puzzleId: self::PUZZLE,
             moderatorId: PlayerFixture::PLAYER_ADMIN,
+            check: $check,
         ));
         self::getContainer()->get(EntityManagerInterface::class)->clear();
     }

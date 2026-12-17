@@ -102,6 +102,13 @@ class Puzzle
     #[Column(length: PuzzleImageFingerprint::LENGTH, nullable: true)]
     public null|string $pictureConfirmedFingerprint = null;
 
+    // The same for "Low resolution" / "Small in the photo": a moderator found this picture good enough although the
+    // image pipeline measured it as too small (it can take a book or a screen inside the artwork for the artwork).
+    // Set by confirmPictureResolution(), a claim of its own - a picture that shows the puzzle may still be too small
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: PuzzleImageFingerprint::LENGTH, nullable: true)]
+    public null|string $pictureResolutionConfirmedFingerprint = null;
+
     /**
      * What the picture's file carried when it was uploaded, UploadedImageMetadata::toArray() - read it as
      * imageUploadMetadata(). Null when not known: pictures stored before it was recorded (2026-10), an unreadable file,
@@ -298,6 +305,21 @@ class Puzzle
         }
 
         $this->pictureConfirmedFingerprint = PuzzleImageFingerprint::of($this->image);
+    }
+
+    /**
+     * A moderator found the picture big enough ("Picture is fine" on a "Low resolution" / "Small in the photo" row): the
+     * mark no longer lists it, until the picture changes.
+     *
+     * @throws InvalidPuzzleValues The puzzle has no picture
+     */
+    public function confirmPictureResolution(): void
+    {
+        if ($this->image === null) {
+            throw new InvalidPuzzleValues('A puzzle without a picture has no picture to confirm.');
+        }
+
+        $this->pictureResolutionConfirmedFingerprint = PuzzleImageFingerprint::of($this->image);
     }
 
     public function imageUploadMetadata(): null|UploadedImageMetadata

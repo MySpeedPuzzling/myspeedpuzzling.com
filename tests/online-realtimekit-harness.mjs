@@ -511,6 +511,7 @@ const scenarios = {
         await settle();
         assert.deepEqual(meeting.subscribed(), [['peer-1', 'video']]);
         assert.equal(list[0].camera.track.mediaStreamTrack, first.videoTrack);
+        assert.equal(list[0].camera.track, list[0].camera.track, 'the same track object while the track is the same');
 
         // A reload: a new peer id beside the old one for a while, then the old one goes
         const second = meeting.add(new FakePeer('peer-2', OTHER, 'Ann').produce('video'));
@@ -563,6 +564,21 @@ const scenarios = {
         await settle();
         assert.equal(list.find((entry) => entry.identity === OTHER).microphone, null);
         assert.deepEqual(meeting.unsubscribed().at(-1), ['peer-1', 'audio,screenshareAudio']);
+    },
+
+    async 'another device of the page\'s own person: its camera listed, its voice never'() {
+        const { meeting, session } = await joined({ voices: ['*'] });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('own-laptop', ME).produce('video').produce('audio'));
+        await settle();
+
+        assert.equal(list.length, 1);
+        assert.notEqual(list[0].camera, null);
+        assert.equal(list[0].microphone, null);
+        assert.deepEqual(meeting.subscribed(), [['own-laptop', 'video']]);
     },
 
     async 'hidden viewers are never subscribed to; the room counts who it sees'() {

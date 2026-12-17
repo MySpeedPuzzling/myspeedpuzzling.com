@@ -240,15 +240,32 @@ export async function joinRoom({
 
     const peersNow = () => (typeof meeting.participants?.joined?.toArray === 'function' ? meeting.participants.joined.toArray() : []);
     const keyOf = (identity, kind) => `${identity}|${kind}`;
+    // Another device of this page's own person is in the room under the same identity: never its voice (an echo)
+    const mayHear = (identity) => identity !== ownIdentity && voiceAllowed(identity, voices);
     const isWanted = (identity, kind) => {
-        if (kind === 'audio' && !voiceAllowed(identity, voices)) {
+        if (kind === 'audio' && !mayHear(identity)) {
             return false;
         }
 
         return wanted.has(keyOf(identity, kind)) || (autoSubscribe && parseIdentity(identity).kind !== 'spectator');
     };
 
-    const trackFacade = (identity, kind, sdkTrack) => ({
+    // One facade per SDK track: pages compare `publication.track` by identity (console_video.js)
+    const trackFacades = new Map();
+    const trackFacade = (identity, kind, sdkTrack) => {
+        const key = keyOf(identity, kind);
+        const cached = trackFacades.get(key);
+
+        if (cached?.sdkTrack === sdkTrack) {
+            return cached.facade;
+        }
+
+        const facade = makeTrackFacade(identity, kind, sdkTrack);
+        trackFacades.set(key, { sdkTrack, facade });
+
+        return facade;
+    };
+    const makeTrackFacade = (identity, kind, sdkTrack) => ({
         kind: kind === 'audio' ? 'audio' : 'video',
         mediaStreamTrack: sdkTrack,
         attach(element) {
@@ -465,7 +482,7 @@ export async function joinRoom({
             for (const kind of KINDS) {
                 const peer = pickPeer(peers, kind);
 
-                if (peer !== null && (kind !== 'audio' || voiceAllowed(identity, voices))) {
+                if (peer !== null && (kind !== 'audio' || mayHear(identity))) {
                     published[kind] = publicationOf(identity, kind);
                 }
             }
@@ -877,7 +894,7 @@ export async function joinRoom({
             for (const key of attached.keys()) {
                 const [identity, kind] = key.split('|');
 
-                if (kind === 'audio' && !voiceAllowed(identity, voices)) {
+                if (kind === 'audio' && !mayHear(identity)) {
                     silence(identity, kind);
                 }
             }

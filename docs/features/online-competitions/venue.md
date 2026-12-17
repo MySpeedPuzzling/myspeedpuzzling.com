@@ -195,8 +195,18 @@ frames, a voice allowed then muted at once, the camera following a reload to the
   `PARTICIPANT_REMOVED`; there is no `DUPLICATE_IDENTITY` (two tabs of one moderator both stay); `setSubscribers()` and
   `onData()` do nothing.
 
-**Not done here:** the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run
-with LiveKit fakes, the adapter is the same interface); push of the voices list; a ban button; real phones; §2.5.
+**Not done here / known gaps:**
+- the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run with LiveKit fakes;
+  the adapter has the same interface and its own harness); push of the voices list; a ban button; real phones; §2.5;
+- a guest who leaves the studio by themselves is not recorded as off air (no webhook; the invitation stays `joined`
+  until the host's "Thank you") - the heartbeat could carry it, but it must stay Postgres-free;
+- the studio's audience count is 0 with RealtimeKit (hidden viewers are not visible to the page);
+- every watch-page key makes a participant of its own in the studio meeting, never deleted (they expire);
+- a ban takes out the banned participant row's participant; another participant row of the same player in the event is
+  refused new keys (the ban names the player) but not taken out of a room it is in, and a key asked in the same moment
+  as the ban can still be made;
+- `@cloudflare/realtimekit` bundles `@cloudflare/realtimekit-callstats` (licence field `null`) - the SDK sends call
+  statistics to Cloudflare: the privacy texts (§7) must say so.
 
 ## 3. Address and check-in (A)
 

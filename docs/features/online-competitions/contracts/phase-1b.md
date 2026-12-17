@@ -145,7 +145,7 @@ Simulcast for the puzzle camera: 180p / 360p / 720p; `adaptiveStream` + `dynacas
 - Simulcast: the top layer is the camera's own resolution (1080p from `camera.js`) at the 720p bitrate - all layers come from the one shared track.
 
 **Endpoints as built** (errors `{"error": code}`):
-- `compete_api_video_token` `{deviceId, room, role}` → `{serverNowMs, url, token, identity, room}`; refusals `video_unavailable`, `round_not_online`, `not_entered`, `not_active_device`, `studio_not_joined` (409), `invalid_fields` (422).
+- `compete_api_video_token` `{deviceId, room, role}` → `{serverNowMs, url, token, identity, room}` (since 2026-12-17 also `provider`, every key endpoint; with RealtimeKit `{serverNowMs, provider, token, identity, room, voices}` and `video_banned` 403 / `video_unreachable` 503 - venue.md §2.6); refusals `video_unavailable`, `round_not_online`, `not_entered`, `not_active_device`, `studio_not_joined` (409), `invalid_fields` (422).
 - `compete_api_studio_answer` `{answer}` → `{serverNowMs, studio: {inviteId, status}}`; refusals `invite_not_found` (404), `invite_not_open`, `invite_expired`, `video_unavailable` (409).
 - `online_video_token`, `online_studio_invite` → `{invite: {id, participantId, status, invitedAtMs, expiresAtMs, onAirFromMs, onAirToMs}}` (`already_invited` 409 carries the open invite), `online_studio_end` → `{invite}`.
 - `livekit_webhook` → 200, 401 `invalid_signature`, 409 while video is off.

@@ -6,8 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
-use Monolog\Handler\TestHandler;
-use Monolog\Logger;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineRound;
@@ -69,32 +67,22 @@ final class OnlineAccessLightTest extends KernelTestCase
     /**
      * The cache writes its keys to the log: a key carries a hash of the personal link, never the link itself
      */
-    public function testNoLogLineCarriesThePersonalLink(): void
+    /**
+     * The cache logs the keys it misses or fails on (seen at INFO in the app log during a browser walk), so no key carries
+     * the personal link - the test's cache logs nothing, so the keys are what is pinned here
+     */
+    public function testNoCacheKeyCarriesThePersonalLink(): void
     {
-        $handler = new TestHandler();
-
-        foreach (['logger', 'monolog.logger.cache'] as $id) {
-            if (self::getContainer()->has($id)) {
-                $logger = self::getContainer()->get($id);
-                self::assertInstanceOf(Logger::class, $logger);
-                $logger->pushHandler($handler);
-            }
-        }
-
         $this->light->forToken(self::TOKEN);
         $this->light->forget(self::TOKEN);
-        $this->light->forToken(self::TOKEN);
         $this->light->roundIs(self::TOKEN, null);
         $this->light->rememberUnknown(self::TOKEN);
-        $this->light->isUnknown(self::TOKEN);
+        self::assertTrue($this->light->isUnknown(self::TOKEN));
         $this->cache->delete(OnlineAccessLight::unknownKey(self::TOKEN));
 
         foreach ([OnlineAccessLight::cacheKey(self::TOKEN), OnlineAccessLight::generationKey(self::TOKEN), OnlineAccessLight::unknownKey(self::TOKEN)] as $key) {
             self::assertStringNotContainsString(self::TOKEN, $key);
-        }
-
-        foreach ($handler->getRecords() as $record) {
-            self::assertStringNotContainsString(self::TOKEN, $record->message . json_encode($record->context), $record->message);
+            self::assertStringContainsString(hash('sha256', self::TOKEN), $key);
         }
     }
 

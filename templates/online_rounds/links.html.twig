@@ -9,7 +9,8 @@
     Variables: competition, event_is_online (EventIsOnline), uses_camera (a round films the puzzle - the intro names the
     camera only then), rounds (list<OnlineTimingRound>), uses_online_timing, links (list of {row: OnlineLinkRow, url}),
     waitlisted_count, missing_count, csrf_token_id,
-    join_link_round (the id of an online round, null = none), joined_count
+    join_link_round (the id of an online round, null = none), joined_count,
+    venue (the organisation's OnlineVenue, null - its row links the check-ins)
 #}
 
 {% set competition_id = competition.id.toString %}
@@ -52,6 +53,18 @@
             </div>
         {% endif %}
     </section>
+
+    {% if venue is not null %}
+        <div class="mng-section mng-card mng-card--list" data-online-venue-link>
+            <div class="mng-row">
+                <div class="mng-row-main mng-setting">
+                    <div class="mng-setting-name">{{ 'online_venue.links_card.title'|trans }}</div>
+                    <div class="mng-setting-value">{{ 'online_venue.links_card.line'|trans({'%address%': '/play/' ~ venue.slug}) }}</div>
+                </div>
+                <a href="{{ path('online_venue_attendance', {competitionId: competition_id}) }}" class="mng-quiet">{{ 'online_venue.links_card.open'|trans }}</a>
+            </div>
+        </div>
+    {% endif %}
 
     {% if uses_online_timing %}
         <div class="mng-section mng-card mng-card--list" data-online-join-link-row>

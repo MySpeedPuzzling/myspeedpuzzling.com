@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Value;
+
+/**
+ * Why a host's answer to a check-in changed nothing (AnswerVenueCheckInRequest)
+ */
+enum VenueAnswerRefusal: string
+{
+    // Answered already (by another host, or taken back)
+    case NotPending = 'not_pending';
+    // A guest is never let in as a participant linked to an account, nor a player as somebody else's
+    case LinkedToAccount = 'linked_to_account';
+    // The substitute's place: no round was ticked
+    case NoRoundChosen = 'no_round_chosen';
+    // None of the ticked rounds can be handed over any more (started, a result, or the substitute is in it themselves)
+    case NothingToHandOver = 'nothing_to_hand_over';
+    // The substitute is the person they replace
+    case SamePerson = 'same_person';
+    // A new person would have the name of somebody at the event already: what tells them apart is missing
+    case NameTaken = 'name_taken';
+    case NameTooLong = 'name_too_long';
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -332,6 +333,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         $round->stopStopwatch(TestClock::now()->modify('-60 seconds'));
         $this->em()->flush();
         $later = $this->seedLaterOnlineRound($pair['roundId']);
+        $this->database()->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => $max['participantId'], 'round_id' => $later, 'result_did_not_start' => 'false']);
         $this->forgetLinks($pair);
 
         $access = self::getContainer()->get(OnlineAccess::class)->forToken($max['token']);
@@ -496,8 +498,8 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
 
         foreach ($team['members'] as $member) {
             $cache->delete(OnlineAccessLight::cacheKey($member['token']));
-            $cache->delete(OnlineAccessLight::GENERATION_KEY_PREFIX . $member['token']);
-            $cache->delete(OnlineAccessLight::UNKNOWN_KEY_PREFIX . $member['token']);
+            $cache->delete(OnlineAccessLight::generationKey($member['token']));
+            $cache->delete(OnlineAccessLight::unknownKey($member['token']));
         }
     }
 

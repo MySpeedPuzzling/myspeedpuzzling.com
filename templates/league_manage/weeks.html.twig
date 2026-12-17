@@ -6,7 +6,8 @@
     as it stands, so every input is always there - closed panels included. Variables: league (League), weeks
     (LeagueWeekRows), nights (round id => LeagueNight), now (LeagueNightsNow), divisions (list<LeagueDivision>), sides
     (list<LeagueGroup>), places (event id => {name, places: key => name}), candidates (list<LeagueCandidateRound>), in_weeks
-    (round id => the weeks it is in), events and other_events (competition id => name - where a new night can be created:
+    (round id => the weeks it is in), in_no_week (while every week is empty: competition id => {name, nights} of the nights
+    that could fill them), events and other_events (competition id => name - where a new night can be created:
     the league's own, the organiser's others), add (null, or the week whose "Add a night" opens and what was
     chosen there: a save that named no night, or the way back from creating one), version (LeagueWeeksVersion as read), error, refused_round_id, unsaved (a
     refused save: what was typed stands here and is not saved).
@@ -52,6 +53,21 @@
     {% if error %}
         {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: unsaved ? 'organizer.not_saved'|trans : error, text: unsaved ? error : '', attr: 'data-league-weeks-error'} %}
             {% block actions %}{% if landing is not empty %}<a href="#{{ landing }}" class="btn btn-outline-secondary" data-action="organizer-landing#show">{{ 'organizer.show'|trans }}</a>{% endif %}{% endblock %}
+        {% endembed %}
+    {% endif %}
+
+    {% if in_no_week is not empty %}
+        {# The same nights as on the overview; a link per event whose nights this organiser may put back #}
+        {% set put_back = in_no_week|filter((event, id) => is_granted('COMPETITION_EDIT', id)) %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.in_no_week'|trans({'%count%': in_no_week|reduce((sum, event) => sum + event.nights, 0)}), attr: 'data-league-nights-in-no-week'} %}
+            {% block body %}
+                {% if put_back|length > 1 %}
+                    <ul class="list-unstyled d-flex flex-wrap gap-2 mt-2">
+                        {% for id, event in put_back %}<li><a href="{{ path('league_add_rounds', {leagueId: league_id, competition: id}) }}" class="btn btn-outline-secondary">{{ 'league_manage.weeks.put_back_event'|trans({'%count%': event.nights, '%event%': event.name}) }}</a></li>{% endfor %}
+                    </ul>
+                {% endif %}
+            {% endblock %}
+            {% block actions %}{% if put_back|length == 1 %}{% for id, event in put_back %}<a href="{{ path('league_add_rounds', {leagueId: league_id, competition: id}) }}" class="btn btn-primary">{{ 'league_manage.weeks.put_back_event'|trans({'%count%': event.nights, '%event%': event.name}) }}</a>{% endfor %}{% endif %}{% endblock %}
         {% endembed %}
     {% endif %}
 

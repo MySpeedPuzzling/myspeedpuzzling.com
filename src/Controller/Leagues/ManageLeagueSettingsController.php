@@ -192,6 +192,7 @@ final class ManageLeagueSettingsController extends AbstractController
             'families' => $this->leagueRuleFamilies,
             'choices' => $this->leagueRulesInWords->choices($storedRules, $countingWeeks),
             'together' => $this->leagueRulesInWords->together($storedRules, $countingWeeks, $withSides),
+            'unfinished' => $this->leagueRulesInWords->unfinishedPuzzle($storedRules),
             'with_sides' => $withSides,
             // What deleting the league takes with it
             'weeks_count' => count($weeks),

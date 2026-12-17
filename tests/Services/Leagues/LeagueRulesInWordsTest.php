@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\MissedWeek\FixedPenaltyMissedWeek;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PercentOfBestScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsFieldSizeScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\TotalTimeScoring;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
@@ -66,6 +67,53 @@ final class LeagueRulesInWordsTest extends KernelTestCase
         self::assertSame(['league.rules.together.zero'], $lines(self::rules(new PointsFieldSizeScoring(), missedWeek: new FixedPenaltyMissedWeek())));
         // "Best 9" of five weeks is every week
         self::assertSame(['league.rules.together.no_place'], $lines(self::rules(new TotalTimeScoring(), countParams: ['n' => 9])));
+    }
+
+    /**
+     * An unfinished puzzle, in every scoring mode there is (a new one is in by itself), with and without the penalty per
+     * missing piece: on a night somebody finished and on one nobody did
+     */
+    public function testAnUnfinishedPuzzleIsWorthWhatIsSaid(): void
+    {
+        $inWords = self::getContainer()->get(LeagueRulesInWords::class);
+        $said = [];
+
+        foreach (self::getContainer()->get(LeagueScoringModes::class)->all() as $scoring) {
+            foreach ([0, 10] as $penalty) {
+                $at = $scoring->key() . ' with ' . $penalty;
+                $line = $inWords->unfinishedPuzzle(LeagueRules::fromArray(['scoring' => ['key' => $scoring->key(), 'params' => []], 'penaltySecondsPerPiece' => $penalty]));
+                $said[$scoring->key()][$penalty] = $line === null ? null : substr($line->getMessage(), 22);
+
+                foreach ([true, false] as $somebodyFinished) {
+                    $cells = [
+                        self::unfinished('w1', 'more', 400, penalty: $penalty),
+                        self::unfinished('w1', 'less', 300, penalty: $penalty),
+                        ...$somebodyFinished ? [self::done('w1', 'fast', 3000), self::done('w1', 'slow', 5300)] : [],
+                    ];
+                    $table = LeagueCalculator::compute(self::rules($scoring, penalty: $penalty), self::input(self::weeks(1), [self::team('fast'), self::team('slow'), self::team('more'), self::team('less')], $cells))->tables[0];
+                    $value = static fn (string $team): null|int => self::row($table, $team)->cells['w1']->value;
+
+                    match ($said[$scoring->key()][$penalty]) {
+                        // Nothing to say: the time limit itself, no seconds added
+                        null => self::assertSame([5400, 5400], [$value('more'), $value('less')], $at),
+                        'unfinished_limit' => self::assertSame([5400 + 100 * $penalty, 5400 + 200 * $penalty], [$value('more'), $value('less')], $at),
+                        'unfinished_zero' => self::assertSame([0, 0], [$value('more'), $value('less')], $at),
+                        'unfinished_by_pieces' => self::assertGreaterThan($value('less'), $value('more'), $at),
+                        default => self::fail($at),
+                    };
+
+                    if ($said[$scoring->key()][$penalty] === 'unfinished_by_pieces' && $somebodyFinished) {
+                        self::assertGreaterThan($value('more'), $value('slow'), $at);
+                    }
+                }
+            }
+        }
+
+        self::assertSame([
+            TotalTimeScoring::KEY => [0 => null, 10 => 'unfinished_limit'],
+            PointsFieldSizeScoring::KEY => [0 => 'unfinished_by_pieces', 10 => 'unfinished_by_pieces'],
+            PercentOfBestScoring::KEY => [0 => 'unfinished_zero', 10 => 'unfinished_zero'],
+        ], array_replace(array_flip([TotalTimeScoring::KEY, PointsFieldSizeScoring::KEY, PercentOfBestScoring::KEY]), array_intersect_key($said, array_flip([TotalTimeScoring::KEY, PointsFieldSizeScoring::KEY, PercentOfBestScoring::KEY]))));
     }
 
     /**

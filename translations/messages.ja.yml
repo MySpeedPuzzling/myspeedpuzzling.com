@@ -18418,6 +18418,9 @@ league:
             weeks_needed: "{1}1週プレイすれば順位がつきます|[0,Inf[シーズン終了時に順位がつくには%count%週のプレイが必要です"
             weeks_needed_until_end: "シーズン中は、欠席した週があるとまだ順位がつきません。最後は%count%週プレイしていれば順位がつきます"
             min_weeks: "%count%週プレイすると順位がつきます"
+            unfinished_limit: "時間内に完成しなかった場合：制限時間に、足りないピース1つごとに%count%秒を加えます"
+            unfinished_zero: "時間内に完成しなかった場合：その週は0になります"
+            unfinished_by_pieces: "時間内に完成しなかった場合：完成した人の後に、はめたピースの数の順に並びます"
         sides:
             sum_top_equal:
                 name: "各サイドのベストチーム"
@@ -18648,7 +18651,7 @@ league_manage:
         seconds_help: "秒単位。"
         round_score: "未完成のパズル"
         penalty_seconds_per_piece: "置かれていないピース1つごとに加算する秒数"
-        penalty_seconds_per_piece_help: "未完成のパズルは、制限時間に足りないピースごとのこの秒数を足したタイムとして扱われます。"
+        penalty_seconds_per_piece_help: "週をタイムで採点する場合、未完成のパズルは、制限時間に足りないピースごとのこの秒数を足したタイムとして扱われます。"
         penalise_finished_missing: "完成したパズルにピースが欠けていた場合も加算する"
         order: "完成と未完成"
         order_choice:
@@ -18665,7 +18668,7 @@ league_manage:
         nothing:
             tieBreaks: "合計が同じチームは同順位"
             awards: "なし"
-        round_score_now: "{0}足りないピースの加算なし|[0,Inf[置けなかったピース1つにつき%count%秒加算"
+        round_score_now: "足りないピースの加算なし"
     warnings:
         unlinked: "%week%の結果がまだリーグに入っていません。"
         conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
@@ -18781,6 +18784,7 @@ league_manage:
         place_name: "場所の名前"
         nights_count: "%count%つの夜"
         add_several: "複数の夜をまとめて追加"
+        put_back_event: "%event%の%count%つの夜を戻す"
         now_position: "現在 第%n%週"
         night_required: "先に夜を選択してください。"
         division_required: "「%night%」：その夜に参加する組を選択してください。"
@@ -19441,7 +19445,7 @@ league_wizard:
         missed_week: "欠席した夜"
         unfinished: "時間内に完成しなかった場合"
         penalty: "足りないピース1つごとの加算秒数"
-        penalty_help: "時間内に完成しなかった場合：制限時間に残りのピースごとにこの秒数を加えます。0 = はめたピース数で順位付け。"
+        penalty_help: "夜をタイムで採点する場合、未完成のパズルは制限時間に残りのピースごとのこの秒数を足したタイムとして扱われます。0 = 制限時間のみ。"
         make_up_title: "振替の夜"
         make_up_help: "来られない人がいる場合は、その場所のイベントに振替の夜を追加し、リーグの週ページで振替として指定してください。その結果はその週の分として数えられます。"
         refused: "ルールを保存できませんでした。回答を確認してください。"
@@ -19502,7 +19506,6 @@ league_wizard:
         nights: "場所と夜"
         no_nights: "まだ夜の日程がありません。"
         scoring: "結果の合計方法"
-        penalty: "時間内に完成しなかった場合：制限時間に、足りないピース1つごとに%count%秒を加えます"
         puzzles: "パズル"
         puzzles_count: "%total%回中%count%回の夜にパズルを設定済み"
         awards_help: "リーグの表には公開された結果だけが数えられます。最終結果を表彰の夜まで秘密にしたい場合は、最終週の結果をそれまで非公開にしておいてください。"

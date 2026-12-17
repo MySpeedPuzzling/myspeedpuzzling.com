@@ -18708,6 +18708,9 @@ league:
             weeks_needed: "{1}One week is enough for a place|[0,Inf[At the end of the season it takes %count% weeks to have a place"
             weeks_needed_until_end: "{1}During the season, whoever missed a week has no place yet; at the end, one week played is enough|[0,Inf[During the season, whoever missed a week has no place yet; at the end, %count% weeks played are enough"
             min_weeks: "It takes %count% weeks played to have a place"
+            unfinished_limit: "{1}Not finished in time: the time limit plus 1 second for each missing piece|[0,Inf[Not finished in time: the time limit plus %count% seconds for each missing piece"
+            unfinished_zero: "Not finished in time: 0 for that week"
+            unfinished_by_pieces: "Not finished in time: after everyone who finished, in the order of pieces placed"
         sides:
             sum_top_equal:
                 name: "Best teams of each side"
@@ -18938,7 +18941,7 @@ league_manage:
         seconds_help: "In seconds."
         round_score: "Unfinished puzzles"
         penalty_seconds_per_piece: "Seconds added for each piece not placed"
-        penalty_seconds_per_piece_help: "An unfinished puzzle counts as the time limit plus this for each missing piece."
+        penalty_seconds_per_piece_help: "When weeks are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
         penalise_finished_missing: "Also add them when a finished puzzle had pieces missing"
         order: "Finished and unfinished"
         order_choice:
@@ -18955,7 +18958,7 @@ league_manage:
         nothing:
             tieBreaks: "Teams with equal totals share the place"
             awards: "None"
-        round_score_now: "{0}No extra time for missing pieces|{1}1 second added for each piece not placed|[0,Inf[%count% seconds added for each piece not placed"
+        round_score_now: "No extra time for missing pieces"
     warnings:
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
@@ -19071,6 +19074,7 @@ league_manage:
         place_name: "Name of the place"
         nights_count: "1 night|%count% nights"
         add_several: "Add several nights at once"
+        put_back_event: "Put back 1 night of %event%|Put back %count% nights of %event%"
         now_position: "Now Week %n%"
         night_required: "Choose a night first."
         division_required: "“%night%”: tick who plays that night."
@@ -19731,7 +19735,7 @@ league_wizard:
         missed_week: "A missed night"
         unfinished: "Not finished in time"
         penalty: "Seconds added per missing piece"
-        penalty_help: "Not finished in time: the time limit plus this for every piece left. 0 = ranked by pieces placed."
+        penalty_help: "When nights are scored by time, a puzzle not finished counts as the time limit plus this for every piece left. 0 = just the time limit."
         make_up_title: "Make-up nights"
         make_up_help: "Someone cannot come? Add a make-up night to the event of that place, then mark it as a make-up on the league's weeks page - its result counts for that week."
         refused: "These rules could not be saved. Please check the answers."
@@ -19792,7 +19796,6 @@ league_wizard:
         nights: "Places and nights"
         no_nights: "No nights yet."
         scoring: "How results add up"
-        penalty: "{1}Not finished in time: the time limit plus 1 second for each missing piece|[0,Inf[Not finished in time: the time limit plus %count% seconds for each missing piece"
         puzzles: "Puzzles"
         puzzles_count: "Puzzles set for %count% of %total% nights"
         awards_help: "Only published results count on the league table. Want the final table to stay a surprise until the awards night? Keep the results of the last week unpublished until then."

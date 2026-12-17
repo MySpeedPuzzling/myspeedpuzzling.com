@@ -35,7 +35,6 @@
                     <div class="small text-muted">{{ 'league_wizard.review.scoring'|trans }}</div>
                     <ul class="mb-0 ps-3" data-league-wizard-rules>
                         {% for line in rules_lines %}<li>{{ line|trans }}</li>{% endfor %}
-                        {% if state.rules.penaltySecondsPerPiece > 0 %}<li>{{ 'league_wizard.review.penalty'|trans({'%count%': state.rules.penaltySecondsPerPiece}) }}</li>{% endif %}
                     </ul>
                 </div>
                 <a href="{{ path('league_wizard_scoring', {leagueId: state.leagueId}) }}" class="btn btn-sm btn-link flex-shrink-0">{{ 'league_wizard.review.edit'|trans }}</a>

@@ -645,6 +645,13 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/review');
         self::assertResponseIsSuccessful();
         self::assertGreaterThanOrEqual(3, $crawler->filter('[data-league-wizard-rules] li')->count());
+        // A penalty left from a time scoring changes nothing in points - and nothing says it does
+        $this->database->executeStatement("UPDATE league SET rules = jsonb_set(rules::jsonb, '{penaltySecondsPerPiece}', '10') WHERE id = :id", ['id' => $leagueId]);
+        foreach (['/en/league-wizard/' . $leagueId . '/review' => '[data-league-wizard-rules]', '/en/manage-league/' . $leagueId . '/settings' => '[data-league-rules-together]'] as $url => $words) {
+            $said = $this->browser->request('GET', $url)->filter($words)->text();
+            self::assertStringContainsString('Not finished in time: after everyone who finished, in the order of pieces placed', $said);
+            self::assertStringNotContainsString('time limit', $said);
+        }
         $this->assertNoInternalWords($crawler);
 
         // Back on the step: the chosen way to score is shown as chosen

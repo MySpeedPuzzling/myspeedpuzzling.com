@@ -63,7 +63,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         // How scoring works: best N of M once, in plain words
         self::assertStringContainsString('Of the 5 weeks of the season, the best 4 count.', $crawler->filter('[data-league-how-count]')->first()->text());
         self::assertStringNotContainsString('Best 4 weeks count', $crawler->filter('[data-league-how]')->first()->text(), 'best N of M is explained once');
-        self::assertStringContainsString('Until the last week, whoever missed one has no place; after it, it takes 4 weeks to have a place', $crawler->filter('[data-league-how]')->first()->text());
+        self::assertStringContainsString('During the season, whoever missed a week has no place yet; at the end, 4 weeks played are enough', $crawler->filter('[data-league-how]')->first()->text());
         // Division tabs without JavaScript: a radio each, the first checked, the count of its rows
         self::assertCount(2, $crawler->filter('[data-league-tab-input]'));
         self::assertNotNull($crawler->filter('[data-league-tab-input]')->first()->attr('checked'));

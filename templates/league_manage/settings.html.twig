@@ -79,7 +79,7 @@
         <section class="mng-section" data-action="input->league-rules#ask change->league-rules#ask">
             {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.rules'|trans, help: 'league_manage.settings.rules_intro'|trans}, with_context: false) }}
             <div class="mng-card mng-card--list">
-                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, with_sides: with_sides}) }}
+                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, unfinished: unfinished, with_sides: with_sides}) }}
             </div>
         </section>
 

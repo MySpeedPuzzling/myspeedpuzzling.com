@@ -18452,6 +18452,9 @@ league:
             weeks_needed: "{1}Na umístění stačí jeden týden|[2,4]Na konci sezóny jsou na umístění potřeba %count% týdny|[0,Inf[Na konci sezóny je na umístění potřeba %count% týdnů"
             weeks_needed_until_end: "{1}Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí jeden odehraný týden|[2,4]Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí %count% odehrané týdny|[0,Inf[Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí %count% odehraných týdnů"
             min_weeks: "Umístění je až po %count% odehraných týdnech"
+            unfinished_limit: "{1}Nedokončeno v limitu: časový limit plus 1 sekunda za každý chybějící dílek|[2,4]Nedokončeno v limitu: časový limit plus %count% sekundy za každý chybějící dílek|[0,Inf[Nedokončeno v limitu: časový limit plus %count% sekund za každý chybějící dílek"
+            unfinished_zero: "Nedokončeno v limitu: za ten týden 0"
+            unfinished_by_pieces: "Nedokončeno v limitu: až za všemi, kdo dokončili, v pořadí podle položených dílků"
         sides:
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
@@ -18682,7 +18685,7 @@ league_manage:
         seconds_help: "V sekundách."
         round_score: "Nedokončená puzzle"
         penalty_seconds_per_piece: "Sekundy přičtené za každý nepoložený dílek"
-        penalty_seconds_per_piece_help: "Nedokončené puzzle se počítá jako časový limit plus tolik za každý chybějící dílek."
+        penalty_seconds_per_piece_help: "Když se týdny počítají na čas, nedokončené puzzle se počítá jako časový limit plus tolik za každý chybějící dílek."
         penalise_finished_missing: "Přičíst je i tehdy, když dokončenému puzzle chyběly dílky"
         order: "Dokončená a nedokončená"
         order_choice:
@@ -18699,7 +18702,7 @@ league_manage:
         nothing:
             tieBreaks: "Týmy se stejným součtem sdílejí místo"
             awards: "Žádné"
-        round_score_now: "{0}Bez přirážky za chybějící dílky|{1}Za každý nepoložený dílek 1 sekunda navíc|[2,4]Za každý nepoložený dílek %count% sekundy navíc|[0,Inf[Za každý nepoložený dílek %count% sekund navíc"
+        round_score_now: "Bez přirážky za chybějící dílky"
     warnings:
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
@@ -18815,6 +18818,7 @@ league_manage:
         place_name: "Název místa"
         nights_count: "1 večer|%count% večery|%count% večerů"
         add_several: "Přidat víc večerů najednou"
+        put_back_event: "Vrátit 1 večer akce %event%|Vrátit %count% večery akce %event%|Vrátit %count% večerů akce %event%"
         now_position: "Teď týden %n%"
         night_required: "Nejdřív vyber večer."
         division_required: "„%night%“: zaškrtni, kdo ten večer hraje."
@@ -19475,7 +19479,7 @@ league_wizard:
         missed_week: "Zmeškaný večer"
         unfinished: "Nedokončeno v limitu"
         penalty: "Sekundy navíc za každý chybějící dílek"
-        penalty_help: "Nedokončeno v limitu: časový limit plus tato hodnota za každý zbývající dílek. 0 = pořadí podle položených dílků."
+        penalty_help: "Když se večery počítají na čas, nedokončené puzzle se počítá jako časový limit plus tato hodnota za každý zbývající dílek. 0 = jen časový limit."
         make_up_title: "Náhradní večery"
         make_up_help: "Někdo nemůže přijít? Přidejte náhradní večer do události daného místa a na stránce týdnů ligy ho označte jako náhradní - jeho výsledek se počítá za daný týden."
         refused: "Pravidla se nepodařilo uložit. Zkontrolujte prosím odpovědi."
@@ -19536,7 +19540,6 @@ league_wizard:
         nights: "Místa a večery"
         no_nights: "Zatím žádné večery."
         scoring: "Jak se sčítají výsledky"
-        penalty: "{1}Nedokončeno v limitu: časový limit plus 1 sekunda za každý chybějící dílek|[2,4]Nedokončeno v limitu: časový limit plus %count% sekundy za každý chybějící dílek|[0,Inf[Nedokončeno v limitu: časový limit plus %count% sekund za každý chybějící dílek"
         puzzles: "Puzzle"
         puzzles_count: "Puzzle vybrané pro %count% z %total% večerů"
         awards_help: "Do tabulky ligy se počítají jen zveřejněné výsledky. Chcete konečnou tabulku nechat jako překvapení na slavnostní večer? Nechte výsledky posledního týdne do té doby nezveřejněné."

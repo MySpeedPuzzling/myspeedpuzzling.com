@@ -18457,6 +18457,9 @@ league:
             weeks_needed: "{1}Basta con una semana para tener puesto|[0,Inf[Al final de la temporada hacen falta %count% semanas para tener puesto"
             weeks_needed_until_end: "{1}Durante la temporada, quien se perdió una semana aún no tiene puesto; al final basta con una semana jugada|[0,Inf[Durante la temporada, quien se perdió una semana aún no tiene puesto; al final bastan %count% semanas jugadas"
             min_weeks: "Hay puesto a partir de %count% semanas jugadas"
+            unfinished_limit: "{1}Sin terminar a tiempo: el límite de tiempo más 1 segundo por cada pieza que falta|[0,Inf[Sin terminar a tiempo: el límite de tiempo más %count% segundos por cada pieza que falta"
+            unfinished_zero: "Sin terminar a tiempo: 0 en esa semana"
+            unfinished_by_pieces: "Sin terminar a tiempo: detrás de quienes terminaron, por orden de piezas colocadas"
         sides:
             sum_top_equal:
                 name: "Mejores equipos de cada lado"
@@ -18687,7 +18690,7 @@ league_manage:
         seconds_help: "En segundos."
         round_score: "Puzzles sin terminar"
         penalty_seconds_per_piece: "Segundos añadidos por cada pieza sin colocar"
-        penalty_seconds_per_piece_help: "Un puzzle sin terminar cuenta como el límite de tiempo más esto por cada pieza que falta."
+        penalty_seconds_per_piece_help: "Cuando las semanas cuentan por tiempo, un puzzle sin terminar cuenta como el límite de tiempo más esto por cada pieza que falta."
         penalise_finished_missing: "Añadirlos también cuando a un puzzle terminado le faltaban piezas"
         order: "Terminados y sin terminar"
         order_choice:
@@ -18704,7 +18707,7 @@ league_manage:
         nothing:
             tieBreaks: "Los equipos con el mismo total comparten el puesto"
             awards: "Ninguna"
-        round_score_now: "{0}Sin tiempo extra por piezas que faltan|{1}1 segundo más por cada pieza sin colocar|[0,Inf[%count% segundos más por cada pieza sin colocar"
+        round_score_now: "Sin tiempo extra por piezas que faltan"
     warnings:
         unlinked: "Un resultado de %week% aún no está en la liga."
         conflict: "En %week% las personas de un resultado juegan en equipos distintos: el resultado se deja fuera."
@@ -18820,6 +18823,7 @@ league_manage:
         place_name: "Nombre del lugar"
         nights_count: "1 noche|%count% noches"
         add_several: "Añadir varias noches a la vez"
+        put_back_event: "Volver a poner 1 noche de %event%|Volver a poner %count% noches de %event%"
         now_position: "Ahora semana %n%"
         night_required: "Elige primero una noche."
         division_required: "«%night%»: marca quién juega esa noche."
@@ -19480,7 +19484,7 @@ league_wizard:
         missed_week: "Una noche perdida"
         unfinished: "Sin terminar a tiempo"
         penalty: "Segundos añadidos por pieza que falta"
-        penalty_help: "Sin terminar a tiempo: el límite de tiempo más esto por cada pieza restante. 0 = orden por piezas colocadas."
+        penalty_help: "Cuando las noches cuentan por tiempo, un puzzle sin terminar cuenta como el límite de tiempo más esto por cada pieza restante. 0 = solo el límite de tiempo."
         make_up_title: "Noches de recuperación"
         make_up_help: "¿Alguien no puede venir? Añade una noche de recuperación al evento de ese lugar y márcala como recuperación en la página de semanas de la liga: su resultado cuenta para esa semana."
         refused: "No se pudieron guardar estas reglas. Revisa las respuestas."
@@ -19541,7 +19545,6 @@ league_wizard:
         nights: "Lugares y noches"
         no_nights: "Aún no hay noches."
         scoring: "Cómo suman los resultados"
-        penalty: "{1}Sin terminar a tiempo: el límite de tiempo más 1 segundo por cada pieza que falta|[0,Inf[Sin terminar a tiempo: el límite de tiempo más %count% segundos por cada pieza que falta"
         puzzles: "Puzzles"
         puzzles_count: "Puzzles elegidos para %count% de %total% noches"
         awards_help: "En la tabla de la liga solo cuentan los resultados publicados. ¿Quieres que la tabla final sea una sorpresa hasta la noche de premios? Deja sin publicar los resultados de la última semana hasta entonces."

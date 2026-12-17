@@ -20426,6 +20426,13 @@ gallery_sharing:
     add_to_list: "Add to my list"
     allowed: "Added to your list. They now see your profile and this gallery."
 result_photos:
+    profile_hide:
+        hide: "Hide from my profile"
+        show: "Show on my profile again"
+        hidden_badge: "Hidden"
+        hidden_title: "Hidden from this profile. Only the people in this result see it here."
+        note: "Photos of results you did with others show here when the one who added the result shares them. Tap the eye on a photo to hide it from your profile."
+        note_hidden: "Hidden photos are seen here only by you and the others in that result. They still show on the result itself and on the profile of the one who added it, because they shared them."
     label: "Photos of the finished puzzle"
     drop: "Drop photos here or"
     choose: "choose them"

@@ -46,8 +46,10 @@
                 groups: groups,
                 show_player: kind == 'puzzle',
                 add_to_gallery: kind == 'player' and logged_user.profile is not null and logged_user.profile.playerId == player.playerId ? 'all' : 'own',
+                profile_owner_id: kind == 'player' ? player.playerId : null,
             }) }}
         </div>
+        {% if kind == 'player' %}{{ include('result_photos/_profile_hide_note.html.twig', {photos: groups|map(group => group.result), profile_owner_id: player.playerId}) }}{% endif %}
     {% endif %}
 
     {% if page.pages > 1 %}

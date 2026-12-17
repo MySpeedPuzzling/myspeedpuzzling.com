@@ -64,6 +64,17 @@ final class ResultPhotosVisibility implements ResetInterface
         return "(CASE WHEN {$pstAlias}.finished_puzzle_photo IS NULL THEN false{$editable} ELSE {$shown} END)";
     }
 
+    /**
+     * Boolean SQL: the signed-in player of this request may edit the result (sqlEditableBy(), the viewer inlined as a
+     * checked uuid) - false for a guest, the API, cron
+     */
+    public function sqlEditableByViewer(string $pstAlias): string
+    {
+        $viewerId = $this->viewerId();
+
+        return $viewerId !== null ? self::sqlEditableBy($pstAlias, "'{$viewerId}'") : 'false';
+    }
+
     public function reset(): void
     {
         $this->resolved = false;

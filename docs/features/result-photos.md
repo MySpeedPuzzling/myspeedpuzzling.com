@@ -532,3 +532,37 @@ camera. No new table, no migration; nothing of the add form, `puzzle_solving_tim
   `TrackerlessTimeCanaryTest` (an imported result is in no count nor grid and has no camera). Feature test:
   `tests/Controller/ResultPhotos/ResultPhotosGridTest.php`. Reader classified in `SolvingTimeReadersAreClassifiedTest`.
 
+## As built: "Hide from my profile" (2026-12-17)
+
+Why: a pair/team result shows its photos on the profile of **every** registered member once the player who added it
+switches "Show to others" on - a member had no say (a player found 20 of her partner's photos on her profile after he
+showed his older photos in bulk; 73 players had photos on their profile only through a partner, 70 of them never shared
+one of their own). Jan's call (2026-12-17): the member hides them from their own profile with one tap; they stay
+visible to the member, clearly marked as hidden for everybody else.
+
+- **Data**: `profile_hidden_result_photos` (`ProfileHiddenResultPhotos`: player CASCADE, result CASCADE, `hidden_at`,
+  unique player + result). Written only by `HideResultPhotosFromMyProfile` / `ShowResultPhotosOnMyProfileAgain`
+  (`SerializedByLock` `profile-hidden-photos-<player>`, idempotent). **Rule** `ProfileHiddenResultPhotosRule`: a
+  registered member of the result's pair/team who is not its tracker, never an imported result
+  (`NotATeammatesResult` = 404). Showing again needs no rule (own row only).
+- **Read**: `GetSharedResultPhotos::sqlPlayerResults()` carries `hidden_from_profile` (the team branch only; a result the
+  player tracked is never hidden). `playerListing()` (profile row, its "See all" grid, the counts) keeps a hidden result
+  only for the people in it (`ResultPhotosVisibility::sqlEditableByViewer()`, the viewer inlined as a checked uuid; false
+  for guests / API / cron) and marks it (`SharedResultPhoto::$hiddenFromProfile`). `PhotoWallSource` (the owner's photo
+  link) leaves it out always - the link is the guest's view. Untouched on purpose: the tracker's profile, the result
+  detail, the puzzle's grid, an event's Community photos, albums (hand-picked by their owner), the gallery picker.
+- **UI** (`result_photos/_tiles.html.twig` `profile_owner_id`, passed by the profile row and the player grid): on the
+  owner's own view a partner's result has a round eye button on each of its tiles (top right, 28 px, always visible -
+  touch has no hover; a plain POST form, `data-turbo-action="replace"`, `return` = the page) - `profile_result_photos_hide`
+  / `_show` (`/en/photos-on-my-profile/{resultId}/hide|show`, session CSRF `profile-hidden-result-photos`, guest 404, back
+  via `ReturnUrl`, else the profile). A hidden result's tiles are dimmed with a "Hidden" pill for whoever still sees them
+  (the member and the others in the result; the tracker gets no button there). `_profile_hide_note.html.twig` under the
+  owner's row / grid, only when a partner's photo is listed: what the eye does, or - once one is hidden - who still sees
+  it ("only you and the others in that result"; the result itself and the tracker's profile keep showing it). Same
+  markup in the apps (plain page content of class B pages).
+- **Default**: shown, as before - the photos stay on the result and the tracker's profile anyway, so hiding them by
+  default would only make profiles emptier without making the photos private (proposed to Jan 2026-12-17, open; the
+  reporting player is asked what she would expect).
+- Guard: `tests/Controller/ResultPhotos/ProfileHiddenResultPhotosTest.php` (who sees it where, counts + photo link,
+  refusals, idempotent hide, unsafe return).
+

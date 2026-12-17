@@ -326,7 +326,7 @@ progress: `STATUS.md` there.
   runbook): reconcile `myspeedpuzzling:store:reconcile [--store=google_play|app_store]` (repeatable, default both; one
   store's rows, warnings and - only with the App Store - Apple's history) → `ReconcileStoreSubscriptions` (re-reads through
   `SyncStoreSubscription` what `GetStoreSubscriptionsToReconcile` names - expiry ±3 days, pending / grace / retry,
-  unacknowledged Google, failed notifications - plus Apple's notification history). `/admin/store-subscriptions` (+ detail, POST re-sync). Trial = 1-week intro offer,
+  unacknowledged Google, failed notifications - plus Apple's notification history). `/admin/store-subscriptions` (+ detail, POST re-sync; plain statuses from `StoreSubscriptionAdminStatus`). Trial = 1-week intro offer,
   `StoreTrialEligibility` (no membership row ever, no account age), `STORE_BILLING_OFFER_TRIAL` off until the
   products exist. A reversed refund gives access back (the live state decides). Account deletion also revokes the
   Sign in with Apple refresh token (`OauthIdentity::$appleRefreshToken`, stored at every Apple sign-in,

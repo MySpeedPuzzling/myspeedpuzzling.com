@@ -3,94 +3,119 @@
 {% block title %}Store subscriptions{% endblock %}
 
 {% block content %}
-    <h1 class="h3 mb-2">Store subscriptions</h1>
-    <p class="text-muted mb-4">
-        Memberships bought in the apps through the App Store and Google Play (the ledger, H §14). Test
-        purchases (App Review, TestFlight, license testers) are never revenue and have a list of their own. The reconcile runs <code>myspeedpuzzling:store:reconcile</code>;
-        runbook: <code>docs/features/mobile-apps/billing-runbook.md</code>.
+    <h1 class="h3 mb-1">
+        Store subscriptions
+        {% if test_purchases %}{{ include('admin/store_subscriptions/_test_badge.html.twig') }}{% endif %}
+    </h1>
+    <p class="text-muted fs-sm mb-3">
+        {% if test_purchases %}
+            Purchases made in a test app (App Review, TestFlight, Google license testers), and real-card purchases marked as a test by hand on their page. None of them is counted with the real ones.
+        {% else %}
+            Memberships bought inside the apps: <i class="bi bi-apple"></i> App Store (iPhone) and <i class="bi bi-android2"></i> Google Play (Android). One row per purchase; test purchases are kept apart. Dates are UTC.
+        {% endif %}
     </p>
 
-    <h2 class="h5">Counts</h2>
-    {% if counts is empty %}
-        <p class="text-muted" data-testid="store-subscriptions-empty">{{ test_purchases ? 'No test purchase yet.' : 'No store subscription yet.' }}</p>
-    {% else %}
-        <div class="table-responsive mb-4">
-            <table class="table table-sm align-middle w-auto" data-testid="store-subscription-counts">
-                <thead>
-                    <tr><th>Store</th><th>State</th><th class="text-end">Subscriptions</th></tr>
-                </thead>
-                <tbody>
-                    {% for count in counts %}
-                        <tr>
-                            <td>{{ count.store }}</td>
-                            <td>{{ count.state }}</td>
-                            <td class="text-end fw-medium">{{ count.subscriptions }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endif %}
+    {% set tile_texts = {
+        paying: {label: 'Paying', help: 'Paid period running', icon: 'bi-credit-card'},
+        trial: {label: 'Free trial', help: 'Has access, not paid yet', icon: 'bi-hourglass-split'},
+        trouble: {label: 'Payment trouble', help: 'Pending, failed or paused', icon: 'bi-exclamation-circle'},
+        ended: {label: 'Ended', help: 'Expired, refunded or replaced', icon: 'bi-slash-circle'},
+        attention: {label: 'Needs a look', help: 'Conflict, Family Sharing or not acknowledged', icon: 'bi-flag'},
+    } %}
+
+    <div class="row g-2 mb-3" data-testid="store-subscription-summary">
+        {% for key, tile in tiles %}
+            {% set text = tile_texts[key] %}
+            {% set alarm = key in ['trouble', 'attention'] and tile.total > 0 %}
+            <div class="col-6 col-md-4 col-lg">
+                <div class="card card-body shadow-sm h-100 p-3{{ alarm ? ' border-warning' }}" data-tile="{{ key }}">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="fs-sm text-muted"><i class="bi {{ text.icon }} me-1"></i>{{ text.label }}</span>
+                    </div>
+                    <div class="h3 mb-0 mt-1" data-count>{{ tile.total }}</div>
+                    <div class="fs-sm text-nowrap">
+                        {{ include('admin/store_subscriptions/_store_icon.html.twig', {store: 'app_store'}) }} <span data-store-count="app_store">{{ tile.app_store }}</span>
+                        <span class="text-muted mx-1">·</span>
+                        {{ include('admin/store_subscriptions/_store_icon.html.twig', {store: 'google_play'}) }} <span data-store-count="google_play">{{ tile.google_play }}</span>
+                    </div>
+                    <div class="fs-xs text-muted mt-1">
+                        {{ text.help }}{% if tile.cancelled > 0 %}; {{ tile.cancelled }} won't renew{% endif %}
+                    </div>
+                    {% if key == 'attention' and tile.total > 0 and not needs_attention %}
+                        <a href="{{ path('admin_store_subscriptions', test_purchases ? {attention: 1, tests: 1} : {attention: 1}) }}" class="stretched-link" aria-label="Show the rows that need a look"></a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
 
     <div class="d-flex flex-wrap gap-2 mb-3">
-        <a class="btn btn-sm {{ not only_conflicts and not test_purchases ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions') }}">All</a>
-        <a class="btn btn-sm {{ only_conflicts and not test_purchases ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', {conflicts: 1}) }}">With a conflict</a>
+        <a class="btn btn-sm {{ not needs_attention and not test_purchases ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions') }}">Real purchases</a>
+        <a class="btn btn-sm {{ needs_attention ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', test_purchases ? {attention: 1, tests: 1} : {attention: 1}) }}" data-testid="store-subscription-attention">Needs a look ({{ tiles.attention.total }})</a>
         {% if test_purchases_count > 0 or test_purchases %}
-            <a class="btn btn-sm {{ test_purchases ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', {environment: 'sandbox'}) }}" data-testid="store-subscription-tests">Test purchases ({{ test_purchases_count }})</a>
+            <a class="btn btn-sm {{ test_purchases and not needs_attention ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', {tests: 1}) }}" data-testid="store-subscription-tests">Test purchases ({{ test_purchases_count }})</a>
         {% endif %}
     </div>
 
-    {% if rows is not empty %}
-        <div class="table-responsive">
-            <table class="table table-sm align-middle" data-testid="store-subscription-rows">
-                <thead>
-                    <tr>
-                        <th>Player</th>
-                        <th>Store</th>
-                        <th>State</th>
-                        <th>Plan</th>
-                        <th>Renews</th>
-                        <th>Expires (UTC)</th>
-                        <th>Conflict</th>
-                        <th>Last notification</th>
-                        <th>Synced (UTC)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in rows %}
-                        <tr>
-                            <td>
+    {% if rows is empty %}
+        <p class="text-muted" data-testid="store-subscriptions-empty">
+            {{ needs_attention ? 'Nothing needs a look.' : (test_purchases ? 'No test purchase yet.' : 'No store subscription yet.') }}
+        </p>
+    {% else %}
+        <div class="card shadow-sm overflow-hidden">
+            <div class="list-group list-group-flush" data-testid="store-subscription-rows">
+                {% for row in rows %}
+                    <a href="{{ path('admin_store_subscription_detail', {storeSubscriptionId: row.id}) }}"
+                       class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-2"
+                       data-row data-state="{{ row.state }}"{% if row.conflict %} data-conflict="{{ row.conflict }}"{% endif %}>
+                        {{ include('admin/store_subscriptions/_store_icon.html.twig', {store: row.store, class: 'fs-4 flex-shrink-0'}) }}
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex flex-wrap align-items-center gap-1">
                                 {% if row.player_id is not null %}
-                                    <a href="{{ path('player_profile', {playerId: row.player_id}) }}">{{ player_display_name(row.player_name, row.player_code) }}</a>
+                                    <span class="fw-semibold text-body">{{ player_display_name(row.player_name, row.player_code) }}</span>
                                 {% else %}
-                                    <span class="text-muted">none</span>
+                                    <span class="fw-semibold text-muted fst-italic">No player</span>
                                 {% endif %}
-                                {% if row.writes_membership %}<span class="badge bg-success ms-1" title="Writes the membership">writer</span>{% endif %}
-                            </td>
-                            <td>
-                                <a href="{{ path('admin_store_subscription_detail', {storeSubscriptionId: row.id}) }}">{{ row.store }}</a>
-                                {% if row.environment == 'sandbox' %}<span class="badge bg-warning text-dark ms-1" title="Bought in a test app (App Review, TestFlight, license tester)">TEST</span>{% endif %}
-                            </td>
-                            <td>{{ row.state }}</td>
-                            <td>{{ row.plan ?? row.product_id }}</td>
-                            <td>{{ row.auto_renew ? 'yes' : 'no' }}</td>
-                            <td>{{ row.expires_at ? row.expires_at|date('Y-m-d H:i', 'UTC') : '-' }}</td>
-                            <td>
-                                {% if row.conflict %}<span class="badge bg-warning text-dark">{{ row.conflict }}</span>{% endif %}
-                                {% if row.shared_ownership %}<span class="badge bg-info text-dark">family sharing</span>{% endif %}
-                                {% if row.store == 'google_play' and row.acknowledged_at is null and row.state in ['active', 'grace'] %}<span class="badge bg-danger">not acknowledged</span>{% endif %}
-                            </td>
-                            <td>
-                                {% if row.last_notification_type %}
-                                    {{ row.last_notification_type }} <small class="text-muted">{{ row.last_notification_at|date('Y-m-d H:i', 'UTC') }} · {{ row.last_notification_outcome ?? 'processing' }}</small>
-                                {% else %}-{% endif %}
-                            </td>
-                            <td>{{ row.last_synced_at|date('Y-m-d H:i', 'UTC') }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                                {% if row.environment == 'sandbox' or row.marked_as_test_at %}{{ include('admin/store_subscriptions/_test_badge.html.twig', {marked_at: row.marked_as_test_at}) }}{% endif %}
+                                <span class="fs-sm text-muted">
+                                    · {{ row.plan_name }}{% if row.discount_percent %} −{{ row.discount_percent }} %{% endif %}
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1 fs-sm mt-1">
+                                {{ include('admin/store_subscriptions/_status_badge.html.twig', {status: row.status}) }}
+                                {% if not row.status.hasAccess and row.status.noAccessReason %}<span class="badge bg-danger" title="{{ row.status.noAccessReason }}">no access</span>{% endif %}
+                                <span class="text-body">{{ include('admin/store_subscriptions/_status_date.html.twig', {status: row.status}) }}</span>
+                                {% if row.conflict_text %}<span class="badge bg-warning text-dark" title="{{ row.conflict_text.meaning }}"><i class="bi bi-flag-fill me-1"></i>{{ row.conflict_text.label }}</span>{% endif %}
+                                {% if row.shared_ownership %}<span class="badge bg-warning text-dark" title="Family Sharing: a shared purchase never gives access"><i class="bi bi-flag-fill me-1"></i>Family Sharing</span>{% endif %}
+                                {% if row.unacknowledged %}<span class="badge bg-danger" title="Our server has not acknowledged this Google purchase yet: Google refunds it after 3 days. Re-sync it."><i class="bi bi-flag-fill me-1"></i>Not acknowledged</span>{% endif %}
+                            </div>
+                        </div>
+                        <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
+                    </a>
+                {% endfor %}
+            </div>
         </div>
-        {% if rows|length == limit %}<p class="text-muted fs-sm">The newest {{ limit }} rows.</p>{% endif %}
+        {% if rows|length == limit %}<p class="text-muted fs-sm mt-2">The newest {{ limit }} rows.</p>{% endif %}
     {% endif %}
+
+    <details class="card card-body shadow-sm mt-4 fs-sm" data-testid="store-subscription-legend">
+        <summary class="fw-semibold">What do the statuses mean?</summary>
+        <dl class="row mb-0 mt-3">
+            {% for item in legend %}
+                <dt class="col-sm-4 col-lg-3 mb-2">{{ include('admin/store_subscriptions/_status_badge.html.twig', {status: item}) }}</dt>
+                <dd class="col-sm-8 col-lg-9 mb-2">{{ item.meaning }}</dd>
+            {% endfor %}
+        </dl>
+        <h3 class="h6 mt-2">Flags (counted in "Needs a look")</h3>
+        <dl class="row mb-0">
+            {% for item in conflict_legend %}
+                <dt class="col-sm-4 col-lg-3 mb-2"><span class="badge bg-warning text-dark"><i class="bi bi-flag-fill me-1"></i>{{ item.label }}</span></dt>
+                <dd class="col-sm-8 col-lg-9 mb-2">{{ item.meaning }}</dd>
+            {% endfor %}
+            <dt class="col-sm-4 col-lg-3 mb-2"><span class="badge bg-warning text-dark"><i class="bi bi-flag-fill me-1"></i>Family Sharing</span></dt>
+            <dd class="col-sm-8 col-lg-9 mb-2">Someone in the buyer's Apple family uses it; a shared purchase never gives access (Family Sharing is off, so it should not happen).</dd>
+            <dt class="col-sm-4 col-lg-3 mb-2"><span class="badge bg-danger"><i class="bi bi-flag-fill me-1"></i>Not acknowledged</span></dt>
+            <dd class="col-sm-8 col-lg-9 mb-0">Google purchase with access that our server has not acknowledged: Google refunds it after 3 days. Open it and re-sync.</dd>
+        </dl>
+    </details>
 {% endblock %}

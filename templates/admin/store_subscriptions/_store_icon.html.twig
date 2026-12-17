@@ -1,0 +1,8 @@
+{# The store a subscription was bought in: Apple = App Store (iPhone app), Android = Google Play (Android app) #}
+{%- if store == 'app_store' -%}
+    <i class="bi bi-apple {{ class|default('') }}" style="color: #1d1d1f" title="App Store (iPhone app)" aria-label="App Store" role="img"></i>
+{%- elseif store == 'google_play' -%}
+    <i class="bi bi-android2 {{ class|default('') }}" style="color: #2e9e5b" title="Google Play (Android app)" aria-label="Google Play" role="img"></i>
+{%- else -%}
+    <i class="bi bi-question-circle {{ class|default('') }}" title="{{ store }}" aria-label="{{ store }}" role="img"></i>
+{%- endif -%}

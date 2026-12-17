@@ -20168,6 +20168,13 @@ gallery_sharing:
     add_to_list: "Ajouter à ma liste"
     allowed: "Ajouté à votre liste. Cette personne voit maintenant votre profil et cette galerie."
 result_photos:
+    profile_hide:
+        hide: "Masquer de mon profil"
+        show: "Afficher à nouveau sur mon profil"
+        hidden_badge: "Masquée"
+        hidden_title: "Masquée sur ce profil. Ici, seules les personnes de ce résultat la voient."
+        note: "Les photos des résultats faits avec d’autres apparaissent ici quand la personne qui a ajouté le résultat les partage. Touchez l’œil d’une photo pour la masquer de votre profil."
+        note_hidden: "Ici, les photos masquées ne sont visibles que par vous et les autres personnes de ce résultat. Elles restent visibles sur le résultat lui-même et sur le profil de la personne qui l’a ajouté, car elle les partage."
     label: "Photos du puzzle terminé"
     drop: "Dépose tes photos ici ou"
     choose: "choisis-les"

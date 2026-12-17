@@ -20172,6 +20172,13 @@ gallery_sharing:
     add_to_list: "Zu meiner Liste hinzufügen"
     allowed: "Zu deiner Liste hinzugefügt. Diese Person sieht jetzt dein Profil und diese Galerie."
 result_photos:
+    profile_hide:
+        hide: "Von meinem Profil ausblenden"
+        show: "Wieder auf meinem Profil zeigen"
+        hidden_badge: "Ausgeblendet"
+        hidden_title: "Von diesem Profil ausgeblendet. Hier sehen es nur die Personen dieses Ergebnisses."
+        note: "Fotos von Ergebnissen, die du mit anderen gepuzzelt hast, erscheinen hier, wenn die Person, die das Ergebnis eingetragen hat, sie teilt. Tippe auf das Auge, um ein Foto von deinem Profil auszublenden."
+        note_hidden: "Ausgeblendete Fotos siehst hier nur du und die anderen dieses Ergebnisses. Beim Ergebnis selbst und auf dem Profil der Person, die es eingetragen hat, bleiben sie sichtbar, weil sie sie teilt."
     label: "Fotos des fertigen Puzzles"
     drop: "Fotos hierher ziehen oder"
     choose: "auswählen"

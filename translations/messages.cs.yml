@@ -20170,6 +20170,13 @@ gallery_sharing:
     add_to_list: "Přidat na můj seznam"
     allowed: "Přidáno na tvůj seznam. Teď vidí tvůj profil i tuhle galerii."
 result_photos:
+    profile_hide:
+        hide: "Skrýt z mého profilu"
+        show: "Znovu zobrazit na mém profilu"
+        hidden_badge: "Skryto"
+        hidden_title: "Skryto z tohoto profilu. Tady to vidí jen lidé z tohoto výsledku."
+        note: "Fotky výsledků ve dvojici nebo v týmu se tu ukážou, když je sdílí ten, kdo výsledek přidal. Klepnutím na oko fotku z profilu skryješ."
+        note_hidden: "Skryté fotky tu vidíš jen ty a ostatní z daného výsledku. Dál se ukazují u samotného výsledku a na profilu toho, kdo výsledek přidal, protože je sdílí."
     label: "Fotky složeného puzzle"
     drop: "Přetáhni sem fotky, nebo"
     choose: "je vyber"

@@ -20175,6 +20175,13 @@ gallery_sharing:
     add_to_list: "Añadir a mi lista"
     allowed: "Añadido a tu lista. Ahora ve tu perfil y esta galería."
 result_photos:
+    profile_hide:
+        hide: "Ocultar de mi perfil"
+        show: "Volver a mostrar en mi perfil"
+        hidden_badge: "Oculta"
+        hidden_title: "Oculta en este perfil. Aquí solo la ven las personas de este resultado."
+        note: "Las fotos de resultados que hiciste con otras personas aparecen aquí cuando quien añadió el resultado las comparte. Toca el ojo de una foto para ocultarla de tu perfil."
+        note_hidden: "Las fotos ocultas aquí solo las ves tú y las demás personas de ese resultado. Siguen viéndose en el propio resultado y en el perfil de quien lo añadió, porque las comparte."
     label: "Fotos del puzzle terminado"
     drop: "Arrastra las fotos aquí o"
     choose: "elígelas"

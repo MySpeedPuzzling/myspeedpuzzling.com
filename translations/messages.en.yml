@@ -17618,7 +17618,7 @@ event_wizard_backfill:
         skip: "I don't know - skip"
     link:
         title: "Link my results"
-        help: "Your results of the event's puzzles and of the days around it. The ones of that day are ticked."
+        help: "Your results of the event's puzzles and of the days around it. Tick the ones from this event."
         help_series: "Your results of the days around the date - MySpeedPuzzling finds the series' date for each one."
         waits: "The event is waiting for an admin's approval. The results you tick are linked once an admin approves the event (usually within a day)."
         none: "None of your results fit this event yet."

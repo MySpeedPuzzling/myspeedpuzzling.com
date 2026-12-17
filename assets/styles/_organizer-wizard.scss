@@ -964,6 +964,17 @@ html:has(.wz-bar) {
     }
 }
 
+// Lines with the same fields keep their columns, a field one of them alone has stands last
+@include media-breakpoint-up(md) {
+    .wz-line-fields--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .wz-line-fields--5 {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
 // The fields of one line stand level however long their labels and helps are
 @supports (grid-template-rows: subgrid) {
     .wz-line-fields {
@@ -1101,6 +1112,21 @@ html:has(.wz-bar) {
 
 .wz-picker {
     min-width: 0;
+
+    // A puzzle's name takes more room than a brand's
+    @include media-breakpoint-up(sm) {
+        .wz-fields {
+            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        }
+    }
+
+    // The chosen one is read whole: it wraps inside its field
+    .ts-control > .item {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 
     .wz-card-body > & {
         margin-bottom: .75rem;

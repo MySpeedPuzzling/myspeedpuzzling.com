@@ -17367,7 +17367,7 @@ event_wizard_backfill:
         skip: "Weiß ich nicht – überspringen"
     link:
         title: "Ergebnisse verknüpfen"
-        help: "Ihre Ergebnisse mit den Puzzles der Veranstaltung und aus den Tagen um sie herum. Die vom Veranstaltungstag sind angehakt."
+        help: "Deine Ergebnisse mit den Puzzles der Veranstaltung und aus den Tagen um sie herum. Hake die an, die von dieser Veranstaltung sind."
         help_series: "Ihre Ergebnisse aus den Tagen um das Datum – MySpeedPuzzling findet für jedes den passenden Termin der Serie."
         waits: "Die Veranstaltung wartet auf die Genehmigung eines Administrators. Die angehakten Ergebnisse werden verknüpft, sobald ein Administrator sie genehmigt (meist innerhalb eines Tages)."
         none: "Noch keines Ihrer Ergebnisse passt zu dieser Veranstaltung."

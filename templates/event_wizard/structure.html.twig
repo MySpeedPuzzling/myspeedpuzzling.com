@@ -123,7 +123,7 @@
                     <div class="wz-lines">
                         {% for category in ['solo', 'pairs', 'teams'] %}
                             <div class="wz-line">
-                                <div class="wz-line-fields">
+                                <div class="wz-line-fields wz-line-fields--3">
                                     <div>{{ form_row(attribute(form, category ~ 'Rounds'), {row_attr: {class: 'mb-0'}}) }}</div>
                                     <div>{{ form_row(attribute(form, category ~ 'Minutes'), {row_attr: {class: 'mb-0'}}) }}</div>
                                     {% if category == 'teams' %}<div>{{ form_row(form.teamSize, {row_attr: {class: 'mb-0'}}) }}</div>{% endif %}
@@ -158,12 +158,14 @@
                         {% for challenge_row in form.blocks %}
                             {%- set used = challenge_row.vars.value.block -%}
                             <div class="wz-line" data-event-wizard-rows-target="spare"{% if not used %} data-empty{% endif %} data-event-wizard-challenge-row>
-                                <div class="wz-line-fields" data-controller="organizer-form" data-action="change->organizer-form#update">
-                                    <div>{{ form_row(challenge_row.category, {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ challenge_row.category.vars.value == 'team' ? '' : ' hidden' }}>{{ form_row(challenge_row.teamSize, {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div>{{ form_row(challenge_row.challenges, {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div>{{ form_row(challenge_row.roundsCount, {row_attr: {class: 'mb-0'}}) }}</div>
-                                    <div>{{ form_row(challenge_row.minutesLimit, {row_attr: {class: 'mb-0'}}) }}</div>
+                                {#- The team's size last: the rows keep their columns. What a field means is said once, in the first row -#}
+                                {%- set said = loop.first ? {row_attr: {class: 'mb-0'}} : {row_attr: {class: 'mb-0'}, help: false} -%}
+                                <div class="wz-line-fields wz-line-fields--5" data-controller="organizer-form" data-action="change->organizer-form#update">
+                                    <div>{{ form_row(challenge_row.category, said) }}</div>
+                                    <div>{{ form_row(challenge_row.challenges, said) }}</div>
+                                    <div>{{ form_row(challenge_row.roundsCount, said) }}</div>
+                                    <div>{{ form_row(challenge_row.minutesLimit, said) }}</div>
+                                    <div data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ challenge_row.category.vars.value == 'team' ? '' : ' hidden' }}>{{ form_row(challenge_row.teamSize, said) }}</div>
                                 </div>
                             </div>
                         {% endfor %}

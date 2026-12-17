@@ -17370,7 +17370,7 @@ event_wizard_backfill:
         skip: "No lo sé, omitir"
     link:
         title: "Vincular mis resultados"
-        help: "Tus resultados de los puzzles del evento y de los días cercanos. Los de ese día están marcados."
+        help: "Tus resultados con los puzzles del evento y de los días cercanos. Marca los que son de este evento."
         help_series: "Tus resultados de los días cercanos a la fecha: MySpeedPuzzling busca la fecha de la serie para cada uno."
         waits: "El evento está pendiente de la aprobación de un administrador. Los resultados que marques se vincularán cuando un administrador apruebe el evento (normalmente en un día)."
         none: "Aún ninguno de tus resultados encaja con este evento."

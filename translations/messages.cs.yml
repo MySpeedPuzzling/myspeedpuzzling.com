@@ -17365,7 +17365,7 @@ event_wizard_backfill:
         skip: "Nevím – přeskočit"
     link:
         title: "Propojit mé výsledky"
-        help: "Vaše výsledky puzzlí této události a ze dnů kolem ní. Výsledky z toho dne jsou zaškrtnuté."
+        help: "Tvoje výsledky puzzlí z této události a ze dnů kolem ní. Zaškrtni ty, které na ní vznikly."
         help_series: "Vaše výsledky ze dnů kolem data – MySpeedPuzzling ke každému najde datum série."
         waits: "Událost čeká na schválení administrátorem. Zaškrtnuté výsledky se propojí, jakmile ji administrátor schválí (obvykle do jednoho dne)."
         none: "K této události zatím nepasuje žádný z vašich výsledků."

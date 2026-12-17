@@ -17363,7 +17363,7 @@ event_wizard_backfill:
         skip: "Je ne sais pas - passer"
     link:
         title: "Lier mes résultats"
-        help: "Vos résultats sur les puzzles de l'événement et des jours autour. Ceux de ce jour-là sont cochés."
+        help: "Vos résultats sur les puzzles de l'événement et des jours autour. Cochez ceux de cet événement."
         help_series: "Vos résultats des jours autour de la date - MySpeedPuzzling trouve la date de la série pour chacun."
         waits: "L'événement attend l'approbation d'un administrateur. Les résultats cochés seront liés dès qu'un administrateur l'aura approuvé (généralement sous un jour)."
         none: "Aucun de vos résultats ne correspond encore à cet événement."

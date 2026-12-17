@@ -76,12 +76,13 @@ final class CollectionLookTest extends TestCase
         self::assertSame(CollectionIcon::Collection, CollectionLook::fromStored(null, null, null)->icon);
     }
 
-    public function testTheFormOffersEveryTypeButTheWishlistInItsOrder(): void
+    public function testTheFormOffersEveryTypeInItsOrder(): void
     {
         self::assertSame(
-            [CollectionType::Owned, CollectionType::Ordered, CollectionType::ToDo, CollectionType::Practice, CollectionType::Sold, CollectionType::List],
+            [CollectionType::Owned, CollectionType::Wishlist, CollectionType::Ordered, CollectionType::ToDo, CollectionType::Practice, CollectionType::Sold, CollectionType::List],
             CollectionType::offered(),
         );
+        self::assertSameSize(CollectionType::cases(), CollectionType::offered());
     }
 
     private static function contrastWithWhite(string $hex): float

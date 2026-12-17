@@ -2702,7 +2702,7 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš."
+        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
@@ -10533,7 +10533,7 @@ puzzle_selection:
     add_to_collection_short: "Přidat do…"
     add_to_collection_title: "Přidat 1 puzzle do sbírky|Přidat %count% puzzle do sbírky|Přidat %count% puzzle do sbírky"
     add_to_collection_submit: "Přidat 1 puzzle|Přidat %count% puzzle|Přidat %count% puzzle"
-    add_to_collection_wishlist_help: "Puzzle, která mají ze seznamu přání odejít, jakmile je budeš mít, teď odejdou."
+    add_to_collection_wishlist_help: "Na seznamu přání zůstanou. Odejdou z něj jen při přidání do sbírky puzzle, které máš, pokud to tak mají nastavené."
     remove_from_collections: "Odebrat ze sbírek"
     lend_borrowed: "1 z vybraných puzzle je vypůjčené a zůstane, jak je.|%count% z vybraných puzzle jsou vypůjčená a zůstanou, jak jsou.|%count% z vybraných puzzle je vypůjčeno a zůstanou, jak jsou."
     done:
@@ -13584,6 +13584,7 @@ wishlist_availability:
         favorites: "Má ho někdo z oblíbených"
     banner:
         marketplace: "{1}<strong>1 z vašich %total% puzzlí ze seznamu přání</strong> je teď na tržišti.|[2,4]<strong>%count% z vašich %total% puzzlí ze seznamu přání</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z vašich %total% puzzlí ze seznamu přání</strong> je teď na tržišti."
+        marketplace_list: "{1}<strong>1 z %total% puzzlí na tomto seznamu</strong> je teď na tržišti.|[2,4]<strong>%count% z %total% puzzlí na tomto seznamu</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z %total% puzzlí na tomto seznamu</strong> je teď na tržišti."
         shipped: "{0}Žádné z nich k vám neposílají.|{1}1 z nich pošlou k vám.|[2,Inf[%count% z nich pošlou k vám."
         see_on_marketplace: "Ukázat na tržišti"
         borrow: "{1}Vaši oblíbení by vám mohli půjčit <strong>1 puzzle</strong> z tohoto seznamu.|[2,4]Vaši oblíbení by vám mohli půjčit <strong>%count% puzzle</strong> z tohoto seznamu.|[0,Inf[Vaši oblíbení by vám mohli půjčit <strong>%count% puzzlí</strong> z tohoto seznamu."

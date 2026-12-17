@@ -2193,10 +2193,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Online rounds: an after-room for finished puzzlers - video, voice and chat, muted by default with raised hands,
       optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
       (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to Amanda (MSP #689, follow-up F334).
-- [ ] Collection types: a custom collection can say its puzzles are not at home (a wishlist, a plain list), so they no
-      longer count as owned in Unsolved, Insights and on the puzzle page - the exact solution waits for the player's
-      answer why the wishlist did not fit. Promised to Šárka (MSP #691, follow-up F336).
-      Design + delivery record: `docs/features/collections/types-and-look.md`.
+- [ ] Collection types: the types, the form and the Wishlist type (a part of the wishlist for chosen people, with "Ask to
+      borrow") are built. Left: tell the member who asked (MSP #691, follow-up F336), the library page with its order, and
+      adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

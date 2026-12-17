@@ -17,7 +17,7 @@ final readonly class BorrowAskSheet
      * @param array<string, BorrowCandidate> $owners owner id => who (any of their candidates)
      * @param array<string, list<string>> $puzzlesByOwner owner id => puzzle ids, plan order first, every owner present
      * @param array<string, list<string>> $ownersByPuzzle puzzle id => owner ids who could lend it
-     * @param array<string, WishListItemOverview> $puzzles puzzle id => what is shown of it
+     * @param array<string, WishedPuzzleOverview> $puzzles puzzle id => what is shown of it
      * @param array<string, BorrowAskSkipReason> $notAskable puzzle id => why it cannot be asked for
      */
     public function __construct(

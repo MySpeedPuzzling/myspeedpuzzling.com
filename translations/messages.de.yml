@@ -2628,7 +2628,7 @@ badges:
         "text": "Sieh, wie gut du mit den Leuten puzzelst, mit denen du puzzelst."
       "collections":
         "title": "Eigene Sammlungen"
-        "text": "So viele du willst, jede für das, was drin ist - deine Puzzles, Bestelltes, deine To-do-Liste, Training oder was du nicht mehr hast - mit eigenem Symbol und eigener Farbe. Eine ist beim Hinzufügen eines Puzzles vorausgewählt, bei jedem Puzzle siehst du deine Zeiten und Prognosen, und du teilst sie mit den Leuten, die du auswählst."
+        "text": "So viele du willst, jede für das, was drin ist - deine Puzzles, ein Teil deiner Wunschliste, Bestelltes, deine To-do-Liste, Training oder was du nicht mehr hast - mit eigenem Symbol und eigener Farbe. Eine ist beim Hinzufügen eines Puzzles vorausgewählt, bei jedem Puzzle siehst du deine Zeiten und Prognosen, und du teilst sie mit den Leuten, die du auswählst."
         "short": "So viele du willst"
       "multiscan":
         "title": "Multiscan"
@@ -10457,7 +10457,7 @@ puzzle_selection:
     add_to_collection_short: "Hinzufügen…"
     add_to_collection_title: "1 Puzzle zu einer Sammlung hinzufügen|%count% Puzzles zu einer Sammlung hinzufügen"
     add_to_collection_submit: "1 Puzzle hinzufügen|%count% Puzzles hinzufügen"
-    add_to_collection_wishlist_help: "Puzzles, die die Wunschliste verlassen sollen, sobald du sie hast, verlassen sie jetzt."
+    add_to_collection_wishlist_help: "Sie bleiben auf deiner Wunschliste. Nur in einer Sammlung mit Puzzles, die du hast, verlassen sie die Liste, wenn es so eingestellt ist."
     remove_from_collections: "Aus Sammlungen entfernen"
     lend_borrowed: "1 der ausgewählten Puzzles ist ausgeliehen und bleibt, wie es ist.|%count% der ausgewählten Puzzles sind ausgeliehen und bleiben, wie sie sind."
     done:
@@ -13586,6 +13586,7 @@ wishlist_availability:
         favorites: "Ein Favorit hat es"
     banner:
         marketplace: "{1}<strong>1 von %total% Puzzles deiner Wunschliste</strong> ist gerade auf dem Marktplatz.|[0,Inf[<strong>%count% von %total% Puzzles deiner Wunschliste</strong> sind gerade auf dem Marktplatz."
+        marketplace_list: "{1}<strong>1 von %total% Puzzles auf dieser Liste</strong> ist gerade auf dem Marktplatz.|[0,Inf[<strong>%count% von %total% Puzzles auf dieser Liste</strong> sind gerade auf dem Marktplatz."
         shipped: "{0}Keines davon wird zu dir versendet.|{1}1 davon wird zu dir versendet.|]1,Inf[%count% davon werden zu dir versendet."
         see_on_marketplace: "Auf dem Marktplatz ansehen"
         borrow: "{1}Deine Favoriten könnten dir <strong>1 Puzzle</strong> von dieser Liste leihen.|[0,Inf[Deine Favoriten könnten dir <strong>%count% Puzzles</strong> von dieser Liste leihen."

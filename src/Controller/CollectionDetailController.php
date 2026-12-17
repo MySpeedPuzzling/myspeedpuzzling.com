@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
 use SpeedPuzzling\Web\Services\ResolveCollectionDisplay;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
+use SpeedPuzzling\Web\Services\ResolveWishlistAvailability;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -50,6 +51,7 @@ final class CollectionDetailController extends AbstractController
         readonly private GetPlayerPuzzleTimes $getPlayerPuzzleTimes,
         readonly private GetDoneCollectionItems $getDoneCollectionItems,
         readonly private EventCollectionAccess $eventCollectionAccess,
+        readonly private ResolveWishlistAvailability $resolveWishlistAvailability,
     ) {
     }
 
@@ -120,6 +122,14 @@ final class CollectionDetailController extends AbstractController
             ? $this->getPlayerPuzzleTimes->forPuzzles($player->playerId, array_column($items, 'puzzleId'))
             : null;
 
+        $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($player->playerId);
+
+        // A Wishlist collection: offers, who could lend and the own asks like on the built-in wishlist - for the owner
+        // alone, nobody else learns them (docs/features/collections/types-and-look.md "The Wishlist type")
+        $wishlistAvailability = $isOwner && $collection->type->countsAsWished()
+            ? $this->resolveWishlistAvailability->forViewer($loggedPlayerProfile, $player->playerId, array_column($items, 'puzzleId'), $puzzleStatuses)
+            : null;
+
         return $this->render('collections/detail.html.twig', [
             'collection' => $collectionOverview,
             'items' => $items,
@@ -129,7 +139,8 @@ final class CollectionDetailController extends AbstractController
                 && $this->getDoneCollectionItems->ofSignedInOwner($collectionId, $player->playerId) !== [],
             'player' => $player,
             // The owner's lists: the badges on every card, and the owner's own menu
-            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
+            'puzzle_statuses' => $puzzleStatuses,
+            'wishlist_availability' => $wishlistAvailability,
             // A signed-in visitor's own lists: the wishlist heart that stands in for the owner's menu
             'viewer_puzzle_statuses' => $loggedPlayerProfile !== null && $loggedPlayerProfile->playerId !== $player->playerId
                 ? $this->getUserPuzzleStatuses->byPlayerId($loggedPlayerProfile->playerId)

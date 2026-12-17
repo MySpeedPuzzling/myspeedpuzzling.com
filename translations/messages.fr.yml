@@ -2694,7 +2694,7 @@ competition_referees:
         "text": "Voyez comment vous vous en sortez avec les personnes avec qui vous faites des puzzles."
       "collections":
         "title": "Vos propres collections"
-        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix."
+        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, une partie de votre liste de souhaits, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix."
         "short": "Autant que vous voulez"
       "multiscan":
         "title": "Scan multiple"
@@ -3725,7 +3725,7 @@ competition_referees:
       "name": "Mes puzzles"
       "short": "Je les ai chez moi"
     "wishlist":
-      "name": "Liste d'envies"
+      "name": "Liste de souhaits"
       "short": "Je les veux"
     "ordered":
       "name": "Commandés"
@@ -10530,7 +10530,7 @@ puzzle_selection:
     add_to_collection_short: "Ajouter à…"
     add_to_collection_title: "Ajouter 1 puzzle à une collection|Ajouter %count% puzzles à une collection"
     add_to_collection_submit: "Ajouter 1 puzzle|Ajouter %count% puzzles"
-    add_to_collection_wishlist_help: "Les puzzles prévus pour quitter ta liste de souhaits une fois obtenus la quittent maintenant."
+    add_to_collection_wishlist_help: "Ils restent dans ta liste de souhaits. Ils ne la quittent que si tu les ajoutes à une collection de puzzles que tu as et que c'est prévu pour eux."
     remove_from_collections: "Retirer des collections"
     lend_borrowed: "1 des puzzles sélectionnés est emprunté et reste tel quel.|%count% des puzzles sélectionnés sont empruntés et restent tels quels."
     done:
@@ -13581,6 +13581,7 @@ wishlist_availability:
         favorites: "Un favori l'a"
     banner:
         marketplace: "{1}<strong>1 des %total% puzzles de votre liste de souhaits</strong> est en ce moment sur le marché.|[0,Inf[<strong>%count% des %total% puzzles de votre liste de souhaits</strong> sont en ce moment sur le marché."
+        marketplace_list: "{1}<strong>1 des %total% puzzles de cette liste</strong> est en ce moment sur le marché.|[0,Inf[<strong>%count% des %total% puzzles de cette liste</strong> sont en ce moment sur le marché."
         shipped: "{0}Aucun n'est expédié chez vous.|{1}1 d'entre eux est expédié chez vous.|]1,Inf[%count% d'entre eux sont expédiés chez vous."
         see_on_marketplace: "Les voir sur le marché"
         borrow: "{1}Vos favoris pourraient vous prêter <strong>1 puzzle</strong> de cette liste.|[0,Inf[Vos favoris pourraient vous prêter <strong>%count% puzzles</strong> de cette liste."

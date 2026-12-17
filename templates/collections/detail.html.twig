@@ -8,7 +8,11 @@
 {% set can_select = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and logged_user.profile.activeMembership %}
 {# "Add to event…" is free: an owner with an event to add to ticks puzzles without a membership, with that as the only action
    (docs/features/collections/event-collections.md) #}
-{% set can_tick = can_select or offers_events|default(false) %}
+{# The owner's Wishlist collection alone (ResolveWishlistAvailability) #}
+{% set wishlist_availability = wishlist_availability|default(null) %}
+{# Asking favorites to lend is free as well (docs/features/wishlist-availability.md): the owner of a Wishlist collection #}
+{% set can_ask = wishlist_availability is not null and wishlist_availability.owners is not empty %}
+{% set can_tick = can_select or offers_events|default(false) or can_ask %}
 <div data-controller="collection-items collection-filter{{ can_tick ? ' collection-selection' }}"
      data-collection-filter-sort-key-value="collection-sort:{{ collection.collectionId ?? ('main:' ~ collection.playerId) }}"
      {% if can_tick %}
@@ -138,6 +142,10 @@
         </p>
     {% endif %}
 
+    {% if wishlist_availability is not null %}
+        {{ include('wishlist/_availability_banner.html.twig', {marketplace_text: 'wishlist_availability.banner.marketplace_list'}) }}
+    {% endif %}
+
     {% if items|length > 3 %}
         <div class="filters mb-3">
             <div class="row gx-2 align-items-center">
@@ -162,6 +170,9 @@
                     {{ include('_pieces_filter_client.html.twig') }}
                 </div>
 
+                {% if wishlist_availability is not null %}
+                    {{ include('wishlist/_availability_filter_chips.html.twig') }}
+                {% endif %}
                 {{ include('_difficulty_filter_chips.html.twig') }}
                 {{ include('collections/_filter_tools.html.twig') }}
             </div>

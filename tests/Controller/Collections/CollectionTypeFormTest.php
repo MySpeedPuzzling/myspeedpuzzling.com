@@ -30,10 +30,10 @@ final class CollectionTypeFormTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/create-collection', server: self::FRAME);
         self::assertResponseIsSuccessful();
-        // The modal: an explicit action, the six types (no Wishlist yet), "Only me" first and checked
+        // The modal: an explicit action, the seven types, "Only me" first and checked
         $form = $crawler->filter('form[name="collection_form"]');
         self::assertStringEndsWith('/en/create-collection', (string) $form->attr('action'));
-        self::assertSame(['owned', 'ordered', 'to_do', 'practice', 'sold', 'list'], $crawler->filter('input[name="collection_form[type]"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
+        self::assertSame(['owned', 'wishlist', 'ordered', 'to_do', 'practice', 'sold', 'list'], $crawler->filter('input[name="collection_form[type]"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
         self::assertSame('private', $crawler->filter('input[name="collection_form[visibility]"]:checked')->attr('value'));
         self::assertCount(24, $crawler->filter('input[name="collection_form[icon]"]'));
         self::assertCount(10, $crawler->filter('input[name="collection_form[color]"]'));
@@ -102,20 +102,23 @@ final class CollectionTypeFormTest extends WebTestCase
         self::assertSame([PlayerFixture::PLAYER_ADMIN], $this->viewers(CollectionFixture::COLLECTION_STRIPE_TREFL));
     }
 
-    public function testAnUnknownTypeIsAFormErrorAndTheWishlistWaits(): void
+    public function testAWishlistIsCreatedAndAnUnknownTypeIsAFormError(): void
     {
         $browser = $this->member();
-        $crawler = $browser->request('GET', '/en/create-collection');
-        $form = $crawler->filter('form[name="collection_form"]')->form();
-        /** @var array{collection_form: array<string, mixed>} $values */
-        $values = $form->getPhpValues();
-        $values['collection_form']['name'] = 'Wishes';
-        $values['collection_form']['type'] = 'wishlist';
-        unset($values['collection_form']['players']);
 
-        $browser->request('POST', '/en/create-collection', $values);
-        self::assertResponseStatusCodeSame(422);
-        self::assertFalse($this->database()->fetchOne("SELECT COUNT(*) > 0 FROM collection WHERE name = 'Wishes'"));
+        foreach (['sometimes' => 422, 'wishlist' => 302] as $type => $status) {
+            $form = $browser->request('GET', '/en/create-collection')->filter('form[name="collection_form"]')->form();
+            /** @var array{collection_form: array<string, mixed>} $values */
+            $values = $form->getPhpValues();
+            $values['collection_form']['name'] = 'Wishes';
+            $values['collection_form']['type'] = $type;
+            unset($values['collection_form']['players']);
+
+            $browser->request('POST', '/en/create-collection', $values);
+            self::assertResponseStatusCodeSame($status, $type);
+        }
+
+        self::assertSame(['wishlist'], $this->database()->fetchFirstColumn("SELECT type FROM collection WHERE name = 'Wishes'"));
     }
 
     public function testWithoutAMembershipTheTypeAndLookStayAsTheyAre(): void

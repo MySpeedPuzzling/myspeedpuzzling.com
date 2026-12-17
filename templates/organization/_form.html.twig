@@ -1,45 +1,93 @@
 {#
-    The fields of the add/edit organization forms (owner: workstream A, docs/features/organizations/README.md "Forms").
-    The edit form has the "URL" field (form.slug) with the address it completes above it; the add form the secondary
-    "Save as draft" submit (form.saveDraft). Full-page form: success redirects, a refused submit answers 422.
-    Variables: form, kept_photos, current_logo (null|string), slug_prefix (null|string), submit_label
+    The fields of the add/edit organization forms in cards by topic (docs/features/organizations/README.md "Forms").
+    The edit form has "Address and short name" (form.slug with the address it completes above it), the people of the team
+    above their field and the save bar; the add form the secondary "Save as draft" submit (form.saveDraft) and Cancel. Full-page form: success redirects, a refused submit answers 422.
+    Variables: form, kept_photos, current_logo (null|string), slug_prefix (null|string), submit_label, landing, team (edit)
 #}
-{{ form_start(form) }}
-    <div class="required">{{ form_row(form.name) }}</div>
-    {{ form_row(form.shortName) }}
-    {% if form.slug is defined %}
-        <div class="mb-3">
-            {{ form_label(form.slug) }}
-            {% if slug_prefix|default(null) is not null %}
-                {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
-                <div class="small text-muted text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
-            {% endif %}
-            {{ form_widget(form.slug) }}
-            {{ form_help(form.slug) }}
-            {{ form_errors(form.slug) }}
+{% set is_new = form.saveDraft is defined %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+    {{ form_errors(form) }}
+    <section class="mng-form-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
+        <div class="mng-card mng-form-card" id="org-basics">
+            <div class="required">{{ form_row(form.name) }}</div>
+            <div class="mng-fields">
+                {% if is_new %}{{ form_row(form.shortName) }}{% endif %}
+                {{ form_row(form.kind) }}
+            </div>
+            {{ form_row(form.about) }}
+            {{ include('_competition_logo_field.html.twig', {
+                field: form.logo,
+                current_logo: current_logo|default(null),
+                kept_photo: (kept_photos|default({})).logo ?? null,
+            }, with_context = false) }}
         </div>
-    {% endif %}
-    {{ form_row(form.kind) }}
-    <div data-controller="country-autocomplete">
-        {{ form_row(form.countryCode) }}
-    </div>
-    {{ form_row(form.region) }}
-    {{ form_row(form.about) }}
-    {{ form_row(form.website) }}
-    {{ form_row(form.socialLinks) }}
-    {{ include('_competition_logo_field.html.twig', {
-        field: form.logo,
-        current_logo: current_logo|default(null),
-        kept_photo: (kept_photos|default({})).logo ?? null,
-    }, with_context = false) }}
-    <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
-        {{ form_row(form.maintainers) }}
-    </div>
+    </section>
 
-    <div class="d-flex flex-wrap gap-2 align-items-center">
-        <button type="submit" class="btn btn-primary mt-3">{{ submit_label|trans }}</button>
-        {% if form.saveDraft is defined %}
-            {{ form_widget(form.saveDraft) }}
-        {% endif %}
-    </div>
+    <section class="mng-form-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'organization_page.form.where_title'|trans}, with_context: false) }}
+        <div class="mng-card mng-form-card" id="org-where">
+            <div class="mng-fields">
+                <div data-controller="country-autocomplete">{{ form_row(form.countryCode) }}</div>
+                {{ form_row(form.region) }}
+            </div>
+        </div>
+    </section>
+
+    <section class="mng-form-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'organization_page.form.online_title'|trans}, with_context: false) }}
+        <div class="mng-card mng-form-card" id="org-online">
+            {{ form_row(form.website) }}
+            {{ form_row(form.socialLinks) }}
+        </div>
+    </section>
+
+    <section class="mng-form-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.team'|trans, help: 'organization_page.form.team_help'|trans}, with_context: false) }}
+        <div class="mng-card mng-form-card" id="org-team">
+            {% if team|default([]) is not empty %}
+                <div data-org-team>
+                    <span class="form-label d-block">{{ 'organization_page.form.team_now'|trans }}</span>
+                    <ul class="mng-people">
+                        {% for member in team %}<li data-org-team-member="{{ member.code }}">{{ member.name }} <span class="mng-people-code">#{{ member.code|upper }}</span>{% if member.creator %} <span class="mng-pill" data-org-creator>{{ 'organization_page.form.creator'|trans }}</span>{% endif %}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                {{ form_row(form.maintainers, {help: 'organization_page.form.team_note'}) }}
+            </div>
+        </div>
+    </section>
+
+    {% if form.slug is defined %}
+        <section class="mng-form-section">
+            <details class="mng-card mng-card--fold mng-more" id="org-address"{{ landing|default == 'org-address' ? ' open' }}>
+                <summary>{{ 'event_manage.details.address'|trans }}<span class="mng-more-now" data-slug-now>{{ form.slug.vars.value }}</span></summary>
+                <div class="mng-form-card">
+                    <div>
+                        {{ form_label(form.slug) }}
+                        {% if slug_prefix|default(null) is not null %}
+                            {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
+                            <div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
+                        {% endif %}
+                        {{ form_widget(form.slug) }}
+                        {{ form_help(form.slug) }}
+                        {{ form_errors(form.slug) }}
+                    </div>
+                    {{ form_row(form.shortName) }}
+                </div>
+            </details>
+        </section>
+    {% endif %}
+
+    {% if is_new %}
+        <div class="mng-form-end mng-form-aside">
+            <button type="submit" class="btn btn-primary">{{ submit_label|trans }}</button>
+            {{ form_widget(form.saveDraft, {attr: {class: 'btn btn-outline-secondary'}}) }}
+            <a href="{{ safe_return_url(app.request.query.get('return'), path('organized_events')) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
+        </div>
+    {% else %}
+        {{ include('organizer/_save_bar.html.twig', {label: submit_label|trans}, with_context: false) }}
+    {% endif %}
 {{ form_end(form) }}

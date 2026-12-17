@@ -78,7 +78,7 @@ final class EventWizardReviewController extends AbstractController
         $progress = $this->access->draft($competitionId, EventWizardStep::Review);
 
         if ($progress === null) {
-            return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);
+            return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId]);
         }
 
         if ($request->isMethod('POST')) {
@@ -102,7 +102,7 @@ final class EventWizardReviewController extends AbstractController
                 // The edit page opens its "Get ready" checklist with "Published - here's what's left" (W2)
                 $this->addFlash(EventGetReadyChecklist::PUBLISHED_FLASH, '1');
 
-                return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
             }
 
             $this->addFlash('success', $this->translator->trans('organizer_tools.flash.saved_as_draft'));
@@ -145,7 +145,7 @@ final class EventWizardReviewController extends AbstractController
         $this->addFlash('success', $this->translator->trans($isPublic ? 'drafts_core.flash.published' : 'event_wizard.review.flash_series_not_public'));
         $this->addFlash(EventGetReadyChecklist::PUBLISHED_FLASH, '1');
 
-        return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
     }
 
     private function page(EventWizardProgress $progress, string $competitionId, string $playerId, null|string $error = null, null|string $chosenSeriesId = null): Response

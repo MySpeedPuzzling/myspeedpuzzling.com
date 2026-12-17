@@ -18,16 +18,15 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\CompetitionUrlField;
 use SpeedPuzzling\Web\Services\EventDateShift;
-use SpeedPuzzling\Web\Services\EventWizard\EventWizardResume;
-use SpeedPuzzling\Web\Services\EventWizard\GetReady\EventGetReadyChecklist;
+use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SeriesEditions\DayInName;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OrganizationItemKind;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -35,7 +34,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -61,8 +59,8 @@ final class EditCompetitionController extends AbstractController
         private readonly OrganizationSelectChoices $organizationSelectChoices,
         private readonly EventDateShift $eventDateShift,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
-        private readonly EventGetReadyChecklist $getReadyChecklist,
-        private readonly EventWizardResume $eventWizardResume,
+        private readonly EventsPageDates $eventsPageDates,
+        private readonly DayInName $dayInName,
     ) {
     }
 
@@ -111,10 +109,15 @@ final class EditCompetitionController extends AbstractController
         // "Move the rounds too" - offered while no round has begun, ticked by default (docs/features/competitions-management/
         // README.md "Moving an event's date"); read before any message clears the entity manager
         $moveRoundsOffered = $this->eventDateShift->roundsCanMove($competition);
+        // … else why they stay - said once the start date changes
+        $roundsStay = $moveRoundsOffered ? null : $this->eventDateShift->whyRoundsStay($competition);
         $formData->moveRoundsWithDate = $moveRoundsOffered;
         $originalDateFrom = $competition->dateFrom;
         // The end date follows a new start in the form while it is untouched (date_move_rounds_controller.js)
         $originalDateTo = $competition->dateTo;
+        // "Change the day in its name too" - only a date of a series whose name ends with exactly the day we wrote there
+        $originalName = $competition->name;
+        $dayLocale = $seriesId !== null && $originalDateFrom !== null ? $this->dayInName->localeOf($originalName, $originalDateFrom) : null;
         $roundIds = array_map(
             static fn (CompetitionRound $round): string => $round->id->toString(),
             $moveRoundsOffered ? $this->competitionRoundRepository->ofCompetition($competition) : [],
@@ -122,6 +125,7 @@ final class EditCompetitionController extends AbstractController
 
         $form = $this->createForm(CompetitionFormType::class, $formData, [
             'move_rounds_field' => $moveRoundsOffered,
+            'rename_with_date_field' => $dayLocale !== null,
             'url_field' => true,
             'organization_choices' => $organizationChoices !== [] ? $organizationChoices : null,
         ]);
@@ -132,6 +136,14 @@ final class EditCompetitionController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
+
+            // A name the organiser typed wins; the address stays as it is either way
+            $renamed = $dayLocale !== null && $data->dateFrom !== null
+                && $data->name === $originalName
+                && $form->get('renameWithDate')->getData() === true
+                && $data->dateFrom->format('Y-m-d') !== $originalDateFrom->format('Y-m-d')
+                ? $this->dayInName->moved($originalName, $originalDateFrom, $data->dateFrom)
+                : null;
             $slug = $this->urlField->competitionSlug($form->get('slug'), $competition->slug, $seriesId, $competitionId);
 
             // Into an organization the player is no longer on the team of (left it since the form was opened): refused
@@ -150,7 +162,7 @@ final class EditCompetitionController extends AbstractController
                 try {
                     $this->messageBus->dispatch(new EditCompetition(
                         competitionId: $competitionId,
-                        name: $data->name ?? '',
+                        name: $renamed ?? $data->name ?? '',
                         shortcut: $data->shortcut,
                         description: $data->description,
                         link: $data->link,
@@ -171,6 +183,9 @@ final class EditCompetitionController extends AbstractController
                     ));
 
                     // The event's displays show the rounds' starts (competition toolkit D5) - told after the commit
+                    $roundsMoved = $moveRoundsOffered && $data->moveRoundsWithDate && $data->dateFrom !== null && $originalDateFrom !== null
+                        && $data->dateFrom->format('Y-m-d') !== $originalDateFrom->format('Y-m-d');
+
                     if ($moveRoundsOffered && $data->moveRoundsWithDate && $data->dateFrom?->format('Y-m-d') !== $originalDateFrom?->format('Y-m-d')) {
                         foreach ($roundIds as $roundId) {
                             $this->displayLiveUpdates->roundChanged($roundId);
@@ -191,20 +206,18 @@ final class EditCompetitionController extends AbstractController
                         ));
                     }
 
-                    $this->addFlash('success', $this->translator->trans('competition.flash.updated'));
+                    $this->addFlash('success', $this->translator->trans('competition.flash.updated') . ($roundsMoved ? ' ' . $this->translator->trans('event_manage.details.rounds_moved', [
+                        '%count%' => count($roundIds),
+                        '%date%' => $this->eventsPageDates->format($data->dateFrom, 'MMMMd'),
+                    ]) : '') . ($renamed !== null ? ' ' . $this->translator->trans('event_manage.details.renamed', ['%name%' => $renamed]) : ''));
 
-                    // A date of a series: back to where it was opened, else to the series' dates - the next one is there
+                    // A date of a series: back to where it was opened, else it stays on its form as any event
                     if ($seriesId !== null) {
                         // The page it was opened from may be the edition's own - gone with a changed address (null = unchanged)
                         $return = $slug === null ? ReturnUrl::tryFrom($request->query->getString('return')) : null;
 
                         if ($return !== null) {
                             return $this->redirect($return->path);
-                        }
-
-                        // Who edits only this date (its own maintainer) stays on its form
-                        if ($this->isGranted(CompetitionSeriesEditVoter::COMPETITION_SERIES_EDIT, $seriesId)) {
-                            return $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId]);
                         }
                     }
 
@@ -231,14 +244,6 @@ final class EditCompetitionController extends AbstractController
             $slugPrefix = null;
         }
 
-        // The event creation wizard's "Get ready" checklist + "Continue setting up" of a draft (W2) - null / false without
-        // the wizard (no statement then: the page stays as it was)
-        $getReady = $this->getReadyChecklist->of($competitionId, $playerId);
-        $wizardContinue = $getReady !== null && $this->eventWizardResume->offered($competitionEvent->isDraft, $seriesId !== null, $getReady->roundsCount);
-        // Just published from the wizard's Review (EventWizardReviewController): the checklist open, "here's what's left"
-        $session = $getReady !== null ? $request->getSession() : null;
-        $justPublished = $session instanceof FlashBagAwareSessionInterface && $session->getFlashBag()->get(EventGetReadyChecklist::PUBLISHED_FLASH) !== [];
-
         return $this->render('edit_competition.html.twig', [
             'form' => $form,
             'kept_photos' => $playerId !== null ? $this->formPhotoStash->keep($form, $restoredPhotos, $playerId) : [],
@@ -247,9 +252,12 @@ final class EditCompetitionController extends AbstractController
             'series_organization' => $seriesOrganizationRef,
             'original_date_from' => $originalDateFrom,
             'original_date_to' => $originalDateTo,
-            'get_ready' => $getReady,
-            'wizard_continue' => $wizardContinue,
-            'get_ready_published' => $justPublished,
+            'rounds_stay' => $roundsStay,
+            'day_in_name' => $dayLocale !== null ? [
+                'name' => $originalName,
+                'base' => $this->dayInName->base($originalName, $originalDateFrom, $dayLocale),
+                'locale' => str_replace('_', '-', EventsPageDates::dateLocale($dayLocale)),
+            ] : null,
         ]);
     }
 }

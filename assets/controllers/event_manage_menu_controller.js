@@ -351,7 +351,8 @@ export default class extends Controller {
     }
 
     onKeydown(event) {
-        if (!this.isOpen()) {
+        // The question before something goes (organizer_confirm_controller.js) has the keyboard meanwhile
+        if (!this.isOpen() || this.dialog.querySelector('dialog[open]')) {
             return;
         }
 

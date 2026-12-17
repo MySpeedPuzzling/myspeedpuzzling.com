@@ -154,7 +154,7 @@ final class OnlineTimingMenusTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $pages = [
-            '/en/online-competitions/' . self::COMPETITION . '/links' => '/en/edit-event/' . self::COMPETITION,
+            '/en/online-competitions/' . self::COMPETITION . '/links' => '/en/manage-event/' . self::COMPETITION,
             '/en/online-rounds/' . self::ROUND . '/settings' => '/en/online-competitions/' . self::COMPETITION . '/links',
             '/en/online-rounds/' . self::ROUND . '/control' => null,
             '/en/online-rounds/' . self::ROUND . '/review' => null,
@@ -353,7 +353,7 @@ final class OnlineTimingMenusTest extends WebTestCase
 
     private function menuLink(Crawler $crawler, string $label): null|string
     {
-        foreach ($crawler->filter('.ev-actions > li > a.ev-action') as $link) {
+        foreach ($crawler->filter('[data-manage-items] > li > a.mng-menu-item') as $link) {
             \assert($link instanceof \DOMElement);
 
             if (trim($link->textContent) === $label) {

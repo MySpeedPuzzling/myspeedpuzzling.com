@@ -36,8 +36,8 @@ final class RevealedPuzzleTemplateTest extends KernelTestCase
         $previous = new DateTimeImmutable('2030-10-24 08:15:00 UTC');
 
         $earlier = $this->render($this->item(revealsAt: new DateTimeImmutable('2030-10-24 08:10:00 UTC')), $previous);
-        self::assertStringContainsString('Secret A – on Thursday, October 24, 2030 at 10:10', self::text($earlier));
-        self::assertStringContainsString('instead of Thursday, October 24, 2030 at 10:15', $earlier);
+        self::assertStringContainsString('Secret A – on Thu, 24 Oct 2030, 10:10', self::text($earlier));
+        self::assertStringContainsString('instead of Thu, 24 Oct 2030, 10:15', $earlier);
 
         $rightAway = $this->render($this->item(revealsAt: null), $previous);
         self::assertStringContainsString('Secret A – right away', self::text($rightAway));
@@ -60,11 +60,11 @@ final class RevealedPuzzleTemplateTest extends KernelTestCase
         self::assertStringNotContainsString('data-revealed-scope', $everywhere);
 
         self::assertStringContainsString(
-            'on this event only – another round keeps it hidden everywhere else until Friday, October 25, 2030 at 10:00',
+            'on this event only – another round keeps it hidden everywhere else until Fri, 25 Oct 2030, 10:00',
             $this->render($this->item(scope: SecretRevealPreview::SCOPE_EVENT, hiddenElsewhereUntil: $until), null),
         );
         self::assertStringContainsString(
-            'its name everywhere – elsewhere its picture stays hidden until Friday, October 25, 2030 at 10:00',
+            'its name everywhere – elsewhere its picture stays hidden until Fri, 25 Oct 2030, 10:00',
             $this->render($this->item(scope: SecretRevealPreview::SCOPE_NAME_EVERYWHERE, hiddenElsewhereUntil: $until), null),
         );
     }

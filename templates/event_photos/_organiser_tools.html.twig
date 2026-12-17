@@ -11,12 +11,11 @@
     (EventPhotosHold::holdingRounds())
 #}
 {% if held_count > 0 %}
-    <div class="alert alert-info small d-flex gap-2 align-items-start" role="status" data-testid="event-photos-held-line">
-        <i class="bi bi-hourglass-split mt-1" aria-hidden="true"></i>
-        <div>
-            <p class="mb-1">{{ (held_kind == 'community' ? 'event_photos.community.held_line' : 'event_photos.official.held_line')|trans({'%count%': held_count, '%rounds%': holding_rounds|map(round => round.name)|join(', ')}) }}</p>
+    <div class="mng">
+    {% embed 'organizer/_notice.html.twig' with {icon: 'bi-hourglass-split', attr: 'role="status" data-testid="event-photos-held-line"', title: (held_kind == 'community' ? 'event_photos.community.held_line' : 'event_photos.official.held_line')|trans({'%count%': held_count, '%rounds%': holding_rounds|map(round => round.name)|join(', ')})} %}
+        {% block body %}
             {% if holding_rounds is not empty %}
-                <ul class="list-unstyled mb-0 d-flex flex-wrap gap-3">
+                <ul class="mng-plain-list mt-2">
                     {% for round in holding_rounds %}
                         <li>
                             {% if round.unboxed %}
@@ -28,6 +27,7 @@
                     {% endfor %}
                 </ul>
             {% endif %}
-        </div>
+        {% endblock %}
+    {% endembed %}
     </div>
 {% endif %}

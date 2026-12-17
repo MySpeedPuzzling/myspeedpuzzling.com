@@ -2,8 +2,8 @@
 
 {#
     Edit an organization (docs/features/organizations/README.md "Forms", owner: workstream A): its team and admins. Why it
-    is not public yet (rejected with the reason, waiting for approval, a draft), the form with the "URL" field, and the
-    team - only here, never on the public page (D19).
+    is not public yet (rejected with the reason, waiting for approval, a draft), the form with the team in
+    "Who runs it" - only here, never on the public page (D19) - and the page's address.
     Variables: form, kept_photos, organization (OrganizationDetail), team (list<{name, code, creator}>), slug_prefix
 #}
 
@@ -14,61 +14,57 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
+    {% set head = organization_head(organization.id) %}
+    {% set badge = event_badge(head) %}
+    {% set cards = {'org-basics': ['name', 'kind', 'about', 'logo'], 'org-where': ['countryCode', 'region'], 'org-online': ['website', 'socialLinks'], 'org-team': ['maintainers'], 'org-address': ['slug', 'shortName']} %}
+    {% set refused = form.vars.submitted and not form.vars.valid %}
+    {% set landing = refused ? form_landing(form, cards) : null %}
+    {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected'} %}
     {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
+        {label: 'events_organizer.organize.title'|trans, url: path('organized_events')},
         {label: organization.name, url: path('organization_detail', {slug: organization.slug})},
         {label: 'organization_page.form.edit_title'|trans},
     ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('organization_detail', {slug: organization.slug}), fallbackTitle: organization.name}) }}
+    {% if safe_return_url(app.request.query.get('return')) %}{{ include('_return_back_button.html.twig') }}{% endif %}
 
-    <div class="pb-4">
-        <div class="row gy-3 pb-3">
-            <div class="col-lg-8">
-                <h1 class="h2">{{ 'organization_page.form.edit_title'|trans }}: {{ organization.name }}</h1>
-
-                {% if organization.rejectedAt %}
-                    <div class="alert alert-danger" role="alert" data-org-rejected>
-                        {{ 'organization_page.form.rejected'|trans({'%reason%': organization.rejectionReason ?? '-'}) }}
-                    </div>
-                {% elseif organization.isDraft %}
-                    <div class="alert alert-light border" role="status" data-org-draft-note>
-                        {{ 'organization_page.form.draft'|trans }}
-                    </div>
-                {% elseif organization.isPending %}
-                    <div class="alert alert-warning" role="status" data-org-pending>
-                        {{ 'organization_page.form.pending'|trans }}
-                    </div>
+    <div class="mng pb-4" data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing }}">
+        {% embed 'organizer/_header.html.twig' with {
+            title: organization.name,
+            pill: tones[badge.value] is defined ? {label: badge.translationKey|trans, tone: tones[badge.value], icon: badge.value == 'rejected' ? 'bi-x-lg' : null} : null,
+            facts: ['organizer_tools.type.organization'|trans]
+                |merge(head.seriesCount > 0 ? ['organizer_tools.organize.series_count'|trans({'%count%': head.seriesCount})] : [])
+                |merge(head.eventCount > 0 ? ['organizer_tools.organize.event_count'|trans({'%count%': head.eventCount})] : []),
+        } %}
+            {% block actions %}
+                <a href="{{ path('organization_detail', {slug: organization.slug}) }}" class="btn btn-outline-secondary"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ (tones[badge.value] is defined ? 'event_manage.head.preview' : 'event_manage.head.view')|trans }}</a>
+                {% if head.ownDraft and not head.isRejected %}
+                    {{ include('organizer/_publish.html.twig', {head: head, return: app.request.requestUri, button_class: 'btn btn-outline-primary'}, with_context: false) }}
                 {% endif %}
+            {% endblock %}
+        {% endembed %}
 
-                <p><a href="{{ path('organization_detail', {slug: organization.slug}) }}">{{ 'organization_page.form.view_page'|trans }}</a></p>
+        {{ include('organizer/_state_notice.html.twig', {head: head, kind: 'organization'}, with_context: false) }}
+        {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
+        {{ include('organization/_form.html.twig', {
+            form: form,
+            kept_photos: kept_photos,
+            current_logo: organization.logo,
+            slug_prefix: slug_prefix,
+            submit_label: 'organization_page.form.save',
+            landing: landing,
+            team: team,
+        }, with_context = false) }}
 
-                <div class="card shadow my-4">
-                    <div class="card-body">
-                        {{ include('organization/_form.html.twig', {
-                            form: form,
-                            kept_photos: kept_photos,
-                            current_logo: organization.logo,
-                            slug_prefix: slug_prefix,
-                            submit_label: 'organization_page.form.save',
-                        }, with_context = false) }}
-                    </div>
+        {# Only an empty organization can be deleted (OrganizationNotEmpty) #}
+        {% if is_granted('ORGANIZATION_DELETE', organization.id) %}
+            <div class="mng-card mng-danger-card mng-form-aside" data-delete-card>
+                <div>
+                    <h2 class="mng-card-title">{{ 'organizer_tools.menu.delete_organization'|trans }}</h2>
+                    <p class="mng-section-help">{{ (head.isEmptyOrganization ? 'organization_page.form.delete_text' : (head.leagueCount > 0 ? 'organization.flash.not_empty' : 'organization_page.form.delete_when_empty'))|trans }}</p>
                 </div>
-
-                <section class="card shadow my-4" aria-labelledby="org-team-title" data-org-team>
-                    <div class="card-body">
-                        <h2 class="h5" id="org-team-title">{{ 'organization_page.form.team_title'|trans }}</h2>
-                        <p class="text-muted small">{{ 'organization_page.form.team_note'|trans }}</p>
-                        <ul class="list-unstyled mb-0">
-                            {% for member in team %}
-                                <li class="py-1" data-org-team-member="{{ member.code }}">
-                                    {{ member.name }} <small class="text-muted">#{{ member.code }}</small>
-                                    {% if member.creator %}<span class="badge bg-secondary ms-1">{{ 'organization_page.form.creator'|trans }}</span>{% endif %}
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    </div>
-                </section>
+                {% if head.isEmptyOrganization %}{{ include('organizer/_delete_organization.html.twig', {head: head, button_class: 'btn mng-danger-outline'}, with_context: false) }}{% endif %}
             </div>
-        </div>
+        {% endif %}
+        {{ include('organizer/_confirm_dialog.html.twig') }}
     </div>
 {% endblock %}

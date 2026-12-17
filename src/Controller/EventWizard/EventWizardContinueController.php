@@ -38,7 +38,7 @@ final class EventWizardContinueController extends AbstractController
         $step = $state->isDraft ? $this->eventWizardSteps->of($state)->firstNotDone() : null;
 
         if ($step === null) {
-            return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);
+            return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId]);
         }
 
         return $this->redirectToRoute($step->route(), ['competitionId' => $competitionId]);

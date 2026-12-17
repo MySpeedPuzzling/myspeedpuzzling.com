@@ -1,0 +1,19 @@
+{#
+    Rounds on a day outside the event's own days, said once above what the page shows: `head` (OrganizedEvent), `rounds`
+    (list<EventRound>). Nothing moves by itself - the organiser changes the event's days or the round's.
+#}
+{% if head.dateFrom %}
+    {% set first = head.dateFrom|date('Y-m-d', false) %}
+    {% set last = (head.dateTo ?? head.dateFrom)|date('Y-m-d', false) %}
+    {% set outside = rounds|filter(item => item.day|date('Y-m-d', false) < first or item.day|date('Y-m-d', false) > last) %}
+    {% if outside is not empty %}
+        {% embed 'organizer/_notice.html.twig' with {
+            tone: 'attention',
+            title: 'event_manage.outside.title'|trans({'%count%': outside|length, '%rounds%': outside|map(item => item.round.name)|join(', ')}),
+            text: 'event_manage.outside.text'|trans({'%dates%': events_date_range(head.dateFrom, head.dateTo, 'yMMMMd')}),
+            attr: 'data-rounds-outside',
+        } %}
+            {% block actions %}<a href="{{ path('edit_competition', {competitionId: head.id}) }}#event-when" class="btn btn-outline-secondary">{{ 'event_manage.outside.button'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endif %}

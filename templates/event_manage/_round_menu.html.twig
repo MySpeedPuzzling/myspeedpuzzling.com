@@ -1,0 +1,31 @@
+{#
+    Everything that can be done with one round, in its ⋯ menu (a row of the rounds, the head of a round's page). Variables:
+    item (EventRound), competition (CompetitionEvent), back ({return, return_title}).
+#}
+{% set round = item.round %}
+{% set results = item.results %}
+{% set own = {roundId: round.id}|merge(back) %}
+{% embed 'organizer/_menu.html.twig' with {label: 'event_manage.round.menu'|trans({'%name%': round.name})} %}
+    {% block items %}
+        <li><a href="{{ path('edit_competition_round', own) }}" class="mng-menu-item" data-round-edit><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'competition.edit_round'|trans }}</a></li>
+        <li><a href="{{ path('manage_round_puzzles', own) }}" class="mng-menu-item">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}{{ 'competition.puzzles'|trans }}</a></li>
+        {# The round's tab of the participants sheet - its pairs/teams, or its people #}
+        <li><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}" class="mng-menu-item" data-round-participants-link><i class="bi bi-people" aria-hidden="true"></i>{{ (round.category.value != 'solo' ? 'participants_sheet.links.pairs_and_teams' : 'participants_sheet.title')|trans }}</a></li>
+        {{ include('official_results/_round_tool_links.html.twig', {round_id: round.id, is_online: competition.isOnline, table_numbers_off: results.tableNumbersOff, with_stopwatch: true, layout: 'menu', return_url: back.return, return_title: back.return_title}, with_context: false) }}
+        {% if is_granted('ADMIN_ACCESS') and not competition.isOnline %}
+            <li><a href="{{ path('manage_round_tables', own) }}" class="mng-menu-item"><i class="bi bi-grid-3x3" aria-hidden="true"></i>{{ 'competition.tables.tables'|trans }}</a></li>
+        {% endif %}
+        {# docs/features/organizations/README.md "Restructuring tools" #}
+        <li><a href="{{ path('move_competition_round', own) }}" class="mng-menu-item" data-move-round-link><i class="bi bi-arrow-left-right" aria-hidden="true"></i>{{ 'organizer_tools.menu.move_round'|trans }}</a></li>
+        {% set deleting %}{{ include('event_manage/_round_delete_text.html.twig', {item: item}, with_context: false) }}{% endset %}
+        <li>{{ include('organizer/_delete.html.twig', {
+            action: path('delete_competition_round', {roundId: round.id}),
+            token: csrf_token('delete_round_' ~ round.id),
+            question: 'event_manage.round.delete_question'|trans({'%name%': round.name}),
+            text: deleting,
+            label: 'event_manage.round.delete'|trans,
+            button_class: 'mng-menu-item mng-menu-item--danger',
+            attr: 'data-delete-round',
+        }, with_context: false) }}</li>
+    {% endblock %}
+{% endembed %}

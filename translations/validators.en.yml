@@ -53,3 +53,25 @@ competition:
         import:
             upload:
                 choose_file: "Choose a file first."
+# The forms of the organiser pages: what to do, in plain words
+organizer_form:
+    name_required: "Enter a name."
+    too_long: "Use at most {{ limit }} characters."
+    link_invalid: "Enter a full web address, like https://example.com."
+    positive: "Enter a number above 0."
+    number_range: "Enter a number from {{ min }} to {{ max }}."
+    minutes_required: "Enter how many minutes people have."
+    reveal_minutes_required: "Enter how many minutes, or 0."
+    puzzles_to_solve_required: "Enter how many puzzles each competitor solves."
+    start_required: "Choose when the round starts."
+    start_time_required: "Enter when the round starts, like 14:30."
+    start_time_invalid: "Enter a time like 14:30."
+    timezone_required: "Choose a time zone."
+    online_required: "Choose in person or online."
+    place_required: "Enter where it takes place."
+    first_day_required: "Choose the first day."
+    last_day_required: "Choose the last day."
+    series_required: "Choose a series."
+    round_target_required: "Choose where the round goes."
+    brand_required: "Choose a brand."
+    puzzle_required: "Choose a puzzle."

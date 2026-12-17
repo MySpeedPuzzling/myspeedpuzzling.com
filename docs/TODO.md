@@ -4,6 +4,19 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Event administration (`docs/features/organizer-pages.md`, 2026-12-17)
+- [ ] A round of which only the day is known, in an event of several days: its form has day and time in one field, so a start that
+  really is 12:00 cannot be told from "not known" and stays not known
+- [ ] The public event page counts a round without a time limit as over the moment it starts (`EditionRoundDetail::isOverAt()`)
+- [ ] Registration: "Close now" beside "Open" (today: set the closing time to now)
+- [ ] "You organize": drafts whose day is long over fold with the past ones
+- [ ] "You organize": a search field from about 30 rows
+- [ ] The delete question of an event, a date or a round that counts in a league does not say that it leaves the league too
+- [ ] An event's Photos page: "Share" and "Choose photos" in the darker coral of the other buttons, 44 px high on a phone
+- [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
+- [ ] Turn into an organization: the country field takes a third of the row - half, so that the longest name fits
+- [ ] The Sponsors form on a phone: the bin stands between the link and the logo - at the end of the entry
+
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
 - [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)
@@ -1884,8 +1897,7 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
       organization facts and the cards were fixed); "Save as draft" stays enabled on "Add several dates" while no date is
       checked (the server refuses); on "Move to another series" the address prefix sits above the label and the
       taken-address error still says "type another one" while a free suggestion is filled in; the "by <organization>"
-      link on series directory lines is 14 px tall; required-field markers read "* Required" in English on de/ja forms
-      (older than this feature).
+      link on series directory lines is 14 px tall.
 - [ ] The `competitionId` branch of `AddPuzzleSolvingTimeHandler` does not re-check visibility (the forms validate the
       picker's set and API v1 checks rounds, but the handler itself would link a time to a draft).
 - [ ] Anonymous pages are shared-cached for 60 s, so an unpublished (or newly hidden) item can linger that long on

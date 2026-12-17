@@ -15,8 +15,8 @@
         <span data-revealed-when>– {{ item.revealsAt is null
             ? 'competition.reveal.form.revealed_right_away'|trans
             : 'competition.reveal.form.revealed_earlier_at'|trans({
-                '%time%': zoned_datetime(item.revealsAt, timezone, timezone_assumed),
-                '%previous%': zoned_datetime(item.previousRevealsAt, timezone, timezone_assumed),
+                '%time%': organizer_moment(item.revealsAt, timezone, timezone_assumed),
+                '%previous%': organizer_moment(item.previousRevealsAt, timezone, timezone_assumed),
             }) }}</span>
     {% endif %}
     {# How far: everything everywhere (nothing to add), only on this event, or its name everywhere and the picture only here #}
@@ -26,7 +26,7 @@
             : 'competition.reveal.confirm.only_this_event' %}
         <span class="text-muted" data-revealed-scope>– {{ until_revealed_manually
             ? (scope_key ~ '_manual')|trans
-            : scope_key|trans({'%time%': zoned_datetime(hidden_elsewhere_until, timezone, timezone_assumed)}) }}</span>
+            : scope_key|trans({'%time%': organizer_moment(hidden_elsewhere_until, timezone, timezone_assumed)}) }}</span>
     {% elseif item.scope == 'event' %}
         {# A public catalogue puzzle the round keeps secret on its event pages only - nothing hides it elsewhere #}
         <span class="text-muted" data-revealed-scope>– {{ 'competition.reveal.confirm.only_this_event_public_elsewhere'|trans }}</span>

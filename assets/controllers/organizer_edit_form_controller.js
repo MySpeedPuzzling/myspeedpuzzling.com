@@ -94,8 +94,18 @@ export default class extends Controller {
     }
 
     close(panel) {
+        // A form of its own in the panel: what was moved in it goes back too
+        if (panel.contains(this.element) && this.order.length > 0) {
+            this.order.forEach(item => item.parentElement.append(item));
+        }
+
         panel.querySelectorAll('input, select, textarea').forEach(field => this.reset(field));
         panel.open = false;
+
+        if (panel.contains(this.element)) {
+            this.renumber(false);
+        }
+
         panel.querySelector('summary')?.focus({ preventScroll: true });
         this.refresh();
         this.dispatch('restored');
@@ -111,7 +121,10 @@ export default class extends Controller {
         const first = this.changedItems()[0];
 
         this.order.forEach(item => item.parentElement.append(item));
-        this.fields().forEach(field => this.reset(field));
+        const reset = this.fields().filter(field => this.changed(field));
+        reset.forEach(field => this.reset(field));
+        // What hangs on a field follows it back: a part shown for a choice, a picker that draws its own box
+        reset.forEach(field => { field.tomselect?.sync(); field.dispatchEvent(new Event('change', { bubbles: true })); });
         this.panels().forEach(panel => { panel.open = false; });
         this.renumber(false);
         this.refresh();

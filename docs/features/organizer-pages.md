@@ -37,24 +37,37 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_section_head.html.twig` (embed, block `actions`) | title + one line of help above a card |
 | `mng-card`, `mng-card--list` | a card; `--list` when rows run from edge to edge |
 | `mng-card-head`, `-title`, `-sub`, `-foot` | a card that has its own name, and "+ Add …" under its rows |
-| `mng-list` > `mng-row` | a row: `mng-day` (`_day.html.twig`), `mng-row-main` (title, pills, `mng-facts`), `mng-row-work` (state, then `mng-row-actions`; `--quiet` = nothing to do there now) |
+| `mng-list` > `mng-row` | a row: `mng-day` (`_day.html.twig`; `year` says the year of a day in another one), `mng-row-main` (title, pills, `mng-facts`), `mng-row-work` (state, then `mng-row-actions`; `--quiet` = nothing to do there now) |
 | `mng-edit` + `_edit_summary.html.twig` | "Edit" of a row or card head (add `mng-row--editable` / `mng-card-head--editable`) |
 | `_edit_row.html.twig` (embed, block `panel`) | one setting of a card: its name, the choice in words (`value`, `text`), "Edit"; `open` after a refusal, `locked` = no Edit and `text` says why. Page: `league_manage/settings.html.twig` |
 | `mng-add` | "+ Add …" that opens its form where it stands |
 | `mng-adds` | several ways to add, side by side above a list (add one, upload a list); an opened one takes the whole width |
 | `mng-line-fold` in a `mng-list` | a row that is one line and opens whole: title, `mng-line-state` (`--column` = the state at the same place in every line), `mng-line-count`. For lists to look things up in (teams, the season's weeks) |
-| `mng-pill` (`--ok`, `--warn`, `--info`, `--danger`, `--draft`, `--today`) | a state or a kind, one or two words |
+| `mng-pill` (`--ok`, `--warn`, `--info`, `--danger`, `--draft`, `--today`, `--live` with a dot, `--rejected` with an edge and the header's `icon`) | a state or a kind, one or two words |
 | `_progress.html.twig` | "6 of 11 entered" with its bar |
 | `_notice.html.twig` (embed, blocks `body`, `actions`) | one thing to know: `info`, `attention`, `success`, `error` |
 | `_empty.html.twig` (embed, block `actions`) | nothing here yet: what will be here and the button that starts it |
 | `_option.html.twig` in `mng-options` | a choice of a few as cards with a title and one line (`more` = its own fields) |
 | `mng-ticks` > `mng-tick` | several of a few (divisions) |
 | `mng-more` | "More options", with the choice made now in `mng-more-now` |
-| `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words |
+| `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. It opens upwards where there is no room under it |
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
-| `_save_bar.html.twig` | the bar of a long form; `on_change` = it comes when a panel's own Save is not enough |
+| `_save_bar.html.twig` | the bar of a long form: at its end until something differs, then in view; `on_change` = it comes when a panel's own Save is not enough |
+| `mng-field-country` | the width of a country select (30rem); the chosen value of every searchable select in `.mng` is plain text |
+| `mng-from-md`, `mng-from-lg`, `mng-below-lg` | only on a wide / a small screen |
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
 | `mng-table` in `mng-table-scroll` | numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them |
+| `mng-row--open` with `mng-row-link` and `mng-row-open` | a row that opens what it names and has a ⋯ menu: the whole row is the target, its "Manage" button stands only from 992 px (`mng-row-work--open` = nothing but that button there) |
+| `mng-list-more`, `mng-fold-card` (`<details>`) | what is over: the last line of a list, or a card of its own, opened on demand |
+| `mng-switch-line` in a form `mng-switched` | a switch first; `mng-switched-on` shows while it is on, `mng-switched-off` while it is off (`is-open` = after a refusal, always). Registration |
+| `mng-kind-cards` > `mng-kind-card` | kinds of something to add, each a link to its form (Page content) |
+| `mng-subcard`, `mng-icon-btn` | one of several things in a form's card (a question, a sponsor) and its ✕ |
+| `mng-share` | something to hand over: its picture (`mng-qr`), its address, the buttons (Referees) |
+| `_state_notice.html.twig` (`head`, `kind`: series or organization) | rejected with the reason and what to do, a draft, waiting for approval |
+| `_publish.html.twig`, `_unpublish.html.twig` (`head`, `return`) | publishing a draft (event, date, series, organization) and back, asked first with who sees it then - or why it cannot go back |
+| `event_manage/_delete_form`, `series_manage/_delete_form`, `_delete_organization` (over `_delete.html.twig`) | deleting one of them: the same question with what goes, wherever it stands |
+| `_save_bar.html.twig` with `cancel` | a long form that adds something: the button on the left with Cancel, the bar only on a phone |
+| `mng-people` | the people of a team, above the field that adds one |
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
 | `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
@@ -120,9 +133,85 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   each other.
 - (`organizer-form` is another, older controller: it shows a part of a form for another field's value - the wizards.)
 - **`organizer-confirm`**: `data-mng-confirm` (the question), `-text` (what goes, what stays), `-yes` (the button's word,
-  else the pressed one's) and `data-mng-confirm-danger` on a form or on the submit button that removes something. Cancel has
+  else the pressed one's) and `data-mng-confirm-danger` on a form or on the submit button that removes something;
+  `-when` = a selector the form has to match at that moment (asks only for the choice that takes something away). Cancel has
   the focus. What must never go at one press without JavaScript (deleting a league) is a `<details>` with its form in it: its
   `<summary>` carries the attributes and `click->organizer-confirm#instead` - the question instead of the opened form.
-- **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
+  Events, editions, series and organizations: `organizer/_delete.html.twig`.
+- A moment in a sentence (a puzzle's reveal) is `organizer_moment(moment, timezone, assumed)`: day, 24-hour time and zone as the
+  round's head writes them. `zoned_datetime()` is for players' pages and e-mails.
+- **A round of which only the day is known** (`competition_round.start_time_known = false`, its start is noon of the day) shows no
+  time: `EventRound::$time` is null, `organizer_moment(…, timeKnown)` writes the day. In its form a time typed makes it known;
+  another name, day or zone alone does not. Where the field holds day and time together, 12:00 stays "not known".
+- **A round without a time limit** (a past or imported event, or a copy of one) may be saved without one; a new round, a round that has one
+  and a round with online timing need it. Online timing cannot be turned on without it (`OnlineTimingAvailability::NoTimeLimit`).
+- **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window: on the side with more room,
+  scrolling on their own where they are longer than that.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.
+
+## An event
+
+Every page that sets up or runs one event (an edition too) extends `event_manage/_layout.html.twig`: crumbs, the event's head
+(name, state by the clock, dates, place, series, organization, "View page"/"Preview page", Publish of a draft, the ⋯ menu)
+and the tabs **Overview · Rounds · Participants · Results · Details · More**. The page gives `competition_id`, `page_title`
+and `active` and fills the block `event_content`; the frame reads the rest itself (`event_head()`, one statement).
+
+```twig
+{% extends 'event_manage/_layout.html.twig' %}
+{% set competition_id = competition.id %}
+{% set active = 'rounds' %}                          {# the tab it belongs to; null = none #}
+{% set page_title = round.name %}
+{% set crumbs = [{label: 'competition.rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})}] %}
+{% block event_content %} … {% endblock %}
+```
+
+- **A day outside the event** (a round moved or added): said under the field (`round-day-outside`) and once on Rounds and Overview
+  (`event_manage/_rounds_outside.html.twig`). The event's days never move by themselves.
+- **Waiting for approval is not private**: whoever has the link can open the event; approval adds it to our lists. Only a draft is
+  hidden. The texts say exactly that.
+- What a field asks for is said in plain words (`organizer_form.*` in the validators' catalogue), never in Symfony's.
+- `landing` = the id a refused save lands at; `publish_next` = publishing is the page's one solid button.
+- Tabs and actions show only to whoever may use them (`COMPETITION_EDIT`; series and organization their own right) - a
+  referee gets the head alone. A draft organization is named to its team only.
+- A valid `?return=` adds the "Back to …" link (`web-back`); without one the crumbs are the way back.
+- **Every way that means "the event" goes to its Overview** (`manage_competition`) with the event's name; `edit_competition`
+  only for what really is a field of the form.
+- A rejected event: the notice has the solid button ("Change the details") and "Write to us"; no checklist. Deleting names what
+  goes (`event_deletion()`, `_delete_text.html.twig`); publishing names rounds without a puzzle (`publish_missing`).
+- **Overview** (`manage_competition`, `/en/manage-event/<id>`): the round to work on now (`LeagueNightsNow` over `EventRound`,
+  the same rule as a league's nights - both are a `RoundToWorkOn`), the checklist "Get ready" (folded once the first round has
+  begun), then how it is set up. The wizard ends here.
+- **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
+  its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
+- **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
+  page content, photos, the toolkit - each line with what is set now (`event_manage/_link_row.html.twig`).
+- **A round's name** is `<span class="mng-round-name" style="--round-color: …">`: dark words with a small square of its colour
+  (the filled badge is the public page's). A page about one round starts with `event_manage/_round_head.html.twig`
+  (`competition`, `round_id`, `current`: edit|puzzles|null): its day, name, facts, the way to its other pages and its ⋯ menu.
+- `form_landing(form, {cardId: [fields]})` = the card a refused save lands at; `event_manage/_refused.html.twig` says it on top.
+- `mng-form-section`: one topic of a long form, its title beside the card from 992 px (`mng-form-card` = fields one under
+  another, `mng-fields` = side by side); `mng-card--fold` = a card that is one line until opened; `mng-danger-card` = what
+  deletes the thing, last, `mng-form-aside` keeps it under the cards.
+
+## A series, an organization, You organize
+
+- **A series** extends `series_manage/_layout.html.twig` (`series_id`, `active`: dates|page|details|null, `page_title`, the block
+  `event_content`): head, Publish, ⋯ menu and the tabs **Dates · Page content · Details** (`series_head()`). One of its dates is an
+  event and has the event's frame. A page that serves both (page content) picks the layout by its owner. `sub_page` = the last crumb
+  of a page under a tab.
+- **Dates** (`manage_competition_series`): what is coming first, "Add the next dates", past ones folded when there are more
+  than five; a round in a row leads to its form and back.
+- **An organization** has one page, its form (`edit_organization`); deleting is offered only while it is empty.
+- **You organize** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
+  was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
+  (`events/_manage_items.html.twig`): same icons, words and questions as in the event's own head. What deleting takes with it
+  is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`).
+- **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.
+
+## Left for the next package
+
+- Results overview, Results desk, the online timing pages and the wizard still show 12:00 for a round of which only the day is
+  known, and write times with `format_datetime` / `zoned_datetime` (the Round Stopwatch page too).
+- The toolkit says "Judges" where the event's pages say "Referees".
+- The pages a referee reaches from the referee link, and what a referee finds in "You organize".

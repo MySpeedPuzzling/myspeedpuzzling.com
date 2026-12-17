@@ -1,97 +1,94 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{# Registration on MySpeedPuzzling (ManageCompetitionRegistrationController): the switch first; places, dates and payment
+   appear with it (`mng-switch-line`, all of them stay in the form). Variables: competition, form, counts, is_publicly_visible,
+   is_draft. #}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set crumbs = [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})}] %}
+{% set page_title = 'competition_registration.settings.title'|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = refused ? form_landing(form, {
+    'registration-places': ['capacity'],
+    'registration-dates': ['opensAt', 'closesAt', 'timezone'],
+    'registration-payment': ['entryFeeText', 'paymentInstructions'],
+}) : null %}
 
-{% block title %}{{ 'competition_registration.settings.title'|trans }} - {{ competition.name }}{% endblock %}
+{% block event_content %}
+    {% set here = {return: path('manage_competition_registration', {competitionId: competition.id}), return_title: page_title} %}
+    {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
-        {label: 'competition_registration.settings.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('edit_competition', {competitionId: competition.id}), fallbackTitle: 'competition.edit_event'|trans}) }}
+    {% if not is_publicly_visible %}
+        {{ include('organizer/_notice.html.twig', {icon: 'bi-eye-slash', title: 'event_manage.registration_form.not_yet'|trans, text: (is_draft|default(false) ? 'drafts.hint.registration' : 'competition_registration.settings.not_public')|trans, attr: 'data-registration-not-public'}, with_context: false) }}
+    {% endif %}
 
-    <div class="pb-4">
-        <div class="row gy-3 pb-3">
-            <div class="col-lg-8">
-                <h1 class="h2">{{ 'competition_registration.settings.title'|trans }}</h1>
-                <p class="text-muted">{{ competition.name }}</p>
+    {{ form_start(form, {attr: {class: 'mng-form mng-switched' ~ (refused ? ' is-open'), novalidate: 'novalidate', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+        {{ form_errors(form) }}
 
-                {% for flash_message in app.flashes('success') %}
-                    <div class="alert alert-success" role="status">
-                        <i class="ci-check-circle me-2"></i>{{ flash_message }}
-                    </div>
-                {% endfor %}
+        <div class="mng-card mng-form-card">
+            <label class="mng-switch-line">
+                {{ form_widget(form.registrationManaged, {label: false, attr: {class: 'mng-switch-input', role: 'switch', 'aria-describedby': 'registration-managed-help'}}) }}
+                <span>
+                    <span class="mng-option-title">{{ 'competition_registration.settings.managed'|trans }}</span>
+                    <span class="mng-option-text" id="registration-managed-help">{{ 'event_manage.registration_form.managed_help'|trans }}</span>
+                </span>
+            </label>
+            {{ form_errors(form.registrationManaged) }}
+            {% do form.registrationManaged.setRendered %}
 
-                <p>{{ 'competition_registration.settings.intro'|trans }}</p>
-                <p class="small text-muted">{{ 'competition_registration.settings.no_payment_processing'|trans }}</p>
-
-                {% if competition.registrationManaged %}
-                    <div class="mb-3 d-flex flex-wrap gap-2">
-                        <a href="{{ path('participants_sheet', {competitionId: competition.id, return: path('manage_competition_registration', {competitionId: competition.id}), return_title: 'competition_registration.settings.title'|trans}) }}" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-people me-1"></i>{{ 'participants_sheet.title'|trans }}
-                        </a>
-                        <a href="{{ path('competition_check_in', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-person-check me-1"></i>{{ 'competition_registration.check_in.title'|trans }}
-                        </a>
-                    </div>
+            {% if not competition.registrationManaged %}
+                <p class="form-text mng-switched-off">{{ 'competition_registration.settings.managed_help'|trans }}</p>
+                {% if counts.spotsTaken > 0 %}
+                    <p class="mng-together mng-together--inset mng-switched-on" data-registration-going-count="{{ counts.spotsTaken }}">{{ 'competition_registration.settings.going_count_warning'|trans({'%count%': counts.spotsTaken}) }}</p>
                 {% endif %}
-
-                {% if not is_publicly_visible %}
-                    <div class="alert alert-info small" role="status">
-                        <i class="bi bi-info-circle me-1"></i>{{ (is_draft|default(false) ? 'drafts.hint.registration' : 'competition_registration.settings.not_public')|trans }}
-                    </div>
-                {% endif %}
-
-                <div class="card shadow my-4">
-                    <div class="card-body">
-                        {{ form_start(form) }}
-                            {{ form_row(form.registrationManaged) }}
-
-                            {% if not competition.registrationManaged and counts.spotsTaken > 0 %}
-                                <div class="alert alert-light border small" data-registration-going-count="{{ counts.spotsTaken }}">
-                                    <i class="bi bi-people me-1"></i>{{ 'competition_registration.settings.going_count_warning'|trans({'%count%': counts.spotsTaken}) }}
-                                </div>
-                            {% endif %}
-                            {% if competition.registrationManaged and counts.waitlisted > 0 %}
-                                <div class="alert alert-light border small" data-registration-waitlist-count="{{ counts.waitlisted }}">
-                                    <i class="bi bi-hourglass-split me-1"></i>{{ 'competition_registration.settings.waitlist_switch_off_warning'|trans({'%count%': counts.waitlisted}) }}
-                                </div>
-                            {% endif %}
-                            {% if competition.registrationLink %}
-                                <p class="small text-muted">{{ 'competition_registration.settings.external_link_kept'|trans }}</p>
-                            {% endif %}
-
-                            {{ form_row(form.capacity) }}
-
-                            <div class="row">
-                                {% for field in [form.opensAt, form.closesAt] %}
-                                    <div class="col-md-6 mb-3">
-                                        {{ form_label(field) }}
-                                        <div class="input-group">
-                                            {{ form_widget(field, {'attr': {'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}}) }}
-                                            <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
-                                        </div>
-                                        {{ form_help(field) }}
-                                        {{ form_errors(field) }}
-                                    </div>
-                                {% endfor %}
-                            </div>
-                            {{ form_row(form.timezone) }}
-
-                            {{ form_row(form.entryFeeText) }}
-                            {{ form_row(form.paymentInstructions) }}
-
-                            <button type="submit" class="btn btn-primary mt-2">
-                                {{ 'competition_registration.settings.save'|trans }}
-                            </button>
-                        {{ form_end(form) }}
-                    </div>
+            {% elseif counts.waitlisted > 0 %}
+                <p class="mng-together mng-together--inset mng-switched-off" data-registration-waitlist-count="{{ counts.waitlisted }}">{{ 'competition_registration.settings.waitlist_switch_off_warning'|trans({'%count%': counts.waitlisted}) }}</p>
+            {% endif %}
+            {% if competition.registrationLink %}
+                <p class="form-text mng-switched-on">{{ 'competition_registration.settings.external_link_kept'|trans }}</p>
+            {% endif %}
+            {% if competition.registrationManaged %}
+                <div class="mng-card-links">
+                    <a href="{{ path('participants_sheet', {competitionId: competition.id}|merge(here)) }}" class="btn btn-outline-secondary"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'participants_sheet.title'|trans }}</a>
+                    <a href="{{ path('competition_check_in', {competitionId: competition.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.title'|trans }}</a>
                 </div>
-            </div>
+            {% endif %}
         </div>
-    </div>
+
+        <div class="mng-switched-on">
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'event_manage.registration_form.places'|trans}, with_context: false) }}
+                <div class="mng-card mng-form-card" id="registration-places">{{ form_row(form.capacity) }}</div>
+            </section>
+
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'event_manage.registration_form.dates'|trans}, with_context: false) }}
+                <div class="mng-card mng-form-card" id="registration-dates">
+                    <div class="mng-fields">
+                        {% for field, empty in {opensAt: 'opens_empty', closesAt: 'closes_empty'} %}
+                            <div>
+                                {{ form_label(form[field]) }}
+                                {{ form_widget(form[field], {attr: {class: 'form-control date-picker', placeholder: ('event_manage.registration_form.' ~ empty)|trans, 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}}) }}
+                                {{ form_help(form[field]) }}
+                                {{ form_errors(form[field]) }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {{ form_row(form.timezone) }}
+                </div>
+            </section>
+
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'event_manage.registration_form.payment'|trans, help: 'competition_registration.settings.no_payment_processing'|trans}, with_context: false) }}
+                <div class="mng-card mng-form-card" id="registration-payment">
+                    {{ form_row(form.entryFeeText) }}
+                    {{ form_row(form.paymentInstructions) }}
+                </div>
+            </section>
+        </div>
+
+        {{ form_rest(form) }}
+        {{ include('organizer/_save_bar.html.twig', {label: 'competition.save_changes'|trans}, with_context: false) }}
+    {{ form_end(form) }}
 {% endblock %}

@@ -57,14 +57,16 @@ final class CompetitionRoundFormType extends AbstractType
 
         $builder->add('minutesLimit', NumberType::class, [
             'label' => 'competition.round.form.minutes_limit',
+            'required' => $options['minutes_limit_required'] === true,
         ]);
 
         if ($isSingleDay) {
             $builder->add('startsAtTime', TextType::class, [
                 'label' => 'competition.round.form.starts_at_time',
+                'required' => $options['start_time_known'] === true,
                 'constraints' => [
-                    new Assert\NotBlank(),
-                    new Assert\Regex(pattern: '/^([01]?\d|2[0-3]):[0-5]\d$/'),
+                    ...($options['start_time_known'] === true ? [new Assert\NotBlank(message: 'organizer_form.start_time_required')] : []),
+                    new Assert\Regex(pattern: '/^([01]?\d|2[0-3]):[0-5]\d$/', message: 'organizer_form.start_time_invalid'),
                 ],
             ]);
         } else {
@@ -75,7 +77,7 @@ final class CompetitionRoundFormType extends AbstractType
                 'format' => 'dd.MM.yyyy HH:mm',
                 'input' => 'datetime_immutable',
                 'input_format' => 'd.m.Y H:i',
-                'constraints' => [new Assert\NotNull()],
+                'constraints' => [new Assert\NotNull(message: 'organizer_form.start_required')],
             ]);
         }
 
@@ -89,8 +91,8 @@ final class CompetitionRoundFormType extends AbstractType
             // override it), on add the zone of the event's other rounds or its country's
             'autocomplete' => true,
             'constraints' => [
-                new Assert\NotBlank(),
-                new Assert\Timezone(),
+                new Assert\NotBlank(message: 'organizer_form.timezone_required'),
+                new Assert\Timezone(message: 'organizer_form.timezone_required'),
             ],
             // The offset on the round's own date - in October, Chicago is UTC-5, not the UTC-6 of a January form
             'choice_label' => static function (string $timezone) use ($offsetAt): string {
@@ -140,7 +142,6 @@ final class CompetitionRoundFormType extends AbstractType
         $builder->add('category', EnumType::class, [
             'class' => RoundCategory::class,
             'label' => 'competition.round.form.category',
-            'help' => 'competition.round.form.category_help',
             'choice_label' => static fn(RoundCategory $category): string => match ($category) {
                 RoundCategory::Solo => 'competition.round.category.solo',
                 RoundCategory::Duo => 'competition.round.category.duo',
@@ -250,6 +251,10 @@ final class CompetitionRoundFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => CompetitionRoundFormData::class,
             'single_day' => false,
+            // false = a saved round of which only the day is known - its time may stay empty
+            'start_time_known' => true,
+            // false = a saved round without a time limit - it may stay empty (CompetitionRoundFormData::$minutesLimitUnknown)
+            'minutes_limit_required' => true,
             'timezone_offset_at' => null,
             'reveal_confirmation' => false,
             'timezone_assumed' => false,

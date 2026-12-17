@@ -18,7 +18,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class CompetitionToolkitHubTest extends WebTestCase
 {
     private const string HUB = '/en/manage-event-toolkit/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP;
-    private const string EDIT = '/en/edit-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP;
+    private const string MORE = '/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '/more';
     // The Results Cup's organiser - not an admin
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
 
@@ -60,9 +60,9 @@ final class CompetitionToolkitHubTest extends WebTestCase
     {
         $browser = $this->browser(self::ORGANISER);
 
-        $edit = $browser->request('GET', self::EDIT);
+        $more = $browser->request('GET', self::MORE);
         self::assertResponseIsSuccessful();
-        $link = $edit->filter('[data-competition-toolkit-link]');
+        $link = $more->filter('[data-competition-toolkit-link]');
         self::assertCount(1, $link);
         self::assertStringStartsWith(self::HUB . '?', (string) $link->attr('href'));
 
@@ -87,13 +87,13 @@ final class CompetitionToolkitHubTest extends WebTestCase
         self::assertStringContainsString('/login', (string) $browser->getResponse()->headers->get('Location'));
     }
 
-    public function testAnAdminSeesTheLinkOnTheEditPage(): void
+    public function testAnAdminSeesTheLinkOnTheMoreTab(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);
 
-        $edit = $browser->request('GET', self::EDIT);
+        $more = $browser->request('GET', self::MORE);
 
-        self::assertCount(1, $edit->filter('[data-competition-toolkit-link]'));
+        self::assertCount(1, $more->filter('[data-competition-toolkit-link]'));
     }
 
     private function browser(string $player): KernelBrowser

@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class MoveRoundFormData
 {
     public function __construct(
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(message: 'organizer_form.round_target_required')]
         public null|string $competitionId = null,
     ) {
     }

@@ -25,8 +25,9 @@ final class CompetitionRefereesPageTest extends WebTestCase
     use QueryCountAssertions;
 
     // The page's statements before the activity column (counted on main @ 757fcf227) - the column costs none.
-    // One more on a session's first page: what the viewer organizes, remembered for the menu (ViewerOrganizing)
-    private const int PAGE_STATEMENTS = 15;
+    // One more on a session's first page: what the viewer organizes, remembered for the menu (ViewerOrganizing); two for the
+    // event's head and tabs (event_head(), event_manage/_layout.html.twig)
+    private const int PAGE_STATEMENTS = 17;
 
     private const string PAGE = '/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP;
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -71,7 +72,7 @@ final class CompetitionRefereesPageTest extends WebTestCase
             $crawler->filter('[data-controller="clipboard"] input')->attr('value'),
         );
         self::assertSelectorExists('img[src="/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '/qr-code.svg"]');
-        self::assertSelectorTextContains('main', 'No referees yet.');
+        self::assertSelectorNotExists('[data-referee]');
 
         $this->browser->request('GET', '/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '/qr-code.svg');
         self::assertResponseIsSuccessful();
@@ -80,11 +81,11 @@ final class CompetitionRefereesPageTest extends WebTestCase
         self::assertStringContainsString('max-age=86400', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
     }
 
-    public function testTheEditPageLinksTheRefereesPage(): void
+    public function testTheEventsMoreTabLinksTheRefereesPage(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
 
-        $this->browser->request('GET', '/en/edit-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP);
+        $this->browser->request('GET', '/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '/more');
 
         self::assertSelectorExists('a[data-referees-link][href^="' . self::PAGE . '"]');
     }
@@ -110,7 +111,7 @@ final class CompetitionRefereesPageTest extends WebTestCase
 
         $this->browser->followRedirect();
         self::assertSelectorTextContains('main', 'Added 1 referee.');
-        self::assertSelectorExists('tr[data-referee="' . PlayerFixture::PLAYER_WITH_FAVORITES . '"]');
+        self::assertSelectorExists('li[data-referee="' . PlayerFixture::PLAYER_WITH_FAVORITES . '"]');
         self::assertSelectorTextContains('main', 'Referees (1)');
     }
 
@@ -150,8 +151,8 @@ final class CompetitionRefereesPageTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', self::PAGE);
 
-        $form = $crawler->filter('tr[data-referee="' . PlayerFixture::PLAYER_WITH_FAVORITES . '"] form');
-        self::assertStringContainsString('Remove', (string) $form->attr('onsubmit'));
+        $form = $crawler->filter('li[data-referee="' . PlayerFixture::PLAYER_WITH_FAVORITES . '"] form');
+        self::assertStringContainsString('Remove', (string) $form->attr('data-mng-confirm'));
         $this->browser->submit($form->form());
 
         self::assertResponseStatusCodeSame(303);
@@ -212,9 +213,7 @@ final class CompetitionRefereesPageTest extends WebTestCase
         $this->browser->request('GET', self::PAGE);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('tr[data-referee="' . PlayerFixture::PLAYER_WITH_FAVORITES . '"] [data-referee-activity]', 'No results yet');
-        self::assertSelectorTextSame('tr[data-referee="' . PlayerFixture::PLAYER_WITH_FAVORITES . '"] [data-referee-activity-narrow]', 'No results yet');
-        self::assertSelectorTextContains('main', 'Activity counts the results whose last change was theirs.');
+        self::assertSelectorTextSame('li[data-referee="' . PlayerFixture::PLAYER_WITH_FAVORITES . '"] [data-referee-activity]', 'No results yet');
     }
 
     public function testSoloAndTeamResultsCountAndTheLastChangeIsShownInItsRoundsZone(): void
@@ -232,7 +231,7 @@ final class CompetitionRefereesPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(self::PAGE_STATEMENTS, $this->queryCount($this->browser), 'The activity column adds no statement to the page.');
-        self::assertSelectorTextSame('tr[data-referee="' . $referee . '"] [data-referee-activity]', '3 results · last 10:42 (Group B)');
+        self::assertSelectorTextSame('li[data-referee="' . $referee . '"] [data-referee-activity]', '3 results · last 10:42 (Group B)');
     }
 
     public function testAClearedResultCountsNothingButMovesTheLastChange(): void
@@ -250,7 +249,7 @@ final class CompetitionRefereesPageTest extends WebTestCase
 
         $this->browser->request('GET', self::PAGE);
 
-        self::assertSelectorTextSame('tr[data-referee="' . $referee . '"] [data-referee-activity]', '1 result · last 11:15 (Group B)');
+        self::assertSelectorTextSame('li[data-referee="' . $referee . '"] [data-referee-activity]', '1 result · last 11:15 (Group B)');
     }
 
     public function testAnOlderDayShowsItsDateAndOnlyThisEventCounts(): void
@@ -274,7 +273,7 @@ final class CompetitionRefereesPageTest extends WebTestCase
 
         $this->browser->request('GET', self::PAGE);
 
-        self::assertSelectorTextSame('tr[data-referee="' . $referee . '"] [data-referee-activity]', '1 result · last 12 Oct 10:42 (Pairs)');
+        self::assertSelectorTextSame('li[data-referee="' . $referee . '"] [data-referee-activity]', '1 result · last 12 Oct 10:42 (Pairs)');
     }
 
     public function testTheWizardsListOfRefereesStaysWithoutActivity(): void

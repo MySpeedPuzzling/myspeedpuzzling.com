@@ -197,7 +197,7 @@ final class OrganizationFormsTest extends WebTestCase
 
         $team = $crawler->filter('[data-org-team-member]')->each(static fn (Crawler $member): string => (string) $member->attr('data-org-team-member'));
         self::assertSame([self::playerCode(PlayerFixture::PLAYER_WITH_STRIPE), self::playerCode(PlayerFixture::PLAYER_WITH_FAVORITES)], $team, 'the creator first, then the maintainers');
-        self::assertCount(1, $crawler->filter('[data-org-team-member] .badge'), 'the creator is marked');
+        self::assertCount(1, $crawler->filter('[data-org-team-member] [data-org-creator]'), 'the creator is marked');
     }
 
     public function testSomeoneOffTheTeamCannotEdit(): void
@@ -253,7 +253,7 @@ final class OrganizationFormsTest extends WebTestCase
         ]));
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('This URL is already taken.', $crawler->filter('form')->text());
+        self::assertStringContainsString('This address is already taken.', $crawler->filter('form')->text());
         self::assertNotNull(self::organizationRowOrNull(OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG), 'nothing changed');
     }
 
@@ -263,10 +263,10 @@ final class OrganizationFormsTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
         $browser->request('GET', '/en/edit-organization/' . OrganizationFixture::ORGANIZATION_MAPLE_PENDING);
-        self::assertSelectorExists('[data-org-pending]');
+        self::assertSelectorExists('[data-state-pending]');
 
         $browser->request('GET', '/en/edit-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT);
-        self::assertSelectorExists('[data-org-draft-note]');
+        self::assertSelectorExists('[data-state-draft]');
 
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);
@@ -276,7 +276,7 @@ final class OrganizationFormsTest extends WebTestCase
         );
 
         $browser->request('GET', '/en/edit-organization/' . OrganizationFixture::ORGANIZATION_MAPLE_PENDING);
-        self::assertSelectorTextContains('[data-org-rejected]', 'Duplicate of another organization');
+        self::assertSelectorTextContains('[data-state-rejected]', 'Duplicate of another organization');
     }
 
     /**

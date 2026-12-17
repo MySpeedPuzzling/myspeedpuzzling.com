@@ -60,7 +60,7 @@ final class ManageCompetitionPageController extends AbstractController
         $response = $this->render('manage_page_sections.html.twig', [
             'owner' => $owner,
             'owner_name' => $competition->name,
-            'back_url' => $this->generateUrl('edit_competition', ['competitionId' => $owner->id()]),
+            'back_url' => $this->generateUrl('manage_competition', ['competitionId' => $owner->id()]),
             'view_url' => $this->competitionDetailUrl->of($owner->id()),
             'sections' => $this->getCompetitionPageSections->forCompetitionEditor($owner->id()),
             'section_types' => PageSectionType::availableFor($competition->isOnline),

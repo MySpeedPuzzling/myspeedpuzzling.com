@@ -21,6 +21,8 @@ final class MissingEventOrganiserPagesTest extends WebTestCase
      */
     public static function pages(): iterable
     {
+        yield 'overview' => ['/en/manage-event/%s'];
+        yield 'more' => ['/en/manage-event/%s/more'];
         yield 'edit' => ['/en/edit-event/%s'];
         yield 'rounds' => ['/en/manage-event-rounds/%s'];
         yield 'participants sheet' => ['/en/participants-sheet/%s'];

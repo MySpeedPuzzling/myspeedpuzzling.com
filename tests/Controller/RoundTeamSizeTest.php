@@ -70,7 +70,7 @@ final class RoundTeamSizeTest extends WebTestCase
 
         foreach (['1', '21'] as $invalid) {
             $browser->request('GET', self::ADD_URL);
-            $browser->submitForm('Add Round', $this->roundFields('Invalid ' . $invalid, 'team') + [self::FIELD => $invalid]);
+            $browser->submitForm('Add round', $this->roundFields('Invalid ' . $invalid, 'team') + [self::FIELD => $invalid]);
             self::assertResponseStatusCodeSame(422);
             self::assertFalse($this->roundIdNamed('Invalid ' . $invalid));
         }
@@ -99,12 +99,12 @@ final class RoundTeamSizeTest extends WebTestCase
         // A team round: shown
         self::assertNull($crawler->filter('[data-round-team-size-target="field"]')->attr('hidden'));
 
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         self::assertResponseRedirects(self::ROUNDS_URL);
         self::assertNull($this->teamSize($roundId), 'An untouched field stores nothing');
 
         $browser->request('GET', $this->editUrl($roundId));
-        $browser->submitForm('Save Changes', [self::FIELD => '4']);
+        $browser->submitForm('Save changes', [self::FIELD => '4']);
         self::assertSame(4, $this->teamSize($roundId));
 
         // Stored: the field shows it, nothing to suggest
@@ -113,11 +113,11 @@ final class RoundTeamSizeTest extends WebTestCase
         self::assertNull($crawler->filter('input[name="' . self::FIELD . '"]')->attr('placeholder'));
 
         $browser->request('GET', $this->editUrl($roundId));
-        $browser->submitForm('Save Changes', [self::FIELD => '5']);
+        $browser->submitForm('Save changes', [self::FIELD => '5']);
         self::assertSame(5, $this->teamSize($roundId));
 
         $browser->request('GET', $this->editUrl($roundId));
-        $browser->submitForm('Save Changes', [self::FIELD => '']);
+        $browser->submitForm('Save changes', [self::FIELD => '']);
         self::assertResponseRedirects(self::ROUNDS_URL);
         self::assertNull($this->teamSize($roundId));
     }
@@ -134,7 +134,7 @@ final class RoundTeamSizeTest extends WebTestCase
 
         $crawler = $browser->request('GET', $this->editUrl($big));
         self::assertSame('e.g. 20 (the most common size)', $crawler->filter('input[name="' . self::FIELD . '"]')->attr('placeholder'));
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         self::assertResponseRedirects(self::ROUNDS_URL);
         self::assertNull($this->teamSize($big));
 
@@ -159,14 +159,14 @@ final class RoundTeamSizeTest extends WebTestCase
         self::assertSame(4, $this->teamSize($roundId));
 
         $browser->request('GET', $this->editUrl($roundId));
-        $browser->submitForm('Save Changes', ['competition_round_form[category]' => 'duo', self::FIELD => '4']);
+        $browser->submitForm('Save changes', ['competition_round_form[category]' => 'duo', self::FIELD => '4']);
         self::assertResponseRedirects(self::ROUNDS_URL);
         self::assertNull($this->teamSize($roundId));
 
         // A solo round's form shows no field, and a value sent for it - out of range too - is ignored
         $crawler = $browser->request('GET', $this->editUrl($roundId));
         self::assertSame('hidden', $crawler->filter('[data-round-team-size-target="field"]')->attr('hidden'));
-        $browser->submitForm('Save Changes', ['competition_round_form[category]' => 'solo', self::FIELD => '50']);
+        $browser->submitForm('Save changes', ['competition_round_form[category]' => 'solo', self::FIELD => '50']);
         self::assertResponseRedirects(self::ROUNDS_URL);
         self::assertNull($this->teamSize($roundId));
     }
@@ -248,7 +248,7 @@ final class RoundTeamSizeTest extends WebTestCase
     private function addRound(KernelBrowser $browser, string $name, string $category, string $teamSize): string
     {
         $browser->request('GET', self::ADD_URL);
-        $browser->submitForm('Add Round', $this->roundFields($name, $category) + [self::FIELD => $teamSize]);
+        $browser->submitForm('Add round', $this->roundFields($name, $category) + [self::FIELD => $teamSize]);
         self::assertResponseRedirects(self::ROUNDS_URL);
 
         $roundId = $this->roundIdNamed($name);

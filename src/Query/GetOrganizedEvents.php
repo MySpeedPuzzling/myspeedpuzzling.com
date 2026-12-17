@@ -66,6 +66,7 @@ SELECT o.id, o.name, o.slug, o.country_code, o.is_draft,
     (o.approved_at IS NOT NULL) AS is_approved, (o.rejected_at IS NOT NULL) AS is_rejected, o.rejection_reason,
     (SELECT COUNT(*) FROM competition_series cs WHERE cs.organization_id = o.id) AS series_count,
     (SELECT COUNT(*) FROM competition c WHERE c.organization_id = o.id AND c.series_id IS NULL) AS event_count,
+    (SELECT COUNT(*) FROM league l WHERE l.organization_id = o.id) AS league_count,
     (SELECT COUNT(*) FROM event_results_sheet ers WHERE ers.organization_id = o.id) AS results_source_count
 FROM organization o
 WHERE o.id IN (:ids)
@@ -90,6 +91,7 @@ SQL;
                 eventCount: is_numeric($row['event_count']) ? (int) $row['event_count'] : 0,
                 ownDraft: (bool) $row['is_draft'],
                 resultsSourceCount: is_numeric($row['results_source_count']) ? (int) $row['results_source_count'] : 0,
+                leagueCount: is_numeric($row['league_count']) ? (int) $row['league_count'] : 0,
             );
         }
 
@@ -112,6 +114,8 @@ SQL;
         $blocking = UnpublishBlockers::sqlColumns('c.id');
         // The one rule (an edition by its series) - the ⋯ menu offers online timing by it
         $isOnline = EventIsOnline::sql('c', 'cs');
+        $organization = IsOrganizationPubliclyVisible::SQL_JOIN_OF_COMPETITION;
+        $organizationIsPublic = IsOrganizationPubliclyVisible::SQL_CONDITION;
 
         $query = <<<SQL
 SELECT c.id, c.name, c.slug, c.series_id, cs.name AS series_name, cs.slug AS series_slug,
@@ -125,9 +129,11 @@ SELECT c.id, c.name, c.slug, c.series_id, cs.name AS series_name, cs.slug AS ser
     (c.rejected_at IS NOT NULL OR cs.rejected_at IS NOT NULL) AS is_rejected,
     COALESCE(c.rejection_reason, cs.rejection_reason) AS rejection_reason,
     c.is_draft AS own_draft, COALESCE(cs.is_draft, false) AS series_is_draft,
-    COALESCE(c.organization_id, cs.organization_id) AS organization_id
+    COALESCE(c.organization_id, cs.organization_id) AS organization_id,
+    o.name AS organization_name, COALESCE({$organizationIsPublic}, false) AS organization_is_public
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
+{$organization}
 {$rounds}
 WHERE c.id IN (:ids)
 SQL;
@@ -166,6 +172,10 @@ SQL;
                 ownDraft: (bool) $row['own_draft'],
                 seriesIsDraft: (bool) $row['series_is_draft'],
                 unpublishBlockers: UnpublishBlockers::checkOf($row)->blockers(),
+                organizationName: self::string($row['organization_name']),
+                organizationIsPublic: (bool) $row['organization_is_public'],
+                dateFrom: self::instant($row['date_from']),
+                dateTo: self::instant($row['date_to']),
             );
         }
 
@@ -189,6 +199,7 @@ SQL;
         // Per edition - summed per series: a series goes back to draft only when none of its editions holds anything,
         // and no series pick without an edition (series-level) either - repeated on every row of the series, added once
         $blocking = UnpublishBlockers::sqlColumns('c.id');
+        $organizationIsPublic = IsOrganizationPubliclyVisible::SQL_CONDITION;
         $seriesLevelTimes = UnpublishBlockers::sqlSeriesLevelColumn('cs.id');
 
         $query = <<<SQL
@@ -197,10 +208,13 @@ SELECT cs.id AS series_id, cs.name AS series_name, cs.slug AS series_slug, cs.is
     {$seriesLevelTimes},
     cs.location_country_code AS series_country_code,
     (cs.approved_at IS NOT NULL) AS is_approved, (cs.rejected_at IS NOT NULL) AS is_rejected, cs.rejection_reason,
-    cs.is_draft, cs.organization_id,
+    cs.is_draft, cs.organization_id, o.name AS organization_name,
+    COALESCE({$organizationIsPublic}, false) AS organization_is_public,
     c.id AS edition_id, c.location_country_code AS own_country_code, c.date_from, c.date_to,
-    r.rounds, COALESCE(r.round_count, 0) AS round_count
+    r.rounds, COALESCE(r.round_count, 0) AS round_count,
+    (SELECT COUNT(*) FROM league l WHERE l.series_id = cs.id) AS league_count
 FROM competition_series cs
+LEFT JOIN organization o ON o.id = cs.organization_id
 LEFT JOIN competition c ON c.series_id = cs.id
 {$rounds}
 WHERE cs.id IN (:ids)
@@ -277,8 +291,11 @@ SQL;
                 lastEditionDate: $item['last'],
                 isDraft: (bool) $row['is_draft'],
                 organizationId: self::string($row['organization_id']),
+                organizationName: self::string($row['organization_name']),
+                organizationIsPublic: (bool) $row['organization_is_public'],
                 ownDraft: (bool) $row['is_draft'],
                 unpublishBlockers: new UnpublishCheck(...$item['blocking'])->blockers(),
+                leagueCount: is_numeric($row['league_count']) ? (int) $row['league_count'] : 0,
             );
         }
 

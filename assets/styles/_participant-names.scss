@@ -5,3 +5,10 @@
 .participant-names-form:has(input[value="last_first"]:checked) .participant-names-first-last {
     display: none;
 }
+
+// "Full names" hide nothing: no limits, no preview
+.participant-names-form:has(input[value="full"]:checked) .participant-names-shortened,
+.participant-names-form:has(input[value="after_event"]:checked) .participant-names-from-now,
+.participant-names-form:not(:has(input[value="after_event"]:checked)) .participant-names-later {
+    display: none;
+}

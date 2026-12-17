@@ -28,9 +28,12 @@
 {% block twitter_card %}{{ card_url ? 'summary_large_image' : 'summary' }}{% endblock %}
 
 {% block content %}
-    {%- set crumbs = [{label: 'events.title'|trans, url: path('events')}]
-        |merge(series ? [{label: series.name, url: series.url}] : [])
-        |merge([{label: event_name, url: event_url}]) -%}
+    {#- The team's own tab is one of the event's organiser pages -#}
+    {%- set crumbs = is_team and view.value == 'official'
+        ? [{label: 'events_organizer.organize.title'|trans, url: path('organized_events')}, {label: event_name, url: path('manage_competition', {competitionId: competition_id})}]
+        : [{label: 'events.title'|trans, url: path('events')}]
+            |merge(series ? [{label: series.name, url: series.url}] : [])
+            |merge([{label: event_name, url: event_url}]) -%}
 
     <div class="ep-page" data-testid="event-photos">
         {{ include('event_parts/_crumbs.html.twig', {items: crumbs}) }}

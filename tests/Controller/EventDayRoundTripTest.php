@@ -50,7 +50,7 @@ final class EventDayRoundTripTest extends WebTestCase
         self::assertSame('05.10.2026', $crawler->filter('input[name="competition_form[dateFrom]"]')->attr('value'));
         self::assertSame('05.10.2026', $crawler->filter('input[name="competition_form[dateTo]"]')->attr('value'));
 
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         $this->assertResponseRedirects();
         $saved = self::edition('Lantern Brewing Puzzle Night - October');
         self::assertSame('2026-10-05 00:00:00', $saved['date_from']);

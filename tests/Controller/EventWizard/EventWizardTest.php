@@ -613,13 +613,13 @@ final class EventWizardTest extends WebTestCase
         self::assertSelectorTextContains('[data-event-wizard-approval]', 'public as soon as you publish');
 
         $this->browser->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
 
         // A published event's wizard pages lead to its edit page
         foreach (['basics', 'puzzle', 'extras', 'review'] as $step) {
             $this->browser->request('GET', '/en/new-event/' . $competitionId . '/' . $step);
-            self::assertResponseRedirects('/en/edit-event/' . $competitionId, 302, $step);
+            self::assertResponseRedirects('/en/manage-event/' . $competitionId, 302, $step);
         }
     }
 
@@ -632,7 +632,7 @@ final class EventWizardTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         $this->browser->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
         self::assertQueuedEmailCount(1);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
     }
@@ -680,7 +680,7 @@ final class EventWizardTest extends WebTestCase
         self::assertNull($this->database()->fetchOne('SELECT series_id FROM competition WHERE id = :id', ['id' => $competitionId]));
 
         $this->browser->submit($form, ['series' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
         self::assertQueuedEmailCount(0);
         self::assertSame(
             ['series_id' => OrganizationFixture::SERIES_LANTERN_NIGHTS, 'is_draft' => false],

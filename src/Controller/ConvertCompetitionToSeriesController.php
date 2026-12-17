@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ConvertCompetitionToSeries;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -17,6 +18,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ConvertCompetitionToSeriesController extends AbstractController
 {
+    public const string CSRF_TOKEN_ID = 'competition_convert';
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
@@ -35,9 +38,15 @@ final class ConvertCompetitionToSeriesController extends AbstractController
         name: 'convert_competition_to_series',
         methods: ['POST'],
     )]
-    public function __invoke(string $competitionId): Response
+    public function __invoke(Request $request, string $competitionId): Response
     {
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
+
+        if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
+            $this->addFlash('danger', $this->translator->trans('event_manage.convert.expired'));
+
+            return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId]);
+        }
 
         $seriesId = Uuid::uuid7();
 

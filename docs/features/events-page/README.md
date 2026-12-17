@@ -328,15 +328,17 @@ routes the viewer may use (voters `COMPETITION_EDIT`, `COMPETITION_DELETE`, `COM
 `GetCompetitionPermissions::forPlayer()` once per request - the team of an organization has the creator's rights on
 everything under it):
 
+Its look, words and questions are those of the organiser pages (`docs/features/organizer-pages.md`): icons, and a dialog that
+names what goes before anything is published, taken back or deleted (two steps without JavaScript).
+
 - Every item the viewer can edit: **Publish** first while it is a draft (`publish_competition`,
-  `publish_competition_series`, `publish_organization`); **Unpublish…** before Delete once published, confirmed in
-  place (`unpublish_*`) - when it would be refused (somebody joined, official results or linked solving times;
+  `publish_competition_series`, `publish_organization`); **Unpublish** before Delete once published (`unpublish_*`) - when it would be refused (somebody joined, official results or linked solving times;
   `UnpublishBlockers`) the menu says "Can't go back to draft: …" instead. An edition of a draft series also gets
   **Publish series** (for the series' team).
-- Event / edition: Edit event (`edit_competition`), Rounds & puzzles (`manage_competition_rounds`), Participants
+- Event / edition: Manage event (`manage_competition`; not beside the "Manage" button of "You organize"), Rounds (`manage_competition_rounds`), Participants
   (`participants_sheet`), Results (`competition_results_overview`, when it has rounds), Page content
-  (`manage_competition_page`), **Move to another series** (editions, for the people who can edit its series -
-  `move_edition`), Delete (`delete_competition` / `delete_competition_edition`, owner only).
+  (`manage_competition_page`), Photos, Duplicate, **Move to another series** (editions, for the people who can edit its series -
+  `move_edition`), Put its rounds into a league (when it has rounds), Delete (`delete_competition` / `delete_competition_edition`, owner only).
 - Series: Manage series (`manage_competition_series`), **Add the next dates** (`event_wizard_series_next_dates` - "Add
   edition" / "Add several dates" retired 2026-11-18), Page content (`manage_series_page`), **Turn into an organization** (no organization yet -
   `create_organization_from_series`), Delete series (`delete_competition_series`, owner only).

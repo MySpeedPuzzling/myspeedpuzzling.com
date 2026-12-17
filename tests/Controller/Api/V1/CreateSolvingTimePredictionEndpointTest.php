@@ -318,7 +318,7 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertQueryCountAtMost(
             $browser,
-            self::WRITE_PATH_MEMBER_GROUP_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH
+            self::WRITE_PATH_MEMBER_GROUP_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::TO_DO_DISPATCH
             + self::GROUP_SHOWN_PREDICTION + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
             'Member group create (PAT) - the frozen pair/team prediction tried, owner profile + the stored row read',
         );

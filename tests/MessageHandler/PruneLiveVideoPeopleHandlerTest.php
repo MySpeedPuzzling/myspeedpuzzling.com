@@ -237,6 +237,17 @@ final class PruneLiveVideoPeopleHandlerTest extends KernelTestCase
         $handler($queued[0]);
     }
 
+    /**
+     * Its round is another event's now: that event's people may be in it (MoveRoundToCompetitionHandler)
+     */
+    public function testAStudioWhoseRoundBelongsToAnotherEventStaysWhenItsOldEventGoes(): void
+    {
+        $old = CompetitionFixture::COMPETITION_RECURRING_ONLINE;
+        $this->room('studio:' . self::ROUND, 'moved-studio', event: $old);
+        $this->bus()->dispatch(new DeleteCompetition(competitionId: $old));
+        self::assertSame([], self::queued(DeleteLiveVideoPeopleOfDeletedEvent::class));
+    }
+
     public function testThePeopleOfADeletedSeriesAndOfAnEventTurnedIntoASeriesGoToo(): void
     {
         $edition = $this->database->fetchOne('SELECT id FROM competition WHERE series_id = :id LIMIT 1', ['id' => CompetitionSeriesFixture::SERIES_EJJ]);

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitTokens;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
@@ -43,6 +44,7 @@ final readonly class LiveVideoKeys
         private LiveVideoVoices $liveVideoVoices,
         private LiveVideoBanRepository $liveVideoBanRepository,
         private LiveVideoMemberRepository $liveVideoMemberRepository,
+        private OnlinePeople $onlinePeople,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -66,7 +68,8 @@ final readonly class LiveVideoKeys
         }
 
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role));
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role))
+                ->hiding($this->onlinePeople->blockedIdentitiesOf($context));
         }
 
         $scope = LiveVideoScope::of($room, $round);
@@ -94,11 +97,7 @@ final readonly class LiveVideoKeys
             return LiveKitIdentity::participant($participantId);
         }
 
-        return $this->liveVideoMemberRepository->numberOf(
-            $round->competition->id->toString(),
-            $participantId,
-            new DateTimeImmutable(LiveVideoScope::day($round)),
-        );
+        return $this->liveVideoMemberRepository->numberOf($participantId, new DateTimeImmutable(LiveVideoScope::day($round)));
     }
 
     /**

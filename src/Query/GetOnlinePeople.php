@@ -14,7 +14,8 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * venue-parts.md §1 "The card's data") - raw: private, blocked and shortened names are decided for each viewer by
  * OnlinePeople, the only caller (directory() through its short cache, OnlinePeopleDirectory).
  *
- * - directory(): the event's participants (one statement) and the hosts who ever entered one of its video rooms (a
+ * - directory(): who is going (CompetitionParticipantGoing: nobody of the waitlist, not for the hosts either - a waitlisted
+ *   person has no personal link and no entry, so no camera; one statement) and the hosts who ever entered one of its video rooms (a
  *   second one), each with the number they carry in a RealtimeKit room (`p:{random}` per event day, `h:{random}`).
  * - relationsOf(): whom a player blocks and which private players let them see their profile - of the player a personal
  *   link belongs to, never of the request's session, so neither HiddenPlayers nor PrivateProfileAccess itself.
@@ -39,6 +40,7 @@ readonly final class GetOnlinePeople
     public function directory(string $competitionId): array
     {
         $isPublic = PrivateProfileAccess::sqlPublicByOwnSetting('player');
+        $going = CompetitionParticipantGoing::sql('cp');
 
         /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
@@ -58,8 +60,7 @@ SELECT
         FROM (
             SELECT DISTINCT ON (member.day) member.day, member.custom_participant_id
             FROM live_video_member member
-            INNER JOIN live_video_room room ON room.id = member.room_id
-            WHERE member.participant_id = cp.id AND member.day IS NOT NULL AND room.competition_id = cp.competition_id
+            WHERE member.participant_id = cp.id AND member.day IS NOT NULL
             ORDER BY member.day, member.created_at
         ) numbered
     ) AS numbers,
@@ -70,7 +71,7 @@ SELECT
     ) AS teams
 FROM competition_participant cp
 LEFT JOIN player ON player.id = cp.player_id
-WHERE cp.competition_id = :competitionId AND cp.deleted_at IS NULL
+WHERE cp.competition_id = :competitionId AND {$going}
 ORDER BY cp.id
 SQL,
             ['competitionId' => $competitionId],
@@ -148,6 +149,8 @@ SQL,
      */
     public function roundsNowOf(string $playerId, DateTimeImmutable $now): array
     {
+        $going = CompetitionParticipantGoing::sql('cp');
+
         /** @var array<string, string> $rounds */
         $rounds = $this->database->fetchAllKeyValue(
             <<<SQL
@@ -158,7 +161,7 @@ WHERE round.starts_at BETWEEN :from AND :to
     AND (
         EXISTS (
             SELECT 1 FROM competition_participant cp
-            WHERE cp.competition_id = round.competition_id AND cp.player_id = :playerId AND cp.deleted_at IS NULL
+            WHERE cp.competition_id = round.competition_id AND cp.player_id = :playerId AND {$going}
         )
         OR EXISTS (
             SELECT 1 FROM live_video_host host

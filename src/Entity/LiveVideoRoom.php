@@ -31,7 +31,8 @@ class LiveVideoRoom
         #[Immutable]
         #[Column(type: UuidType::NAME, unique: true)]
         public UuidInterface $id,
-        #[Immutable]
+        // Changes only with the round of a studio (roundMovedTo())
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public Competition $competition,
@@ -54,5 +55,14 @@ class LiveVideoRoom
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $createdAt,
     ) {
+    }
+
+    /**
+     * A studio belongs to its round: when the round moves to another event, the studio goes with it - the deletion or the
+     * end of the event it came from must not take its people out (MoveRoundToCompetitionHandler)
+     */
+    public function roundMovedTo(Competition $competition): void
+    {
+        $this->competition = $competition;
     }
 }

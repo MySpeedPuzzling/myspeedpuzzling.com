@@ -21,12 +21,14 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Repository\LiveVideoRoomRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\Restructuring\EventUrlRedirects;
 use SpeedPuzzling\Web\Value\EventUrlPath;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundNotMovableReason;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -58,6 +60,7 @@ readonly final class MoveRoundToCompetitionHandler
         private EventUrlRedirects $eventUrlRedirects,
         private OnlineRoundRepository $onlineRoundRepository,
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
+        private LiveVideoRoomRepository $liveVideoRoomRepository,
     ) {
     }
 
@@ -149,6 +152,9 @@ readonly final class MoveRoundToCompetitionHandler
         foreach ($this->roundDivisionRepository->ofRound($round) as $roundDivision) {
             $this->roundDivisionRepository->delete($roundDivision);
         }
+
+        // ... and its live video studio, with the guests the target event has in it
+        $this->liveVideoRoomRepository->ofScope(LiveVideoScope::studio($round->id->toString())->value)?->roundMovedTo($target);
 
         foreach ($times as $time) {
             $time->competitionRoundMovedTo($target);

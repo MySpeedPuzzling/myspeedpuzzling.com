@@ -71,6 +71,34 @@ final readonly class OnlinePeople
     }
 
     /**
+     * Whom the holder of the link does not see, by the ids of LiveKit's rooms - only for pages opened before this answer
+     * existed (LiveVideoKey::$hidden, docs/TODO.md: goes with it)
+     *
+     * @return list<string>
+     */
+    public function blockedIdentitiesOf(OnlineAccessContext $access): array
+    {
+        $viewer = $access->participant->player?->id->toString();
+
+        if ($viewer === null) {
+            return [];
+        }
+
+        $blocked = $this->getOnlinePeople->relationsOf(strtolower($viewer))['blocked'];
+
+        if ($blocked === []) {
+            return [];
+        }
+
+        $people = $this->directory->of($access->competition->id->toString())['people'];
+
+        return array_map(
+            static fn (string $participantId): string => LiveKitIdentity::participant($participantId),
+            array_keys(self::hiddenParticipants($people, $access->round, strtolower($viewer), $blocked)),
+        );
+    }
+
+    /**
      * @return OnlinePeopleAnswer
      */
     public function forPublic(CompetitionRound $round): array

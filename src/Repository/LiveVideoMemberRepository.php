@@ -32,12 +32,13 @@ readonly final class LiveVideoMemberRepository
     }
 
     /**
-     * Every participant these people of the event have at RealtimeKit, in all its rooms and on all its days
+     * Every participant these people have at RealtimeKit, in all rooms and on all days. Their rows belong to one event;
+     * the room is not asked for its own - a round may have brought its studio from another event.
      *
      * @param list<string> $participantIds
      * @return list<LiveVideoMember>
      */
-    public function ofParticipants(string $competitionId, array $participantIds): array
+    public function ofParticipants(array $participantIds): array
     {
         if ($participantIds === []) {
             return [];
@@ -48,9 +49,7 @@ readonly final class LiveVideoMemberRepository
             ->select('live_member', 'room')
             ->from(LiveVideoMember::class, 'live_member')
             ->innerJoin('live_member.room', 'room')
-            ->where('room.competition = :competitionId')
-            ->andWhere('live_member.participant IN (:participantIds)')
-            ->setParameter('competitionId', strtolower($competitionId))
+            ->where('live_member.participant IN (:participantIds)')
             ->setParameter('participantIds', array_map(strtolower(...), $participantIds))
             ->getQuery()
             ->getResult();
@@ -59,21 +58,18 @@ readonly final class LiveVideoMemberRepository
     }
 
     /**
-     * The number (`p:{random}`) the participant carries in the event's rooms of that day - null before their first key
+     * The number (`p:{random}`) the participant carries in the rooms of that event day - null before their first key
      */
-    public function numberOf(string $competitionId, string $participantId, DateTimeImmutable $day): null|string
+    public function numberOf(string $participantId, DateTimeImmutable $day): null|string
     {
         /** @var null|string $number */
         $number = $this->entityManager->createQueryBuilder()
             ->select('live_member.customParticipantId')
             ->from(LiveVideoMember::class, 'live_member')
-            ->innerJoin('live_member.room', 'room')
-            ->where('room.competition = :competitionId')
-            ->andWhere('live_member.participant = :participantId')
+            ->where('live_member.participant = :participantId')
             ->andWhere('live_member.day = :day')
             ->orderBy('live_member.createdAt', 'ASC')
             ->setMaxResults(1)
-            ->setParameter('competitionId', strtolower($competitionId))
             ->setParameter('participantId', strtolower($participantId))
             ->setParameter('day', $day, Types::DATE_IMMUTABLE)
             ->getQuery()

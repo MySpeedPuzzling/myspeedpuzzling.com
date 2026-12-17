@@ -276,6 +276,13 @@ As built (2026-12-17):
   `data-native-prevent-pull-to-refresh` in the apps), so a finger anywhere else scrolls and pulls to refresh. One save at
   a time, always the newest order; a failed one puts the rows back - never under a finger that holds one - and says so in
   the site's toast, which moves nothing.
+- **Near the edges** a held row scrolls the page: under the player's bar and above the iOS app's tab bar, measured, since
+  SortableJS knows only the window's own edges (a finger would have to leave the list). While reordering, the strip
+  beside the card belongs to its row, so a thumb that drifts off the card still moves it.
+- Walked with real touches on 2026-12-17 in the iOS app (simulator, iOS 27.2) and the Android app (emulator, API 36):
+  scrolling, pull-to-refresh beside the handles, swipe back and the autoscroll both ways. Known: Hotwire Android hears
+  about a handle only after the page handled the touch, so on a very slow page the first pull of a handle at the very top
+  can still refresh the page (once in about 20 tries); nothing is saved then.
 - The API's collection lists and the library export are in the same order. `/me/collections` still leaves out an empty
   main collection.
 

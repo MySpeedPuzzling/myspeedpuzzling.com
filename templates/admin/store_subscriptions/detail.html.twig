@@ -6,7 +6,7 @@
     <p class="web-back mb-2"><a href="{{ path('admin_store_subscriptions') }}">&larr; Store subscriptions</a></p>
     <h1 class="h3 mb-3">
         {{ subscription.store }} · {{ subscription.state }}
-        {% if subscription.environment == 'sandbox' %}<span class="badge bg-secondary">sandbox</span>{% endif %}
+        {% if subscription.environment == 'sandbox' %}<span class="badge bg-warning text-dark" title="Bought in a test app (App Review, TestFlight, license tester)">TEST</span>{% endif %}
         {% if subscription.conflict %}<span class="badge bg-warning text-dark">{{ subscription.conflict }}</span>{% endif %}
     </h1>
 

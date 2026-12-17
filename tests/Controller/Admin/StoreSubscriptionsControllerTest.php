@@ -23,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * H §14: the ledger on /admin - counts by store and environment, the rows, one row's history and snapshot, re-sync.
+ * H §14: the ledger on /admin - counts and rows of real purchases, test ones apart, one row's history and snapshot, re-sync.
  */
 final class StoreSubscriptionsControllerTest extends WebTestCase
 {
@@ -61,16 +61,17 @@ final class StoreSubscriptionsControllerTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions');
 
         $this->assertResponseIsSuccessful();
-        $counts = $crawler->filter('[data-testid="store-subscription-counts"]')->text();
-        self::assertStringContainsString('production', $counts);
-        self::assertStringContainsString('sandbox', $counts);
-        self::assertCount(2, $crawler->filter('[data-testid="store-subscription-rows"] tbody tr'));
+        self::assertSame('1', $crawler->filter('[data-testid="store-subscription-counts"] tbody td:last-child')->text(), 'the test purchase is not counted');
+        self::assertCount(1, $crawler->filter('[data-testid="store-subscription-rows"] tbody tr'));
+        self::assertStringNotContainsString('unknown_account', $crawler->filter('[data-testid="store-subscription-rows"]')->text(), 'the test purchase is not listed');
+
+        $testPurchases = $crawler->filter('[data-testid="store-subscription-tests"]');
+        self::assertSame('Test purchases (1)', $testPurchases->text());
+        $crawler = $this->browser->click($testPurchases->link());
+        self::assertCount(1, $crawler->filter('[data-testid="store-subscription-rows"] tbody tr'));
         self::assertStringContainsString('unknown_account', $crawler->filter('[data-testid="store-subscription-rows"]')->text(), 'the token-less sandbox purchase maps to nobody');
 
-        $crawler = $this->browser->request('GET', '/admin/store-subscriptions?environment=sandbox');
-        self::assertCount(1, $crawler->filter('[data-testid="store-subscription-rows"] tbody tr'));
-
-        $crawler = $this->browser->request('GET', '/admin/store-subscriptions?environment=production');
+        $crawler = $this->browser->request('GET', '/admin/store-subscriptions');
         $detailLink = $crawler->filter('[data-testid="store-subscription-rows"] tbody tr a[href*="/admin/store-subscriptions/"]')->link();
         $crawler = $this->browser->click($detailLink);
 

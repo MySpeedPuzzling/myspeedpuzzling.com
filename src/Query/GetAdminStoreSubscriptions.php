@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StoreSubscriptionNotFound;
+use SpeedPuzzling\Web\Value\StoreEnvironment;
 
 /**
  * The admins' view of the store subscription ledger (H §14, V1-PLAN §1 point 8): counts by store, environment and
@@ -63,18 +64,12 @@ SQL);
      *     last_notification_outcome: null|string,
      * }>
      */
-    public function rows(bool $onlyConflicts, null|string $environment): array
+    public function rows(bool $onlyConflicts, StoreEnvironment $environment): array
     {
-        $conditions = ['TRUE'];
-        $parameters = [];
+        $conditions = ['s.environment = :environment'];
 
         if ($onlyConflicts) {
             $conditions[] = 's.conflict IS NOT NULL';
-        }
-
-        if ($environment !== null) {
-            $conditions[] = 's.environment = :environment';
-            $parameters['environment'] = $environment;
         }
 
         $where = implode(' AND ', $conditions);
@@ -100,7 +95,7 @@ LEFT JOIN LATERAL (
 WHERE {$where}
 ORDER BY s.updated_at DESC
 LIMIT {$limit}
-SQL, $parameters);
+SQL, ['environment' => $environment->value]);
 
         return $rows;
     }

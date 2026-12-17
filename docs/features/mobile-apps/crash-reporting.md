@@ -62,7 +62,7 @@ builds only), not in a secret.
 
 ### Stuck screen watchdog (our own, both apps)
 
-A web screen that is **in front** and has **no rendered page** after **15 s** (iOS from 1.2.0: 30 s - its reports on 1.1.1 were
+A web screen that is **in front** and has **no rendered page** after **15 s** (iOS from 1.2.1, TestFlight 1.2.0: 30 s - its reports on 1.1.1 were
 slow connections whose page came a few seconds later) (counted only while the app is in the
 foreground; a hidden app pauses it) sends one Sentry event `Screen stuck without a page` (level warning) with:
 the screen's path template, how it got there (visit proposed / started / never started), seconds waited, whether the
@@ -428,7 +428,7 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
   hours in the background. Hotwire loaded the tabs opened before again by itself, not a preloaded tab nobody had
   opened: blank until the app was left (fixed, native-chrome.md "A page iOS ended"). Reported only for the page in front from the next build.
   On one 4 GB phone the hidden tabs were loaded again at once and ended again four minutes later - loading them only
-  when the tab is opened came with 1.2.0, after pages in front did start to die (native-chrome.md "A page that keeps ending").
+  when the tab is opened came with 1.2.1 (TestFlight 1.2.0), after pages in front did start to die (native-chrome.md "A page that keeps ending").
 - `IOS-7` `/login-link` without a page for 15 s: the server answered in 4 ms, the mobile connection needed 26 s. The
   same phone had the page and its code a minute later. The watchdog did its job.
 - `IOS-6` app hang: a local build in our own simulator.

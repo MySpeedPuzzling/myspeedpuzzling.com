@@ -2816,6 +2816,12 @@ html:has(.has-bar) {
 }
 
 // The end of a page's one form: its Save and a line about what comes next
+// A choice still to be made
+.mng-select--warn {
+    border-color: $mng-warn;
+    background-color: $mng-warn-soft;
+}
+
 .mng-form-end {
     display: flex;
     flex-wrap: wrap;
@@ -2828,6 +2834,10 @@ html:has(.has-bar) {
         margin: 0;
         color: $gray-700;
         font-size: .875rem;
+
+        &.mng-row-sub--warn {
+            color: $mng-warn;
+        }
     }
 }
 

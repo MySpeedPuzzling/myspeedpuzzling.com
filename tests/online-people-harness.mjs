@@ -127,6 +127,22 @@ const scenarios = {
         assert.equal(world.reads.length, 3);
     },
 
+    async 'somebody who appears during a read and is in its answer needs no second one'() {
+        const world = directory();
+        let release;
+        world.hold = new Promise((resolve) => {
+            release = resolve;
+        });
+        world.listen();
+        await world.pass(0);
+        world.people.missed('p:aaaa');
+        world.hold = null;
+        release();
+        await world.settle();
+        await world.pass(NET_MS - 1);
+        assert.equal(world.reads.length, 1);
+    },
+
     async 'a signal: read again within two seconds, spread; a burst of signals is one read per 3 s'() {
         const world = directory({ random: () => 0.5 });
         world.listen();

@@ -153,7 +153,11 @@ final class RealtimeKitKeysTest extends WebTestCase
         self::assertIsString($day);
         $locks = $this->browser->getContainer()->get(LockFactory::class);
         // The round's zone may be a day off UTC: both
-        $held = array_map(static fn (string $modify): LockInterface => $locks->createLock('live-video-number-' . self::OLIVIA . '-' . new DateTimeImmutable($day . $modify)->format('Y-m-d')), ['', ' -1 day', ' +1 day']);
+        $middle = new DateTimeImmutable($day);
+        $held = array_map(
+            static fn (DateTimeImmutable $date): LockInterface => $locks->createLock('live-video-number-' . self::OLIVIA . '-' . $date->format('Y-m-d')),
+            [$middle->modify('-1 day'), $middle, $middle->modify('+1 day')],
+        );
         array_map(static fn (LockInterface $lock): bool => $lock->acquire(), $held);
 
         // The other request still makes the number: refused for now

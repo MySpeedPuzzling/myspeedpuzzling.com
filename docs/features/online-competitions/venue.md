@@ -298,7 +298,7 @@ LiveKit (the token names them); a private host has the name null.
 - **A block, an unblock, a private profile, its allow list, another name:** `SignalOnlinePeopleChanged` forgets the rows and
   sends `{type: "online.people", roundId}` on the stopwatch topic of the rounds within 24 h the player is in - no names, no
   ids of people. The pages read again; nobody needs a new key. The participant who blocked somebody stops seeing and hearing
-  them within about 2 s.
+  them within a few seconds (measured: 0.6-3.4 s).
 - **The page** (`assets/online/people.js`): reads when it joins a room, when a number it does not know appears (at most once per
   3 s, three tries, then it waits), on the signal (spread over 2 s) and every minute in case a signal got lost. A failed read
   keeps the last answer.

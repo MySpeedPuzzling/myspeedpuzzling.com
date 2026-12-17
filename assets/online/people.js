@@ -184,6 +184,10 @@ export class PeopleDirectory {
             this.take(answer);
         }
 
+        // Somebody asked for meanwhile may be in this answer - what is still open is asked for below
+        this.timers.clear(this.timer);
+        this.timer = null;
+        this.dueAt = null;
         const open = [...this.unknown.values()].some((reads) => reads < UNKNOWN_TRIES);
         this.ask(!usable || this.askedWhileReading || open ? 0 : NET_MS);
     }

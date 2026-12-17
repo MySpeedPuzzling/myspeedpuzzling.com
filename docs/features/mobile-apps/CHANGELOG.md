@@ -28,6 +28,8 @@ Android number.
   [types-and-look.md](../collections/types-and-look.md)
 - Adding puzzles to an event and the organiser's settings of its list do not reload when pulled down. The server's rules bring it to every
   installed version; the copy inside the app is in this one *(both)* - [event-collections.md](../collections/event-collections.md)
+- The bundled path configuration knows the address the names on an online round's cameras come from. No page looks different
+  *(both)* - [venue.md](../online-competitions/venue.md) §2.7
 
 - A page that iOS ends again right after it came back no longer loads in a loop: after the second time within 30 seconds the
   error screen says so, with Try again. Hidden tabs iOS ended load when they are opened, not all at once *(iOS)* -

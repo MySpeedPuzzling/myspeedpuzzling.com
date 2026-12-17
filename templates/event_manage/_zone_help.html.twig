@@ -1,0 +1,5 @@
+{# The time zone of a list of rounds, said once above it: `zone` (rounds_zone()) - a round in another zone names its own #}
+{%- if zone -%}
+    {%- set name -%}<span data-round-zone>{{ zone.name }}</span>{%- endset -%}
+    {%- if zone.everywhere -%}{{ 'event_manage.rounds.zone'|trans }} {{ name }}.{%- else -%}{{ 'event_manage.rounds.zone_mostly'|trans({'%zone%': name})|raw }}{%- endif -%}
+{%- endif -%}

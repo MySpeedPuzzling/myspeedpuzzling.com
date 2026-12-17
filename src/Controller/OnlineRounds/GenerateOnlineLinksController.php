@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotUsed;
 use SpeedPuzzling\Web\Message\GenerateOnlineTokens;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -63,6 +64,7 @@ final class GenerateOnlineLinksController extends AbstractController
                 $this->addFlash('success', $this->translator->trans('online_rounds.links.flash.created_missing', [
                     '%count%' => is_int($given) ? $given : 0,
                 ]));
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'online-links-title');
             } catch (OnlineTimingNotUsed) {
                 $this->addFlash('warning', $this->translator->trans('online_rounds.links.flash.not_used'));
             }

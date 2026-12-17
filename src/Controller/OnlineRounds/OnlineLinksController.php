@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
+use SpeedPuzzling\Web\Query\CountOnlineJoiners;
 use SpeedPuzzling\Web\Query\GetOnlineLinks;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
-use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimingRounds;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
-use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -25,7 +24,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * The personal links of an online event (docs/features/online-competitions/README.md §5.4, contract §5 `online_links`):
- * its rounds with their online timing (each round's "Online timing" page sets it up), and one row per participant who
+ * its rounds with where each stands and the one thing to do there (OnlineTimingRounds), and one row per participant who
  * is going - name, linked profile, the link with a copy button, its QR code (the QR sheet of just that card), "New link"
  * (online_link_regenerate) - plus the CSV and the printable QR sheet of everybody. No QR is drawn here: the page stays
  * light for hundreds of participants (one statement for the rows, URLs built in PHP). **A reader only** - opening it
@@ -40,11 +39,12 @@ final class OnlineLinksController extends AbstractController
 {
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
-        private readonly CompetitionRoundRepository $competitionRoundRepository,
+        private readonly OnlineTimingRounds $onlineTimingRounds,
         private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly GetOnlineLinks $getOnlineLinks,
         private readonly OnlineLinkUrl $onlineLinkUrl,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly CountOnlineJoiners $countOnlineJoiners,
     ) {
     }
 
@@ -77,21 +77,19 @@ final class OnlineLinksController extends AbstractController
         // The intro names the camera only when a round films the puzzle (simple-timer rounds have none)
         $usesCamera = array_any($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->cameraMode !== OnlineCameraMode::None);
         $usesOnlineTiming = $onlineRoundIds !== [];
-
-        $rounds = array_map(static fn (CompetitionRound $round): array => [
-            'round' => $round,
-            'online' => in_array($round->id->toString(), $onlineRoundIds, true),
-            'availability' => OnlineTimingAvailability::ofRound($round),
-        ], $this->competitionRoundRepository->ofCompetition($competition));
+        // The one rule - an edition by its series
+        $isOnline = EventIsOnline::of($competition);
 
         $rows = $this->getOnlineLinks->ofCompetition($competitionId, $this->retrieveLoggedUserProfile->getProfile()?->playerId);
         $going = array_values(array_filter($rows, static fn (OnlineLinkRow $row): bool => $row->waitlisted === false));
 
         $response = $this->render('online_rounds/links.html.twig', [
             'competition' => $competition,
-            // The one rule - an edition by its series
-            'event_is_online' => EventIsOnline::of($competition),
-            'rounds' => $rounds,
+            // The event's join link is turned on and off in the settings of any of its online rounds
+            'join_link_round' => $onlineRoundIds[0] ?? null,
+            'joined_count' => $usesOnlineTiming && $competition->onlineJoinToken !== null ? $this->countOnlineJoiners->of($competitionId) : 0,
+            'event_is_online' => $isOnline,
+            'rounds' => $isOnline ? $this->onlineTimingRounds->of($competition, $onlineRoundIds) : [],
             'uses_online_timing' => $usesOnlineTiming,
             'uses_camera' => $usesCamera,
             'links' => array_map(fn (OnlineLinkRow $row): array => [

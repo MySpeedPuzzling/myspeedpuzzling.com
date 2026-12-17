@@ -3519,3 +3519,315 @@ html:has(.has-bar) {
 [data-date-move-rounds-target='option'] {
     scroll-margin-bottom: 7rem;
 }
+
+// ---- Setting up an event, a series, an organization ------------------------------------------------------------------
+
+// A switch with its words; what belongs to it stands in .mng-switched-on of the same form, shown while it is on
+// (after a refused save always - the error may be there)
+.mng-switch {
+    display: flex;
+    gap: .875rem;
+    align-items: flex-start;
+    cursor: pointer;
+
+    .form-check {
+        display: contents;
+    }
+
+    .mng-switch-input {
+        flex: none;
+        float: none;
+        width: 2.75rem;
+        height: 1.5rem;
+        margin: 0;
+        border-radius: 1.5rem;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+        background-position: left center;
+        background-size: contain;
+        background-color: $gray-500;
+        border-color: $gray-500;
+
+        &:checked {
+            background-position: right center;
+            background-color: $primary;
+            border-color: $primary;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            transition: background-position .15s ease-in-out;
+        }
+    }
+}
+
+.mng-switched:not(.is-open):has(.mng-switch-input:not(:checked)) .mng-switched-on,
+.mng-switched:has(.mng-switch-input:checked) .mng-switched-off {
+    display: none;
+}
+
+.mng-card-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.mng-plain-list {
+    margin: .5rem 0 0;
+    padding-left: 1.25rem;
+}
+
+// Two columns that belong together: what is in the list, what people see
+.mng-pairs {
+    width: 100%;
+    margin-bottom: .5rem;
+
+    th {
+        padding: .25rem .75rem .25rem 0;
+        color: $gray-700;
+        font-size: .875rem;
+        font-weight: 500;
+    }
+
+    td {
+        width: 50%;
+        padding: .5rem .75rem .5rem 0;
+        border-top: 1px solid $mng-line;
+        color: $mng-ink;
+        overflow-wrap: anywhere;
+    }
+}
+
+// Something to hand over: its picture, its address and the buttons
+.mng-share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: center;
+}
+
+.mng-share-main {
+    display: grid;
+    flex: 1 1 18rem;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.mng-qr {
+    border: 1px solid $mng-line;
+    border-radius: .5rem;
+}
+
+.mng-card-foot--form {
+    display: block;
+    padding-top: 1rem;
+    padding-bottom: 1.125rem;
+}
+
+// Kinds of something to add, each a way to its form
+.mng-kind-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: .5rem;
+    margin: .75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mng-kind-card {
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    height: 100%;
+    padding: .75rem .875rem;
+    border: 1px solid $gray-400;
+    border-radius: .625rem;
+    background: $white;
+    text-decoration: none;
+
+    > .bi {
+        margin-top: .0625rem;
+        color: $mng-coral-ink;
+        font-size: 1.125rem;
+        line-height: 1.3;
+    }
+
+    &:hover {
+        border-color: $gray-600;
+        background: $gray-100;
+    }
+}
+
+// One of several things in a form's card (a question, a sponsor)
+.mng-subcard {
+    display: grid;
+    gap: .75rem;
+    margin-bottom: .75rem;
+    padding: 1rem;
+    border: 1px solid $mng-line;
+    border-radius: .625rem;
+    background: $gray-100;
+    justify-items: start;
+
+    > *:not(button) {
+        width: 100%;
+    }
+}
+
+.mng-icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: $gray-700;
+
+    &:hover {
+        background: $gray-200;
+        color: $mng-danger;
+    }
+}
+
+.mng-grip {
+    flex: none;
+    margin: 0 -.375rem 0 -.5rem;
+    padding: .625rem .25rem;
+    color: $gray-600;
+    cursor: grab;
+    touch-action: none;
+}
+
+.mng-arrows {
+    display: inline-flex;
+}
+
+.mng-arrow {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: $gray-700;
+
+    &:hover {
+        background: $gray-100;
+    }
+
+    &:disabled {
+        opacity: .3;
+    }
+}
+
+.mng-below-md {
+    @include media-breakpoint-up(md) {
+        display: none !important;
+    }
+}
+
+// The leaf of something without a day
+.mng-day--none {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: $gray-600;
+    font-size: 1.25rem;
+}
+
+.mng-list-empty {
+    margin: 0;
+    padding: 1.125rem 1.25rem;
+    color: $gray-700;
+}
+
+// A row that opens what it names: anywhere on it; its button stands only where there is room for it
+.mng-row--open {
+    > .mng-row-work,
+    > .mng-menu,
+    .mng-facts a {
+        position: relative;
+    }
+
+    &:hover {
+        background: $mng-sunken;
+    }
+
+    @include media-breakpoint-down(lg) {
+        > .mng-menu {
+            position: absolute;
+        }
+
+        .mng-row-open,
+        > .mng-row-work--open {
+            display: none;
+        }
+    }
+}
+
+// The editor grows with its text (Quill's own height runs out of the card)
+.mng-form-card .ql-container {
+    height: auto;
+}
+
+.mng-form-card .ql-editor {
+    min-height: 13.75rem;
+}
+
+// What is over: one line at the end of a list, or a card of its own
+.mng-list-more,
+.mng-fold-card {
+    > summary {
+        display: flex;
+        align-items: center;
+        min-height: 3rem;
+        padding: .5rem 1.25rem;
+        color: $mng-ink;
+        font-weight: 500;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            width: .5rem;
+            height: .5rem;
+            margin: 0 .75rem 0 .125rem;
+            border-right: 2px solid $mng-muted;
+            border-bottom: 2px solid $mng-muted;
+            transform: rotate(-45deg);
+            content: '';
+        }
+    }
+
+    &[open] > summary::before {
+        transform: rotate(45deg);
+    }
+
+    &[open] > summary {
+        border-bottom: 1px solid $mng-line;
+    }
+}
+
+.mng-list + .mng-list-more {
+    border-top: 1px solid $mng-line;
+}
+
+.mng-org-head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+}
+
+.mng-lead {
+    max-width: 44rem;
+    margin-bottom: 1.5rem;
+}
+
+.mng-page-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin: 0 0 0 -.625rem;
+}

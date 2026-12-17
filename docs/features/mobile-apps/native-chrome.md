@@ -362,7 +362,7 @@ bottom:
 6. **Language**: one row of six (flag + code, the endonym as the accessible name), a button each that saves the
    choice ("Choosing the language" below).
 7. **Help and legal** (`native-more-about`): small text links - Help and support, Send feedback, Privacy policy, Terms of
-   service, Data deletion, Delete account (`native-more-delete-account`, `edit_profile#danger-zone`), Instagram, GitHub.
+   service, Data deletion, Delete account (`native-more-delete-account`, route `settings_delete_account`), Instagram, GitHub.
    The store-review pages stay one tap from the sheet.
 8. **Log out** (`native-more-sign-out`) and the app version line.
 

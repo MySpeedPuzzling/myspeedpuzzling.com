@@ -132,11 +132,32 @@
             {{ include('compete/_video_studio.html.twig') }}
             {%~ endif %}
         </div>
-        {# Two devices (venue.md §4): the Done button of a camera round nobody films for - never a round without a camera #}
-        <div class="compete-alert" data-compete-show="cameraMissing" role="status" hidden>
+        {# Two devices (venue.md §4), under the screen and its Finished button - nothing here moves them. The Done button of a
+           camera round nobody films for - never a round without a camera; the other device stopped answering #}
+        <div class="compete-alert compete-device-alert" data-compete-show="cameraMissing" role="status" hidden>
             <p class="mb-2">{{ 'online_devices.camera.missing'|trans }}</p>
             <button type="button" class="btn btn-sm btn-light" data-action="compete#useAsCamera">{{ 'online_devices.use_as_camera'|trans }}</button>
         </div>
+        <div class="compete-alert compete-device-alert" data-compete-show="partnerGoneCamera" role="status" hidden>
+            <p class="mb-2">{{ 'online_devices.gone.camera'|trans }}</p>
+            <button type="button" class="btn btn-sm btn-light" data-action="compete#useAsCamera">{{ 'online_devices.use_as_camera'|trans }}</button>
+        </div>
+        <p class="compete-alert compete-device-alert" data-compete-show="partnerGoneFinish" role="status" hidden>{{ 'online_devices.gone.finish'|trans }}</p>
+        {# This device begins to film in the middle of it all: the photos are asked for here, Finished stays where it is #}
+        <form class="compete-film-consent" data-compete-show="filmConsent" data-compete-target="filmConsent" data-turbo="false" data-action="submit->compete#agreeToFilm" aria-labelledby="compete-film-consent-title" novalidate hidden>
+            <h2 class="h6" id="compete-film-consent-title">{{ 'compete.page.consent_title'|trans }}</h2>
+            <div class="compete-film-consent-text" tabindex="0" role="group" aria-labelledby="compete-film-consent-title">
+                {{ include('compete/_consent_text.html.twig') }}
+            </div>
+            <div class="form-check my-2">
+                <input class="form-check-input" type="checkbox" id="compete-film-consent" data-compete-target="filmConsentBox" data-action="change->compete#filmConsentChanged">
+                <label class="form-check-label fw-medium" for="compete-film-consent">{{ 'compete.page.consent_agree'|trans }}</label>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary" data-compete-target="filmConsentButton" disabled>{{ 'online_devices.use_as_camera'|trans }}</button>
+                <button type="button" class="btn btn-link" data-action="compete#cancelFilm">{{ 'online_devices.not_now'|trans }}</button>
+            </div>
+        </form>
         {{ include('compete/_devices.html.twig') }}
         {%~ if video is not null %}
         {{ include('compete/_video_strip.html.twig') }}

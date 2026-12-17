@@ -63,6 +63,8 @@ import {
     undoLeftMs,
     UNDO_WINDOW_MS,
     WAKE_SCREENS,
+    TapHold,
+    WAKE_TAP_HOLD_MS,
     wakeTapNeeded,
     wakeTapText,
 } from '../assets/online/compete_flow.js';
@@ -733,6 +735,24 @@ const scenarios = {
         for (const serverNow of [START - 10_000, START - 999, START, START + 999, START + 1_499, START + 1_500, START + 59 * MINUTE + 59_999]) {
             assert.ok(at(serverNow) > serverNow, String(serverNow - START));
         }
+    },
+
+    async '"tap here once" keeps its place until the tap that answered it is over: the page never moves under the finger'() {
+        const hold = new TapHold();
+
+        assert.equal(hold.held(0), false);
+        // A click without a press before it (a keyboard) holds nothing
+        hold.up(5);
+        assert.equal(hold.held(6), false);
+
+        hold.down();
+        assert.equal(hold.held(10_000), true, 'a long press');
+        hold.up(10_000);
+        assert.equal(hold.held(10_000 + WAKE_TAP_HOLD_MS - 1), true, 'the click of that tap comes now');
+        assert.equal(hold.held(10_000 + WAKE_TAP_HOLD_MS), false);
+        // The next taps find it gone
+        hold.up(20_000);
+        assert.equal(hold.held(20_001), false);
     },
 
     async '"tap here once": a ready participant whose page loaded again, on the round\'s screens, until the first touch'() {

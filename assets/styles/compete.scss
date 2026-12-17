@@ -318,6 +318,11 @@ html:has(.compete) body {
     cursor: pointer;
 }
 
+// Tapped: nothing is asked any more, its place stays until the finger is up (compete_flow.js TapHold)
+.compete[data-wake-tapped='1'] .compete-banner--wake > * {
+    visibility: hidden;
+}
+
 // Loud on purpose (README §5.5: a full-screen state when the camera stops) - the whole page turns with it
 .compete-banner--camera {
     padding: 1rem;
@@ -771,6 +776,11 @@ html:has(.compete) body {
 .compete-ready-hint {
     margin: 0;
     text-align: center;
+}
+
+.compete-ready-film {
+    align-self: center;
+    min-height: 2.75rem;
 }
 
 // ---- the clock: read from a metre away - five digits (MM:SS) can be twice as big as eight
@@ -1626,8 +1636,8 @@ html:has(.compete) body {
     color: var(--compete-info);
 }
 
-// ---- two devices (docs/features/online-competitions/venue.md §4): the root's data-device-mode - `camera` (films, the
-// Done button is on the other device: a big calm picture with its state), `controls` (the clock, Done and undo - the
+// ---- two devices (docs/features/online-competitions/venue.md §4): the root's data-device-mode - `camera` (films: a big
+// calm picture with its state, and a smaller Finished while the other device answers - data-finish), `controls` (the clock, Done and undo - the
 // simple timer's look through data-camera-mode='none'), `both` (a device alone: exactly as before)
 
 [data-device-only] {
@@ -1638,12 +1648,61 @@ html:has(.compete) body {
     display: block;
 }
 
-.compete[data-device-mode='camera'] .compete-finish {
+.compete-finish-hint--small,
+.compete[data-finish='small'] .compete-finish-hint--full {
     display: none;
+}
+
+.compete[data-finish='small'] .compete-finish-hint--small {
+    display: block;
+}
+
+// Second to the other device's button: outlined, still easy to hit with a whole hand
+.compete[data-finish='small'] .compete-finish {
+    min-height: 5rem;
+    border: 2px solid var(--compete-finish-bg);
+    background: var(--compete-surface);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 6px 16px rgba(17, 24, 39, 0.06);
+    color: var(--compete-finish-bg);
+}
+
+.compete[data-finish='small'] .compete-finish-label {
+    font-size: 1.5rem;
 }
 
 .compete[data-device-mode='camera']:is([data-screen='waiting'], [data-screen='countdown'], [data-screen='running'], [data-screen='finished']) .compete-camera {
     max-height: 62vh;
+}
+
+// Finished has to fit under the picture
+.compete[data-device-mode='camera'][data-screen='running'] .compete-camera {
+    max-height: 45vh;
+}
+
+.compete-device-alert,
+.compete-film-consent {
+    margin: 0 1rem 1rem;
+}
+
+// Asked in the middle of a round, under Finished: the text scrolls by itself, the tick and the button stay in sight
+.compete-film-consent {
+    padding: 1rem;
+    border: 1px solid var(--compete-border);
+    border-radius: 1rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 6px 16px rgba(17, 24, 39, 0.06);
+}
+
+.compete-film-consent-text {
+    max-height: 22vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 0.875rem;
+
+    ul {
+        padding-inline-start: 1.25rem;
+        list-style: disc;
+    }
 }
 
 .compete-device-filming {

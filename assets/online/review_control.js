@@ -113,6 +113,8 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
         clockQuality,
         clockErrorMs: rttMs === null ? null : Math.round(rttMs / 2),
         otherDevice,
+        // Paired with a code (venue.md §4): one puzzler with two devices, nothing to look at
+        otherDevicePaired: otherDevice && participant?.otherDevice?.paired === true,
         finished,
         finishMomentMs: finishMs,
         finishSource,

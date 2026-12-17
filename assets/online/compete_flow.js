@@ -438,16 +438,17 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         return ready && consent && !finished && !reported ? 'timeup' : 'after';
     }
 
+    // Said before the photos are asked for: a Done button that another device let go never agreed to them (venue.md §4)
+    if (ready && takenOver) {
+        return 'taken_over';
+    }
+
     if (!consent) {
         return 'welcome';
     }
 
     if (!ready) {
         return 'checklist';
-    }
-
-    if (takenOver) {
-        return 'taken_over';
     }
 
     switch (view?.screen) {
@@ -589,6 +590,32 @@ export function cameraWanted(screen, practiceActive = false) {
 // the screen must not lock (a locked phone stops the camera)
 export const WAKE_SCREENS = ['waiting', 'countdown', 'running', 'finished'];
 
+// The place of "Tap here once" stays while the finger that tapped is down, and until the click it makes has come: taken
+// away at once the page moved up under it, and the button it was on never got its click
+export const WAKE_TAP_HOLD_MS = 400;
+
+/**
+ * Keeps that place: `down` with the first tap while it was shown, `up` when the finger is lifted or the tap cancelled,
+ * `held` until WAKE_TAP_HOLD_MS after that. One tap only - later ones never bring it back.
+ */
+export class TapHold {
+    #until = null;
+
+    down() {
+        this.#until = Infinity;
+    }
+
+    up(now) {
+        if (this.#until === Infinity) {
+            this.#until = now + WAKE_TAP_HOLD_MS;
+        }
+    }
+
+    held(now) {
+        return this.#until !== null && now < this.#until;
+    }
+}
+
 /**
  * "Tap here once" (README §5.5 "Browser realities"): a page that loads again - a reload, the browser bringing a
  * discarded tab back - has no sound (browsers play nothing before a tap) and, in Safari, no screen lock until the
@@ -677,6 +704,10 @@ export const PAIRED_BUFFER_MAX_BYTES = 16 * 1024 * 1024;
 export const PAIRED_POLL_MS = 15000;
 // A result that came late waits for the organiser: the page asks for their decision
 export const HOST_POLL_MS = 30000;
+// The other device of a pair was not heard of for a moment: is it gone, or was it one lost beat?
+export const PARTNER_POLL_MS = 5000;
+// A Done is confirmed 30 s after it arrived (OnlineAutoConfirmTiming::DELAY_MS) - asked a little after that
+export const CONFIRM_POLL_MS = 35000;
 // While the pairing code is on screen, the page looks this often whether the other device came
 export const PAIRING_POLL_MS = 3000;
 
@@ -699,12 +730,99 @@ export function openedFromPairing(hash) {
 }
 
 /**
- * The other devices of the entry that compete in a pairing with this one (the state's `entry.devices`).
+ * The other devices of the entry that compete in a pairing with this one (the state's `entry.devices`) - never one it is
+ * no longer paired with ("Use only this device": its row stays for the review).
  */
 export function partnerDevices(state, deviceId) {
     const devices = Array.isArray(state?.entry?.devices) ? state.entry.devices : [];
+    const linked = codePartners(state, deviceId);
 
-    return devices.filter((device) => device && typeof device.deviceId === 'string' && device.deviceId !== deviceId);
+    return devices.filter((device) => device && typeof device.deviceId === 'string' && device.deviceId !== deviceId
+        && (linked === null || linked.includes(device.deviceId)));
+}
+
+/**
+ * The state without the pairs this device ended by itself ("Use only this device") until the server's own state no
+ * longer lists them - each as `shown|typed`.
+ *
+ * @param {object|null} state
+ * @param {Set<string>} ended   loses what the state no longer lists
+ */
+export function withoutEndedPairs(state, ended) {
+    const pairs = state?.entry?.pairs;
+
+    if (ended.size === 0 || !Array.isArray(pairs)) {
+        return state;
+    }
+
+    const listed = new Set(pairs.map(pairKey));
+
+    for (const key of [...ended]) {
+        if (!listed.has(key)) {
+            ended.delete(key);
+        }
+    }
+
+    return ended.size === 0 ? state : { ...state, entry: { ...state.entry, pairs: pairs.filter((pair) => !ended.has(pairKey(pair))) } };
+}
+
+export function pairKey(pair) {
+    return `${pair[0]}|${pair[1]}`;
+}
+
+/**
+ * Another device ended this one's pairing between two states: it was paired, and the server says it is not any more.
+ */
+export function unpairedElsewhere(before, after, deviceId) {
+    const linked = codePartners(after, deviceId);
+
+    return before?.round?.id === after?.round?.id && (codePartners(before, deviceId) ?? []).length > 0 && linked !== null && linked.length === 0;
+}
+
+// A device of a pairing beats every 15 s while the round runs: from the first on it is asked about more often, from the
+// second on the filming device gives its own Finished button the full size, from the third on it is said in words
+export const PARTNER_SUSPECT_MS = 16000;
+export const PARTNER_SILENT_MS = 20000;
+export const PARTNER_GONE_MS = 45000;
+
+/**
+ * How long the device this one relies on was not heard of (venue.md §4): for the Done button the one that films, for the
+ * one that films the others. Judged at the moment the server answered, never against the running clock - a page whose own
+ * answers stop claims nothing new. Null: nobody to judge, or the server does not know now.
+ */
+export function partnerSilenceMs({ mode, state, deviceId }) {
+    const partners = partnerDevices(state, deviceId);
+    const filming = mode === 'controls' ? partners.filter((device) => device.camera === true) : [];
+    const watched = filming.length > 0 ? filming : partners;
+    const atMs = state?.serverNowMs;
+
+    if (watched.length === 0 || !Number.isFinite(atMs) || watched.some((device) => !Number.isFinite(device.lastSeenMs))) {
+        return null;
+    }
+
+    return Math.max(0, atMs - Math.max(...watched.map((device) => device.lastSeenMs)));
+}
+
+/**
+ * What a device of a pairing shows (venue.md §4) - its mode is what it is *for*, this is what stands on the page:
+ * - `look`: `camera` (films: the picture and a Finished button), `controls` (the clock and Finished, no camera), `both` (a
+ *   device alone). A round without a camera films nothing: every device is simply a timer (`both`), whatever it is for;
+ * - `finish`: Finished is on every device - `small` only while this one films and its Done button answers;
+ * - `gone`: the other device stopped answering, in words - `camera` (no pictures are taken any more), `finish` (use the
+ *   button here). Never on a device that does both: it needs nobody.
+ */
+export function deviceLook({ mode, state, deviceId }) {
+    const plan = devicePlan({ mode, state, deviceId });
+    const look = cameraModeOf(state) === CAMERA_NONE ? 'both' : plan.mode;
+    const silence = partnerSilenceMs({ mode: plan.mode, state, deviceId });
+    const gone = silence !== null && silence >= PARTNER_GONE_MS;
+
+    return {
+        look,
+        finish: look === 'camera' && (silence === null || silence < PARTNER_SILENT_MS) ? 'small' : 'full',
+        gone: !gone || look === 'both' ? null : (look === 'controls' ? 'camera' : 'finish'),
+        partnerGone: gone,
+    };
 }
 
 /**
@@ -764,7 +882,7 @@ export function devicePlan({ mode: chosen, state, deviceId }) {
     const controls = mode !== 'camera';
     let sound = !paired || mode === 'controls';
 
-    if (own !== null && typeof own.sound === 'boolean') {
+    if (paired && own !== null && typeof own.sound === 'boolean') {
         sound = own.sound;
     } else if (paired && mode === 'both') {
         sound = !partners.some((device) => device.sound === true);
@@ -823,11 +941,36 @@ export function controlsOffer({ mode, state, deviceId, otherDeviceActive = false
         return otherDeviceActive ? 'pair' : 'no';
     }
 
-    const filmed = cameraModeOf(state) === CAMERA_NONE
-        ? plan.partner !== null
-        : partnerDevices(state, deviceId).some((device) => device.camera === true);
+    // Every device of a round without a camera has the Finished button already
+    if (cameraModeOf(state) === CAMERA_NONE) {
+        return 'no';
+    }
 
-    return filmed || otherDeviceActive ? 'yes' : 'no';
+    return partnerDevices(state, deviceId).some((device) => device.camera === true) || otherDeviceActive ? 'yes' : 'no';
+}
+
+/**
+ * Why "I'm ready" can not be tapped yet - the first thing that is missing, in the order it is put right (null: nothing):
+ * `camera_clock`, `camera`, `clock` (readiness()), `detection` (the finish detector's test), `partner` (the Done button
+ * of a camera round nobody films for).
+ */
+export function readyBlocker({ camera, clock, mode, detectionBlocks = false, cameraMissing: nobodyFilms = false }) {
+    const { cameraOk, clockOk } = readiness(camera, clock, mode);
+    const needsCamera = mode !== CAMERA_NONE && !cameraOk;
+
+    if (needsCamera) {
+        return clockOk ? 'camera' : 'camera_clock';
+    }
+
+    if (!clockOk) {
+        return 'clock';
+    }
+
+    if (detectionBlocks) {
+        return 'detection';
+    }
+
+    return nobodyFilms ? 'partner' : null;
 }
 
 /**
@@ -855,18 +998,42 @@ export function pairingLive(pairing, serverNowMs) {
 /**
  * How often the page fetches its state because of a pairing, besides the push and the planned checks - null: not at all.
  * While a live pairing code is on screen often, while a paired round runs or the Done button waits for a camera now and
- * then, while a late result waits for the organiser seldom (nothing pushes their decision).
+ * then - more often for the moment the other device is missed -, before the start seldom, and seldom too while a result
+ * waits for the organiser or for its own confirmation (nothing pushes either).
+ *
+ * @param {number|null} [input.partnerSilence]   partnerSilenceMs()
+ * @param {boolean} [input.waiting]   ready, the round has not started
+ * @param {boolean} [input.unconfirmed]   confirmationDue()
  */
-export function pairingPollMs({ pairing, serverNowMs, paired, running, waitsForCamera, waitsForHost = false }) {
+export function pairingPollMs({ pairing, serverNowMs, paired, running, waitsForCamera, waitsForHost = false, partnerSilence = null, waiting = false, unconfirmed = false }) {
     if (pairingLive(pairing, serverNowMs)) {
         return PAIRING_POLL_MS;
+    }
+
+    if (paired && (running || waiting) && partnerSilence !== null && partnerSilence >= PARTNER_SUSPECT_MS && partnerSilence < PARTNER_GONE_MS) {
+        return PARTNER_POLL_MS;
     }
 
     if ((paired && running) || waitsForCamera) {
         return PAIRED_POLL_MS;
     }
 
-    return waitsForHost ? HOST_POLL_MS : null;
+    if (unconfirmed) {
+        return CONFIRM_POLL_MS;
+    }
+
+    return waitsForHost || (paired && waiting) ? HOST_POLL_MS : null;
+}
+
+/**
+ * The finish of a camera round that confirms by itself is not confirmed yet: whether its pictures were enough
+ * (OnlineFinishPictures) only the state says - asked once the confirmation had its turn (CONFIRM_POLL_MS).
+ *
+ * @param {{momentMs: number}|null} finish   pageFinish()
+ */
+export function confirmationDue(state, finish) {
+    return autoConfirmOf(state) && cameraModeOf(state) !== CAMERA_NONE && finish !== null && finish !== undefined
+        && state?.entry?.confirmedMomentMs !== finish.momentMs;
 }
 
 /**
@@ -1056,6 +1223,14 @@ export function waitsForHost({ state, finish, progress, isPending, arrivedLate =
     }
 
     return report.eventId === arrivedLate || (isPending(report.eventId) && serverNowMs - report.momentMs > LATE_MAX_MS);
+}
+
+/**
+ * Why it waits: `pictures` - a camera round without pictures around the finish (the state's `entry.waitsForPictures`) -
+ * else `late`
+ */
+export function waitReason(state) {
+    return state?.entry?.waitsForHost === true && state.entry.waitsForPictures === true ? 'pictures' : 'late';
 }
 
 // Every code a checklist row can have - the page's texts are `check_<row>_<code>` (tests/CompeteTextsTest.php reads

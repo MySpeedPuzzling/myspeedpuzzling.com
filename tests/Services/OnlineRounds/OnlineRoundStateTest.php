@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -34,6 +35,7 @@ use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -312,6 +314,8 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(GetOnlineTeamMembers::class),
             $this->clock,
             $container->get(OnlineRoundPuzzle::class),
+            $container->get(OnlinePresence::class),
+            new NullLogger(),
         );
 
         return $roundState->forParticipant($this->access()->forToken($token));

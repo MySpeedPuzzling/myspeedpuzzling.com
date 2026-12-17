@@ -730,9 +730,10 @@ export default class extends Controller {
             chips.push(['warn', this.tc('tile_uploads_pending', view.pendingUploads)]);
         }
 
-        // A second phone or a laptop open on the same link - not the device holding the entry
+        // A second phone or a laptop open on the same link - not the device holding the entry. Two devices paired with a
+        // code are nothing unusual (venue.md §4)
         if (view.otherDevice) {
-            chips.push(['warn', this.t('tile_other_device')]);
+            chips.push(view.otherDevicePaired ? ['muted', this.t('tile_two_devices')] : ['warn', this.t('tile_other_device')]);
         }
 
         // The phone's finish detector (detection shadow / on) - "button only" when it can not run there
@@ -751,6 +752,8 @@ export default class extends Controller {
         // Came too late to be recorded by itself (OnlineLateReport, venue.md §4) - somebody decides in the review
         if (Number.isFinite(participant.waitsLateMs)) {
             chips.push(['warn', this.t('tile_waits_late', { late: formatDelay(participant.waitsLateMs) })]);
+        } else if (participant.waitsForPictures === true) {
+            chips.push(['warn', this.t('tile_waits_pictures')]);
         }
 
         let finish = '';

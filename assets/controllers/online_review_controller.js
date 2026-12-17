@@ -221,13 +221,15 @@ export default class extends Controller {
     }
 
     flagText(flag) {
-        const key = `flag_${flag.code}`;
+        // "No pictures around the finish - the last one at 00:00:20", or none in the round at all
+        const none = flag.code === 'no_finish_pictures' && !Number.isFinite(flag.seconds);
+        const key = `flag_${flag.code}${none ? '_none' : ''}`;
 
         if (this.textsValue[key] === undefined) {
             return flag.code;
         }
 
-        const params = { count: flag.count ?? 0, seconds: flag.seconds ?? 0 };
+        const params = { count: flag.count ?? 0, seconds: flag.seconds ?? 0, time: formatClock((flag.seconds ?? 0) * 1000) };
 
         return typeof this.textsValue[key] === 'object' ? this.tc(key, flag.count ?? 1, params) : this.t(key, params);
     }
@@ -344,6 +346,11 @@ export default class extends Controller {
             late.className = 'online-review-row-late small text-body';
             late.textContent = this.t('late_row', { late: formatDelay(entry.late.lateMs) });
             button.append(late);
+        } else if ((entry.flags ?? []).some((flag) => flag.code === 'no_finish_pictures')) {
+            const pictures = document.createElement('span');
+            pictures.className = 'online-review-row-late small text-body';
+            pictures.textContent = this.t('pictures_row');
+            button.append(pictures);
         }
 
         if (Array.isArray(entry.flags) && entry.flags.length > 0) {
@@ -645,7 +652,7 @@ export default class extends Controller {
         });
         const why = document.createElement('p');
         why.className = 'small mb-0';
-        why.textContent = this.t('late_why');
+        why.textContent = this.t(this.cameraValue ? 'late_why' : 'late_why_timer');
         nodes.push(line, why);
 
         const { before, after } = this.cameraValue ? photosAround(this.detail.media, late.momentMs) : { before: null, after: null };

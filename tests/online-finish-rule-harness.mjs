@@ -8,10 +8,13 @@ import { readFileSync } from 'node:fs';
 import {
     cameraMissing,
     codePartners,
+    CONFIRM_POLL_MS,
+    confirmationDue,
     controlsOffer,
     currentFinish,
     effectiveMode,
     nextDeviceMode,
+    deviceLook,
     devicePlan,
     emptyProgress,
     evidenceWanted,
@@ -27,12 +30,21 @@ import {
     pairingLive,
     pairingPollMs,
     pairingsOf,
+    PARTNER_GONE_MS,
+    PARTNER_POLL_MS,
+    PARTNER_SILENT_MS,
+    partnerSilenceMs,
+    readyBlocker,
     readyRoles,
     rolesStale,
     saveDeviceMode,
     saveProgress,
     screenFor,
     takenByPartner,
+    unpairedElsewhere,
+    waitReason,
+    waitsForHost,
+    withoutEndedPairs,
 } from '../assets/online/compete_flow.js';
 import { deriveView } from '../assets/online/round_state.js';
 
@@ -429,6 +441,140 @@ scenario('a camera device without its partner (the next round, another day) film
     assert.equal(next.mode, 'both');
     assert.equal(next.controls, true);
     assert.equal(next.paired, false);
+});
+
+// The notebook (B) is the Done button of the phone (A), which films; each was heard of so long before the answer
+const heardOf = ({ phone = 1000, notebook = 1000, camera = 'required' } = {}) => ({
+    serverNowMs: 1_000_000,
+    round: { id: 'r1', settings: { camera, autoConfirm: true } },
+    entry: {
+        devices: [
+            { deviceId: 'A', camera: true, controls: false, sound: false, lastSeenMs: phone === null ? null : 1_000_000 - phone },
+            { deviceId: 'B', camera: false, controls: true, sound: true, lastSeenMs: notebook === null ? null : 1_000_000 - notebook },
+        ],
+        pairs: [['A', 'B']],
+    },
+});
+
+scenario('the filming phone dies: the Done button says so after 45 s and no sooner - and is calm again when it is back', () => {
+    const notebook = (more) => deviceLook({ mode: 'controls', state: heardOf(more), deviceId: 'B' });
+
+    // A healthy phone beats every 15 s - a late answer on top of it is still nothing
+    for (const phone of [0, 15_000, 19_000, PARTNER_GONE_MS - 1]) {
+        assert.deepEqual(notebook({ phone }), { look: 'controls', finish: 'full', gone: null, partnerGone: false }, String(phone));
+    }
+
+    assert.equal(notebook({ phone: PARTNER_GONE_MS }).gone, 'camera');
+    assert.equal(notebook({ phone: 2000 }).gone, null, 'back again');
+    assert.equal(notebook({ phone: null }).gone, null, 'the server does not know now: nothing is claimed');
+    // Its own silence is not the other one's
+    assert.equal(notebook({ notebook: 500_000 }).gone, null);
+});
+
+scenario('the Done button dies: the filming phone always has Finished, small while the other one answers, full once it does not', () => {
+    const phone = (more) => deviceLook({ mode: 'camera', state: heardOf(more), deviceId: 'A' });
+
+    assert.deepEqual(phone(), { look: 'camera', finish: 'small', gone: null, partnerGone: false });
+    assert.equal(phone({ notebook: PARTNER_SILENT_MS - 1 }).finish, 'small');
+    assert.deepEqual(phone({ notebook: PARTNER_SILENT_MS }), { look: 'camera', finish: 'full', gone: null, partnerGone: false });
+    assert.equal(phone({ notebook: PARTNER_GONE_MS }).gone, 'finish');
+    assert.equal(phone({ notebook: null }).finish, 'small');
+    // Its roles stay what they are: what the page shows never makes the two fight over the link
+    assert.deepEqual(readyRoles({ mode: 'camera', paired: true, sound: false }).roles, { camera: true, controls: false, sound: false });
+});
+
+scenario('a round without a camera: every device is simply a timer, whatever it was for', () => {
+    for (const [mode, deviceId] of [['camera', 'A'], ['controls', 'B'], ['both', 'A']]) {
+        const look = deviceLook({ mode, state: heardOf({ camera: 'none' }), deviceId });
+        assert.deepEqual([look.look, look.finish, look.gone], ['both', 'full', null], mode);
+        assert.equal(controlsOffer({ mode, state: heardOf({ camera: 'none' }), deviceId }), 'no', mode);
+    }
+
+    // Nobody needs the other one there - only the sound it may have
+    assert.deepEqual(deviceLook({ mode: 'camera', state: heardOf({ camera: 'none', notebook: 60_000 }), deviceId: 'A' }), { look: 'both', finish: 'full', gone: null, partnerGone: true });
+    // Alone, in either round: exactly the page of before two devices
+    assert.deepEqual(deviceLook({ mode: 'both', state: alone, deviceId: 'A' }), { look: 'both', finish: 'full', gone: null, partnerGone: false });
+});
+
+scenario('a device that is missed is asked about more often for a moment, then as before', () => {
+    const poll = (phone, more = {}) => pairingPollMs({
+        pairing: null, serverNowMs: 0, paired: true, running: true, waitsForCamera: false,
+        partnerSilence: partnerSilenceMs({ mode: 'controls', state: heardOf({ phone }), deviceId: 'B' }), ...more,
+    });
+
+    assert.equal(poll(15_500), PAIRED_POLL_MS);
+    assert.equal(poll(16_000), PARTNER_POLL_MS);
+    assert.equal(poll(PARTNER_GONE_MS - 1), PARTNER_POLL_MS);
+    assert.equal(poll(PARTNER_GONE_MS), PAIRED_POLL_MS, 'gone is gone - it is heard of when it comes back');
+    assert.equal(poll(null), PAIRED_POLL_MS);
+    assert.equal(pairingPollMs({ pairing: null, serverNowMs: 0, paired: false, running: true, waitsForCamera: false }), null, 'a device alone: as before');
+});
+
+scenario('why "I\'m ready" waits: the first thing missing, in order', () => {
+    const on = { camera: { status: 'live' }, clock: { synced: true }, mode: 'required' };
+    const off = { status: 'off' };
+    const notSynced = { synced: false };
+
+    assert.equal(readyBlocker(on), null);
+    assert.equal(readyBlocker({ ...on, camera: off, clock: notSynced }), 'camera_clock');
+    assert.equal(readyBlocker({ ...on, camera: off }), 'camera');
+    assert.equal(readyBlocker({ ...on, clock: notSynced, detectionBlocks: true }), 'clock');
+    assert.equal(readyBlocker({ ...on, detectionBlocks: true }), 'detection');
+    // The Done button next to a phone that is not ready: its clock is fine, nobody films
+    assert.equal(readyBlocker({ camera: off, clock: { synced: true }, mode: 'none', cameraMissing: true }), 'partner');
+    assert.equal(readyBlocker({ camera: off, clock: notSynced, mode: 'none', cameraMissing: true }), 'clock');
+    assert.equal(readyBlocker({ camera: off, clock: { synced: true }, mode: 'none' }), null);
+});
+
+scenario('"Use only this device": the other one is no partner at once, before the server knows - and may be paired again', () => {
+    const ended = new Set(['A|B']);
+    const state = withoutEndedPairs(heardOf(), ended);
+
+    assert.deepEqual(codePartners(state, 'A'), []);
+    assert.equal(devicePlan({ mode: 'both', state, deviceId: 'A' }).paired, false, 'its row stays for the review - it is no partner');
+    assert.equal(devicePlan({ mode: 'both', state, deviceId: 'A' }).sound, true, 'the sound comes back with it');
+    assert.equal(deviceLook({ mode: 'both', state, deviceId: 'A' }).finish, 'full');
+    assert.equal(ended.size, 1, 'the server still lists them');
+
+    const told = { ...heardOf(), entry: { ...heardOf().entry, pairs: [] } };
+    assert.equal(withoutEndedPairs(told, ended), told);
+    assert.equal(ended.size, 0, 'it knows now');
+    assert.deepEqual(codePartners(withoutEndedPairs(heardOf(), ended), 'A'), ['B'], 'paired again later');
+});
+
+scenario('the device that was let go says so and has no Finished any more', () => {
+    const before = heardOf();
+    const after = { ...before, entry: { ...before.entry, pairs: [] } };
+
+    assert.equal(unpairedElsewhere(before, after, 'B'), true);
+    assert.equal(unpairedElsewhere(after, after, 'B'), false, 'once');
+    assert.equal(unpairedElsewhere(null, after, 'B'), false, 'a page just loaded');
+    assert.equal(unpairedElsewhere(before, before, 'B'), false);
+    assert.equal(unpairedElsewhere(before, { ...after, entry: null }, 'B'), false, 'nothing known');
+    assert.equal(unpairedElsewhere(before, { ...after, round: { ...after.round, id: 'r2' } }, 'B'), false, 'another round');
+
+    // It never agreed to the photos (it was only the Done button): still said, before they are asked for
+    const running = { ...after, round: { id: 'r1', status: 'running', startedAtMs: 900_000, stoppedAtMs: null, endsAtMs: 4_500_000, minutesLimit: 60 } };
+    const screen = (more) => screenFor({ state: running, view: deriveView(running, 1_000_000), consent: false, progress: { ...emptyProgress(), ready: true }, finish: null, ...more });
+    assert.equal(screen({ takenOver: true }), 'taken_over');
+    assert.equal(screen({ takenOver: false }), 'welcome');
+});
+
+scenario('an automatic camera round: the page asks whether its finish was confirmed, and says why it waits', () => {
+    const finish = { eventId: 'b1', momentMs: 950_000 };
+    const state = heardOf();
+
+    assert.equal(confirmationDue(state, finish), true);
+    assert.equal(confirmationDue({ ...state, entry: { ...state.entry, confirmedMomentMs: 950_000 } }, finish), false);
+    assert.equal(confirmationDue(state, null), false);
+    assert.equal(confirmationDue(heardOf({ camera: 'none' }), finish), false, 'the simple timer needs no pictures');
+    assert.equal(confirmationDue({ ...state, round: { settings: { camera: 'required' } } }, finish), false, 'a person confirms');
+    assert.equal(pairingPollMs({ pairing: null, serverNowMs: 0, paired: false, running: true, waitsForCamera: false, unconfirmed: true }), CONFIRM_POLL_MS);
+
+    const waiting = { ...state, entry: { ...state.entry, waitsForHost: true, waitsForPictures: true, finish } };
+    assert.equal(waitsForHost({ state: waiting, finish, progress: emptyProgress(), isPending: () => false, serverNowMs: 1_000_000 }), true);
+    assert.equal(waitReason(waiting), 'pictures');
+    assert.equal(waitReason({ ...waiting, entry: { ...waiting.entry, waitsForPictures: undefined } }), 'late');
 });
 
 process.stdout.write(JSON.stringify(results));

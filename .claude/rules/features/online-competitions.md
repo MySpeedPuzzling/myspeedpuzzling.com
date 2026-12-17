@@ -108,6 +108,14 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   Pairing code (`online_pairing_code`, hash only, 6 chars, 10 min, once, locked row, `/pair`, limits `online_pair_ip`
   20/10 min + `online_pair_site`, failed codes only, redacted by `OnlineTokenRedactor`). Controls device asks video as `screen`
   (`planVideo` input `secondScreen`). Control room still shows the last tap not undone by its own id (TODO).
+  **Finished is on every device always** (`deviceLook()`: smaller on the filming one while the other answers; a round
+  without a camera never speaks of filming). Other device silent (state `entry.devices[].lastSeenMs`, redis): 20 s =
+  full-size Finished, 45 s = said, with "Film with this device". "Use only this device" = event `device.unpaired` (codes
+  deleted). Consent to the photos mid-round = a panel under Finished, never the welcome over it.
+- **Automatic confirmation in a camera round needs pictures around the finish** (`OnlineFinishPictures`, one device too):
+  a verified photo/burst of its tap or a periodic one ≤ 90 s before it; else flag `no_finish_pictures` + `waitsForPictures`,
+  re-asked when a picture is verified (`OnlineFinishPictureArrived`) and at the round's end. A test that expects an
+  automatic result in a camera round must seed `evidence(…, verified: true)`.
 - **Join link** (§3.4, `competition.online_join_token`, organiser card on the Online timing page, `EnableOnlineJoin` /
   `DisableOnlineJoin` (deletes the token) / `RegenerateOnlineJoinLink` / `ChangeOnlineRoundJoining`): `/join/{token}` →
   `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, works for a draft - the token is the right; a

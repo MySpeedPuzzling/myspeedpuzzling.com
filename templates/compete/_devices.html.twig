@@ -1,19 +1,21 @@
 {#
     Two devices (docs/features/online-competitions/venue.md §4): what this device is for and the way to bring a second
-    one - one films the puzzle, the other has the clock and the Done button, or one does both. Painted by
+    one - one films the puzzle, the other has the clock and the Finished button, or one does both. In a round without a
+    camera one quiet line offers a second device, and nothing speaks of filming. Painted by
     compete_controller.js paintDevices(): shown on the round's screens, the pairing code (a QR code of /pair with the code
     after `#`) while asked for, the roles, the sound. Phone first: a closed <details> below the screen.
 #}
 <details class="compete-devices" data-compete-show="devices" hidden>
     <summary class="compete-devices-summary">
-        <i class="bi bi-phone me-1" aria-hidden="true"></i><i class="bi bi-laptop me-2" aria-hidden="true"></i>{{ 'online_devices.panel.title'|trans }}
+        <i class="bi bi-phone me-1" aria-hidden="true"></i><i class="bi bi-laptop me-2" aria-hidden="true"></i><span data-compete-show="devicesTitle" hidden>{{ 'online_devices.panel.title'|trans }}</span><span data-compete-show="devicesTitlePair">{{ 'online_devices.panel.pair_button'|trans }}</span>
         <span class="compete-devices-mode" data-compete-field="devicesMode"></span>
     </summary>
 
     <div class="compete-devices-body">
-        <p class="small text-muted mb-2" data-compete-show="devicesPairButton">{{ 'online_devices.panel.intro'|trans }}</p>
+        <p class="small text-muted mb-2" data-compete-show="devicesPairIntro">{{ 'online_devices.panel.intro'|trans }}</p>
+        <p class="small text-muted mb-2" data-compete-show="devicesPairIntroTimer" hidden>{{ 'online_devices.panel.intro_timer'|trans }}</p>
         <button type="button" class="btn btn-outline-primary w-100" data-compete-show="devicesPairButton" data-action="compete#showPairingCode">
-            <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_devices.panel.pair_button'|trans }}
+            <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_devices.panel.show_code'|trans }}
         </button>
         <p class="small text-muted mt-2 mb-0" data-compete-show="devicesPairExpired" role="status" hidden>{{ 'online_devices.pairing.expired'|trans }}</p>
         <p class="small text-danger mt-2 mb-0" data-compete-show="devicesPairFailed" role="alert" hidden>{{ 'online_devices.panel.pair_failed'|trans }}</p>
@@ -28,11 +30,13 @@
         </div>
 
         <p class="small mb-2" data-compete-show="devicesPartner" hidden><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>{{ 'online_devices.panel.partner'|trans }}</p>
+        <p class="small mb-2" data-compete-show="devicesPartnerGone" hidden><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ 'online_devices.gone.short'|trans }}</p>
 
         <div class="compete-devices-roles">
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseControls" data-action="compete#useAsControls">{{ 'online_devices.use_as_controls'|trans }}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseControls" data-action="compete#useAsControls" hidden>{{ 'online_devices.use_as_controls'|trans }}</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseCamera" data-action="compete#useAsCamera" hidden>{{ 'online_devices.use_as_camera'|trans }}</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseBoth" data-action="compete#useAsCamera" hidden>{{ 'online_devices.use_both'|trans }}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesConnect" data-action="compete#useAsControls" hidden>{{ 'online_devices.connect'|trans }}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseAlone" data-action="compete#useOnlyThisDevice" hidden>{{ 'online_devices.use_both'|trans }}</button>
         </div>
 
         <p class="small mb-0 mt-2" data-compete-show="devicesSoundHere" hidden><i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'online_devices.sound.here'|trans }}</p>

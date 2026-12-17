@@ -311,6 +311,12 @@ const scenarios = {
         assert.equal(participantView(participant({ otherDevice: null }), { serverNowMs: START }).otherDevice, false);
         assert.equal(participantView(participant({ otherDevice: { deviceId: 'laptop-1', lastSeenMs: null } }), { serverNowMs: START }).otherDevice, false, 'no time, no claim');
 
+        // Two devices paired with a code are one puzzler's (venue.md §4) - a stranger's is not
+        const paired = participant({ otherDevice: { deviceId: 'laptop-1', lastSeenMs: lastSeen, paired: true } });
+        assert.equal(participantView(paired, { serverNowMs: START }).otherDevicePaired, true);
+        assert.equal(participantView(paired, { serverNowMs: lastSeen + ONLINE_FRESH_MS + 1 }).otherDevicePaired, false);
+        assert.equal(participantView(withOther, { serverNowMs: START }).otherDevicePaired, false);
+
         // Only the other device beats - the holder's presence is not known, the other device still shows
         const onlyOther = participantView(participant({ presence: null, otherDevice: { deviceId: 'laptop-1', lastSeenMs: lastSeen } }), { serverNowMs: START });
         assert.equal(onlyOther.otherDevice, true);

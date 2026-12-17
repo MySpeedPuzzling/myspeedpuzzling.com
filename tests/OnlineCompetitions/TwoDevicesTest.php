@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Results\OnlineReviewNote;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReview;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -449,6 +450,78 @@ final class TwoDevicesTest extends KernelTestCase
         self::getContainer()->get(CompetitionParticipantRepository::class)->get(self::OLIVIA)->onlineToken = 'NewTokenAfterRegenerat';
         $this->entityManager()->flush();
         self::assertSame([], $this->stateOf('NewTokenAfterRegenerat')['entry']['pairs'] ?? null, 'a link made anew starts alone');
+    }
+
+    /**
+     * "Use only this device": the pairing is over for both, whichever of them says so; the rows of who filmed stay for the
+     * review
+     */
+    public function testUsingOnlyOneDeviceEndsThePairingForBoth(): void
+    {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $nowMs = TestClock::milliseconds();
+        $this->record(self::CAMERA, [self::ready($nowMs + 1_000, camera: true, controls: false, sound: false)]);
+        $this->record(self::NOTEBOOK, [self::ready($nowMs + 2_000, camera: false, controls: true, sound: true)]);
+
+        $alone = $this->record(self::NOTEBOOK, [
+            self::event('device.unpaired', $nowMs + 3_000),
+            self::ready($nowMs + 3_000, camera: true, controls: true, sound: true),
+        ]);
+
+        self::assertSame([OnlineRoundsFixture::ENTRY_CONNECTED], $alone->signalEntries, 'the other device hears of it');
+        self::assertSame([], $this->pairs());
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+        self::assertCount(2, $this->devices());
+
+        // The other one is a stranger now: it takes the entry only as any device would - by being used instead
+        $instead = $this->record(self::CAMERA, [self::ready($nowMs + 4_000, camera: true, controls: true, sound: true)]);
+        self::assertTrue($instead->activeDeviceChanged);
+        self::assertSame(self::CAMERA, $this->activeDevice());
+    }
+
+    public function testAnUnpairToldLateDoesNotEndAPairingMadeAfterIt(): void
+    {
+        $beforeMs = TestClock::milliseconds() - 60_000;
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+
+        $this->record(self::CAMERA, [self::event('device.unpaired', $beforeMs)]);
+        self::assertSame([[self::CAMERA, self::NOTEBOOK]], $this->pairs());
+
+        // A device that is in no pairing ends none
+        $this->record('a-stranger', [self::event('device.unpaired', TestClock::milliseconds() + 1_000)]);
+        self::assertSame([[self::CAMERA, self::NOTEBOOK]], $this->pairs());
+    }
+
+    /**
+     * A device that dies: the other one reads when it was last heard of - from the heartbeats, which touch no database
+     */
+    public function testEveryDeviceReadsWhenTheOtherWasLastHeardOf(): void
+    {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $nowMs = TestClock::milliseconds();
+        $this->record(self::CAMERA, [self::ready($nowMs - 200_000, camera: true, controls: false, sound: false)]);
+        $this->record(self::NOTEBOOK, [self::ready($nowMs - 199_000, camera: false, controls: true, sound: true)]);
+        $presence = self::getContainer()->get(OnlinePresence::class);
+        // The notebook holds no entry and is still heard of
+        $presence->beat(self::ROUND, self::OLIVIA, ['deviceId' => self::CAMERA, 'visible' => true], $nowMs + 60_000);
+        $presence->beat(self::ROUND, self::OLIVIA, ['deviceId' => self::NOTEBOOK, 'visible' => true], $nowMs + 90_000, holdsEntry: false);
+
+        $seen = [];
+
+        foreach ($this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['devices'] ?? [] as $device) {
+            $seen[$device['deviceId']] = $device['lastSeenMs'];
+        }
+
+        self::assertSame($nowMs + 60_000, $seen[self::CAMERA] ?? null);
+        self::assertSame($nowMs + 90_000, $seen[self::NOTEBOOK] ?? null);
+    }
+
+    /**
+     * @return null|list<array{string, string}>
+     */
+    private function pairs(): null|array
+    {
+        return $this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['pairs'] ?? null;
     }
 
     private function pair(string $shown, string $typed): void

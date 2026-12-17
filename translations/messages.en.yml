@@ -11509,7 +11509,7 @@ compete:
         not_entered_title: "You are not entered in this round"
         not_entered_text: "%name% is not in %round%. If you should be, ask the organiser to add you."
         taken_over_title: "Opened on another device"
-        taken_over_text: "Your link is now in use on another phone or computer, and that one takes the photos. Compete on one device only."
+        taken_over_text: "Your link is now in use on another phone or computer, and that one takes the photos."
         taken_over_button: "Use this device instead"
         hidden_warning: "This page was in the background for %time%. Keep it open and in front of you for the whole round."
         offline_banner: "Offline - everything is kept on this phone and sent when the connection is back."
@@ -11537,7 +11537,7 @@ compete:
         setup_stand: "Phone on a stand, sideways, at least 30 cm (12 in) above the table and 1-1.2 m (3-4 ft) away."
         setup_view: "The whole puzzle area, all the pieces and your hands in view the whole time - raised hands too."
         setup_mat: "A plain mat in a contrasting colour; light from the side or above, no window behind the puzzle."
-        setup_one_device: "One device per participant - keep this page open and in front of you for the whole round."
+        setup_one_device: "Keep this page open and in front of you for the whole round. You can add a second device below."
         frame_guide: "Your whole puzzle area belongs inside the frame"
         live_banner: "The round has started - get ready and join in. It counts from the official start."
         countdown_banner: "The round is about to start."
@@ -22886,44 +22886,47 @@ event_collection:
         attendees: "Attendees add"
         everybody: "Everybody signed in adds"
 online_devices:
-    use_as_controls: "Use this device as the Done button"
+    use_as_controls: "Use this device for the Finished button"
     use_as_camera: "Film with this device"
     use_both: "Use only this device"
     camera:
-        filming: "Filming. Your Done button is on the other device."
+        filming: "Filming your puzzle."
         missing: "No other device is filming yet. Get it ready first, or film with this device."
     finish:
         elsewhere: "Recorded on your other device."
+        or_elsewhere: "or tap it on your other device"
     panel:
         title: "Devices"
-        intro: "Film with this phone and keep the clock and the Done button on a second phone or a notebook."
+        intro: "Film with this phone and keep the clock and the Finished button on a second phone or a notebook."
         pair_button: "Use a second device"
         pair_failed: "We could not make a code. Check the connection and try again."
         partner: "Your second device is connected."
         paired_notice: "Your second device is connected."
+        intro_timer: "Your second device shows the same clock, and either one can record your finish."
+        show_code: "Show the code"
     pairing:
         scan: "Scan this code with the other device:"
         or_type: "Or open"
         close: "Close"
         expires: "The code works for %time%, once."
-        expired: "This code has run out. Ask for a new one."
+        expired: "This code has run out. Show a new one."
     sound:
         here: "The sound plays on this device."
         elsewhere: "The sound plays on the other device."
         move_here: "Play it here"
     mode:
-        both: "Films and has Done"
+        both: "Films and has the Finished button"
         camera: "Films"
-        controls: "Done button"
+        controls: "Finished button"
     pair:
         title: "Connect a second device"
         eyebrow: "Online competition"
         code_label: "Code from your other device"
-        help: "Your other device shows it under Devices, Use a second device."
+        help: "Your other device shows it under Use a second device."
         submit: "Connect"
-        after: "This device then shows the clock and the Done button. The other device films."
+        after: "Both devices are yours then: they show the same clock, and either one can record your finish."
         error:
-            not_usable: "This code does not work. Ask for a new one on your other device."
+            not_usable: "This code does not work. Show a new one on your other device."
             expired: "The page was open too long. Please try again."
             too_many: "Too many tries. Please wait a few minutes."
     late:
@@ -22931,14 +22934,36 @@ online_devices:
         control: "Waits for you in the review: came %late% late"
         review:
             waiting: "Waiting for you: this result was not recorded by itself"
-            done: "Done at %moment%, arrived at %arrived%: %late% later."
+            done: "Finished at %moment%, arrived at %arrived%: %late% later."
             pieces: "Pieces reported at %moment%, arrived at %arrived%: %late% later."
             why: "A device without a connection sends a result late like this. Look at the photos from that time, then confirm it."
             row: "Came %late% late"
+            why_timer: "A device without a connection sends a result late like this. Check the moment, then confirm it."
     review:
         earlier_tap_elsewhere: "{1}A tap on another device %seconds% s earlier did not count|[0,Inf[%count% taps on another device, up to %seconds% s earlier, did not count"
         no_camera: "Nobody filmed this round: no device had its camera on"
         camera_moved: "Camera moved to the other device at %time%"
+        no_finish_pictures: "No pictures around the finish - the last one was taken at %time%"
+        no_finish_pictures_none: "No pictures around the finish, and none in this round"
+        event_unpaired: "Uses only this device - the second one was disconnected"
+    connect: "Connect the two devices"
+    not_now: "Not now"
+    gone:
+        camera: "Your other device stopped answering. No pictures are being taken."
+        finish: "Your other device stopped answering. Use the Finished button here."
+        short: "Your other device stopped answering."
+    ready:
+        camera: "The camera must be on."
+        detection: "Test the raised hands first, or skip the test."
+    unpaired:
+        title: "No longer connected"
+        text: "You chose to use only your other device. This one records nothing any more."
+    pictures:
+        waiting: "Your result is saved and waits for the organiser: no pictures of your puzzle reached us from around your finish. When they come, it is recorded by itself. Your time does not change."
+        control: "Waits for you in the review: no pictures around the finish"
+        row: "No pictures around the finish"
+    control:
+        two_devices: "2 devices"
 
 live_video:
     see_each_other_help: "On: the participants' pages also show each other's puzzle cameras, like in a video call. Off: only the moderators' pages show them. This only decides what our pages show - other people in the round's video room could still see a puzzle camera."

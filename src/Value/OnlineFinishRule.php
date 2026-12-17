@@ -189,7 +189,7 @@ final readonly class OnlineFinishRule
      * The taps of a run from the entry's stored events (`finish.button`, and the `finish.button.undone` /
      * `finish.button.continued` naming one of them by `{eventId}` - from whichever device)
      *
-     * @param list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>}> $events
+     * @param list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, ...}> $events
      * @return list<OnlineFinishTap>
      */
     public static function tapsFromEvents(array $events): array

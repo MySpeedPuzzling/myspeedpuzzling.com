@@ -67,6 +67,34 @@ readonly final class OnlinePairingCodeRepository
         return new OnlineDevicePairs($pairs);
     }
 
+    /**
+     * The used codes of the participant's personal link that paired devices up to a moment
+     *
+     * @return list<OnlinePairingCode>
+     */
+    public function usedUntil(CompetitionParticipant $participant, DateTimeImmutable $until): array
+    {
+        if ($participant->onlineToken === null) {
+            return [];
+        }
+
+        /** @var list<OnlinePairingCode> $codes */
+        $codes = $this->entityManager->createQueryBuilder()
+            ->select('code')
+            ->from(OnlinePairingCode::class, 'code')
+            ->where('code.participant = :participantId')
+            ->andWhere('code.tokenHash = :tokenHash')
+            ->andWhere('code.usedByDeviceId IS NOT NULL')
+            ->andWhere('code.usedAt <= :until')
+            ->setParameter('participantId', $participant->id->toString())
+            ->setParameter('tokenHash', hash('sha256', $participant->onlineToken))
+            ->setParameter('until', $until)
+            ->getQuery()
+            ->getResult();
+
+        return $codes;
+    }
+
     public function existsWithHash(string $codeHash): bool
     {
         return $this->entityManager->getConnection()->fetchOne('SELECT 1 FROM online_pairing_code WHERE code_hash = :codeHash', ['codeHash' => $codeHash]) !== false;

@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineFinishPictures;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 
 /**
@@ -20,7 +21,8 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
  * `{eventId}`; a run is one start of the round clock - an earlier run's taps lie before its start), the latest finish
  * candidate of the run (Phase 2: raised hands the phone's detector held - with how many the run has), when the pieces
  * reported at time-up were meant and received, whether there is an official result, and the latest
- * uploaded periodic photo. One statement, whatever the number of participants; the photos' rows in one more
+ * uploaded periodic photo; which of its devices were paired with a code (OnlineDevicePairs) and the pictures around the tap
+ * (OnlineFinishPictures). One statement, whatever the number of participants; the photos' rows in one more
  * (latestPhotos()) - pinned by OnlineLiveQueryBudgetTest. A pair/team round has one row per team (OnlineTeamEntrants,
  * docs/features/online-competitions/join-link.md §3.3) - labelled by the team, its online entry the captain's.
  *
@@ -50,6 +52,8 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
  *     candidate_count: int,
  *     photo_id: null|string,
  *     photo_taken_ms: null|int,
+ *     pairs: list<array{string, string}>,
+ *     pictures: null|OnlineFinishPictures,
  * }
  */
 readonly final class GetOnlineLiveParticipants
@@ -84,6 +88,11 @@ readonly final class GetOnlineLiveParticipants
             $where = "WHERE cpr.round_id = :roundId\n    AND {$going}\nORDER BY lower(cp.name), cp.id";
         }
 
+        // The devices paired with a code (venue.md §4) - on any member's link of a team
+        $pairedOn = $teams
+            ? 'code.participant_id IN (SELECT member.participant_id FROM competition_participant_round member WHERE member.team_id = e.team_id)'
+            : 'code.participant_id = cp.id';
+        $pictures = OnlineFinishPictureFacts::columns('e');
         $resultOf = $teams ? 'e' : 'cpr';
         $hasResult = "({$resultOf}.result_seconds IS NOT NULL OR {$resultOf}.result_pieces_placed IS NOT NULL OR {$resultOf}.result_did_not_start)";
         $tapOfTheRun = $runStartedAtMs === null ? 'AND FALSE' : 'AND e.client_ms >= :runStartedAtMs';
@@ -106,15 +115,24 @@ SELECT
     tap.id AS tap_id,
     tap.client_ms AS tap_ms,
     tap.received_at_ms AS tap_received_ms,
+    tap.own_picture,
+    tap.last_periodic_ms,
     candidate.id AS candidate_id,
     candidate.client_ms AS candidate_ms,
     candidate.received_at_ms AS candidate_received_ms,
     candidate.candidates AS candidate_count,
     photo.id AS photo_id,
-    photo.taken_ms AS photo_taken_ms
+    photo.taken_ms AS photo_taken_ms,
+    (
+        SELECT json_agg(json_build_array(code.device_id, code.used_by_device_id))
+        FROM online_pairing_code code
+        WHERE {$pairedOn}
+            AND code.used_by_device_id IS NOT NULL
+    ) AS pairs
 {$entrants}
 LEFT JOIN LATERAL (
-    SELECT e.id, e.client_ms, e.received_at_ms
+    SELECT e.id, e.client_ms, e.received_at_ms,
+    {$pictures}
     FROM online_entry_event e
     WHERE e.online_entry_id = oe.id
         AND e.type = :tap
@@ -238,7 +256,26 @@ SQL,
             'candidate_count' => self::integer($row['candidate_count']) ?? 0,
             'photo_id' => self::string($row['photo_id']),
             'photo_taken_ms' => self::integer($row['photo_taken_ms']),
+            'pairs' => self::pairs($row['pairs']),
+            'pictures' => OnlineFinishPictureFacts::of($row),
         ];
+    }
+
+    /**
+     * @return list<array{string, string}>
+     */
+    private static function pairs(mixed $value): array
+    {
+        $pairs = [];
+        $decoded = is_string($value) ? json_decode($value, true) : null;
+
+        foreach (is_array($decoded) ? $decoded : [] as $pair) {
+            if (is_array($pair) && is_string($pair[0] ?? null) && is_string($pair[1] ?? null)) {
+                $pairs[] = [$pair[0], $pair[1]];
+            }
+        }
+
+        return $pairs;
     }
 
     private static function string(mixed $value): null|string

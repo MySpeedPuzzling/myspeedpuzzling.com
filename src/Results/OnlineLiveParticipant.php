@@ -19,7 +19,7 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
     /**
      * @param null|Presence $presence
      * @param list<string> $flags
-     * @param null|array{deviceId: null|string, lastSeenMs: null|int} $otherDevice
+     * @param null|array{deviceId: null|string, lastSeenMs: null|int, paired?: true} $otherDevice
      */
     public function __construct(
         public string $participantId,
@@ -43,7 +43,8 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
         public null|string $photoMediaId,
         public null|int $photoTakenMs,
         public null|string $photoUrl,
-        // Another device beat on the same link (kept apart from the holder's presence) - its id and when it was seen
+        // Another device beat on the same link (kept apart from the holder's presence) - its id and when it was seen;
+        // `paired`, only then: the two were paired with a code (venue.md §4) - nothing unusual
         public null|array $otherDevice = null,
         public null|string $candidateEventId = null,
         public null|int $candidateMomentMs = null,
@@ -52,6 +53,8 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
         // How late the Done (else the pieces) came that now waits for a host (OnlineLateReport, venue.md §4) - null: it
         // came in time, somebody decided, or the round does not confirm by itself
         public null|int $waitsLateMs = null,
+        // ... or has no pictures around it in a camera round (OnlineFinishPictures)
+        public bool $waitsForPictures = false,
     ) {
     }
 
@@ -95,6 +98,7 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
             ],
             // Only then - every other row keeps its keys
             ...($this->waitsLateMs === null ? [] : ['waitsLateMs' => $this->waitsLateMs]),
+            ...($this->waitsForPictures ? ['waitsForPictures' => true] : []),
         ];
     }
 }

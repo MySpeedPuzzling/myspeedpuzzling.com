@@ -57,6 +57,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   `paired` is never believed) the device's row (OnlineEntryDevice) and its `roles` - a device without the camera role
  *   never takes the entry (activeDeviceId stays the camera device), a device taking the camera or the sound takes it
  *   from the others; a device that is not paired takes the entry with every ready, exactly as it always did;
+ *   `device.unpaired` ("Use only this device") → the codes that paired the device with others are gone
+ *   (OnlineDevicePairs), up to its moment: devices paired again later stay so; the rows of who filmed stay for the review;
  *   `timeup.pieces` → the reported pieces and measure (the round's when none is named) - the latest report of the
  *   round's current run wins (a run is one start of the round clock: a report from before its start belongs to a run
  *   that was reset, and is stored without changing the entry);
@@ -142,6 +144,8 @@ readonly final class RecordOnlineEntryEventsHandler
         $signalled = [];
         /** @var null|OnlineDevicePairs $pairs the devices paired for this link - read with the first `device.ready` */
         $pairs = null;
+        /** @var array<string, true> $unpaired online entry id => its devices were told apart in this batch */
+        $unpaired = [];
         $now = $this->clock->now();
 
         foreach ($new as $input) {
@@ -210,6 +214,12 @@ readonly final class RecordOnlineEntryEventsHandler
                 }
             }
 
+            if ($input->type === OnlineEventType::DeviceUnpaired) {
+                $pairs = $this->unpair($participant, $message->deviceId, $pairs ?? $this->onlinePairingCodeRepository->pairsOf($participant), $input->clientMs);
+                $signalled[$entryId] = $onlineEntry;
+                $unpaired[$entryId] = true;
+            }
+
             if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued], true)) {
                 $signalled[$entryId] = $onlineEntry;
             }
@@ -265,7 +275,7 @@ readonly final class RecordOnlineEntryEventsHandler
 
         foreach ($signalled as $entryId => $onlineEntry) {
             // A device alone hears of its own taps - only an entry with devices in a pairing is told
-            if (($devices[$entryId] ?? []) !== []) {
+            if (($devices[$entryId] ?? []) !== [] || isset($unpaired[$entryId])) {
                 $signalEntries[] = $onlineEntry->entry->id->toString();
             }
         }
@@ -428,6 +438,25 @@ readonly final class RecordOnlineEntryEventsHandler
         }
 
         return $devices;
+    }
+
+    /**
+     * "Use only this device": the codes that brought the device and its partners together are deleted - the ones used up to
+     * the moment it was tapped (a tap told late never ends a pairing made after it).
+     */
+    private function unpair(CompetitionParticipant $participant, string $deviceId, OnlineDevicePairs $pairs, int $atMs): OnlineDevicePairs
+    {
+        $group = [$deviceId, ...$pairs->partnersOf($deviceId)];
+        $ended = [];
+
+        foreach ($this->onlinePairingCodeRepository->usedUntil($participant, new DateTimeImmutable('@' . intdiv($atMs, 1000))) as $code) {
+            if (in_array($code->deviceId, $group, true)) {
+                $ended[] = [$code->deviceId, $code->usedByDeviceId];
+                $this->onlinePairingCodeRepository->delete($code);
+            }
+        }
+
+        return new OnlineDevicePairs(array_values(array_filter($pairs->pairs, static fn (array $pair): bool => !in_array($pair, $ended, true))));
     }
 
     /**

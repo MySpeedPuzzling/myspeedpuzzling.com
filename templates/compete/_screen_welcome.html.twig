@@ -60,22 +60,7 @@
     <form class="compete-consent card" data-camera-only data-turbo="false" data-action="submit->compete#giveConsent" novalidate>
         <div class="card-body">
             <h2 class="h5">{{ 'compete.page.consent_title'|trans }}</h2>
-            <p>{{ 'compete.page.consent_intro'|trans }}</p>
-            <ul>
-                <li>{{ 'compete.page.consent_periodic'|trans }}</li>
-                <li>{{ 'compete.page.consent_finish'|trans }}</li>
-            </ul>
-            <p>{{ 'compete.page.consent_who'|trans }}</p>
-            {# D8: the person holding the phone agrees for everyone at the table #}
-            <p class="fw-medium" data-compete-show="team"{% if state.team is null %} hidden{% endif %}>{{ 'compete.page.consent_team'|trans }}</p>
-            <p>{{ 'compete.page.consent_video'|trans }}</p>
-            <p>{{ 'compete.page.consent_how_long'|trans }}</p>
-            {# The right to object + the privacy policy's online competitions section (LEGAL_TEXTS_V2 section 22, its id) #}
-            <p class="small">
-                {{ 'compete.page.consent_withdraw'|trans({'%email%': '<a href="mailto:support@myspeedpuzzling.com" data-turbo="false">support@myspeedpuzzling.com</a>'})|raw }}
-                <a href="{{ path('privacy_policy') }}#online-competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'compete.page.consent_privacy'|trans }}</a>
-            </p>
-            <p class="small text-muted">{{ 'compete.page.consent_minors'|trans }}</p>
+            {{ include('compete/_consent_text.html.twig') }}
 
             <div class="form-check mb-3">
                 <input class="form-check-input" type="checkbox" id="compete-consent" data-compete-target="consentBox" data-action="change->compete#consentChanged">

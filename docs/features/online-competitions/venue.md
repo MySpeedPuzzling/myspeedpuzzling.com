@@ -331,8 +331,10 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 ### As built (branch `venue-devices`)
 
 - **Roles come from the device.** Each device keeps a mode per participant in localStorage (`compete_flow.js`
-  `DEVICE_MODES`): `both` (a device alone - exactly as before), `camera` (films, no Done button: a big calm picture with
-  "Filming"), `controls` (the clock, Done and undo; the simple timer's look, no camera, no welcome, no detection). Every
+  `DEVICE_MODES`): `both` (a device alone - exactly as before), `camera` (films: a big calm picture with "Filming your
+  puzzle" and a smaller Finished button), `controls` (the clock, Finished and undo; the simple timer's look, no camera, no
+  welcome, no detection). **Finished is on every device, always** - what a device is for only decides how it looks
+  (`deviceLook()`), and two taps are one finish. Every
   `device.ready` says `roles {camera, controls, sound}` (and `paired`, which the server ignores); a ready without them (an
   old page) is exactly what it always was. `OnlineEntryDevice` rows exist only for devices **paired with a code** (plus
   `rolesAtMs` - an older declaration arriving late changes nothing).
@@ -353,19 +355,35 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   out of logs and Sentry. Success = 303 to the personal link with `#paired` → the device becomes `controls`. The device
   that showed the code sees the new pair (it polls every 3 s while the code works; after `expiresAtMs` the code goes
   from the screen, with a line that says so, and so does the poll) and turns into `camera` - only
-  then, once (`compete_flow.js nextDeviceMode()`): "Use only this device" stays chosen even while a dead partner's row
-  is still there. A device kept as `camera` whose entry has no other device (the next round, another day) films and has
+  then, once (`compete_flow.js nextDeviceMode()`). From then on both say "Your second device is connected", also while the
+  other one is not ready yet. A device kept as `camera` whose entry has no other device (the next round, another day) films and has
   Done (`effectiveMode()`). **A mode never outlives its pairing:** a device in no pair of the state is `both`, and that
   is what it keeps (a link made anew, a page opened without a code).
 - **Never a camera round without a camera.** A Done-button device is not ready in a camera round until another device of
   the entry films: "I'm ready" stays off and the page says why, with "Film with this device" beside it
   (`cameraMissing()`; the same notice while the round waits or runs). It is never asked for the camera by itself. The
   server keeps its own check: the review flag `no_camera` (every device that was ready said it did not film) holds the
-  automatic confirmation. In a simple-timer round, which films nothing, the Done button alone is ready (`readyAt`). "Film with this device" makes the device `both` (it keeps Done - the other one may be
-  dead); a Done-button device that never agreed to the photos gets the welcome first and claims the camera right after
-  it, and a heartbeat still naming the dead phone never sends it back to `controls` before its claim is through. A second
-  browser on the same link that chooses "Use this device as the Done button" (the checklist, the "Opened on another
-  device" screen) is sent to `/pair` to type a code first, unless it was paired.
+  automatic confirmation. In a simple-timer round, which films nothing, the Done button alone is ready (`readyAt`).
+  Under a disabled "I'm ready" stands the first thing that is really missing (`readyBlocker()`: camera and clock, camera,
+  clock, the raised-hands test, nobody films yet - the last one with "Film with this device" beside it).
+- **One button, one thing.** "Film with this device" takes the camera (`both` - it keeps Finished; the other one becomes
+  `controls`). "Use only this device" ends the pairing: event `device.unpaired` → the codes of the two used up to its
+  moment are deleted (a tap told late never ends a newer pairing; the device rows stay for the review), the entry is
+  signalled, and the other device says "No longer connected" and records nothing until "Use this device instead". "Connect
+  the two devices" (a second browser on the link that was never paired) leads to `/pair`.
+- **The photos are agreed to where one stands.** A Done-button device that never agreed is asked in a panel under the
+  screen it is on (`filmConsent`, the same text as the welcome, no QR code) - Finished stays above it, and it stays the
+  Done button until it agreed. A heartbeat still naming the dead phone never sends it back to `controls` before its claim
+  is through.
+- **A round without a camera** speaks of no filming anywhere: every device is a full timer, the panel is one quiet line
+  ("Use a second device"), the words on `/pair` are the same for both kinds of round.
+- **A device that dies.** The state's `entry.devices[].lastSeenMs` = the last heartbeat of each device, from redis (a
+  field of its own in the round's presence hash, `OnlinePresence::lastSeenOfDevices()`; the heartbeat's answer is
+  unchanged and it still never touches Postgres), else when its row was last written. Judged against the same answer's
+  `serverNowMs` (`partnerSilenceMs()`), so a page without a connection claims nothing. Devices beat every 15 s: from 16 s
+  the page asks every 5 s; from 20 s the filming device's Finished has its normal size; from 45 s the page says "Your
+  other device stopped answering. No pictures are being taken." with "Film with this device" (the filming one: "Use the
+  Finished button here."), under the Finished button, gone once the device is back. The sound plays here then too.
 - **The finish rule** is `OnlineFinishRule` with its twin `finishOf()`, both pinned by
   `tests/fixtures/online-finish-cases.json`. Decided on the way: the 10 seconds count from the finish's first tap
   (sorted by moment); two taps of one device are never one finish; which finish stands goes by arrival - a later one
@@ -384,8 +402,16 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   `OnlineReviewMoments` (gap marks per moment). **Not yet:** the control room's tap column (`GetOnlineLiveParticipants`)
   still shows the last tap not undone by its own id - with two devices it may show the later tap of a finish, or a tap
   taken back through its partner (`docs/TODO.md`). Detection `on` with two devices still suggests the first tap.
-- **The automatic confirmation** of a device alone is exactly what it was: the tap the review suggests, unless the
+- **The automatic confirmation** of a device alone takes what it always took: the tap the review suggests, unless the
   participant went on from it. Only with paired devices it takes the finish their pages stand on.
+- **In a camera round a finish is confirmed by itself only with pictures around it** (`OnlineFinishPictures`), one device
+  or two: a finish photo or burst of a tap of that finish, or a periodic picture taken at most 90 s before it - and only
+  one that is really in the store (`verified_bytes`). Else it waits for a host with the flag `no_finish_pictures` ("No
+  pictures around the finish - the last one was taken at 00:20"; a camera that died is the same case for one device as for
+  two). Settled without anybody once pictures come: a newly verified one asks for the confirmation again
+  (`OnlineFinishPictureArrived`), and so does the round's end. The puzzler reads why (`entry.waitsForPictures`; the page
+  asks for the state after the confirmation had its turn, `confirmationDue()`), the control room's tile has a chip. Rounds
+  a person reviews are unchanged; the simple timer needs no pictures.
 - **Review flags:** the devices paired with a code count as one for `takeover`; a paired device's camera lost / hidden
   page / offline / reload is left out only while another paired device really held the camera (from the `device.ready`s);
   `several_taps` counts finishes none of whose taps was undone; new `earlier_tap_elsewhere` (count, seconds) and
@@ -418,6 +444,14 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   and for every tap of another device in its run takes the nearest frame (640×360 - the buffer's, not a full-resolution
   still) as the `button` photo and the ±5 s burst. `RegisterOnlineMediaHandler` accepts `button` / `burst` of a
   `finish.button` of the entry up to 10 minutes after `reviewedAt`.
+  **After an automatic confirmation the run's pictures are still taken** - the round goes on, "Keep puzzling" may follow:
+  periodic ones until a minute after the end, sent up to 10 minutes after it; a photo whose tap has not arrived yet is
+  accepted too (it came 50 ms before it). After a person's confirmation it is closed as before.
+- **The control room** shows a pair as a quiet "2 devices"; the amber "Also open on another device" is for one that is not
+  paired (`otherDevice.paired`).
+- **"Tap here once"** (a page opened again): its place stays, empty, until the finger is up and the click has come
+  (`TapHold`) - any tap is that first tap and does its own thing; before, the page jumped up under the finger and the
+  button lost its click.
 - **Sound** on one device: by default the Done-button device (the one in the person's hand); "Play it here" moves it.
 - **Video (for V):** a `controls` device passes `secondScreen: true` in `planVideo`'s input only (never to
   `screenFor()` / `recordingAllowed()`), so `hallPlan()` gives it `room: 'screen'`; the key controllers are untouched.

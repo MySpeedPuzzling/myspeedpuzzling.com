@@ -22,8 +22,8 @@
     <p class="compete-alert compete-alert--live" data-compete-show="countdownBanner" role="status" hidden>{{ 'compete.checklist.countdown_banner'|trans }}</p>
     <div class="compete-alert" data-compete-show="otherDevice" role="status" hidden>
         <p class="mb-2">{{ 'compete.checklist.other_device'|trans }}</p>
-        {# Two devices (venue.md §4): this one may be the Done button next to the camera device #}
-        <button type="button" class="btn btn-sm btn-light" data-action="compete#useAsControls">{{ 'online_devices.use_as_controls'|trans }}</button>
+        {# Two devices (venue.md §4): paired with a code, both may be used #}
+        <button type="button" class="btn btn-sm btn-light" data-action="compete#useAsControls">{{ 'online_devices.connect'|trans }}</button>
     </div>
     {%~ if video is defined and video is not null %}
     {{ include('compete/_video_second_offer.html.twig') }}
@@ -79,7 +79,17 @@
     <button type="button" class="btn btn-success btn-lg compete-ready" data-compete-target="readyButton" data-action="compete#ready" disabled>
         <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'compete.checklist.ready'|trans }}
     </button>
-    <p class="compete-ready-hint small text-muted" data-compete-show="readyHint"><span data-camera-only>{{ 'compete.checklist.ready_hint'|trans }}</span><span data-timer-only>{{ 'compete.checklist.timer_ready_hint'|trans }}</span></p>
+    {# The first thing that is missing (compete_flow.js readyBlocker()) - with what to do about it #}
+    <p class="compete-ready-hint small text-muted" data-compete-show="readyHint" role="status">
+        <span data-compete-show="ready_camera_clock" hidden>{{ 'compete.checklist.ready_hint'|trans }}</span>
+        <span data-compete-show="ready_camera" hidden>{{ 'online_devices.ready.camera'|trans }}</span>
+        <span data-compete-show="ready_clock">{{ 'compete.checklist.timer_ready_hint'|trans }}</span>
+        <span data-compete-show="ready_detection" hidden>{{ 'online_devices.ready.detection'|trans }}</span>
+        <span data-compete-show="ready_partner" hidden>{{ 'online_devices.camera.missing'|trans }}</span>
+    </p>
+    <button type="button" class="btn btn-outline-primary compete-ready-film" data-compete-show="readyFilm" data-action="compete#useAsCamera" hidden>
+        <i class="bi bi-camera-video me-1" aria-hidden="true"></i>{{ 'online_devices.use_as_camera'|trans }}
+    </button>
 
     {{ include('compete/_practice_button.html.twig') }}
 </section>

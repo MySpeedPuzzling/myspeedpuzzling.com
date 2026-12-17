@@ -284,6 +284,7 @@ One page, its screens driven by the round state:
 | `finish.button` / `finish.button.undone` | tap / "I tapped by mistake" within 10 s | fallback + delta |
 | `camera.lost` / `camera.back`, `page.hidden` / `page.visible`, `network.offline` / `online` (logged afterwards) | as they happen | flags for the review |
 | `page.reloaded` (stream RP) | a page (re)opened while the round runs, on a device that was ready - a reload, a tab the browser brought back, the link opened again; once the clock is synced (or after 10 s), stamped with the load's moment; `goneMs` = how long the page before it was gone (the last alive mark on the device: every heartbeat, hidden, `pagehide`), null when unknown. Never in a practice, a preview or on a second screen | the review's flag "Page reloaded" and its line in the timeline ("Page reloaded - gone for 00:00:02.3"); it is also the return of that device's `page.hidden` (the old page went hidden as it went) |
+| `device.unpaired` | "Use only this device" of two paired devices ([venue.md](venue.md) §4) | ends the pairing up to its moment; a line in the timeline |
 | `timeup.pieces` | participant reports pieces left / placed | unfinished result |
 
 **Outbox.** Events go into IndexedDB first and are sent in batches, retried until acknowledged (`official_results_outbox.js` pattern: one sending tab, backoff, `beforeunload` warning while anything is unsent). A finish recorded offline keeps its exact time; the server marks it "arrived late" and the review sees by how much.

@@ -581,6 +581,22 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertNotSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->participant(self::ARTHUR)['online_token']);
     }
 
+    public function testAGuestReplacedInEveryRoundNeedsAHostAlthoughTheirNameWasNeverUsed(): void
+    {
+        $tina = OnlineVenueScene::addParticipant($this->database, 'Tina Third');
+        $this->answer($this->checkIn(name: 'Sam Stand-in', insteadOf: 'Tina Third')->checkInId, true, null);
+        self::assertSame([], $this->roundsOf($tina));
+
+        // Her name alone would open a page without a round
+        $outcome = $this->checkIn(name: 'Tina Third');
+        self::assertNull($outcome->onlineToken);
+        self::assertSame('pending', $this->statusOf($outcome->checkInId));
+
+        $answer = $this->answer($outcome->checkInId, true, $tina);
+        self::assertSame('Tina Third', $answer->name);
+        self::assertSame([OnlineVenueScene::SOLO], $this->roundsOf($tina));
+    }
+
     public function testARoundThatStartedOrGotAResultWhileTheHostWasDecidingStaysWithTheOriginal(): void
     {
         $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [self::ARTHUR]);

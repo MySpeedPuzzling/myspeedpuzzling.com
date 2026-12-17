@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
+use SpeedPuzzling\Web\Query\GetVenueReplacement;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
@@ -45,8 +46,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * 2. "I'm playing instead of …" is always a request (`replaces` = the one participant the name matched, if one did);
  * 3. a signed-in player linked to a participant of the event who is going is in at once when that link is proven
  *    (CompetitionParticipant::isProvenToBeThePlayers()). A name they only picked from the list ("This is me") is nobody's
- *    proof and never hands out the personal link, and neither does a participant whose last check-in a host took back:
- *    both are a host's decision. One with a request waiting gets it again;
+ *    proof and never hands out the personal link, and neither does a participant whose last check-in a host took back
+ *    or who gave every round to a substitute: all are a host's decision. One with a request waiting gets it again;
  * 4. a name (the guest's, or the profile name of a signed-in player linked to nobody there) is compared with the event's
  *    people (VenueNameMatcher). **Exactly one free exact match** (not linked to an account, not used, going) is in at
  *    once - and only for a guest. Anything else that matches - linked, used, several, or only similar - is a request:
@@ -69,6 +70,7 @@ readonly final class CheckInToVenueHandler
         private PlayerRepository $playerRepository,
         private GetVenueEvents $getVenueEvents,
         private GetCompetitionParticipants $getCompetitionParticipants,
+        private GetVenueReplacement $getVenueReplacement,
         private VenueNameMatcher $nameMatcher,
         private VenueCheckInRepeat $repeat,
         private JoinOnlineRoundHandler $joinOnlineRoundHandler,
@@ -143,11 +145,13 @@ readonly final class CheckInToVenueHandler
                 $this->participantRepository->refresh($participant);
 
                 // The link must say more than "they picked this name" (anybody may, with the open claim policy), and a host
-                // who took this participant's check-in back decides again
+                // who took this participant's check-in back decides again - as for one whose every round went to
+                // somebody else: their place leads nowhere
                 if (
                     $participant->isGoing() === false
                     || $participant->isProvenToBeThePlayers() === false
                     || $this->requestRepository->wasLastTakenBack($participant->id->toString())
+                    || $this->getVenueReplacement->isReplaced($participant->id->toString())
                 ) {
                     return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $participant->id->toString(), $now);
                 }

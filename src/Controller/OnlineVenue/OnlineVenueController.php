@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
+use SpeedPuzzling\Web\Query\GetVenueReplacement;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
@@ -22,6 +23,7 @@ use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Results\VenueEvent;
+use SpeedPuzzling\Web\Results\VenueReplacement;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
@@ -90,6 +92,7 @@ final class OnlineVenueController extends AbstractController
         private readonly CompetitionParticipantRepository $participantRepository,
         private readonly CompetitionRoundRepository $competitionRoundRepository,
         private readonly GetVenueEvents $getVenueEvents,
+        private readonly GetVenueReplacement $getVenueReplacement,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OnlineVenueCookie $cookie,
         private readonly OnlineVenueLiveUpdates $liveUpdates,
@@ -257,6 +260,7 @@ final class OnlineVenueController extends AbstractController
 
         $values = ['event' => '', 'name' => '', 'passcode' => '', 'instead_of' => ''];
         $errors = [];
+        [$replacedAt, $replaced] = $profile !== null ? $this->replacedAt($events['open'], $profile) : [null, null];
         $formKey = self::formKeyOf($request);
 
         // 4. The form
@@ -317,6 +321,8 @@ final class OnlineVenueController extends AbstractController
             'values' => $values,
             'errors' => $errors,
             'notice' => $notice,
+            'replaced' => $replaced,
+            'replaced_at' => $replacedAt,
             'turnstile_site_key' => $profile === null && $this->turnstile->isOn() ? $this->turnstile->siteKey() : null,
             'page_url' => $pageUrl,
             'login_url' => $this->generateUrl('login', ['return' => $pageUrl]),
@@ -603,7 +609,7 @@ final class OnlineVenueController extends AbstractController
     /**
      * The signed-in player's own place at one of the open events, once they are checked in: going, the link to their
      * account proven (CompetitionParticipant::isProvenToBeThePlayers() - a name they only picked is nobody's proof), not
-     * taken back by a host. The events come with the ones still to come first.
+     * taken back by a host, and with a round left (replacedAt()). The events come with the ones still to come first.
      *
      * @param list<VenueEvent> $events
      */
@@ -619,6 +625,7 @@ final class OnlineVenueController extends AbstractController
                     && $participant->onlineToken !== null
                     && $participant->isProvenToBeThePlayers()
                     && $this->requestRepository->wasLastTakenBack($participantId) === false
+                    && $this->getVenueReplacement->isReplaced($participantId) === false
                 ) {
                     return $participant;
                 }
@@ -626,6 +633,29 @@ final class OnlineVenueController extends AbstractController
         }
 
         return null;
+    }
+
+    /**
+     * The open event where the signed-in player gave every round to somebody else ("I'm playing instead of …"): the page
+     * says who plays for them, and the form lets them ask the host all the same. Only a row that is provably theirs.
+     *
+     * @param list<VenueEvent> $events
+     * @return array{VenueEvent, VenueReplacement}|array{null, null}
+     */
+    private function replacedAt(array $events, PlayerProfile $profile): array
+    {
+        foreach ($events as $event) {
+            foreach ($event->isFinished ? [] : $this->getCompetitionParticipants->getPlayerConnections($event->competitionId, $profile->playerId) as $participantId) {
+                $participant = $this->participantRepository->get($participantId);
+                $replacement = $participant->isGoing() && $participant->isProvenToBeThePlayers() ? $this->getVenueReplacement->of($participantId) : null;
+
+                if ($replacement !== null) {
+                    return [$event, $replacement];
+                }
+            }
+        }
+
+        return [null, null];
     }
 
     private function cookiePointsAtAPlayersRow(Request $request): bool

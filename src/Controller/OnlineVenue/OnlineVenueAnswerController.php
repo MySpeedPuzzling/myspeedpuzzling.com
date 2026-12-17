@@ -97,11 +97,13 @@ final class OnlineVenueAnswerController extends AbstractController
             $this->liveUpdates->checkInAnswered($requestId);
             $this->liveUpdates->attendanceChanged($competitionId);
 
-            return $this->answerTheHost($request, $back, 'success', $this->translator->trans(match (true) {
+            $message = $this->translator->trans(match (true) {
                 $accept === false => 'online_venue.attendance.flash.not_let_in',
                 $answer->someRoundsStayed => 'online_venue.attendance.flash.let_in_some_rounds',
                 default => 'online_venue.attendance.flash.let_in',
-            }));
+            }, ['%name%' => $answer->name]);
+
+            return $this->answerTheHost($request, $back, 'success', $message, $this->answeredCard($accept ? 'in' : 'not_in', $message, $competitionId, $answer->participantId, $answer->name));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 

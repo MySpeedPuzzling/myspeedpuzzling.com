@@ -7,6 +7,8 @@
 //   in the same millisecond).
 // - Behind it a poll every `pollMs` (±20 %) while the page is visible - the stream may be refused or down. A hidden page
 //   asks once it is shown again.
+// - Nothing moves under a host's finger: HeldList keeps a new list back while the host works in the old one, FreshControls
+//   knows the buttons that appeared or moved a moment ago.
 // - One ask at a time; an ask during one asks once more after it. `stop()` ends everything (an answer that moved on).
 
 import { OfficialResultsEvents } from './official_results_events.js';
@@ -14,6 +16,10 @@ import { OfficialResultsEvents } from './official_results_events.js';
 export const SIGNAL_TYPE = 'venue.signal';
 export const SIGNAL_JITTER_MS = 1500;
 export const POLL_SPREAD = 0.2;
+// The host has left the list alone this long: what changed may move now
+export const QUIET_MS = 3000;
+// A tap this soon after its button appeared or moved was meant for what stood there before
+export const FRESH_MS = 700;
 
 export class VenueLive {
     /**
@@ -169,6 +175,123 @@ export class VenueLive {
 }
 
 /**
+ * A list that changed waits until the host has not touched the one on the screen for `quietMs` and nothing is blocking (an
+ * answer on its way, an open question): answered rows stay where they are, the next row's buttons too. Only the latest
+ * list is kept. A list nobody touches changes at once.
+ */
+export class HeldList {
+    /**
+     * @param {object} options
+     * @param {function(string): void} options.apply
+     * @param {function(): boolean} [options.isBlocked]
+     */
+    constructor({
+        apply,
+        isBlocked = () => false,
+        quietMs = QUIET_MS,
+        now = () => performance.now(),
+        schedule = (task, ms) => setTimeout(task, ms),
+        cancel = (timer) => clearTimeout(timer),
+    }) {
+        this.applyFn = apply;
+        this.isBlocked = isBlocked;
+        this.quietMs = quietMs;
+        this.now = now;
+        this.scheduleFn = schedule;
+        this.cancelFn = cancel;
+        this.touchedAt = -Infinity;
+        this.held = null;
+        this.timer = null;
+    }
+
+    touch() {
+        this.touchedAt = this.now();
+    }
+
+    offer(html) {
+        this.held = html;
+        this.settle();
+    }
+
+    /** A list read before an answer was through - the next one knows it */
+    drop() {
+        this.held = null;
+        this.stop();
+    }
+
+    stop() {
+        this.cancelFn(this.timer);
+        this.timer = null;
+    }
+
+    settle() {
+        this.stop();
+
+        if (this.held === null) {
+            return;
+        }
+
+        const left = this.touchedAt + this.quietMs - this.now();
+
+        if (left > 0 || this.isBlocked()) {
+            this.timer = this.scheduleFn(() => {
+                this.timer = null;
+                this.settle();
+            }, Math.max(left, 250));
+
+            return;
+        }
+
+        const html = this.held;
+        this.held = null;
+        this.applyFn(html);
+    }
+}
+
+/**
+ * Which controls of the list appeared or moved a moment ago: whoever taps there meant what stood there before (the second
+ * half of a double tap). `around(change)` runs a change of the list and compares the places before and after it.
+ */
+export class FreshControls {
+    constructor({ root, freshMs = FRESH_MS, now = () => performance.now() }) {
+        this.root = root;
+        this.freshMs = freshMs;
+        this.now = now;
+        this.since = new WeakMap();
+    }
+
+    around(change) {
+        const before = this.places();
+        change();
+        const now = this.now();
+
+        for (const place of this.places()) {
+            const was = before.find((other) => other.element === place.element)
+                ?? before.find((other) => place.key !== null && other.key === place.key);
+
+            if (!was || Math.abs(was.left - place.left) > 2 || Math.abs(was.top - place.top) > 2) {
+                this.since.set(place.element, now);
+            } else if (was.element !== place.element && this.since.has(was.element)) {
+                // The same button of a swapped list: as fresh as it was
+                this.since.set(place.element, this.since.get(was.element));
+            }
+        }
+    }
+
+    isFresh(element) {
+        return this.now() - (this.since.get(element) ?? -Infinity) < this.freshMs;
+    }
+
+    places() {
+        return [...this.root.querySelectorAll('button, summary, a[href]')].map((element) => {
+            const { left, top } = element.getBoundingClientRect();
+
+            return { element, key: focusKeyOf(element), left, top };
+        });
+    }
+}
+
+/**
  * What a host is in the middle of in the attendance view survives the live swap of the list: the rounds ticked for a
  * substitute, a name being typed, an opened question, the focus and the place on the screen. Take it before the swap
  * (stateOf), give it back after it (restoreState). Anything without an id, or gone since, stays as the server sent it.
@@ -220,7 +343,7 @@ export function stateOf(root, focused = null) {
         opened,
         focus: inside ? focusKeyOf(focused) : null,
         selection: inside && typeof focused.selectionStart === 'number' ? [focused.selectionStart, focused.selectionEnd] : null,
-        anchor: anchorOf(root),
+        anchors: anchorsOf(root),
     };
 }
 
@@ -242,14 +365,20 @@ export function restoreState(root, state, scrollBy = () => {}) {
         }
     }
 
-    const anchor = state.anchor === null ? null : root.querySelector(state.anchor.key);
+    for (const anchor of state.anchors) {
+        const row = root.querySelector(anchor.key);
 
-    if (anchor) {
-        const moved = anchor.getBoundingClientRect().top - state.anchor.top;
+        if (!row) {
+            continue;
+        }
+
+        const moved = row.getBoundingClientRect().top - anchor.top;
 
         if (Math.abs(moved) >= 1) {
             scrollBy(moved);
         }
+
+        break;
     }
 
     if (state.focus === null) {
@@ -271,22 +400,28 @@ export function restoreState(root, state, scrollBy = () => {}) {
     return true;
 }
 
-/** The person or check-in the first row on the screen is about: after the swap it stands where it stood */
-function anchorOf(root) {
+/**
+ * The rows on the screen, the first one first: after the swap the first of them that is still there stands where it stood -
+ * an answered row is gone, the one below it stays under the finger
+ */
+function anchorsOf(root) {
+    const anchors = [];
+
     for (const row of root.querySelectorAll('[data-venue-waiting], [data-venue-person]')) {
         const { top, bottom } = row.getBoundingClientRect();
 
-        if (bottom > 0) {
-            return {
-                key: row.dataset.venueWaiting
-                    ? `[data-venue-waiting="${row.dataset.venueWaiting}"]`
-                    : `[data-venue-person="${row.dataset.venuePerson}"]`,
-                top,
-            };
+        if (bottom > 0 && row.querySelector('[data-venue-answered]') === null) {
+            anchors.push({ key: rowKeyOf(row), top });
         }
     }
 
-    return null;
+    return anchors;
+}
+
+function rowKeyOf(row) {
+    return row.dataset.venueWaiting
+        ? `[data-venue-waiting="${row.dataset.venueWaiting}"]`
+        : `[data-venue-person="${row.dataset.venuePerson}"]`;
 }
 
 /** A selector that finds the focused control again: its id, or its place among the buttons of its row */
@@ -302,9 +437,5 @@ function focusKeyOf(element) {
         return null;
     }
 
-    const rowKey = row.dataset.venueWaiting
-        ? `[data-venue-waiting="${row.dataset.venueWaiting}"]`
-        : `[data-venue-person="${row.dataset.venuePerson}"]`;
-
-    return `${rowKey} [${mark.name}="${mark.value}"]`;
+    return `${rowKeyOf(row)} [${mark.name}="${mark.value}"]`;
 }

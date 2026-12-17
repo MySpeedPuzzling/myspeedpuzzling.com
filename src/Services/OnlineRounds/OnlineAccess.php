@@ -32,8 +32,10 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * 2. else the next round not run yet, by schedule (`startsAt`) - a round whose organiser is late to start still counts. The
  *    participant's own next one comes first, also while a round of others is live (venue.md §3: who gave their place in
  *    the morning round to somebody is in the evening round, not "not entered in this round");
- * 3. else the most recent one (all have ended).
- * One exception to 2. - and to 1. while no live round is theirs: a round that ended while this participant was still
+ * 3. else their own most recent one - its end or result, also while a round of others is live or still to come (venue.md §3:
+ *    who was only in the morning round reads about that one all day, never "not entered in this round");
+ * 4. else - entered in none - the live round, the next one or the most recent one of the others.
+ * One exception to 2. and 3. while no live round is theirs: a round that ended while this participant was still
  * puzzling holds their page until they answered its end (`heldForEnd`, roundWithOpenEnd()) - the time's up screen and the pieces question of THAT round, before the
  * page moves on to the next round (organiser guide feedback 2026-12-12: "End now" on round 1 sent a puzzler still solving
  * straight to round 2's "You are not entered in this round", their end never asked).
@@ -79,14 +81,15 @@ readonly final class OnlineAccess
         $entered = $this->firstEntered($participantId, $live);
         // Nothing of theirs is live: their own next round, wherever it stands among the others
         $next = $entered === null ? $this->nextOfTheirs($participantId, $onlineRounds, $now) : null;
-        $onlineRound = $entered->onlineRound ?? $next->onlineRound ?? $live[0] ?? self::waitingOrMostRecent($onlineRounds, $now);
-        $held = $entered === null ? $this->roundWithOpenEnd($participantId, $onlineRounds, $onlineRound, $now) : null;
-        $onlineRound = $held !== null ? $held->onlineRound : $onlineRound;
+        $others = $live[0] ?? self::waitingOrMostRecent($onlineRounds, $now);
+        // Held against the round the event is at: with no other round after it, the open end is the page anyway
+        $held = $entered === null ? $this->roundWithOpenEnd($participantId, $onlineRounds, $next->onlineRound ?? $others, $now) : null;
+        $over = $entered === null && $next === null && $held === null ? $this->mostRecentOfTheirs($participantId, $onlineRounds, $now) : null;
+        $theirs = $entered ?? $held ?? $next ?? $over;
+        $onlineRound = $theirs !== null ? $theirs->onlineRound : $others;
         $round = $onlineRound?->round;
         $memberRound = match (true) {
-            $held !== null => $held->memberRound,
-            $entered !== null => $entered->memberRound,
-            $next !== null => $next->memberRound,
+            $theirs !== null => $theirs->memberRound,
             // Live or not run yet, and they are entered in none of those (firstEntered(), nextOfTheirs() looked)
             $round === null || $live !== [] || RoundClock::fromRound($round, $now)->isWaiting() => null,
             default => $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()),
@@ -245,11 +248,11 @@ readonly final class OnlineAccess
      * pair/team (a member row in no team is not entered: OnlineEntryHolder). One live round of theirs, the usual
      * case, costs the one statement that reads their entry anyway.
      *
-     * @param list<OnlineRound> $live
+     * @param list<OnlineRound> $rounds the live ones, or the ended ones (mostRecentOfTheirs())
      */
-    private function firstEntered(string $participantId, array $live): null|OnlineRoundOfParticipant
+    private function firstEntered(string $participantId, array $rounds): null|OnlineRoundOfParticipant
     {
-        foreach ($live as $onlineRound) {
+        foreach ($rounds as $onlineRound) {
             $memberRound = $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $onlineRound->round->id->toString());
 
             if ($memberRound !== null && ($memberRound->round->category === RoundCategory::Solo || $memberRound->team !== null)) {
@@ -281,6 +284,20 @@ readonly final class OnlineAccess
         }
 
         return null;
+    }
+
+    /**
+     * The participant's round that ended last by the schedule, with their row in it - a pair/team round only with their
+     * pair/team. Asked only when nothing of theirs is live or still to come.
+     *
+     * @param list<OnlineRound> $onlineRounds by start (OnlineRoundRepository::ofCompetition())
+     */
+    private function mostRecentOfTheirs(string $participantId, array $onlineRounds, DateTimeImmutable $now): null|OnlineRoundOfParticipant
+    {
+        return $this->firstEntered($participantId, array_values(array_filter(
+            array_reverse($onlineRounds),
+            static fn (OnlineRound $onlineRound): bool => RoundClock::fromRound($onlineRound->round, $now)->hasEnded(),
+        )));
     }
 
     /**

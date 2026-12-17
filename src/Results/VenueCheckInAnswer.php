@@ -17,6 +17,8 @@ readonly final class VenueCheckInAnswer
      */
     public function __construct(
         public null|string $participantId,
+        // As the organiser's list calls them now - for a no the name they typed
+        public string $name,
         public array $replacedTokens = [],
         // A ticked round had started or got a result meanwhile: it stayed with the original
         public bool $someRoundsStayed = false,

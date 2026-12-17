@@ -79,7 +79,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
   ends (End now or the time limit) keeps that round on their page while another round is next, until they answer the
   pieces question, get a result, a Reset happens, 15 min pass, or a round they are entered in goes live.
-  - Two rounds live at once: the one the person is entered in wins, then the earlier start (`OnlineAccess::firstEntered()`).
+  - Two rounds live at once: the one the person is entered in wins, then their own next / last round, then the earlier start (`OnlineAccess::firstEntered()`).
   - State: `round.heldForEnd: true`, only then.
   - Polling: the page polls the state every 5 s; the heartbeat's light cache for a held link lives 5 s.
   - Without this, round 2 (waiting) swallowed round 1's end ("You are not entered in this round").
@@ -152,9 +152,12 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   what it gave, or the same request); the passcode is checked first, a guest's repeat waits for the first request
   (`lockOfForm()`) and only skips Turnstile (single use) when it finds that record. **Collisions:** a new person of a name
   the event has (exact or swapped) needs a told-apart `shownName` (`VenueAnswerRefusal::NameTaken`). Host answers go by
-  fetch (JSON `{level, message}`, `AnswersTheHost`), the list is swapped only when its text changed (typed names, open
-  questions, focus, ticks and the place on the screen stay). `OnlineAccess::nextOfTheirs()`: a participant's own next
-  round comes before a live or waiting round of others (who gave the morning round away reads "You are in …").
+  fetch (JSON `{level, message, card}`, `AnswersTheHost`), the list is swapped only when its text changed (typed names, open
+  questions, focus, ticks and the place on the screen stay). **Nothing moves under a host's finger:** an answered row stays
+  in its place as "X is in" + Undo (`_answered.html.twig`), every swap waits for 3 s without a touch (`HeldList`), a button
+  that appeared or moved < 700 ms ago takes no tap (`FreshControls`), answers to different people run side by side.
+  `OnlineAccess`: own live round, own next (`nextOfTheirs()`), own last (`mostRecentOfTheirs()`), only then the rounds of
+  others. Who gave every round away (`GetVenueReplacement`) is a host's decision at the next check-in.
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
   `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
   and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.

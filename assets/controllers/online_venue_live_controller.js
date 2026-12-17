@@ -1,18 +1,23 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { restoreState, stateOf, VenueLive } from '../online_venue_live.js';
+import { FreshControls, HeldList, restoreState, stateOf, VenueLive } from '../online_venue_live.js';
 
 const POLL_MS = 20000;
 const FETCH_TIMEOUT_MS = 10000;
 const ANSWER_TIMEOUT_MS = 20000;
-const SAID_MS = 10000;
+const ROW = '[data-venue-waiting], [data-venue-person]';
+// What a hand in the list does - the list then stands still for a moment (HeldList)
+const TOUCHES = ['pointerdown', 'keydown', 'input'];
 
 /**
  * The hosts' attendance view follows its event (templates/online_venue/attendance.html.twig, docs/features/
  * online-competitions/venue.md §3): the list part (`?part=list`) is fetched on the venue's Mercure signal and every 20 s
  * behind it, and swapped in only when the server sent something else than last time - and then what the host is in the
- * middle of stays (stateOf()). A host's answer is sent from here too: they stay at their place in the queue, hear what it
- * did (the message stands at the bottom of the screen) and the list follows. Without this script the forms are plain ones.
+ * middle of stays (stateOf()). A host's answer is sent from here too: they stay at their place in the queue, and the
+ * answered row says in its own place what was done ("Sophia Thomas is in", with Undo) at the height it had. Nothing moves under a
+ * finger: the list is swapped once the host left it alone for 3 s (HeldList), and a tap on a button that appeared or moved
+ * less than 700 ms ago does nothing (FreshControls) - it was the second half of a double tap. Answers to different people
+ * never wait for each other. Without this script the forms are plain ones.
  */
 export default class extends Controller {
     static targets = ['list', 'said'];
@@ -27,7 +32,23 @@ export default class extends Controller {
     connect() {
         // As the server sent it - the browser writes the page's own HTML a little differently
         this.lastText = null;
-        this.sending = false;
+        this.loaded = this.listTarget.innerHTML;
+        // Rows whose answer is on its way; the answers so far; whether the list shows answered rows
+        this.sending = new Set();
+        this.answers = 0;
+        this.answered = false;
+        this.controls = new FreshControls({ root: this.listTarget });
+        this.held = new HeldList({
+            apply: (html) => this.show(html),
+            // A question about one of the rows is open ("Take back?"): its form must stay in the page
+            isBlocked: () => this.sending.size > 0 || document.querySelector('dialog[open]') !== null,
+        });
+
+        this.onTouch = () => this.held.touch();
+        TOUCHES.forEach((type) => this.listTarget.addEventListener(type, this.onTouch, { capture: true, passive: true }));
+        this.onClick = (event) => this.ignoreFresh(event);
+        this.listTarget.addEventListener('click', this.onClick, true);
+
         this.onVisibility = () => {
             if (document.visibilityState === 'visible') {
                 this.live?.onVisible();
@@ -47,14 +68,17 @@ export default class extends Controller {
 
     disconnect() {
         document.removeEventListener('visibilitychange', this.onVisibility);
+        TOUCHES.forEach((type) => this.listTarget.removeEventListener(type, this.onTouch, { capture: true }));
+        this.listTarget.removeEventListener('click', this.onClick, true);
+        this.held.drop();
         this.live?.stop();
-        clearTimeout(this.saidTimer);
         this.live = null;
     }
 
     async refresh() {
         const controller = typeof AbortController === 'undefined' ? null : new AbortController();
         const timer = setTimeout(() => controller?.abort(), FETCH_TIMEOUT_MS);
+        const answers = this.answers;
 
         try {
             const response = await fetch(this.urlValue, {
@@ -74,7 +98,10 @@ export default class extends Controller {
 
             const html = (await response.text()).trim();
 
-            this.show(html);
+            // Read while an answer got through: it may still list who was answered - the answer asks again
+            if (answers === this.answers) {
+                this.held.offer(html);
+            }
 
             return false;
         } catch (e) {
@@ -85,24 +112,37 @@ export default class extends Controller {
     }
 
     show(html) {
-        // A question about one of the rows is open ("Take back?"): its form must stay in the page
-        if (html === this.lastText || document.querySelector('dialog[open]') !== null) {
+        if (html === this.lastText && !this.answered) {
             return;
         }
 
-        const first = this.lastText === null;
+        const first = this.lastText === null && !this.answered;
         this.lastText = html;
 
-        if (first && sameMarkup(html, this.listTarget)) {
+        if (first && sameMarkup(html, this.loaded)) {
             return;
         }
 
-        const state = stateOf(this.listTarget, document.activeElement);
-        this.listTarget.innerHTML = html;
+        this.answered = false;
+        this.controls.around(() => {
+            const state = stateOf(this.listTarget, document.activeElement);
+            this.listTarget.innerHTML = html;
 
-        if (!restoreState(this.listTarget, state, (by) => window.scrollBy({ top: by, behavior: 'instant' }))) {
-            // The row that had the focus is answered: the keyboard goes on from the queue
-            this.listTarget.querySelector('#venue-waiting')?.focus({ preventScroll: true });
+            if (!restoreState(this.listTarget, state, (by) => window.scrollBy({ top: by, behavior: 'instant' }))) {
+                // The row that had the focus is answered: the keyboard goes on from the queue
+                this.listTarget.querySelector('#venue-waiting')?.focus({ preventScroll: true });
+            }
+        });
+    }
+
+    /** Before any other listener: the question dialog (organizer_confirm_controller.js) must not open either */
+    ignoreFresh(event) {
+        const control = event.target instanceof Element ? event.target.closest('button, summary, a[href]') : null;
+
+        // `detail` 0 = the keyboard or a script: nothing moved under a finger
+        if (control !== null && event.detail !== 0 && this.controls.isFresh(control)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
         }
     }
 
@@ -114,14 +154,15 @@ export default class extends Controller {
         }
 
         event.preventDefault();
+        const row = form.closest(ROW) ?? form;
 
-        if (this.sending) {
+        if (this.sending.has(row)) {
             return;
         }
 
-        this.sending = true;
+        this.sending.add(row);
         const body = new FormData(form, event.submitter ?? undefined);
-        const buttons = [...(form.closest('[data-venue-waiting], [data-venue-person]') ?? form).querySelectorAll('button')].filter((button) => !button.disabled);
+        const buttons = [...row.querySelectorAll('button')].filter((button) => !button.disabled);
         // Not `disabled`: that would take the focus from the button pressed, and the keyboard would lose its place
         buttons.forEach((button) => {
             button.setAttribute('aria-disabled', 'true');
@@ -129,6 +170,7 @@ export default class extends Controller {
         });
         const controller = typeof AbortController === 'undefined' ? null : new AbortController();
         const timer = setTimeout(() => controller?.abort(), ANSWER_TIMEOUT_MS);
+        let said = null;
 
         try {
             const response = await fetch(form.action, {
@@ -138,43 +180,64 @@ export default class extends Controller {
                 body,
                 signal: controller?.signal,
             });
-            const said = response.ok && !response.redirected ? await response.json() : null;
-
-            this.say(said?.message ?? this.failedValue, said?.level ?? 'warning');
+            said = response.ok && !response.redirected ? await response.json() : null;
         } catch (e) {
-            this.say(this.failedValue, 'warning');
+            said = null;
         } finally {
             clearTimeout(timer);
-            this.sending = false;
-            buttons.forEach((button) => {
-                button.removeAttribute('aria-disabled');
-                button.classList.remove('disabled');
-            });
         }
+
+        this.sending.delete(row);
+        buttons.forEach((button) => {
+            button.removeAttribute('aria-disabled');
+            button.classList.remove('disabled');
+        });
+
+        this.answers += 1;
+        this.held.drop();
+        this.held.touch();
+        this.say(row, said);
 
         // What the answer changed - also after a failure: it may have arrived
         await this.live?.ask();
     }
 
-    say(message, level) {
-        if (!this.hasSaidTarget) {
-            return;
+    /** What the answer did, in the row's own place: the row as it is now, or why nothing happened under its buttons */
+    say(row, said) {
+        const message = said?.message ?? this.failedValue;
+
+        if (this.hasSaidTarget) {
+            this.saidTarget.textContent = message;
         }
 
-        clearTimeout(this.saidTimer);
-        this.saidTarget.textContent = message;
-        this.saidTarget.dataset.level = level;
-        this.saidTarget.hidden = false;
-        this.saidTimer = setTimeout(() => {
-            this.saidTarget.hidden = true;
-        }, SAID_MS);
+        this.controls.around(() => {
+            if (!said?.card) {
+                const refused = row.querySelector('[data-venue-refused]') ?? document.createElement('p');
+                refused.className = 'online-venue-refused';
+                refused.dataset.venueRefused = '';
+                refused.textContent = message;
+                row.append(refused);
+
+                return;
+            }
+
+            const focused = row.contains(document.activeElement);
+            // The rows below stay where they are
+            row.style.minHeight = `${row.getBoundingClientRect().height}px`;
+            row.innerHTML = said.card;
+            this.answered = true;
+
+            if (focused) {
+                row.querySelector('[data-venue-answered]')?.focus({ preventScroll: true });
+            }
+        });
     }
 }
 
 /** The first answer against the page as it was loaded: both as the browser writes them */
-function sameMarkup(html, element) {
+function sameMarkup(html, loaded) {
     const template = document.createElement('template');
     template.innerHTML = html;
 
-    return template.innerHTML.trim() === element.innerHTML.trim();
+    return template.innerHTML.trim() === loaded.trim();
 }

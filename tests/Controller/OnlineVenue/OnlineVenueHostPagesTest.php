@@ -164,12 +164,54 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         $answer = ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => 'new'];
         $this->browser->request('POST', $attendance . '/' . $requestId, $answer + ['shown_name' => 'Pat Twin'], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseIsSuccessful();
-        self::assertSame(['level' => 'warning', 'message' => 'Somebody here has that name already. Add a surname or a city, so that everybody can tell them apart.'], json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
+        self::assertSame(['level' => 'warning', 'message' => 'Somebody here has that name already. Add a surname or a city, so that everybody can tell them apart.', 'card' => null], json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
         $this->browser->request('POST', $attendance . '/' . $requestId, $answer + ['shown_name' => 'Pat Twin, Lyon'], server: ['HTTP_ACCEPT' => 'application/json']);
-        self::assertSame(['level' => 'success', 'message' => 'Let in. Their page opens by itself.'], json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
+        $said = $this->said();
+        self::assertSame('success', $said['level']);
+        // Who it was about, as the list calls them now - and the answered row with Undo, the take-back with its question
+        self::assertSame('Pat Twin, Lyon is in. Their page opens by itself.', $said['message']);
+        $card = new Crawler($said['card'], 'http://localhost/');
+        self::assertSame($said['message'], trim($card->filter('[data-venue-answered="in"] p')->text()));
+        $undo = $card->filter('form');
+        self::assertSame('Take back the check-in of Pat Twin, Lyon?', $undo->attr('data-mng-confirm'));
+        self::assertCount(1, $undo->filter('[data-venue-undo]'));
 
-        $newcomers = $this->browser->request('GET', $attendance)->filter('[data-venue-group="newcomers"]');
-        self::assertStringContainsString('Pat Twin, Lyon', $newcomers->text());
+        $this->browser->request('POST', (string) $undo->attr('action'), ['_token' => 'csrf-token'], server: ['HTTP_ACCEPT' => 'application/json']);
+        $said = $this->said();
+        self::assertSame('Pat Twin, Lyon: check-in taken back. The old link no longer works.', $said['message']);
+        self::assertStringNotContainsString('<form', $said['card']);
+
+        self::assertSame('taken_back', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $requestId]));
+    }
+
+    public function testTwoPeopleNothingTellsApartAreSaidSo(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+
+        foreach (['Pat Twin', 'Pat Twin', 'Kim Single'] as $name) {
+            OnlineVenueScene::addParticipant($this->database, $name);
+        }
+
+        $requestId = Uuid::uuid7()->toString();
+        $declined = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($requestId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Pat Twin', null, OnlineToken::generate()));
+        $this->messageBus->dispatch(new CheckInToVenue($declined, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Kim Singel', null, OnlineToken::generate()));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $crawler = $this->browser->request('GET', $attendance);
+        self::assertSame(
+            'Your list has 2 people called Pat Twin, and nothing on it tells them apart. Ask for something only they know.',
+            $crawler->filter('[data-venue-waiting="' . $requestId . '"] [data-venue-alike]')->text(),
+        );
+        self::assertCount(0, $crawler->filter('[data-venue-waiting="' . $declined . '"] [data-venue-alike]'));
+
+        // A no names the person too, and has nothing to undo
+        $this->browser->request('POST', $attendance . '/' . $declined, ['_token' => 'csrf-token', 'decision' => 'no'], server: ['HTTP_ACCEPT' => 'application/json']);
+        $said = $this->said();
+        self::assertSame('Kim Singel was not let in.', $said['message']);
+        self::assertStringContainsString('data-venue-answered="not_in"', $said['card']);
+        self::assertStringNotContainsString('<form', $said['card']);
     }
 
     public function testWhoWasReplacedIsNeitherHereNorMissing(): void
@@ -291,5 +333,21 @@ final class OnlineVenueHostPagesTest extends WebTestCase
             [OnlineVenueScene::SOLO],
             $this->database->fetchFirstColumn('SELECT round_id FROM competition_participant_round WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]),
         );
+    }
+
+    /**
+     * What the page's script was told about an answer that did something
+     *
+     * @return array{level: string, message: string, card: string}
+     */
+    private function said(): array
+    {
+        $said = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($said);
+        self::assertIsString($said['level']);
+        self::assertIsString($said['message']);
+        self::assertIsString($said['card']);
+
+        return ['level' => $said['level'], 'message' => $said['message'], 'card' => $said['card']];
     }
 }

@@ -2,11 +2,12 @@
 
 {#
     The venue's check-in form (OnlineVenueController, docs/features/online-competitions/venue.md §3): one phone-first
-    screen. The event (a choice only when several are open), the passcode, then a name (guest) or one tap (signed in),
+    screen. The event (a choice only when several are open), the passcode, then a name (guest) - signed in, the passcode is all -,
     "I'm playing instead of …" folded away, Turnstile for guests. Never a name of the list. A wrong passcode and a closed
     venue get the same words (errors.passcode). Variables: venue, events (list<VenueEvent>, finished ones last),
     chosen_event (null = nothing preselected), earlier (the guest's participant at an earlier event, null), profile,
-    viewer_name, values, errors (field => translation key), notice (a no or a taken-back check-in, null), turnstile_site_key,
+    viewer_name, values, errors (field => translation key), notice (a no or a taken-back check-in, null),
+    replaced (VenueReplacement: a signed-in player whose every round at the event replaced_at went to somebody else, null), turnstile_site_key,
     page_url, login_url, csrf_token_id, form_key (the form's own secret - a second tap on the button is blocked by
     online_venue_form_controller.js and known by the server).
 #}
@@ -25,6 +26,13 @@
 
         {% if notice %}
             <div class="alert alert-light border" role="status" data-venue-notice>{{ notice|trans }}</div>
+        {% endif %}
+
+        {% if replaced is not null %}
+            <div class="alert alert-light border" data-venue-replaced>
+                <p class="fw-semibold mb-1">{{ replaced.names is not null ? 'online_venue.replaced.title'|trans({'%event%': replaced_at.name, '%name%': replaced.names}) : 'online_venue.replaced.somebody'|trans({'%event%': replaced_at.name}) }}</p>
+                <p class="mb-0">{{ 'online_venue.replaced.help'|trans }}</p>
+            </div>
         {% endif %}
 
         <form method="post" action="{{ page_url }}" class="online-join-card" data-turbo="false" novalidate
@@ -70,7 +78,7 @@
                 <label class="form-label" for="venue-passcode">{{ 'online_venue.form.passcode'|trans }}</label>
                 <input type="text" class="form-control{% if errors.passcode is defined %} is-invalid{% endif %}" id="venue-passcode" name="passcode" value="" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" required{% if errors.passcode is defined %} aria-describedby="venue-passcode-error"{% endif %}>
                 {% if errors.passcode is defined %}<div class="invalid-feedback" id="venue-passcode-error" data-venue-error="passcode">{{ errors.passcode|trans }}</div>{% endif %}
-                <p class="online-join-why">{{ 'online_venue.form.passcode_help'|trans }}</p>
+                <p class="online-join-why">{{ (profile is not null and replaced is null ? 'online_venue.form.passcode_help_player' : 'online_venue.form.passcode_help')|trans }}</p>
             </div>
 
             {% if profile is not null %}
@@ -103,7 +111,7 @@
             {% endif %}
 
             <button type="submit" class="btn btn-primary online-join-submit" data-online-venue-form-target="submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-venue-submit>
-                <span data-online-venue-form-target="label">{{ (profile is not null ? 'online_venue.form.submit_player' : 'online_venue.form.submit')|trans }}</span>
+                <span data-online-venue-form-target="label">{{ 'online_venue.form.submit'|trans }}</span>
                 <span data-online-venue-form-target="busy" hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
             </button>
         </form>

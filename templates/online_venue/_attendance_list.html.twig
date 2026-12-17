@@ -61,6 +61,9 @@
                         {% elseif check_in.belongsToAnAccount %}
                             <p class="small mb-2" data-venue-account-name>{{ 'online_venue.attendance.account_name'|trans }}</p>
                         {% endif %}
+                        {% for name, count in check_in.alike(facts) %}
+                            <p class="small mb-2" data-venue-alike>{{ 'online_venue.attendance.alike'|trans({'%name%': name, '%count%': count}) }}</p>
+                        {% endfor %}
                         {% for candidate in check_in.isSubstitution ? [] : check_in.candidates %}
                             {% set refused = candidate.linked and not check_in.signedIn %}
                             <form method="post" action="{{ answer_url }}" class="mb-2" data-venue-candidate="{{ candidate.participantId }}">
@@ -76,7 +79,7 @@
                         <div class="d-flex flex-wrap align-items-start gap-2">
                             {% if check_in.nameTaken %}
                                 <details class="online-venue-new" id="venue-new-{{ check_in.id }}" data-venue-new-person>
-                                    <summary class="btn btn-sm btn-outline-primary">{{ 'online_venue.attendance.let_in_new'|trans }}</summary>
+                                    <summary class="btn btn-sm btn-outline-primary" data-venue-new-open>{{ 'online_venue.attendance.let_in_new'|trans }}</summary>
                                     <form method="post" action="{{ answer_url }}" class="mt-2">
                                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                         <input type="hidden" name="decision" value="yes">
@@ -129,7 +132,7 @@
                                 </div>
                                 {% if group.take_back %}
                                     <div class="mng-row-aside">
-                                        <form method="post" action="{{ path('online_venue_take_back', {competitionId: competition.id, participantId: row.participantId}) }}" data-mng-confirm="{{ 'online_venue.attendance.take_back_question'|trans({'%name%': row.name}) }}" data-mng-confirm-text="{{ 'online_venue.attendance.take_back_text'|trans }}" data-mng-confirm-yes="{{ 'online_venue.attendance.take_back'|trans }}" data-mng-confirm-danger>
+                                        <form method="post" action="{{ path('online_venue_take_back', {competitionId: competition.id, participantId: row.participantId}) }}" {{ include('online_venue/_take_back_question.html.twig', {name: row.name}, with_context: false) }}>
                                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                             <button type="submit" class="btn btn-sm btn-outline-secondary" data-venue-take-back>{{ 'online_venue.attendance.take_back'|trans }}</button>
                                         </form>

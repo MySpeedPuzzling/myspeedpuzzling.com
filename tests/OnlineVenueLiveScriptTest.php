@@ -11,8 +11,9 @@ use Symfony\Component\Process\Process;
 /**
  * The online venue's live pages (assets/online_venue_live.js, docs/features/online-competitions/venue.md §3) run under
  * node by tests/online-venue-live-harness.mjs with fake timers and a fake stream: a signal asks, polling asks behind
- * the stream, a hidden page waits, an answer that moves on stops everything, a swapped list
- * keeps the host's ticks. Every scenario must report "ok".
+ * the stream, a hidden page waits, an answer that moves on stops everything, a swapped list keeps the host's ticks, and
+ * nothing moves under a host's finger: the list waits until it is left alone, a button that appeared or moved a moment ago
+ * takes no tap. Every scenario must report "ok".
  */
 final class OnlineVenueLiveScriptTest extends TestCase
 {
@@ -28,7 +29,7 @@ final class OnlineVenueLiveScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(8, $results);
+        self::assertCount(13, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

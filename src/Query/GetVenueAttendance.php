@@ -45,7 +45,7 @@ readonly final class GetVenueAttendance
         $competitionId = strtolower($competitionId);
         $going = CompetitionParticipantGoing::sql('cp');
         // The round stays with the substitute when their check-in is taken back
-        $substituted = "'" . VenueCheckInStatus::Accepted->value . "', '" . VenueCheckInStatus::TakenBack->value . "'";
+        $substituted = GetVenueReplacement::substitutedStatuses();
         $joinLink = ParticipantSource::JoinLink->value;
         $viaJoinLink = ParticipantLinkMethod::JoinLink->value;
 
@@ -146,7 +146,7 @@ SQL,
             );
         }
 
-        return ['waiting' => $waiting, 'people' => $people, 'facts' => $this->factsOf($waiting)];
+        return ['waiting' => $waiting, 'people' => $people, 'facts' => $this->factsOf($waiting, $people)];
     }
 
     /**
@@ -154,10 +154,11 @@ SQL,
      * number and the rounds with the table - as the organiser entered them
      *
      * @param list<VenueWaitingCheckIn> $waiting
+     * @param list<VenueAttendanceRow> $attendance
      *
      * @return array<string, VenueCandidateFacts> participant id => facts
      */
-    private function factsOf(array $waiting): array
+    private function factsOf(array $waiting, array $attendance): array
     {
         $ids = [];
 
@@ -185,12 +186,18 @@ SQL,
             ['ids' => ArrayParameterType::STRING],
         );
 
+        $replacedBy = [];
+
+        foreach ($attendance as $person) {
+            $replacedBy[$person->participantId] = $person->isReplaced() ? $person->replacedBy : null;
+        }
+
         $people = [];
 
         foreach ($rows as $row) {
             /** @var array{id: string, country: null|string, external_id: null|string, round_name: null|string, table_number: null|int} $row */
             $id = strtolower($row['id']);
-            $people[$id] ??= ['country' => $row['country'], 'externalId' => $row['external_id'], 'rounds' => []];
+            $people[$id] ??= ['country' => $row['country'], 'externalId' => $row['external_id'], 'rounds' => [], 'replacedBy' => $replacedBy[$id] ?? null];
 
             if ($row['round_name'] !== null) {
                 $people[$id]['rounds'][] = ['name' => $row['round_name'], 'table' => $row['table_number']];
@@ -201,6 +208,7 @@ SQL,
             country: CountryCode::fromCode($person['country']),
             externalId: $person['externalId'],
             rounds: $person['rounds'],
+            replacedBy: $person['replacedBy'],
         ), $people);
     }
 }

@@ -657,11 +657,18 @@ round (`OnlineAccess`: live, else next, else the most recent) and used to follow
   start), now within a second instead of five.
 - **Two rounds live at once** (2026-12-16, Jan): the page shows the one the person is entered in, whichever started first -
   a countdown of their own round beats a running round of others. Entered in both: the earlier start. Entered in neither:
-  the earlier start, with "You are not entered in this round". In a pair/team round, entered means in a pair/team.
+  the earlier start, with "You are not entered in this round" - since 2026-12-17 only for who has no online round at the
+  event at all (next points). In a pair/team round, entered means in a pair/team.
 - **Their own next round comes first** (2026-12-17, the online venue): while nothing of theirs is live, the page is about
   the participant's own next round that has not run, also while a round of others runs or is next
   (`OnlineAccess::nextOfTheirs()`). So they can get ready for it any time, and who gave the morning round to a substitute
   reads "You are in Evening final, <time>" instead of "You are not entered in this round".
+- **Then their own last round** (2026-12-17): with none of theirs live or still to come, the page stays about the
+  participant's own most recent round - its end, its result -, also while a round of others runs, counts down or is next
+  (`OnlineAccess::mostRecentOfTheirs()`). Who was only in the morning round is never told "You are not entered" in the
+  evening one. Entered in a later round meanwhile: the next heartbeat names it and the page moves on. Only who is entered in no online round of the
+  event sees the rounds of others, as before. The page has never said where to watch a round of others, so nothing is
+  lost there. The held "time's up" question works as before (`heldForEnd`, at most 15 min).
 - **Not changed.** Without a live stream a page without an entry still asks once a minute.
 - Tests: `OnlineAccessTest` and `OnlineRoundEndHoldTest` (which round), `OnlineEventRoundsPushTest`, `OfficialResultsSubscriptionTest`, `tests/online-round-state-harness.mjs`
   ("a push of another round…", "a fetch under way…", "the shown round ends…", "catching up…", "one stream while…").

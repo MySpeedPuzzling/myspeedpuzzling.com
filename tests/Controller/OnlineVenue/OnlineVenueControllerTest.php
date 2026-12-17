@@ -428,6 +428,52 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertCount(1, $this->browser->request('GET', self::PAGE)->filter('[data-venue-state="form"]'));
     }
 
+    public function testAPlayerReplacedInEveryRoundReadsWhoPlaysAndAsksTheHost(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        // Signed in, the passcode is asked once - no promise of a single tap
+        $form = $this->browser->request('GET', self::PAGE)->filter('[data-venue-form]');
+        self::assertStringContainsString('Type the passcode and you are in.', $form->text());
+        self::assertSame('Check in', trim($form->filter('[data-online-venue-form-target="label"]')->text()));
+        $this->browser->request('POST', self::PAGE, $this->fields([]));
+        self::assertStringStartsWith('/en/compete/', (string) $this->browser->getResponse()->headers->get('Location'));
+
+        $participant = $this->database->fetchOne('SELECT id FROM competition_participant WHERE player_id = :player AND competition_id = :competition', ['player' => PlayerFixture::PLAYER_REGULAR, 'competition' => OnlineVenueScene::COMPETITION]);
+        self::assertIsString($participant);
+        $venueId = $this->database->fetchOne('SELECT id FROM online_venue');
+        self::assertIsString($venueId);
+        // The fixture's phone was ready already - a round like that stays with the original
+        $this->database->executeStatement('DELETE FROM online_entry WHERE entry_id IN (SELECT id FROM competition_participant_round WHERE participant_id = :id)', ['id' => $participant]);
+        $requestId = Uuid::uuid7()->toString();
+        $name = $this->database->fetchOne('SELECT name FROM competition_participant WHERE id = :id', ['id' => $participant]);
+        self::assertIsString($name);
+        $this->messageBus->dispatch(new CheckInToVenue($requestId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Sam Stand-in', $name, OnlineToken::generate()));
+        $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, true, $participant, roundIds: [OnlineVenueScene::SOLO]));
+
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(0, $crawler->filter('[data-venue-state="welcome_back"]'));
+        self::assertCount(1, $crawler->filter('[data-venue-form]'));
+        self::assertStringContainsString('Playing instead of you at', $crawler->filter('[data-venue-replaced]')->text());
+        self::assertStringContainsString(': Sam Stand-in', $crawler->filter('[data-venue-replaced]')->text());
+        self::assertStringNotContainsString('you are in', $crawler->filter('[data-venue-form]')->text());
+
+        // A substitute who keeps their profile private is not named
+        $this->database->executeStatement('UPDATE competition_participant SET player_id = :private WHERE name = :name', ['private' => PlayerFixture::PLAYER_PRIVATE, 'name' => 'Sam Stand-in']);
+        $masked = $this->browser->request('GET', self::PAGE)->filter('[data-venue-replaced]')->text();
+        self::assertStringContainsString('Somebody else is playing instead of you at', $masked);
+        self::assertStringNotContainsString('Sam', $masked);
+
+        // Their tap asks the host, it no longer leads to a page without a round; the yes gives them one
+        $this->browser->request('POST', self::PAGE, $this->fields([]));
+        self::assertStringEndsWith(self::PAGE, (string) $this->browser->getResponse()->headers->get('Location'));
+        $waiting = $this->database->fetchOne("SELECT id FROM online_check_in_request WHERE status = 'pending'");
+        self::assertIsString($waiting);
+        $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $waiting, PlayerFixture::PLAYER_WITH_STRIPE, true, $participant));
+        self::assertSame([OnlineVenueScene::SOLO], $this->database->fetchFirstColumn('SELECT round_id FROM competition_participant_round WHERE participant_id = :id', ['id' => $participant]));
+        $this->browser->request('GET', self::PAGE);
+        self::assertStringStartsWith('/en/compete/', (string) $this->browser->getResponse()->headers->get('Location'));
+    }
+
     public function testAGuestOfAnEarlierEventChecksInToTheNextOne(): void
     {
         $this->keepCookie(OnlineVenueCookie::NAME, OnlineRoundsFixture::TOKEN_ANONYMOUS);

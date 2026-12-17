@@ -32,6 +32,8 @@ readonly final class GetVenueNameCandidates
         }
 
         $waitlisted = RegistrationStatus::Waitlisted->value;
+        // Who gave every round to a substitute has no place to walk into: a host decides
+        $replaced = GetVenueReplacement::sqlIsReplaced('cp.id');
         $refused = "'" . VenueCheckInStatus::TakenBack->value . "', '" . VenueCheckInStatus::Declined->value . "'";
 
         $rows = $this->database->fetchAllAssociative(
@@ -55,6 +57,7 @@ SELECT
             WHERE request.participant_id = cp.id
                 AND request.status IN ({$refused})
         )
+        OR {$replaced}
     ) AS used,
     cp.registration_status IS DISTINCT FROM '{$waitlisted}' AS going
 FROM competition_participant cp

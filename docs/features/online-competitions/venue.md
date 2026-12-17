@@ -431,19 +431,37 @@ retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an acc
   `repeatOnly` - it may only find the first one's record (else `Expired`, the form again). The key is no way around the
   check: without a record of the same key, name and event nothing happens.
 - **Hosts stay at the queue.** Answers and take-backs are sent by the page's script (`Accept: application/json` →
-  `{level, message}`, `AnswersTheHost`; without the script a 303 to `#venue-waiting`); the result stands at the bottom of
-  the screen (`role=status`). The live list is swapped only when its text changed, and then typed names, opened questions,
+  `{level, message, card}`, `AnswersTheHost`; without the script a 303 to `#venue-waiting` and a flash). The live list is swapped only when its text changed, and then typed names, opened questions,
   the focus, the ticks and the row at the top of the screen stay (`stateOf()` / `restoreState()`); never while a dialog is
   open. Take-back and a new passcode ask in the organiser dialog.
+- **Nothing moves under a host's finger** (second walk: a double tap on "Let in as Sophia" also let in Ethan, whose card
+  had moved up). The answered row stays in its place at its height and says what was done, with the person's name
+  (`card` = `_answered.html.twig`: "Sophia Thomas is in" + Undo = the take-back with its question; a no and a take-back
+  have no Undo; Undo is at the far right, never where the buttons were). A refusal stands under the row's buttons, the
+  form stays usable. Every swap of the list, also one from outside, waits until the host has not touched it for 3 s, no
+  answer is on its way and no question is open (`HeldList`; a list fetched before an answer got through is thrown away);
+  then the first row still there keeps its place on the screen. A tap on a button that appeared or moved less than 700 ms
+  ago does nothing (`FreshControls`, a capturing click listener, so the question dialog does not open either). Both are per
+  row: answers to different people run side by side, a fast host waits for nothing. No message covers the buttons any more
+  (`role=status` is read out only). Tests: `OnlineVenueHostScriptTest` (the controller in jsdom), `OnlineVenueLiveScriptTest`.
 - **Two of one name:** every "Let in as …" has a line of what the organiser knows - country, their own number, the rounds
-  with the table (`GetVenueAttendance::factsOf()`).
+  with the table (`GetVenueAttendance::factsOf()`). When name and facts are all the same, the host reads "Your list has 2
+  people called …, and nothing on it tells them apart. Ask for something only they know."
+  (`VenueWaitingCheckIn::alike()`; the participants sheet is sorted by name, so "no. 12 on your list" would lead nowhere).
 - **No name twice (§9):** a yes as a new person - also a substitute who becomes one, also a signed-in player's new row -
   is refused (`VenueAnswerRefusal::NameTaken`) while the event has that name (exact or first/last swapped); the host's
   form asks for the shown name with something added (surname, city), stored as the row's name (`shownName`, ≤ 255).
 - **Replaced people:** who gave every round to a substitute is in a group "Replaced" (not arrived, not missing) with
   "Replaced by X"; who gave some keeps their group with "Replaced by X. Still plays: …"; the substitute reads "Playing
   instead of: Y". The original's page shows their own next round (`OnlineAccess::nextOfTheirs()`: their next round not
-  run yet before a live or waiting round of others) with "You are in Evening final, <time>" (`compete/_your_round`).
+  run yet before a live or waiting round of others; then their own last round) with "You are in Evening final, <time>" (`compete/_your_round`).
+- **Replaced in every round:** a signed-in player gets no "Welcome back" - the form says "Playing instead of you at …: X"
+  ("somebody else" when X is a private or blocked player for them) and offers a check-in all the same. That one, and a guest's
+  with the name, is a host's decision (`GetVenueReplacement::sqlIsReplaced()`, one rule with the attendance view's "Replaced"):
+  the row has no round, so letting them in directly would end on "You are not entered". A host's yes enters them in the
+  solo rounds still open, like a new person.
+- **No promise of one tap:** the passcode is needed the first time, so a signed-in player reads "Type the passcode and you
+  are in" and the button says "Check in".
 - **Where organisers find it:** "Online venue" in the organisation's ⋯ menu, "Check-ins" in the event's ⋯ menu and on
   its More page (only with a venue), and on the event's Overview on a day with a round. The organisation page's card is a
   link row named "Online venue" (one name per page).

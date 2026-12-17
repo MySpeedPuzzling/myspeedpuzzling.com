@@ -47,9 +47,8 @@
             <div data-online-venue-live-target="list">
                 {{ include('online_venue/_attendance_list.html.twig') }}
             </div>
-            <div class="online-venue-said" role="status" aria-live="polite">
-                <p class="online-venue-said-text" data-online-venue-live-target="said" hidden></p>
-            </div>
+            {# What an answer did stands in the answered row; here it is only read out #}
+            <p class="visually-hidden" role="status" aria-live="polite" data-online-venue-live-target="said"></p>
         </div>
         {{ include('organizer/_confirm_dialog.html.twig') }}
     </div>

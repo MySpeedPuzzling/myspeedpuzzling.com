@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineCheckInRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
+use SpeedPuzzling\Web\Query\GetVenueReplacement;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
@@ -45,7 +46,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *   link's rule - results go to profiles), a signed-in player never as somebody else's; a player let in as a row linked
  *   to nobody is linked to it (ParticipantLinks, the host vouches = `organiser`; the record remembers it - a take-back
  *   unlinks again). A waitlisted participant leaves the
- *   waitlist (the host let them in).
+ *   waitlist (the host let them in). Who gave every round to a substitute before is entered again as a new person is.
  * - **Yes, as a new person**: a new row (a guest: source `manual` - the host added them; a player: their own row,
  *   CompetitionSelfJoin) entered in every solo round with online timing whose clock has not ended. Two people of one name
  *   must stay apart from the first day (venue-parts.md §8, §9): when somebody at the event has the name already, the yes
@@ -74,6 +75,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         private ParticipantLinks $participantLinks,
         private VenueSubstitution $venueSubstitution,
         private VenueNameMatcher $nameMatcher,
+        private GetVenueReplacement $getVenueReplacement,
         private ClockInterface $clock,
     ) {
     }
@@ -97,7 +99,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         if ($message->accept === false) {
             $request->decline($host, $now);
 
-            return new VenueCheckInAnswer(null);
+            return new VenueCheckInAnswer(null, $request->typedName);
         }
 
         if ($request->isSubstitution() && $message->asNewPerson === false) {
@@ -111,7 +113,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
             $this->letIn($request, $participant, $host, $now, created: $own === null);
 
-            return new VenueCheckInAnswer($participant->id->toString());
+            return new VenueCheckInAnswer($participant->id->toString(), $participant->name);
         }
 
         $participant = $this->participantRepository->getActiveOfCompetition($message->competitionId, $message->participantId);
@@ -136,9 +138,14 @@ readonly final class AnswerVenueCheckInRequestHandler
 
         $this->confirm($request, $participant, $now);
 
+        // They gave every round away and the host lets them play after all: in again, like a new person
+        if ($this->getVenueReplacement->isReplaced($participant->id->toString())) {
+            $this->enterOpenSoloRounds($request->competition, $participant, $now);
+        }
+
         $this->letIn($request, $participant, $host, $now, created: false, linkedAccount: $linkedAccount);
 
-        return new VenueCheckInAnswer($participant->id->toString());
+        return new VenueCheckInAnswer($participant->id->toString(), $participant->name);
     }
 
     /**
@@ -203,7 +210,7 @@ readonly final class AnswerVenueCheckInRequestHandler
 
         $this->letIn($request, $substitute, $host, $now, created: $own === null, replaced: $original);
 
-        return new VenueCheckInAnswer($substitute->id->toString(), $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: $changed);
+        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: $changed);
     }
 
     /**

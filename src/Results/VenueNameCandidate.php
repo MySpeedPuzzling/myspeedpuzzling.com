@@ -15,7 +15,8 @@ readonly final class VenueNameCandidate
         public string $name,
         // Linked to a MySpeedPuzzling account - a name alone never opens it
         public bool $linked,
-        // Already used: checked in, the link confirmed, an online entry, or a check-in taken back / declined before
+        // Already used: checked in, the link confirmed, an online entry, a check-in taken back / declined before, or every round
+        // given to a substitute
         public bool $used,
         // Going (not removed, not on the waitlist)
         public bool $going,

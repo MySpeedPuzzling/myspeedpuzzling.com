@@ -19,6 +19,8 @@ readonly final class VenueCandidateFacts
         public null|CountryCode $country,
         public null|string $externalId,
         public array $rounds,
+        // They gave every round to this person (VenueAttendanceRow::isReplaced())
+        public null|string $replacedBy = null,
     ) {
     }
 }

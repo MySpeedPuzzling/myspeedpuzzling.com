@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\OnlineVenue;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
@@ -32,6 +33,7 @@ final class OnlineVenueTakeBackController extends AbstractController
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
+        private readonly CompetitionParticipantRepository $participantRepository,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OnlineAccessLight $onlineAccessLight,
         private readonly OnlineVenueLiveUpdates $liveUpdates,
@@ -73,6 +75,8 @@ final class OnlineVenueTakeBackController extends AbstractController
 
         $this->liveUpdates->attendanceChanged($competitionId);
 
-        return $this->answerTheHost($request, $back, 'success', $this->translator->trans('online_venue.attendance.flash.taken_back'));
+        $message = $this->translator->trans('online_venue.attendance.flash.taken_back', ['%name%' => $this->participantRepository->get($participantId)->name]);
+
+        return $this->answerTheHost($request, $back, 'success', $message, $this->answeredCard('taken_back', $message, $competitionId));
     }
 }

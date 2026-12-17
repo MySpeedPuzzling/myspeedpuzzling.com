@@ -33,6 +33,35 @@ readonly final class VenueWaitingCheckIn
     }
 
     /**
+     * The people it may be whom neither the name nor the organiser's list tells apart (two of one name, no country, number
+     * or table): how many for each name, and nothing while every one of them differs
+     *
+     * @param array<string, VenueCandidateFacts> $facts participant id => facts
+     *
+     * @return array<array-key, int> name => people
+     */
+    public function alike(array $facts): array
+    {
+        $groups = [];
+
+        foreach ($this->candidates as $candidate) {
+            $known = $facts[$candidate->participantId] ?? null;
+            $key = serialize([
+                mb_strtolower(trim($candidate->name)),
+                $candidate->linked,
+                $candidate->used,
+                $known?->country?->name,
+                $known?->externalId,
+                $known?->replacedBy,
+                $known->rounds ?? [],
+            ]);
+            $groups[$key] = ['name' => $groups[$key]['name'] ?? $candidate->name, 'count' => ($groups[$key]['count'] ?? 0) + 1];
+        }
+
+        return array_column(array_filter($groups, static fn (array $group): bool => $group['count'] > 1), 'count', 'name');
+    }
+
+    /**
      * A guest typed the name of somebody on the list who has an account: they can only come in as a new person
      */
     public function belongsToAnAccount(): bool

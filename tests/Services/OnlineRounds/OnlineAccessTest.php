@@ -162,6 +162,40 @@ final class OnlineAccessTest extends KernelTestCase
         self::assertNull($none->entry);
     }
 
+    public function testTheirOwnLastRoundComesBeforeTheRoundsOfOthers(): void
+    {
+        $startsAt = $this->fixtureRoundStartsAt();
+        $evening = $this->onlineRound('Evening final', $startsAt->modify('+5 hours'));
+        $this->fixtureRound()->startStopwatch($startsAt);
+        $this->entityManager->flush();
+
+        // Only in the fixture's round: over, while the evening one is next, runs and is over too
+        $next = $this->access($startsAt->modify('+2 hours'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $next->round?->id->toString());
+        self::assertSame(OnlineRoundsFixture::ENTRY_CONNECTED, $next->entry?->id->toString());
+        self::assertSame(RoundClock::ENDED, $next->clock?->status);
+
+        $evening->startStopwatch($startsAt->modify('+5 hours'));
+        $this->entityManager->flush();
+
+        foreach (['+5 hours +10 minutes', '+8 hours'] as $later) {
+            $context = $this->access($startsAt->modify($later))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+            self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $context->round?->id->toString(), $later);
+            self::assertNotNull($context->entry, $later);
+        }
+
+        // In both: the later one of theirs
+        $this->enter($evening);
+        self::assertSame($evening->id->toString(), $this->access($startsAt->modify('+8 hours'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED)->round?->id->toString());
+
+        // In none: the rounds of others, as ever
+        $this->leaveTheFixtureRound();
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM competition_participant_round WHERE round_id = :round', ['round' => $evening->id->toString()]);
+        $none = $this->access($startsAt->modify('+8 hours'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame($evening->id->toString(), $none->round?->id->toString());
+        self::assertNull($none->entry);
+    }
+
     public function testACountdownComesBeforeTheNextRound(): void
     {
         $now = $this->fixtureRoundStartsAt()->modify('-2 days');

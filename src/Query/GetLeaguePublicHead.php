@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Results\League\LeagueHome;
 use SpeedPuzzling\Web\Results\League\LeaguePublicHead;
 use SpeedPuzzling\Web\Results\League\LeagueSeasonFacts;
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -133,10 +134,10 @@ SQL;
         $memberVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $homeOrganizationName = self::sqlHomeOrganizationName();
 
-        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_teams_in_tables: int|string, season_divisions: int|string} $row */
+        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, plan_visibility: string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_teams_in_tables: int|string, season_divisions: int|string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
-    l.id, l.slug, l.name, l.description, l.category, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id,
+    l.id, l.slug, l.name, l.description, l.category, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id, l.plan_visibility,
     COALESCE(hs.name, ho.name) AS home_name,
     COALESCE(hs.slug, ho.slug) AS home_slug,
     {$homeOrganizationName} AS home_organization_name,
@@ -247,6 +248,7 @@ SQL, ['key' => $key]);
                 (int) $row['season_teams_in_tables'],
             ),
             draftMemberNames: $draftNames,
+            planVisibility: LeaguePlanVisibility::from($row['plan_visibility']),
         );
     }
 

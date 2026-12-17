@@ -507,6 +507,71 @@ $lg-tabs-max: 12;
     font-size: .8125rem;
 }
 
+// "Your puzzle" (league/_your_puzzle.html.twig): one quiet card between the head and the tables, only for a team's player
+.lg-yours {
+    margin-bottom: 1.5rem;
+}
+
+.lg-yours-title {
+    margin: 0 0 .5rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.lg-yours-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lg-yours-item {
+    display: grid;
+    flex: 0 1 26rem;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: .875rem;
+    align-items: center;
+    min-width: 0;
+    padding: .625rem;
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
+    background: #fff;
+    font-size: .875rem;
+
+    .lg-puzzle-image {
+        grid-area: auto;
+        margin: 0;
+    }
+
+    .lg-puzzle-name {
+        font-size: 1rem;
+    }
+}
+
+.lg-yours-text {
+    min-width: 0;
+}
+
+.lg-yours-night {
+    margin: 0 0 .125rem;
+    color: $lg-ink;
+}
+
+.lg-yours-team {
+    display: block;
+    margin-top: .25rem;
+    color: $lg-muted;
+    overflow-wrap: break-word;
+}
+
+@media (max-width: 575.98px) {
+    .lg-yours-item {
+        flex-basis: 100%;
+    }
+}
+
 .lg-puzzle-top {
     grid-area: top;
     margin: .5rem 0 0;

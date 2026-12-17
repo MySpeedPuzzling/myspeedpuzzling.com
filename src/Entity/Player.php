@@ -15,6 +15,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Exceptions\CanNotFavoriteYourself;
+use SpeedPuzzling\Web\Exceptions\CollectionCanNotBeDefault;
 use SpeedPuzzling\Web\Exceptions\PlayerIsAlreadyInFavorites;
 use SpeedPuzzling\Web\Exceptions\PlayerIsNotInFavorites;
 use SpeedPuzzling\Web\Doctrine\SellSwapListSettingsDoctrineType;
@@ -30,6 +31,7 @@ use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\ClientDevice;
 use SpeedPuzzling\Web\Value\MyDataColumns;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
 use SpeedPuzzling\Web\Value\StoreAccountToken;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
@@ -762,14 +764,22 @@ class Player
 
     /**
      * null = back to the system collection
+     *
+     * @throws CollectionCanNotBeDefault a list of puzzles the player does not (necessarily) have - the default is where
+     *                                   new puzzles go
      */
     public function changeDefaultCollection(null|Collection $collection): void
     {
+        if (OwnedCollectionItem::in($collection?->type) === false) {
+            throw new CollectionCanNotBeDefault();
+        }
+
         $this->defaultCollection = $collection;
     }
 
     /**
-     * The collection is going away: the pickers fall back to the system collection
+     * The collection is going away, or stops counting as owned (Collection::changeType()): the pickers fall back to the
+     * system collection
      */
     public function forgetDefaultCollection(Collection $collection): void
     {

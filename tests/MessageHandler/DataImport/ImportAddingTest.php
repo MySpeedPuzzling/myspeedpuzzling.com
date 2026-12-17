@@ -259,6 +259,30 @@ final class ImportAddingTest extends KernelTestCase
         self::assertSame('added', $this->rowNow($wishRow)['state']);
     }
 
+    /**
+     * docs/features/collections/types-and-look.md "Owned - one rule"
+     */
+    public function testAPuzzleOnlyOnAListOfThePlayerIsStillSomethingToWishFor(): void
+    {
+        $player = $this->seedPairingPlayer('list-wisher');
+        $listed = $this->seedCataloguePuzzle('Zq Listed Dream', 1000, $this->seedBrand('Zqlisted'));
+        $list = Uuid::uuid7()->toString();
+        $this->pairingDatabase()->insert('collection', ['id' => $list, 'player_id' => $player->id->toString(), 'name' => 'Seen somewhere', 'visibility' => 'private', 'type' => 'list', 'created_at' => '2020-01-01 00:00:00']);
+        $this->pairingDatabase()->insert('collection_item', ['id' => Uuid::uuid7()->toString(), 'collection_id' => $list, 'player_id' => $player->id->toString(), 'puzzle_id' => $listed, 'added_at' => '2020-01-01 00:00:00']);
+
+        [$import, $sheet] = $this->importOf($player);
+        $wishRow = $this->wishRow($import, $sheet, 'Zq Listed Dream', 1000, 'Zqlisted');
+        $this->pair($import);
+
+        $summary = self::getContainer()->get(GetImportAddScreen::class)->summary($import->id->toString(), $player->id->toString());
+        self::assertSame(1, $summary->wishList, 'the review counts it as a wish');
+
+        $this->addAndWork($import, $player);
+
+        self::assertSame([$listed], $this->pairingDatabase()->fetchFirstColumn('SELECT puzzle_id FROM wish_list_item WHERE player_id = :id', ['id' => $player->id->toString()]));
+        self::assertSame('added', $this->rowNow($wishRow)['state']);
+    }
+
     public function testRowsThatAreNotReadyAreNotQueuedAndSaySo(): void
     {
         $player = $this->seedPairingPlayer('not-ready');

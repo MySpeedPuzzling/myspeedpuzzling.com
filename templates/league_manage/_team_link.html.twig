@@ -1,17 +1,31 @@
 {#
     One player linked to a team, with "Not this team" (LeagueTeamsUnlinkController) or, for a refused one, "Link again".
     Variables: league_id, entrant_id, participant_id, name (empty = of an event the viewer does not manage - never named),
-    facts (list of texts), refused, attr (the row's hooks).
+    facts (list of texts), refused, attr (the row's hooks), to_confirm (ParticipantToConfirm - the player only picked the
+    name: says so and offers "Confirm", ConfirmLeaguePlayersController; a profile the organiser may not see,
+    private or blocked, never says which and asks first).
 #}
-<li{% if attr|default %} {{ attr|raw }}{% endif %}>
+{% set words = 'league_link.confirm.' %}
+<li{% if to_confirm|default %} class="mng-links-decide"{% endif %}{% if attr|default %} {{ attr|raw }}{% endif %}>
     <div>
         {% if name %}<span class="{{ refused ? 'text-decoration-line-through' }}">{{ name }}</span>{% else %}<span data-league-link-masked>{{ 'league_link.links.other_event'|trans }}</span>{% endif %}
-        <ul class="mng-facts mng-facts--small">{% for fact in facts|filter(f => f) %}<li>{{ fact }}</li>{% endfor %}{% if refused %}<li>{{ 'league_link.links.refused'|trans }}</li>{% endif %}</ul>
+        <ul class="mng-facts mng-facts--small">{% for fact in facts|filter(f => f) %}<li>{{ fact }}</li>{% endfor %}{% if to_confirm|default %}{% if to_confirm.playerCode %}<li>{{ to_confirm.account }}{% if to_confirm.playerName %} #{{ to_confirm.playerCode|upper }}{% endif %}</li>{% endif %}<li>{{ (words ~ (to_confirm.picked ? 'picked' : 'earlier'))|trans }}</li>{% endif %}{% if refused %}<li>{{ 'league_link.links.refused'|trans }}</li>{% endif %}</ul>
+        {% if to_confirm|default and not to_confirm.playerCode %}<p class="mng-row-sub">{{ (words ~ 'unseen')|trans({'%name%': name}) }}</p>{% endif %}
     </div>
+    {% if to_confirm|default %}
+    <div class="mng-links-form">
+        <form method="post" action="{{ path('league_confirm_players', {leagueId: league_id}) }}"{% if not to_confirm.playerCode %} data-mng-confirm="{{ (words ~ 'unseen_question')|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (words ~ 'unseen_text')|trans }}" data-mng-confirm-yes="{{ (words ~ 'unseen_yes')|trans }}"{% endif %}>
+            <input type="hidden" name="_token" value="{{ csrf_token('league-confirm-players-' ~ league_id) }}">
+            <input type="hidden" name="entrantId" value="{{ entrant_id }}">
+            <input type="hidden" name="people[]" value="{{ to_confirm.formValue }}">
+            <button type="submit" class="btn btn-outline-secondary" data-league-confirm-player>{{ (words ~ 'one')|trans }}<span class="visually-hidden">: {{ name }}</span></button>
+        </form>
+    {% endif %}
     <form method="post" action="{{ path(refused ? 'league_link_participant' : 'league_unlink', {leagueId: league_id}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token((refused ? 'league-link-participant-' : 'league-unlink-') ~ league_id) }}">
         <input type="hidden" name="participantId" value="{{ participant_id }}">
         <input type="hidden" name="entrantId" value="{{ entrant_id }}">
         <button type="submit" class="mng-quiet" {{ refused ? 'data-league-link-again' : 'data-league-not-this-team' }}>{{ (refused ? 'league_link.links.link_again' : 'league_link.links.not_this_team')|trans }}{% if name %}<span class="visually-hidden">: {{ name }}</span>{% endif %}</button>
     </form>
+    {% if to_confirm|default %}</div>{% endif %}
 </li>

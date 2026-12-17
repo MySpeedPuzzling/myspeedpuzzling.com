@@ -11,6 +11,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\AiExport;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PredictorKind;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
@@ -173,7 +174,8 @@ SQL,
     }
 
     /**
-     * What a player owns: one record per player and puzzle, whatever collections it sits in (addedAt = the earliest).
+     * What a player owns: one record per player and puzzle, whatever collections of their own puzzles it sits in
+     * (OwnedCollectionItem; addedAt = the earliest).
      * Whether they solved it is left to the consumer (the solves export) - one rule for "solved", not two.
      *
      * @return Generator<int, array<string, mixed>>
@@ -181,6 +183,7 @@ SQL,
     private function shelf(string $now, int $playersPerChunk): Generator
     {
         $iso = self::ISO_UTC;
+        $owned = OwnedCollectionItem::condition('ci');
         $hidden = self::secretPuzzleExcluded('p');
         $afterPlayer = self::NIL_UUID;
 
@@ -208,6 +211,7 @@ SELECT
 FROM collection_item ci
 JOIN puzzle p ON p.id = ci.puzzle_id
 WHERE ci.player_id IN (:players)
+    AND {$owned}
     AND {$hidden}
 GROUP BY ci.player_id, ci.puzzle_id
 ORDER BY ci.player_id, ci.puzzle_id

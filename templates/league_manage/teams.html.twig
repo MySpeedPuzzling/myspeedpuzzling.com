@@ -271,11 +271,11 @@
                                         <h4 class="mng-panel-title">{{ 'league_link.links.title'|trans }}</h4>
                                         <ul class="mng-links">
                                             {% for link in stored %}
-                                                {{ include('league_manage/_team_link.html.twig', {league_id: league_id, entrant_id: team.id, participant_id: link.participantId, name: link.ofOwnEvent ? link.participantName : '', facts: link.ofOwnEvent ? [link.competitionName, link.substitute ? 'league_link.entry.substitute'|trans : ''] : [], refused: link.refused, attr: 'data-league-link="' ~ link.participantId ~ '"'}, with_context: false) }}
+                                                {{ include('league_manage/_team_link.html.twig', {league_id: league_id, entrant_id: team.id, participant_id: link.participantId, name: link.ofOwnEvent ? link.participantName : '', facts: link.ofOwnEvent ? [link.competitionName, link.substitute ? 'league_link.entry.substitute'|trans : ''] : [], refused: link.refused, to_confirm: (page.toConfirm[team.id] ?? [])[link.participantId] ?? null, attr: 'data-league-link="' ~ link.participantId ~ '"'}, with_context: false) }}
                                             {% endfor %}
                                             {# Linked automatically - derived on every read (same ticket, same MSP player); "Not this team" keeps a refusal #}
                                             {% for link in derived %}
-                                                {{ include('league_manage/_team_link.html.twig', {league_id: league_id, entrant_id: team.id, participant_id: link.participantId, name: link.name, facts: [link.competitionName, link.via == 'ticket' ? 'league_link.derived.ticket'|trans({'%ticket%': link.ticket}) : 'league_link.derived.player'|trans], refused: false, attr: 'data-league-derived-link="' ~ link.participantId ~ '" data-league-derived-via="' ~ link.via ~ '"'}, with_context: false) }}
+                                                {{ include('league_manage/_team_link.html.twig', {league_id: league_id, entrant_id: team.id, participant_id: link.participantId, name: link.name, facts: [link.competitionName, link.via == 'ticket' ? 'league_link.derived.ticket'|trans({'%ticket%': link.ticket}) : 'league_link.derived.player'|trans], refused: false, to_confirm: (page.toConfirm[team.id] ?? [])[link.participantId] ?? null, attr: 'data-league-derived-link="' ~ link.participantId ~ '" data-league-derived-via="' ~ link.via ~ '"'}, with_context: false) }}
                                             {% endfor %}
                                         </ul>
                                     {% endif %}

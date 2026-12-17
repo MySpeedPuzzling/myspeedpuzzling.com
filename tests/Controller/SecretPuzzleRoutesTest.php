@@ -344,6 +344,47 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     }
 
     /**
+     * "Your puzzle" of a league's plan (leagues/puzzle-plan.md "Who sees the plan"): open to the teams before the night, and
+     * still nothing to the team's own player before the reveal - another night of the league hides the puzzle.
+     */
+    public function testYourPuzzleOfALeagueNeverCarriesTheSecretBeforeTheReveal(): void
+    {
+        $browser = self::createClient();
+        $puzzleId = $this->secretPuzzle();
+        $connection = self::getContainer()->get(Connection::class);
+
+        foreach (LeagueFixture::yourPuzzle(LeagueFixture::VENUE_A, LeagueFixture::ENTRANT_TEA_AND_TILES, PlayerFixture::PLAYER_WITH_FAVORITES) as $statement) {
+            $connection->executeStatement($statement);
+        }
+
+        $connection->executeStatement('UPDATE league_planned_puzzle SET puzzle_id = :puzzle WHERE league_id = :league', ['puzzle' => $puzzleId, 'league' => LeagueFixture::LEAGUE_PAIRS]);
+        $connection->executeStatement(
+            'INSERT INTO league_week_round (id, week_id, round_id, league_division_id, make_up) VALUES (:id, :week, :round, :division, false)',
+            ['id' => Uuid::uuid7()->toString(), 'week' => LeagueFixture::week(1), 'round' => CompetitionApiFixture::ROUND_FUTURE, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $page = static function () use ($browser): string {
+            $browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG);
+            self::assertResponseIsSuccessful();
+
+            return html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5);
+        };
+
+        // The site-wide hide gone, the night's own reveal not made yet
+        $connection->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL WHERE id = :puzzle', ['puzzle' => $puzzleId]);
+        $content = $page();
+
+        foreach ([self::SECRET_NAME, $puzzleId, self::SECRET_EAN, 'data-league-your-puzzle'] as $secret) {
+            self::assertStringNotContainsString($secret, $content);
+        }
+
+        $connection->executeStatement("UPDATE competition_round_puzzle SET reveal_mode = 'scheduled', reveal_at = " . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE puzzle_id = :puzzle", ['puzzle' => $puzzleId]);
+        $content = $page();
+        self::assertStringContainsString('data-league-your-puzzle', $content, 'No canary: the block is not there after the reveal either.');
+        self::assertStringContainsString('/en/puzzle/' . $puzzleId, $content);
+    }
+
+    /**
      * The analytics studio's JSON (docs/features/competitions-management/analytics-studio.md §5, the public rule of
      * R-review-and-plan.md §1.5): before the reveal not one answer carries the secret - not its name, id or EAN, for
      * anybody (no viewer); the full swap test is AnalyticsStudioSecretPuzzleTest. After the reveal it is there.

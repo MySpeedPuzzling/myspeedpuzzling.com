@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetLineUpEstimateInputs;
 use SpeedPuzzling\Web\Repository\GroupPredictionFitRepository;
 use SpeedPuzzling\Web\Value\GroupModelParameters;
 use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * Read-only checks of the pair/team forward path (`myspeedpuzzling:check-group-forward-parity`,
@@ -267,6 +268,7 @@ readonly final class GroupForwardParity
             LIMIT :limit
         ", ['from' => $now->modify('-365 days')->format('Y-m-d H:i:s'), 'limit' => $lineUps]);
 
+        $owned = OwnedCollectionItem::condition('ci');
         $counts = ['estimates asked' => 0, 'shown' => 0, 'rough' => 0, 'no difficulty (source none)' => 0, 'picture only' => 0];
         $kinds = [];
         $timings = [1 => [], 50 => [], 200 => []];
@@ -279,7 +281,7 @@ readonly final class GroupForwardParity
             $unsolved = $this->connection->fetchAllAssociative("
                 SELECT DISTINCT ON (x.puzzle_id) x.puzzle_id, (p.hide_until > CAST(:now AS timestamp) OR p.hide_image_until > CAST(:now AS timestamp)) IS TRUE AS secret
                 FROM (
-                    SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id IN (:players)
+                    SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id IN (:players) AND {$owned}
                     UNION ALL
                     SELECT w.puzzle_id FROM wish_list_item w WHERE w.player_id IN (:players)
                 ) x

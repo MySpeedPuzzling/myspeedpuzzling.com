@@ -538,6 +538,11 @@ every modal and sheet on the site and in the apps and unify:
   `FACEBOOK_APP_ID`; v1 shares through the system share sheet / the `share` bridge
 - [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a community card's
   top line still names the player, a private player's `#CODE` reads like a hashtag
+- [ ] The intro's crash loop in the iPhone app (IOS-3, 2026-12-17; doc "The intro's background"): the live blur is gone -
+  check after about 70 more iPhone app visitors of the story that none crashed; if some did, the blur was not the reason,
+  look at the twelve flying pieces next
+- [ ] The intro's background in the covers' colours again: one small picture blurred on the server (like
+  `PuzzledMosaic`: the same gate, a version hash, secret pictures left out), never a live CSS blur
 - [ ] Cut: sound in the story (WebAudio ticks)
 - [x] The opt-in public page `/puzzled/2026/{code}` with its og card (docs/features/puzzled-2026.md "The public page",
   2026-12-09)
@@ -845,7 +850,7 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
 - [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
-- [ ] Puzzle plan: competitors do not see it - a team's own puzzle on its competitor page once it is not secret
+- [ ] Puzzle plan, "Who sees the plan": the internal API neither reads nor sets it; an open league page shows "Your puzzle" on its next load, not at the night's start by itself; the competitor page (QR tag) does not show it
 - [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
       `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the
       participant list (`ParticipantListFormat`, roster-import.md) in all 6 locales
@@ -2153,6 +2158,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Collection types: a custom collection can say its puzzles are not at home (a wishlist, a plain list), so they no
       longer count as owned in Unsolved, Insights and on the puzzle page - the exact solution waits for the player's
       answer why the wishlist did not fit. Promised to Šárka (MSP #691, follow-up F336).
+      Design + delivery record: `docs/features/collections/types-and-look.md`.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class GetUserPuzzleStatuses implements ResetInterface
@@ -39,12 +40,15 @@ final class GetUserPuzzleStatuses implements ResetInterface
         // an EXISTS over json_array_elements() scanned every team time (~230 ms, Sentry WEB-C1).
         // Solved = a solve of it - an unfinished result is none (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        // A puzzle on a list of the player's that does not count as owned is in no collection of their own puzzles (and
+        // so never "unsolved"), but puzzleCollections names the list
+        $owned = OwnedCollectionItem::joinedCondition('c');
         $query = <<<SQL
 SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, 'solved' as status FROM puzzle_solving_time WHERE (player_id = :playerId OR (team IS NOT NULL AND (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))) AND {$countsAsSolve}
 UNION ALL
 SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, 'wishlist' as status FROM wish_list_item WHERE player_id = :playerId
 UNION ALL
-SELECT ci.puzzle_id, NULL::text as lent_puzzle_id, COALESCE(c.id::text, '__system_collection__') as collection_id, c.name as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, 'collection' as status
+SELECT ci.puzzle_id, NULL::text as lent_puzzle_id, COALESCE(c.id::text, '__system_collection__') as collection_id, c.name as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, CASE WHEN {$owned} THEN 'collection' ELSE 'list' END as status
 FROM collection_item ci
 LEFT JOIN collection c ON c.id = ci.collection_id
 WHERE ci.player_id = :playerId
@@ -101,7 +105,10 @@ SQL;
                     $wishlist[$puzzleId] = true;
                     break;
                 case 'collection':
-                    $collection[$puzzleId] = true;
+                case 'list':
+                    if ($row['status'] === 'collection') {
+                        $collection[$puzzleId] = true;
+                    }
                     // Build puzzleCollections mapping: puzzleId => [collectionId => collectionName]
                     if ($row['collection_id'] !== null) {
                         if (!isset($puzzleCollections[$puzzleId])) {

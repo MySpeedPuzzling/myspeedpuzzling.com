@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueLinkParticipant;
+use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 
 /**
  * The participants of a league's events the viewer may COMPETITION_EDIT (the caller passes only those events), for the
@@ -37,7 +38,7 @@ readonly final class GetLeagueLinkParticipants
             return [];
         }
 
-        /** @var list<array{id: string, name: string, competition_id: string, competition_name: string, ticket: null|string, player_id: null|string, entries: null|string}> $rows */
+        /** @var list<array{id: string, name: string, competition_id: string, competition_name: string, ticket: null|string, player_id: null|string, connected_via: null|string, entries: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cp.id::text AS id,
@@ -46,6 +47,7 @@ SELECT
     c.name AS competition_name,
     NULLIF(lower(trim(cp.external_id)), '') AS ticket,
     cp.player_id::text AS player_id,
+    cp.connected_via,
     (
         SELECT json_agg(json_build_object(
             'round', cpr.round_id,
@@ -91,6 +93,7 @@ SQL, [
                 ticket: $row['ticket'],
                 entries: $refs,
                 playerId: $row['player_id'] !== null ? strtolower($row['player_id']) : null,
+                confirmed: ParticipantLinkMethod::tryFrom((string) $row['connected_via'])?->isConfirmed() === true,
             );
         }
 

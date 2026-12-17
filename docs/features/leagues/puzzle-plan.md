@@ -4,8 +4,9 @@ Who works on which puzzle on which night - made in one click, adjusted with a ta
 chosen when the results are entered. Asked for by an organiser with 6 puzzles, 3 copies of each and 6 weeks: every team
 works on a different puzzle each week, never more than 3 teams on one puzzle the same evening.
 
-Organiser tab "Puzzle plan" of a league (`league_puzzle_plan`, next to "Puzzles"), organisers only. Not a rule of the
-league: nothing is scored, published or refused because of it. [README.md](README.md) is the league's design.
+Organiser tab "Puzzle plan" of a league (`league_puzzle_plan`, next to "Puzzles"). Organisers only, until they open it to the
+teams ("Who sees the plan"). Not a rule of the league: nothing is scored, published or refused because of it.
+[README.md](README.md) is the league's design.
 
 ## Sets
 
@@ -102,11 +103,72 @@ the round state and per round in the sheet's state - "pick 1" rounds of a league
   on a night that is only a make-up now is ignored, as on the plan's page.
 - A round of no league costs the one statement it always did; a make-up night reads the league's nights once more.
 
+## Who sees the plan
+
+`league.plan_visibility` (`LeaguePlanVisibility`), one row "Who sees the plan" on the plan's page, shown once there is a set
+(`SetLeaguePlanVisibility`). The default, also for every league from before the setting: only organisers.
+
+| Choice | What a team's own player sees on the league's page |
+|---|---|
+| `organisers` | nothing |
+| `night_start` | the puzzle of the last night that began, until the team has its result |
+| `before_night` | that night while its day lasts, then the team's next night - one night, never the season |
+
+- **Who**: a signed-in player who is one of the team's people (`LeagueIdentity::confirmedTeamsOfPlayer()`: a link or a ticket,
+  the first member and mates alike). Not a substitute, not a removed team. A player with a team in two divisions sees both.
+- **Not who only picked their name from the event's list** (`connected_via` = `claim`, or NULL = from before it was recorded;
+  `ParticipantLinkMethod::isConfirmed()`): by default an event links such a pick at once, so anybody could pick a rival's
+  unlinked name and read that team's puzzle. Counted are the organiser's link, an import, an approved claim, a personal
+  link and the player's own row. The organiser confirms such a player in one tap (below).
+- **When a night starts**: its start; or the moment its stopwatch was first started, when that was earlier (a start set for
+  later or a reset one is none). A round with a day only never starts at its stored noon: at the stopwatch, else when the
+  day is over at the venue - anywhere on Earth when nobody said where it is.
+- **A make-up night** the team is entered in stands for that week's regular night, with the puzzle it missed
+  (`MissedNightPuzzles`) - nothing when that is not certain.
+- **Stays secret whatever is chosen**: a puzzle any night of the league still hides or the site keeps back
+  (`puzzle.hide_until`), a night of an event that is not public, a league or home that is not public. While a picture is kept
+  back the block shows the name without picture and link.
+- The block names the team, no people. When the viewer has blocked one of the team's people it names no team either.
+- `TeamPuzzlesNow` is the one rule, behind the block (`LeagueTeamPuzzles`) and the line under the organiser's choice ("Right
+  now 1 of 2 teams sees its puzzle": teams with a linked player and a puzzle to show). A second line says why the others see
+  none (`gaps()`, `LeaguePlanGap`), the first reason that holds: no linked player, a player to confirm, the night not begun,
+  no puzzle planned, the puzzle still secret, no night left.
+- A player of several teams reads them by the night's start.
+- **Never in anything shared**: guests' table part is one cached render per league and language (`LeagueSnapshots`, also what
+  the `league_table` fragment gives them; embed and JSON have their own), so the block is rendered beside it, by the page,
+  for the signed-in viewer, and the answer is `private, no-store`. Fragment, JSON, embed and API v1 say neither the puzzle nor
+  that there is a plan; saving the choice sends no live signal. An open page therefore shows the puzzle on its next load.
+- Cost: 0 statements while it is closed or for a guest, 1 for a player of no team, 4 for a team's player.
+
+### Confirming a picked name
+
+While the teams may see something, the same card lists the teams **without one confirmed player** whose linked players only
+picked their own names, or were linked before it was recorded how (`LeagueIdentity::participantsToConfirm()` →
+`LeagueNamesToConfirm`; one statement, none without such a team). Folded: "3 teams have a player who picked their own name -
+Check them".
+
+- A row: the team, the name on the event's list, the account (as the participants sheet names it: a private profile or a
+  blocked player is withheld, its id is nowhere on the page), the events. One person on the lists of several events is one row.
+- A withheld profile cannot be judged from the list: the row says "You cannot see whose profile this is. Ask … before you
+  confirm", and Confirm asks whether they said it is theirs - the Teams page too. The same words for a private and a blocked
+  one, so the page never tells which it is.
+- **Confirm** (`league_confirm_players` → `ConfirmParticipantLinks`, participant-linking.md "Confirming a picked name");
+  **Not this person** = the participants sheet's own unlink, a refused pair; **Confirm all N** leaves out a withheld profile
+  and a name another player asked for too.
+- Only people of events the organiser may edit; the others are counted ("1 is of another organiser's event"), a request that
+  names one is refused as a whole.
+- The form names the link the organiser saw (participant + a key of its player). Linked to another player, unlinked or
+  confirmed by then: nothing changes there and the page says so.
+- The Teams page offers the same "Confirm" beside a linked player ("picked their own name"), whatever the plan's setting.
+
+Tests: `ConfirmLeaguePlayersTest`, `ConfirmParticipantLinksHandlerTest`, `LeagueTeamPuzzlesTest` (the rule), `LeagueYourPuzzleTest` (pages, shared answers, statements), the blocklist,
+private-profile, draft and secret-puzzle canaries (`LeagueFixture::yourPuzzle()`).
+
 ## Secrecy
 
-The plan is for the league's organisers, and per round for those who may enter its results. Nothing public is built from it:
-no page, JSON, embed, API v1 or competitor page. A puzzle the site still keeps secret (`RoundPuzzlesVisibleNow`, its hide
-dates) is told by its letter alone - on the page, in print and in the internal API; `LeaguePuzzlePlanPuzzle::$key` is then
+The whole plan is for the league's organisers, and per round for those who may enter its results; "Who sees the plan" opens
+one puzzle at a time to its own team and nothing else: no JSON, embed, API v1 or competitor page.
+A puzzle the site still keeps secret (`RoundPuzzlesVisibleNow`, its hide dates) is told by its letter alone - on the page, in print and in the internal API; `LeaguePuzzlePlanPuzzle::$key` is then
 the id of its place on a night, never the puzzle's. Tests: `LeaguePuzzlePlanHandlersTest`, `PlannedPuzzlesInEntryTest`,
 `LeaguePuzzlePlanInternalApiTest`.
 
@@ -119,6 +181,6 @@ the id of its place on a night, never the puzzle's. Tests: `LeaguePuzzlePlanHand
 - Merged teams: the kept team's nights win, the others come along. Merged puzzles: both tables follow the survivor
   (a set holding both keeps one row) and a revert moves them back.
 - Read: `GetLeaguePuzzlePlanRows` + `LeaguePuzzlePlanReader` → `LeaguePuzzlePlan`, then `LeaguePuzzlePlanChecks` (copies
-  in use, conflicts, what does not fit, nights to prepare). The public league pages read none of it.
+  in use, conflicts, what does not fit, nights to prepare). The public league pages read none of it but "Your puzzle".
 - Internal API: `GET …/leagues/{id}/puzzle-plan`, `PUT …/sets`, `POST …/make`, `PUT …/places`, `POST …/nights`
-  (`docs/features/internal-api.md` "Leagues").
+  (`docs/features/internal-api.md` "Leagues"); it does not read or set who sees the plan.

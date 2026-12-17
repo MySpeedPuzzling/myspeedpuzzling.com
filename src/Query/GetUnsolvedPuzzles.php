@@ -8,9 +8,13 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
 /**
+ * The player's own puzzles only (OwnedCollectionItem) - what sits on a list of puzzles they do not (necessarily) have is
+ * not waiting at home.
+ *
  * "Solved" means a time of the player's own or one as a team member. Team membership is a jsonb
  * containment test so that custom_pst_team_puzzlers_gin can answer it - an EXISTS over
  * json_array_elements() scanned the team times of every puzzle in the collection (~370 ms for the
@@ -33,6 +37,7 @@ readonly final class GetUnsolvedPuzzles
     {
         // Unsolved = no solve of it - an unfinished result is none (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
+        $owned = OwnedCollectionItem::condition('ci');
 
         $query = <<<SQL
 SELECT
@@ -50,6 +55,7 @@ FROM collection_item ci
 JOIN puzzle p ON ci.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 WHERE ci.player_id = :playerId
+  AND {$owned}
   AND NOT EXISTS (
     SELECT 1 FROM puzzle_solving_time pst
     WHERE pst.puzzle_id = ci.puzzle_id
@@ -105,11 +111,13 @@ SQL;
         // Count unique puzzles (not collection items) that haven't been solved
         // Unsolved = no solve of it - an unfinished result is none (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
+        $owned = OwnedCollectionItem::condition('ci');
 
         $query = <<<SQL
 SELECT COUNT(DISTINCT ci.puzzle_id) as item_count
 FROM collection_item ci
 WHERE ci.player_id = :playerId
+  AND {$owned}
   AND NOT EXISTS (
     SELECT 1 FROM puzzle_solving_time pst
     WHERE pst.puzzle_id = ci.puzzle_id
@@ -132,6 +140,7 @@ SQL;
     {
         // Unsolved = no solve of it - an unfinished result is none (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
+        $owned = OwnedCollectionItem::condition('ci');
 
         $query = <<<SQL
 SELECT
@@ -149,6 +158,7 @@ FROM collection_item ci
 JOIN puzzle p ON ci.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 WHERE ci.player_id = :playerId
+  AND {$owned}
   AND ci.puzzle_id = :puzzleId
   AND NOT EXISTS (
     SELECT 1 FROM puzzle_solving_time pst

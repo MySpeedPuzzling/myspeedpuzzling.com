@@ -12,6 +12,8 @@ namespace SpeedPuzzling\Web\Value;
 enum ParticipantLinkAction: string
 {
     case Linked = 'linked';
+    // The organiser confirmed a link the player made by picking a name - the same player, now the organiser's word
+    case Confirmed = 'confirmed';
     case Unlinked = 'unlinked';
     case Requested = 'requested';
     case Approved = 'approved';

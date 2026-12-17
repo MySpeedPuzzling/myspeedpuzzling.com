@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results\League;
 
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -35,6 +36,8 @@ readonly final class LeaguePublicHead
         public bool $hasCountedWeek,
         public LeagueSeasonFacts $season = new LeagueSeasonFacts(null, null, 0, null, null, [], false, 0, 0),
         public array $draftMemberNames = [],
+        // Whether the page has to ask for "Your puzzle" of a signed-in player (LeagueTeamPuzzles) - told to nobody
+        public LeaguePlanVisibility $planVisibility = LeaguePlanVisibility::Organisers,
     ) {
     }
 

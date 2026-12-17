@@ -56,6 +56,8 @@ venue's files:
 | J | Solve recorded in advance, checked by a host | personal links, time-lapse pictures | 14 February |
 | K | Organisation ranking | leagues' rules (`LeagueRules`) | 14 February |
 
+The design of B, D, E, F, H, I, J, K and of pairs and teams at check-in is in **[venue-parts.md](venue-parts.md)**.
+
 ## 2. Live video (V)
 
 ### 2.1 Measured on 2026-12-17
@@ -381,6 +383,8 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
 
 ## 9. Order of work
 
+The order inside waves 2-4 and the risk of each date: [venue-parts.md §10](venue-parts.md).
+
 At most three branches at once. Each one is a pull request with its own tests; pages are invisible until an organiser
 turns the venue on. Full test runs on CI.
 
@@ -419,8 +423,8 @@ not change the key controllers. New texts go under a top-level key of the branch
 
 In this order; a part is not done while one of its points is open.
 
-1. **Design first.** B, D, E, F, H, I, J and K have no section here yet, only their row in §1. Each gets one (pages, rules, data,
-   messages, what a guest can do, web / iOS / Android) before its branch starts.
+1. **Design first.** B, D, E, F, H, I, J, K and pairs at check-in: [venue-parts.md](venue-parts.md), its open questions in
+   §11 there. A branch starts from its section and corrects it where the code says otherwise.
 2. **Every requirement, done for real.** The organiser's list is walked line by line in the sandbox: as a host, as a
    guest, as a signed-in player, as a pair; on a computer and on a phone, with one device and with two. A line counts
    only when somebody did it there - "the code exists" is not enough.

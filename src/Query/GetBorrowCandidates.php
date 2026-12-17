@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\BorrowCandidate;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
+use SpeedPuzzling\Web\Value\WishedPuzzle;
 
 /**
  * Who the asker may ask to borrow these puzzles from (docs/features/wishlist-availability.md) - the one rule, for the
@@ -20,7 +21,7 @@ use SpeedPuzzling\Web\Value\OwnedCollectionItem;
  *   list is public, a custom collection while that collection is public - nothing that is not on their pages already;
  *   a collection shared with chosen people counts when the asker is one of them (CollectionAccess's fragments)
  * - a private owner only when they have the asker on their allow list; never with a block between the two, either way
- * - never a secret puzzle, only a puzzle on the asker's wishlist
+ * - never a secret puzzle, only a puzzle the asker wishes for (WishedPuzzle: the built-in wishlist or a Wishlist collection)
  */
 readonly final class GetBorrowCandidates
 {
@@ -45,6 +46,7 @@ readonly final class GetBorrowCandidates
 
         // A list of puzzles the owner does not (necessarily) have lends nothing, whoever may see it
         $owned = OwnedCollectionItem::joinedCondition('c');
+        $wished = WishedPuzzle::condition(':askerId', 'ci.puzzle_id');
         $sharedMain = CollectionAccess::sqlSharedMainCollection('owner', ':askerId');
         $sharedCustom = CollectionAccess::sqlSharedCustomCollection('c', ':askerId');
 
@@ -80,7 +82,7 @@ WHERE owner.id <> :askerId
         OR (c.id IS NOT NULL AND {$sharedCustom})
     )
     AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)
-    AND EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = :askerId AND wli.puzzle_id = ci.puzzle_id)
+    AND {$wished}
     AND (
         owner.is_private = false
         OR EXISTS (

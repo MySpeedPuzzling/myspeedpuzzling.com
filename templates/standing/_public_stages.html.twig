@@ -24,7 +24,7 @@
         <p class="text-muted" data-standing-empty>{{ (stages.stagesClassified == 0 ? 'public_standing.nothing_published' : 'public_standing.no_results')|trans }}</p>
     {% else %}
         <div class="custom-table-wrapper lb-wrapper mb-2">
-            {{ include('standing/_stages_table.html.twig', {table: stages, items: table.rows, public: true}) }}
+            {{ include('standing/_stages_table.html.twig', {table: stages, items: table.rows}) }}
         </div>
 
         <ul class="small text-muted list-unstyled mb-4" data-standing-legend>

@@ -1,37 +1,30 @@
 {#
-    Standings & bracket (lane A: A6 standings) - R §1.4 card 3: the event's standings and the standings page.
-    Variables: competition, standings (list<CompetitionStandingOverview>), advancement_steps (list<AdvancementStepOverview>, A8).
+    Standings & bracket (lane A: A6 standings) - R §1.4 card 3: the event's standings, and the advancement steps (A8) as a
+    line of their own. Variables: competition, standings (list<CompetitionStandingOverview>), advancement_steps
+    (list<AdvancementStepOverview>).
 #}
-<div class="col-lg-6">
-    <div class="card shadow-sm h-100" data-toolkit-card="standings">
-        <div class="card-body">
-            <h3 class="h5"><i class="bi bi-trophy me-2"></i>{{ 'competition_toolkit.cards.standings.title'|trans }}</h3>
-            <p class="small text-muted">{{ 'competition_toolkit.cards.standings.help'|trans }}</p>
-
-            {% if standings is empty %}
-                <p class="small mb-2" data-toolkit-standings-empty>{{ 'competition_standing.card.none'|trans }}</p>
-            {% else %}
-                <ul class="list-unstyled small mb-2" data-toolkit-standings>
-                    {% for standing in standings %}
-                        <li class="mb-1" data-toolkit-standing="{{ standing.id }}">
-                            <a href="{{ path('edit_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}" class="fw-semibold">{{ standing.name }}</a>
-                            <span class="text-muted">· {{ ('competition.round.category.' ~ standing.category.value)|trans }} · {{ standing.isStages ? 'competition_toolkit.standings.mode.stages'|trans : 'competition_standing.rounds_count'|trans({'%count%': standing.roundIds|length}) }}</span>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-
-            <a href="{{ path('competition_standings_manage', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-toolkit-standings-link>
-                <i class="bi bi-trophy me-1"></i>{{ 'competition_standing.card.manage'|trans }}
-            </a>
-
-            {# Advancement steps (A8): the qualification path groups → semifinals → final #}
-            <p class="small mt-3 mb-2" data-toolkit-advancement-steps>
-                {{ advancement_steps|default([]) is empty ? 'advancement_step.card.none'|trans : 'advancement_step.card.count'|trans({'%count%': advancement_steps|length}) }}
-            </p>
-            <a href="{{ path('competition_advancement_steps_manage', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-toolkit-advancement-steps-link>
-                <i class="bi bi-diagram-3 me-1"></i>{{ 'advancement_step.card.manage'|trans }}
-            </a>
-        </div>
-    </div>
-</div>
+{% set not_public = standings|filter(s => s.publishedAt is null)|length %}
+<li data-toolkit-card="standings">
+    {{ include('competition_toolkit/_tool.html.twig', {tool: {
+        id: 'tool-standings',
+        icon: 'bi-trophy',
+        name: 'competition_standing.list.title'|trans,
+        text: 'competition_toolkit.tools.standings_help'|trans,
+        state: standings is empty ? 'competition_toolkit.tools.none'|trans : 'competition_toolkit.tools.standings'|trans({'%count%': standings|length}) ~ (not_public > 0 ? ' · ' ~ 'competition_toolkit.tools.not_public'|trans({'%count%': not_public}) : ''),
+        unset: standings is empty,
+        state_attr: standings is empty ? 'data-toolkit-standings-empty' : 'data-toolkit-standings',
+        url: path('competition_standings_manage', {competitionId: competition.id}),
+        attr: 'data-toolkit-standings-link',
+    }}, with_context: false) }}
+    {{ include('competition_toolkit/_tool.html.twig', {tool: {
+        id: 'tool-advancement',
+        icon: 'bi-diagram-3',
+        name: 'advancement_step.card.manage'|trans,
+        text: 'competition_toolkit.tools.advancement'|trans,
+        state: advancement_steps is empty ? 'competition_toolkit.tools.none'|trans : 'advancement_step.card.count'|trans({'%count%': advancement_steps|length}),
+        unset: advancement_steps is empty,
+        state_attr: 'data-toolkit-advancement-steps',
+        url: path('competition_advancement_steps_manage', {competitionId: competition.id}),
+        attr: 'data-toolkit-advancement-steps-link',
+    }}, with_context: false) }}
+</li>

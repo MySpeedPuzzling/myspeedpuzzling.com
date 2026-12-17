@@ -1,58 +1,73 @@
 {#
     Competitor pages & QR (lane C: B1 settings form, B3 "Print tags") - R §1.4 card 1, B-qr-competitor-page.md §2.
     Variables: competition, competitor_pages_form (null for an online event - the settings are for in-person events),
-    print_tags_kind (the kind the saved QR mode prints first - CompetitionTagPrintKind).
+    competitor_pages_refused, print_tags_kind (the kind the saved QR mode prints first - CompetitionTagPrintKind).
 #}
-<div class="col-lg-6">
-    <div class="card shadow-sm h-100" data-toolkit-card="competitor-pages">
-        <div class="card-body">
-            <h3 class="h5"><i class="bi bi-qr-code me-2"></i>{{ 'competition_toolkit.cards.competitor_pages.title'|trans }}</h3>
-            <p class="small text-muted">{{ 'competition_toolkit.cards.competitor_pages.help'|trans }}</p>
-
-            {% if competitor_pages_form is null %}
-                <p class="small mb-0" data-competitor-pages-online>{{ 'competitor_page.settings.in_person_only'|trans }}</p>
+{% set form = competitor_pages_form %}
+{% set on = [] %}
+{% if form is not null %}
+    {# What is saved: a refused form shows what was typed, its line only "not saved" #}
+    {% for choice in form.qrTagMode|filter(c => c.vars.checked and c.vars.value != '') %}{% set on = on|merge([choice.vars.label|trans]) %}{% endfor %}
+    {% if form.competitorPages.vars.checked %}{% set on = on|merge(['competition_toolkit.tools.public_pages'|trans]) %}{% endif %}
+    {% if form.timeProposals.vars.checked %}{% set on = on|merge(['competition_toolkit.tools.time_proposals'|trans]) %}{% endif %}
+{% endif %}
+<li data-toolkit-card="competitor-pages">
+    {% embed 'competition_toolkit/_tool.html.twig' with {tool: {
+        id: 'tool-competitor-pages',
+        icon: 'bi-qr-code',
+        name: 'competition_toolkit.cards.competitor_pages.title'|trans,
+        text: 'competition_toolkit.cards.competitor_pages.help'|trans,
+        state: competitor_pages_refused or form is null ? null : (on is empty ? 'competition_toolkit.tools.off'|trans : 'competition_toolkit.tools.on'|trans({'%what%': on|join(' · ')})),
+        unset: on is empty,
+        open: competitor_pages_refused,
+    }} %}
+        {% block panel %}
+            {% if form is null %}
+                <p class="mb-0" data-competitor-pages-online>{{ 'competitor_page.settings.in_person_only'|trans }}</p>
             {% else %}
-                {% set form = competitor_pages_form %}
-                {{ form_start(form, {attr: {'data-competitor-pages-settings': ''}}) }}
+                {{ form_start(form, {attr: {'data-competitor-pages-settings': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-other-value': 'organizer.lose_other'|trans({'%name%': 'competition_toolkit.cards.competitor_pages.title'|trans}), 'data-organizer-edit-form-refused-value': competitor_pages_refused ? 'true' : 'false'}}) }}
                     {{ form_errors(form) }}
-
-                    <fieldset class="mb-3">
-                        <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.qrTagMode)|striptags }}</legend>
+                    <fieldset>
+                        <legend class="mng-tool-part-title">{{ form.qrTagMode.vars.label|trans }}</legend>
                         {{ form_errors(form.qrTagMode) }}
-                        {% for choice in form.qrTagMode %}
-                            {% set mode = choice.vars.value is same as('') ? 'none' : choice.vars.value %}
-                            <div class="form-check mb-1">
-                                {{ form_widget(choice, {attr: {'aria-describedby': choice.vars.id ~ '_help'}}) }}
-                                {{ form_label(choice) }}
-                                <div class="form-text mt-0" id="{{ choice.vars.id }}_help">{{ ('competitor_page.settings.qr_mode.' ~ mode ~ '_help')|trans }}</div>
-                            </div>
-                        {% endfor %}
+                        <div class="mng-options mng-options--two">
+                            {% for choice in form.qrTagMode %}
+                                {% set mode = choice.vars.value is same as('') ? 'none' : choice.vars.value %}
+                                {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competitor_page.settings.qr_mode.' ~ mode ~ '_help')|trans}, with_context: false) }}
+                                {% do choice.setRendered %}
+                            {% endfor %}
+                        </div>
+                        {% do form.qrTagMode.setRendered %}
                     </fieldset>
 
-                    {{ form_row(form.competitorPages, {row_attr: {class: 'form-check form-switch mb-2'}}) }}
-                    {# Both need the public pages - time proposals are switched off with them when saved #}
-                    <div class="ms-4">
-                        {{ form_row(form.liveResultsBeforePublishing, {row_attr: {class: 'form-check form-switch mb-2'}}) }}
-                        {{ form_row(form.timeProposals, {row_attr: {class: 'form-check form-switch mb-3'}}) }}
-                    </div>
-
-                    <button type="submit" class="btn btn-sm btn-primary" data-competitor-pages-save>
-                        {{ 'competitor_page.settings.save'|trans }}
-                    </button>
-                {{ form_end(form) }}
-
-                {# B3: the print page of tags, one link per kind - the saved QR mode's kind first and highlighted #}
-                <div class="mt-3 pt-3 border-top" data-print-tags>
-                    <div class="fw-semibold small mb-2"><i class="bi bi-printer me-1"></i>{{ 'name_tags.toolkit.print_tags'|trans }}</div>
-                    <div class="d-flex flex-wrap gap-2">
-                        {% for print_kind in [print_tags_kind]|merge(['people', 'lineups', 'tables', 'entries']|filter(k => k != print_tags_kind)) %}
-                            <a class="btn btn-sm {{ print_kind == print_tags_kind ? 'btn-primary' : 'btn-outline-primary' }}"
-                               href="{{ path('competition_name_tags', {competitionId: competition.id, kind: print_kind}) }}"
-                               data-print-tags-kind="{{ print_kind }}">{{ ('name_tags.toolkit.kinds.' ~ print_kind)|trans }}</a>
+                    {# Both others need the public pages: switching one on switches those on, switching those off both off
+                       (needed_switch_controller.js); without a script the save is refused at the field #}
+                    <div class="mng-tool-part mng-switch-lines" data-controller="needed-switch" data-action="change->needed-switch#sync">
+                        {% for field, text in {competitorPages: 'pages', liveResultsBeforePublishing: 'live_results', timeProposals: 'time_proposals'} %}
+                            <label class="mng-switch-line{{ field != 'competitorPages' ? ' mng-switch-line--under' }}">
+                                {{ form_widget(form[field], {label: false, attr: {('data-needed-switch-target'): field == 'competitorPages' ? 'needed' : 'needing', class: 'mng-switch-input', role: 'switch', 'aria-describedby': form[field].vars.id ~ '_text'}}) }}
+                                <span>
+                                    <span class="mng-option-title">{{ ('competitor_page.settings.' ~ text)|trans }}</span>
+                                    <span class="mng-option-text" id="{{ form[field].vars.id }}_text">{{ ('competitor_page.settings.' ~ text ~ '_help')|trans }}</span>
+                                </span>
+                            </label>
+                            {{ form_errors(form[field]) }}
+                            {% do form[field].setRendered %}
                         {% endfor %}
                     </div>
-                </div>
+                    {{ include('competition_toolkit/_tool_save.html.twig', {label: 'competitor_page.settings.save'|trans, attr: 'data-competitor-pages-save'}, with_context: false) }}
+                {{ form_end(form) }}
+
+                {# B3: the print page of tags, one link per kind - the saved QR mode's kind first #}
+                <section class="mng-tool-part" data-print-tags>
+                    <h4 class="mng-tool-part-title">{{ 'name_tags.toolkit.print_tags'|trans }}</h4>
+                    <div class="mng-card-links">
+                        {% for print_kind in [print_tags_kind]|merge(['people', 'lineups', 'tables', 'entries']|filter(k => k != print_tags_kind)) %}
+                            <a class="btn btn-outline-secondary" href="{{ path('competition_name_tags', {competitionId: competition.id, kind: print_kind}) }}" data-print-tags-kind="{{ print_kind }}">{{ ('name_tags.toolkit.kinds.' ~ print_kind)|trans }}</a>
+                        {% endfor %}
+                    </div>
+                </section>
             {% endif %}
-        </div>
-    </div>
-</div>
+        {% endblock %}
+    {% endembed %}
+</li>

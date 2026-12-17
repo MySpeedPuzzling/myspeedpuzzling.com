@@ -82,6 +82,19 @@ organizer_form:
     puzzle_required: "パズルを選んでください。"
     pieces_required: "ピース数を入力してください。"
 
+advancement_step:
+    refused:
+        no_sources: "通過者の進出元ラウンドを少なくとも1つ選んでください。"
+        no_targets: "進出先ラウンドを少なくとも1つ選んでください。"
+
+competition_standing:
+    refused:
+        no_name: "名前を入力してください。"
+        no_rounds: "ラウンドを少なくとも1つ選んでください。"
+
+competitor_page:
+    needs_pages: "参加者の公開ページが必要です。そちらもオンにしてください。"
+
 event_collection:
     who_can_add_required: "パズルを追加できる人を選んでください。"
     who_can_see_required: "リストを見られる人を選んでください。"

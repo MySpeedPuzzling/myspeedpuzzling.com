@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
+use SpeedPuzzling\Web\Value\WishedPuzzle;
 
 /**
  * The marketplace's listings. Marketplace at events (docs/features/marketplace/11-events.md):
@@ -250,7 +251,7 @@ SQL;
         // "On your wishlist" on the page's rows (docs/features/wishlist-availability.md) - with an event too
         $wishlistColumn = $viewerId !== null
             ? ",
-    EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = :viewerWishlistId AND wli.puzzle_id = page.puzzle_id) AS on_viewer_wishlist"
+    " . WishedPuzzle::condition(':viewerWishlistId', 'page.puzzle_id') . ' AS on_viewer_wishlist'
             : '';
 
         $photoCount = self::PHOTO_COUNT;
@@ -630,7 +631,7 @@ SQL;
         // "On my wishlist" (docs/features/wishlist-availability.md)
         if ($wishlistPlayerId !== null) {
             $conditions .= '
-    AND EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = :wishlistPlayerId AND wli.puzzle_id = ssli.puzzle_id)';
+    AND ' . WishedPuzzle::condition(':wishlistPlayerId', 'ssli.puzzle_id');
             $params['wishlistPlayerId'] = $wishlistPlayerId;
         }
 

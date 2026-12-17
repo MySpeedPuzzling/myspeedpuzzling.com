@@ -1597,24 +1597,28 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
 // ---- Save bar: reachable at the bottom of a long form (organizer_edit_form_controller.js) -----------------------------
 
+// A card holds content, never only a button: with nothing to save (and without JavaScript) the button stands plain at the
+// end of the form, flush with the cards above. Unsaved, the bar floats over the content and has a ground of its own - as
+// high as before (the same padding, a transparent border), so nothing below it jumps at the first change.
 .mng-savebar {
-    position: sticky;
-    z-index: 1010;
-    bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
     display: flex;
     gap: .5rem .75rem;
     align-items: center;
+    min-height: 68px;
     margin: 1rem 0;
-    padding: .625rem .75rem;
-    border: 1px solid $mng-edge;
-    border-radius: $mng-radius;
-    background: $white;
-    box-shadow: 0 .25rem 1.5rem rgba($gray-900, .2);
+    padding: .625rem 0;
+    border: solid transparent;
+    border-width: 1px 0;
 
-    // Nothing to save yet: it waits at the end of the form and covers nothing
-    .mng-form:not(.is-dirty) & {
-        position: static;
-        box-shadow: 0 .0625rem .25rem rgba($gray-900, .06);
+    .is-dirty & {
+        position: sticky;
+        z-index: 1010;
+        bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+        padding: .625rem .75rem;
+        border: 1px solid $mng-edge;
+        border-radius: $mng-radius;
+        background: $white;
+        box-shadow: 0 .25rem 1.5rem rgba($gray-900, .2);
     }
 }
 
@@ -1648,7 +1652,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
-// A form that adds something: the button on the left with Cancel as in the short forms - the bar only on a phone
+// A form that adds something: the button on the left with Cancel as in the short forms - the bar only on a phone and unsaved
 .mng-savebar--adds {
     .is-dirty & > .btn {
         margin-left: auto;
@@ -1659,9 +1663,10 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 
     @include media-breakpoint-up(md) {
-        .mng-form &,
-        .mng-form:not(.is-dirty) & {
+        &,
+        .is-dirty & {
             position: static;
+            min-height: 0;
             padding: 0;
             border: 0;
             background: none;

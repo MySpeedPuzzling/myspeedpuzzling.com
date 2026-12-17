@@ -1,0 +1,13 @@
+{#
+    Rounds that count here while their results are not published: what people see differs (competition toolkit A7).
+    Variables: table (StandingTable).
+#}
+{% set counted = table.rounds|filter(r => r.counted) %}
+{% set hidden = counted|filter(r => not r.published) %}
+{% if hidden is not empty %}
+    <p class="mng-table-note mng-standing-look" data-standing-seen>
+        <i class="bi bi-eye-slash" aria-hidden="true"></i>
+        <span>{{ ('competition_toolkit.standings_page.' ~ (table.standing.publishedAt is null ? 'seen_once_public' : 'seen'))|trans({'%count%': counted|length - hidden|length, '%rounds%': counted|length}) }}
+            {{ 'competition_toolkit.standings_page.seen_hidden'|trans }} {% for round in hidden %}<a href="{{ path('results_desk', {roundId: round.id, return: app.request.requestUri, return_title: 'competition_standing.list.title'|trans}) }}">{{ round.name }}</a>{{ not loop.last ? ', ' }}{% endfor %}</span>
+    </p>
+{% endif %}

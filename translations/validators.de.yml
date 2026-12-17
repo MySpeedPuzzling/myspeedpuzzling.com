@@ -82,6 +82,19 @@ organizer_form:
     puzzle_required: "Wähle ein Puzzle."
     pieces_required: "Gib an, wie viele Teile es hat."
 
+advancement_step:
+    refused:
+        no_sources: "Wähle mindestens eine Runde, aus der die Qualifizierten kommen."
+        no_targets: "Wähle mindestens eine Runde, in die sie kommen."
+
+competition_standing:
+    refused:
+        no_name: "Gib ihr einen Namen."
+        no_rounds: "Wähle mindestens eine Runde."
+
+competitor_page:
+    needs_pages: "Das geht nur mit öffentlichen Teilnehmerseiten. Schalte sie auch ein."
+
 event_collection:
     who_can_add_required: "Wähle, wer Puzzles hinzufügen kann."
     who_can_see_required: "Wähle, wer die Liste sehen kann."

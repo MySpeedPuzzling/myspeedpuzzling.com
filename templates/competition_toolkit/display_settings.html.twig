@@ -1,82 +1,77 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
 {#
-    A display's settings (D-displays-overlays.md §8.1 competition_display_settings): name, language, round to follow.
-    Variables: competition, display (CompetitionDisplayOverview), rounds, form.
+    A display's settings (D-displays-overlays.md §8.1 competition_display_settings): its name, its language and the round
+    it shows - "the current round" (optionally of some rounds only) or one round. Variables: competition, display
+    (CompetitionDisplayOverview), rounds, form.
 #}
 
-{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set short_crumbs = true %}
+{% set displays_url = path('competition_displays', {competitionId: competition.id}) %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},
+    {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
+    {label: 'competition_display.list.title'|trans, url: displays_url},
+] %}
+{% set page_title = display.name %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = refused ? 'display-settings' : '' %}
 
 {% block title %}{{ display.name }} - {{ competition.name }}{% endblock %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block event_content %}
+    <div class="mng-narrow" data-competition-display-settings>
+        {% embed 'organizer/_section_head.html.twig' with {title: page_title, help: ('competition_display.kind.' ~ display.kind.value)|trans ~ ' · ' ~ ('competition_display.kind.' ~ display.kind.value ~ '_help')|trans} %}
+            {% block actions %}
+                <a href="{{ path('edit_competition_display', {displayId: display.id}) }}" class="btn btn-outline-secondary" data-display-edit-link><i class="bi bi-pencil-square me-1" aria-hidden="true"></i>{{ 'competition_display.editor.edit_design'|trans }}</a>
+            {% endblock %}
+        {% endembed %}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
-        {label: 'competition_display.list.title'|trans, url: path('competition_displays', {competitionId: competition.id})},
-        {label: display.name},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('competition_displays', {competitionId: competition.id}), fallbackTitle: 'competition_display.list.title'|trans}) }}
+        {{ form_start(form, {attr: {class: 'mng-form', 'data-display-settings-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+            <section class="mng-card mng-form-card" id="display-settings" aria-label="{{ 'competition_display.list.settings'|trans }}">
+                {{ form_errors(form) }}
+                <div class="mng-fields">
+                    {{ form_row(form.name) }}
+                    {{ form_row(form.locale) }}
+                </div>
 
-    <div class="pb-4" style="max-width: 40rem;" data-competition-display-settings>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <h1 class="h2 mb-0">{{ display.name }}</h1>
-            <a href="{{ path('edit_competition_display', {displayId: display.id}) }}" class="btn btn-sm btn-primary ms-auto" data-display-edit-link>
-                <i class="bi bi-pencil-square me-1"></i>{{ 'competition_display.editor.edit_design'|trans }}
-            </a>
-        </div>
-        <p class="text-muted">
-            <span class="badge {{ display.kind.value == 'overlay' ? 'bg-info text-dark' : 'bg-secondary' }}">{{ ('competition_display.kind.' ~ display.kind.value)|trans }}</span>
-            {{ ('competition_display.kind.' ~ display.kind.value ~ '_help')|trans }}
-        </p>
-
-        {{ form_start(form, {attr: {'data-display-settings-form': ''}}) }}
-            {{ form_errors(form) }}
-            {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
-            {{ form_row(form.locale, {row_attr: {class: 'mb-3'}}) }}
-
-            <fieldset class="mb-3">
-                <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.followMode)|striptags }}</legend>
-                {{ form_errors(form.followMode) }}
-                {% for choice in form.followMode %}
-                    <div class="form-check mb-2">
-                        {{ form_widget(choice) }}
-                        {{ form_label(choice) }}
-                        <div class="form-text mt-0">{{ ('competition_display.follow.' ~ choice.vars.value ~ '_help')|trans }}</div>
-
-                        {% if choice.vars.value == 'current' and rounds|length > 1 %}
-                            <div class="mt-2 ms-1">
-                                <div class="small fw-semibold">{{ form_label(form.roundIds)|striptags }}</div>
-                                <div class="form-text mt-0 mb-1">{{ 'competition_display.form.round_subset_help'|trans }}</div>
-                                {{ form_errors(form.roundIds) }}
-                                {% for round_choice in form.roundIds %}
-                                    <div class="form-check">
-                                        {{ form_widget(round_choice) }}
-                                        {{ form_label(round_choice) }}
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-
-                        {% if choice.vars.value == 'pinned' %}
-                            <div class="mt-2 ms-1">
-                                {% if rounds is empty %}
-                                    <div class="form-text mt-0">{{ 'competition_display.form.no_rounds'|trans }}</div>
-                                {% endif %}
-                                {{ form_row(form.pinnedRoundId, {row_attr: {class: 'mb-0'}}) }}
-                            </div>
-                        {% endif %}
+                <fieldset>
+                    <legend class="form-label">{{ form_label(form.followMode)|striptags }}</legend>
+                    {{ form_errors(form.followMode) }}
+                    <div class="mng-options">
+                        {% for choice in form.followMode %}
+                            {% embed 'organizer/_option.html.twig' with {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competition_display.follow.' ~ choice.vars.value ~ '_help')|trans} %}
+                                {% block more %}
+                                    {#- Parallel halls: the rounds of one hall only - each a tick in a line -#}
+                                    {% if value == 'current' and rounds|length > 1 %}
+                                        <fieldset data-display-round-subset>
+                                            <legend class="form-label mb-0">{{ form_label(form.roundIds)|striptags }}</legend>
+                                            <p class="form-text mt-0 mb-2">{{ 'competition_display.form.round_subset_help'|trans }}</p>
+                                            {{ form_errors(form.roundIds) }}
+                                            <div class="mng-ticks">
+                                                {% for round_choice in form.roundIds %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ round_choice.vars.full_name }}" value="{{ round_choice.vars.value }}"{{ round_choice.vars.checked ? ' checked' }}><span>{{ round_choice.vars.label }}</span></label>{% do round_choice.setRendered %}{% endfor %}
+                                            </div>
+                                        </fieldset>
+                                    {% endif %}
+                                    {% if value == 'pinned' %}
+                                        {% if rounds is empty %}<p class="form-text mt-0">{{ 'competition_display.form.no_rounds'|trans }}</p>{% endif %}
+                                        {{ form_row(form.pinnedRoundId, {row_attr: {class: 'mb-0 mng-field-narrow'}}) }}
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
+                            {% do choice.setRendered %}
+                        {% endfor %}
                     </div>
-                {% endfor %}
-            </fieldset>
+                    {% do form.followMode.setRendered %}
+                </fieldset>
 
-            {# One round (or none): no subset to choose #}
-            {% do form.roundIds.setRendered %}
+                {# One round (or none): no subset to choose #}
+                {% do form.roundIds.setRendered %}
+            </section>
 
-            <button type="submit" class="btn btn-primary" data-display-settings-save>{{ 'competition_display.form.save'|trans }}</button>
+            {{ include('organizer/_save_bar.html.twig', {label: 'competition_display.form.save'|trans, attr: 'data-display-settings-save', cancel: displays_url}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

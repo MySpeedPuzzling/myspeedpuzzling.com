@@ -26,6 +26,9 @@
                 <div class="mb-3 d-none" data-puzzle-collection-form-target="newCollection">
                     <div class="border rounded p-3 bg-light shadow-lg">
                         <h6 class="mb-3">{{ 'collections.create.title'|trans }}</h6>
+                        {% if form.collectionType is defined %}
+                            {{ form_row(form.collectionType) }}
+                        {% endif %}
                         {{ form_row(form.collectionVisibility) }}
                         {{ form_row(form.collectionDescription) }}
                     </div>

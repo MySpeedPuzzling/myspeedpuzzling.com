@@ -99,6 +99,41 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
         ));
     }
 
+    /**
+     * Showing a part of the wishlist to somebody: ticked, put into a new Wishlist collection, still on the wishlist -
+     * also the ones that leave it once the player has them (types-and-look.md "The Wishlist type").
+     */
+    public function testWishesPutIntoANewWishlistCollectionStayOnTheWishlist(): void
+    {
+        $browser = $this->member();
+        $this->connection()->executeStatement('UPDATE wish_list_item SET remove_on_collection_add = true WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $selection = ['_token' => 'csrf-token', 'puzzleIds' => [PuzzleFixture::PUZZLE_9000, PuzzleFixture::PUZZLE_3000]];
+
+        $crawler = $browser->request('POST', '/en/my-lists/wishlist/selected/add-to-collection', $selection, server: self::FRAME);
+        self::assertSame('wishlist', $crawler->filter('select[name="collection_puzzle_action_form[collectionType]"] option[selected]')->attr('value'));
+        self::assertStringContainsString('They stay on your wishlist.', $crawler->text());
+
+        $browser->request('POST', '/en/my-lists/wishlist/selected/add-to-collection', [
+            ...$selection,
+            'collection_puzzle_action_form' => ['collection' => 'For my birthday', 'collectionType' => 'wishlist', 'collectionVisibility' => 'private'],
+        ], server: self::FRAME);
+        self::assertResponseIsSuccessful();
+
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('2 puzzles added to For my birthday.', $content);
+        // Nothing on the page changed: the toast with the way to the collection, the page is not loaded again
+        self::assertStringNotContainsString('action="refresh"', $content);
+        self::assertStringContainsString('/en/collection/', $content);
+
+        self::assertSame(2, $this->countRows("SELECT COUNT(*) FROM collection_item ci JOIN collection c ON c.id = ci.collection_id WHERE c.player_id = :player AND c.name = 'For my birthday' AND c.type = 'wishlist' AND ci.done_at IS NULL", ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
+        self::assertSame(1, $this->rows('wish_list_item', PuzzleFixture::PUZZLE_9000));
+        self::assertSame(1, $this->rows('wish_list_item', PuzzleFixture::PUZZLE_3000));
+
+        // The unsolved page asks nothing: its puzzles are the player's own
+        $crawler = $browser->request('POST', '/en/my-lists/unsolved/selected/add-to-collection', $selection, server: self::FRAME);
+        self::assertCount(0, $crawler->filter('select[name="collection_puzzle_action_form[collectionType]"]'));
+    }
+
     public function testSellSwapReserveActsAtOnce(): void
     {
         $browser = $this->member();

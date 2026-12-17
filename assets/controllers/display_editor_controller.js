@@ -256,7 +256,8 @@ export default class extends Controller {
                 chip.className = 'display-editor__live-chip';
                 chip.textContent = this.t('live_badge');
                 chip.style.left = `${element.frame.x}%`;
-                chip.style.top = `${element.frame.y}%`;
+                // Above the element's edge (CSS), inside it only at the very top of the canvas
+                chip.style.top = `max(${element.frame.y}%, 1rem)`;
                 overlay.appendChild(chip);
             }
         }

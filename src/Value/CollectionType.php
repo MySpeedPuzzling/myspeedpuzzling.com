@@ -15,7 +15,6 @@ enum CollectionType: string
 {
     // "My puzzles" - every collection from before the types
     case Owned = 'owned';
-    // Not offered anywhere yet (the doc's "Status", step 1c)
     case Wishlist = 'wishlist';
     case Ordered = 'ordered';
     case ToDo = 'to_do';
@@ -56,6 +55,18 @@ enum CollectionType: string
         return match ($this) {
             self::Ordered, self::Wishlist => true,
             self::Owned, self::ToDo, self::Practice, self::Sold, self::List => false,
+        };
+    }
+
+    /**
+     * Its open puzzles are wishes like those on the built-in wishlist: offers, who could lend them, "Ask to borrow", the
+     * badge. Asked through WishedPuzzle, which knows the built-in wishlist too.
+     */
+    public function countsAsWished(): bool
+    {
+        return match ($this) {
+            self::Wishlist => true,
+            self::Owned, self::Ordered, self::ToDo, self::Practice, self::Sold, self::List => false,
         };
     }
 
@@ -155,13 +166,13 @@ enum CollectionType: string
     }
 
     /**
-     * Offered in the collection form and through API v1. The Wishlist type waits (the doc's "Status", step 1c).
+     * Offered in the collection form and through API v1.
      *
      * @return list<self> in the form's order
      */
     public static function offered(): array
     {
-        return [self::Owned, self::Ordered, self::ToDo, self::Practice, self::Sold, self::List];
+        return [self::Owned, self::Wishlist, self::Ordered, self::ToDo, self::Practice, self::Sold, self::List];
     }
 
     /**

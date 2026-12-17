@@ -20,7 +20,7 @@ final class MspWebViewController: HotwireWebViewController {
     private var sheetClosing = false
     /// Leaving this page for another tab would have lost something not saved (MeTab.swift); nil: it has not answered yet
     private(set) var hadUnsavedWork: Bool? = false
-    /// No page in front after 15 s: one report (StuckScreen.swift, crash-reporting.md)
+    /// No page in front after 30 s: one report (StuckScreen.swift, crash-reporting.md)
     private lazy var stuckWatch = StuckScreenWatch(
         isInFront: { [weak self] in self?.isInFront ?? false },
         report: { [weak self] waited in self?.reportStuck(waited: waited) }
@@ -189,6 +189,21 @@ final class MspWebViewController: HotwireWebViewController {
         // As for a lost page: Hotwire's topmost page is the one that appeared last
         session.visitableViewDidAppear(self)
     }
+
+    /// The page ended again right after it came back (EndedPageLoop): the error screen, whose Try again loads it from the
+    /// start - never again by itself
+    func showEndedAgain() {
+        CrashReporting.breadcrumb("webview", "page keeps ending, error screen \(DiagnosticsScrubber.pathTemplate(of: currentVisitableURL))", level: .warning)
+        Self.showError?(self, .pageKeepsEnding) { [weak self] in
+            guard let self, let session = RevealedPage.session(of: self) else { return }
+            session.visit(self, reload: true)
+            // As for a lost page: Hotwire's topmost page is the one that appeared last
+            session.visitableViewDidAppear(self)
+        }
+    }
+
+    /// Set by SceneController: the error screen over a page, as after a visit that failed
+    static var showError: ((MspWebViewController, HotwireNativeError, @escaping () -> Void) -> Void)?
 
     private func insetUnderGlassBars() {
         insetUnderGlassTopBar()

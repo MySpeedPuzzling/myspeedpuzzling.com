@@ -16,6 +16,8 @@
 "error.server.message" = "Unser Server hatte ein Problem mit dieser Seite. Versuche es gleich noch einmal - wir wissen bereits davon.";
 "error.generic.title" = "Die Seite konnte nicht geladen werden";
 "error.generic.message" = "Versuche es gleich noch einmal.";
+"error.ended.title" = "Diese Seite bricht immer wieder ab";
+"error.ended.message" = "Dein iPhone hat sie zweimal hintereinander beendet, wahrscheinlich weil der Speicher knapp ist. Meist hilft es, andere Apps zu schließen.";
 "error.retry" = "Erneut versuchen";
 "alert.ok" = "OK";
 "alert.cancel" = "Abbrechen";

@@ -1,7 +1,7 @@
 import XCTest
 @testable import MySpeedPuzzling
 
-/// The stuck-screen watchdog's clock (StuckScreen.swift, crash-reporting.md "Stuck screen watchdog"): 15 s of a screen
+/// The stuck-screen watchdog's clock (StuckScreen.swift, crash-reporting.md "Stuck screen watchdog"): 30 s of a screen
 /// in front without a page, counted only while it is in front and the app is active, reported once.
 final class StuckScreenTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_000_000)
@@ -16,16 +16,16 @@ final class StuckScreenTests: XCTestCase {
         return nil
     }
 
-    func testAScreenWithoutAPageIsReportedAfterFifteenSecondsOnce() {
+    func testAScreenWithoutAPageIsReportedAfterThirtySecondsOnce() {
         var clock = StuckScreenClock()
-        XCTAssertEqual(run(seconds: 30, counting: { _ in true }, clock: &clock), 15)
+        XCTAssertEqual(run(seconds: 60, counting: { _ in true }, clock: &clock), 30)
         XCTAssertTrue(clock.isFinished)
-        XCTAssertFalse(clock.update(counting: true, now: start.addingTimeInterval(60)))
+        XCTAssertFalse(clock.update(counting: true, now: start.addingTimeInterval(90)))
     }
 
     func testASlowPageThatRendersIsNeverReported() {
         var clock = StuckScreenClock()
-        XCTAssertNil(run(seconds: 10, counting: { _ in true }, clock: &clock))
+        XCTAssertNil(run(seconds: 26, counting: { _ in true }, clock: &clock), "26 s on a slow phone connection")
         clock.finish()
         XCTAssertNil(run(seconds: 60, counting: { _ in true }, clock: &clock))
     }
@@ -37,16 +37,16 @@ final class StuckScreenTests: XCTestCase {
         clock.finish()
         clock.restart()
         XCTAssertEqual(clock.waited, 0)
-        XCTAssertEqual(run(seconds: 30, counting: { _ in true }, clock: &clock), 15)
+        XCTAssertEqual(run(seconds: 60, counting: { _ in true }, clock: &clock), 30)
         // One report per screen
         clock.restart()
-        XCTAssertNil(run(seconds: 30, counting: { _ in true }, clock: &clock))
+        XCTAssertNil(run(seconds: 60, counting: { _ in true }, clock: &clock))
     }
 
     func testTimeHiddenOrInTheBackgroundDoesNotCount() {
         var clock = StuckScreenClock()
         // 10 s in front, 100 s hidden (another tab, a sheet over it, the app in the background), then in front again
-        XCTAssertEqual(run(seconds: 200, counting: { $0 < 10 || $0 >= 110 }, clock: &clock), 115)
+        XCTAssertEqual(run(seconds: 200, counting: { $0 < 10 || $0 >= 110 }, clock: &clock), 130)
     }
 
     func testASuspendedAppAddsNoTime() {

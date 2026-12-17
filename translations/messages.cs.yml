@@ -5483,7 +5483,7 @@ qr_code:
     "online_ready_checking": "Zjišťujeme, kdo je připravený…"
     "online_ready_lost": "Teď nevidíme, kdo je připravený"
     "start_at": "Spustit v určený čas"
-    "start_at_help": "Každé zařízení odpočítává samo a spustí stopky přesně v tu chvíli. Časové pásmo: %zone%."
+    "start_at_help": "Každé zařízení odpočítává samo a spustí stopky přesně v tu chvíli. Platí %zone%."
     "schedule": "Naplánovat start"
     "cancel_start": "Zrušit start"
     "flash":
@@ -10315,8 +10315,8 @@ participants_sheet_people:
     "dates": "Termíny"
     "place": "Místo"
     "website": "Web"
-    "times_online": "Časy jsou v pásmu %zone%. U každého kola vidíte i svůj vlastní čas."
-    "times_in_person": "Časy jsou v pásmu %zone%, kde se událost koná."
+    "times_online": "Pro všechna kola platí %zone%. U každého kola vidíte i svůj vlastní čas."
+    "times_in_person": "Pro všechna kola platí %zone% podle místa konání."
 "series_page":
   "facts":
     "editions": "%count% edice|%count% edice|%count% edic"
@@ -11705,7 +11705,7 @@ online_rounds:
         actions:
             start_in_10: "Spustit za 10 s"
             start_at_label: "Čas startu"
-            start_at_help: "V časovém pásmu kola (%zone%). Každý telefon k tomuto okamžiku odpočítává sám."
+            start_at_help: "Pro kolo platí %zone%. Každý telefon k tomuto okamžiku odpočítává sám."
             schedule: "Naplánovat"
             cancel: "Zrušit start"
             end: "Ukončit hned"
@@ -17240,7 +17240,7 @@ event_wizard:
         intro: "Zapni, co tvoje událost potřebuje – vše je volitelné. Nic nezapnuto? Prostě pokračuj."
         registration: "Registrace na MySpeedPuzzling"
         registration_help: "Puzzleři se registrují tady; ty vidíš seznam, volná místa a kdo zaplatil."
-        registration_zone: "Časy v pásmu %zone%."
+        registration_zone: "Pro oba časy platí %zone%."
         elsewhere: "Registrace nebo výsledky jinde"
         elsewhere_help: "Připoj odkaz na stránku, kde se lidé registrují nebo kde jsou výsledky."
         elsewhere_link_required: "Přidej alespoň jeden odkaz – nebo tuto volbu vypni."

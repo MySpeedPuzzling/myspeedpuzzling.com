@@ -5474,7 +5474,7 @@ competition:
     "online_ready_checking": "Vérification des participants prêts…"
     "online_ready_lost": "Impossible de voir qui est prêt"
     "start_at": "Démarrer à une heure précise"
-    "start_at_help": "Chaque appareil fait son propre compte à rebours et démarre exactement à ce moment-là. Fuseau horaire : %zone%."
+    "start_at_help": "Chaque appareil fait son propre compte à rebours et démarre exactement à ce moment-là. Pour cette manche, %zone%."
     "schedule": "Programmer le départ"
     "cancel_start": "Annuler le départ"
     "flash":
@@ -10307,8 +10307,8 @@ participants_sheet_people:
     "dates": "Dates"
     "place": "Lieu"
     "website": "Site web"
-    "times_online": "Les heures sont en %zone%. Votre propre heure est indiquée à côté de chaque manche."
-    "times_in_person": "Les heures sont en %zone%, là où se déroule l'événement."
+    "times_online": "Pour toutes les manches, %zone%. Votre propre heure est indiquée à côté de chaque manche."
+    "times_in_person": "Pour toutes les manches, %zone%, là où se déroule l'événement."
 "series_page":
   "facts":
     "editions": "%count% édition|%count% éditions"
@@ -17238,7 +17238,7 @@ event_wizard:
         intro: "Activez ce dont votre événement a besoin - tout est facultatif. Rien d'activé ? Continuez simplement."
         registration: "Inscriptions sur MySpeedPuzzling"
         registration_help: "Les puzzleurs s'inscrivent ici ; vous voyez la liste, les places restantes et qui a payé."
-        registration_zone: "Heures en %zone%."
+        registration_zone: "Pour les deux dates, %zone%."
         elsewhere: "Inscriptions ou résultats ailleurs"
         elsewhere_help: "Indiquez le lien de la page où l'on s'inscrit ou de celle des résultats."
         elsewhere_link_required: "Ajoutez au moins un lien - ou désactivez cette option."

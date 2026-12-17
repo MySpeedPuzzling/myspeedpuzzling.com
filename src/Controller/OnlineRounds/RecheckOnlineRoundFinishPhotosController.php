@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Message\CheckOnlineRoundFinishPhotos;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
@@ -65,6 +66,7 @@ final class RecheckOnlineRoundFinishPhotosController extends AbstractController
             $this->addFlash('success', $this->translator->trans('online_rounds.settings.reference.flash.rechecked', [
                 '%count%' => is_int($sent) ? $sent : 0,
             ]));
+            $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'online-reference-image');
         }
 
         $back = array_filter([

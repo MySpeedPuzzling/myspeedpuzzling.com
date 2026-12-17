@@ -3,7 +3,7 @@
     there now - every other tool in its ⋯ menu. `feeders` (ids of the rounds its entrants come from) makes "Advance the
     qualified" that one thing while nobody is in it. results_overview_controller.js keeps numbers, clock and phase current:
     `data-overview-when` lists the phases (empty|open|partly|entered|incomplete|published) a part shows in. Variables: item (EventRound),
-    competition (CompetitionEvent), is_main (the page's solid button), feeders, feeders_qualified (somebody there is marked), back ({return, return_title}), show_zone.
+    competition (CompetitionEvent), is_main (the page's solid button), feeders, feeders_qualified (somebody there is marked), back ({return, return_title}), zone (the time zone the page names once).
 #}
 {% set round = item.round %}
 {% set results = item.results %}
@@ -26,7 +26,7 @@
             <span class="mng-pill mng-pill--live" data-overview-stopwatch="running"{{ results.stopwatchStatus != 'running' or phase == 'published' ? ' hidden' }}>{{ 'competition.stopwatch.running'|trans }} <span class="mng-clock" data-overview-clock{% if results.stopwatchStartedAt %} data-started-at="{{ results.stopwatchStartedAt|date('U') }}"{% endif %}></span></span>
         </div>
         <ul class="mng-facts mng-facts--small">
-            {% if item.time %}<li>{{ event_time_parts(item.time).time }}{% if show_zone %} ({{ timezone_name(round.timezone, round.timezoneAssumed) }}){% endif %}</li>{% endif %}
+            {% if item.time %}<li>{{ event_time_parts(item.time).time }}{% set own_zone = timezone_name(round.timezone, round.timezoneAssumed) %}{% if own_zone != zone %} ({{ own_zone }}){% endif %}</li>{% endif %}
             <li>{% if item.entries > 0 %}<a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}">{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries}) }}</a>{% else %}{{ ('competition.round.category.' ~ round.category.value)|trans }}{% endif %}</li>
             <li data-overview-when="empty"{{ phase == 'empty' ? '' : ' hidden' }}>{{ 'results_desk.overview.nobody'|trans }}</li>
             {# Published long ago with somebody still without a result: said, not asked for (LeagueNightState::Incomplete) #}

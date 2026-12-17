@@ -240,7 +240,7 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 | `_choices.html.twig` | a radio field as option cards (names, ids and values stay the form's); `wz-choices--wide` for long texts |
 | `wz-part` + `data-organizer-form-target="part"` | a field that belongs to one answer only |
 | `mng-more wz-fold` + `wizard-fold` | what is rarely needed, the choice made now in words |
-| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge (in the apps above the tab bar). `review` = Review's address: opened by Review's "Edit" the button says "Save and back to review" |
+| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge (in the apps above the tab bar). A card holds content, never only buttons: the bar has its white ground, border and shadow only while it floats over the content and is plain at its place at the end of the step, with the same height and place (`wizard_bar_controller.js`; without JavaScript it keeps the ground). `review` = Review's address: opened by Review's "Edit" the button says "Save and back to review" |
 | `_finish_later.html.twig` | what is kept and the way out; not before there is a draft |
 | `_review…`, `wz-facts--edit` | the last step: every answer with its "Edit" |
 | `_publish.html.twig` | the bar of the last step: what publishing does in one line above Publish and Keep as draft |

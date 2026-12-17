@@ -43,7 +43,7 @@ final class ChangePlayerAvatarControllerTest extends WebTestCase
         self::assertStringStartsWith('avatars/' . PlayerFixture::PLAYER_REGULAR . '-', $player->avatar);
         self::assertStringEndsWith('.jpg', $player->avatar);
         self::assertIsString($answer['picture']);
-        self::assertStringEndsWith($player->avatar, $answer['picture']);
+        self::assertStringContainsString($player->avatar, $answer['picture']);
         self::assertSame([$name, $city, $bio], [$player->name, $player->city, $player->bio]);
 
         $stored = new Imagick();

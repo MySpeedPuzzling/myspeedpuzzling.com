@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\CompetitionToolkit;
 
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionStanding;
@@ -87,6 +88,7 @@ final class EditCompetitionStandingController extends AbstractController
                 ));
 
                 $this->addFlash('success', $this->translator->trans('competition_standing.flash.saved'));
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'standing-' . $standing->id);
 
                 // After the commit: the public standings' guest snapshots start a new generation (competition toolkit v2 S1)
                 $this->displayLiveUpdates->standingsChanged($standing->competitionId);

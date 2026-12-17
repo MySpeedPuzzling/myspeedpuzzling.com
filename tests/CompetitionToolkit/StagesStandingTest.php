@@ -220,7 +220,7 @@ final class StagesStandingTest extends WebTestCase
         $this->declareSteps();
         $crawler = $this->browser->request('GET', $newUrl);
         self::assertNull($crawler->filter('[data-standing-mode] input[value="stages"]')->attr('disabled'));
-        self::assertStringContainsString('Possible for: Solo', $crawler->filter('[data-standing-stages-categories]')->text());
+        self::assertStringContainsString('The bracket can be used for: Solo', $crawler->filter('[data-standing-stages-categories]')->text());
 
         $form = $crawler->filter('[data-standing-form]')->form();
         $values = $form->getPhpValues();

@@ -23,13 +23,13 @@ const MAX_NAMES = 4;
  * - fields inside [data-organizer-edit-form-ignore] are no change (a tick that only selects rows for a button)
  * - a button elsewhere on the page that acts on what is saved wears `data-organizer-waits-for="<form id>"`: disabled while
  *   something is unsaved; [data-organizer-waits-hint="<form id>"] beside it says why
- * - leaving with something unsaved asks first (LeaveGuard)
+ * - leaving with something unsaved asks first (LeaveGuard); `other` = the question when another such form of the page is saved
  * An opened panel takes the focus, and its Cancel stands in for the "Close" of its summary (`is-ready`).
  * Without JavaScript every panel opens, every button submits and the bar is always there.
  */
 export default class extends Controller {
     static targets = ['names'];
-    static values = { refused: Boolean, leave: String, moved: String, order: String };
+    static values = { refused: Boolean, leave: String, other: String, moved: String, order: String };
 
     connect() {
         // A date picker turns its input into a hidden one, whose value IS its default - remembered here
@@ -46,7 +46,7 @@ export default class extends Controller {
         this.element.addEventListener('toggle', this.onToggle, true);
         this.element.addEventListener('keydown', this.onKeydown);
         this.element.classList.add('is-ready');
-        this.guard = new LeaveGuard(this.element, () => this.isUnsaved(), this.leaveValue);
+        this.guard = new LeaveGuard(this.element, () => this.isUnsaved(), this.leaveValue, window, this.otherValue);
         this.refresh();
     }
 

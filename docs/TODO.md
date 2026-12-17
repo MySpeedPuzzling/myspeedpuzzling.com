@@ -25,6 +25,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Puzzle picker: after a brand only, or after a puzzle chosen with a mouse, the field shrinks 22-24 px when it loses the focus; in Chromium at 375 px the first tap on the field below can be lost (needs a second tap, nothing saved wrong). Also before the redesign (21ceb5d0f). Check on a real phone before touching the shared picker.
 
 ## Event day (`docs/features/organizer-pages.md` "The event day", PR #992, 2026-12-17)
+- [ ] German and Czech still say "Sie" / "vy" in the stopwatch's reveal texts, round formats, the desk's puzzle errors and the
+  round page (`competition_toolkit.reveal_stopwatch.*`, `round_format.*`, `desk_puzzles.*`, `round_page.*`, `reveal_missed.*`) -
+  du / ty as the hall tools got it (2026-12-17)
 - [ ] Check-in by pairs: one tap for both partners, and "Partner missing" that goes from here to the pair. The check-in is a list
   of people; a pair belongs to a round, so it needs the round of the day and what one absent partner means for the result
 - [ ] Name tags "only those without one yet": the site does not know whose tag was printed (a date on the participant)
@@ -44,6 +47,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Participants sheet: "1 without a partner" could lead to that pair; its search's placeholder is cut at 320 px
 - [ ] Small: check-in's "Not here yet" tick (16 px, its label 44 px) and division chips (36 px); "Table 21" beside a puzzle name of
   three lines; "Prüfen und veröffentlichen" on two lines in the Results list at 1280
+
+## The hall tools (`docs/features/organizer-pages.md` "The toolkit", PR #1005, 2026-12-17)
+- [ ] Live control: an old message stays under "Show one again" - a way to take one out of the list
+- [ ] A step of who advances: the steps list's sentence ("Top 4 of each round go to Semifinal.") above Save, following what is chosen
 
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
@@ -3454,3 +3461,12 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] "Weeks that count" takes 1-60 in a league of 10 weeks: say "The league has 10 weeks"
 - [ ] The breadcrumb says "Your leagues" here and "You organize" elsewhere - one way back
 - [ ] Teams: choose the division of several teams at once
+- [ ] "Who sees the plan" (after PR #991):
+  - [ ] The public page says "Your puzzle(s)": a small line under that heading "Only your team sees this."
+  - [ ] The list says "picked their own name" although some were linked earlier and nobody knows by whom: "4 players to
+    check", with the reason in each row as now
+  - [ ] "Confirm all 3" stands under four rows: "Confirm the 3 you can see"
+  - [ ] On a phone the people to check are far down and folded: while somebody waits, a card at the top of the plan says
+    "1 thing to check"
+  - [ ] "1 player confirmed." names the player and says it can be undone on the participants sheet; the league's name in
+    every row only when the event has several leagues

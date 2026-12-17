@@ -45,16 +45,24 @@ function hasLabel(entry) {
 }
 
 /**
+ * The entry's table as the hall calls it: its label on a labelled round, else its number - null without one.
+ */
+export function entryTable(entry) {
+    if (hasLabel(entry)) {
+        return entry.tableLabel;
+    }
+
+    return typeof entry?.table === 'number' ? String(entry.table) : null;
+}
+
+/**
  * "12 · Jane Doe" (or "A1-1 · Jane Doe" on a labelled round) - the table first, the way the hall finds people.
  */
 export function entryLabel(entry) {
     const name = typeof entry?.name === 'string' ? entry.name : '';
+    const table = entryTable(entry);
 
-    if (hasLabel(entry)) {
-        return `${entry.tableLabel} · ${name}`;
-    }
-
-    return typeof entry?.table === 'number' ? `${entry.table} · ${name}` : name;
+    return table !== null ? `${table} · ${name}` : name;
 }
 
 /**
@@ -107,6 +115,27 @@ export function justFinished(entries, count = JUST_FINISHED) {
         .filter((entry) => typeof entry.finishedAtMs === 'number')
         .sort((a, b) => b.finishedAtMs - a.finishedAtMs)
         .slice(0, count);
+}
+
+/**
+ * The last finishers as chips that stay where they are: one still among the newest keeps its place, a new one takes the
+ * place of one that dropped out or comes last - a chip never moves under a thumb about to tap it. `previous` = the refs
+ * shown before (in their order), [] for the first time.
+ */
+export function steadyFinishers(previous, entries, count = JUST_FINISHED) {
+    const latest = justFinished(entries, count);
+    const byRef = new Map(latest.map((entry) => [entry.ref, entry]));
+    const slots = (Array.isArray(previous) ? previous : []).slice(0, count).map((ref) => (byRef.has(ref) ? ref : null));
+    const placed = new Set(slots.filter((ref) => ref !== null));
+    const newcomers = latest.filter((entry) => !placed.has(entry.ref)).map((entry) => entry.ref);
+
+    for (let slot = 0; slot < slots.length && newcomers.length > 0; slot += 1) {
+        if (slots[slot] === null) {
+            slots[slot] = newcomers.shift();
+        }
+    }
+
+    return [...slots.filter((ref) => ref !== null), ...newcomers].map((ref) => byRef.get(ref));
 }
 
 /**

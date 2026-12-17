@@ -9,7 +9,7 @@ import { disposeBootstrapInstance } from '../left_page_release.js';
  *   A time zone or country guessed by a script is no change (their `msp:settled`).
  * - Leaving with changes asks "Leave without saving?" - a Turbo visit and the browser's Back by the page's own dialog,
  *   anything else (a reload, closing) by the browser. The apps' Me tab asks the `beforeunload` guard too
- *   (native_unsaved_work.js).
+ *   (native_unsaved_work.js), and their own Back asks by the same dialog (native_leave_guard_controller.js).
  * - The card "How others see you" follows what is typed (a computer only).
  */
 export default class extends Controller {
@@ -34,10 +34,8 @@ export default class extends Controller {
             }
             this.preview();
         };
-        this.onSubmitStart = () => { this.saving = true; };
-        this.onSubmitEnd = (event) => {
-            this.saving = event.detail?.success === true;
-        };
+        this.onSubmitStart = () => this.setSaving(true);
+        this.onSubmitEnd = (event) => this.setSaving(event.detail?.success === true);
         this.onVisit = (event) => this.askBeforeVisit(event);
         this.path = window.location.pathname;
         this.steppingBackIn = false;
@@ -99,7 +97,18 @@ export default class extends Controller {
             this.stateTarget.textContent = said;
         }
 
+        this.holdNativeBack();
         this.preview();
+    }
+
+    setSaving(saving) {
+        this.saving = saving;
+        this.holdNativeBack();
+    }
+
+    // The apps hold their own Back only while this says so; nothing listens on the web or in an older app
+    holdNativeBack() {
+        this.element.setAttribute('data-native-leave-guard-held-value', this.isUnsaved() ? 'true' : 'false');
     }
 
     discard() {
@@ -164,6 +173,14 @@ export default class extends Controller {
         });
     }
 
+    // The apps' Back: the shell waits for the answer and goes back itself
+    askBeforeNativeBack(event) {
+        this.ask(() => {
+            this.setSaving(true);
+            event.detail.leave();
+        });
+    }
+
     ask(leave) {
         this.leaving = leave;
         const question = () => Modal.getOrCreateInstance(this.dialogTarget).show();
@@ -194,7 +211,7 @@ export default class extends Controller {
     }
 
     leave(to, action = 'replace') {
-        this.saving = true;
+        this.setSaving(true);
         window.Turbo.visit(to, { action });
     }
 

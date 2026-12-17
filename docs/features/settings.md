@@ -39,8 +39,8 @@ the apps have their own Back (`web-back`).
 - **Edit profile never loses typed text in silence**: Save sticks to the bottom with "Not saved yet" and Discard, a link and
   the browser's Back ask "Leave without saving?", a reload asks the browser's own question (`profile_form_controller.js`).
   Back changes the address before anybody is asked: the script listens before Turbo does (browsers call the window's
-  listeners in the order they were added, capture or not), puts the address back and then asks. Not held: the apps' native
-  Back.
+  listeners in the order they were added, capture or not), puts the address back and then asks. The apps' own Back asks
+  from 1.2.0 (`leave-guard`, `docs/features/mobile-apps/native-chrome.md` "Back over unsaved text").
 - **The photo** has its own step and its own Save: a chosen photo opens "Position your photo" (`profile_photo_controller.js`,
   geometry in `assets/photo_position.js`): round frame, drag, pinch / wheel / slider up to 4x, quarter turns, arrow keys.
   "Save photo" sends the cut-out square (at most 800 px) to `change_player_avatar` → `ChangePlayerAvatar`, always stored as a

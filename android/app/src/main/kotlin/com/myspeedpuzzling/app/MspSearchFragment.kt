@@ -185,7 +185,7 @@ class MspSearchFragment : HotwireWebFragment() {
         errorState.failed(error)
         VisitErrorBeacon.send(location, error)
         ShellTrail.visitFailed(navigator.configuration.name, location, ErrorKind.of(error).key, (error as? dev.hotwire.core.turbo.errors.HttpError)?.statusCode)
-        OverlayComponent.releaseFor(this)
+        HeldBack.releaseFor(this)
         super.onVisitErrorReceived(location, error)
     }
 
@@ -197,14 +197,14 @@ class MspSearchFragment : HotwireWebFragment() {
     }
 
     override fun onVisitStarted(location: String) {
-        OverlayComponent.releaseFor(this)
+        HeldBack.releaseFor(this)
         super.onVisitStarted(location)
         errorState.started()
         firstPageLimit.start()
     }
 
     override fun onColdBootPageStarted(location: String) {
-        OverlayComponent.releaseFor(this)
+        HeldBack.releaseFor(this)
         super.onColdBootPageStarted(location)
     }
 

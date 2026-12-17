@@ -68,14 +68,14 @@ class MainActivity : HotwireActivity() {
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         var shownTab = bottomNavigationController.currentTab
-        // Back closes a page's open overlay only on the tab in front (OverlayComponent)
+        // Back is held only for the page of the tab in front (HeldBack)
         bottomNavigationController.setOnTabSelectedListener { _, tab ->
             ShellTrail.tabSelected(tab.configuration.name)
             backToTheMenuOnceLeft(left = shownTab, shown = tab)
             shownTab = tab
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
-            OverlayComponent.refreshAll()
+            HeldBack.refreshAll()
             resumeAccountDrop(tab)
             // A tab showing "No connection" tries again when shown while the phone is online (ConnectionReturn)
             if (!retryFailedPreload(tab.configuration.name)) retryWhenOnline(tab, selected = true)
@@ -617,7 +617,7 @@ class MainActivity : HotwireActivity() {
             val front = bottomNavigationController.currentTab
             delegate.setCurrentNavigator(tab.configuration)
             delegate.setCurrentNavigator(front.configuration)
-            OverlayComponent.refreshAll()
+            HeldBack.refreshAll()
         }
         startingOver[name] = mutableListOf(then)
         pollStartOver(tab, navigator, attempt = 0)
@@ -795,7 +795,7 @@ class MainActivity : HotwireActivity() {
         loadedHidden += name
         delegate.setCurrentNavigator(tab.configuration)
         delegate.setCurrentNavigator(front.configuration)
-        OverlayComponent.refreshAll()
+        HeldBack.refreshAll()
     }
 
     /** The top bar's logo goes Home (TopBar.kt): that tab, back on its first screen (the Hub) */

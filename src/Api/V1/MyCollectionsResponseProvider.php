@@ -10,6 +10,7 @@ use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -37,17 +38,21 @@ final readonly class MyCollectionsResponseProvider implements ProviderInterface
 
         $responses = [];
 
-        if ($systemItemCount > 0 || $collections === []) {
-            $responses[] = new CollectionResponse(
-                collectionId: 'default',
-                name: 'Default Collection',
-                description: null,
-                visibility: 'private',
-                look: CollectionLook::ofMainCollection($user->getPlayer()->collectionIcon, $user->getPlayer()->collectionColor),
-            );
-        }
+        foreach (CollectionOrder::withMain($collections) as $collection) {
+            if ($collection === null) {
+                if ($systemItemCount > 0 || $collections === []) {
+                    $responses[] = new CollectionResponse(
+                        collectionId: 'default',
+                        name: 'Default Collection',
+                        description: null,
+                        visibility: 'private',
+                        look: CollectionLook::ofMainCollection($user->getPlayer()->collectionIcon, $user->getPlayer()->collectionColor),
+                    );
+                }
 
-        foreach ($collections as $collection) {
+                continue;
+            }
+
             $responses[] = new CollectionResponse(
                 collectionId: $collection->collectionId ?? 'default',
                 name: $collection->name,

@@ -400,6 +400,12 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
   (ColdBootVisit has no handler) WebKit reloads by itself and nothing is reported. Builds up to 1344 sent every
   termination (tag `app.in_foreground` = the app, not the page): see "Release day" below. Reading
   `navigationDelegate` back returns Hotwire's delegate (ColdBootVisit compares it).
+  **A delegate that is gone** (`IOS-N`, 2026-12-17, 1.0.0; every build before 1.2.1 has it): back in the app after 12 hours,
+  Hotwire 1.3.1 heard that Home's page had ended and reloaded it, then its own check of the same web view answered "ended"
+  too and replaced the session (`Navigator.recreateWebView`). The first load still ran, its delegate was freed with the old
+  session, and WebKit - which remembers the methods a delegate had when it was set - called the proxy with nobody behind
+  it: `unrecognized selector`. `GoneDelegate` now takes those calls and stops the old load; the new session shows the page.
+  `EndedPageTests` runs it through WebKit and fails when a Hotwire update handles one more call.
 - Breadcrumbs from the shell (category: message, path template in `data.path`): `visit` proposed
   (`SceneController.handle`, with context/presentation), started (`showVisitableActivityIndicator` - Hotwire skips it for
   a cached snapshot or a page refresh), rendered (`visitableDidRender`), completed (`requestDidFinish` = the visit's

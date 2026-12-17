@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -279,15 +280,10 @@ final class AddPuzzleToCollectionController extends AbstractController
     ): array {
         $choices = [];
 
-        // Add system collection if puzzle is not already in it
-        if (in_array(null, $existingCollectionIds, true) === false) {
-            $choices[$this->translator->trans('collections.system_name')] = Collection::SYSTEM_ID;
-        }
-
-        // Add regular collections that don't already contain the puzzle
-        foreach ($collections as $collection) {
-            if ($collection->collectionId !== null && !in_array($collection->collectionId, $existingCollectionIds, true)) {
-                $choices[$collection->name] = $collection->collectionId;
+        // Those that don't already contain the puzzle, in the library's order (null = the system collection)
+        foreach (CollectionOrder::withMain($collections) as $collection) {
+            if (in_array($collection?->collectionId, $existingCollectionIds, true) === false) {
+                $choices[$collection->name ?? $this->translator->trans('collections.system_name')] = $collection->collectionId ?? Collection::SYSTEM_ID;
             }
         }
 

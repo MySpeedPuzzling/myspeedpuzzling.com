@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Value\CollectionColor;
 use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
@@ -89,6 +90,9 @@ SQL;
         // The number on the card is what the collection's page lists - never the finished ones (OpenCollectionItem)
         $open = OpenCollectionItem::condition('ci');
 
+        $order = CollectionOrder::sql('c', 'owner');
+        $beforeMain = CollectionOrder::sqlBeforeMain('c', 'owner');
+
         $query = <<<SQL
 SELECT 
     c.id, 
@@ -99,8 +103,10 @@ SELECT
     c.icon,
     c.color,
     c.created_at,
-    COALESCE(ci_counts.item_count, 0) as item_count
+    COALESCE(ci_counts.item_count, 0) as item_count,
+    {$beforeMain} AS before_main
 FROM collection c
+JOIN player owner ON owner.id = c.player_id
 LEFT JOIN (
     SELECT ci.collection_id, COUNT(*) as item_count
     FROM collection_item ci
@@ -108,7 +114,7 @@ LEFT JOIN (
     GROUP BY ci.collection_id
 ) ci_counts ON c.id = ci_counts.collection_id
 WHERE c.player_id = :playerId {$visibilityCondition}
-ORDER BY c.created_at DESC
+ORDER BY {$order}
 SQL;
 
         $collections = $this->database
@@ -132,6 +138,7 @@ SQL;
              *     color: null|string,
              *     created_at: string,
              *     item_count: int,
+             *     before_main: bool,
              * } $row
              */
 
@@ -146,6 +153,7 @@ SQL;
                 type: CollectionType::from($row['type']),
                 icon: CollectionIcon::tryFrom($row['icon'] ?? ''),
                 color: CollectionColor::tryFrom($row['color'] ?? ''),
+                beforeMain: $row['before_main'],
             );
         }
 

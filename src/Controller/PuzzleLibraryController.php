@@ -17,8 +17,10 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -74,122 +76,28 @@ final class PuzzleLibraryController extends AbstractController
         $loggedPlayerProfile = $this->retrieveLoggedUserProfile->getProfile();
         $isOwnProfile = $loggedPlayerProfile !== null && $loggedPlayerProfile->playerId === $player->playerId;
 
-        // Public ones, all for the owner, and the ones the owner shared with this viewer (CollectionAccess)
-        $collections = $this->getPlayerCollectionsWithCounts->byPlayerIdForViewer($player->playerId);
+        // "My collections": public ones, all for the owner, and the ones the owner shared with this viewer
+        // (CollectionAccess), in the owner's order (CollectionOrder)
+        $customCollections = $this->getPlayerCollectionsWithCounts->byPlayerIdForViewer($player->playerId);
         $systemCollectionPuzzleCount = $this->getPlayerCollectionsWithCounts->countSystemCollection($player->playerId);
-        $unsolvedPuzzlesCount = $this->getUnsolvedPuzzles->countByPlayerId($player->playerId)
-            + $this->getBorrowedPuzzles->countUnsolvedByHolderId($player->playerId);
-        $wishListCount = $this->getWishListItems->countByPlayerId($player->playerId);
-        $sellSwapListCount = $this->getSellSwapListItems->countByPlayerId($player->playerId);
-        $solvedPuzzlesCount = $this->getPlayerSolvedPuzzles->countByPlayerId($player->playerId);
+        $collections = [];
 
-        // Add system collection if public, own profile, or shared with this viewer
-        if ($this->collectionAccess->canView($player->playerId, null, $player->puzzleCollectionVisibility)) {
-            array_unshift($collections, new CollectionOverviewWithCount(
-                collectionId: null,
-                name: $this->translator->trans('collections.system_name'),
-                description: null,
-                visibility: $player->puzzleCollectionVisibility,
-                createdAt: $this->clock->now(),
-                itemCount: $systemCollectionPuzzleCount,
-                isSystemCollection: true,
-                icon: $player->collectionIcon,
-                color: $player->collectionColor,
-            ));
-        }
-
-        // Add unsolved puzzles (before system collection) if public or own profile
-        if ($player->unsolvedPuzzlesVisibility === CollectionVisibility::Public || $isOwnProfile === true) {
-            array_unshift($collections, new CollectionOverviewWithCount(
-                collectionId: null,
-                name: $this->translator->trans('unsolved_puzzles.name'),
-                description: $this->translator->trans('unsolved_puzzles.description'),
-                visibility: $player->unsolvedPuzzlesVisibility,
-                createdAt: $this->clock->now(),
-                itemCount: $unsolvedPuzzlesCount,
-                isSystemCollection: false,
-                isUnsolvedPuzzles: true,
-            ));
-        }
-
-
-        // Add solved puzzles list if public or own profile
-        if ($player->solvedPuzzlesVisibility === CollectionVisibility::Public || $isOwnProfile === true) {
-            array_unshift($collections, new CollectionOverviewWithCount(
-                collectionId: null,
-                name: $this->translator->trans('solved_puzzles.name'),
-                description: $this->translator->trans('solved_puzzles.description'),
-                visibility: $player->solvedPuzzlesVisibility,
-                createdAt: $this->clock->now(),
-                itemCount: $solvedPuzzlesCount,
-                isSystemCollection: false,
-                isUnsolvedPuzzles: false,
-                isWishList: false,
-                isSellSwapList: false,
-                isLendBorrowList: false,
-                isSolvedPuzzles: true,
-            ));
-        }
-
-        // Add wish list FIRST (before all other collections) if public or own profile
-        if ($player->wishListVisibility === CollectionVisibility::Public || $isOwnProfile === true) {
-            array_unshift($collections, new CollectionOverviewWithCount(
-                collectionId: null,
-                name: $this->translator->trans('wish_list.name'),
-                description: $this->translator->trans('wish_list.description'),
-                visibility: $player->wishListVisibility,
-                createdAt: $this->clock->now(),
-                itemCount: $wishListCount,
-                isSystemCollection: false,
-                isUnsolvedPuzzles: false,
-                isWishList: true,
-            ));
-        }
-
-        // Add sell/swap list (always public, visible to everyone)
-        array_unshift($collections, new CollectionOverviewWithCount(
-            collectionId: null,
-            name: $this->translator->trans('sell_swap_list.name'),
-            description: $this->translator->trans('sell_swap_list.description'),
-            visibility: CollectionVisibility::Public,
-            createdAt: $this->clock->now(),
-            itemCount: $sellSwapListCount,
-            isSystemCollection: false,
-            isUnsolvedPuzzles: false,
-            isWishList: false,
-            isSellSwapList: true,
-        ));
-
-        // Add lend/borrow list
-        $lentCount = $this->getLentPuzzles->countByOwnerId($player->playerId);
-        $borrowedCount = $this->getBorrowedPuzzles->countByHolderId($player->playerId);
-        $totalLendBorrowCount = $lentCount + $borrowedCount;
-
-        // Show lend/borrow list if:
-        // - It's the player's own profile (always show, with members badge if no membership)
-        // - OR it's public and visibility allows it
-        $showLendBorrowList = match (true) {
-            $isOwnProfile => true,
-            $player->lendBorrowListVisibility === CollectionVisibility::Public => true,
-            default => false,
-        };
-
-        if ($showLendBorrowList) {
-            array_unshift($collections, new CollectionOverviewWithCount(
-                collectionId: null,
-                name: $this->translator->trans('lend_borrow.name'),
-                description: $this->translator->trans('lend_borrow.description'),
-                visibility: $player->lendBorrowListVisibility,
-                createdAt: $this->clock->now(),
-                itemCount: $totalLendBorrowCount,
-                isSystemCollection: false,
-                isUnsolvedPuzzles: false,
-                isWishList: false,
-                isSellSwapList: false,
-                isLendBorrowList: true,
-                lentCount: $lentCount,
-                borrowedCount: $borrowedCount,
-            ));
+        foreach (CollectionOrder::withMain($customCollections) as $collection) {
+            if ($collection !== null) {
+                $collections[] = $collection;
+            } elseif ($this->collectionAccess->canView($player->playerId, null, $player->puzzleCollectionVisibility)) {
+                $collections[] = new CollectionOverviewWithCount(
+                    collectionId: null,
+                    name: $this->translator->trans('collections.system_name'),
+                    description: null,
+                    visibility: $player->puzzleCollectionVisibility,
+                    createdAt: $this->clock->now(),
+                    itemCount: $systemCollectionPuzzleCount,
+                    isSystemCollection: true,
+                    icon: $player->collectionIcon,
+                    color: $player->collectionColor,
+                );
+            }
         }
 
         // Sharing (docs/features/collections/home-collection/sharing.md), statements only where it is used: the owner's
@@ -214,11 +122,95 @@ final class PuzzleLibraryController extends AbstractController
         }
 
         return $this->render('puzzle_library.html.twig', [
+            'lists' => $this->workingLists($player, $isOwnProfile),
             'collections' => $collections,
             'player' => $player,
             'isOwnProfile' => $isOwnProfile,
             'shared_with_counts' => $sharedWithCounts,
             'shared_with_me' => $sharedWithMe,
         ]);
+    }
+
+    /**
+     * The five lists every player has, as tiles above the collections: each when it is public or the viewer's own. The
+     * Sell & swap list is always public.
+     *
+     * @return list<CollectionOverviewWithCount>
+     */
+    private function workingLists(PlayerProfile $player, bool $isOwnProfile): array
+    {
+        $lentCount = $this->getLentPuzzles->countByOwnerId($player->playerId);
+        $borrowedCount = $this->getBorrowedPuzzles->countByHolderId($player->playerId);
+
+        $lists = [
+            $this->workingList(
+                'lend_borrow.name',
+                $player->lendBorrowListVisibility,
+                $lentCount + $borrowedCount,
+                isLendBorrowList: true,
+                lentCount: $lentCount,
+                borrowedCount: $borrowedCount,
+            ),
+            $this->workingList(
+                'sell_swap_list.name',
+                CollectionVisibility::Public,
+                $this->getSellSwapListItems->countByPlayerId($player->playerId),
+                isSellSwapList: true,
+            ),
+            $this->workingList(
+                'wish_list.name',
+                $player->wishListVisibility,
+                $this->getWishListItems->countByPlayerId($player->playerId),
+                isWishList: true,
+            ),
+            $this->workingList(
+                'solved_puzzles.name',
+                $player->solvedPuzzlesVisibility,
+                $this->getPlayerSolvedPuzzles->countByPlayerId($player->playerId),
+                isSolvedPuzzles: true,
+            ),
+            $this->workingList(
+                'unsolved_puzzles.name',
+                $player->unsolvedPuzzlesVisibility,
+                $this->getUnsolvedPuzzles->countByPlayerId($player->playerId)
+                    + $this->getBorrowedPuzzles->countUnsolvedByHolderId($player->playerId),
+                isUnsolvedPuzzles: true,
+            ),
+        ];
+
+        return array_values(array_filter(
+            $lists,
+            static fn (CollectionOverviewWithCount $list): bool => $isOwnProfile || $list->isPublic(),
+        ));
+    }
+
+    private function workingList(
+        string $name,
+        CollectionVisibility $visibility,
+        int $itemCount,
+        bool $isUnsolvedPuzzles = false,
+        bool $isWishList = false,
+        bool $isSellSwapList = false,
+        bool $isLendBorrowList = false,
+        bool $isSolvedPuzzles = false,
+        int $lentCount = 0,
+        int $borrowedCount = 0,
+    ): CollectionOverviewWithCount {
+        return new CollectionOverviewWithCount(
+            collectionId: null,
+            name: $this->translator->trans($name),
+            description: null,
+            visibility: $visibility,
+            createdAt: $this->clock->now(),
+            itemCount: $itemCount,
+            isSystemCollection: false,
+            isUnsolvedPuzzles: $isUnsolvedPuzzles,
+            isWishList: $isWishList,
+            isSellSwapList: $isSellSwapList,
+            isLendBorrowList: $isLendBorrowList,
+            isSolvedPuzzles: $isSolvedPuzzles,
+            lentCount: $lentCount,
+            borrowedCount: $borrowedCount,
+        );
     }
 }

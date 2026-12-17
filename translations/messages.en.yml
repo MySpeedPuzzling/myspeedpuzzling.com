@@ -4088,6 +4088,17 @@ navigation:
     home: "Home"
 
 collections:
+    library:
+        lists: "Lists"
+        mine: "My collections"
+        theirs: "Collections"
+        reorder: "Reorder"
+        done: "Done"
+        drag: "Drag to move"
+        move_up: "Move up"
+        move_down: "Move down"
+        moved: "%name%: place %position% of %total%"
+        failed: "The new order couldn't be saved, so your collections are back where they were. Please try again."
     done:
         mark: "Mark as done"
         marked: "Moved to Done."
@@ -4205,11 +4216,6 @@ collections:
         toast: "Creating collections requires an active membership."
         help_text: "Want to organize puzzles into multiple collections?"
         unlock_link: "Unlock with membership"
-    empty:
-        title: "You don't have any collections"
-        message: "Create your first collection and start organizing your favorite puzzles."
-        title_other: "No public collections"
-        message_other: "%name% doesn't have any public collections."
     visibility:
         public: "Public"
         private: "Private"
@@ -4437,7 +4443,6 @@ sell_swap_list:
         title: "Sell/Swap List"
     title: "Sell/Swap List"
     title_other: "Sell/Swap List of %name%"
-    description: "Puzzles for sale or swap"
     description_other: "Puzzles %name% is selling or swapping"
     items_count: "%count% puzzles"
     settings_alert:
@@ -22460,7 +22465,7 @@ event_manage:
     rounds:
         empty_title: "No rounds yet"
         empty: "A round is one solve against the clock, with its own start, time limit and puzzles."
-        zone: "All times are in"
+        zone: "All times are in %zone%."
         zone_mostly: "Times are in %zone% unless a round says otherwise."
     round:
         limit: "%minutes% min"

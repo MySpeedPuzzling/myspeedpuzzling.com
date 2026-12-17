@@ -165,6 +165,13 @@ class Player
     #[Column(type: Types::STRING, nullable: true, enumType: CollectionColor::class)]
     public null|CollectionColor $collectionColor = null;
 
+    /**
+     * The main collection's place among the player's collections, null = nothing was ever ordered (CollectionOrder)
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::INTEGER, nullable: true)]
+    public null|int $mainCollectionPosition = null;
+
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::STRING, enumType: CollectionVisibility::class, options: ['default' => 'private'])]
     public CollectionVisibility $unsolvedPuzzlesVisibility = CollectionVisibility::Private;
@@ -610,6 +617,11 @@ class Player
     public function changePuzzleCollectionVisibility(CollectionVisibility $visibility): void
     {
         $this->puzzleCollectionVisibility = $visibility;
+    }
+
+    public function placeMainCollection(int $position): void
+    {
+        $this->mainCollectionPosition = $position;
     }
 
     public function changeMainCollectionLook(null|CollectionIcon $icon, null|CollectionColor $color): void

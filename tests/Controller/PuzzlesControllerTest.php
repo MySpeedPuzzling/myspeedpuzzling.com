@@ -13,6 +13,9 @@ final class PuzzlesControllerTest extends WebTestCase
 {
     use QueryCountAssertions;
 
+    /** GetPlayerCollections - one pattern for "ran once" and "did not run", so the second cannot go blind alone */
+    private const string COLLECTIONS_QUERY = '/FROM collection\s+JOIN player owner/';
+
     public function testAnonymousUserCanAccessPuzzlesPage(): void
     {
         $browser = self::createClient();
@@ -53,7 +56,7 @@ final class PuzzlesControllerTest extends WebTestCase
 
         self::assertCount(0, $crawler->filter('#puzzle-search-list'));
         foreach ($this->executedSql($browser) as $sql) {
-            self::assertDoesNotMatchRegularExpression('/FROM collection\s+WHERE/', $sql);
+            self::assertDoesNotMatchRegularExpression(self::COLLECTIONS_QUERY, $sql);
         }
     }
 
@@ -72,7 +75,7 @@ final class PuzzlesControllerTest extends WebTestCase
 
         $collectionQueries = array_filter(
             $this->executedSql($browser),
-            static fn (string $sql): bool => preg_match('/FROM collection\s+WHERE/', $sql) === 1,
+            static fn (string $sql): bool => preg_match(self::COLLECTIONS_QUERY, $sql) === 1,
         );
         self::assertCount(1, $collectionQueries);
     }

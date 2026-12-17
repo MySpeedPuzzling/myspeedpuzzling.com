@@ -44,6 +44,15 @@ final class ZonedDateTimeFormatterTest extends TestCase
         yield 'ja' => ['ja', '中央ヨーロッパ時間'];
     }
 
+    /**
+     * ICU's "New York (Ortszeit)" would be brackets inside the brackets around it
+     */
+    public function testAGermanPlaceStandsWithoutBrackets(): void
+    {
+        self::assertSame('Ortszeit New York', $this->formatter('de')->timezoneName('America/New_York'));
+        self::assertStringEndsWith('(Ortszeit New York)', $this->formatter('de')->format(new DateTimeImmutable('2026-10-24 13:05:00 UTC'), 'America/New_York'));
+    }
+
     public function testFormattedMomentCarriesTheZoneName(): void
     {
         $moment = new DateTimeImmutable('2026-10-24 13:05:00', new DateTimeZone('UTC'));

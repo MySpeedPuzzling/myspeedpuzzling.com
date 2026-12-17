@@ -156,7 +156,9 @@ final class CollectionTypeFormTest extends WebTestCase
         self::assertSelectorExists('[data-testid="collection-counts-as-yours"]');
 
         $crawler = $browser->request('GET', '/en/puzzle-library/' . self::MEMBER);
-        self::assertGreaterThan(0, $crawler->filter('.collection-tile .bi-moon')->count());
+        $mark = $crawler->filter('[data-collection="' . CollectionFixture::COLLECTION_PUBLIC . '"] .library-mark');
+        self::assertStringContainsString('#8744b8', (string) $mark->attr('style'));
+        self::assertCount(1, $mark->filter('.bi-moon'));
 
         // A list says what it is, in words; no "counts as yours" there
         $this->database()->update('collection', ['type' => 'to_do'], ['id' => CollectionFixture::COLLECTION_PUBLIC]);

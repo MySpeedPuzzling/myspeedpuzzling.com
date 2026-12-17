@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Export;
 
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionLook;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Collection;
@@ -338,20 +339,26 @@ readonly final class PuzzleLibraryExportBuilder
             $itemCounts[$key] = ($itemCounts[$key] ?? 0) + 1;
         }
 
-        $rows = [[
-            'collection_id' => Collection::SYSTEM_ID,
-            'is_system_collection' => true,
-            'name' => $systemCollectionName,
-            'description' => null,
-            'visibility' => $player->puzzleCollectionVisibility->value,
-            'created_at' => null,
-            'item_count' => $itemCounts[Collection::SYSTEM_ID] ?? 0,
-            'type' => CollectionType::Owned->value,
-            'icon' => $player->mainCollectionLook()->icon->value,
-            'color' => $player->mainCollectionLook()->color->value,
-        ]];
+        $rows = [];
 
-        foreach ($collections as $collection) {
+        foreach (CollectionOrder::withMain($collections) as $collection) {
+            if ($collection === null) {
+                $rows[] = [
+                    'collection_id' => Collection::SYSTEM_ID,
+                    'is_system_collection' => true,
+                    'name' => $systemCollectionName,
+                    'description' => null,
+                    'visibility' => $player->puzzleCollectionVisibility->value,
+                    'created_at' => null,
+                    'item_count' => $itemCounts[Collection::SYSTEM_ID] ?? 0,
+                    'type' => CollectionType::Owned->value,
+                    'icon' => $player->mainCollectionLook()->icon->value,
+                    'color' => $player->mainCollectionLook()->color->value,
+                ];
+
+                continue;
+            }
+
             $rows[] = [
                 'collection_id' => $collection->collectionId,
                 'is_system_collection' => false,
@@ -368,7 +375,7 @@ readonly final class PuzzleLibraryExportBuilder
 
         return new ExportSection(
             name: 'collections',
-            description: 'Your collections, your main puzzle collection first.',
+            description: 'Your collections, in the order of your library.',
             columns: self::COLLECTION_COLUMNS,
             rows: $rows,
         );

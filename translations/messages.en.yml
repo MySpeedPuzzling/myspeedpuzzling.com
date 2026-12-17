@@ -37,7 +37,8 @@ accessibility:
     toggle_navigation: "Toggle navigation"
     barcode_scanner: "Scan barcode"
     actions_menu: "Actions"
-    notifications_count: "Notifications (%count%)"
+    notifications_about_you: "Notifications, new for you: %count%"
+    notifications_finishes: "Notifications, new finishes"
 
 form:
     visibility: "Visibility"
@@ -2299,6 +2300,22 @@ notifications:
     no_notifications: "You have no notifications so far. Subscribe to some players by adding them to favorites."
     show_all: "Show all"
     show_new: "Show new"
+    show_all_more_new: "Show all, %number% more new"
+    sections:
+        new_for_you: "New for you"
+        for_you: "For you"
+        new_finishes: "New finishes"
+        today: "Today"
+        this_week: "This week"
+        earlier: "Earlier"
+    filter:
+        label: "Which notifications to show"
+        all: "All"
+        about_you: "About you"
+        nothing_about_you: "Nothing about you yet. Applause, comments and messages about your puzzling will be here."
+    fold:
+        puzzles: "%count% puzzle|%count% puzzles"
+        show: "%player%: show the puzzle|%player%: show all %count% puzzles"
     unfinished: "Didn't finish: %pieces%"
     show_more: "Show more"
     mark_all_as_read: "Mark all as read"
@@ -18600,7 +18617,6 @@ native_chrome:
         open_menu: "Open navigation menu"
         # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
         messages_unread: "Messages, unread: %count%"
-        notifications_unread: "Notifications, unread: %count%"
         share: "Share profile"
     browser:
         used_title: "This link has already been used"

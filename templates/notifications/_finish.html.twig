@@ -51,44 +51,7 @@
             {{ include('home_feed/_when.html.twig', {at: notification.notifiedAt}) }}
         </div>
 
-        <div class="ntf-puzzle">
-            {%- if notification.puzzleIsSecret -%}
-                <span class="ntf-muted">{{ 'insights.rating.strips.secret'|trans }}</span>
-            {%- else -%}
-                {%- if opens -%}
-                    <a href="{{ result_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-row-link-target="link">{{ notification.puzzleName }}</a>
-                {%- else -%}
-                    <span>{{ notification.puzzleName }}</span>
-                {%- endif %} <span class="ntf-pieces">{{ 'pieces_count'|trans({'%count%': notification.piecesCount})|raw }}</span>
-            {%- endif -%}
-        </div>
-
-        <div class="ntf-line ntf-result">
-            <span class="ntf-facts{{ notification.firstAttempt and notification.unboxed ? ' ntf-facts-both' }}">
-                {%- if notification.time is not null -%}
-                    <span class="ntf-time">{{ notification.time|puzzlingTime }}</span>
-                {%- elseif notification.piecesPlaced is not null -%}
-                    {#- Never called a solve (docs/features/competitions-management/unfinished-results-plan.md) -#}
-                    <span data-testid="unfinished-result">{{ 'notifications.unfinished'|trans({'%pieces%': 'unfinished_result.pieces'|trans({'%placed%': notification.piecesPlaced|plain_number, '%total%': notification.piecesCount|plain_number})}) }}
-                        {%- if notification.finishedLaterSeconds is not null %} · {{ 'unfinished_result.finished_later'|trans({'%time%': notification.finishedLaterSeconds|puzzlingTime}) }}{% endif -%}
-                    </span>
-                {%- else -%}
-                    {{ include('_result_pill.html.twig', {kind: 'relax'}) }}
-                {%- endif -%}
-                {%- if notification.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try', title: 'first_attempt'|trans}) }}{% endif -%}
-                {%- if notification.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed', title: 'unboxed'|trans}) }}{% endif -%}
-            </span>
-            {%- if notification.resultTimeId is not null and not notification.puzzleIsSecret -%}
-                {{ include('result_social/_compact_social.html.twig', {
-                    time_id: notification.resultTimeId,
-                    rx: social.rx[notification.resultTimeId|lower] ?? null,
-                    rc: social.rc[notification.resultTimeId|lower] ?? null,
-                    people: people,
-                    return_url: path('notifications'),
-                    surface: 'bell',
-                }) }}
-            {%- endif -%}
-        </div>
+        {{ include('notifications/_finish_lines.html.twig') }}
     </div>
 
     <div class="ntf-side">

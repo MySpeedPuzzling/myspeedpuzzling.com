@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\EventSubscriber\NativeAppMinimumVersionSubscriber;
 use SpeedPuzzling\Web\Query\GetConversations;
-use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Twig\Environment;
@@ -304,24 +306,26 @@ final class NativeChromeTest extends WebTestCase
         self::assertCount(0, $guest->filter('[data-native-nav-buttons-target="badge"]'), 'a guest has no badges');
         self::assertNull($guest->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-unread-counts-url-value'));
 
+        // News about the player - the finishes of puzzlers they follow are not in the number
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO notification (id, player_id, type, notified_at) VALUES (:id, :player, 'UnlistedPuzzlesFound', " . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_FAVORITES],
+        );
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $getConversations = self::getContainer()->get(GetConversations::class);
-        $getNotifications = self::getContainer()->get(GetNotifications::class);
         $messages = $getConversations->countUnreadForPlayer(PlayerFixture::PLAYER_WITH_FAVORITES);
-        $notifications = $getNotifications->countUnreadForPlayer(PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertGreaterThan(0, $messages, 'fixture: the player has unread messages');
-        self::assertGreaterThan(0, $notifications, 'fixture: the player has unread notifications');
 
         foreach (['/en/hub', '/en/faq'] as $url) {
             $page = $browser->request('GET', $url, server: $app);
             self::assertResponseIsSuccessful();
             self::assertSame((string) $messages, $page->filter('#native-nav-badge-messages')->attr('value'), $url);
-            self::assertSame((string) $notifications, $page->filter('#native-nav-badge-notifications')->attr('value'), $url);
+            self::assertSame('1', $page->filter('#native-nav-badge-notifications')->attr('value'), $url);
             self::assertSame('bubble.left.and.bubble.right', $page->filter('[data-id="messages"]')->attr('data-ios-image'), 'the badge is the mark - no filled icon');
             self::assertSame('bell', $page->filter('[data-id="notifications"]')->attr('data-ios-image'));
             self::assertSame('messages', $page->filter('[data-id="messages"]')->attr('data-android-image'));
             self::assertSame('Messages, unread: %count%', $page->filter('[data-id="messages"]')->attr('data-badge-label'));
-            self::assertSame('Notifications, unread: %count%', $page->filter('[data-id="notifications"]')->attr('data-badge-label'));
+            self::assertSame('Notifications, new for you: %count%', $page->filter('[data-id="notifications"]')->attr('data-badge-label'));
             self::assertSame('/native/unread-counts', $page->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-unread-counts-url-value'));
         }
 
@@ -333,7 +337,7 @@ final class NativeChromeTest extends WebTestCase
         // The foreground refresh answers the same counts (the notifications are read now)
         $browser->request('GET', '/native/unread-counts', server: $app);
         self::assertResponseIsSuccessful();
-        self::assertSame(['messages' => $messages, 'notifications' => 0], json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
+        self::assertSame(['messages' => $messages, 'notifications' => 0, 'newFinishes' => false], json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
 
         // A top-bar shell without badges keeps the unread icons

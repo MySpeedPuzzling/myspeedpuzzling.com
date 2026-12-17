@@ -36,7 +36,8 @@
   "toggle_navigation": "ナビゲーション切替"
   "barcode_scanner": "バーコードスキャン"
   "actions_menu": "操作"
-  "notifications_count": "通知 (%count%)"
+  "notifications_about_you": "通知、あなたへの新着: %count%件"
+  "notifications_finishes": "通知、新しい完成記録"
 "navigation":
   "home": "ホーム"
 "form":
@@ -594,6 +595,22 @@
   "no_notifications": "通知がありません"
   "show_all": "すべて表示"
   "show_new": "新着を表示"
+  "show_all_more_new": "すべて表示（他に新着%number%件）"
+  "sections":
+    "new_for_you": "あなたへの新着"
+    "for_you": "あなたへ"
+    "new_finishes": "新しい完成記録"
+    "today": "今日"
+    "this_week": "今週"
+    "earlier": "それ以前"
+  "filter":
+    "label": "表示する通知"
+    "all": "すべて"
+    "about_you": "あなたについて"
+    "nothing_about_you": "あなたについての通知はまだありません。拍手やコメント、あなたのパズルについてのお知らせがここに表示されます。"
+  "fold":
+    "puzzles": "%count%個のパズル"
+    "show": "%player%：%count%個のパズルを表示"
   "unfinished": "未完成: %pieces%"
   "show_more": "さらに表示"
   "new_notification": "新しい通知"
@@ -18310,7 +18327,6 @@ native_chrome:
         open_menu: "ナビゲーションメニューを開く"
         # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
         messages_unread: "メッセージ、未読 %count%件"
-        notifications_unread: "通知、未読 %count%件"
         share: "プロフィールを共有"
     browser:
         used_title: "このリンクはすでに使用されています"

@@ -245,20 +245,29 @@ readonly final class NotificationRepository
      * time of none of them and was a quarter of all row updates on production - about 3M a day, 45 % of the WAL,
      * a 20 ms commit per visit (docs in lily.srv: myspeedpuzzling-postgres-tuning-2026-09-30.md).
      */
-    public function markNotificationAsReadForPlayer(string $playerId): void
+    public function markNotificationAsReadForPlayer(string $playerId, bool $onlyAboutYou = false): void
     {
         $qb = $this->entityManager->createQueryBuilder();
 
-        $marked = $qb->update(Notification::class, 'n')
+        $qb->update(Notification::class, 'n')
             ->set('n.readAt', ':time')
             ->where('n.player = :playerId')
             ->andWhere('n.readAt IS NULL')
             ->setParameter('time', $this->clock->now())
-            ->setParameter('playerId', $playerId)
-            ->getQuery()
-            ->execute();
+            ->setParameter('playerId', $playerId);
 
-        if ($marked > 0) {
+        if ($onlyAboutYou) {
+            $qb->andWhere('n.type <> :finish')
+                ->setParameter('finish', NotificationType::SubscribedPlayerAddedTime->value);
+        }
+
+        if ($qb->getQuery()->execute() === 0) {
+            return;
+        }
+
+        if ($onlyAboutYou) {
+            $this->notificationCountChanges->changed($playerId);
+        } else {
             $this->notificationCountChanges->allRead($playerId);
         }
     }

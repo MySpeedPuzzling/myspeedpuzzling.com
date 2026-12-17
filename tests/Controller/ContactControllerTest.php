@@ -296,7 +296,7 @@ final class ContactControllerTest extends WebTestCase
         // (OnlineRealtimeKitSdkScriptTest)
         self::assertStringContainsString('We do not give your name to Cloudflare. It gets a random number for you', $text);
         self::assertStringContainsString('the quality of the connection, and information about your device and browser', $text);
-        self::assertStringContainsString('The names of your cameras, microphones and speakers stay on your device', $text);
+        self::assertStringContainsString('The names of your cameras, microphones and speakers are not sent to Cloudflare', $text);
         self::assertStringContainsString('the others see the change within about a minute, without you joining again', $text);
         self::assertStringNotContainsString('the name shown in the room', $text);
         self::assertStringContainsString('the video service cannot technically stop a participant from receiving it', $text);

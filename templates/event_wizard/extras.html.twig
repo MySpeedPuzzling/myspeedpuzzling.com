@@ -2,264 +2,202 @@
 
 {#
     The event creation wizard's "Extras" (W6, W-creation-wizard-research.md §3.8): one switch per opt-in feature, all off
-    for a new event; switching one on shows only its fields (organizer-form - without JavaScript everything stays
-    visible and the server ignores the fields of a row switched off). A display kind or standings the event already has
-    are a line with a link, not a switch.
+    for a new event; switching one on shows only its fields (_extra.html.twig). A display kind or standings the event
+    already has are a line with a link, not a switch (_extra_set_up.html.twig).
 #}
 
 {% block title %}{{ 'event_wizard.step.extras'|trans }} - {{ 'competition.add_event'|trans }}{% endblock %}
 
 {% block wizard_title %}{{ 'event_wizard.extras.title'|trans }}{% endblock %}
 
-{% block wizard_content %}
-    <p class="text-muted">{{ 'event_wizard.extras.intro'|trans }}</p>
+{% block wizard_intro %}{{ 'event_wizard.extras.intro'|trans }}{% endblock %}
 
-    {{ form_start(form) }}
-    <div data-controller="organizer-form" data-action="change->organizer-form#update">
+{% block wizard_content %}
+    {{ form_start(form, {attr: {
+        'data-controller': 'organizer-form wizard-step',
+        'data-action': 'change->organizer-form#update',
+        'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
+        'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
+    }}) }}
         {{ form_errors(form) }}
 
-        <div class="card shadow-sm mb-3" data-event-wizard-extra="registration">
-            <div class="card-body">
-                <div class="form-switch">{{ form_row(form.registration, {row_attr: {class: 'mb-0'}}) }}</div>
-                <div class="mt-3" data-organizer-form-target="part" data-show-field="registration" data-show-values="1">
-                    {{ form_row(form.capacity) }}
-                    <div class="row">
-                        {% for field in [form.opensAt, form.closesAt] %}
-                            <div class="col-md-6 mb-3">
-                                {{ form_label(field) }}
-                                <div class="input-group">
-                                    {{ form_widget(field, {'attr': {'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}}) }}
-                                    <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
-                                </div>
-                                {{ form_errors(field) }}
-                            </div>
-                        {% endfor %}
-                    </div>
-                    <p class="form-text mt-n2">{{ 'event_wizard.extras.registration_zone'|trans({'%zone%': timezone_name(extras.registrationTimezone, false)}) }}</p>
-                    {{ form_row(form.entryFeeText, {row_attr: {class: 'mb-0'}}) }}
-                </div>
-            </div>
-        </div>
-
-        <div class="card shadow-sm mb-3" data-event-wizard-extra="elsewhere">
-            <div class="card-body">
-                <div class="form-switch">{{ form_row(form.elsewhere, {row_attr: {class: 'mb-0'}}) }}</div>
-                <div class="mt-3" data-organizer-form-target="part" data-show-field="elsewhere" data-show-values="1">
-                    {{ form_row(form.registrationLink, {attr: {placeholder: 'https://'}}) }}
-                    {{ form_row(form.resultsLink, {attr: {placeholder: 'https://'}, row_attr: {class: 'mb-0'}}) }}
-                </div>
-            </div>
-        </div>
-
-        <div class="card shadow-sm mb-3" data-event-wizard-extra="judges">
-            <div class="card-body">
-                <div class="form-switch">{{ form_row(form.judges, {row_attr: {class: 'mb-0'}}) }}</div>
-                <div class="mt-3" data-organizer-form-target="part" data-show-field="judges" data-show-values="1">
-                    {% if extras.referees is not empty %}
-                        <ul class="list-unstyled small mb-2" data-event-wizard-judges>
-                            {% for referee in extras.referees %}
-                                <li><i class="ci-user me-1 text-muted"></i>{{ player_display_name(referee.playerName, referee.playerCode) }} <span class="text-muted">#{{ referee.playerCode|upper }}</span></li>
+        <div class="mng-card mng-card--list">
+            <ul class="wz-extras">
+                {% embed 'event_wizard/_extra.html.twig' with {key: 'registration', field: form.registration, name: 'registration', form: form, extras: extras} only %}
+                    {% block fields %}
+                        <div class="wz-fields">
+                            {{ form_row(form.capacity) }}
+                            {{ form_row(form.entryFeeText) }}
+                        </div>
+                        <div class="wz-fields mt-3">
+                            {% for field in [form.opensAt, form.closesAt] %}
+                                {{ include('event_wizard/_date_field.html.twig', {field: field, options: '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}, with_context = false) }}
                             {% endfor %}
-                        </ul>
-                    {% endif %}
-                    <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
-                        {{ form_row(form.judgePlayers, {row_attr: {class: 'mb-1'}}) }}
-                    </div>
-                    <p class="form-text mb-0">{{ 'event_wizard.extras.judges_link'|trans }}</p>
-                </div>
-                {% if extras.referees is not empty %}
-                    <p class="form-text text-warning-emphasis mt-2 mb-0" data-organizer-form-target="part" data-show-field="judges" data-show-values="" data-event-wizard-judges-removed>
-                        {{ 'event_wizard.extras.judges_off_removes'|trans({'%count%': extras.referees|length}) }}
-                    </p>
-                {% endif %}
-            </div>
-        </div>
-
-        {#- Online timing (docs/features/online-competitions/join-link.md §3.6) - an online event with rounds, every organiser -#}
-        {% if form.onlineTiming is defined %}
-            <div class="card shadow-sm mb-3" data-event-wizard-extra="online_timing">
-                <div class="card-body">
-                    <div class="form-switch">{{ form_row(form.onlineTiming, {row_attr: {class: 'mb-0'}}) }}</div>
-                    <div class="mt-3" data-organizer-form-target="part" data-show-field="onlineTiming" data-show-values="1">
-                        {# A fieldset, not the form label: one of the two is always chosen, so no "required" mark #}
-                        <fieldset>
-                        <legend class="form-label fs-base fw-semibold">{{ 'online_rounds.settings.camera_mode.label'|trans }}</legend>
-                        {% for child in form.onlineCameraMode %}
-                            <div class="form-check mb-1" data-event-wizard-online-mode="{{ child.vars.value }}">
-                                {#- The input by hand: Bootstrap 5's radio widget prints its own label, and this one carries the Beta badge -#}
-                                <input type="radio" class="form-check-input" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" value="{{ child.vars.value }}"{% if child.vars.checked %} checked="checked"{% endif %} required="required">
-                                <label class="form-check-label d-inline-flex align-items-center gap-2" for="{{ child.vars.id }}">
-                                    {{- child.vars.label|trans -}}
-                                    {%- if child.vars.value == 'required' %}<span class="badge rounded-pill text-bg-warning fw-semibold">{{ 'online_rounds.settings.camera_mode.beta'|trans }}</span>{% endif -%}
-                                </label>
-                                {% do child.setRendered %}
-                                <div class="form-text mt-0">{{ ('online_rounds.settings.camera_mode.' ~ child.vars.value ~ '_line')|trans }}</div>
-                            </div>
-                        {% endfor %}
-                        </fieldset>
-                        {% do form.onlineCameraMode.setRendered %}
-                        {{ form_errors(form.onlineCameraMode) }}
-                        <p class="form-text mb-3" data-event-wizard-online-results><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'event_wizard.extras.online_results'|trans }}</p>
-                        <div class="form-switch">{{ form_row(form.onlineJoin, {row_attr: {class: 'mb-0'}}) }}</div>
-                    </div>
-                </div>
-            </div>
-        {% elseif extras.onlineTimingShown %}
-            <div class="card shadow-sm mb-3" data-event-wizard-extra="online_timing" data-event-wizard-set-up>
-                <div class="card-body d-flex flex-wrap align-items-center gap-2">
-                    <i class="ci-check-circle text-success"></i>
-                    <span class="me-auto">{{ include('event_wizard/_online_timing_line.html.twig', {extras: extras}, with_context = false) }}</span>
-                    <a class="small" href="{{ path('online_round_settings', {roundId: extras.firstOnlineRoundId}) }}">{{ 'event_wizard.get_ready.link.manage'|trans }}</a>
-                </div>
-            </div>
-        {% endif %}
-
-        {% if extras.toolkit %}
-            <h2 class="h6 text-muted text-uppercase small mt-4 mb-2" data-event-wizard-toolkit-rows>{{ 'event_wizard.extras.toolkit_heading'|trans }}</h2>
-
-            {% if form.qrTags is defined %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="qr_tags">
-                    <div class="card-body">
-                        <div class="form-switch">{{ form_row(form.qrTags, {row_attr: {class: 'mb-0'}}) }}</div>
-                        <div class="mt-3" data-organizer-form-target="part" data-show-field="qrTags" data-show-values="1">
-                            {{ form_label(form.qrTagMode, null, {label_attr: {class: 'form-label'}}) }}
-                            {% for child in form.qrTagMode %}
-                                <div class="form-check mb-1">
-                                    {{ form_widget(child, {attr: {class: 'form-check-input'}}) }}
-                                    {{ form_label(child, null, {label_attr: {class: 'form-check-label'}}) }}
-                                    <div class="form-text mt-0">{{ ('competitor_page.settings.qr_mode.' ~ child.vars.value ~ '_help')|trans }}</div>
-                                </div>
-                            {% endfor %}
-                            {{ form_errors(form.qrTagMode) }}
                         </div>
-                    </div>
-                </div>
+                        <p class="form-text mb-0">{{ 'event_wizard.extras.registration_zone'|trans({'%zone%': timezone_name(extras.registrationTimezone, false)}) }}</p>
+                    {% endblock %}
+                {% endembed %}
 
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="competitor_pages">
-                    <div class="card-body">
-                        <div class="form-switch">{{ form_row(form.competitorPages, {row_attr: {class: 'mb-0'}}) }}</div>
-                        {#- Live results and time proposals need the competitor pages - asked only while they are on -#}
-                        <div class="mt-3" data-organizer-form-target="part" data-show-field="competitorPages" data-show-values="1">
-                            {{ form_row(form.liveResultsBeforePublishing) }}
-                            <div class="form-switch" data-event-wizard-extra="time_proposals">{{ form_row(form.timeProposals, {row_attr: {class: 'mb-0'}}) }}</div>
+                {% embed 'event_wizard/_extra.html.twig' with {key: 'elsewhere', field: form.elsewhere, name: 'elsewhere', form: form} only %}
+                    {% block fields %}
+                        <div class="wz-fields">
+                            {{ form_row(form.registrationLink, {attr: {placeholder: 'https://'}}) }}
+                            {{ form_row(form.resultsLink, {attr: {placeholder: 'https://'}}) }}
                         </div>
-                    </div>
-                </div>
-            {% endif %}
+                    {% endblock %}
+                {% endembed %}
 
-            {% if form.timerScreen is defined %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="timer_screen">
-                    <div class="card-body">
-                        <div class="form-switch">{{ form_row(form.timerScreen, {row_attr: {class: 'mb-0'}}) }}</div>
-                        <div class="mt-3" data-organizer-form-target="part" data-show-field="timerScreen" data-show-values="1">
-                            {{ form_row(form.screenPreset, {row_attr: {class: 'mb-0'}}) }}
+                {% embed 'event_wizard/_extra.html.twig' with {key: 'judges', field: form.judges, name: 'judges', form: form, extras: extras} only %}
+                    {% block fields %}
+                        {% if extras.referees is not empty %}
+                            <ul class="wz-items" data-event-wizard-judges>
+                                {% for referee in extras.referees %}
+                                    <li><i class="bi bi-person" aria-hidden="true"></i><span>{{ player_display_name(referee.playerName, referee.playerCode) }} <small>#{{ referee.playerCode|upper }}</small></span></li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                        <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                            {{ form_row(form.judgePlayers, {row_attr: {class: 'mb-1'}}) }}
                         </div>
-                    </div>
-                </div>
-            {% elseif not extras.isOnline %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="timer_screen" data-event-wizard-set-up>
-                    <div class="card-body d-flex flex-wrap align-items-center gap-2">
-                        <i class="ci-check-circle text-success"></i>
-                        <span class="me-auto">{{ 'event_wizard.extras.timer_screen_added'|trans({'%count%': extras.screensCount}) }}</span>
-                        <a class="small" href="{{ path('competition_displays', {competitionId: extras.competitionId}) }}">{{ 'event_wizard.get_ready.link.manage'|trans }}</a>
-                    </div>
-                </div>
-            {% endif %}
+                        <p class="form-text mb-0">{{ 'event_wizard.extras.judges_link'|trans }}</p>
+                    {% endblock %}
+                    {% block after %}
+                        {% if extras.referees is not empty %}
+                            <p class="wz-warn" data-organizer-form-target="part" data-show-field="judges" data-show-values="" data-event-wizard-judges-removed{{ form.judges.vars.checked ? ' hidden' }}>
+                                {{ 'event_wizard.extras.judges_off_removes'|trans({'%count%': extras.referees|length}) }}
+                            </p>
+                        {% endif %}
+                    {% endblock %}
+                {% endembed %}
 
-            {% if form.overlay is defined %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="overlay">
-                    <div class="card-body">
-                        <div class="form-switch">{{ form_row(form.overlay, {row_attr: {class: 'mb-0'}}) }}</div>
-                        <div class="mt-3" data-organizer-form-target="part" data-show-field="overlay" data-show-values="1">
-                            {{ form_row(form.overlayPreset, {row_attr: {class: 'mb-0'}}) }}
-                        </div>
-                    </div>
-                </div>
-            {% else %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="overlay" data-event-wizard-set-up>
-                    <div class="card-body d-flex flex-wrap align-items-center gap-2">
-                        <i class="ci-check-circle text-success"></i>
-                        <span class="me-auto">{{ 'event_wizard.extras.overlay_added'|trans({'%count%': extras.overlaysCount}) }}</span>
-                        <a class="small" href="{{ path('competition_displays', {competitionId: extras.competitionId}) }}">{{ 'event_wizard.get_ready.link.manage'|trans }}</a>
-                    </div>
-                </div>
-            {% endif %}
-
-            {#- "Name the tables like your hall plan" (spws-wizard.md package D): one hall, places per table per category -#}
-            {% if form.tableNames is defined %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="table_names">
-                    <div class="card-body">
-                        <div class="form-switch">{{ form_row(form.tableNames, {row_attr: {class: 'mb-0'}}) }}</div>
-                        <div class="mt-3" data-organizer-form-target="part" data-show-field="tableNames" data-show-values="1"
-                             data-controller="wizard-table-names"
-                             data-wizard-table-names-texts-value="{{ {
-                                 summary: 'event_wizard.extras.table_names_preview'|trans,
-                                 problem: 'event_wizard.extras.table_names_preview_problem'|trans,
-                                 categories: {
-                                     solo: 'event_wizard.round_name.solo'|trans,
-                                     duo: 'event_wizard.round_name.duo'|trans,
-                                     team: 'event_wizard.round_name.team'|trans,
-                                 },
-                             }|json_encode }}"
-                             data-action="input->wizard-table-names#update change->wizard-table-names#update">
-                            <div class="row g-2">
-                                <div class="col-6 col-md-3">{{ form_row(form.tableLetters, {row_attr: {class: 'mb-2'}}) }}</div>
-                                <div class="col-6 col-md-3">{{ form_row(form.tableNumbers, {row_attr: {class: 'mb-2'}}) }}</div>
-                                <div class="col-12 col-md-6">{{ form_row(form.tableOrder, {row_attr: {class: 'mb-2'}}) }}</div>
-                                <div class="col-12 col-md-6">{{ form_row(form.tableSkip, {row_attr: {class: 'mb-2'}}) }}</div>
-                                <div class="col-12 col-md-6">{{ form_row(form.tableSeatStyle, {row_attr: {class: 'mb-2'}}) }}</div>
-                                {% for category in ['solo', 'duo', 'team'] %}
-                                    {% set seats_key = 'tableSeats' ~ category|capitalize %}
-                                    {% if form[seats_key] is defined %}
-                                        <div class="col-6 col-md-4">{{ form_row(form[seats_key], {row_attr: {class: 'mb-2'}}) }}</div>
-                                    {% endif %}
+                {#- Online timing (docs/features/online-competitions/join-link.md §3.6) - an online event with rounds, every organiser -#}
+                {% if form.onlineTiming is defined %}
+                    {% embed 'event_wizard/_extra.html.twig' with {key: 'online_timing', field: form.onlineTiming, name: 'onlineTiming', form: form} only %}
+                        {% block fields %}
+                            <div class="form-label" id="{{ form.onlineCameraMode.vars.id }}_label">{{ 'online_rounds.settings.camera_mode.label'|trans }}</div>
+                            <div class="wz-choices" role="radiogroup" aria-labelledby="{{ form.onlineCameraMode.vars.id }}_label">
+                                {% for child in form.onlineCameraMode %}
+                                    <div class="mng-option" data-event-wizard-online-mode="{{ child.vars.value }}">
+                                        <label class="mng-option-label" for="{{ child.vars.id }}">
+                                            <input type="radio" class="form-check-input" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" value="{{ child.vars.value }}"{% if child.vars.checked %} checked="checked"{% endif %} required="required">
+                                            <span>
+                                                <span class="mng-option-title">{{ child.vars.label|trans }}{% if child.vars.value == 'required' %} <span class="mng-pill">{{ 'online_rounds.settings.camera_mode.beta'|trans }}</span>{% endif %}</span>
+                                                <span class="mng-option-text">{{ ('online_rounds.settings.camera_mode.' ~ child.vars.value ~ '_line')|trans }}</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    {% do child.setRendered %}
                                 {% endfor %}
                             </div>
-                            <ul class="list-unstyled small text-body-secondary mb-1" data-wizard-table-names-target="preview" aria-live="polite"></ul>
-                            <p class="form-text mb-0">{{ 'event_wizard.extras.table_names_later'|trans }}</p>
-                        </div>
-                    </div>
-                </div>
-            {% elseif extras.tableNamesShown %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="table_names" data-event-wizard-set-up>
-                    <div class="card-body d-flex flex-wrap align-items-center gap-2">
-                        <i class="ci-check-circle text-success"></i>
-                        <span class="me-auto">{{ include('event_wizard/_table_names_line.html.twig', {rounds: extras.namedTableRounds}, with_context = false) }}</span>
-                        <a class="small" href="{{ path('round_seating', {roundId: (extras.namedTableRounds|first).id, labels: 1}) }}">{{ 'event_wizard.extras.table_names_change'|trans }}</a>
-                    </div>
-                </div>
-            {% endif %}
+                            {% do form.onlineCameraMode.setRendered %}
+                            {{ form_errors(form.onlineCameraMode) }}
+                            <p class="form-text mt-2 mb-3" data-event-wizard-online-results>{{ 'event_wizard.extras.online_results'|trans }}</p>
+                            <div class="form-switch wz-switch">{{ form_row(form.onlineJoin, {row_attr: {class: 'mb-0'}}) }}</div>
+                        {% endblock %}
+                    {% endembed %}
+                {% elseif extras.onlineTimingShown %}
+                    {%- set line %}{{ include('event_wizard/_online_timing_line.html.twig', {extras: extras}, with_context = false) }}{% endset -%}
+                    {{ include('event_wizard/_extra_set_up.html.twig', {key: 'online_timing', text: line, url: path('online_round_settings', {roundId: extras.firstOnlineRoundId})}, with_context = false) }}
+                {% endif %}
+            </ul>
+        </div>
 
-            {% if form.standings is defined %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="standings">
-                    <div class="card-body">
-                        <div class="form-switch">{{ form_row(form.standings, {row_attr: {class: 'mb-0'}}) }}</div>
-                        {#- The standing form's rules (spws-wizard.md) - untouched = today's standing -#}
-                        <div class="mt-3" data-organizer-form-target="part" data-show-field="standings" data-show-values="1" data-event-wizard-standing-rules>
-                            {{ include('event_wizard/_standing_rules.html.twig', {rules: form.standingRules}, with_context = false) }}
-                        </div>
-                    </div>
-                </div>
-            {% elseif extras.standingsShown %}
-                <div class="card shadow-sm mb-3" data-event-wizard-extra="standings" data-event-wizard-set-up>
-                    <div class="card-body d-flex flex-wrap align-items-center gap-2">
-                        <i class="ci-check-circle text-success"></i>
-                        <span class="me-auto">{{ 'event_wizard.extras.standings_set_up'|trans }}</span>
-                        <a class="small" href="{{ path('competition_standings_manage', {competitionId: extras.competitionId}) }}">{{ 'event_wizard.get_ready.link.manage'|trans }}</a>
-                    </div>
-                </div>
-            {% endif %}
+        {% if extras.toolkit %}
+            <h2 class="mng-section-title mb-2" data-event-wizard-toolkit-rows>{{ 'event_wizard.extras.toolkit_heading'|trans }}</h2>
+            <div class="mng-card mng-card--list">
+                <ul class="wz-extras">
+                    {% if form.qrTags is defined %}
+                        {% embed 'event_wizard/_extra.html.twig' with {key: 'qr_tags', field: form.qrTags, name: 'qrTags', form: form} only %}
+                            {% block fields %}
+                                {%- set texts = {} -%}
+                                {%- for child in form.qrTagMode -%}{%- set texts = texts|merge({(child.vars.value): ('competitor_page.settings.qr_mode.' ~ child.vars.value ~ '_help')|trans}) -%}{%- endfor -%}
+                                <div class="form-label" id="{{ form.qrTagMode.vars.id }}_label">{{ form.qrTagMode.vars.label|trans }}</div>
+                                {{ include('event_wizard/_choices.html.twig', {field: form.qrTagMode, labelledby: form.qrTagMode.vars.id ~ '_label', texts: texts}, with_context = false) }}
+                            {% endblock %}
+                        {% endembed %}
+
+                        {% embed 'event_wizard/_extra.html.twig' with {key: 'competitor_pages', field: form.competitorPages, name: 'competitorPages', form: form} only %}
+                            {#- Live results and time proposals need the competitor pages - asked only while they are on -#}
+                            {% block fields %}
+                                {{ form_row(form.liveResultsBeforePublishing) }}
+                                <div class="form-switch wz-switch" data-event-wizard-extra="time_proposals">{{ form_row(form.timeProposals, {row_attr: {class: 'mb-0'}}) }}</div>
+                            {% endblock %}
+                        {% endembed %}
+                    {% endif %}
+
+                    {% if form.timerScreen is defined %}
+                        {% embed 'event_wizard/_extra.html.twig' with {key: 'timer_screen', field: form.timerScreen, name: 'timerScreen', form: form} only %}
+                            {% block fields %}
+                                <div class="form-label" id="{{ form.screenPreset.vars.id }}_label">{{ form.screenPreset.vars.label|trans }}</div>
+                                {{ include('event_wizard/_choices.html.twig', {field: form.screenPreset, labelledby: form.screenPreset.vars.id ~ '_label'}, with_context = false) }}
+                            {% endblock %}
+                        {% endembed %}
+                    {% elseif not extras.isOnline %}
+                        {{ include('event_wizard/_extra_set_up.html.twig', {key: 'timer_screen', text: 'event_wizard.extras.timer_screen_added'|trans({'%count%': extras.screensCount}), url: path('competition_displays', {competitionId: extras.competitionId})}, with_context = false) }}
+                    {% endif %}
+
+                    {% if form.overlay is defined %}
+                        {% embed 'event_wizard/_extra.html.twig' with {key: 'overlay', field: form.overlay, name: 'overlay', form: form} only %}
+                            {% block fields %}
+                                <div class="form-label" id="{{ form.overlayPreset.vars.id }}_label">{{ form.overlayPreset.vars.label|trans }}</div>
+                                {{ include('event_wizard/_choices.html.twig', {field: form.overlayPreset, labelledby: form.overlayPreset.vars.id ~ '_label'}, with_context = false) }}
+                            {% endblock %}
+                        {% endembed %}
+                    {% else %}
+                        {{ include('event_wizard/_extra_set_up.html.twig', {key: 'overlay', text: 'event_wizard.extras.overlay_added'|trans({'%count%': extras.overlaysCount}), url: path('competition_displays', {competitionId: extras.competitionId})}, with_context = false) }}
+                    {% endif %}
+
+                    {#- "Name the tables like your hall plan" (spws-wizard.md package D): one hall, places per table per category -#}
+                    {% if form.tableNames is defined %}
+                        {%- set table_attr -%}
+                            data-controller="wizard-table-names" data-action="input->wizard-table-names#update change->wizard-table-names#update" data-wizard-table-names-texts-value="{{ {
+                                summary: 'event_wizard.extras.table_names_preview'|trans,
+                                problem: 'event_wizard.extras.table_names_preview_problem'|trans,
+                                categories: {
+                                    solo: 'event_wizard.round_name.solo'|trans,
+                                    duo: 'event_wizard.round_name.duo'|trans,
+                                    team: 'event_wizard.round_name.team'|trans,
+                                },
+                            }|json_encode }}"
+                        {%- endset -%}
+                        {% embed 'event_wizard/_extra.html.twig' with {key: 'table_names', field: form.tableNames, name: 'tableNames', form: form, fields_attr: table_attr} only %}
+                            {% block fields %}
+                                <div class="wz-fields">
+                                    {{ form_row(form.tableLetters) }}
+                                    {{ form_row(form.tableNumbers) }}
+                                    {{ form_row(form.tableOrder) }}
+                                    {{ form_row(form.tableSkip) }}
+                                    {{ form_row(form.tableSeatStyle) }}
+                                    {% for category in ['solo', 'duo', 'team'] %}
+                                        {% set seats_key = 'tableSeats' ~ category|capitalize %}
+                                        {% if form[seats_key] is defined %}{{ form_row(form[seats_key]) }}{% endif %}
+                                    {% endfor %}
+                                </div>
+                                <ul class="mng-plain-list form-text mt-3 mb-1" data-wizard-table-names-target="preview" aria-live="polite"></ul>
+                                <p class="form-text mb-0">{{ 'event_wizard.extras.table_names_later'|trans }}</p>
+                            {% endblock %}
+                        {% endembed %}
+                    {% elseif extras.tableNamesShown %}
+                        {%- set line %}{{ include('event_wizard/_table_names_line.html.twig', {rounds: extras.namedTableRounds}, with_context = false) }}{% endset -%}
+                        {{ include('event_wizard/_extra_set_up.html.twig', {key: 'table_names', text: line, url: path('round_seating', {roundId: (extras.namedTableRounds|first).id, labels: 1}), link: 'event_wizard.extras.table_names_change'}, with_context = false) }}
+                    {% endif %}
+
+                    {% if form.standings is defined %}
+                        {% embed 'event_wizard/_extra.html.twig' with {key: 'standings', field: form.standings, name: 'standings', form: form, fields_attr: 'data-event-wizard-standing-rules'} only %}
+                            {#- The standing form's rules (spws-wizard.md) - untouched = today's standing -#}
+                            {% block fields %}{{ include('event_wizard/_standing_rules.html.twig', {rules: form.standingRules}, with_context = false) }}{% endblock %}
+                        {% endembed %}
+                    {% elseif extras.standingsShown %}
+                        {{ include('event_wizard/_extra_set_up.html.twig', {key: 'standings', text: 'event_wizard.extras.standings_set_up'|trans, url: path('competition_standings_manage', {competitionId: extras.competitionId})}, with_context = false) }}
+                    {% endif %}
+                </ul>
+            </div>
         {% endif %}
 
-        <p class="small text-muted mt-3" data-event-wizard-tables-note><i class="ci-announcement me-1"></i>{{ 'event_wizard.extras.tables_note'|trans }}</p>
+        <p class="form-text" data-event-wizard-tables-note>{{ 'event_wizard.extras.tables_note'|trans }}</p>
 
-        <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
-            <button type="submit" class="btn btn-primary" data-event-wizard-continue>{{ 'event_wizard.continue'|trans }} <i class="ci-arrow-right ms-1"></i></button>
-            {% set previous = progress.previous(step) %}
-            {% if previous is not null %}
-                <a href="{{ path(previous.route, progress.routeParameters) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
-            {% endif %}
-        </div>
-    </div>
+        {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}
+        {%- set previous = progress.previous(step) -%}
+        {{ include('event_wizard/_bar.html.twig', {back: previous is not null ? path(previous.route, progress.routeParameters) : null, review: path('event_wizard_review', progress.routeParameters), attr: 'data-event-wizard-continue'}, with_context = false) }}
     {{ form_end(form) }}
 {% endblock %}

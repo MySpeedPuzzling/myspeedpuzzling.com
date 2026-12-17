@@ -3394,6 +3394,30 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
   anybody from the list. Let them open it to remove people only.
 - [ ] The apps' native Back leaves Edit profile without asking about unsaved text (needs the shells' help).
 
+## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
+- [ ] "An event that already happened" takes a day in the future without a word - ask back as Basics does for a past day.
+- [ ] Country in the events' "Where" card and on league step 2: a line of its own, as on league step 1 (three and two lines at 1280 now).
+- [ ] "All set" of a league kept as a draft says "Publish it when it is ready" without a button for it; the events' page has "Review and publish".
+- [ ] Review on a phone: "Edit" falls under the name and leaves an empty line in the card's head.
+- [ ] "7 rounds created." / "4 dates added" above the breadcrumb push the page down - put them under the title.
+- [ ] "All set" on a phone: the long name stands in the breadcrumb and again in the card - drop it from the breadcrumb as on the steps.
+- [ ] "Save and back to review" wraps on a phone - "Save to review" would fit.
+- [ ] One word for one thing: "Continue" / "Save & continue", "Keep as draft" / "Keep it as a draft", "Check and publish" / "Review and publish".
+- [ ] British spelling: "Organization" on the events' Basics, "Organisation" in the league wizard.
+- [ ] German: "Awards night" is English in the league's review; "* Required" is English on the whole site.
+- [ ] Structure and Challenges: "Top N of each round go on" and "Challenges back to back" wrap, the labels of one row are of unequal height.
+- [ ] Past event, "Link my results" with no results: "Link the ticked results" has nothing to link - "Continue" would be honest.
+- [ ] "Find the puzzle": a typed name that was not picked is dropped without a word on "Save & continue" and "Finish later" - say "Choose it from the list or add it as new".
+- [ ] "All set" after several rounds: "Add puzzle" opens the first round only - open the list of rounds.
+- [ ] Past event on a phone: with five events like it the screen ends at "Continue", which only shows the list again; "None of these - add it" is just below the edge.
+- [ ] "Finish later" lands on the draft's public page with "Kindly ask the event organizer…", read by the organizer.
+- [ ] The red error text and border stay after the field is filled (league step 2), and the error sign cuts "Monday" to "Monda".
+- [ ] A brand chosen without a puzzle says "This field is required!" - say "Choose the puzzle".
+- [ ] A pairs league still says "team" in places ("team's time", "fastest team").
+- [ ] Step list at 1280: "Extras later" although the step was passed with nothing switched on.
+- [ ] One time zone has two names: "Central European Time" on the dates step, "Czechia Time" on the series' Review.
+- [ ] League puzzles: a puzzle every night already offers cannot be made secret any more (another night shows it) - the step says to add it as secret on its night instead; a "secret" tick in the step itself would be shorter.
+
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 
 - [ ] Adding the first division takes every night out of the weeks (a message and the overview show the way back): keep

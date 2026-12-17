@@ -18,6 +18,7 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -245,6 +246,11 @@ final class EventWizardExtrasFormType extends AbstractType
             ]);
             $builder->add('standingRules', EventWizardStandingRulesFormType::class);
         }
+
+        // "Finish later": saved, then the draft's page
+        $builder->add('later', SubmitType::class, [
+            'label' => 'event_wizard.finish_later',
+        ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

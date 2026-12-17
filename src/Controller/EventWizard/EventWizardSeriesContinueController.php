@@ -34,6 +34,12 @@ final class EventWizardSeriesContinueController extends AbstractController
     public function __invoke(string $seriesId): Response
     {
         $state = $this->seriesAccess->state($seriesId);
+        $leagueId = $this->seriesAccess->unfinishedLeague($state);
+
+        if ($leagueId !== null) {
+            return $this->redirectToRoute('league_wizard_continue', ['leagueId' => $leagueId]);
+        }
+
         $step = $state->isDraft ? $this->eventWizardSteps->ofSeries($state)->firstNotDone() : null;
 
         if ($step === null) {

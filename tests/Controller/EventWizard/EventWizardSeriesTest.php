@@ -131,9 +131,15 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertResponseRedirects('/en/new-event/series/' . $seriesId . '/review');
 
         $this->browser->submit($crawler->filter('[data-event-wizard-publish]')->form());
-        self::assertResponseRedirects('/en/manage-series/' . $seriesId, 303);
+        self::assertResponseRedirects('/en/new-event/series/' . $seriesId . '/done', 303);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition_series WHERE id = :id', ['id' => $seriesId]));
         self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM competition WHERE series_id = :id AND is_draft', $seriesId));
+
+        // "All set": waiting for an admin - the dates' puzzles are what is missing, there is nothing to share yet
+        $crawler = $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-wizard-done-status]', 'once an admin approves it');
+        self::assertSame(['puzzles'], $crawler->filter('[data-wizard-done-thing]')->extract(['data-wizard-done-thing']));
 
         // Published: the wizard's steps lead to the series page
         $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/review');
@@ -341,6 +347,7 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertSame('60', self::value($form, 'minutesLimit'));
         self::assertSame('solo', self::value($form, 'category'));
         self::assertSame('1', self::value($form, 'withRounds'));
+        self::assertSelectorTextContains('[data-dates-rounds-like]', 'Sat, 18 Dec 2027');
 
         $form['count'] = '2';
         $crawler = $this->browser->submit($form);

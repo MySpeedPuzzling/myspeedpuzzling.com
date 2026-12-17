@@ -167,6 +167,30 @@ final readonly class LeagueWizardState
     }
 
     /**
+     * How many of the viewer's nights have their puzzle, for each group - nights as events() counts them, a day at a place
+     *
+     * @return list<array{group: null|string, ready: int, nights: int}> one line without a group's name where there are none
+     */
+    public function puzzleNights(): array
+    {
+        $groups = array_fill_keys(array_column($this->divisions, 'id'), []);
+
+        foreach ($this->editableNights() as $night) {
+            $key = $night->competitionId . '|' . self::dayAtPlace($night);
+            $group = $night->divisionId ?? '';
+            $groups[$group][$key] = ($groups[$group][$key] ?? true) && $night->puzzleIds !== [];
+        }
+
+        $lines = [];
+
+        foreach (array_filter($groups) as $divisionId => $nights) {
+            $lines[] = ['group' => $this->divisionName((string) $divisionId), 'ready' => count(array_filter($nights)), 'nights' => count($nights)];
+        }
+
+        return $lines;
+    }
+
+    /**
      * The events holding the league's nights, in the order of their first night (local days)
      *
      * @return array<string, array{name: string, draft: bool, editable: bool, nights: int, first: DateTimeImmutable, last: DateTimeImmutable}>
@@ -179,7 +203,7 @@ final readonly class LeagueWizardState
             $local = RoundTimezone::toLocal($night->startsAt, $night->timezone);
             $event = $events[$night->competitionId] ?? ['name' => $night->competitionName, 'draft' => $night->competitionDraft, 'editable' => $night->editable, 'nights' => 0, 'rounds' => [], 'first' => $local, 'last' => $local];
             // A night = a day at a place: the divisions' rounds of one evening are one night, two places are two
-            $event['rounds'][$local->format('Y-m-d') . '|' . mb_strtolower(trim((string) $night->place))] = true;
+            $event['rounds'][self::dayAtPlace($night)] = true;
             $event['nights'] = count($event['rounds']);
             $event['first'] = min($event['first'], $local);
             $event['last'] = max($event['last'], $local);
@@ -196,6 +220,11 @@ final readonly class LeagueWizardState
             'first' => $event['first'],
             'last' => $event['last'],
         ], $events);
+    }
+
+    private static function dayAtPlace(LeagueWizardNightState $night): string
+    {
+        return RoundTimezone::toLocal($night->startsAt, $night->timezone)->format('Y-m-d') . '|' . mb_strtolower(trim((string) $night->place));
     }
 
     public function divisionName(null|string $divisionId): null|string

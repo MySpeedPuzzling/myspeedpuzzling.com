@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlacesFormData;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -30,6 +31,14 @@ final class LeagueWizardPlacesFormType extends AbstractType
     ) {
     }
 
+    public static function emptyPlace(mixed $country): LeagueWizardPlaceFormData
+    {
+        $place = new LeagueWizardPlaceFormData();
+        $place->timezone = LeagueWizardTimezones::defaultOf(is_string($country) ? $country : null);
+
+        return $place;
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->add('places', CollectionType::class, [
@@ -37,7 +46,10 @@ final class LeagueWizardPlacesFormType extends AbstractType
             'entry_options' => ['country' => $options['country']],
             'allow_add' => true,
             'allow_delete' => true,
-            'delete_empty' => static fn (null|LeagueWizardPlaceFormData $place): bool => $place === null || ($place->isFilled() === false && $place->weekday === null && trim((string) $place->startTime) === ''),
+            // The empty rows go, the first one stays to be asked for (LeagueWizardPlacesController::withoutEmptyPlaces())
+            'delete_empty' => static fn (null|LeagueWizardPlaceFormData $place): bool => $place === null,
+            // A place added later starts in the country's zone too
+            'prototype_data' => self::emptyPlace($options['country']),
             'label' => false,
             'error_bubbling' => false,
         ]);

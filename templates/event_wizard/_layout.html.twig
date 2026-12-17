@@ -1,34 +1,11 @@
 {#
-    The frame of every wizard step: breadcrumb, the step rail (left from 992 px, a bar on phones), the step's content.
-    Blocks: wizard_title, wizard_content. `progress` may be null (no rail).
+    Every step of the event wizard (frame: _page.html.twig). `progress` may be null (no steps: "Link my results" for
+    somebody else's event - one page), `name` = what is being set up.
 #}
-{% extends 'base.html.twig' %}
+{% extends 'event_wizard/_page.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{% set wizard_name = progress.state.name ?? competition.name ?? series.name ?? null %}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: 'competition.add_event'|trans},
-    ]}) }}
-
-    <div class="pb-5">
-        <div class="row gy-3">
-            {#- No rail without a path (progress null: "Link my results" for somebody else's event - one page) -#}
-            {% if progress is not null %}
-                <div class="col-lg-3 order-lg-1">
-                    {{ include('event_wizard/_rail.html.twig', {progress: progress, step: step}, with_context = false) }}
-                </div>
-            {% endif %}
-            <div class="col-lg-8 col-xl-7 order-lg-2">
-                <h1 class="h3 mb-3">{% block wizard_title %}{% endblock %}</h1>
-
-                {% for flash_message in app.flashes('success') %}
-                    <div class="alert alert-success"><i class="ci-check-circle me-2"></i>{{ flash_message }}</div>
-                {% endfor %}
-
-                {% block wizard_content %}{% endblock %}
-            </div>
-        </div>
-    </div>
+{% block wizard_steps %}
+    {% if progress is not null %}{{ include('event_wizard/_rail.html.twig', {progress: progress, step: step, name: wizard_name, part: steps_part}, with_context = false) }}{% endif %}
 {% endblock %}

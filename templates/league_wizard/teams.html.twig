@@ -2,30 +2,40 @@
 
 {% block wizard_title %}{{ ('league_wizard.teams.' ~ state.category.value ~ '.title')|trans }}{% endblock %}
 
+{% block wizard_intro %}{{ ('league_wizard.teams.' ~ state.category.value ~ '.intro')|trans }}{% endblock %}
+
 {% block wizard_content %}
     {%- set who = state.category.value -%}
-    <p class="text-muted">{{ ('league_wizard.teams.' ~ who ~ '.intro')|trans }}</p>
-
+    {#- The two pages lead back to the setup on their own (_back_to_setup.html.twig) -#}
     {% if state.teamsCount > 0 %}
-        <div class="alert alert-success" data-league-wizard-teams-count>{{ ('league_wizard.teams.' ~ who ~ '.count')|trans({'%count%': state.teamsCount}) }}</div>
+        {{ include('organizer/_notice.html.twig', {tone: 'success', title: ('league_wizard.teams.' ~ who ~ '.count')|trans({'%count%': state.teamsCount}), attr: 'data-league-wizard-teams-count'}, with_context = false) }}
     {% endif %}
 
-    <div class="d-grid gap-2 mb-3">
-        <a class="card card-body text-decoration-none py-3" href="{{ path('league_roster_import', {leagueId: state.leagueId}) }}" data-league-wizard-roster>
-            <span class="d-block fw-semibold"><i class="ci-upload me-2"></i>{{ 'league_wizard.teams.upload'|trans }}</span>
-            <span class="d-block small text-muted">{{ 'league_wizard.teams.upload_help'|trans }}</span>
+    <div class="wz-ways">
+        <a class="wz-way" href="{{ path('league_roster_import', {leagueId: state.leagueId}) }}" data-league-wizard-roster>
+            <span class="wz-icon" aria-hidden="true"><i class="bi bi-upload"></i></span>
+            <span>
+                <span class="mng-option-title">{{ 'league_wizard.teams.upload'|trans }}</span>
+                <span class="mng-option-text">{{ 'league_wizard.teams.upload_help'|trans }}</span>
+            </span>
         </a>
-        <a class="card card-body text-decoration-none py-3" href="{{ path('league_teams', {leagueId: state.leagueId}) }}" data-league-wizard-by-hand>
-            <span class="d-block fw-semibold"><i class="ci-user-plus me-2"></i>{{ ('league_wizard.teams.' ~ who ~ '.by_hand')|trans }}</span>
-            <span class="d-block small text-muted">{{ ('league_wizard.teams.' ~ who ~ '.by_hand_help')|trans }}</span>
+        <a class="wz-way" href="{{ path('league_teams', {leagueId: state.leagueId}) }}" data-league-wizard-by-hand>
+            <span class="wz-icon" aria-hidden="true"><i class="bi bi-pencil"></i></span>
+            <span>
+                <span class="mng-option-title">{{ ('league_wizard.teams.' ~ who ~ '.by_hand')|trans }}</span>
+                <span class="mng-option-text">{{ ('league_wizard.teams.' ~ who ~ '.by_hand_help')|trans }}</span>
+            </span>
         </a>
     </div>
     {% if state.sides is not empty %}
-        <p class="small text-muted">{{ ('league_wizard.teams.' ~ who ~ '.sides_help')|trans }}</p>
+        <p class="form-text">{{ ('league_wizard.teams.' ~ who ~ '.sides_help')|trans }}</p>
     {% endif %}
 
-    <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
-        <a href="{{ path('league_wizard_review', {leagueId: state.leagueId}) }}" class="btn btn-primary" data-league-wizard-teams-later>{{ state.teamsCount > 0 ? 'event_wizard.continue'|trans : ('league_wizard.teams.' ~ who ~ '.later')|trans }} <i class="ci-arrow-right ms-1"></i></a>
-        <a href="{{ path('league_wizard_puzzles', {leagueId: state.leagueId}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
-    </div>
+    {{ include('event_wizard/_bar.html.twig', {
+        back: path('league_wizard_puzzles', {leagueId: state.leagueId}),
+        href: path('league_wizard_review', {leagueId: state.leagueId}),
+        label: state.teamsCount > 0 ? 'event_wizard.continue'|trans : ('league_wizard.teams.' ~ who ~ '.later')|trans,
+        review: path(app.request.query.get('from') == 'done' ? 'league_wizard_done' : 'league_wizard_review', {leagueId: state.leagueId}),
+        attr: 'data-league-wizard-teams-later',
+    }, with_context = false) }}
 {% endblock %}

@@ -18,7 +18,7 @@ final class EventWizardPuzzleSlotFormData
     public function __construct(
         public null|string $brand = null,
         public null|string $puzzle = null,
-        #[Assert\Range(min: 1, max: 99999)]
+        #[Assert\Range(min: 1, max: 99999, notInRangeMessage: 'organizer_form.number_range')]
         public null|int $piecesCount = null,
     ) {
     }
@@ -45,16 +45,16 @@ final class EventWizardPuzzleSlotFormData
     public function validate(ExecutionContextInterface $context): void
     {
         if ($this->hasPuzzle() && $this->hasBrand() === false) {
-            $context->buildViolation('This value should not be blank.')->atPath('brand')->addViolation();
+            $context->buildViolation('organizer_form.brand_required')->atPath('brand')->addViolation();
         }
 
         if ($this->hasBrand() && $this->hasPuzzle() === false) {
-            $context->buildViolation('This value should not be blank.')->atPath('puzzle')->addViolation();
+            $context->buildViolation('organizer_form.puzzle_required')->atPath('puzzle')->addViolation();
         }
 
         // A new puzzle needs its pieces - the round's own form takes its photo and codes later
         if ($this->hasPuzzle() && $this->catalogueId() === null && $this->piecesCount === null) {
-            $context->buildViolation('This value should not be blank.')->atPath('piecesCount')->addViolation();
+            $context->buildViolation('organizer_form.pieces_required')->atPath('piecesCount')->addViolation();
         }
     }
 }

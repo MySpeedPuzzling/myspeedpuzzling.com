@@ -17,16 +17,16 @@ final class PastEventFormData
 {
     public const string NEW = 'new';
 
-    #[Assert\NotBlank]
-    #[Assert\Length(max: 255)]
+    #[Assert\NotBlank(message: 'organizer_form.name_required')]
+    #[Assert\Length(max: 255, maxMessage: 'organizer_form.too_long')]
     public null|string $name = null;
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'organizer_form.first_day_required')]
     public null|DateTimeImmutable $date = null;
 
     public bool $isOnline = false;
 
-    #[Assert\Length(max: 255)]
+    #[Assert\Length(max: 255, maxMessage: 'organizer_form.too_long')]
     public null|string $location = null;
 
     public null|string $locationCountryCode = null;
@@ -36,28 +36,28 @@ final class PastEventFormData
     // '' = none, a series id the player may add dates to, or NEW
     public null|string $series = null;
 
-    #[Assert\Length(max: 255)]
+    #[Assert\Length(max: 255, maxMessage: 'organizer_form.too_long')]
     public null|string $newSeriesName = null;
 
     // '' = none, an organization the player is on the team of, or NEW
     public null|string $organization = null;
 
-    #[Assert\Length(max: 255)]
+    #[Assert\Length(max: 255, maxMessage: 'organizer_form.too_long')]
     public null|string $newOrganizationName = null;
 
     #[Assert\Callback]
     public function validate(ExecutionContextInterface $context): void
     {
         if ($this->isOnline === false && self::blank($this->location)) {
-            $context->buildViolation('This value should not be blank.')->atPath('location')->addViolation();
+            $context->buildViolation('organizer_form.place_required')->atPath('location')->addViolation();
         }
 
         if ($this->partOf && $this->series === self::NEW && self::blank($this->newSeriesName)) {
-            $context->buildViolation('This value should not be blank.')->atPath('newSeriesName')->addViolation();
+            $context->buildViolation('organizer_form.name_required')->atPath('newSeriesName')->addViolation();
         }
 
         if ($this->partOf && $this->organization === self::NEW && self::blank($this->newOrganizationName)) {
-            $context->buildViolation('This value should not be blank.')->atPath('newOrganizationName')->addViolation();
+            $context->buildViolation('organizer_form.name_required')->atPath('newOrganizationName')->addViolation();
         }
     }
 

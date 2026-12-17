@@ -26,7 +26,7 @@ final class EventWizardPuzzlesRowFormData
     // for "Pick", "Solve all" = `pick` with K = the round's puzzles after this save (the controller sets it)
     public string $puzzleFormatChoice = CompetitionRoundFormData::FORMAT_CHOICE_TOTAL;
 
-    #[Assert\Range(min: 1, max: 99)]
+    #[Assert\Range(min: 1, max: 99, notInRangeMessage: 'organizer_form.number_range')]
     #[Assert\When(
         expression: 'this.puzzleFormatChoice === "pick"',
         constraints: [new Assert\NotNull()],
@@ -36,7 +36,7 @@ final class EventWizardPuzzlesRowFormData
     // Per new puzzle (slot index), toolkit only (spws-wizard.md): its label ("Challenge 3", empty = the letter of its
     // place) and "Unboxed" - kept beside the slots, so Backfill's shared slot form stays as it is
     /** @var array<int, null|string> */
-    #[Assert\All([new Assert\Length(max: RoundPuzzleLabel::MAX_LENGTH)])]
+    #[Assert\All([new Assert\Length(max: RoundPuzzleLabel::MAX_LENGTH, maxMessage: 'organizer_form.too_long')])]
     public array $labels = [];
 
     /** @var array<int, bool> */

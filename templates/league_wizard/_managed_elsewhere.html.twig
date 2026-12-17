@@ -4,9 +4,9 @@
 #}
 {%- set others = state.events|filter(event => not event.editable) -%}
 {% if others is not empty %}
-    <div class="alert alert-light border small" data-league-wizard-managed-elsewhere>
+    <p class="form-text" data-league-wizard-managed-elsewhere>
         {% for event in others %}
-            <div>{{ 'league_wizard.events.managed_elsewhere'|trans({'%event%': event.name is not empty ? event.name : 'league_wizard.events.other_draft'|trans}) }}</div>
+            <span class="d-block">{{ 'league_wizard.events.managed_elsewhere'|trans({'%event%': event.name is not empty ? event.name : 'league_wizard.events.other_draft'|trans}) }}</span>
         {% endfor %}
-    </div>
+    </p>
 {% endif %}

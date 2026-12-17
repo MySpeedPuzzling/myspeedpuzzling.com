@@ -46,6 +46,7 @@ use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardStructurePlanner;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\EventWizard\StandingsJoiningNewRounds;
 use SpeedPuzzling\Web\Value\AdvanceDistribution;
 use SpeedPuzzling\Web\Value\AdvancementQualifyScope;
@@ -249,7 +250,7 @@ final class EventWizardStructureController extends AbstractController
                 return $this->redirect($this->competitionDetailUrl->of($competitionId), Response::HTTP_SEE_OTHER);
             }
 
-            $next = $progress->next(EventWizardStep::Structure) ?? EventWizardStep::Review;
+            $next = ReviewReturn::isAsked($request) ? EventWizardStep::Review : $progress->next(EventWizardStep::Structure) ?? EventWizardStep::Review;
 
             return $this->redirectToRoute($next->route(), ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
         }
@@ -593,6 +594,9 @@ final class EventWizardStructureController extends AbstractController
                 keepFields: ['badgeBackgroundColor', 'badgeTextColor', 'resultsLink'],
                 teamSize: $teamSize,
                 clearTeamSize: $row->category === RoundCategory::Team && $teamSize === null,
+                // Only the day was known: a time typed makes it known, another day alone does not (as the round's own form)
+                startTimeKnown: $round->startTimeKnown
+                    || substr($localStart, 11) !== RoundTimezone::toLocal($round->startsAt, $round->displayTimezone())->format('H:i'),
             );
         }
 

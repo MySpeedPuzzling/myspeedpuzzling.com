@@ -399,7 +399,7 @@ SELECT * FROM (
         notification.read_at,
         notification.type AS notification_type,
         -- Puzzle solving fields (NULL for lending notifications)
-        -- Who the row shows: the other side of the hand-over. Named either way (bilateral history); is_private = no link
+        -- Who the row shows: the other side of the hand-over. Named either way (bilateral history); private to the reader = no link
         lending_person.id AS target_player_id,
         lending_person.name AS target_player_name,
         lending_person.code AS target_player_code,

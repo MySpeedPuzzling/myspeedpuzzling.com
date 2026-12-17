@@ -105,15 +105,19 @@ const bWithoutBeacon = { marks: marks('b'), labels: labels('b') };
 
 // Arriving by a comment bubble (?focus=comments) inside the site modal: with a mouse the cursor is in the field, also
 // after Bootstrap took the focus to the modal itself; on touch the keyboard never comes up by itself
-window.Element.prototype.scrollIntoView = () => {};
+// The controller scrolls to the thread first, then focuses: its scroll is the sign, however slow the machine is
+let scrolled = () => {};
+window.Element.prototype.scrollIntoView = () => scrolled();
 const arrive = async (pointer) => {
     window.matchMedia = () => ({ matches: pointer === 'mouse' });
     const modal = window.document.createElement('div');
     modal.className = 'modal';
     modal.tabIndex = -1;
     modal.innerHTML = '<section data-controller="result-comments" data-result-comments-time-value="d" data-result-comments-focus-value="comments"><textarea data-result-comments-target="field"></textarea></section>';
+    const arrival = new Promise((resolve) => { scrolled = resolve; });
     window.document.body.appendChild(modal);
-    await wait(60);
+    await arrival;
+    await wait(0);
     const arrived = window.document.activeElement.tagName;
     modal.focus();
     modal.dispatchEvent(new window.Event('shown.bs.modal', { bubbles: true }));

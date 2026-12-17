@@ -149,33 +149,28 @@ export function roundOptions(rounds, currentRoundId, runningLabel, factsOf = () 
  * on the device before the state had it, a moment that is no round's) the device's zone; '' when unknown. English reads
  * day first (en-GB) like the site's event pages.
  */
-export function roundDay(startsAt, locale, now, timeZone = null) {
+export function roundDay(startsAt, locale, now, timeZone) {
     const at = new Date(startsAt ?? '');
 
     if (Number.isNaN(at.getTime())) {
         return '';
     }
 
-    const day = (zone) => {
-        const yearOf = (date) => new Intl.DateTimeFormat('en', { year: 'numeric', ...zone }).format(date);
-        const year = yearOf(at) === yearOf(new Date(now)) ? {} : { year: 'numeric' };
-
-        return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : (locale || undefined), { weekday: 'short', day: 'numeric', month: 'short', ...year, ...zone }).format(at);
-    };
-
-    if (timeZone) {
+    // The device's zone also when the browser does not know the round's
+    for (const zone of [timeZone, undefined]) {
         try {
-            return day({ timeZone });
+            const format = (language, options) => new Intl.DateTimeFormat(language, { ...options, timeZone: zone });
+            const year = format('en', { year: 'numeric' });
+
+            return format(locale === 'en' ? 'en-GB' : (locale || undefined), {
+                weekday: 'short', day: 'numeric', month: 'short', ...(year.format(at) === year.format(now) ? {} : { year: 'numeric' }),
+            }).format(at);
         } catch (e) {
-            // A zone this browser does not know - the device's below
+            // The next one
         }
     }
 
-    try {
-        return day({});
-    } catch (e) {
-        return at.toISOString().slice(0, 10);
-    }
+    return at.toISOString().slice(0, 10);
 }
 
 /**

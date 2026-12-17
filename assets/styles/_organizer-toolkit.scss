@@ -1,0 +1,495 @@
+// ==================================================================================================================
+// The competition toolkit's pages: the list of tools, standings, displays (docs/features/organizer-pages.md "The toolkit")
+// ==================================================================================================================
+
+.mng-tools {
+    > .mng-list > li + li > .mng-tool:first-child,
+    .mng-tool + .mng-tool {
+        border-top: 1px solid $mng-line;
+    }
+}
+
+.mng-tools-title {
+    margin: 0;
+    padding: .875rem 1rem .25rem;
+    color: $gray-700;
+    font-size: .875rem;
+    font-weight: 600;
+
+    @include media-breakpoint-up(md) {
+        padding-right: 1.25rem;
+        padding-left: 1.25rem;
+    }
+}
+
+.mng-tool {
+    position: relative;
+}
+
+// What it is, what is set now, and the way in: the whole line is one target
+.mng-tool-head {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    gap: .125rem .875rem;
+    align-items: center;
+    padding: .75rem 1rem;
+    color: $mng-ink;
+    text-decoration: none;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &:hover {
+        background: $mng-sunken;
+        color: $mng-ink;
+    }
+
+    &:focus-visible {
+        outline: 0;
+        box-shadow: inset $mng-focus;
+    }
+
+    > .mng-link-icon {
+        grid-row: 1 / span 2;
+        align-self: start;
+    }
+
+    > .mng-tool-words {
+        grid-column: 2;
+    }
+
+    > .mng-tool-state {
+        grid-row: 2;
+        grid-column: 2;
+    }
+
+    > .mng-link-chevron {
+        grid-row: 1 / span 2;
+        grid-column: 3;
+    }
+
+    // The state stands at the right, all of them under each other
+    @include media-breakpoint-up(md) {
+        grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 20rem) auto;
+        padding: .75rem 1.25rem;
+
+        > .mng-link-icon,
+        > .mng-link-chevron {
+            grid-row: auto;
+            align-self: center;
+        }
+
+        > .mng-tool-state {
+            grid-row: auto;
+            grid-column: 3;
+            justify-content: flex-end;
+            text-align: right;
+        }
+
+        > .mng-link-chevron {
+            grid-column: 4;
+        }
+    }
+}
+
+.mng-tool-name {
+    display: block;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.mng-tool-text {
+    display: block;
+    color: $gray-700;
+    font-size: .9375rem;
+    line-height: 1.4;
+}
+
+.mng-tool-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    font-size: .9375rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+
+    &:not(:has(> *)) {
+        display: none;
+    }
+}
+
+// Closed with something typed in it
+.mng-tool-unsaved,
+.mng-tool-fold[open] .mng-tool-unsaved {
+    display: none;
+}
+
+.mng-tool-fold:not([open]):has(form.is-dirty) .mng-tool-unsaved {
+    display: inline-flex;
+}
+
+.mng-tool-fold[open] > .mng-tool-head {
+    background: $mng-sunken;
+
+    > .mng-link-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.mng-tool-panel {
+    padding: 1rem;
+    border-top: 1px solid $mng-line;
+
+    @include media-breakpoint-up(md) {
+        padding: 1.25rem 1.25rem 1.25rem 4.375rem;
+    }
+
+    .mng-panel-help {
+        max-width: 44rem;
+    }
+
+    > .mng-links:first-child,
+    > .mng-tool-list:first-child {
+        margin-top: -.5rem;
+    }
+
+    .mng-links a {
+        display: inline-flex;
+        gap: .625rem;
+        align-items: center;
+        min-height: 2.5rem;
+    }
+}
+
+// The next part of one tool
+.mng-tool-part {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid $mng-line;
+}
+
+.mng-tool-part-title {
+    margin: 0 0 .5rem;
+    color: $mng-ink;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.mng-tool-ask {
+    margin-top: .5rem;
+    padding: 1rem;
+    border-radius: .75rem;
+    background: $mng-sunken;
+    box-shadow: inset 0 0 0 1px $mng-line;
+    font-size: .9375rem;
+}
+
+.mng-tool-sub {
+    color: $gray-700;
+    font-size: .875rem;
+}
+
+.mng-tool-list {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        padding: .625rem 0;
+    }
+
+    > li + li {
+        border-top: 1px solid $mng-line;
+    }
+
+    > li > a {
+        font-weight: 500;
+    }
+
+    &:last-child {
+        margin-bottom: -.5rem;
+    }
+}
+
+.mng-tool-round {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    justify-content: space-between;
+
+    > div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    > .mng-quiet {
+        flex: none;
+    }
+}
+
+// Switches under each other; those that need the first one stand under it
+.mng-switch-lines {
+    display: grid;
+    gap: 1rem;
+
+    > .mng-switch-line {
+        padding: .25rem 0;
+    }
+}
+
+.mng-switch-line--under {
+    margin-left: 1rem;
+
+    @include media-breakpoint-up(md) {
+        margin-left: 3.625rem;
+    }
+}
+
+// Does nothing without a script
+@media (scripting: none) {
+    .mng-needs-script {
+        display: none !important;
+    }
+}
+
+// ---- Displays ----------------------------------------------------------------------------------------------------
+
+.mng-displays {
+    margin: -.75rem 0 1rem;
+}
+
+.mng-display {
+    border-bottom: 1px solid $mng-line;
+}
+
+.mng-display-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: center;
+    padding: .75rem 0;
+}
+
+.mng-display-words {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.mng-display-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+
+    @include media-breakpoint-down(md) {
+        flex: 1 0 100%;
+
+        > .mng-menu {
+            margin-left: auto;
+        }
+    }
+}
+
+.mng-display-link {
+    flex: 1 0 100%;
+}
+
+.mng-display-adds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: flex-start;
+
+    > .mng-add[open] {
+        flex: 1 0 100%;
+        min-width: 0;
+
+        > .mng-edit-panel {
+            margin-right: 0;
+        }
+    }
+}
+
+// ---- Standings ---------------------------------------------------------------------------------------------------
+
+.mng-standing-head {
+    .mng-card-title {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .625rem;
+        align-items: center;
+    }
+}
+
+.mng-standing-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .625rem;
+    align-items: center;
+    border-top: 0;
+}
+
+.mng-standing-look {
+    display: flex;
+    gap: .625rem;
+
+    > .bi {
+        color: $mng-warn;
+    }
+}
+
+.mng-standing-place {
+    color: $mng-muted;
+    font-size: .8125rem;
+}
+
+.mng-table--standing {
+    // "Individual - Challenge 2" over a column of times
+    thead th.is-number {
+        max-width: 8.5rem;
+        white-space: normal;
+    }
+
+    thead th {
+        vertical-align: bottom;
+    }
+
+    .is-rank {
+        width: 1%;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .is-number .mng-table-small {
+        white-space: normal;
+    }
+
+    .is-total .text-nowrap {
+        white-space: normal !important;
+    }
+
+    tr.is-more {
+        display: none;
+    }
+
+    &.is-all tr.is-more {
+        display: table-row;
+    }
+
+    @include media-breakpoint-down(lg) {
+        &.is-all tr.is-more {
+            display: grid;
+        }
+
+        tr {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            @include media-breakpoint-up(md) {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        .is-rank {
+            left: .75rem;
+            width: 1.5rem;
+        }
+
+        .is-week {
+            margin-top: .375rem;
+
+            // The round's whole name
+            &::before {
+                overflow: visible;
+                white-space: normal;
+            }
+        }
+    }
+
+    // Without a script nobody could ask for the rest
+    @media (scripting: none) {
+        tr.is-more {
+            display: table-row;
+
+            @include media-breakpoint-down(lg) {
+                display: grid;
+            }
+        }
+    }
+}
+
+.mng-standing-legend {
+    color: $mng-muted;
+    font-size: .8125rem;
+}
+
+// A fold at the end of a standing's card
+.mng-standing-fold {
+    padding: .25rem 1rem;
+    border-top: 1px solid $mng-line;
+
+    @include media-breakpoint-up(md) {
+        padding: .25rem 1.25rem;
+    }
+
+    > :not(summary) {
+        max-width: 48rem;
+        padding-bottom: .75rem;
+    }
+}
+
+// The bracket's final order: a head per stage, three columns on every screen
+.mng-stages .table {
+    margin: 0;
+
+    th,
+    td {
+        padding: .5rem .625rem;
+        vertical-align: middle;
+    }
+
+    tr > :first-child {
+        padding-left: 1rem;
+
+        @include media-breakpoint-up(md) {
+            padding-left: 1.25rem;
+        }
+    }
+
+    tr > :last-child {
+        padding-right: 1rem;
+
+        @include media-breakpoint-up(md) {
+            padding-right: 1.25rem;
+        }
+    }
+
+    td:first-child {
+        width: 3.5rem;
+    }
+}
+
+.mng-options--two {
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.mng-option:has(> .mng-option-label > input:disabled) {
+    background: $mng-sunken;
+
+    .mng-option-label {
+        cursor: default;
+    }
+
+    .mng-option-title {
+        color: $mng-muted;
+    }
+}
+
+.mng .mng-short-number {
+    max-width: 8rem;
+}

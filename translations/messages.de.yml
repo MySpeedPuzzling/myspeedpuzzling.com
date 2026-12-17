@@ -15782,26 +15782,74 @@ results_import:
 competition_toolkit:
     title: "Wettbewerbs-Toolkit"
     button: "Wettbewerbs-Toolkit"
-    intro: "Zusätzliche Werkzeuge für die Durchführung Ihres Wettbewerbs. Alles hier ist optional und aus, bis Sie es einschalten – Ihre Veranstaltung funktioniert wie bisher."
     coming_soon: "Demnächst."
     cards:
         competitor_pages:
             title: "Teilnehmerseiten & QR-Codes"
-            help: "Eine öffentliche Seite für jeden Teilnehmer oder Tisch, erreichbar über einen QR-Code auf dem Namensschild oder dem Tisch."
+            help: "Ein QR-Code öffnet die Seite des Teilnehmers mit seinen Runden und Ergebnissen."
         displays:
             title: "Anzeigen & Overlays"
-            help: "Stoppuhr-Anzeigen für den Fernseher in der Halle und Overlays für Livestreams, jeweils mit eigenem Link."
+            help: "Stoppuhr und Ergebnisse auf den Bildschirmen im Saal oder im Stream."
         standings:
-            title: "Gesamtwertungen & Turnierbaum"
-            help: "Gesamtwertungen, die mehrere Runden zusammenzählen, und der Weg der Qualifizierten durch die Runden."
         round_formats:
             title: "Rundenformate & Enthüllungen"
-            help: "Wie jede Runde gespielt wird und wann ihre Puzzles enthüllt werden. Sie ändern das auf der Puzzleseite jeder Runde."
+            help: "Wie jede Runde gespielt wird und wann ihre Puzzles enthüllt werden."
             no_rounds: "Diese Veranstaltung hat noch keine Runden."
             table_names: "Tische %first% … %last%"
         judges:
             title: "Schiedsrichter"
             help: "Schiedsrichter geben Ergebnisse auf ihren Handys in der Live-Eingabe ein. Fügen Sie sie auf der Schiedsrichterseite hinzu."
+    tools:
+        intro: "Alles hier ist freiwillig. Nichts ist an, bis du es einrichtest."
+        group:
+            people: "Menschen"
+            screens: "Bildschirme und Plätze"
+            rounds: "Runden und Helfer"
+        off: "Aus"
+        on: "An - %what%"
+        none: "Noch nichts"
+        unsaved: "Nicht gespeichert"
+        public_pages: "öffentliche Seiten"
+        participant_links: "Verknüpft die Namen auf deiner Liste mit Profilen auf MySpeedPuzzling."
+        linked: "%linked% von %people% verknüpft"
+        requests: "%count% wartet auf dich|%count% warten auf dich"
+        claim_links: "Alle verknüpfen sich selbst"
+        displays: "%count% Anzeige|%count% Anzeigen"
+        standings_help: "Rechnet mehrere Runden zu einer Tabelle zusammen."
+        standings: "%count% Gesamtwertung|%count% Gesamtwertungen"
+        not_public: "%count% nicht öffentlich|%count% nicht öffentlich"
+        open_standings: "Gesamtwertungen öffnen"
+        advancement: "Wer aus den Gruppen ins Halbfinale und Finale kommt."
+        new_link_question: "Neuer Link für „%name%“?"
+        new_link_text: "Der alte Link funktioniert sofort nicht mehr. Öffne den neuen auf jedem Bildschirm, der diese Anzeige zeigt."
+        delete_question: "„%name%“ löschen?"
+        delete_display_text: "Bildschirme, die sie zeigen, werden leer: Der Link funktioniert nicht mehr."
+    standings_page:
+        help: "Mehrere Runden einer Kategorie zusammengezählt: Die niedrigste Summe gewinnt. Hier zählen auch Runden mit nicht veröffentlichten Ergebnissen, das siehst aber nur du."
+        empty: "Eine Gesamtwertung zählt die Zeiten mehrerer Runden zusammen. Erstelle eine für jede Kategorie oder wähle die Runden selbst."
+        for_each_category: "Eine für jede Kategorie: %categories%"
+        for_each_division: "Eine für jede Division"
+        missing: "Noch keine Gesamtwertung für %what%."
+        make: "Erstellen"
+        public: "Öffentlich"
+        not_public: "Nicht öffentlich"
+        change: "Regeln ändern"
+        rules: "So wird gezählt"
+        show_all: "Alle %count% anzeigen"
+        unpublish_question: "„%name%“ von den öffentlichen Seiten nehmen?"
+        unpublish_text: "Links dorthin funktionieren nicht mehr. Du kannst sie jederzeit wieder veröffentlichen."
+        delete_text: "Die Runden und ihre Ergebnisse bleiben, wie sie sind."
+        form_help: "Bis du sie veröffentlichst, sehen sie nur du und dein Team."
+        what: "Was gewertet wird"
+        which_rounds: "Runden, die zusammengezählt werden"
+        stages_for: "Der Turnierbaum geht für: %categories%."
+        how: "So wird gezählt"
+        who_leads: "Wer liegt vorn?"
+        all: "Alle"
+        rare: "Strafzeiten und verpasste Runden"
+        usual: "Keine Strafzeit. Wer eine Runde verpasst hat, steht am Ende ohne Platz."
+        no_show_counts: "eine verpasste Runde zählt wie nichts gelegt"
+        now: "So sieht sie jetzt aus"
     reveal_stopwatch:
         checkbox: "{0}Puzzles beim Start der Stoppuhr enthüllen|{1}Das Puzzle beim Start der Stoppuhr enthüllen|]1,Inf[Die %count% Puzzles beim Start der Stoppuhr enthüllen"
         help: "[0,1]Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Das Puzzle wird beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und kann nie wieder verborgen werden.|]1,Inf[Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Die Puzzles werden beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und können nie wieder verborgen werden."
@@ -15976,7 +16024,6 @@ competition_toolkit:
             stages: "Endstand über den Turnierbaum"
             stages_help: "Vorne ist, wer im Turnierbaum am weitesten kam: zuerst die Plätze des Finales, dann alle, die in der Phase davor ausgeschieden sind, nach ihrem Platz dort, und so weiter. Die Runden kommen aus den Qualifikationsschritten - keine Runden, Strafe oder Reihenfolge zu wählen."
             stages_no_steps: "Der Endstand braucht Qualifikationsschritte: Legen Sie zuerst fest, wie es von Runde zu Runde weitergeht (Gruppen → Halbfinale → Finale)."
-            stages_categories: "Möglich für: %categories%"
         numbered: "Alle über die Phasen hinweg durchnummerieren"
         numbered_help: "Liste 1-200 wie bei der WJPC; sonst behält jede Phase die Plätze ihrer Runde."
         rule_numbered: "über die Phasen durchnummeriert"
@@ -16014,8 +16061,6 @@ competition_toolkit:
         card:
             title: "Wertungsklassen"
             help: "Regular, Senior und Junior innerhalb einer Runde getrennt werten."
-            none: "Keine Wertungsklassen."
-            manage: "Wertungsklassen verwalten"
 competitor_page:
     own_link: "Ihre Teilnehmerseite"
     settings:
@@ -16165,9 +16210,7 @@ competition_display:
         settings: "Einstellungen"
         duplicate: "Duplizieren"
         new_link: "Neuer Link"
-        new_link_confirm: "Einen neuen Link erstellen? Der alte Link funktioniert sofort nicht mehr – öffnen Sie den neuen auf jedem Bildschirm, der diese Anzeige zeigt."
         delete: "Löschen"
-        delete_confirm: "Die Anzeige „%name%“ löschen? Ihr Link funktioniert dann nicht mehr."
         limit: "Eine Veranstaltung kann höchstens %max% Anzeigen haben."
         live_control: "Live-Steuerung"
     flash:
@@ -16650,15 +16693,10 @@ competition_standing:
         manage: "Gesamtwertungen"
     list:
         title: "Gesamtwertungen"
-        intro: "Eine Gesamtwertung zählt die Zeiten mehrerer Runden einer Kategorie (Solo, Paare oder Teams) zusammen – die niedrigste Summe gewinnt. Die Tabellen unten werden aus allen bisher eingegebenen Ergebnissen berechnet, auch aus Runden, deren Ergebnisse noch nicht veröffentlicht sind. Niemand sonst sieht sie."
         add: "Neue Gesamtwertung"
-        edit: "Bearbeiten"
         delete: "Löschen"
-        delete_confirm: "Die Gesamtwertung „%name%“ löschen? Die Runden und ihre Ergebnisse bleiben, wie sie sind."
         empty: "Diese Veranstaltung hat noch keine Gesamtwertungen."
         no_rounds: "Diese Veranstaltung hat noch keine Runden. Fügen Sie zuerst Runden hinzu."
-        per_category: "Eine Gesamtwertung pro Kategorie erstellen"
-        per_category_help: "Ein Klick für eine Rundenserie pro Kategorie: eine Gesamtwertung über alle Runden jeder Kategorie, die noch keine hat (%categories%), mit den Standardregeln. Sie können sie danach ändern."
     form:
         name: "Name"
         name_help: "Zum Beispiel „Gesamt – Einzel“."
@@ -16679,11 +16717,9 @@ competition_standing:
         total_only: "Nur die niedrigste Summe"
         total_only_help: "Nur die Summe der Rundenwerte – eine nicht beendete Runde zählt als ihr Zeitlimit plus die Strafe."
     preview:
-        title: "Vorschau"
         provisional: "Vorläufig"
         final: "Alle Runden veröffentlicht"
         after_rounds: "nach %counted% von %count% Runden"
-        includes_unpublished: "Enthält Runden, deren Ergebnisse noch nicht veröffentlicht sind – nur Sie sehen das."
         skipped_rounds: "{0}Jede Runde dieser Gesamtwertung zählt.|{1}%count% Runde dieser Gesamtwertung gehört nicht mehr zu ihrer Kategorie und wird ausgelassen – bearbeiten Sie die Gesamtwertung.|]1,Inf[%count% Runden dieser Gesamtwertung gehören nicht mehr zu ihrer Kategorie und werden ausgelassen – bearbeiten Sie die Gesamtwertung."
         no_limit: "„%round%“ hat kein Zeitlimit – ein dort nicht beendetes Ergebnis kann nicht gewertet werden und zählt als fehlende Runde."
         no_pieces: "„%round%“ hat noch kein Puzzle, daher ist die Teilezahl unbekannt – dort wird keine Strafe pro fehlendem Teil addiert."
@@ -16740,12 +16776,9 @@ public_standing:
         stages: "Nach erreichter Phase sortiert - die weiteste zuerst; (n.) = der Platz in dieser Runde."
         dropped: "Durchgestrichen = zählt nicht: Nur die besten Runden jeder Person oder jedes Teams werden zusammengezählt."
     organiser:
-        published: "Veröffentlicht"
         not_published: "Nicht veröffentlicht"
         publish: "Veröffentlichen"
         unpublish: "Veröffentlichung zurücknehmen"
-        unpublish_confirm: "Die öffentliche Seite von „%name%“ offline nehmen? Links darauf funktionieren dann nicht mehr."
-        publish_help: "Die öffentliche Seite zählt nur Runden zusammen, deren Ergebnisse veröffentlicht sind – bis alle es sind, steht dort „Vorläufig“."
         view_public: "Öffentliche Seite"
     flash:
         published: "Die Gesamtwertung „%name%“ ist jetzt öffentlich."
@@ -16761,8 +16794,7 @@ public_standing:
     stages_clash: "Die Qualifikationsschritte dieser Kategorie fehlen oder widersprechen sich - niemand kann eingestuft werden."
 advancement_step:
     card:
-        none: "Noch keine Qualifikationsschritte. Ein Schritt legt fest, wer weiterkommt: „die besten 8 jeder Gruppe kommen ins Halbfinale“."
-        count: "{0}Noch kein Qualifikationsschritt festgelegt.|{1}%count% Qualifikationsschritt festgelegt.|]1,Inf[%count% Qualifikationsschritte festgelegt."
+        count: "%count% Schritt|%count% Schritte"
         manage: "Qualifikationsschritte"
     list:
         title: "Qualifikationsschritte"
@@ -17700,7 +17732,6 @@ participant_linking:
         take_back: "Zurücknehmen"
     hub:
         title: "Teilnehmer & Profile"
-        help: "Wer auf Ihrer Teilnehmerliste mit einem MySpeedPuzzling-Profil verknüpft ist und was passiert, wenn jemand einen Namen von Ihrer Liste wählt."
         linked_of: "%linked% von %people% mit einem Profil verknüpft"
         waiting: "{0}Niemand wartet auf Ihre Bestätigung|{1}%count% wartet auf Ihre Bestätigung|]1,Inf[%count% warten auf Ihre Bestätigung"
         by_themselves: "{0}Niemand hat sich selbst verknüpft|{1}%count% selbst verknüpft|]1,Inf[%count% selbst verknüpft"
@@ -17840,7 +17871,6 @@ standing_division:
         help: "Nur Teilnehmer dieser Wertungsklasse zählen - in jeder Runde mit ihrem Eintrag in dieser Wertungsklasse. Jede Runde der Gesamtwertung muss sie verwenden (Seite Wertungsklassen)."
         everybody: "Alle (keine Wertungsklasse)"
     per_division: "Eine Gesamtwertung pro Kategorie und Wertungsklasse erstellen"
-    per_division_help: "Eine Gesamtwertung je Wertungsklasse über die Runden einer Kategorie, die sie verwenden, mit den Standardregeln: %standings%."
     per_division_name: "Gesamt - %category% - %division%"
     refused:
         unknown_division: "Diese Wertungsklasse gehört nicht mehr zu dieser Veranstaltung - laden Sie die Seite neu."
@@ -18478,8 +18508,7 @@ league_manage:
         leagues: "Ligen"
         add_to_league: "Diese Abende zu meiner Liga hinzufügen"
     hub:
-        title: "Liga"
-        help: "Kommen jede Woche dieselben Teams wieder? Füge die Abende dieses Events einer Liga hinzu, und ihre Ergebnisse ergeben zusammen eine Tabelle."
+        help: "Jede Woche dieselben Teams? Ihre Ergebnisse ergeben zusammen eine Tabelle."
     tabs:
         puzzles: "Puzzles"
         puzzle_plan: "Puzzle-Plan"
@@ -18966,7 +18995,8 @@ league_manage:
                 others: "Die anderen: %reasons%."
                 all: "Warum: %reasons%."
                 separator: ", "
-                no_player: "%count% ohne verknüpften Spieler|%count% ohne verknüpften Spieler"
+                link_teams: "In „Teams“ verknüpfen"
+                no_player: "bei %count% ist noch niemand mit einem MySpeedPuzzling-Konto verknüpft|bei %count% ist noch niemand mit einem MySpeedPuzzling-Konto verknüpft"
                 to_confirm: "bei %count% musst du den Spieler noch bestätigen|bei %count% musst du den Spieler noch bestätigen"
                 not_started: "%count% wartet auf den Beginn des Abends|%count% warten auf den Beginn ihres Abends"
                 not_planned: "%count% ohne geplantes Puzzle|%count% ohne geplantes Puzzle"

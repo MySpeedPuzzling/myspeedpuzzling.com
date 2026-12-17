@@ -15778,26 +15778,74 @@ results_import:
 competition_toolkit:
     title: "Boîte à outils de compétition"
     button: "Boîte à outils"
-    intro: "Des outils supplémentaires pour gérer votre compétition. Tout ici est facultatif et désactivé tant que vous ne l'activez pas - votre événement fonctionne comme avant."
     coming_soon: "Bientôt disponible."
     cards:
         competitor_pages:
             title: "Pages des concurrents et codes QR"
-            help: "Une page publique pour chaque concurrent ou table, accessible depuis un code QR sur le badge ou la table."
+            help: "Un QR code ouvre la page du concurrent avec ses manches et ses résultats."
         displays:
             title: "Affichages et incrustations"
-            help: "Des affichages du chronomètre pour la télévision de la salle et des incrustations pour les diffusions en direct, chacun avec son propre lien."
+            help: "Le chronomètre et les résultats sur les écrans de la salle ou dans votre stream."
         standings:
-            title: "Classements et tableau"
-            help: "Des classements généraux qui additionnent plusieurs manches, et le parcours des concurrents qualifiés à travers les manches."
         round_formats:
             title: "Formats de manche et révélations"
-            help: "Comment chaque manche se joue et quand ses puzzles sont révélés. Vous les modifiez sur la page des puzzles de chaque manche."
+            help: "Comment se joue chaque manche et quand ses puzzles sont révélés."
             no_rounds: "Cet événement n'a pas encore de manches."
             table_names: "Tables %first% … %last%"
         judges:
             title: "Arbitres"
             help: "Les arbitres saisissent les résultats sur leur téléphone dans la saisie en direct. Ajoutez-les sur la page des arbitres."
+    tools:
+        intro: "Tout est facultatif. Rien n'est activé tant que vous ne l'avez pas configuré."
+        group:
+            people: "Personnes"
+            screens: "Écrans et places"
+            rounds: "Manches et aides"
+        off: "Désactivé"
+        on: "Activé - %what%"
+        none: "Rien pour l'instant"
+        unsaved: "Non enregistré"
+        public_pages: "pages publiques"
+        participant_links: "Relie les noms de votre liste à des profils MySpeedPuzzling."
+        linked: "%linked% sur %people% reliés"
+        requests: "%count% vous attend|%count% vous attendent"
+        claim_links: "Laisser chacun se relier"
+        displays: "%count% affichage|%count% affichages"
+        standings_help: "Additionne plusieurs manches en un seul tableau."
+        standings: "%count% classement|%count% classements"
+        not_public: "%count% non public|%count% non publics"
+        open_standings: "Ouvrir les classements"
+        advancement: "Qui passe des groupes à la demi-finale et à la finale."
+        new_link_question: "Un nouveau lien pour « %name% » ?"
+        new_link_text: "L'ancien lien cesse de fonctionner aussitôt. Ouvrez le nouveau sur chaque écran qui montre cet affichage."
+        delete_question: "Supprimer « %name% » ?"
+        delete_display_text: "Les écrans qui le montrent deviennent vides : son lien cesse de fonctionner."
+    standings_page:
+        help: "Plusieurs manches d'une catégorie additionnées : le total le plus bas gagne. Les manches aux résultats non publiés comptent ici, mais vous seul le voyez."
+        empty: "Un classement additionne les temps de plusieurs manches. Créez-en un par catégorie ou choisissez vous-même les manches."
+        for_each_category: "Un par catégorie : %categories%"
+        for_each_division: "Un par division"
+        missing: "Pas encore de classement pour %what%."
+        make: "Créer"
+        public: "Public"
+        not_public: "Non public"
+        change: "Modifier les règles"
+        rules: "Comment il est calculé"
+        show_all: "Tout afficher (%count%)"
+        unpublish_question: "Retirer « %name% » des pages publiques ?"
+        unpublish_text: "Les liens vers lui cessent de fonctionner. Vous pouvez le publier de nouveau à tout moment."
+        delete_text: "Les manches et leurs résultats restent tels quels."
+        form_help: "Tant que vous ne le publiez pas, seuls vous et votre équipe le voyez."
+        what: "Ce qu'il classe"
+        which_rounds: "Manches additionnées"
+        stages_for: "Le tableau peut servir pour : %categories%."
+        how: "Comment il est calculé"
+        who_leads: "Qui est devant ?"
+        all: "Toutes"
+        rare: "Pénalités et manches manquées"
+        usual: "Pas de pénalité. Qui a manqué une manche est à la fin, sans place."
+        no_show_counts: "une manche manquée compte comme rien de posé"
+        now: "Où il en est"
     reveal_stopwatch:
         checkbox: "[0,1]Révéler le puzzle au démarrage du chronomètre|]1,Inf[Révéler les %count% puzzles au démarrage du chronomètre"
         help: "[0,1]Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : le puzzle est dévoilé au départ (après le compte à rebours, si vous en programmez un) et ne peut plus jamais être masqué.|]1,Inf[Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés au départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués."
@@ -15972,7 +16020,6 @@ competition_toolkit:
             stages: "Classement final selon le tableau"
             stages_help: "Devant se trouve qui est allé le plus loin dans le tableau : d’abord les places de la finale, puis tous ceux éliminés à la phase précédente selon leur place, et ainsi de suite. Les manches viennent des étapes de qualification - aucune manche, pénalité ni ordre à choisir."
             stages_no_steps: "Le classement final a besoin d’étapes de qualification : déclarez d’abord comment on passe d’une manche à l’autre (groupes → demi-finales → finale)."
-            stages_categories: "Possible pour : %categories%"
         numbered: "Numéroter tout le monde à travers les phases"
         numbered_help: "Liste 1-200 comme au WJPC ; sinon chaque phase garde les places de sa manche."
         rule_numbered: "numéroté à travers les phases"
@@ -16009,9 +16056,7 @@ competition_toolkit:
             not_in_round: "La manche n'utilise pas cette division."
         card:
             title: "Divisions"
-            help: "Classez Regular, Senior et Junior séparément au sein d'une même manche."
-            none: "Aucune division."
-            manage: "Gérer les divisions"
+            help: "Regular, Senior et Junior classés séparément dans une même manche."
 competitor_page:
     own_link: "Votre page de concurrent"
     settings:
@@ -16161,9 +16206,7 @@ competition_display:
         settings: "Réglages"
         duplicate: "Dupliquer"
         new_link: "Nouveau lien"
-        new_link_confirm: "Créer un nouveau lien ? L'ancien lien cesse aussitôt de fonctionner - ouvrez le nouveau sur chaque écran qui montre cet affichage."
         delete: "Supprimer"
-        delete_confirm: "Supprimer l'affichage « %name% » ? Son lien cessera de fonctionner."
         limit: "Un événement peut avoir au maximum %max% affichages."
         live_control: "Contrôle en direct"
     flash:
@@ -16646,15 +16689,10 @@ competition_standing:
         manage: "Classements"
     list:
         title: "Classements"
-        intro: "Un classement additionne les temps de plusieurs manches d'une même catégorie (solo, duos ou équipes) - le total le plus bas l'emporte. Les tableaux ci-dessous sont calculés à partir de tous les résultats saisis jusqu'ici, y compris dans les manches dont les résultats ne sont pas encore publiés. Personne d'autre ne les voit."
         add: "Nouveau classement"
-        edit: "Modifier"
         delete: "Supprimer"
-        delete_confirm: "Supprimer le classement « %name% » ? Les manches et leurs résultats restent inchangés."
         empty: "Cet événement n'a pas encore de classements."
         no_rounds: "Cet événement n'a pas encore de manches. Ajoutez d'abord des manches."
-        per_category: "Créer un classement par catégorie"
-        per_category_help: "Un clic pour une série de manches par catégorie : un classement sur toutes les manches de chaque catégorie qui n'en a pas encore (%categories%), avec les règles par défaut. Vous pourrez les modifier ensuite."
     form:
         name: "Nom"
         name_help: "Par exemple « Général - Individuels »."
@@ -16675,11 +16713,9 @@ competition_standing:
         total_only: "Uniquement le total le plus bas"
         total_only_help: "Simplement la somme des scores des manches - une manche non terminée compte comme sa limite de temps plus la pénalité."
     preview:
-        title: "Aperçu"
         provisional: "Provisoire"
         final: "Toutes les manches publiées"
         after_rounds: "après %counted% manches sur %count%"
-        includes_unpublished: "Inclut des manches dont les résultats ne sont pas encore publiés - vous seul le voyez."
         skipped_rounds: "{0}Toutes les manches de ce classement comptent.|{1}%count% manche de ce classement n'est plus de sa catégorie et est laissée de côté - modifiez le classement.|]1,Inf[%count% manches de ce classement ne sont plus de sa catégorie et sont laissées de côté - modifiez le classement."
         no_limit: "« %round% » n'a pas de limite de temps - un résultat non terminé n'y peut pas être compté et vaut une manche manquante."
         no_pieces: "« %round% » n'a pas encore de puzzle, ses pièces sont donc inconnues - aucune pénalité par pièce manquante n'y est ajoutée."
@@ -16736,12 +16772,9 @@ public_standing:
         stages: "Classé par phase atteinte - la plus lointaine d’abord ; (n.) = la place dans cette manche."
         dropped: "Barré = ne compte pas : seules les meilleures manches de chaque joueur ou équipe s’additionnent."
     organiser:
-        published: "Publié"
         not_published: "Non publié"
         publish: "Publier"
         unpublish: "Dépublier"
-        unpublish_confirm: "Retirer la page publique de « %name% » ? Les liens vers elle cesseront de fonctionner."
-        publish_help: "La page publique n'additionne que les manches dont les résultats sont publiés - tant que toutes ne le sont pas, elle indique « Provisoire »."
         view_public: "Page publique"
     flash:
         published: "Le classement « %name% » est désormais public."
@@ -16757,8 +16790,7 @@ public_standing:
     stages_clash: "Les étapes de qualification de cette catégorie manquent ou se contredisent - personne ne peut être classé."
 advancement_step:
     card:
-        none: "Pas encore d'étapes de qualification. Une étape déclare qui avance : « les 8 meilleurs de chaque groupe vont en demi-finale »."
-        count: "{0}Aucune étape de qualification déclarée pour l'instant.|{1}%count% étape de qualification déclarée.|]1,Inf[%count% étapes de qualification déclarées."
+        count: "%count% étape|%count% étapes"
         manage: "Étapes de qualification"
     list:
         title: "Étapes de qualification"
@@ -17696,7 +17728,6 @@ participant_linking:
         take_back: "Retirer"
     hub:
         title: "Participants et profils"
-        help: "Qui, sur votre liste de participants, est relié à un profil MySpeedPuzzling, et ce qui se passe quand quelqu'un choisit un nom de votre liste."
         linked_of: "%linked% sur %people% reliés à un profil"
         waiting: "{0}Personne n'attend votre confirmation|{1}%count% attend votre confirmation|]1,Inf[%count% attendent votre confirmation"
         by_themselves: "{0}Personne ne s'est relié lui-même|{1}%count% relié par lui-même|]1,Inf[%count% reliés par eux-mêmes"
@@ -17836,7 +17867,6 @@ standing_division:
         help: "Seuls les concurrents de cette division comptent - dans chaque manche, avec leur inscription dans cette division. Chaque manche du classement doit l'utiliser (page Divisions)."
         everybody: "Tout le monde (sans division)"
     per_division: "Créer un classement par catégorie et division"
-    per_division_help: "Un classement par division sur les manches d'une catégorie qui l'utilisent, avec les règles par défaut : %standings%."
     per_division_name: "Général - %category% - %division%"
     refused:
         unknown_division: "Cette division ne fait plus partie de cet événement - rechargez la page."
@@ -18474,8 +18504,7 @@ league_manage:
         leagues: "Ligues"
         add_to_league: "Ajouter ces soirées à ma ligue"
     hub:
-        title: "Ligue"
-        help: "Les mêmes équipes reviennent-elles chaque semaine ? Ajoutez les soirées de cet événement à une ligue et leurs résultats s'additionnent dans un seul tableau."
+        help: "Les mêmes équipes chaque semaine ? Leurs résultats s'additionnent dans un seul tableau."
     tabs:
         puzzles: "Puzzles"
         puzzle_plan: "Plan des puzzles"
@@ -18962,7 +18991,8 @@ league_manage:
                 others: "Les autres : %reasons%."
                 all: "Pourquoi : %reasons%."
                 separator: ", "
-                no_player: "%count% sans joueur lié|%count% sans joueur lié"
+                link_teams: "Les lier dans Équipes"
+                no_player: "%count% n'a encore personne lié à un compte MySpeedPuzzling|%count% n'ont encore personne lié à un compte MySpeedPuzzling"
                 to_confirm: "%count% avec un joueur à confirmer|%count% avec un joueur à confirmer"
                 not_started: "%count% attend le début de sa soirée|%count% attendent le début de leur soirée"
                 not_planned: "%count% sans puzzle prévu|%count% sans puzzle prévu"

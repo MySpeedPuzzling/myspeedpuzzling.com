@@ -16029,26 +16029,74 @@ results_import:
 competition_toolkit:
     title: "Competition toolkit"
     button: "Competition toolkit"
-    intro: "Extra tools for running your competition. Everything here is optional and off until you switch it on - your event works as before."
     coming_soon: "Coming soon."
     cards:
         competitor_pages:
             title: "Competitor pages & QR codes"
-            help: "A public page for every competitor or table, reached from a QR code on the name tag or the table."
+            help: "A QR code opens the competitor's page with their rounds and results."
         displays:
             title: "Displays & overlays"
-            help: "Stopwatch displays for the hall's TV and overlays for live streams, each with its own link."
+            help: "The stopwatch and the results on the hall's screens or in your stream."
         standings:
-            title: "Standings & bracket"
-            help: "Overall standings that add up several rounds, and the path of qualified competitors through the rounds."
         round_formats:
             title: "Round formats & reveals"
-            help: "How each round is played and when its puzzles are revealed. You change these on each round's puzzles page."
+            help: "How each round is played and when its puzzles are revealed."
             no_rounds: "This event has no rounds yet."
             table_names: "Tables %first% … %last%"
         judges:
             title: "Judges"
             help: "Judges enter results on their phones in the live entry. Add them on the referees page."
+    tools:
+        intro: "All of it is optional. Nothing is on until you set it up."
+        group:
+            people: "People"
+            screens: "Screens and places"
+            rounds: "Rounds and helpers"
+        off: "Off"
+        on: "On - %what%"
+        none: "None yet"
+        unsaved: "Not saved"
+        public_pages: "public pages"
+        participant_links: "Links the names on your list to MySpeedPuzzling profiles."
+        linked: "%linked% of %people% linked"
+        requests: "%count% waiting for you|%count% waiting for you"
+        claim_links: "Let people link themselves"
+        displays: "%count% display|%count% displays"
+        standings_help: "Adds up several rounds into one table."
+        standings: "%count% standing|%count% standings"
+        not_public: "%count% not public|%count% not public"
+        open_standings: "Open the standings"
+        advancement: "Who goes on from the groups to the semifinal and the final."
+        new_link_question: "A new link for “%name%”?"
+        new_link_text: "The old link stops working at once. Open the new one on every screen that shows this display."
+        delete_question: "Delete “%name%”?"
+        delete_display_text: "Screens that show it go dark: its link stops working."
+    standings_page:
+        help: "Several rounds of one category added up: the lowest total wins. Rounds whose results are not published are counted here, but only you see that."
+        empty: "A standing adds up the times of several rounds. Make one for each category, or choose the rounds yourself."
+        for_each_category: "One for each category: %categories%"
+        for_each_division: "One for each division"
+        missing: "No standing yet for %what%."
+        make: "Create"
+        public: "Public"
+        not_public: "Not public"
+        change: "Change the rules"
+        rules: "How it is counted"
+        show_all: "Show all %count%"
+        unpublish_question: "Take “%name%” off the public pages?"
+        unpublish_text: "Links to it stop working. You can publish it again at any time."
+        delete_text: "The rounds and their results stay as they are."
+        form_help: "Only you and your team see it until you publish it."
+        what: "What it ranks"
+        which_rounds: "Rounds that are added up"
+        stages_for: "The bracket can be used for: %categories%."
+        how: "How it is counted"
+        who_leads: "Who is ahead?"
+        all: "All"
+        rare: "Penalties and missed rounds"
+        usual: "No penalty. Whoever missed a round comes last, without a place."
+        no_show_counts: "a missed round counts as nothing placed"
+        now: "How it looks now"
     reveal_stopwatch:
         checkbox: "[0,1]Reveal the puzzle when the stopwatch starts|]1,Inf[Reveal the %count% puzzles when the stopwatch starts"
         help: "[0,1]Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzle comes out at the start (after the countdown, if you schedule one) and can never be hidden again.|]1,Inf[Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzles come out at the start (after the countdown, if you schedule one) and can never be hidden again."
@@ -16226,7 +16274,6 @@ competition_toolkit:
             stages: "Final classification across the bracket"
             stages_help: "Whoever got furthest in the bracket is ahead: the final's places first, then everybody out in the stage before by their place there, and so on. The rounds come from the advancement steps - no rounds, penalty or order to choose."
             stages_no_steps: "The final classification needs advancement steps: declare first how people move from round to round (groups → semifinals → final)."
-            stages_categories: "Possible for: %categories%"
         numbered: "Number everybody across the stages"
         numbered_help: "WJPC-style 1-200 list; otherwise each stage keeps its own round's places."
         rule_numbered: "numbered across the stages"
@@ -16264,8 +16311,6 @@ competition_toolkit:
         card:
             title: "Divisions"
             help: "Rank Regular, Senior and Junior separately inside one round."
-            none: "No divisions."
-            manage: "Manage divisions"
 competitor_page:
     own_link: "Your competitor page"
     settings:
@@ -16415,9 +16460,7 @@ competition_display:
         settings: "Settings"
         duplicate: "Duplicate"
         new_link: "New link"
-        new_link_confirm: "Create a new link? The old link stops working at once - open the new one on every screen that shows this display."
         delete: "Delete"
-        delete_confirm: "Delete the display \"%name%\"? Its link stops working."
         limit: "An event can have at most %max% displays."
         live_control: "Live control"
     flash:
@@ -16900,15 +16943,10 @@ competition_standing:
         manage: "Standings"
     list:
         title: "Standings"
-        intro: "A standing adds up the times of several rounds of one category (solo, pairs or teams) - the lowest total wins. The tables below are computed from every result entered so far, also in rounds whose results are not published yet. Nobody else sees them."
         add: "New standing"
-        edit: "Edit"
         delete: "Delete"
-        delete_confirm: "Delete the standing “%name%”? The rounds and their results stay as they are."
         empty: "This event has no standings yet."
         no_rounds: "This event has no rounds yet. Add rounds first."
-        per_category: "Create one standing per category"
-        per_category_help: "One click for a series of rounds per category: a standing over all rounds of each category without one (%categories%), with the default rules. You can change them afterwards."
     form:
         name: "Name"
         name_help: "For example “Overall - Individuals”."
@@ -16929,11 +16967,9 @@ competition_standing:
         total_only: "Only the lowest total"
         total_only_help: "Just the sum of the round scores - a round not finished counts as its time limit plus the penalty."
     preview:
-        title: "Preview"
         provisional: "Provisional"
         final: "All rounds published"
         after_rounds: "after %counted% of %count% rounds"
-        includes_unpublished: "Includes rounds whose results are not published yet - only you see this."
         skipped_rounds: "{0}Every round of this standing counts.|{1}%count% round of this standing is no longer of its category and is left out - edit the standing.|]1,Inf[%count% rounds of this standing are no longer of its category and are left out - edit the standing."
         no_limit: "“%round%” has no time limit - a result not finished there cannot be scored and counts as a missing round."
         no_pieces: "“%round%” has no puzzle yet, so its pieces are unknown - no penalty per missing piece is added there."
@@ -16990,12 +17026,9 @@ public_standing:
         stages: "Listed by the stage reached - the furthest first; (n.) = the place in that round."
         dropped: "Struck through = not counted: only the best rounds of each player or team add up."
     organiser:
-        published: "Published"
         not_published: "Not published"
         publish: "Publish"
         unpublish: "Unpublish"
-        unpublish_confirm: "Take the public page of “%name%” down? Links to it will stop working."
-        publish_help: "The public page adds up only rounds whose results are published - until all are, it says “Provisional”."
         view_public: "Public page"
     flash:
         published: "The standing “%name%” is public now."
@@ -17011,8 +17044,7 @@ public_standing:
     stages_clash: "The advancement steps of this category are missing or clash - nobody can be classified."
 advancement_step:
     card:
-        none: "No advancement steps yet. A step declares who moves on: “the best 8 of each group go to the semifinal”."
-        count: "{0}No advancement step declared yet.|{1}%count% advancement step declared.|]1,Inf[%count% advancement steps declared."
+        count: "%count% step|%count% steps"
         manage: "Advancement steps"
     list:
         title: "Advancement steps"
@@ -17953,7 +17985,6 @@ participant_linking:
         take_back: "Take back"
     hub:
         title: "Participants & profiles"
-        help: "Who on your participant list is linked to a MySpeedPuzzling profile, and what happens when somebody picks a name from your list."
         linked_of: "%linked% of %people% linked to a profile"
         waiting: "%count% waiting for you to confirm|%count% waiting for you to confirm"
         by_themselves: "%count% linked by themselves|%count% linked by themselves"
@@ -18094,7 +18125,6 @@ standing_division:
         help: "Only entrants of this division count - in each round, with their entry in that division. Every round of the standing must use it (Divisions page)."
         everybody: "Everybody (no division)"
     per_division: "Create one standing per category and division"
-    per_division_help: "One standing for each division over the rounds of a category that use it, with the default rules: %standings%."
     per_division_name: "Overall - %category% - %division%"
     refused:
         unknown_division: "That division is not one of this event's any more - reload the page."
@@ -18732,8 +18762,7 @@ league_manage:
         leagues: "Leagues"
         add_to_league: "Add these nights to my league"
     hub:
-        title: "League"
-        help: "Do the same teams come back every week? Add this event's nights to a league and their results add up to one table."
+        help: "The same teams every week? Their results add up to one table."
     tabs:
         puzzles: "Puzzles"
         puzzle_plan: "Puzzle plan"
@@ -19220,7 +19249,8 @@ league_manage:
                 others: "The others: %reasons%."
                 all: "Why: %reasons%."
                 separator: ", "
-                no_player: "%count% has no linked player|%count% have no linked player"
+                link_teams: "Link them in Teams"
+                no_player: "%count% has nobody linked to a MySpeedPuzzling account yet|%count% have nobody linked to a MySpeedPuzzling account yet"
                 to_confirm: "%count% has a player for you to confirm|%count% have a player for you to confirm"
                 not_started: "%count% waits for its night to start|%count% wait for their night to start"
                 not_planned: "%count% has no puzzle planned|%count% have no puzzle planned"

@@ -1,132 +1,162 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
 {#
-    A new standing or a standing's settings (competition toolkit A6) - with the live preview once it exists.
+    A new standing or a standing's settings (competition toolkit A6; docs/features/organizer-pages.md "The toolkit"): what
+    it ranks, how it is counted, the rare rules folded - with how it looks now under it once it exists. Only the rounds of
+    the chosen category show (one already ticked stays, with its category); the fields of the other mode hide. CSS only.
     Variables: competition, form, standing (edit only), table (StandingTable, edit only), bracket_categories (the
     categories the event has a bracket of - a `stages` standing can classify them, v2 S5).
 #}
 
-{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set standings_url = path('competition_standings_manage', {competitionId: competition.id}) %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},
+    {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
+    {label: 'competition_standing.list.title'|trans, url: standings_url},
+] %}
 {% set page_title = standing is defined ? standing.name : 'competition_standing.list.add'|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = refused ? form_landing(form, {
+    'standing-what': ['name', 'category', 'mode', 'numberedAcrossStages', 'divisionId', 'roundIds'],
+    'standing-how': ['orderRule', 'countBest', 'dropTiming'],
+    'standing-rare': ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'missingRule'],
+}) ?? 'standing-refused' : '' %}
 
-{% block title %}{{ page_title }} - {{ competition.name }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
-        {label: 'competition_standing.list.title'|trans, url: path('competition_standings_manage', {competitionId: competition.id})},
-        {label: page_title},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('competition_standings_manage', {competitionId: competition.id}), fallbackTitle: 'competition_standing.list.title'|trans}) }}
-
+{% block event_content %}
     <style>
         [data-standing-form]:has([data-standing-mode] input[value="stages"]:checked) [data-standing-sum-only],
-        [data-standing-form]:not(:has([data-standing-mode] input[value="stages"]:checked)) [data-standing-stages-only] { display: none; }
+        [data-standing-form]:not(:has([data-standing-mode] input[value="stages"]:checked)) [data-standing-stages-only],
+        [data-standing-form]:has([data-standing-count-best] input:placeholder-shown) [data-standing-drop-timing]:not(:has(.invalid-feedback)) { display: none; }
+        {% for choice in form.category %}
+            [data-standing-form]:has([data-standing-category] input[value="{{ choice.vars.value }}"]:checked) [data-round-of]:not([data-round-of="{{ choice.vars.value }}"]):not(:has(:checked)),
+            [data-standing-form]:has([data-standing-category] input[value="{{ choice.vars.value }}"]:checked) [data-round-of="{{ choice.vars.value }}"] .mng-round-category { display: none; }
+        {% endfor %}
     </style>
-    <div class="pb-4" data-competition-standing-form>
-        <h1 class="h2">{{ page_title }}</h1>
+    <div data-competition-standing-form>
+        {{ form_start(form, {attr: {class: 'mng-form', novalidate: 'novalidate', 'data-standing-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+            {{ include('organizer/_section_head.html.twig', {title: page_title, help: standing is defined ? '' : 'competition_toolkit.standings_page.form_help'|trans}, with_context: false) }}
+            {% if refused %}
+                <div id="standing-refused">{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}</div>
+            {% endif %}
 
-        <div style="max-width: 40rem;">
-            {{ form_start(form, {attr: {'data-standing-form': ''}}) }}
-                {{ form_errors(form) }}
-                {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
+            <section class="mng-card mng-form-card" id="standing-what" aria-label="{{ 'competition_toolkit.standings_page.what'|trans }}">
+                {{ form_row(form.name, {row_attr: {class: 'mng-field-narrow'}}) }}
 
-                <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.category)|striptags }}</legend>
+                <fieldset data-standing-category>
+                    <legend class="form-label">{{ form.category.vars.label|trans }}</legend>
                     {{ form_errors(form.category) }}
-                    <div class="d-flex flex-wrap gap-3">
-                        {% for choice in form.category %}
-                            <div class="form-check">{{ form_widget(choice) }}{{ form_label(choice) }}</div>
-                        {% endfor %}
+                    <div class="mng-ticks">
+                        {% for choice in form.category %}<label class="mng-tick"><input type="radio" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}>{{ choice.vars.label|trans }}</label>{% do choice.setRendered %}{% endfor %}
                     </div>
+                    {% do form.category.setRendered %}
                 </fieldset>
 
-                {# How it is decided (competition toolkit v2 S5) - the fields of the other mode hide (CSS :has(), no script) #}
-                <fieldset class="mb-3" data-standing-mode>
-                    <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.mode)|striptags }}</legend>
+                {# How it is decided (competition toolkit v2 S5) #}
+                <fieldset data-standing-mode>
+                    <legend class="form-label">{{ form.mode.vars.label|trans }}</legend>
                     {{ form_errors(form.mode) }}
-                    {% for choice in form.mode %}
-                        <div class="form-check mb-1">
-                            {{ form_widget(choice) }}{{ form_label(choice) }}
-                            <div class="form-text mt-0">{{ ('competition_toolkit.standings.mode.' ~ choice.vars.value ~ '_help')|trans }}</div>
-                        </div>
-                    {% endfor %}
+                    <div class="mng-options mng-options--two">
+                        {% for choice in form.mode %}
+                            {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competition_toolkit.standings.mode.' ~ choice.vars.value ~ '_help')|trans, attr: choice.vars.attr.disabled is defined ? 'disabled="disabled"' : ''}, with_context: false) }}
+                            {% do choice.setRendered %}
+                        {% endfor %}
+                    </div>
+                    {% do form.mode.setRendered %}
                     {% if bracket_categories is empty %}
-                        <div class="form-text" data-standing-stages-no-steps>{{ 'competition_toolkit.standings.mode.stages_no_steps'|trans }}</div>
+                        <p class="form-text mb-0" data-standing-stages-no-steps>{{ 'competition_toolkit.standings.mode.stages_no_steps'|trans }}</p>
                     {% else %}
-                        <div class="form-text" data-standing-stages-categories>{{ 'competition_toolkit.standings.mode.stages_categories'|trans({'%categories%': bracket_categories|map(c => ('competition.round.category.' ~ c.value)|trans)|join(', ')}) }}</div>
+                        <p class="form-text mb-0" data-standing-stages-categories>{{ 'competition_toolkit.standings_page.stages_for'|trans({'%categories%': bracket_categories|map(c => ('competition.round.category.' ~ c.value)|trans)|join(', ')}) }}</p>
                     {% endif %}
                 </fieldset>
 
-                <div data-standing-stages-only>
-                    {{ form_row(form.numberedAcrossStages, {row_attr: {class: 'mb-3'}}) }}
-                </div>
+                <div data-standing-stages-only>{{ form_row(form.numberedAcrossStages) }}</div>
 
-                <div data-standing-sum-only>
                 {# Real events L2a: only when the event has divisions #}
                 {% if form.divisionId is defined %}
-                    {{ form_row(form.divisionId, {row_attr: {class: 'mb-3', 'data-standing-division-field': ''}, attr: {style: 'max-width: 20rem;'}}) }}
+                    <div data-standing-sum-only>{{ form_row(form.divisionId, {row_attr: {class: 'mng-field-narrow', 'data-standing-division-field': ''}}) }}</div>
                 {% endif %}
-                <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.roundIds)|striptags }}</legend>
-                    <div class="form-text mt-0 mb-1">{{ 'competition_standing.form.rounds_help'|trans }}</div>
+                <fieldset data-standing-sum-only>
+                    <legend class="form-label">{{ 'competition_toolkit.standings_page.which_rounds'|trans }}</legend>
                     {{ form_errors(form.roundIds) }}
-                    {% for choice in form.roundIds %}
-                        <div class="form-check">{{ form_widget(choice) }}{{ form_label(choice) }}</div>
-                    {% else %}
-                        <p class="small text-muted">{{ 'competition_standing.list.no_rounds'|trans }}</p>
-                    {% endfor %}
+                    <div class="mng-ticks mng-ticks--rounds">
+                        {% for choice in form.roundIds %}
+                            {% set category = ' · ' ~ ('competition.round.category.' ~ choice.vars.attr['data-category']|default('solo'))|trans %}
+                            <label class="mng-tick" data-round-of="{{ choice.vars.attr['data-category']|default('') }}"><input type="checkbox" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}><span>{{ choice.vars.label|replace({(category): ''}) }}<span class="mng-round-category">{{ category }}</span></span></label>
+                            {% do choice.setRendered %}
+                        {% else %}
+                            <p class="mng-panel-help mb-0">{{ 'competition_standing.list.no_rounds'|trans }}</p>
+                        {% endfor %}
+                    </div>
+                    {% do form.roundIds.setRendered %}
                 </fieldset>
+            </section>
 
-                <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.orderRule)|striptags }}</legend>
-                    {{ form_errors(form.orderRule) }}
-                    {% for choice in form.orderRule %}
-                        <div class="form-check mb-1">
-                            {{ form_widget(choice) }}{{ form_label(choice) }}
-                            <div class="form-text mt-0">{{ ('competition_standing.order.' ~ choice.vars.value ~ '_help')|trans }}</div>
+            <div data-standing-sum-only>
+                {{ include('organizer/_section_head.html.twig', {title: 'competition_toolkit.standings_page.how'|trans}, with_context: false) }}
+                <section class="mng-card mng-form-card" id="standing-how">
+                    <fieldset>
+                        <legend class="form-label">{{ 'competition_toolkit.standings_page.who_leads'|trans }}</legend>
+                        {{ form_errors(form.orderRule) }}
+                        <div class="mng-options mng-options--two">
+                            {% for choice in form.orderRule %}
+                                {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competition_standing.order.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
+                                {% do choice.setRendered %}
+                            {% endfor %}
                         </div>
-                    {% endfor %}
-                </fieldset>
+                        {% do form.orderRule.setRendered %}
+                    </fieldset>
 
-                {# Count the best N (standings.md) - empty = every round counts #}
-                {{ form_row(form.countBest, {row_attr: {class: 'mb-3', 'data-standing-count-best': ''}, attr: {style: 'max-width: 8rem;'}}) }}
-                <fieldset class="mb-3" data-standing-drop-timing>
-                    <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.dropTiming)|striptags }}</legend>
-                    {{ form_errors(form.dropTiming) }}
-                    {% for choice in form.dropTiming %}
-                        <div class="form-check mb-1">
-                            {{ form_widget(choice) }}{{ form_label(choice) }}
-                            <div class="form-text mt-0">{{ ('competition_standing.drop_timing.' ~ choice.vars.value ~ '_help')|trans }}</div>
+                    {# Count the best N (standings.md) - empty = every round counts #}
+                    {{ form_row(form.countBest, {row_attr: {class: 'mng-field-narrow', 'data-standing-count-best': ''}, attr: {class: 'mng-short-number', placeholder: 'competition_toolkit.standings_page.all'|trans}}) }}
+                    <fieldset data-standing-drop-timing>
+                        <legend class="form-label">{{ form.dropTiming.vars.label|trans }}</legend>
+                        {{ form_errors(form.dropTiming) }}
+                        <div class="mng-options mng-options--two">
+                            {% for choice in form.dropTiming %}
+                                {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competition_standing.drop_timing.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
+                                {% do choice.setRendered %}
+                            {% endfor %}
                         </div>
-                    {% endfor %}
-                </fieldset>
-                {{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'mb-3'}, attr: {style: 'max-width: 8rem;'}}) }}
-                {{ form_row(form.penaliseFinishedMissing, {row_attr: {class: 'mb-3'}}) }}
+                        {% do form.dropTiming.setRendered %}
+                    </fieldset>
 
-                <fieldset class="mb-3" data-standing-missing-rule>
-                    <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.missingRule)|striptags }}</legend>
-                    {{ form_errors(form.missingRule) }}
-                    {% for choice in form.missingRule %}
-                        <div class="form-check mb-1">
-                            {{ form_widget(choice) }}{{ form_label(choice) }}
-                            <div class="form-text mt-0">{{ ('competition_toolkit.standings.missing_rule.' ~ choice.vars.value ~ '_help')|trans }}</div>
+                    {% set penalty = form.penaltySecondsPerPiece.vars.value %}
+                    {% set no_show = form.missingRule|filter(c => c.vars.checked and c.vars.value == 'as_zero_pieces') is not empty %}
+                    {% set now = (penalty not in ['', '0', 0, null] ? ['competition_standing.penalty_short'|trans({'%seconds%': penalty})] : [])|merge(no_show ? ['competition_toolkit.standings_page.no_show_counts'|trans] : []) %}
+                    <details class="mng-more" id="standing-rare"{{ landing == 'standing-rare' ? ' open' }}>
+                        <summary>{{ 'competition_toolkit.standings_page.rare'|trans }} <span class="mng-more-now">{{ now is empty ? 'competition_toolkit.standings_page.usual'|trans : now|join(' · ') }}</span></summary>
+                        <div class="mng-form-card mt-2">
+                            {{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'mng-field-narrow'}, attr: {class: 'mng-short-number'}}) }}
+                            {{ form_row(form.penaliseFinishedMissing) }}
+                            <fieldset data-standing-missing-rule>
+                                <legend class="form-label">{{ form.missingRule.vars.label|trans }}</legend>
+                                {{ form_errors(form.missingRule) }}
+                                <div class="mng-options mng-options--two">
+                                    {% for choice in form.missingRule %}
+                                        {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competition_toolkit.standings.missing_rule.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
+                                        {% do choice.setRendered %}
+                                    {% endfor %}
+                                </div>
+                                {% do form.missingRule.setRendered %}
+                            </fieldset>
                         </div>
-                    {% endfor %}
-                </fieldset>
-                </div>
+                    </details>
+                </section>
+            </div>
 
-                <button type="submit" class="btn btn-primary" data-standing-save>{{ 'competition_standing.form.save'|trans }}</button>
-            {{ form_end(form) }}
-        </div>
+            {{ form_rest(form) }}
+            {{ include('organizer/_save_bar.html.twig', {label: (standing is defined ? 'competition_standing.form.save' : 'competition_toolkit.standings_page.make')|trans, attr: 'data-standing-save', cancel: standings_url}, with_context: false) }}
+        {{ form_end(form) }}
 
         {% if table %}
-            <h2 class="h5 mt-5">{{ 'competition_standing.preview.title'|trans }}</h2>
-            {{ include(table.stages is not null ? 'competition_toolkit/_stages_preview.html.twig' : 'competition_toolkit/_standing_table.html.twig') }}
+            <section class="mng-section mt-4">
+                {{ include('organizer/_section_head.html.twig', {title: 'competition_toolkit.standings_page.now'|trans}, with_context: false) }}
+                <div class="mng-card mng-card--list" data-controller="organizer-switch">
+                    {{ include(table.stages is not null ? 'competition_toolkit/_stages_preview.html.twig' : 'competition_toolkit/_standing_table.html.twig', {shown: 10}) }}
+                </div>
+            </section>
         {% endif %}
     </div>
 {% endblock %}

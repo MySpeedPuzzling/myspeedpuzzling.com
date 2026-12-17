@@ -29,6 +29,8 @@
                 value: (words ~ view.visibility.value ~ '.title')|trans,
                 text: now,
                 note: gaps is not empty ? (words ~ (view.seeing > 0 ? 'gaps.others' : 'gaps.all'))|trans({'%reasons%': gaps|join((words ~ 'gaps.separator')|trans)}) : '',
+                note_url: view.gaps.no_player is defined ? path('league_teams', {leagueId: league_id}) : '',
+                note_link: (words ~ 'gaps.link_teams')|trans,
                 view: view,
                 words: words,
             } only %}

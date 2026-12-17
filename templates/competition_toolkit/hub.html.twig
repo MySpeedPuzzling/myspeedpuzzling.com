@@ -1,41 +1,37 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
 {#
-    The competition toolkit's settings hub of one event (docs/features/competitions-management/toolkit/
-    R-review-and-plan.md §1.4) - only for whom COMPETITION_TOOLKIT_MANAGE grants. One card per area, each in its own
-    partial that its package fills; data-toolkit-card names the card for the tests.
+    The competition toolkit of one event (docs/features/competitions-management/toolkit/R-review-and-plan.md §1.4,
+    docs/features/organizer-pages.md "The toolkit") - only for whom COMPETITION_TOOLKIT_MANAGE grants: a list of tools, each
+    a line with what it does and what is set now (_tool.html.twig), in its own partial; data-toolkit-card names it for the
+    tests. Variables: those of the partials.
 #}
 
-{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set crumbs = [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})}] %}
+{% set page_title = 'competition_toolkit.title'|trans %}
+{% set claim_policy_refused = claim_policy_form.vars.submitted and not claim_policy_form.vars.valid %}
+{% set competitor_pages_refused = competitor_pages_form is not null and competitor_pages_form.vars.submitted and not competitor_pages_form.vars.valid %}
+{% if claim_policy_refused %}{% set landing = 'claim-policy' %}{% elseif competitor_pages_refused %}{% set landing = 'tool-competitor-pages' %}{% endif %}
 
-{% block title %}{{ 'competition_toolkit.title'|trans }} - {{ competition.name }}{% endblock %}
+{% block event_content %}
+    {% set toolkit_return = {return: path('competition_toolkit', {competitionId: competition.id}), return_title: 'competition_toolkit.title'|trans} %}
+    <div data-competition-toolkit>
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'competition_toolkit.tools.intro'|trans}, with_context: false) }}
+        {% if claim_policy_refused or competitor_pages_refused %}
+            {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans}, with_context: false) }}
+        {% endif %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition_toolkit.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition', {competitionId: competition.id}), fallbackTitle: competition.name}) }}
-
-    <div class="pb-4" data-competition-toolkit>
-        <h1 class="h2">{{ competition.name }}</h1>
-        <h2 class="h4 mt-4">{{ 'competition_toolkit.title'|trans }}</h2>
-        <p class="text-muted" style="max-width: 48rem;">{{ 'competition_toolkit.intro'|trans }}</p>
-
-        {% set toolkit_return = {return: path('competition_toolkit', {competitionId: competition.id}), return_title: 'competition_toolkit.title'|trans} %}
-
-        <div class="row g-4">
-            {{ include('competition_toolkit/_card_participant_links.html.twig') }}
-            {{ include('competition_toolkit/_card_competitor_pages.html.twig') }}
-            {{ include('competition_toolkit/_card_displays.html.twig') }}
-            {{ include('competition_toolkit/_card_standings.html.twig') }}
-            {{ include('competition_toolkit/_card_divisions.html.twig') }}
-            {{ include('competition_toolkit/_card_round_formats.html.twig') }}
-            {{ include('competition_toolkit/_card_judges.html.twig') }}
-            {{ include('competition_toolkit/_card_leagues.html.twig') }}
-        </div>
+        {% for group, cards in {
+            people: ['participant_links', 'competitor_pages'],
+            screens: ['displays', 'standings', 'divisions'],
+            rounds: ['round_formats', 'judges', 'leagues'],
+        } %}
+            <section class="mng-card mng-card--list mng-tools" aria-labelledby="tools-{{ group }}">
+                <h3 class="mng-tools-title" id="tools-{{ group }}">{{ ('competition_toolkit.tools.group.' ~ group)|trans }}</h3>
+                <ul class="mng-list">{% for card in cards %}{{ include('competition_toolkit/_card_' ~ card ~ '.html.twig') }}{% endfor %}</ul>
+            </section>
+        {% endfor %}
     </div>
 {% endblock %}

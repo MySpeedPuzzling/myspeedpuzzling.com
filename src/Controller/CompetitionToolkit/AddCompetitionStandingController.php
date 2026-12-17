@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\CompetitionToolkit;
 
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
@@ -65,9 +66,11 @@ final class AddCompetitionStandingController extends AbstractController
             $data = $form->getData();
             assert($data->name !== null && $data->category !== null);
 
+            $standingId = Uuid::uuid7();
+
             try {
                 $this->messageBus->dispatch(new CreateCompetitionStanding(
-                    standingId: Uuid::uuid7(),
+                    standingId: $standingId,
                     competitionId: $competitionId,
                     name: $data->name,
                     category: $data->category,
@@ -79,6 +82,7 @@ final class AddCompetitionStandingController extends AbstractController
                 ));
 
                 $this->addFlash('success', $this->translator->trans('competition_standing.flash.added'));
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'standing-' . $standingId->toString());
 
                 // After the commit: the public standings' guest snapshots start a new generation (competition toolkit v2 S1)
                 $this->displayLiveUpdates->standingsChanged($competitionId);

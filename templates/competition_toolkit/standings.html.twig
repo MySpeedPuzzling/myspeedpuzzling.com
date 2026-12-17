@@ -1,125 +1,169 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
 {#
-    The standings of an event (competition toolkit A6, competition_standings_manage): each with its live preview over
-    every round, published or not. Variables: competition, rounds, tables (list<StandingTable>), missing_categories,
-    public_urls (standing id => its public page, published ones only - A7), embed_urls (standing id => its embeddable
-    page for the organiser's website, published ones only - real events L3).
+    The standings of an event (competition toolkit A6, competition_standings_manage; docs/features/organizer-pages.md "The
+    toolkit"): a card each with who leads (organiser's view over every round, published or not), its public page or the
+    button that makes it. Variables: competition, rounds, tables (list<StandingTable>), missing_categories,
+    missing_division_standings, public_urls (standing id => its public page, published ones only - A7), embed_urls (standing
+    id => its embeddable page for the organiser's website, published ones only - real events L3).
 #}
 
-{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},
+    {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
+] %}
+{% set page_title = 'competition_standing.list.title'|trans %}
 
-{% block title %}{{ 'competition_standing.list.title'|trans }} - {{ competition.name }}{% endblock %}
+{% block event_content %}
+    {% set add_url = path('add_competition_standing', {competitionId: competition.id}) %}
+    {% set per_category_url = path('create_competition_standings_per_category', {competitionId: competition.id}) %}
+    {% set missing_divisions = missing_division_standings|default([]) %}
+    {# The one thing to do: the first standing that could be public and is not #}
+    {% set to_publish = tables|filter(t => t.standing.publishedAt is null and t.rows is not empty)|first|default(null) %}
+    <div data-competition-standings>
+        {% embed 'organizer/_section_head.html.twig' with {title: page_title, help: 'competition_toolkit.standings_page.help'|trans} %}
+            {% block actions %}
+                {% if tables is not empty %}<a href="{{ add_url }}" class="btn btn-outline-primary" data-standing-add-link><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition_standing.list.add'|trans }}</a>{% endif %}
+            {% endblock %}
+        {% endembed %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
-        {label: 'competition_standing.list.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('competition_toolkit', {competitionId: competition.id}), fallbackTitle: 'competition_toolkit.title'|trans}) }}
-
-    <div class="pb-4" data-competition-standings>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <h1 class="h2 mb-0">{{ 'competition_standing.list.title'|trans }}</h1>
-            <a href="{{ path('add_competition_standing', {competitionId: competition.id}) }}" class="btn btn-sm btn-primary ms-auto" data-standing-add-link>
-                <i class="bi bi-plus-lg me-1"></i>{{ 'competition_standing.list.add'|trans }}
-            </a>
-        </div>
-        <p class="text-muted" style="max-width: 48rem;">{{ 'competition_standing.list.intro'|trans }}</p>
-        <p class="small text-muted" style="max-width: 48rem;">{{ 'public_standing.organiser.publish_help'|trans }}</p>
-
-        {% if missing_categories is not empty %}
-            <form method="post" action="{{ path('create_competition_standings_per_category', {competitionId: competition.id}) }}" class="card card-body bg-body-tertiary mb-4" style="max-width: 48rem;" data-standings-per-category>
-                <input type="hidden" name="_token" value="{{ csrf_token('standings-per-category-' ~ competition.id) }}">
-                <p class="small mb-2">{{ 'competition_standing.list.per_category_help'|trans({'%categories%': missing_categories|map(c => ('competition.round.category.' ~ c.value)|trans)|join(', ')}) }}</p>
-                <div><button type="submit" class="btn btn-sm btn-outline-primary">{{ 'competition_standing.list.per_category'|trans }}</button></div>
-            </form>
-        {% endif %}
-        {#- Real events L2a: one standing per category and division - only for an event with divisions -#}
-        {% if missing_division_standings|default([]) is not empty %}
-            <form method="post" action="{{ path('create_competition_standings_per_category', {competitionId: competition.id}) }}" class="card card-body bg-body-tertiary mb-4" style="max-width: 48rem;" data-standings-per-division>
-                <input type="hidden" name="_token" value="{{ csrf_token('standings-per-category-' ~ competition.id) }}">
-                <input type="hidden" name="per_division" value="1">
-                <p class="small mb-2">{{ 'standing_division.per_division_help'|trans({'%standings%': missing_division_standings|join(', ')}) }}</p>
-                <div><button type="submit" class="btn btn-sm btn-outline-primary">{{ 'standing_division.per_division'|trans }}</button></div>
-            </form>
-        {% endif %}
-
-        {% if rounds is empty %}
-            <p class="text-muted">{{ 'competition_standing.list.no_rounds'|trans }}</p>
+        {% if tables is empty %}
+            {% embed 'organizer/_empty.html.twig' with {
+                icon: 'bi-trophy',
+                title: 'competition_standing.list.empty'|trans,
+                text: rounds is empty ? 'competition_standing.list.no_rounds'|trans : 'competition_toolkit.standings_page.empty'|trans,
+                attr: 'data-standings-empty',
+            } %}
+                {% block actions %}
+                    {% if rounds is empty %}
+                        <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="btn btn-primary">{{ 'competition.manage_rounds'|trans }}</a>
+                    {% else %}
+                        {% if missing_categories is not empty %}
+                            <form method="post" action="{{ per_category_url }}" data-standings-per-category>
+                                <input type="hidden" name="_token" value="{{ csrf_token('standings-per-category-' ~ competition.id) }}">
+                                <button type="submit" class="btn btn-primary">{{ 'competition_toolkit.standings_page.for_each_category'|trans({'%categories%': missing_categories|map(c => ('competition.round.category.' ~ c.value)|trans)|join(', ')}) }}</button>
+                            </form>
+                        {% endif %}
+                        {% if missing_divisions is not empty %}
+                            <form method="post" action="{{ per_category_url }}" data-standings-per-division>
+                                <input type="hidden" name="_token" value="{{ csrf_token('standings-per-category-' ~ competition.id) }}">
+                                <input type="hidden" name="per_division" value="1">
+                                <button type="submit" class="btn btn-outline-primary">{{ 'competition_toolkit.standings_page.for_each_division'|trans }}</button>
+                                <p class="mng-row-sub mb-0">{{ missing_divisions|join(', ') }}</p>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                    <a href="{{ add_url }}" class="btn btn-outline-secondary" data-standing-add-link>{{ 'competition_standing.list.add'|trans }}</a>
+                {% endblock %}
+            {% endembed %}
         {% endif %}
 
         {% for table in tables %}
-            <section class="card shadow-sm mb-4" data-standing="{{ table.standing.id }}">
-                <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <h2 class="h5 mb-0">{{ table.standing.name }}</h2>
-                        <span class="badge bg-secondary">{{ ('competition.round.category.' ~ table.standing.category.value)|trans }}</span>{% if table.standing.division is not null %}<span class="badge text-bg-light border ms-2" data-standing-division>{{ table.standing.division.name }}</span>{% endif %}
-                        <span class="small text-muted">{% if table.stages is not null %}{{ 'competition_toolkit.standings.mode.stages'|trans }}{% if table.standing.numberedAcrossStages %} · {{ 'competition_toolkit.standings.rule_numbered'|trans }}{% endif %}{% else %}{{ include('standing/_rules.html.twig', {rules: table.standing.rules, rounds_total: table.roundsTotal}) }}{% endif %}</span>
-                        {% if table.standing.publishedAt is not null %}
-                            <span class="badge bg-success" data-standing-published>{{ 'public_standing.organiser.published'|trans }}</span>
-                        {% else %}
-                            <span class="badge text-bg-light border" data-standing-unpublished>{{ 'public_standing.organiser.not_published'|trans }}</span>
-                        {% endif %}
-                        <div class="ms-auto d-flex flex-wrap gap-2">
-                            {% if public_urls[table.standing.id] is defined %}
-                                <a href="{{ public_urls[table.standing.id] }}" class="btn btn-sm btn-outline-primary" data-standing-public-link>
-                                    <i class="bi bi-box-arrow-up-right me-1"></i>{{ 'public_standing.organiser.view_public'|trans }}
-                                </a>
-                            {% endif %}
-                            <form method="post" action="{{ path('publish_competition_standing', {competitionId: competition.id, standingId: table.standing.id}) }}"
-                                {%- if table.standing.publishedAt is not null %} onsubmit="return confirm({{ 'public_standing.organiser.unpublish_confirm'|trans({'%name%': table.standing.name})|json_encode }});"{% endif %}>
-                                <input type="hidden" name="_publish_token" value="{{ csrf_token('publish-standing-' ~ table.standing.id) }}">
-                                <input type="hidden" name="publish" value="{{ table.standing.publishedAt is null ? '1' : '0' }}">
-                                {% if table.standing.publishedAt is null %}
-                                    <button type="submit" class="btn btn-sm btn-success" data-standing-publish><i class="bi bi-globe me-1"></i>{{ 'public_standing.organiser.publish'|trans }}</button>
-                                {% else %}
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary" data-standing-unpublish><i class="bi bi-eye-slash me-1"></i>{{ 'public_standing.organiser.unpublish'|trans }}</button>
-                                {% endif %}
-                            </form>
-                            <a href="{{ path('edit_competition_standing', {competitionId: competition.id, standingId: table.standing.id}) }}" class="btn btn-sm btn-outline-secondary" data-standing-edit-link>
-                                <i class="bi bi-pencil me-1"></i>{{ 'competition_standing.list.edit'|trans }}
-                            </a>
-                            <form method="post" action="{{ path('delete_competition_standing', {competitionId: competition.id, standingId: table.standing.id}) }}" onsubmit="return confirm({{ 'competition_standing.list.delete_confirm'|trans({'%name%': table.standing.name})|json_encode }});">
-                                <input type="hidden" name="_token" value="{{ csrf_token('delete-standing-' ~ table.standing.id) }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" data-standing-delete>
-                                    <i class="bi bi-trash"></i><span class="visually-hidden">{{ 'competition_standing.list.delete'|trans }}</span>
-                                </button>
-                            </form>
-                        </div>
+            {% set standing = table.standing %}
+            {% set public = standing.publishedAt is not null %}
+            <section class="mng-card mng-card--list mng-standing" id="standing-{{ standing.id }}" data-standing="{{ standing.id }}" data-controller="organizer-switch" aria-labelledby="standing-{{ standing.id }}-title">
+                <div class="mng-card-head mng-standing-head">
+                    <div class="mng-row-main">
+                        <h3 class="mng-card-title" id="standing-{{ standing.id }}-title">{{ standing.name }}
+                            {% if public %}<span class="mng-pill mng-pill--ok" data-standing-published>{{ 'competition_toolkit.standings_page.public'|trans }}</span>
+                            {% else %}<span class="mng-pill mng-pill--draft" data-standing-unpublished>{{ 'competition_toolkit.standings_page.not_public'|trans }}</span>{% endif %}
+                        </h3>
+                        <ul class="mng-facts mng-facts--small">
+                            <li>{{ ('competition.round.category.' ~ standing.category.value)|trans }}</li>
+                            {% if standing.division is not null %}<li data-standing-division>{{ standing.division.name }}</li>{% endif %}
+                        </ul>
                     </div>
-
-                    {# Real events L3: the published standing on the organiser's own website, as an <iframe> #}
-                    {% if embed_urls[table.standing.id] is defined %}
-                        {% set embed_snippet = '<iframe src="' ~ embed_urls[table.standing.id] ~ '" title="' ~ table.standing.name|e('html') ~ '" width="100%" height="600" style="border:0;width:100%;max-width:100%" loading="lazy"></iframe>' %}
-                        <details class="mb-3" data-standing-embed-box>
-                            <summary class="small fw-semibold">{{ 'standing_embed.organiser.title'|trans }}</summary>
-                            <div class="mt-2" style="max-width: 48rem;" data-controller="clipboard">
-                                <p class="small text-muted mb-2">{{ 'standing_embed.organiser.help'|trans }}</p>
-                                <textarea class="form-control form-control-sm font-monospace mb-2" rows="3" readonly
-                                          {{ stimulus_target('clipboard', 'input') }}
-                                          data-action="click->clipboard#selectInputContent focus->clipboard#selectInputContent"
-                                          data-standing-embed-snippet>{{ embed_snippet }}</textarea>
-                                <div class="d-flex flex-wrap align-items-center gap-2">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }}>
-                                        <i class="ci-share me-1" {{ stimulus_target('clipboard', 'buttonIcon') }}></i>{{ 'standing_embed.organiser.copy'|trans }}
-                                    </button>
-                                    <a href="{{ embed_urls[table.standing.id] }}" target="_blank" rel="noopener" class="small" data-standing-embed-preview>{{ 'standing_embed.organiser.preview'|trans }}</a>
-                                </div>
-                                <p class="small text-muted mt-2 mb-0">{{ 'standing_embed.organiser.options'|trans }}</p>
-                            </div>
-                        </details>
-                    {% endif %}
-
-                    {{ include(table.stages is not null ? 'competition_toolkit/_stages_preview.html.twig' : 'competition_toolkit/_standing_table.html.twig') }}
+                    <div class="mng-row-aside">
+                        {% if public_urls[standing.id] is defined %}
+                            <a href="{{ public_urls[standing.id] }}" class="btn btn-outline-secondary" data-standing-public-link><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'public_standing.organiser.view_public'|trans }}</a>
+                        {% elseif not public %}
+                            <form method="post" action="{{ path('publish_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}">
+                                <input type="hidden" name="_publish_token" value="{{ csrf_token('publish-standing-' ~ standing.id) }}">
+                                <input type="hidden" name="publish" value="1">
+                                <button type="submit" class="btn {{ to_publish and to_publish.standing.id == standing.id ? 'btn-primary' : 'btn-outline-primary' }}" data-standing-publish>{{ 'public_standing.organiser.publish'|trans }}<span class="visually-hidden">: {{ standing.name }}</span></button>
+                            </form>
+                        {% endif %}
+                        {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': standing.name})} %}
+                            {% block items %}
+                                <li><a href="{{ path('edit_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}" class="mng-menu-item" data-standing-edit-link><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'competition_toolkit.standings_page.change'|trans }}</a></li>
+                                {% if public %}
+                                    <li>
+                                        <form method="post" action="{{ path('publish_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}"
+                                              data-mng-confirm="{{ 'competition_toolkit.standings_page.unpublish_question'|trans({'%name%': standing.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.standings_page.unpublish_text'|trans }}" data-mng-confirm-yes="{{ 'public_standing.organiser.unpublish'|trans }}">
+                                            <input type="hidden" name="_publish_token" value="{{ csrf_token('publish-standing-' ~ standing.id) }}">
+                                            <input type="hidden" name="publish" value="0">
+                                            <button type="submit" class="mng-menu-item" data-standing-unpublish><i class="bi bi-eye-slash" aria-hidden="true"></i>{{ 'public_standing.organiser.unpublish'|trans }}</button>
+                                        </form>
+                                    </li>
+                                {% endif %}
+                                <li>
+                                    <form method="post" action="{{ path('delete_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}"
+                                          data-mng-confirm="{{ 'competition_toolkit.tools.delete_question'|trans({'%name%': standing.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.standings_page.delete_text'|trans }}" data-mng-confirm-yes="{{ 'competition_standing.list.delete'|trans }}" data-mng-confirm-danger>
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete-standing-' ~ standing.id) }}">
+                                        <button type="submit" class="mng-menu-item mng-menu-item--danger" data-standing-delete><i class="bi bi-trash" aria-hidden="true"></i>{{ 'competition_standing.list.delete'|trans }}</button>
+                                    </form>
+                                </li>
+                            {% endblock %}
+                        {% endembed %}
+                    </div>
                 </div>
+
+                {{ include(table.stages is not null ? 'competition_toolkit/_stages_preview.html.twig' : 'competition_toolkit/_standing_table.html.twig', {shown: tables|length > 1 ? 5 : 10}) }}
+
+                <details class="mng-more mng-standing-fold">
+                    <summary>{{ 'competition_toolkit.standings_page.rules'|trans }}</summary>
+                    <p class="mng-panel-help">{% if table.stages is not null %}{{ 'competition_toolkit.standings.mode.stages'|trans }}{% if standing.numberedAcrossStages %} · {{ 'competition_toolkit.standings.rule_numbered'|trans }}{% endif %}{% else %}{{ include('standing/_rules.html.twig', {rules: standing.rules, rounds_total: table.roundsTotal}) }}{% endif %}</p>
+                </details>
+
+                {# Real events L3: the published standing on the organiser's own website, as an <iframe> #}
+                {% if embed_urls[standing.id] is defined %}
+                    {% set embed_snippet = '<iframe src="' ~ embed_urls[standing.id] ~ '" title="' ~ standing.name|e('html') ~ '" width="100%" height="600" style="border:0;width:100%;max-width:100%" loading="lazy"></iframe>' %}
+                    <details class="mng-more mng-standing-fold" data-standing-embed-box>
+                        <summary>{{ 'standing_embed.organiser.title'|trans }}</summary>
+                        <div data-controller="clipboard">
+                            <p class="mng-panel-help">{{ 'standing_embed.organiser.help'|trans }}</p>
+                            <textarea class="form-control font-monospace mb-2" rows="3" readonly aria-label="{{ 'standing_embed.organiser.title'|trans }}"
+                                      {{ stimulus_target('clipboard', 'input') }}
+                                      data-action="click->clipboard#selectInputContent focus->clipboard#selectInputContent"
+                                      data-standing-embed-snippet>{{ embed_snippet }}</textarea>
+                            <div class="mng-card-links align-items-center">
+                                <button type="button" class="btn btn-outline-secondary" {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }}><i class="ci-share me-1" {{ stimulus_target('clipboard', 'buttonIcon') }}></i>{{ 'standing_embed.organiser.copy'|trans }}</button>
+                                <a href="{{ embed_urls[standing.id] }}" target="_blank" rel="noopener" data-standing-embed-preview>{{ 'standing_embed.organiser.preview'|trans }}</a>
+                            </div>
+                            <p class="mng-panel-help mt-2 mb-0">{{ 'standing_embed.organiser.options'|trans }}</p>
+                        </div>
+                    </details>
+                {% endif %}
             </section>
-        {% else %}
-            <p class="text-muted" data-standings-empty>{{ 'competition_standing.list.empty'|trans }}</p>
         {% endfor %}
+
+        {% if tables is not empty and (missing_categories is not empty or missing_divisions is not empty) %}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% if missing_categories is not empty %}
+                        <li class="mng-row" data-standings-per-category>
+                            <div class="mng-row-main">{{ 'competition_toolkit.standings_page.missing'|trans({'%what%': missing_categories|map(c => ('competition.round.category.' ~ c.value)|trans)|join(', ')}) }}</div>
+                            <form method="post" action="{{ per_category_url }}" class="mng-row-aside">
+                                <input type="hidden" name="_token" value="{{ csrf_token('standings-per-category-' ~ competition.id) }}">
+                                <button type="submit" class="btn btn-outline-secondary">{{ 'competition_toolkit.standings_page.make'|trans }}</button>
+                            </form>
+                        </li>
+                    {% endif %}
+                    {#- Real events L2a: one standing per category and division - only for an event with divisions -#}
+                    {% if missing_divisions is not empty %}
+                        <li class="mng-row" data-standings-per-division>
+                            <div class="mng-row-main">{{ 'competition_toolkit.standings_page.missing'|trans({'%what%': missing_divisions|join(', ')}) }}</div>
+                            <form method="post" action="{{ per_category_url }}" class="mng-row-aside">
+                                <input type="hidden" name="_token" value="{{ csrf_token('standings-per-category-' ~ competition.id) }}">
+                                <input type="hidden" name="per_division" value="1">
+                                <button type="submit" class="btn btn-outline-secondary">{{ 'competition_toolkit.standings_page.make'|trans }}</button>
+                            </form>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

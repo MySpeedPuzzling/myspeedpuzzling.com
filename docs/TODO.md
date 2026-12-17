@@ -3402,3 +3402,12 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] "Weeks that count" takes 1-60 in a league of 10 weeks: say "The league has 10 weeks"
 - [ ] The breadcrumb says "Your leagues" here and "You organize" elsewhere - one way back
 - [ ] Teams: choose the division of several teams at once
+- [ ] "Who sees the plan" (after PR #991):
+  - [ ] The public page says "Your puzzle(s)": a small line under that heading "Only your team sees this."
+  - [ ] The list says "picked their own name" although some were linked earlier and nobody knows by whom: "4 players to
+    check", with the reason in each row as now
+  - [ ] "Confirm all 3" stands under four rows: "Confirm the 3 you can see"
+  - [ ] On a phone the people to check are far down and folded: while somebody waits, a card at the top of the plan says
+    "1 thing to check"
+  - [ ] "1 player confirmed." names the player and says it can be undone on the participants sheet; the league's name in
+    every row only when the event has several leagues

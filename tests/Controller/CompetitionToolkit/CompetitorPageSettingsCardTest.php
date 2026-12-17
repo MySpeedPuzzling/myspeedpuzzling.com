@@ -150,7 +150,7 @@ final class CompetitorPageSettingsCardTest extends WebTestCase
         self::getContainer()->get(Connection::class)->executeStatement("UPDATE competition SET qr_tag_mode = 'table' WHERE id = :id", ['id' => self::EVENT]);
         $page = $browser->request('GET', self::HUB);
         self::assertSame(['tables', 'people', 'lineups', 'entries'], $page->filter('[data-print-tags-kind]')->each(static fn ($link): string => (string) $link->attr('data-print-tags-kind')));
-        self::assertStringContainsString('btn-primary', (string) $page->filter('[data-print-tags-kind="tables"]')->attr('class'));
+        self::assertStringContainsString('btn-outline-primary', (string) $page->filter('[data-print-tags-kind="tables"]')->attr('class'));
     }
 
     private function browser(string $player): KernelBrowser

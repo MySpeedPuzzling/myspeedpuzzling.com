@@ -124,7 +124,7 @@ final class AdvancementStepsPagesTest extends WebTestCase
         $this->browser->request('GET', '/en/manage-event-toolkit/' . self::COMPETITION);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-toolkit-advancement-steps]', '1 advancement step declared.');
+        self::assertSelectorTextContains('[data-toolkit-advancement-steps]', '1 step');
         self::assertSelectorExists('[data-toolkit-card="standings"] a[data-toolkit-advancement-steps-link][href="' . self::STEPS . '"]');
     }
 

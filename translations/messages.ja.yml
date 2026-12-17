@@ -15774,26 +15774,74 @@ results_import:
 competition_toolkit:
     title: "大会ツールキット"
     button: "大会ツールキット"
-    intro: "大会運営のための追加ツールです。ここにあるものはすべて任意で、オンにするまでオフのままです。イベントはこれまでどおり動作します。"
     coming_soon: "近日公開。"
     cards:
         competitor_pages:
             title: "出場者ページとQRコード"
-            help: "出場者またはテーブルごとの公開ページです。ネームタグやテーブルのQRコードから開きます。"
+            help: "QRコードから、出場者のラウンドと結果のページが開きます。"
         displays:
             title: "ディスプレイとオーバーレイ"
-            help: "会場のテレビ用のストップウォッチディスプレイとライブ配信用のオーバーレイです。それぞれ専用のリンクがあります。"
+            help: "会場の画面や配信に、ストップウォッチと結果を表示します。"
         standings:
-            title: "総合順位とトーナメント表"
-            help: "複数ラウンドを合計した総合順位と、通過した出場者がラウンドを勝ち上がる流れです。"
         round_formats:
             title: "ラウンド形式と公開"
-            help: "各ラウンドの進め方と、パズルを公開するタイミングです。各ラウンドのパズルページで変更します。"
+            help: "各ラウンドの進め方と、パズルを公開するタイミング。"
             no_rounds: "このイベントにはまだラウンドがありません。"
             table_names: "テーブル %first% … %last%"
         judges:
             title: "審判"
             help: "審判はライブ入力でスマートフォンから結果を入力します。審判ページで追加してください。"
+    tools:
+        intro: "すべて任意です。設定するまではオフのままです。"
+        group:
+            people: "参加者"
+            screens: "画面と順位"
+            rounds: "ラウンドとスタッフ"
+        off: "オフ"
+        on: "オン - %what%"
+        none: "まだありません"
+        unsaved: "未保存"
+        public_pages: "公開ページ"
+        participant_links: "リストの名前をMySpeedPuzzlingのプロフィールと連携します。"
+        linked: "%people%人中%linked%人が連携済み"
+        requests: "%count%件が確認待ち"
+        claim_links: "本人に連携してもらう"
+        displays: "%count%件"
+        standings_help: "複数のラウンドを1つの表に合計します。"
+        standings: "%count%件"
+        not_public: "%count%件は非公開"
+        open_standings: "総合順位を開く"
+        advancement: "グループから準決勝・決勝へ誰が進むか。"
+        new_link_question: "「%name%」のリンクを新しくしますか？"
+        new_link_text: "古いリンクはすぐに使えなくなります。このディスプレイを表示しているすべての画面で新しいリンクを開いてください。"
+        delete_question: "「%name%」を削除しますか？"
+        delete_display_text: "表示中の画面は見られなくなります。リンクは使えなくなります。"
+    standings_page:
+        help: "1つのカテゴリの複数ラウンドを合計し、合計が最も小さい人が1位です。結果が未公開のラウンドもここでは数えますが、見えるのはあなただけです。"
+        empty: "総合順位は複数ラウンドのタイムを合計します。カテゴリごとに作るか、ラウンドを自分で選べます。"
+        for_each_category: "カテゴリごとに作成：%categories%"
+        for_each_division: "ディビジョンごとに作成"
+        missing: "まだ総合順位がありません：%what%."
+        make: "作成"
+        public: "公開中"
+        not_public: "非公開"
+        change: "ルールを変更"
+        rules: "集計方法"
+        show_all: "%count%件をすべて表示"
+        unpublish_question: "「%name%」を非公開にしますか？"
+        unpublish_text: "リンクは使えなくなります。いつでも再び公開できます。"
+        delete_text: "ラウンドと結果はそのままです。"
+        form_help: "公開するまで、あなたとチームだけが見られます。"
+        what: "対象"
+        which_rounds: "合計するラウンド"
+        stages_for: "トーナメント表を使えるカテゴリ：%categories%"
+        how: "集計方法"
+        who_leads: "上位になるのは？"
+        all: "すべて"
+        rare: "ペナルティと欠場ラウンド"
+        usual: "ペナルティなし。欠場したラウンドがある人は順位なしで最後に並びます。"
+        no_show_counts: "欠場したラウンドは0ピースとして計算"
+        now: "現在の順位"
     reveal_stopwatch:
         checkbox: "[0,1]ストップウォッチ開始時にパズルを公開|]1,Inf[ストップウォッチ開始時に%count%個のパズルを公開"
         help: "テスト実行ではチェックを外したままにしてください。その場合は何も公開されません。本番の開始ではチェックを入れてください。パズルは開始時（カウントダウンを設定した場合はその後）に公開され、二度と非公開に戻せません。"
@@ -15968,7 +16016,6 @@ competition_toolkit:
             stages: "トーナメント表による最終順位"
             stages_help: "トーナメント表で最も先まで進んだ人が上位です。まず決勝の順位、次にその前のステージで敗退した人をそこでの順位順に、以下同様に並べます。ラウンドは進出ステップから決まるため、ラウンド・ペナルティ・順序を選ぶ必要はありません。"
             stages_no_steps: "最終順位には進出ステップが必要です。まず、ラウンドからラウンドへの進み方（グループ → 準決勝 → 決勝）を設定してください。"
-            stages_categories: "対象: %categories%"
         numbered: "ステージをまたいで全員に通し番号を付ける"
         numbered_help: "WJPCのような1〜200の一覧。付けない場合、各ステージはそのラウンドの順位のままです。"
         rule_numbered: "ステージをまたいだ通し番号"
@@ -16006,8 +16053,6 @@ competition_toolkit:
         card:
             title: "部門"
             help: "1つのラウンド内で、一般・シニア・ジュニアを別々に順位付けします。"
-            none: "部門はありません。"
-            manage: "部門を管理"
 competitor_page:
     own_link: "あなたの出場者ページ"
     settings:
@@ -16157,9 +16202,7 @@ competition_display:
         settings: "設定"
         duplicate: "複製"
         new_link: "新しいリンク"
-        new_link_confirm: "新しいリンクを作成しますか？ 古いリンクはすぐに使えなくなります。このディスプレイを表示しているすべての画面で新しいリンクを開いてください。"
         delete: "削除"
-        delete_confirm: "ディスプレイ「%name%」を削除しますか？ リンクは使えなくなります。"
         limit: "1つのイベントに作成できるディスプレイは%max%個までです。"
         live_control: "ライブ操作"
     flash:
@@ -16642,15 +16685,10 @@ competition_standing:
         manage: "総合順位"
     list:
         title: "総合順位"
-        intro: "総合順位は、1つのカテゴリ（ソロ、ペア、またはチーム）の複数ラウンドのタイムを合計します。合計が最も少ない人が優勝です。下の表は、これまでに入力されたすべての結果から計算されます。結果がまだ公開されていないラウンドも含まれます。他の人には表示されません。"
         add: "新しい総合順位"
-        edit: "編集"
         delete: "削除"
-        delete_confirm: "総合順位「%name%」を削除しますか？ ラウンドとその結果はそのまま残ります。"
         empty: "このイベントにはまだ総合順位がありません。"
         no_rounds: "このイベントにはまだラウンドがありません。先にラウンドを追加してください。"
-        per_category: "カテゴリごとに総合順位を作成"
-        per_category_help: "カテゴリごとの一連のラウンド向けにワンクリックで：総合順位がまだないカテゴリ（%categories%）ごとに、そのカテゴリの全ラウンドを対象とする総合順位を標準のルールで作成します。後から変更できます。"
     form:
         name: "名前"
         name_help: "例：「総合 - 個人」。"
@@ -16671,11 +16709,9 @@ competition_standing:
         total_only: "合計の少ない順のみ"
         total_only_help: "ラウンドのスコアの合計だけです。完成しなかったラウンドは、制限時間にペナルティを加えたものとして数えます。"
     preview:
-        title: "プレビュー"
         provisional: "暫定"
         final: "全ラウンド公開済み"
         after_rounds: "%count%ラウンド中%counted%ラウンド終了時点"
-        includes_unpublished: "結果がまだ公開されていないラウンドを含みます。これはあなただけに表示されます。"
         skipped_rounds: "{0}この総合順位のすべてのラウンドが計算に含まれています。|{1}この総合順位の%count%ラウンドはもうそのカテゴリではないため、除外されています。総合順位を編集してください。|]1,Inf[この総合順位の%count%ラウンドはもうそのカテゴリではないため、除外されています。総合順位を編集してください。"
         no_limit: "「%round%」には制限時間がありません。そこで完成しなかった結果は採点できず、結果のないラウンドとして数えます。"
         no_pieces: "「%round%」にはまだパズルがないため、ピース数が不明です。そこでは欠けたピースのペナルティは加算されません。"
@@ -16732,12 +16768,9 @@ public_standing:
         stages: "到達したステージ順（最も先が最初）。(n.) = そのラウンドでの順位。"
         dropped: "取り消し線 = 集計外：各プレイヤーまたはチームのベストのラウンドだけを合計します。"
     organiser:
-        published: "公開中"
         not_published: "非公開"
         publish: "公開"
         unpublish: "非公開にする"
-        unpublish_confirm: "「%name%」の公開ページを取り下げますか？ そのページへのリンクは使えなくなります。"
-        publish_help: "公開ページで合計されるのは、結果が公開されたラウンドだけです。すべて公開されるまでは「暫定」と表示されます。"
         view_public: "公開ページ"
     flash:
         published: "総合順位「%name%」を公開しました。"
@@ -16753,8 +16786,7 @@ public_standing:
     stages_clash: "このカテゴリーの進出ステップがないか、矛盾しています。誰も順位付けできません。"
 advancement_step:
     card:
-        none: "進出ステップはまだありません。ステップでは、誰が勝ち進むかを決めます：「各グループの上位8人が準決勝へ」。"
-        count: "{0}進出ステップはまだ設定されていません。|{1}進出ステップを%count%件設定済み。|]1,Inf[進出ステップを%count%件設定済み。"
+        count: "%count%件"
         manage: "進出ステップ"
     list:
         title: "進出ステップ"
@@ -17692,7 +17724,6 @@ participant_linking:
         take_back: "取り下げる"
     hub:
         title: "参加者とプロフィール"
-        help: "参加者リストのうち MySpeedPuzzling のプロフィールと連携している人と、誰かがリストから名前を選んだときの動作です。"
         linked_of: "%people% 人中 %linked% 人がプロフィールと連携済み"
         waiting: "{0}確認待ちはありません|]0,Inf[%count% 人があなたの確認を待っています"
         by_themselves: "{0}本人による連携はありません|]0,Inf[%count% 人が本人で連携"
@@ -17804,7 +17835,6 @@ standing_division:
         help: "この部門の出場者だけが対象です（各ラウンドで、その部門のエントリーとして）。総合順位のすべてのラウンドでこの部門が使われている必要があります（部門ページ）。"
         everybody: "全員（部門なし）"
     per_division: "カテゴリーと部門ごとに総合順位を作成"
-    per_division_help: "その部門を使うカテゴリーのラウンドで、部門ごとに総合順位を1つずつ作成します（標準ルール）: %standings%。"
     per_division_name: "総合 - %category% - %division%"
     refused:
         unknown_division: "その部門はもうこのイベントにありません。ページを再読み込みしてください。"
@@ -18442,8 +18472,7 @@ league_manage:
         leagues: "リーグ"
         add_to_league: "この夜を自分のリーグに追加"
     hub:
-        title: "リーグ"
-        help: "毎週同じチームが参加していますか？このイベントの夜をリーグに追加すると、結果が1つの表に集計されます。"
+        help: "毎週同じチームなら、結果を1つの表に合計できます。"
     tabs:
         puzzles: "パズル"
         puzzle_plan: "パズル計画"
@@ -18930,7 +18959,8 @@ league_manage:
                 others: "ほかのチーム: %reasons%。"
                 all: "理由: %reasons%。"
                 separator: "、"
-                no_player: "紐付けられたプレイヤーなし %count%"
+                link_teams: "チームで紐付ける"
+                no_player: "MySpeedPuzzlingのアカウントに紐付いた人がいない %count%"
                 to_confirm: "プレイヤーの確認待ち %count%"
                 not_started: "夜の開始待ち %count%"
                 not_planned: "パズル未定 %count%"

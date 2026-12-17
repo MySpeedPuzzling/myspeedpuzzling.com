@@ -15780,26 +15780,74 @@ results_import:
 competition_toolkit:
     title: "Nástroje pro soutěž"
     button: "Nástroje pro soutěž"
-    intro: "Další nástroje pro vedení vaší soutěže. Vše zde je volitelné a vypnuté, dokud to nezapnete - vaše událost funguje jako dřív."
     coming_soon: "Již brzy."
     cards:
         competitor_pages:
             title: "Stránky soutěžících a QR kódy"
-            help: "Veřejná stránka pro každého soutěžícího nebo stůl, dostupná přes QR kód na jmenovce nebo na stole."
+            help: "QR kód otevře stránku soutěžícího s jeho koly a výsledky."
         displays:
             title: "Zobrazení a overlaye"
-            help: "Zobrazení stopek pro televizi v sále a overlaye pro živé přenosy, každé s vlastním odkazem."
+            help: "Stopky a výsledky na obrazovkách v sále nebo ve streamu."
         standings:
-            title: "Celková pořadí a pavouk"
-            help: "Celková pořadí, která sčítají více kol, a cesta postupujících soutěžících jednotlivými koly."
         round_formats:
             title: "Formáty kol a odhalení"
-            help: "Jak se každé kolo hraje a kdy se jeho puzzle odhalí. Měníte to na stránce puzzlí každého kola."
+            help: "Jak se které kolo hraje a kdy se odhalí jeho puzzle."
             no_rounds: "Tato událost zatím nemá žádná kola."
             table_names: "Stoly %first% … %last%"
         judges:
             title: "Rozhodčí"
             help: "Rozhodčí zadávají výsledky na svých telefonech v živém zadávání. Přidejte je na stránce rozhodčích."
+    tools:
+        intro: "Všechno je dobrovolné. Dokud něco nenastavíš, je to vypnuté."
+        group:
+            people: "Lidé"
+            screens: "Obrazovky a pořadí"
+            rounds: "Kola a pomocníci"
+        off: "Vypnuto"
+        on: "Zapnuto - %what%"
+        none: "Zatím nic"
+        unsaved: "Neuloženo"
+        public_pages: "veřejné stránky"
+        participant_links: "Propojí jména na tvém seznamu s profily na MySpeedPuzzling."
+        linked: "Propojeno %linked% z %people%"
+        requests: "%count% čeká na tebe|%count% čekají na tebe|%count% čeká na tebe"
+        claim_links: "Ať se lidé propojí sami"
+        displays: "%count% zobrazení|%count% zobrazení|%count% zobrazení"
+        standings_help: "Sečte několik kol do jedné tabulky."
+        standings: "%count% pořadí|%count% pořadí|%count% pořadí"
+        not_public: "%count% neveřejné|%count% neveřejná|%count% neveřejných"
+        open_standings: "Otevřít pořadí"
+        advancement: "Kdo postupuje ze skupin do semifinále a finále."
+        new_link_question: "Nový odkaz pro „%name%“?"
+        new_link_text: "Starý odkaz hned přestane fungovat. Otevři nový na každé obrazovce, kde se to zobrazuje."
+        delete_question: "Smazat „%name%“?"
+        delete_display_text: "Obrazovky, kde běží, zhasnou: odkaz přestane fungovat."
+    standings_page:
+        help: "Součet několika kol jedné kategorie: vyhrává nejnižší čas. Počítají se tu i kola s nezveřejněnými výsledky, ale to vidíš jen ty."
+        empty: "Celkové pořadí sečte časy z několika kol. Vytvoř jedno pro každou kategorii, nebo si kola vyber."
+        for_each_category: "Pro každou kategorii: %categories%"
+        for_each_division: "Pro každou divizi"
+        missing: "Pořadí zatím nemá: %what%."
+        make: "Vytvořit"
+        public: "Veřejné"
+        not_public: "Neveřejné"
+        change: "Změnit pravidla"
+        rules: "Jak se počítá"
+        show_all: "Ukázat všechny (%count%)"
+        unpublish_question: "Stáhnout „%name%“ z veřejných stránek?"
+        unpublish_text: "Odkazy na něj přestanou fungovat. Kdykoli ho můžeš zveřejnit znovu."
+        delete_text: "Kola a jejich výsledky zůstanou, jak jsou."
+        form_help: "Dokud ho nezveřejníš, vidíš ho jen ty a tvůj tým."
+        what: "Co řadí"
+        which_rounds: "Kola, která se sčítají"
+        stages_for: "Pavouka lze použít pro: %categories%."
+        how: "Jak se počítá"
+        who_leads: "Kdo je vpředu?"
+        all: "Všechna"
+        rare: "Penalizace a vynechaná kola"
+        usual: "Bez penalizace. Kdo vynechal kolo, je na konci bez umístění."
+        no_show_counts: "vynechané kolo se počítá, jako by nic nesložil"
+        now: "Jak vypadá teď"
     reveal_stopwatch:
         checkbox: "{0}Odhalit puzzle při spuštění stopek|{1}Odhalit puzzle při spuštění stopek|[2,4]Odhalit %count% puzzle při spuštění stopek|[5,Inf[Odhalit %count% puzzlí při spuštění stopek"
         help: "[0,1]Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjde znovu skrýt.|]1,Inf[Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjdou znovu skrýt."
@@ -15974,7 +16022,6 @@ competition_toolkit:
             stages: "Konečné pořadí podle pavouka"
             stages_help: "Vpředu je ten, kdo se v pavouku dostal nejdál: nejdřív pořadí finále, pak všichni vyřazení v předchozí fázi podle svého místa v ní a tak dál. Kola se berou z kroků postupu - nevybíráte kola, penalizaci ani pořadí."
             stages_no_steps: "Konečné pořadí potřebuje kroky postupu: nejdřív nastavte, jak se postupuje z kola do kola (skupiny → semifinále → finále)."
-            stages_categories: "Možné pro: %categories%"
         numbered: "Očíslovat všechny napříč fázemi"
         numbered_help: "Seznam 1-200 jako na WJPC; jinak si každá fáze nechá místa svého kola."
         rule_numbered: "číslováno napříč fázemi"
@@ -16011,9 +16058,7 @@ competition_toolkit:
             not_in_round: "Toto kolo tuto divizi nepoužívá."
         card:
             title: "Divize"
-            help: "Řaďte Regular, Senior a Junior zvlášť uvnitř jednoho kola."
-            none: "Žádné divize."
-            manage: "Spravovat divize"
+            help: "Regular, Senior a Junior mají v jednom kole každá své pořadí."
 competitor_page:
     own_link: "Vaše stránka soutěžícího"
     settings:
@@ -16163,9 +16208,7 @@ competition_display:
         settings: "Nastavení"
         duplicate: "Duplikovat"
         new_link: "Nový odkaz"
-        new_link_confirm: "Vytvořit nový odkaz? Starý odkaz okamžitě přestane fungovat - otevřete nový na každé obrazovce, která toto zobrazení ukazuje."
         delete: "Smazat"
-        delete_confirm: "Smazat zobrazení „%name%“? Jeho odkaz přestane fungovat."
         limit: "Událost může mít nejvýše %max% zobrazení."
         live_control: "Živé ovládání"
     flash:
@@ -16648,15 +16691,10 @@ competition_standing:
         manage: "Celková pořadí"
     list:
         title: "Celková pořadí"
-        intro: "Celkové pořadí sčítá časy více kol jedné kategorie (jednotlivci, dvojice nebo týmy) - vyhrává nejnižší součet. Tabulky níže se počítají ze všech dosud zadaných výsledků, i v kolech, jejichž výsledky ještě nejsou zveřejněné. Nikdo jiný je nevidí."
         add: "Nové celkové pořadí"
-        edit: "Upravit"
         delete: "Smazat"
-        delete_confirm: "Smazat celkové pořadí „%name%“? Kola a jejich výsledky zůstanou, jak jsou."
         empty: "Tato událost zatím nemá žádná celková pořadí."
         no_rounds: "Tato událost zatím nemá žádná kola. Nejdřív přidejte kola."
-        per_category: "Vytvořit jedno celkové pořadí pro každou kategorii"
-        per_category_help: "Jedno kliknutí pro sérii kol v každé kategorii: celkové pořadí přes všechna kola každé kategorie, která ho ještě nemá (%categories%), s výchozími pravidly. Ta můžete později změnit."
     form:
         name: "Název"
         name_help: "Například „Celkově - jednotlivci“."
@@ -16677,11 +16715,9 @@ competition_standing:
         total_only: "Jen nejnižší součet"
         total_only_help: "Jen součet výsledků kol - nedokončené kolo se počítá jako jeho časový limit plus penalizace."
     preview:
-        title: "Náhled"
         provisional: "Průběžné"
         final: "Všechna kola zveřejněna"
         after_rounds: "po %counted% z %count% kol"
-        includes_unpublished: "Zahrnuje kola, jejichž výsledky ještě nejsou zveřejněné - vidíte to jen vy."
         skipped_rounds: "{0}Počítají se všechna kola tohoto celkového pořadí.|{1}%count% kolo tohoto celkového pořadí už nepatří do jeho kategorie a je vynecháno - upravte celkové pořadí.|[2,4]%count% kola tohoto celkového pořadí už nepatří do jeho kategorie a jsou vynechána - upravte celkové pořadí.|[5,Inf[%count% kol tohoto celkového pořadí už nepatří do jeho kategorie a jsou vynechána - upravte celkové pořadí."
         no_limit: "„%round%“ nemá časový limit - nedokončený výsledek tam nejde ohodnotit a počítá se jako chybějící kolo."
         no_pieces: "„%round%“ zatím nemá puzzle, takže jeho počet dílků není znám - penalizace za chybějící dílky se tam nepřičítá."
@@ -16738,12 +16774,9 @@ public_standing:
         stages: "Seřazeno podle dosažené fáze - nejvzdálenější první; (n.) = místo v daném kole."
         dropped: "Přeškrtnuté = nepočítá se: sčítají se jen nejlepší kola každého hráče nebo týmu."
     organiser:
-        published: "Zveřejněno"
         not_published: "Nezveřejněno"
         publish: "Zveřejnit"
         unpublish: "Zrušit zveřejnění"
-        unpublish_confirm: "Stáhnout veřejnou stránku „%name%“? Odkazy na ni přestanou fungovat."
-        publish_help: "Veřejná stránka sčítá jen kola se zveřejněnými výsledky - dokud nejsou zveřejněná všechna, je označena jako „Průběžné“."
         view_public: "Veřejná stránka"
     flash:
         published: "Celkové pořadí „%name%“ je teď veřejné."
@@ -16759,8 +16792,7 @@ public_standing:
     stages_clash: "Kroky postupu této kategorie chybí nebo si odporují - nikoho nelze zařadit."
 advancement_step:
     card:
-        none: "Zatím žádné kroky postupu. Krok určuje, kdo jde dál: „nejlepších 8 z každé skupiny jde do semifinále“."
-        count: "{0}Zatím není nastaven žádný krok postupu.|{1}Nastaven %count% krok postupu.|[2,4]Nastaveny %count% kroky postupu.|[5,Inf[Nastaveno %count% kroků postupu."
+        count: "%count% krok|%count% kroky|%count% kroků"
         manage: "Kroky postupu"
     list:
         title: "Kroky postupu"
@@ -17698,7 +17730,6 @@ participant_linking:
         take_back: "Vzít zpět"
     hub:
         title: "Účastníci a profily"
-        help: "Kdo z vašeho seznamu účastníků je propojen s profilem MySpeedPuzzling a co se stane, když si někdo vybere jméno z vašeho seznamu."
         linked_of: "%linked% z %people% propojeno s profilem"
         waiting: "{0}Nikdo nečeká na vaše potvrzení|{1}%count% čeká na vaše potvrzení|[2,4]%count% čekají na vaše potvrzení|[5,Inf[%count% čeká na vaše potvrzení"
         by_themselves: "{0}Nikdo se nepropojil sám|{1}%count% se propojil(a) sám/sama|[2,4]%count% se propojili sami|[5,Inf[%count% se propojilo samo"
@@ -17838,7 +17869,6 @@ standing_division:
         help: "Počítají se jen soutěžící této divize - v každém kole se svým záznamem v této divizi. Každé kolo celkového pořadí ji musí používat (stránka Divize)."
         everybody: "Všichni (bez divize)"
     per_division: "Vytvořit jedno celkové pořadí pro každou kategorii a divizi"
-    per_division_help: "Jedno celkové pořadí pro každou divizi přes kola kategorie, která ji používají, s výchozími pravidly: %standings%."
     per_division_name: "Celkově - %category% - %division%"
     refused:
         unknown_division: "Tato divize už nepatří k této akci - načtěte stránku znovu."
@@ -18476,8 +18506,7 @@ league_manage:
         leagues: "Ligy"
         add_to_league: "Přidat tyto večery do mé ligy"
     hub:
-        title: "Liga"
-        help: "Vracejí se každý týden stejné týmy? Přidej večery této akce do ligy a jejich výsledky se sečtou do jedné tabulky."
+        help: "Každý týden stejné týmy? Jejich výsledky se sečtou do jedné tabulky."
     tabs:
         puzzles: "Puzzle"
         puzzle_plan: "Plán puzzlí"
@@ -18964,7 +18993,8 @@ league_manage:
                 others: "Ostatní: %reasons%."
                 all: "Proč: %reasons%."
                 separator: ", "
-                no_player: "%count% nemá propojeného hráče|%count% nemají propojeného hráče|%count% nemá propojeného hráče"
+                link_teams: "Propojit je v Týmech"
+                no_player: "%count% zatím nemá nikoho propojeného s účtem na MySpeedPuzzling|%count% zatím nemají nikoho propojeného s účtem na MySpeedPuzzling|%count% zatím nemá nikoho propojeného s účtem na MySpeedPuzzling"
                 to_confirm: "%count% čeká, až potvrdíš hráče|%count% čekají, až potvrdíš hráče|%count% čeká, až potvrdíš hráče"
                 not_started: "%count% čeká na začátek svého večera|%count% čekají na začátek svého večera|%count% čeká na začátek svého večera"
                 not_planned: "%count% nemá naplánované puzzle|%count% nemají naplánované puzzle|%count% nemá naplánované puzzle"

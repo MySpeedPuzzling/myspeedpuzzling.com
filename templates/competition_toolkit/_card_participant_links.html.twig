@@ -1,133 +1,118 @@
 {#
-    Participants & profiles (docs/features/competitions-management/participant-linking.md §7.5) - the first card: it
+    Participants & profiles (docs/features/competitions-management/participant-linking.md §7.5) - the first tool: it
     matters before the event. Counters linking to the participants sheet's People filters, the personal claim links'
     slips and CSV (L4a - an event with online timing: its personal links), the claim invitations by e-mail (L4b) and the
-    claim policy radios (D3). Variables: competition, link_summary (GetParticipantLinkSummary), claim_policy (GetParticipantClaimPolicy),
-    claim_policy_form.
+    claim policy (D3). Variables: competition, link_summary (GetParticipantLinkSummary), claim_policy (GetParticipantClaimPolicy),
+    claim_policy_form, claim_policy_refused, toolkit_return.
 #}
 {% set sheet_url = path('participants_sheet', {competitionId: competition.id}) %}
-<div class="col-lg-6">
-    <div class="card shadow-sm h-100" id="participant-links" data-toolkit-card="participant-links">
-        <div class="card-body">
-            <h3 class="h5"><i class="bi bi-person-check me-2"></i>{{ 'participant_linking.hub.title'|trans }}</h3>
-            <p class="small text-muted">{{ 'participant_linking.hub.help'|trans }}</p>
-
-            <ul class="list-unstyled small mb-3" data-participant-link-counters>
-                <li class="mb-1">
-                    <a href="{{ sheet_url }}?tab=people&amp;filter=not_linked" data-counter="linked">
-                        {{ 'participant_linking.hub.linked_of'|trans({'%linked%': link_summary.linked, '%people%': link_summary.people}) }}
-                    </a>
-                </li>
+<li data-toolkit-card="participant-links">
+    {% embed 'competition_toolkit/_tool.html.twig' with {tool: {
+        id: 'participant-links',
+        icon: 'bi-person-check',
+        name: 'participant_linking.hub.title'|trans,
+        text: 'competition_toolkit.tools.participant_links'|trans,
+        state: link_summary.people == 0 ? 'event_manage.overview.nobody'|trans : 'competition_toolkit.tools.linked'|trans({'%linked%': link_summary.linked, '%people%': link_summary.people}),
+        unset: link_summary.linked == 0,
+        ask: link_summary.requests > 0 ? 'competition_toolkit.tools.requests'|trans({'%count%': link_summary.requests}) : null,
+        open: claim_policy_refused,
+    }} %}
+        {% block panel %}
+            <ul class="mng-links" data-participant-link-counters>
                 {% if link_summary.requests > 0 %}
-                    <li class="mb-1">
-                        <a href="{{ sheet_url }}?tab=people&amp;filter=asks" class="fw-semibold link-warning" data-counter="requests">
-                            <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'participant_linking.hub.waiting'|trans({'%count%': link_summary.requests}) }}
-                        </a>
-                    </li>
+                    <li><a href="{{ sheet_url }}?tab=people&amp;filter=asks" data-counter="requests"><i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ 'participant_linking.hub.waiting'|trans({'%count%': link_summary.requests}) }}</a></li>
                 {% endif %}
+                <li><a href="{{ sheet_url }}?tab=people&amp;filter=not_linked" data-counter="linked"><i class="bi bi-person-check" aria-hidden="true"></i>{{ link_summary.people == 0 ? 'event_manage.overview.nobody'|trans : 'participant_linking.hub.linked_of'|trans({'%linked%': link_summary.linked, '%people%': link_summary.people}) }}</a></li>
                 {# Link suggestions (§7.5, package L5): the people GetParticipantLinkSuggestions has a candidate for #}
                 {% if link_summary.suggestions > 0 %}
-                    <li class="mb-1">
-                        <a href="{{ sheet_url }}?tab=people&amp;filter=suggestions" data-counter="suggestions">
-                            <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'participant_link_suggestions.hub.count'|trans({'%count%': link_summary.suggestions}) }}
-                        </a>
-                    </li>
+                    <li><a href="{{ sheet_url }}?tab=people&amp;filter=suggestions" data-counter="suggestions"><i class="bi bi-lightbulb" aria-hidden="true"></i>{{ 'participant_link_suggestions.hub.count'|trans({'%count%': link_summary.suggestions}) }}</a></li>
                 {% endif %}
                 {% if link_summary.linkedByThemselves > 0 %}
-                    <li class="mb-1">
-                        <a href="{{ sheet_url }}?tab=people&amp;filter=linked_themselves" data-counter="by-themselves">
-                            {{ 'participant_linking.hub.by_themselves'|trans({'%count%': link_summary.linkedByThemselves}) }}
-                        </a>
-                    </li>
+                    <li><a href="{{ sheet_url }}?tab=people&amp;filter=linked_themselves" data-counter="by-themselves"><i class="bi bi-person-raised-hand" aria-hidden="true"></i>{{ 'participant_linking.hub.by_themselves'|trans({'%count%': link_summary.linkedByThemselves}) }}</a></li>
                 {% endif %}
             </ul>
 
             {# Personal claim links (§7.4, package L4a): the CSV and the claim slips - on an event with online timing its
                personal links do the same (§5.6) #}
             {% if link_summary.usesOnlineTiming %}
-                <p class="small text-muted mb-2">{{ 'participant_claim_link.hub.online_help'|trans }}</p>
-                <div class="d-flex flex-wrap gap-2 mb-3" data-claim-link-actions>
-                    <a href="{{ path('online_links', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-claim-action="personal-links">
-                        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.title'|trans }}
-                    </a>
-                </div>
+                <section class="mng-tool-part">
+                    <h4 class="mng-tool-part-title">{{ 'competition_toolkit.tools.claim_links'|trans }}</h4>
+                    <p class="mng-panel-help">{{ 'participant_claim_link.hub.online_help'|trans }}</p>
+                    <div class="mng-card-links" data-claim-link-actions>
+                        <a href="{{ path('online_links', {competitionId: competition.id}|merge(toolkit_return)) }}" class="btn btn-outline-secondary" data-claim-action="personal-links">{{ 'online_rounds.links.title'|trans }}</a>
+                    </div>
+                </section>
             {% elseif link_summary.notLinked > 0 %}
-                <p class="small text-muted mb-2">{{ 'participant_claim_link.hub.help'|trans }}</p>
-                <div class="d-flex flex-wrap gap-2 mb-3" data-claim-link-actions>
-                    <a href="{{ path('competition_name_tags', {competitionId: competition.id, kind: 'claims'}) }}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" data-claim-action="slips">
-                        <i class="bi bi-printer me-1" aria-hidden="true"></i>{{ 'participant_claim_link.hub.print_slips'|trans }}
-                    </a>
-                    <a href="{{ path('participants_claim_links_csv', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-secondary" data-turbo="false" data-claim-action="csv">
-                        <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'participant_claim_link.hub.download_csv'|trans }}
-                    </a>
-                </div>
+                <section class="mng-tool-part">
+                    <h4 class="mng-tool-part-title">{{ 'competition_toolkit.tools.claim_links'|trans }}</h4>
+                    <p class="mng-panel-help">{{ 'participant_claim_link.hub.help'|trans }}</p>
+                    <div class="mng-card-links" data-claim-link-actions>
+                        <a href="{{ path('competition_name_tags', {competitionId: competition.id, kind: 'claims'}) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-claim-action="slips"><i class="bi bi-printer me-1" aria-hidden="true"></i>{{ 'participant_claim_link.hub.print_slips'|trans }}</a>
+                        <a href="{{ path('participants_claim_links_csv', {competitionId: competition.id}) }}" class="btn btn-outline-secondary" data-turbo="false" data-claim-action="csv"><i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'participant_claim_link.hub.download_csv'|trans }}</a>
+                    </div>
 
-                {# Claim invitations by e-mail (§7.5, package L4b): to the addresses of the E-mail column - confirmed with
-                   who is skipped and why #}
-                <div class="mb-3" data-claim-invitations>
-                    {% if link_summary.invitable > 0 %}
-                        <details class="small">
-                            <summary class="btn btn-sm btn-outline-primary" data-claim-action="invite">
-                                <i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ 'participant_claim_invitation.hub.send'|trans({'%count%': link_summary.invitable}) }}
-                            </summary>
-                            <div class="border rounded p-2 mt-2">
-                                <p class="mb-1">{{ 'participant_claim_invitation.sheet.emails'|trans({'%count%': link_summary.invitable}) }}</p>
-                                <p class="mb-1 text-muted">{{ 'participant_claim_invitation.sheet.same_for_everybody'|trans }}</p>
-                                {% set skipped = [] %}
-                                {% for reason, count in {no_email: link_summary.withoutEmail, invited_recently: link_summary.invitedRecently, said_no: link_summary.saidNo} %}
-                                    {% if count > 0 %}
-                                        {% set skipped = skipped|merge([('participant_claim_invitation.sheet.skipped_count.' ~ reason)|trans({'%count%': count})]) %}
+                    {# Claim invitations by e-mail (§7.5, package L4b): to the addresses of the E-mail column - confirmed with
+                       who is skipped and why #}
+                    <div class="mt-2" data-claim-invitations>
+                        {% if link_summary.invitable > 0 %}
+                            <details class="mng-add">
+                                <summary class="btn btn-outline-secondary" data-claim-action="invite"><i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ 'participant_claim_invitation.hub.send'|trans({'%count%': link_summary.invitable}) }}</summary>
+                                <div class="mng-tool-ask">
+                                    <p class="mb-1 fw-semibold">{{ 'participant_claim_invitation.sheet.emails'|trans({'%count%': link_summary.invitable}) }}</p>
+                                    <p class="mb-1">{{ 'participant_claim_invitation.sheet.same_for_everybody'|trans }}</p>
+                                    {% set skipped = [] %}
+                                    {% for reason, count in {no_email: link_summary.withoutEmail, invited_recently: link_summary.invitedRecently, said_no: link_summary.saidNo} %}
+                                        {% if count > 0 %}
+                                            {% set skipped = skipped|merge([('participant_claim_invitation.sheet.skipped_count.' ~ reason)|trans({'%count%': count})]) %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if skipped is not empty %}
+                                        <p class="mb-1" data-claim-invitations-skipped>{{ 'participant_claim_invitation.sheet.skipped'|trans({'%list%': skipped|join(' · ')}) }}</p>
                                     {% endif %}
-                                {% endfor %}
-                                {% if skipped is not empty %}
-                                    <p class="mb-1 text-muted" data-claim-invitations-skipped>{{ 'participant_claim_invitation.sheet.skipped'|trans({'%list%': skipped|join(' · ')}) }}</p>
-                                {% endif %}
-                                <form method="post" action="{{ path('send_claim_invitations_to_everybody', {competitionId: competition.id}) }}" class="mt-2">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('claim-invitations-' ~ competition.id) }}">
-                                    <button type="submit" class="btn btn-sm btn-primary" data-claim-invitations-confirm>
-                                        {{ 'participant_claim_invitation.sheet.confirm'|trans({'%count%': link_summary.invitable}) }}
-                                    </button>
-                                </form>
-                            </div>
-                        </details>
-                    {% else %}
-                        <p class="small text-muted mb-0" data-claim-invitations-none>{{ 'participant_claim_invitation.hub.none'|trans }}</p>
-                    {% endif %}
-                </div>
+                                    <form method="post" action="{{ path('send_claim_invitations_to_everybody', {competitionId: competition.id}) }}" class="mt-2">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('claim-invitations-' ~ competition.id) }}">
+                                        <button type="submit" class="btn btn-outline-primary" data-claim-invitations-confirm>{{ 'participant_claim_invitation.sheet.confirm'|trans({'%count%': link_summary.invitable}) }}</button>
+                                    </form>
+                                </div>
+                            </details>
+                        {% else %}
+                            <p class="mng-panel-help mb-0" data-claim-invitations-none>{{ 'participant_claim_invitation.hub.none'|trans }}</p>
+                        {% endif %}
+                    </div>
+                </section>
             {% endif %}
 
             {% set form = claim_policy_form %}
-            {{ form_start(form, {attr: {'data-claim-policy-settings': ''}}) }}
-                {{ form_errors(form) }}
-                <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold fs-6 mb-1">{{ 'participant_linking.hub.policy_label'|trans }}</legend>
-                    {{ form_errors(form.policy) }}
-                    {% for choice in form.policy %}
-                        {# The theme's radio widget renders its own .form-check with the label (it was printed twice) #}
-                        <div class="mb-1">
-                            {{ form_widget(choice, {attr: {'aria-describedby': choice.vars.id ~ '_help'}}) }}
-                            <div class="form-text mt-0 ps-4" id="{{ choice.vars.id }}_help">
-                                {% if choice.vars.value == 'automatic' %}
-                                    {{ (claim_policy.proposalsEffective ? 'participant_linking.hub.policy.automatic_now_approval' : 'participant_linking.hub.policy.automatic_now_open')|trans }}
-                                {% else %}
-                                    {{ ('participant_linking.hub.policy.' ~ choice.vars.value ~ '_help')|trans }}
-                                {% endif %}
-                            </div>
+            <section class="mng-tool-part" id="claim-policy">
+                {{ form_start(form, {attr: {'data-claim-policy-settings': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-refused-value': claim_policy_refused ? 'true' : 'false'}}) }}
+                    {{ form_errors(form) }}
+                    <fieldset>
+                        <legend class="mng-tool-part-title">{{ 'participant_linking.hub.policy_label'|trans }}</legend>
+                        {{ form_errors(form.policy) }}
+                        <div class="mng-options mng-options--cards mng-options--three">
+                            {% for choice in form.policy %}
+                                {{ include('organizer/_option.html.twig', {
+                                    name: choice.vars.full_name,
+                                    value: choice.vars.value,
+                                    checked: choice.vars.checked,
+                                    title: ('participant_linking.hub.policy.' ~ choice.vars.value)|trans,
+                                    text: choice.vars.value == 'automatic'
+                                        ? (claim_policy.proposalsEffective ? 'participant_linking.hub.policy.automatic_now_approval' : 'participant_linking.hub.policy.automatic_now_open')|trans
+                                        : ('participant_linking.hub.policy.' ~ choice.vars.value ~ '_help')|trans,
+                                }, with_context: false) }}
+                                {% do choice.setRendered %}
+                            {% endfor %}
                         </div>
-                    {% endfor %}
-                </fieldset>
-
-                <button type="submit" class="btn btn-sm btn-primary" data-claim-policy-save>
-                    {{ 'participant_linking.hub.save'|trans }}
-                </button>
-            {{ form_end(form) }}
+                        {% do form.policy.setRendered %}
+                    </fieldset>
+                    {{ include('competition_toolkit/_tool_save.html.twig', {label: 'participant_linking.hub.save'|trans, attr: 'data-claim-policy-save'}, with_context: false) }}
+                {{ form_end(form) }}
+            </section>
 
             {# Names in public results (participant-names-privacy.md) - its own page, with a preview of the event's names #}
-            <p class="small mt-3 mb-0">
-                <a href="{{ path('participant_names_settings', {competitionId: competition.id, return: path('competition_toolkit', {competitionId: competition.id}), return_title: 'competition_toolkit.title'|trans}) }}" data-participant-names-link>
-                    <i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'participant_names.button'|trans }}
-                </a>
+            <p class="mng-tool-part mb-0">
+                <a href="{{ path('participant_names_settings', {competitionId: competition.id}|merge(toolkit_return)) }}" data-participant-names-link><i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'participant_names.button'|trans }}</a>
             </p>
-        </div>
-    </div>
-</div>
+        {% endblock %}
+    {% endembed %}
+</li>

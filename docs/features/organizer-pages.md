@@ -209,6 +209,25 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`).
 - **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.
 
+## The toolkit
+
+- **Competition toolkit** (`competition_toolkit`, `templates/competition_toolkit/hub.html.twig`): a list of tools in three groups
+  (people · screens and places · rounds and helpers). Each tool is a `_tool.html.twig` row: icon, name, one line what it is for,
+  its state now ("Off", "On - One code per table", "None yet", a number). A setting opens on its own under its row (one at a time,
+  `<details name>`) with **its own form and one Save** (`_tool_save.html.twig`); a tool with a page of its own is a link. A refused
+  save answers 422 with its tool open, a saved one lands at it.
+- What a switch needs is asked only when it is on (CSS `:has()`), never removed from the form: what an open older page posts is the
+  same. Something new (a display, a standing) opens from a button.
+- **Displays** stand in the toolkit and on their own page from the same parts (`_displays_table`, `_display_add_form`): a row has
+  its two buttons, the rest is in ⋯.
+- **Standings** (`competition_standings_manage`): a card for each with its state, Publish (solid only on the first one that has
+  results to show) or its public page, ⋯ for changing, taking it off and deleting. The table shows five places (ten when it is the
+  only one) until "Show all"; without JavaScript it shows everybody. Below 992 px a row is a person, the total beside the name and
+  only the rounds that have something to say (`.mng-table--standing`).
+- **A standing's form**: what it ranks · how it is counted · the rare rules folded with what they say now. Only the rounds of the
+  chosen category show, but one already ticked stays in sight with its category, so a refusal explains itself.
+- Styles of these pages: `assets/styles/_organizer-toolkit.scss`.
+
 ## Left for the next package
 
 - Results overview, Results desk, the online timing pages and the wizard still show 12:00 for a round of which only the day is

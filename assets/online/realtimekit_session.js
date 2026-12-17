@@ -30,7 +30,8 @@
  * - **`isKnown`** (our server's people, live_session.js): somebody it does not know - blocked by the viewer, or not read
  *   yet - is listed without a camera or a voice, never asked for, never heard; a host among them keeps the voice
  *   (instructions of the round) and the screen. peopleChanged() looks again: a block counts at once, without a new key.
- * - **No names**: RealtimeKit calls everybody `Guest` - an entry's `name` is empty here, live_session.js fills it.
+ * - **No names**: RealtimeKit calls everybody `Guest` - an entry's `name` is empty here, live_session.js fills it. Nor does
+ *   the SDK learn the names of the person's devices, which its statistics would post: realtimekit_navigator.js.
  * - **Layers**: no option picks one; registerVideoElement() of a hidden element sized to what the page asked
  *   (setVideoDimensions()) is RealtimeKit's hint. The server also switches layers by itself (venue.md §2.1).
  * - **No data messages**: the studio invitation reaches the phone through the heartbeat and a Mercure hint
@@ -44,6 +45,7 @@
  * tests/online-realtimekit-harness.mjs against a fake SDK.
  */
 
+import { unnamedTrack } from './realtimekit_navigator.js';
 import { onTrackRelease } from './track_copies.js';
 
 export const SOURCE_CAMERA = 'camera';
@@ -199,6 +201,29 @@ function sdkTrackOf(peer, kind) {
 // (venue.md §2.7).
 export const QUIET_MODULES = Object.freeze({ tracing: false, devTools: Object.freeze({ logs: false, logLevel: 'off' }) });
 
+async function loadSdk() {
+    const module = await import(/* webpackChunkName: "realtimekit" */ '@cloudflare/realtimekit');
+
+    // Built without assets/build/realtimekit-navigator-loader.js it would tell Cloudflare the names of people's devices
+    if (module.WITHOUT_DEVICE_NAMES !== true) {
+        throw new Error('The RealtimeKit SDK was built with the real navigator');
+    }
+
+    return module;
+}
+
+/**
+ * Exported for tests/online-realtimekit-sdk-harness.mjs, which starts the real SDK with it
+ */
+export function startMeeting(module, token) {
+    return (module?.default ?? module).init({
+        authToken: token,
+        defaults: { audio: false, video: false, viewMode: 'MANUAL' },
+        overrides: { simulcastConfig: { encodings: CAMERA_LAYERS.map((layer) => ({ ...layer })) } },
+        modules: QUIET_MODULES,
+    });
+}
+
 /**
  * @param {object} options
  * @param {string} options.token                    the key's `token`
@@ -221,19 +246,13 @@ export async function joinRoom({
     roomOptions = {},
     publishTrack = null,
     connectOptions = {},
-    loadClient = () => import(/* webpackChunkName: "realtimekit" */ '@cloudflare/realtimekit'),
+    loadClient = loadSdk,
     reconnectGiveUpMs = DEFAULT_RECONNECT_GIVE_UP_MS,
     window: win = globalThis.window ?? null,
     document: doc = globalThis.document ?? null,
 }) {
     const module = await loadClient();
-    const Client = module?.default ?? module;
-    const meeting = await Client.init({
-        authToken: token,
-        defaults: { audio: false, video: false, viewMode: 'MANUAL' },
-        overrides: { simulcastConfig: { encodings: CAMERA_LAYERS.map((layer) => ({ ...layer })) } },
-        modules: QUIET_MODULES,
-    });
+    const meeting = await startMeeting(module, token);
 
     const autoSubscribe = connectOptions?.autoSubscribe !== false;
     let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];
@@ -591,6 +610,11 @@ export async function joinRoom({
                 microphone: published.audio,
                 screen: published.screen,
                 participant: peers[peers.length - 1],
+                // What somebody the page does not know yet would show or say: it asks for them by this (live_session.js)
+                heldBack: isKnown(identity) ? null : {
+                    camera: pickPeer(peers, 'video') !== null,
+                    microphone: pickPeer(peers, 'audio') !== null && voiceAllowed(identity, voices),
+                },
             });
         }
 
@@ -664,6 +688,7 @@ export async function joinRoom({
         const signature = JSON.stringify(list.map((entry) => [
             entry.identity,
             isKnown(entry.identity),
+            entry.heldBack,
             entry.camera !== null,
             entry.microphone !== null,
             entry.screen !== null,
@@ -867,7 +892,7 @@ export async function joinRoom({
         }
 
         owners.set(source, entry);
-        const clone = entry.track.clone();
+        const clone = unnamedTrack(entry.track.clone());
         entry.clone = clone;
 
         try {

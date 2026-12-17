@@ -158,6 +158,7 @@ final class OnlineStudioPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        self::assertSame('strict-origin-when-cross-origin', $browser->getResponse()->headers->get('Referrer-Policy'));
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertSame('Studio', $crawler->filter('h1')->text());
 

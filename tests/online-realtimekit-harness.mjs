@@ -48,6 +48,7 @@ class FakeMediaStreamTrack {
         this.readyState = 'live';
         this.enabled = true;
         this.stops = 0;
+        this.label = "Anna's AirPods";
         this.clones = [];
         this.listeners = {};
     }
@@ -55,6 +56,10 @@ class FakeMediaStreamTrack {
     stop() {
         this.stops += 1;
         this.readyState = 'ended';
+    }
+
+    getSettings() {
+        return { width: 1280, deviceId: 'device-of-anna', groupId: 'group-of-anna' };
     }
 
     clone() {
@@ -499,6 +504,9 @@ const scenarios = {
 
         assert.notEqual(clone, camera);
         assert.equal(clone.cloneOf, camera);
+        // The SDK never learns what the device is called (realtimekit_navigator.js); the page still does
+        assert.deepEqual([clone.label, clone.getSettings()], ['camera', { width: 1280 }]);
+        assert.deepEqual([camera.label, camera.getSettings().deviceId], ["Anna's AirPods", 'device-of-anna']);
 
         await session.unpublish(camera);
         assert.equal(clone.stops >= 1, true, 'the clone is stopped');
@@ -941,6 +949,47 @@ const scenarios = {
         // Nothing is read after leaving
         await session.leave();
         assert.equal(people.listeners.size, 0);
+    },
+
+    async 'live_session: who the page would show or hear is looked up at once, everybody else later, a strip that opens looks again'() {
+        const client = fakeClient();
+        const missed = [];
+        const people = {
+            person: (identity) => (identity === OTHER ? { id: 'a', name: 'Ann' } : null),
+            host: () => null,
+            onChange: () => () => {},
+            missed: (identity, { soon }) => missed.push([identity, soon]),
+        };
+        let strip = false;
+        const session = await joinAnyRoom({
+            provider: 'realtimekit',
+            token: 'key',
+            identity: ME,
+            voices: ['h:*', 'p:eeee0000eeee0000'],
+            people,
+            showsCameras: () => strip,
+            loadClient: async () => ({ default: client }),
+            window: fakeWindow(),
+            document: fakeDocument(),
+        });
+        const meeting = client.meetings[0];
+        session.onParticipants(() => {});
+        const asked = async () => {
+            await settle();
+
+            return Object.fromEntries(missed.splice(0));
+        };
+        const [IDLE, FILMING, HEARD] = ['p:cccc0000cccc0000', 'p:dddd0000dddd0000', 'p:eeee0000eeee0000'];
+        meeting.add(new FakePeer('peer-1', OTHER, 'Guest').produce('video'));
+        meeting.add(new FakePeer('peer-2', IDLE, 'Guest'));
+        meeting.add(new FakePeer('peer-3', FILMING, 'Guest').produce('video').produce('audio'));
+        assert.deepEqual(await asked(), { [IDLE]: false, [FILMING]: false });
+        meeting.add(new FakePeer('peer-4', HEARD, 'Guest').produce('audio'));
+        assert.equal((await asked())[HEARD], true);
+
+        strip = true;
+        session.lookAgain();
+        assert.deepEqual(await asked(), { [IDLE]: false, [FILMING]: true, [HEARD]: true });
     },
 
     async 'another device of the page\'s own person: its camera listed, its voice never'() {

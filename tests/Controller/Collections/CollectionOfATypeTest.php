@@ -278,18 +278,45 @@ final class CollectionOfATypeTest extends WebTestCase
         self::assertCount(1, $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000)->filter($badges . ' .bi-collection'));
     }
 
-    public function testPracticeCostsOneStatement(): void
+    /**
+     * What a type adds to the page is one statement, however many puzzles are on the list or finished.
+     */
+    public function testATypeCostsOneStatementWhateverTheSize(): void
     {
         $browser = $this->owner('list');
         $browser->request('GET', self::PAGE);
-        $this->startCountingQueries($browser);
-        $browser->request('GET', self::PAGE);
-        $before = $this->queryCount($browser);
+        $plain = $this->statementsOfThePage($browser, 'list');
+        $costs = ['owned' => 0, 'wishlist' => 1, 'ordered' => 1, 'to_do' => 1, 'practice' => 1, 'sold' => 0];
+        $few = [];
 
-        $this->database()->update('collection', ['type' => 'practice'], ['id' => self::LIST]);
+        foreach ($costs as $type => $more) {
+            $few[$type] = $this->statementsOfThePage($browser, $type);
+            self::assertLessThanOrEqual($plain + $more, $few[$type], $type);
+        }
+
+        // Twelve more, every other one finished
+        $this->database()->executeStatement(
+            "INSERT INTO collection_item (id, collection_id, player_id, puzzle_id, added_at, done_at)
+            SELECT gen_uuid_v7(), :list, :owner, p.id, p.added_at, CASE WHEN row_number() OVER (ORDER BY p.id) % 2 = 0 THEN p.added_at END
+            FROM puzzle p
+            WHERE p.id NOT IN (SELECT puzzle_id FROM collection_item WHERE collection_id = :list)
+            ORDER BY p.id LIMIT 12",
+            ['list' => self::LIST, 'owner' => self::OWNER],
+        );
+
+        foreach (array_keys($costs) as $type) {
+            self::assertLessThanOrEqual($few[$type], $this->statementsOfThePage($browser, $type), $type . ' with more puzzles');
+        }
+    }
+
+    private function statementsOfThePage(KernelBrowser $browser, string $type): int
+    {
+        $this->database()->update('collection', ['type' => $type], ['id' => self::LIST]);
         $this->startCountingQueries($browser);
         $browser->request('GET', self::PAGE);
-        $this->assertQueryCountAtMost($browser, $before + 1, 'The owner\'s best times of the whole list');
+        self::assertResponseIsSuccessful($type);
+
+        return $this->queryCount($browser);
     }
 
     private function owner(string $type): KernelBrowser

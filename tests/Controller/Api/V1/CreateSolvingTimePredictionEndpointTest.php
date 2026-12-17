@@ -133,6 +133,12 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
     private const int FEED_DISPATCH = 2;
 
     /**
+     * To do lists (docs/features/collections/types-and-look.md "What it costs"): the sync handler only queues
+     * SettleToDoItems on async, as the feed does - nothing is looked up while a result is saved
+     */
+    private const int TO_DO_DISPATCH = 2;
+
+    /**
      * The member has one earlier solo solve of the puzzle: the prediction is the
      * personalised one that applied before this time - the new time is excluded,
      * so personal_solve_count is the count *before* it and last_time_seconds the
@@ -149,7 +155,7 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertQueryCountAtMost(
             $browser,
-            self::WRITE_PATH_MEMBER_SOLO_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::LIVE_PREDICTION_RECORDING + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
+            self::WRITE_PATH_MEMBER_SOLO_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::TO_DO_DISPATCH + self::LIVE_PREDICTION_RECORDING + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
             'Member solo create with a personal prediction (PAT)',
         );
         $response = $this->decode($browser);
@@ -210,7 +216,7 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertQueryCountAtMost(
             $browser,
-            self::WRITE_PATH_MEMBER_SOLO_500_04 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::LIVE_PREDICTION_RECORDING + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
+            self::WRITE_PATH_MEMBER_SOLO_500_04 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::TO_DO_DISPATCH + self::LIVE_PREDICTION_RECORDING + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
             'Member solo create with a statistical prediction (PAT)',
         );
         $response = $this->decode($browser);
@@ -250,7 +256,7 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertQueryCountAtMost(
             $browser,
-            self::WRITE_PATH_MEMBER_SOLO_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::BACK_DATED_RECONSTRUCTION + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
+            self::WRITE_PATH_MEMBER_SOLO_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::TO_DO_DISPATCH + self::BACK_DATED_RECONSTRUCTION + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
             'Member back-dated solo create with its reconstructed prediction (PAT)',
         );
         $response = $this->decode($browser);
@@ -283,7 +289,7 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertQueryCountAtMost(
             $browser,
-            self::WRITE_PATH_NON_MEMBER_SOLO_500_02 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::LIVE_PREDICTION_RECORDING + self::OWNER_PROFILE_QUERIES,
+            self::WRITE_PATH_NON_MEMBER_SOLO_500_02 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::TO_DO_DISPATCH + self::LIVE_PREDICTION_RECORDING + self::OWNER_PROFILE_QUERIES,
             'Non-member solo create (PAT)',
         );
         $response = $this->decode($browser);
@@ -386,7 +392,7 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertQueryCountAtMost(
             $browser,
-            self::WRITE_PATH_MEMBER_SOLO_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::LIVE_PREDICTION_RECORDING + self::OWNER_PROFILE_QUERIES,
+            self::WRITE_PATH_MEMBER_SOLO_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::TO_DO_DISPATCH + self::LIVE_PREDICTION_RECORDING + self::OWNER_PROFILE_QUERIES,
             'Opted-out member solo create (PAT)',
         );
         $response = $this->decode($browser);

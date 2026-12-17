@@ -110,6 +110,18 @@ As built (1b part A):
   list. "Mark as done" is in a To do card's menu; Ordered has "It arrived" as a button; a Wishlist has no button of its
   own, its section is called "Got it" (`CollectionType::doneTexts()`).
 
+### What it costs
+
+Pinned by `CollectionOfATypeTest::testATypeCostsOneStatementWhateverTheSize` and the budgets of `NotifyWhenPuzzleSolvedTest`
+and `CreateSolvingTimePredictionEndpointTest`:
+
+- A page without a typed list runs no statement more than before. The page of a To do, Ordered, Wishlist or Practice list
+  runs one more for its owner, however many puzzles are on it.
+- Saving a result looks nothing up, it queues one async message. The worker then asks by index whether the players have
+  the puzzle on a To do list.
+- Only `done_by_result_id` got an index (the worker finds what a changed or deleted result had finished). The others are
+  not needed: every list is read through `collection_item.player_id`.
+
 ## What a list does not offer (as built, 1b part A)
 
 - Copies, photos of a copy, lend, sell and shelf labels are not shown on the page of a list that does not count as owned -

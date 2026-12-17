@@ -35,10 +35,10 @@ final class PuzzledCrashGuardScriptTest extends WebTestCase
         $script = self::guard($app);
 
         // Decided before the first slide is parsed
-        self::assertSame(1, $app->filter('body > script[data-puzzled-crash-guard] ~ .pz-stage')->count());
+        self::assertCount(1, $app->filter('body > script[data-puzzled-crash-guard] ~ .pz-stage'));
         // The covers wait for that decision: none is loaded by the markup itself
-        self::assertSame(0, $app->filter('[data-testid="puzzled-slide-intro"] image[href]')->count());
-        self::assertSame(1, $app->filter('[data-testid="puzzled-slide-intro"] script[data-puzzled-intro-covers]')->count());
+        self::assertCount(0, $app->filter('[data-testid="puzzled-slide-intro"] image[href]'));
+        self::assertCount(1, $app->filter('[data-testid="puzzled-slide-intro"] script[data-puzzled-intro-covers]'));
 
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');

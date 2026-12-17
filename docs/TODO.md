@@ -3347,3 +3347,11 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A rate limit for the management actions (none today, like every v1 write) - only if a client misbehaves
 - [ ] The client confirms the puzzle ids, not the reveal scope (how far each comes out) nor the stopwatch state the website's hash covers - add a `reveal_confirmation` echo of `stopwatchStartHash()` if an organiser needs the exact website semantics
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
+
+## Settings (docs/features/settings.md)
+
+- [ ] A private player whose membership ended cannot open "Who can see my profile" (a members' page), so they cannot remove
+  anybody from the list. Let them open it to remove people only.
+- [ ] The apps' native Back leaves Edit profile without asking about unsaved text (needs the shells' help).
+- [ ] Creating a personal access token has no CSRF token, only the SameSite cookie protects it
+  (`CreatePersonalAccessTokenController`, older than the redesign).

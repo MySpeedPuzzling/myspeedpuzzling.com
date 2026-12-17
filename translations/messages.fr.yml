@@ -21652,7 +21652,7 @@ settings:
         experience_system:
             label: "XP et niveaux"
             help: "Votre niveau et le classement des XP"
-            more: "Si vous désactivez cette option, votre niveau de compétence et vos XP disparaissent de vos pages et de vos e-mails, et vous quittez les classements des XP et des points de succès. Ils continuent de s'accumuler discrètement. Les succès ont leur propre interrupteur."
+            more: "Si vous désactivez cette option, votre niveau et vos XP disparaissent de vos pages et de vos e-mails, et vous quittez les classements des XP et des points de succès. Ils continuent de s'accumuler discrètement. Les succès ont leur propre interrupteur."
         achievements:
             label: "Succès"
             help: "Sur votre profil et vos résultats"

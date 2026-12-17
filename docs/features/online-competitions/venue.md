@@ -284,7 +284,7 @@ column (blue-green). LiveKit, our own server, keeps its identities (`p:{particip
 
 | Read | For | Who is in it |
 |---|---|---|
-| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
+| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio, whoever a host let speak in the hall and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
 | `GET /en/online-rounds/{roundId}/people.json` | hosts | everybody, by the organiser's names |
 | `GET /en/online-rounds/{roundId}/watch/people` | the public watch page | the guests of this round's studio, as a signed-out visitor may see them |
 
@@ -312,7 +312,8 @@ LiveKit (the token names them); a private host has the name null.
   `showUnnamed` - a camera or voice without a name yet stays (LiveKit: in its tile, the id is in the identity; the studio:
   "Name loading…"), and the control room's badge says "Names are loading…". A participant's page keeps the last names it
   had and shows nobody it cannot name (a blocked person must never appear); with no names yet its strip says "Names are
-  loading…" instead of "0 other participants". The public watch page stays fail closed. A second screen does not count the
+  loading…" instead of "0 other participants". The watch page shows a guest whose name is late without a name: everybody in
+  the studio is on air for everybody, and its answer hides nobody from anybody. A second screen does not count the
   player's own camera among the others (`self`).
 - **Limits of their own**, so `people` never uses up the heartbeat's: 90 a minute per personal link and 6,000 per address
   (a hall behind one Wi-Fi), the watch page's 2,000 per address (`online_people*`, `online_watch_people_ip`).

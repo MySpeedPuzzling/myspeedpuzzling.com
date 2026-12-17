@@ -249,7 +249,20 @@
 
         > .btn,
         > .mng-menu--button {
-            flex: 1 1 0;
+            flex: 1 1 auto;
+        }
+
+        .mng & > .btn {
+            padding-inline: .75rem;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 359.98px) {
+            flex-wrap: wrap;
+
+            > .btn {
+                flex-basis: 100%;
+            }
         }
 
         > .mng-menu--button > .btn {

@@ -129,8 +129,22 @@ $sheet-cell-height: 2.25rem;
         color: $sheet-danger-text;
     }
 
+    // Beside the buttons of a phone's bar a long state ("Alles gespeichert") takes two lines of the same 44 px
     @media (max-width: 767.98px) {
         min-height: 44px;
+        max-width: 100%;
+        line-height: 1.15;
+        text-align: left;
+        white-space: normal;
+    }
+
+    @media (max-width: 359.98px) {
+        padding-inline: .5rem;
+        font-size: .8125rem;
+
+        .bi {
+            display: none;
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {

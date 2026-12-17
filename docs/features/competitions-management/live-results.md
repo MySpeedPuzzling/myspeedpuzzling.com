@@ -181,8 +181,8 @@ player; an edition is a competition - series owners and maintainers stay full or
   (`OfficialResultsSubscription::forRound($roundId, organiser: false)`): an update has no viewer, so it withholds
   every private player, and the live entry keeps what its own state showed of them (`keepWithheldPlayers()` in
   `official_results_live.js`). Organisers see every code as recorded. `RefereePrivatePlayersTest`.
-- **Referees page** (`competition_referees`, linked from the event/edition edit page and - through
-  `official_results/_referees_link.html.twig` - from the results overview): the referees with who added them and
+- **Referees page** (`competition_referees`, linked from the event's tab "More" and from the
+  ⋯ menu of its Results page): the referees with who added them and
   when, "Add referees" (the maintainers' player picker, `player_search_autocomplete`, up to 10 at once;
   `AddCompetitionReferee` answers `added` / `already_referee` / `organiser` (an organiser is never stored - they can
   enter results anyway) / `unknown_player` / `limit_reached` (200 per competition), shown as flashes), Remove

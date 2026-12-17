@@ -2222,6 +2222,12 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
         a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
       - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
         (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
+- [ ] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
+      on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
+      them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).
+- [ ] Photo tiles overlap on profiles and have card padding in every photo grid: the result page's .rp-tile
+      (_result-page.scss, #945) collides with the photo tiles' .rp-tile (components/_result-photos.scss) - rename or
+      scope the result page's one. Promised to Ana-Maria (MSP #694, follow-up F339).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

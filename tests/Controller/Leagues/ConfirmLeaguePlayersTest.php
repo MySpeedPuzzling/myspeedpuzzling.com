@@ -147,7 +147,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
         $row = fn (string $name): string => $page->filter('[data-league-name-to-confirm="' . $this->participant($name) . '"]')->outerHtml();
         self::assertStringContainsString('linked earlier, not known by whom', $row('Birch Street One'));
         self::assertStringContainsString('another player asked for this name too', $row('Cedar Hill One'));
-        self::assertStringContainsString('Linked to a MySpeedPuzzling profile', $row('Birch Street Two'));
+        self::assertStringContainsString('You cannot see whose profile this is. Ask Birch Street Two before you confirm.', $row('Birch Street Two'));
         self::assertStringContainsString('Unlink the account from “Birch Street Two”?', $row('Birch Street Two'));
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString(self::PLAYER, $content, 'No canary: the others are linked to their profiles.');
@@ -167,6 +167,43 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
         $this->press($page, '[data-league-confirm-player]');
         self::assertSame('organiser', $this->link('Cedar Hill One')['via']);
         self::assertSame('pending', $this->database->fetchOne('SELECT status FROM participant_link_request WHERE participant_id = :participant', ['participant' => $this->participant('Cedar Hill One')]), 'the other player\'s request stays with the organiser');
+    }
+
+    /**
+     * Whose profile it is cannot be told from the page, so it says so and asks before it confirms - in the same words for a
+     * private and a blocked player: it must not tell the organiser which of the two it is, nor anybody else.
+     */
+    public function testAPrivateAndABlockedPlayerReadTheSameAndAreAskedAboutFirst(): void
+    {
+        $this->database->insert('user_block', ['id' => Uuid::uuid7()->toString(), 'blocker_id' => self::ORGANISER, 'blocked_id' => self::OTHER, 'blocked_at' => self::LINKED_AT, 'source' => 'self']);
+        $participant = $this->participant('Amber Owls Two');
+        $pages = ['puzzle-plan' => '[data-league-name-to-confirm="' . $participant . '"]', 'teams' => '[data-league-link="' . $participant . '"]'];
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        foreach ($pages as $page => $selector) {
+            $read = [];
+
+            foreach (['private' => PlayerFixture::PLAYER_PRIVATE, 'blocked' => self::OTHER, 'seen' => self::PLAYER] as $who => $playerId) {
+                $this->pick('Amber Owls Two', $playerId);
+                $row = $this->browser->request('GET', '/en/manage-league/' . $this->season->leagueId . '/' . $page)->filter($selector);
+                self::assertCount(1, $row, $page . ': ' . $who);
+                $read[$who] = $row;
+            }
+
+            // The tokens and the key of the link differ on every row
+            $html = static fn (Crawler $row): string => (string) preg_replace('/(name="(?:_token|people\[\])" value=")[^"]*/', '$1', $row->outerHtml());
+            self::assertSame($html($read['private']), $html($read['blocked']), $page);
+            self::assertStringContainsString('You cannot see whose profile this is. Ask Amber Owls Two before you confirm.', $read['private']->text(), $page);
+            $question = static fn (Crawler $row): null|string => $row->filter('form:has([data-league-confirm-player])')->attr('data-mng-confirm');
+            self::assertSame('Did Amber Owls Two tell you that this is their account?', $question($read['private']), $page);
+
+            foreach (['private', 'block', 'Linked to'] as $word) {
+                self::assertStringNotContainsStringIgnoringCase($word, $html($read['blocked']), $page);
+            }
+
+            self::assertNull($question($read['seen']), $page . ': an account the organiser can look at is confirmed at once');
+            self::assertStringNotContainsString('You cannot see', $read['seen']->outerHtml(), $page);
+        }
     }
 
     public function testAPersonOfAnotherOrganisersEventIsOnlyCounted(): void

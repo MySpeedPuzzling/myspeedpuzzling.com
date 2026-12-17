@@ -1710,7 +1710,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $url = '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS . $page;
             $hers = fn (): string => implode('', array_filter($browser->request('GET', $url)->filter($row)->each(static fn (Crawler $item): string => $item->outerHtml()), static fn (string $item): bool => str_contains($item, 'Ivy Brook')));
             $html = $hers();
-            self::assertStringContainsString('Linked to a MySpeedPuzzling profile', $html, $url);
+            self::assertStringContainsString('You cannot see whose profile this is.', $html, $url);
 
             foreach ([self::OWNER_NAME, self::OWNER, 'PLAYER2', 'player-profile'] as $sign) {
                 self::assertStringNotContainsString($sign, $html, $url);

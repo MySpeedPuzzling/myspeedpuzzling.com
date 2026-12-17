@@ -2568,12 +2568,6 @@ html:has(.has-bar) {
         > div:first-child {
             flex: 1 1 16rem;
         }
-
-        @include media-breakpoint-down(md) {
-            form:first-child > .mng-quiet {
-                margin-left: -.625rem;
-            }
-        }
     }
 }
 

@@ -149,6 +149,9 @@ Check them".
 
 - A row: the team, the name on the event's list, the account (as the participants sheet names it: a private profile or a
   blocked player is withheld, its id is nowhere on the page), the events. One person on the lists of several events is one row.
+- A withheld profile cannot be judged from the list: the row says "You cannot see whose profile this is. Ask … before you
+  confirm", and Confirm asks whether they said it is theirs - the Teams page too. The same words for a private and a blocked
+  one, so the page never tells which it is.
 - **Confirm** (`league_confirm_players` → `ConfirmParticipantLinks`, participant-linking.md "Confirming a picked name");
   **Not this person** = the participants sheet's own unlink, a refused pair; **Confirm all N** leaves out a withheld profile
   and a name another player asked for too.
@@ -156,7 +159,7 @@ Check them".
   names one is refused as a whole.
 - The form names the link the organiser saw (participant + a key of its player). Linked to another player, unlinked or
   confirmed by then: nothing changes there and the page says so.
-- The Teams page offers the same quiet "Confirm" beside a linked player ("picked their own name"), whatever the plan's setting.
+- The Teams page offers the same "Confirm" beside a linked player ("picked their own name"), whatever the plan's setting.
 
 Tests: `ConfirmLeaguePlayersTest`, `ConfirmParticipantLinksHandlerTest`, `LeagueTeamPuzzlesTest` (the rule), `LeagueYourPuzzleTest` (pages, shared answers, statements), the blocklist,
 private-profile, draft and secret-puzzle canaries (`LeagueFixture::yourPuzzle()`).

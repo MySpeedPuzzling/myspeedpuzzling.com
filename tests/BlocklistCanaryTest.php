@@ -1946,7 +1946,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
             $database->insert('user_block', ['id' => Uuid::uuid7()->toString(), 'blocker_id' => $organiser, 'blocked_id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'blocked_at' => '2026-10-01 00:00:00', 'source' => 'self']);
             $html = $theirs();
-            self::assertStringContainsString('Linked to a MySpeedPuzzling profile', $html, $url);
+            self::assertStringContainsString('You cannot see whose profile this is.', $html, $url);
 
             foreach (['Michael Johnson', PlayerFixture::PLAYER_WITH_FAVORITES, 'PLAYER3'] as $sign) {
                 self::assertStringNotContainsString($sign, $html, $url);

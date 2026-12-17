@@ -1,6 +1,8 @@
 {#
     The teams whose only linked players picked their own names, to be confirmed one by one or all at once
-    (ConfirmLeaguePlayersController, LeagueNamesToConfirm). Folded until asked for. Variables: names_to_confirm, league_id
+    (ConfirmLeaguePlayersController, LeagueNamesToConfirm). Folded until asked for. A profile the organiser may not see
+    (private or blocked - the page never says which) cannot be judged from here: ask the person first.
+    Variables: names_to_confirm, league_id
 #}
 {% set words = 'league_link.confirm.' %}
 {% set action = path('league_confirm_players', {leagueId: league_id}) %}
@@ -18,12 +20,11 @@
         <ul class="mng-links" id="{{ list_id }}">
             {% for row in names_to_confirm.rows %}
                 {% set person = row.people|first %}
-                {% set account = person.account ?? 'participants_sheet_core.people.profile_hidden'|trans %}
                 <li class="mng-links-decide" data-league-name-to-confirm="{{ person.participantId }}">
                     <div>
                         <strong>{{ row.teamName }}</strong>
                         <div>{{ (words ~ 'on_list')|trans({'%name%': person.name}) }}</div>
-                        <div>{% if person.playerCode %}{{ (words ~ 'account')|trans }} <a href="{{ path('player_profile', {playerId: person.playerId}) }}" data-turbo-frame="_top">{{ account }}</a>{% else %}{{ account }}{% endif %}</div>
+                        <div>{% if person.playerCode %}{{ (words ~ 'account')|trans }} <a href="{{ path('player_profile', {playerId: person.playerId}) }}" data-turbo-frame="_top">{{ person.account }}</a>{% else %}{{ (words ~ 'unseen')|trans({'%name%': person.name}) }}{% endif %}</div>
                         <ul class="mng-facts mng-facts--small">
                             {%- if person.playerCode and person.playerName %}<li>#{{ person.playerCode|upper }}</li>{% endif -%}
                             <li>{{ (words ~ (person.picked ? 'picked' : 'earlier'))|trans }}</li>
@@ -32,14 +33,14 @@
                         </ul>
                     </div>
                     <div class="mng-links-form">
-                        <form method="post" action="{{ action }}" data-turbo-frame="_top">
+                        <form method="post" action="{{ action }}" data-turbo-frame="_top"{% if not person.playerCode %} data-mng-confirm="{{ (words ~ 'unseen_question')|trans({'%name%': person.name}) }}" data-mng-confirm-text="{{ (words ~ 'unseen_text')|trans }}" data-mng-confirm-yes="{{ (words ~ 'unseen_yes')|trans }}"{% endif %}>
                             <input type="hidden" name="_token" value="{{ confirm_token }}">
                             {% for same in row.people %}<input type="hidden" name="people[]" value="{{ same.formValue }}">{% endfor %}
                             <button type="submit" class="btn btn-outline-secondary" data-league-confirm-player>{{ (words ~ 'one')|trans }}<span class="visually-hidden">: {{ person.name }}</span></button>
                         </form>
                         <form method="post" action="{{ action }}" data-turbo-frame="_top"
-                            data-mng-confirm="{{ (words ~ (person.playerCode ? 'not_them_question' : 'not_them_question_hidden'))|trans({'%account%': account, '%name%': person.name}) }}"
-                            data-mng-confirm-text="{{ person.playerCode ? 'participant_linking.sheet.not_this_person_confirm'|trans({'%player%': account}) : (words ~ 'not_them_text_hidden')|trans }}" data-mng-confirm-yes="{{ 'participant_linking.sheet.not_this_person'|trans }}" data-mng-confirm-danger>
+                            data-mng-confirm="{{ (words ~ (person.playerCode ? 'not_them_question' : 'not_them_question_hidden'))|trans({'%account%': person.account, '%name%': person.name}) }}"
+                            data-mng-confirm-text="{{ person.playerCode ? 'participant_linking.sheet.not_this_person_confirm'|trans({'%player%': person.account}) : (words ~ 'not_them_text_hidden')|trans }}" data-mng-confirm-yes="{{ 'participant_linking.sheet.not_this_person'|trans }}" data-mng-confirm-danger>
                             <input type="hidden" name="_token" value="{{ confirm_token }}">
                             <input type="hidden" name="answer" value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ConfirmLeaguePlayersController::NOT_THIS_PERSON') }}">
                             {% for same in row.people %}<input type="hidden" name="people[]" value="{{ same.formValue }}">{% endfor %}

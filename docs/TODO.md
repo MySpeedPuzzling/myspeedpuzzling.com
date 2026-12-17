@@ -160,9 +160,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was). In the
       same walk read every request to `*.realtime.cloudflare.com`: no name, no personal link (venue.md §2.7).
 - [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
-      (venue.md §2.7).
+      (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose).
 - [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
   does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+- [ ] One release after `venue-names` (its deploy + a day, so from about 2026-12-20): stop sending `hidden` with LiveKit keys -
+      `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
+      deploy read it; every page since asks `people`.
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
 - [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the

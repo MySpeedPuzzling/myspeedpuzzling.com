@@ -290,7 +290,8 @@ column (blue-green). LiveKit, our own server, keeps its identities (`p:{particip
 
 `{serverNowMs, people: [{id, name, country, avatar, video}], hosts: [{video, name}]}` - `id` the participant, `video` their id in
 the rooms of the round's day (null before their first key). A private player the viewer may not see has the name the official
-results show (shortened when the event shortens names) and the organiser's flag, nothing of the profile. `hosts` is empty with
+results show (shortened when the event shortens names) and the organiser's flag, nothing of the profile - **decided by Jan,
+2026-12-17**: in the live video as in the official results, never "Hidden Puzzler". `hosts` is empty with
 LiveKit (the token names them); a private host has the name null.
 
 - **Cached 3 s:** only the event's raw rows (`OnlinePeopleDirectory`), never a decision. A new number forgets them, so the
@@ -299,12 +300,20 @@ LiveKit (the token names them); a private host has the name null.
   sends `{type: "online.people", roundId}` on the stopwatch topic of the rounds within 24 h the player is in - no names, no
   ids of people. The pages read again; nobody needs a new key. The participant who blocked somebody stops seeing and hearing
   them within a few seconds (measured: 0.6-3.4 s).
-- **The page** (`assets/online/people.js`): reads when it joins a room, when a number it does not know appears (at most once per
-  3 s, three tries, then it waits), on the signal (spread over 2 s) and every minute in case a signal got lost. A failed read
-  keeps the last answer.
+- **The page** (`assets/online/people.js`): reads when it joins a room, on the signal (spread over 2 s), every minute in case
+  a signal got lost, and when a number it does not know appears - at once when this page would show or play that person now
+  (the strip is open and has room, the studio, a voice), else within 10-15 s, one read for everybody who came meanwhile.
+  150 arrivals are not 150 reads of every page. A failed read keeps the last answer and is tried again after 3 s, doubling to
+  60 s, with a spread of its own; `Retry-After` is honoured.
+- **Limits of their own**, so `people` never uses up the heartbeat's: 90 a minute per personal link and 6,000 per address
+  (a hall behind one Wi-Fi), the watch page's 2,000 per address (`online_people*`, `online_watch_people_ip`).
+- **Who is in it** are the people taking part (`CompetitionParticipantGoing`): the waiting list is not.
+- **A round moved to another event** takes its studio along (`LiveVideoRoom::roundMovedTo()`), with its people's numbers;
+  deleting the event it came from leaves them alone.
 - **No page knows who carries the video:** `joinRoom({people, …})` of `live_session.js` puts `id`, `name`, `country` and `avatar`
   into every entry. A participant who is not in the answer is not in the list; RealtimeKit is not even asked for their camera
-  or voice (`isKnown`). So `hidden` is gone from the key answer for both providers. A host who is not in it keeps the voice (the
+  or voice (`isKnown`). `hidden` stays in LiveKit's key answer for one release, for pages opened before
+  the deploy (docs/TODO.md). A host who is not in it keeps the voice (the
   round's instructions), without a name or a camera.
 - A host can let a participant be heard only once that participant has a number: before their first key
   `online_live_video_voice` answers 409 `participant_not_in_room` with RealtimeKit.
@@ -316,10 +325,18 @@ besides the picture and the sound; repeat the check with every version of the SD
   battery level, time zone offset and device data. Switched off in `realtimekit_session.js` (`QUIET_MODULES`, log level `off`;
   `tracing: false` alone does not stop it), pinned by the harness. With it no request carries the link.
 - `POST /telemetry`, the call statistics: no switch in the SDK. The number of the participant in the call, user agent,
-  processor cores, memory, kind of connection, quality of the call, when the page goes to the background, and the **names of
-  the cameras, microphones and speakers** of the device. People name those ("Anna's AirPods"), so a first name can reach
-  Cloudflare this way; the privacy policy says so.
-- The SDK can ask for the location, but nothing in it calls that function.
+  processor cores, memory, kind of connection, quality of the call, when the page goes to the background, and the **list of
+  the cameras, microphones and speakers** - as the SDK comes with their names and ids. People name them after themselves
+  ("Anna's AirPods"), so **the SDK never learns them**: the build gives its files a `navigator` of ours
+  (`assets/build/realtimekit-navigator-loader.js` → `assets/online/realtimekit_navigator.js`), whose device list is made
+  from the kinds alone ("camera", "microphone", "speaker", no ids), and it gets our tracks without label and ids. The page's
+  own navigator is not touched: our pickers, the scanner and LiveKit see the real names, and leaving a room has nothing to
+  undo. Fails safe: an SDK file that reaches the navigator another way stops the build, an SDK built without the step is not
+  started. `OnlineRealtimeKitSdkScriptTest` runs the real SDK both ways (start, join, publish, lost connection, new device,
+  leave) and fails on any other version than the one read; the same in Chromium, 2026-12-17.
+- The address of the page only as our host (`Referer`): the pages set their `Referrer-Policy`, whatever an old browser's
+  default is. No title, no slug, no id of ours in any request; the ids in them are RealtimeKit's own and one random per call.
+- The SDK can ask for the location, but nothing in it calls that function - and our `navigator` has none.
 
 ### 2.8 People leave RealtimeKit 7 days after the event (branch `venue-names`, 2026-12-17)
 
@@ -458,8 +475,8 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
   the new kinds get their own rule in the same change that adds them.
 - Every surface with names keeps the rules of `.claude/rules/queries.md`; cards, chat, live results and the lounge join
   `BlocklistCanaryTest` and `PrivateProfileCanaryTest`.
-- The room itself sends a name, a picture and an id to every device. A private player's name and picture are masked
-  **before** the provider gets them.
+- The room itself sends only a random number to every device; names, flags and pictures come from our `people` read, decided
+  for the person who looks (§2.7).
 - Withdrawal deletes ([media-consent-withdrawal.md](media-consent-withdrawal.md)) and covers time-lapses.
 - Chat and reports live in our database, not at the provider.
 

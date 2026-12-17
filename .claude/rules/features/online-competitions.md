@@ -139,7 +139,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   gets a name, code, e-mail or id of ours** - everybody is `Guest` with a random number
   (`RealtimeKitRequestsCarryNothingOfOursTest`); who is who, for every page and both providers, is `OnlinePeople`
   (`…/people`, decided per viewer: private masked, blocked missing; `assets/online/people.js`, venue.md §2.7) - never show a
-  name from a video room, extend that answer instead. Daily `myspeedpuzzling:prune-live-video-people` deletes the people at
+  name from a video room, extend that answer instead; a private player has the organiser's name there (Jan, 2026-12-17).
+  The SDK also gets a `navigator` without device names (`assets/build/realtimekit-navigator-loader.js`); a new SDK version
+  fails `OnlineRealtimeKitSdkScriptTest` until it is read again. Daily `myspeedpuzzling:prune-live-video-people` deletes the people at
   RealtimeKit 7 days after the event, deleted events by `DeleteLiveVideoPeopleOfDeletedEvent` (§2.8). The switch
   "Participants see each other" only decides what our pages show (`live_video.*` texts). `StudioInvite`; after
   `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the video server" + Try again and keeps

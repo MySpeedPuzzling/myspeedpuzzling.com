@@ -226,6 +226,9 @@
 // Puzzle Q&A (templates/puzzle_qa/, docs/features/home-feed/phase-5-puzzle-qa.md)
 @import "puzzle-qa";
 
+// The notifications' rows, on the page and in the bell (templates/notifications/, docs/features/notifications.md "The rows")
+@import "notifications";
+
 // Notification settings + the notifications page's offer (templates/push/settings.html.twig, docs/features/notifications.md "Settings")
 @import "notification-settings";
 
@@ -805,6 +808,8 @@ td.rank {
         max-height: min(28rem, 65vh);
         overflow-y: auto;
         overscroll-behavior: contain;
+        // Focused by "Show new" only (its button goes) - never a frame around the whole list
+        outline: 0;
 
         // A phone's `vh` is the viewport without the browser's toolbars, so 65vh under the header pushed "Show all"
         // below iOS Safari's bottom bar: the list gets what the visible screen (dvh) leaves after the header, the
@@ -815,14 +820,10 @@ td.rank {
         }
     }
 
-    .notifications-dropdown-table {
-        td {
-            white-space: normal;
-        }
-
-        tr:last-child td {
-            border-bottom: 0;
-        }
+    // "Show new" fits the title line: nothing moves when it appears
+    .notifications-dropdown-fresh {
+        padding: .125rem .75rem;
+        margin-block: -.25rem;
     }
 
     .notifications-dropdown-footer:hover {

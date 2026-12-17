@@ -1,0 +1,10 @@
+{#
+    The puzzle's picture at a notification's right edge: at most 56 px, in its own shape, no grey bands
+    (docs/features/notifications.md "The rows"). No link of its own: a click anywhere in the row opens the row's link, and
+    the puzzle is named in the text.
+
+    Inputs: image (null|string), ratio (null|float), position (int: the first rows load eagerly)
+#}
+{%- if image is not null -%}
+    {{- lazy_puzzle_image(image, 'puzzle_small', '', position, 56, 'ntf-picture', 56, ratio|default(null), false, true) -}}
+{%- endif -%}

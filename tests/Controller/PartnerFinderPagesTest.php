@@ -260,8 +260,8 @@ final class PartnerFinderPagesTest extends WebTestCase
 
         // John reads it in his notifications
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $browser->request('GET', '/en/notifications');
-        self::assertStringContainsString('added you to their group in the partner finder for Partner Finder Open', (string) $browser->getResponse()->getContent());
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertStringContainsString('added you to their group in the partner finder for Partner Finder Open', $crawler->filter('.ntf-list')->text());
 
         // Editing shows him picked
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
@@ -301,8 +301,7 @@ final class PartnerFinderPagesTest extends WebTestCase
 
         // Michael is asked to close his listing too - never closed for him
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        $browser->request('GET', '/en/notifications');
-        $content = (string) $browser->getResponse()->getContent();
+        $content = $browser->request('GET', '/en/notifications')->filter('.ntf-list')->text();
         self::assertStringContainsString('teamed up with you for Partner Finder Open', $content);
         self::assertStringContainsString('Close your listing', $content);
         self::assertNull($connection->fetchOne('SELECT closed_at FROM partner_listing WHERE id = :id', ['id' => PartnerFinderFixture::LISTING_FAVORITES_TEAM]));

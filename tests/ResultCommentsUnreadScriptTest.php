@@ -25,7 +25,7 @@ final class ResultCommentsUnreadScriptTest extends TestCase
         $process = new Process([$node, __DIR__ . '/result-comments-unread-harness.mjs']);
         $process->mustRun();
 
-        /** @var array{earlyPosts: int, observed: list<string>, afterSecond: array{posts: list<string>, a: array{marks: list<string>, labels: list<string>, beacon: null|string}, b: list<string>, c: list<string>}, afterReconnect: int, bWithoutBeacon: array{marks: list<string>, labels: list<string>}} $result */
+        /** @var array{earlyPosts: int, observed: list<string>, afterSecond: array{posts: list<string>, a: array{marks: list<string>, labels: list<string>, beacon: null|string}, b: list<string>, c: list<string>}, afterReconnect: int, bWithoutBeacon: array{marks: list<string>, labels: list<string>}, arrivals: array{mouse: list<string>, touch: list<string>}} $result */
         $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame(0, $result['earlyPosts'], 'Sent before a second in view');
@@ -43,5 +43,8 @@ final class ResultCommentsUnreadScriptTest extends TestCase
 
         self::assertSame([''], $result['bWithoutBeacon']['marks'], 'A thread with nothing new left the stale mark');
         self::assertSame(['Comments, 1'], $result['bWithoutBeacon']['labels']);
+
+        self::assertSame(['TEXTAREA', 'TEXTAREA'], $result['arrivals']['mouse'], 'With a mouse a comment bubble leads into the field');
+        self::assertSame(['BODY', 'DIV'], $result['arrivals']['touch'], 'On touch the keyboard covered the thread');
     }
 }

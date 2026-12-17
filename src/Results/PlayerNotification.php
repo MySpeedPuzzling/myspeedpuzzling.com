@@ -163,6 +163,11 @@ readonly final class PlayerNotification
         public null|string $qaEntryId = null,
         public null|string $qaQuestionId = null,
         public bool $qaNeedsHelp = false,
+        // The country of the applauder / commenter a row names - the flag on their avatar
+        public null|CountryCode $reactionNamedPlayerCountry = null,
+        public null|CountryCode $commentNamedPlayerCountry = null,
+        // SubscribedPlayerAddedTime: the puzzle is kept secret now (PuzzleSecrecy) - the row says so instead of its name
+        public bool $puzzleIsSecret = false,
     ) {
     }
 
@@ -338,6 +343,9 @@ readonly final class PlayerNotification
             qaEntryId: is_string($row['qa_entry_id'] ?? null) ? $row['qa_entry_id'] : null,
             qaQuestionId: is_string($row['qa_question_id'] ?? null) ? $row['qa_question_id'] : null,
             qaNeedsHelp: ($row['qa_needs_help'] ?? false) === true,
+            reactionNamedPlayerCountry: CountryCode::fromCode(is_string($row['reaction_named_player_country'] ?? null) ? $row['reaction_named_player_country'] : null),
+            commentNamedPlayerCountry: CountryCode::fromCode(is_string($row['comment_named_player_country'] ?? null) ? $row['comment_named_player_country'] : null),
+            puzzleIsSecret: ($row['puzzle_is_secret'] ?? null) === true,
         );
     }
 
@@ -346,12 +354,12 @@ readonly final class PlayerNotification
         return $this->transferId !== null;
     }
 
-    public function isPuzzleSolvingNotification(): bool
+    /**
+     * "A puzzler you follow finished a puzzle" - the one kind that is not about the reader
+     */
+    public function isFollowedFinish(): bool
     {
-        return $this->targetPlayerId !== null
-            && $this->isResultReactionsNotification() === false
-            && $this->isFasterThanYouNotification() === false
-            && $this->isResultCommentsNotification() === false;
+        return $this->notificationType === NotificationType::SubscribedPlayerAddedTime;
     }
 
     /**

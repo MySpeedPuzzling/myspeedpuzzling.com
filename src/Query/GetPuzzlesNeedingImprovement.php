@@ -18,7 +18,8 @@ use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 /**
  * Approved, visible puzzles players can help complete (docs/features/puzzles-needing-improvement.md): without an EAN
  * (unless a moderator confirmed the box has no barcode at all),
- * or with a picture the image pipeline's `crop_trust` analysis marks as needing a better one (`resolution` set), and -
+ * or with a picture the image pipeline's `crop_trust` analysis marks as needing a better one (`resolution` set, unless a
+ * moderator found that very picture fine: `puzzle.picture_resolution_confirmed_fingerprint`), and -
  * for admins and community moderators only - a picture that may not show the puzzle at all (`notThePicture`, "Check the
  * picture") unless a moderator confirmed that very picture (`puzzle.picture_confirmed_fingerprint`). An analysis counts
  * only while it describes the puzzle's current picture (its fingerprint). Order: the puzzles with a need nobody has
@@ -121,7 +122,7 @@ SQL;
         $eanMissing = self::EAN_MISSING;
         $analysis = $this->analysisOf('page.puzzle_id', 'page.puzzle_image', 'page_analysis', ImageAnalyzer::CropTrust);
         $artwork = $this->analysisOf('page.puzzle_id', 'page.puzzle_image', 'page_artwork', ImageAnalyzer::Artwork);
-        $imageNeedsImprovement = sprintf('COALESCE(' . self::MARK_RESOLUTION . ', false)', 'page_analysis', 'page_analysis');
+        $imageNeedsImprovement = sprintf('COALESCE(' . self::MARK_RESOLUTION . ' AND %s, false)', 'page_analysis', 'page_analysis', self::notConfirmed('page.picture_resolution_confirmed_fingerprint', 'page_analysis.image_fingerprint'));
         $wrongPicture = $filter->viewerModerates
             ? sprintf('COALESCE(' . self::MARK_NOT_THE_PICTURE . ' AND %s, false)', 'page_analysis', self::notConfirmed('page.picture_confirmed_fingerprint', 'page_analysis.image_fingerprint'))
             : 'false';
@@ -165,6 +166,7 @@ FROM (
         puzzle.pieces_count,
         puzzle.manufacturer_id,
         puzzle.picture_confirmed_fingerprint,
+        puzzle.picture_resolution_confirmed_fingerprint,
         COALESCE(puzzle_statistics.solved_times_count, 0) AS solved_times_count,
         {$eanMissing} AS ean_missing,
         {$eanProposed} AS ean_proposed,
@@ -199,7 +201,7 @@ SQL;
             'settledPenalty' => self::SETTLED_PENALTY,
         ]);
 
-        return array_map(static function (array $row): PuzzleNeedingImprovement {
+        return array_map(static function (array $row) use ($filter): PuzzleNeedingImprovement {
             $artwork = self::pixels($row['artwork_pixels']);
             $original = self::pixels($row['original_size']);
 
@@ -219,6 +221,8 @@ SQL;
                 imageHeight: $artwork[1] ?? null,
                 imagePartOfPhoto: $artwork !== null && $original !== null
                     && max($artwork) < self::ARTWORK_PART_OF_PHOTO * max($original),
+                resolutionToCheck: $filter->viewerModerates && $row['image_needs_improvement']
+                    && $original !== null && max($original) >= self::WANTED_IMAGE_PIXELS,
             );
         }, $rows);
     }
@@ -267,7 +271,7 @@ SQL;
         $visible = self::VISIBLE;
         $eanMissing = self::EAN_MISSING;
         $analysis = $this->analysisOf('puzzle.id', 'puzzle.image', 'crop_trust', ImageAnalyzer::CropTrust);
-        $imageNeedsImprovement = sprintf('COALESCE(' . self::MARK_RESOLUTION . ', false)', 'crop_trust', 'crop_trust');
+        $imageNeedsImprovement = sprintf('COALESCE(' . self::MARK_RESOLUTION . ' AND %s, false)', 'crop_trust', 'crop_trust', self::notConfirmed('puzzle.picture_resolution_confirmed_fingerprint', 'crop_trust.image_fingerprint'));
         $wrongPicture = $viewerModerates
             ? sprintf('COALESCE(' . self::MARK_NOT_THE_PICTURE . ' AND %s, false)', 'crop_trust', self::notConfirmed('puzzle.picture_confirmed_fingerprint', 'crop_trust.image_fingerprint'))
             : 'false';
@@ -313,8 +317,8 @@ SQL;
         ];
         $conditions = [self::VISIBLE];
 
-        $imageNeedsImprovement = $this->currentMark('resolution_marked');
-        $wrongPicture = $this->currentMark('not_the_picture', unlessConfirmed: true);
+        $imageNeedsImprovement = $this->currentMark('resolution_marked', 'picture_resolution_confirmed_fingerprint');
+        $wrongPicture = $this->currentMark('not_the_picture', 'picture_confirmed_fingerprint');
         $imageNeed = $filter->viewerModerates
             ? "({$imageNeedsImprovement} OR {$wrongPicture})"
             : $imageNeedsImprovement;
@@ -368,18 +372,19 @@ SQL;
 
     /**
      * A marking analysis that describes the picture the puzzle has now. The CASE evaluates the fingerprint for the
-     * marked puzzles only - as a join condition the planner made it a hash key and computed it for every puzzle
+     * marked puzzles only - as a join condition the planner made it a hash key and computed it for every puzzle. Not when
+     * a moderator confirmed that picture for this mark (the puzzle's column)
      */
-    private function currentMark(string $mark, bool $unlessConfirmed = false): string
+    private function currentMark(string $mark, string $confirmedColumn): string
     {
         $fingerprint = PuzzleImageFingerprint::sql('puzzle.image');
-        $confirmed = $unlessConfirmed ? ' AND ' . self::notConfirmed('puzzle.picture_confirmed_fingerprint', 'marking.image_fingerprint') : '';
+        $notConfirmed = self::notConfirmed("puzzle.{$confirmedColumn}", 'marking.image_fingerprint');
 
-        return "(CASE WHEN marking.puzzle_id IS NULL THEN false ELSE marking.{$mark} AND marking.image_fingerprint = {$fingerprint}{$confirmed} END)";
+        return "(CASE WHEN marking.puzzle_id IS NULL THEN false ELSE marking.{$mark} AND marking.image_fingerprint = {$fingerprint} AND {$notConfirmed} END)";
     }
 
     /**
-     * A moderator has not confirmed this picture ("Picture is fine", Puzzle::confirmPictureShowsPuzzle()) - the
+     * A moderator has not confirmed this picture ("Picture is fine", Puzzle::confirmPictureShowsPuzzle() and confirmPictureResolution()) - the
      * analysis' fingerprint is the picture's, compared once the analysis is known to be current
      */
     private static function notConfirmed(string $confirmedColumn, string $fingerprintColumn): string

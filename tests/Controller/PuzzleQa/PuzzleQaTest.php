@@ -532,7 +532,7 @@ final class PuzzleQaTest extends WebTestCase
      * The device walk 2026-12-12: only the puzzle's name or picture opened the question - the whole text does now, like a
      * comment row (the name link stays on top of it)
      */
-    public function testTheBellRowsWholeTextOpensTheQuestion(): void
+    public function testTheWholeBellRowOpensTheQuestion(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $this->post('/en/puzzle/' . self::PUZZLE . '/questions/ask', ['text' => 'Bell row question?', 'language' => 'en']);
@@ -544,13 +544,12 @@ final class PuzzleQaTest extends WebTestCase
 
         $cell = $crawler->filter('[data-notification-kind="puzzle-qa"]');
         self::assertCount(1, $cell, 'the routed solver has the "asked" row');
-        self::assertStringContainsString('position-relative', (string) $cell->attr('class'), 'the stretched link stays inside the text cell');
+        self::assertSame('row-link', $cell->attr('data-controller'));
 
-        $link = $cell->filter('a.stretched-link');
+        $link = $cell->filter('a[data-row-link-target="link"]');
         self::assertCount(1, $link);
         self::assertSame('/en/puzzle/' . self::PUZZLE . '/questions/' . $question, $link->attr('href'));
         self::assertSame('_top', $link->attr('data-turbo-frame'));
-        self::assertCount(0, $cell->filter('a:not(.stretched-link):not(.notification-over-stretched)'), 'every other link stays above the stretched one');
     }
 
     public function testNotNowHidesTheCardAndStopAskingSwitchesBeingAskedOff(): void

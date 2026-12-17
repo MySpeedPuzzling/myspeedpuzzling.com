@@ -40,6 +40,7 @@ const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'FormData', 'requestAnimationFrame']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
+globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 globalThis.CSS = window.CSS?.escape ? window.CSS : { escape: (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, (c) => `\\${c}`) };
 
 // Which threads are "in view": the observer reports what this says
@@ -102,5 +103,30 @@ window.document.getElementById('comments-b').removeAttribute('data-result-commen
 await wait(50);
 const bWithoutBeacon = { marks: marks('b'), labels: labels('b') };
 
-process.stdout.write(JSON.stringify({ earlyPosts, observed, afterSecond, afterReconnect, bWithoutBeacon }));
+// Arriving by a comment bubble (?focus=comments) inside the site modal: with a mouse the cursor is in the field, also
+// after Bootstrap took the focus to the modal itself; on touch the keyboard never comes up by itself
+// The controller scrolls to the thread first, then focuses: its scroll is the sign, however slow the machine is
+let scrolled = () => {};
+window.Element.prototype.scrollIntoView = () => scrolled();
+const arrive = async (pointer) => {
+    window.matchMedia = () => ({ matches: pointer === 'mouse' });
+    const modal = window.document.createElement('div');
+    modal.className = 'modal';
+    modal.tabIndex = -1;
+    modal.innerHTML = '<section data-controller="result-comments" data-result-comments-time-value="d" data-result-comments-focus-value="comments"><textarea data-result-comments-target="field"></textarea></section>';
+    const arrival = new Promise((resolve) => { scrolled = resolve; });
+    window.document.body.appendChild(modal);
+    await arrival;
+    await wait(0);
+    const arrived = window.document.activeElement.tagName;
+    modal.focus();
+    modal.dispatchEvent(new window.Event('shown.bs.modal', { bubbles: true }));
+    const shown = window.document.activeElement.tagName;
+    modal.remove();
+
+    return [arrived, shown];
+};
+const arrivals = { mouse: await arrive('mouse'), touch: await arrive('touch') };
+
+process.stdout.write(JSON.stringify({ earlyPosts, observed, afterSecond, afterReconnect, bWithoutBeacon, arrivals }));
 process.exit(0);

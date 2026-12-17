@@ -237,6 +237,47 @@ final class GetPuzzlesNeedingImprovementTest extends KernelTestCase
         self::assertTrue($this->query->hintForPuzzle(PuzzleFixture::PUZZLE_1500_01, true)?->isEmpty());
     }
 
+    public function testAPictureAModeratorFoundBigEnoughIsNotListedForAnybody(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $images = new ImprovementFilter(need: ImprovementNeed::Image);
+        $before = $this->query->count($images);
+
+        // Found to show the puzzle, or another picture found big enough: says nothing about this one's size
+        $database->executeStatement('UPDATE puzzle SET picture_confirmed_fingerprint = :this, picture_resolution_confirmed_fingerprint = :other WHERE id = :id', [
+            'this' => PuzzleImageFingerprint::of('improve-2000.jpg'),
+            'other' => PuzzleImageFingerprint::of('improve-2000-old.jpg'),
+            'id' => PuzzleFixture::PUZZLE_2000,
+        ]);
+        self::assertTrue($this->byId($this->query->page($images, 1000, 0))[PuzzleFixture::PUZZLE_2000]->imageNeedsImprovement);
+
+        $database->executeStatement('UPDATE puzzle SET picture_resolution_confirmed_fingerprint = :this WHERE id = :id', [
+            'this' => PuzzleImageFingerprint::of('improve-2000.jpg'),
+            'id' => PuzzleFixture::PUZZLE_2000,
+        ]);
+        self::assertSame($before - 1, $this->query->count($images));
+        self::assertNotContains(PuzzleFixture::PUZZLE_2000, $this->ids($this->query->page($images, 1000, 0)));
+        self::assertFalse($this->query->hintForPuzzle(PuzzleFixture::PUZZLE_2000, false)?->imageNeedsImprovement);
+
+        // Still listed for its missing EAN - without the image badge
+        $database->executeStatement('UPDATE puzzle SET ean = NULL WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_2000]);
+        self::assertFalse($this->byId($this->query->page(new ImprovementFilter(), 1000, 0))[PuzzleFixture::PUZZLE_2000]->imageNeedsImprovement);
+    }
+
+    /**
+     * The whole photo is big and only the artwork found in it is small - the pipeline may have found a wrong part.
+     */
+    public function testOnlyModeratorsCheckTheSizeAndOnlyOfABigPhoto(): void
+    {
+        $moderator = $this->byId($this->query->page(new ImprovementFilter(need: ImprovementNeed::Image, viewerModerates: true), 1000, 0));
+        self::assertTrue($moderator[PuzzleFixture::PUZZLE_2000]->resolutionToCheck);
+        self::assertFalse($moderator[PuzzleFixture::PUZZLE_300]->resolutionToCheck, 'the whole file is small');
+        self::assertFalse($moderator[PuzzleFixture::PUZZLE_500_02]->resolutionToCheck, 'no artwork analysis');
+
+        $player = $this->byId($this->query->page(new ImprovementFilter(need: ImprovementNeed::Image), 1000, 0));
+        self::assertFalse($player[PuzzleFixture::PUZZLE_2000]->resolutionToCheck);
+    }
+
     public function testHintForOnePuzzle(): void
     {
         $missingEan = $this->query->hintForPuzzle(PuzzleFixture::PUZZLE_9000, false);

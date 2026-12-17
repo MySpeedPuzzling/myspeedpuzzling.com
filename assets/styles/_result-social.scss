@@ -194,11 +194,6 @@
     }
 }
 
-// The bell row's filled hands (filled: true) - its only drawing
-.notification-reaction-icon .rx-clap-icon .rx-clap-f {
-    display: block;
-}
-
 // The count: right after the hands, its own target (the who list) ending 12 px after the number; no number = an 8 px
 // spacer, so the next icon is the same 20 px away as everywhere else
 .rx-count {

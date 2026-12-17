@@ -423,8 +423,9 @@ SQL;
                 );
 
             case 'picture_confirmed':
+            case 'picture_resolution_confirmed':
                 return new PuzzleHistoryEntry(
-                    kind: PuzzleHistoryEntryKind::PictureConfirmed,
+                    kind: $row['action'] === 'picture_confirmed' ? PuzzleHistoryEntryKind::PictureConfirmed : PuzzleHistoryEntryKind::PictureResolutionConfirmed,
                     at: $at,
                     byId: $byId,
                     byName: $byName,

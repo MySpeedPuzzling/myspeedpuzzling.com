@@ -27,7 +27,7 @@ MODELS = {
     "zeroshot": "google/siglip2-so400m-patch14-384 text prompts, corpus percentiles",
     "neighbours": "cosine top 30, siglip2 + dinov2-large",
     "tags": "fusion rules v1",
-    "crop_trust": "logistic regression on 8 stored signals + a siglip2 crop probe (derive/crop_trust_model.json)",
+    "crop_trust": "logistic regression on 8 stored signals + a siglip2 crop probe (derive/crop_trust_model.json), the artwork whole-image probe",
 }
 
 
@@ -145,7 +145,11 @@ class Deriver:
         artwork, crop = self.load("artwork"), self.load("embed_siglip2")
         vectors = {pid: b64_to_vector(r["result"]["vector"]) for pid, r in crop.items() if as_map(r.get("result")).get("vector")}
         solved = {pid: m.raw.get("solvedCount") for pid, m in self.meta.items() if isinstance(m.raw.get("solvedCount"), int)}
-        return crop_trust.compute(artwork, vectors, solved)
+        from ..stages.artwork import flat_probe
+
+        version = self.versions["crop_trust"]
+        whole = {pid: flat_probe(as_map(r.get("result"))) for pid, r in self.load("embed_siglip2_full").items() if pid in artwork}
+        return crop_trust.compute(artwork, vectors, solved, whole_flat=whole, version=version)
 
     # pushing ---------------------------------------------------------------------------------------------------------
     def _sha(self, pid: str, analyzers: Iterable[str]) -> str | None:

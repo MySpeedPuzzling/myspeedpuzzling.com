@@ -175,10 +175,26 @@ export default class extends Controller {
 
         target.scrollIntoView({ block: focus === 'comments' ? 'start' : 'center', behavior: 'auto' });
 
-        if (focus !== 'comments') {
+        if (focus === 'comments') {
+            this.readyToWrite();
+        } else {
             target.classList.add('is-focused');
             setTimeout(() => target.classList.remove('is-focused'), 1600);
         }
+    }
+
+    // Arrived by a comment bubble: with a mouse the cursor is in the field already. Never on touch - the keyboard would
+    // cover the thread before it was read. The view stays where the thread put it
+    readyToWrite() {
+        if (!this.hasFieldTarget || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+            return;
+        }
+
+        const field = this.fieldTarget;
+        const focus = () => field.isConnected && field.focus({ preventScroll: true });
+        focus();
+        // Bootstrap takes the focus to the modal itself once it has faded in
+        field.closest('.modal')?.addEventListener('shown.bs.modal', focus, { once: true });
     }
 
     input() {

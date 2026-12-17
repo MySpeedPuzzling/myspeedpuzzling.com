@@ -2110,11 +2110,13 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Promised to Allison (MSP #670, follow-up F321).
 - [ ] iPhone app: the page in front first when all tabs load again after a long break - after 1.1.0 is out and measured on a
       real iPhone ([performance.md](features/mobile-apps/performance.md) "iOS: the tab in front after a long break").
-- [ ] Puzzles needing improvement: wrong "Small in the photo" / "Low resolution" badges on clean pictures - the artwork
-      analyzer takes a box-like shape inside the artwork (book, map, frame, screen) for the whole artwork (3 reported:
-      Classroom Kitten, Arcade Game Pac-Man, 1960 Mickey Anniversary; ~50 found by eye 2026-12-17, in artwork kind
-      "assembled" and in firstPass flat turned into box_front by kindCheck); "Picture is fine" does not clear this
-      badge. Promised to Allison (MSP #685, follow-up F330).
+- [x] Puzzles needing improvement: wrong "Small in the photo" / "Low resolution" badges on clean pictures - `crop_trust`
+      1.1 takes 37 of them back by itself (Classroom Kitten and Pac-Man of the 3 reported), moderators clear the rest
+      (1960 Mickey Anniversary) with "Picture is fine". Promised to Allison (MSP #685, follow-up F330).
+- [ ] Wrong crops and the difficulty estimate: for `assembled` crops with trust < 0.6 under 60 % of the photo (467 puzzles)
+      the whole picture estimates better (28 puzzles: MAE 0.142 → 0.083). Decide after the predictions v13 check
+      (~2026-12-29), measured again with the puzzles that got results since - `docs/features/insights/estimates.md`
+      "Wrong crops".
 - [ ] Online rounds: a time-lapse per participant, rendered after the round from pictures the phone sends straight to S3
       - event timer in the corner stopping at the official time, organiser + MSP logo, download for the puzzler,
       optional short-lived viewing on the results page (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to

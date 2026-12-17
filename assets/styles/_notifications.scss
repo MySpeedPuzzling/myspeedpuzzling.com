@@ -1,0 +1,420 @@
+// The rows of the notifications page and the bell's dropdown (templates/notifications/, docs/features/notifications.md
+// "The rows", approved by Jan 2026-12-17): who at the left (40 px, the flag on the avatar), what happened in the middle,
+// the puzzle's picture at the right. A finish has three lines, everything else is one sentence.
+
+$ntf-avatar: 40px;
+$ntf-gap: 12px;
+$ntf-pad: 16px;
+$ntf-picture: 56px;
+$ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
+
+.ntf-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    // The rows look at their own width: the dropdown is as narrow as a phone
+    container-type: inline-size;
+}
+
+.ntf-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: $ntf-avatar minmax(0, 1fr) $ntf-picture;
+    gap: 0 $ntf-gap;
+    padding: 8px $ntf-pad;
+    color: $gray-800;
+    font-size: .875rem;
+    line-height: 1.25rem;
+
+    // Nobody's picture: the sentence has the whole width
+    &.ntf-row-wide {
+        grid-template-columns: $ntf-avatar minmax(0, 1fr);
+    }
+
+    // The line between two rows starts where the text does
+    & + &::before,
+    .ntf-list + turbo-frame &:first-child::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: $ntf-pad + $ntf-avatar + $ntf-gap;
+        height: 1px;
+        background: $gray-200;
+    }
+
+    // New since the last look: a small dot at the row's edge (and "New" for screen readers), never a coloured row
+    &.is-new::after {
+        content: "";
+        position: absolute;
+        top: 24px;
+        left: 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #e2484c;
+    }
+
+    &.row-link:hover {
+        background: $gray-100;
+    }
+
+    &.row-link:active {
+        background: $gray-200;
+    }
+
+    a:not(.btn, .ntf-quiet) {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .hf-when {
+        color: $ntf-muted;
+    }
+}
+
+// --- Who ------------------------------------------------------------------------------------------------------------
+
+.ntf-who {
+    position: relative;
+    width: $ntf-avatar;
+    height: $ntf-avatar;
+
+    > a {
+        display: block;
+    }
+}
+
+.lb-avatar.lb-avatar-ntf {
+    display: block;
+    width: $ntf-avatar;
+    height: $ntf-avatar;
+    margin: 0;
+
+    .lb-avatar-img {
+        font-size: 1rem;
+    }
+
+    .lb-flag.fi {
+        width: 17px;
+        height: 12.5px;
+        line-height: 12.5px;
+    }
+}
+
+.ntf-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $ntf-avatar;
+    height: $ntf-avatar;
+    border-radius: 50%;
+    background: #f0f3f7;
+    color: $gray-700;
+    font-size: 1.125rem;
+    line-height: 1;
+
+    &.ntf-icon-good {
+        background: #e4f5ec;
+        color: #16714a;
+    }
+
+    &.ntf-icon-bad {
+        background: #ffe9e6;
+        color: #b92f34;
+    }
+
+    .rx-clap-icon .rx-clap-f {
+        display: block;
+    }
+}
+
+// A pair: both, one over the other's corner; a bigger team: the first and how many more
+.ntf-who-group {
+    .lb-avatar.lb-avatar-ntf,
+    .ntf-icon,
+    .ntf-more {
+        width: 27px;
+        height: 27px;
+    }
+
+    .lb-avatar.lb-avatar-ntf .lb-avatar-img,
+    .ntf-icon {
+        font-size: .75rem;
+    }
+
+    .lb-avatar.lb-avatar-ntf .lb-flag.fi {
+        right: -3px;
+        width: 13px;
+        height: 9.5px;
+        line-height: 9.5px;
+    }
+
+    > :last-child {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px $white;
+    }
+}
+
+.ntf-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: $gray-800;
+    color: $white;
+    font-size: .6875rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1;
+}
+
+// --- What -----------------------------------------------------------------------------------------------------------
+
+.ntf-main {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    // A sentence: the time stands at the right end of its first line, the words flow around it
+    > .hf-when {
+        float: right;
+        margin-left: 8px;
+    }
+}
+
+.ntf-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ntf-names {
+    min-width: 0;
+    font-weight: $font-weight-semibold;
+}
+
+.ntf-hidden-name {
+    color: $ntf-muted;
+    font-weight: $font-weight-medium;
+}
+
+// The whole name, on as many lines as it needs - never cut
+.ntf-puzzle > a,
+.ntf-puzzle > span:first-child {
+    color: $gray-800;
+}
+
+.ntf-text {
+    a,
+    b {
+        font-weight: $font-weight-semibold;
+    }
+
+    // The whole sentence is the link: it reads like a sentence, only the names in it stand out
+    .ntf-sentence {
+        font-weight: $font-weight-normal;
+    }
+}
+
+// The puzzle of "Your change was accepted" and the lending rows, on its own line
+.ntf-about {
+    display: block;
+}
+
+.ntf-muted,
+.ntf-pieces {
+    color: $ntf-muted;
+    font-size: .8125rem;
+    font-weight: $font-weight-normal;
+}
+
+.ntf-pieces {
+    white-space: nowrap;
+}
+
+.ntf-time {
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+    font-variant-numeric: tabular-nums;
+}
+
+.ntf-quote {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    width: fit-content;
+    max-width: 100%;
+    margin: 4px 0 0;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: #f3f5f9;
+    color: $gray-700;
+    font-size: .8125rem;
+    line-height: 1.125rem;
+    clear: right;
+}
+
+// A button only where an answer is needed
+.ntf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: 6px;
+
+    .btn {
+        padding: .1875rem .8125rem;
+        border-radius: 99px;
+    }
+
+    form {
+        display: contents;
+    }
+}
+
+// What can be done but need not be: a quiet link
+.ntf-quiet {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $gray-700;
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover {
+        color: $gray-900;
+    }
+}
+
+// --- A finish's third line: time, badges, applause and comments --------------------------------------------------------
+
+.ntf-result {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    min-height: 22px;
+    margin-top: 2px;
+
+    .social-compact {
+        --post-icon: 1.25rem;
+        gap: 12px;
+        min-width: 88px;
+        margin-left: auto;
+        font-size: .8125rem;
+        color: $gray-700;
+
+        .rx-glyph {
+            color: $gray-700;
+        }
+    }
+}
+
+.ntf-facts {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    min-width: 0;
+    font-size: .8125rem;
+}
+
+// Too narrow for the words beside the hands and the bubble: the pill keeps its icon, the words stay for screen readers.
+// Both pills at once need more room
+@mixin ntf-pills-as-icons {
+    .result-pill-first-try,
+    .result-pill-unboxed {
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+
+        > span {
+            position: absolute;
+            overflow: hidden;
+            width: 1px;
+            height: 1px;
+            clip-path: inset(50%);
+        }
+
+        + .result-pill {
+            margin-left: -4px;
+        }
+    }
+}
+
+@container (max-width: 379.98px) {
+    .ntf-facts {
+        @include ntf-pills-as-icons;
+    }
+}
+
+@container (max-width: 519.98px) {
+    .ntf-facts-both {
+        @include ntf-pills-as-icons;
+    }
+}
+
+// --- The puzzle -------------------------------------------------------------------------------------------------------
+
+.ntf-side {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+
+    // In its own shape on the row's right edge - no grey box around it
+    .ntf-picture,
+    .ntf-picture img {
+        border-radius: 6px;
+    }
+}
+
+.ntf-no-picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $ntf-picture;
+    height: $ntf-picture;
+    border-radius: 6px;
+    background: #f0f3f7;
+    color: $gray-500;
+    font-size: 1.375rem;
+}
+
+// --- The page ---------------------------------------------------------------------------------------------------------
+
+// A white card on the site's white page from md up, edge to edge on phones; never wider than a line reads well
+.ntf-page,
+.ntf-page-more {
+    max-width: 720px;
+}
+
+.ntf-page {
+    @include media-breakpoint-down(md) {
+        margin-inline: calc(var(--#{$prefix}gutter-x, 1.5rem) * -.5);
+    }
+}
+
+// --- Android: Material's lists - a full width divider, more air ---------------------------------------------------------
+
+.ntf-list.is-android {
+    .ntf-row {
+        padding-block: 10px;
+
+        & + &::before {
+            left: 0;
+        }
+
+        &.is-new::after {
+            top: 26px;
+        }
+    }
+}

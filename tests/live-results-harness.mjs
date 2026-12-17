@@ -8,7 +8,6 @@ import { createMemoryStorage, createTabLock, Outbox, STUCK_AFTER_ATTEMPTS } from
 import { isGone, officialResultsRequest, retryAfterMs } from '../assets/official_results_api.js';
 import {
     buildSearchIndex,
-    cardsOf,
     confirmTapAllowed,
     CONFIRM_GUARD_MS,
     describeResult,
@@ -19,7 +18,6 @@ import {
     foldText,
     keepWithheldPlayers,
     outboxByEntry,
-    partsOf,
     preferredRound,
     recentEntries,
     rowsOf,
@@ -185,21 +183,6 @@ async function save(outbox, entryRef, to, { roundId = ROUND_A, field = 'result',
     await persisted;
 
     return item;
-}
-
-/** One Save of a time and its puzzle. */
-function saveBoth(outbox, entryRef, seconds = 110, puzzle = P_A) {
-    return outbox.enqueueGroup([
-        { roundId: ROUND_A, entryRef, field: 'puzzles', serverValue: null, to: [{ roundPuzzleId: puzzle, done: true }] },
-        { roundId: ROUND_A, entryRef, field: 'result', serverValue: null, to: { seconds } },
-    ]);
-}
-
-const describe = (field, value) => JSON.stringify(value);
-
-/** What the page's Discard does. */
-function discard(outbox, card) {
-    return Promise.all(partsOf(card, outbox.all()).map((part) => outbox.remove(part.id)));
 }
 
 const scenarios = {
@@ -1967,88 +1950,24 @@ const scenarios = {
         assert.equal(outbox.hasUnsent(), false, 'Undo of one change of the group takes the group back');
     },
 
-    async 'one card for one Save that clashed: keep mine saves the time and the puzzle, take theirs leaves nothing unsent'() {
-        for (const clashing of ['puzzles', 'result']) {
-            for (const answer of ['keepMine', 'takeTheirs']) {
+    async 'a Save of which one part clashed, as the server answers it: keep mine saves both, take theirs leaves nothing unsent, Discard removes exactly its own part'() {
+        // The time without its puzzle does not add up, the puzzle without its time is refused along
+        for (const [clashing, partner, reason] of [['puzzles', 'result', 'puzzles_mismatch'], ['result', 'puzzles', 'group_refused']]) {
+            for (const answer of ['keepMine', 'takeTheirs', 'remove']) {
                 const { outbox, server } = setup();
                 const saved = {};
-                server.decide = (change) => (change.field === clashing
-                    ? { status: 'conflict', current: clashing === 'result' ? { seconds: 999 } : [{ roundPuzzleId: P_B, done: true }] }
-                    : { status: 'rejected', reason: 'group_refused', message: 'Saved together with another change' });
-                await saveBoth(outbox, ANNA).persisted;
+                server.decide = (change) => (change.field === clashing ? { status: 'conflict', current: null } : { status: 'rejected', reason });
+                await outbox.enqueueGroup([
+                    { roundId: ROUND_A, entryRef: ANNA, field: 'puzzles', to: [{ roundPuzzleId: P_A, done: true }] },
+                    { roundId: ROUND_A, entryRef: ANNA, field: 'result', to: { seconds: 110 } },
+                ]).persisted;
                 await outbox.flush();
-
-                const cards = cardsOf(outbox.all(), describe);
-                assert.deepEqual(cards.map((item) => item.field), [clashing], 'one card, the question of the field that clashed');
-                assert.deepEqual(partsOf(cards[0], outbox.all()).map((item) => item.field), ['result', 'puzzles'], 'it says both');
 
                 server.decide = (change) => { saved[change.field] = change.to; return { status: 'applied' }; };
-                await outbox[answer](cards[0].id);
+                await outbox[answer](outbox.all().find((item) => item.field === (answer === 'remove' ? partner : clashing)).id);
                 await outbox.flush();
-                assert.deepEqual(outbox.all(), [], `${clashing}, ${answer}: nothing is left unsent`);
-                assert.deepEqual(saved, answer === 'keepMine' ? { result: { seconds: 110 }, puzzles: [{ roundPuzzleId: P_A, done: true }] } : {});
-            }
-        }
-    },
-
-    async 'one card for one refused Save: Discard removes the time and the puzzle, never another Save of the same pair'() {
-        const { outbox, server } = setup();
-        server.decide = () => ({ status: 'rejected', reason: 'entry_not_found', message: 'Not in the round' });
-        await saveBoth(outbox, ANNA).persisted;
-        await save(outbox, ANNA, 12, { field: 'table_number' });
-        await saveBoth(outbox, BEN).persisted;
-        await outbox.flush();
-
-        const cards = cardsOf(outbox.all(), describe);
-        assert.deepEqual(cards.map((item) => [item.entryRef, item.field]), [[ANNA, 'puzzles'], [ANNA, 'table_number'], [BEN, 'puzzles']]);
-        await discard(outbox, cards[0]);
-        assert.deepEqual(outbox.all().map((item) => [item.entryRef, item.field]), [[ANNA, 'table_number'], [BEN, 'puzzles'], [BEN, 'result']]);
-    },
-
-    async 'two Saves of the same pair that wait are two cards: discarding one leaves the other'() {
-        const { outbox } = setup();
-        await saveBoth(outbox, ANNA).persisted;
-        outbox.inFlight = new Set(outbox.all().map((item) => item.id));
-        await saveBoth(outbox, ANNA, 120, P_B).persisted;
-        outbox.inFlight = new Set();
-
-        const cards = cardsOf(outbox.all(), describe);
-        assert.equal(outbox.all().length, 4);
-        assert.equal(cards.length, 2);
-        await discard(outbox, cards[0]);
-        assert.deepEqual(outbox.all().map((item) => item.to), [[{ roundPuzzleId: P_B, done: true }], { seconds: 120 }]);
-    },
-
-    'whatever became of the parts of a Save, each has a card, and a Discard removes only what its card says'() {
-        const states = [
-            { state: 'pending' },
-            { state: 'conflict', current: 'theirs' },
-            { state: 'conflict', current: 'mine' },
-            { state: 'rejected', reason: 'entry_not_found' },
-            { state: 'rejected', reason: 'puzzles_mismatch' },
-            { state: 'rejected', reason: 'group_refused' },
-            { state: 'forbidden' },
-        ];
-        const fields = ['puzzles', 'result', MISSING_PIECES];
-
-        for (const a of states) {
-            for (const b of states) {
-                for (const c of states) {
-                    const items = [a, b, c].map((state, index) => ({ id: `own-${index}`, groupId: 'g1', entryRef: ANNA, field: fields[index], to: 'mine', ...state }));
-                    const all = [...items, { id: 'other', groupId: 'g2', entryRef: ANNA, field: 'result', to: 'mine', state: a.state, reason: a.reason }, { id: 'alone', groupId: undefined, entryRef: ANNA, field: 'result', to: 'mine', state: a.state, reason: a.reason }];
-                    const cards = cardsOf(all, (field, value) => String(value));
-                    const label = JSON.stringify([a, b, c]);
-                    const asked = cards.some((card) => card.groupId === 'g1' && card.state === 'conflict');
-
-                    for (const item of items) {
-                        const says = cards.filter((card) => partsOf(card, all).includes(item));
-                        assert.ok(says.length > 0 || (asked && item.state === 'conflict' && item.current === item.to), `no card for ${item.field}: ${label}`);
-                        assert.ok(item.state === 'conflict' || item.reason === 'group_refused' || says.length === 1, `two cards for ${item.field}: ${label}`);
-                    }
-
-                    assert.deepEqual(cards.filter((card) => card.groupId !== 'g1').map((card) => card.id), ['other', 'alone'], label);
-                    assert.ok(cards.every((card) => partsOf(card, all).every((part) => part.id === card.id || part.groupId === card.groupId)), label);
-                }
+                assert.deepEqual(outbox.all().map((item) => [item.field, item.state]), answer === 'remove' ? [[clashing, 'conflict']] : [], `${clashing}, ${answer}`);
+                assert.deepEqual(saved, answer === 'keepMine' ? { puzzles: [{ roundPuzzleId: P_A, done: true }], result: { seconds: 110 } } : {}, `${clashing}, ${answer}`);
             }
         }
     },

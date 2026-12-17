@@ -364,46 +364,6 @@ export function outboxByEntry(outboxItems) {
 }
 
 /**
- * The changes one card is shown for: one question or line for one Save of several fields (a time and its puzzle).
- * Of a Save in conflict only the fields that differ are asked - the answer goes for the whole Save (the outbox's
- * groups), so what was refused only because of the clash has no card of its own. What waits, or was refused for the same
- * reason, stands together; everything else keeps its own card.
- *
- * @param {(field: string, value: *) => string} describe
- */
-export function cardsOf(items, describe) {
-    const same = (item) => describe(item.field, item.to) === describe(item.field, item.current ?? null);
-    const mates = (item) => items.filter((other) => other !== item && item.groupId && other.groupId === item.groupId);
-    const earlier = (item, other) => items.indexOf(other) < items.indexOf(item);
-
-    return items.filter((item) => {
-        if (item.state === 'conflict') {
-            return !same(item) || !mates(item).some((other) => other.state === 'conflict' && (!same(other) || earlier(item, other)));
-        }
-
-        if (item.reason === 'group_refused' && mates(item).some((other) => other.state === 'conflict')) {
-            return false;
-        }
-
-        return !mates(item).some((other) => earlier(item, other) && alike(item, other));
-    });
-}
-
-/** Two changes of one Save that wait, or were refused for the same reason. */
-function alike(item, other) {
-    return item.state !== 'forbidden' && other.state === item.state && other.reason === item.reason;
-}
-
-/**
- * The changes the card of `item` speaks for, the time first - what it shows as "yours" and what its Discard removes:
- * never a change of another Save.
- */
-export function partsOf(item, all) {
-    return all.filter((other) => other.id === item.id || (item.groupId && other.groupId === item.groupId
-        && (item.state === 'conflict' ? other.reason === 'group_refused' : alike(item, other)))).sort((a) => (a.field === 'result' ? -1 : 1));
-}
-
-/**
  * The entries with this device's waiting table numbers on top (a refused one is the entry's problem, not its table),
  * and a map by ref - one lookup per entry, whatever the number of entries and changes.
  *

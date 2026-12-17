@@ -9,7 +9,6 @@ import { createIndexedDbStorage, createMemoryStorage, createTabLock, Outbox, STU
 import { OfficialResultsEvents } from '../official_results_events.js';
 import {
     buildSearchIndex,
-    cardsOf,
     confirmTapAllowed,
     describeResult,
     entriesWithWaitingTables,
@@ -17,7 +16,6 @@ import {
     entryValue,
     findRows,
     outboxByEntry,
-    partsOf,
     rowsOf,
     keepWithheldPlayers,
     preferredRound,
@@ -2214,7 +2212,7 @@ export default class extends Controller {
         }
 
         const problems = items.filter((item) => item.entryRef === entry.ref && (item.state !== 'pending' || item.attempts >= STUCK_AFTER_ATTEMPTS));
-        const problemsHtml = this.cardsOf(problems).map((item) => this.problemHtml(item, entry, false)).join('');
+        const problemsHtml = problems.map((item) => this.problemHtml(item, entry, false)).join('');
 
         if (this.entryProblemsHtml !== problemsHtml) {
             this.entryProblemsHtml = problemsHtml;
@@ -2779,15 +2777,8 @@ export default class extends Controller {
         return value === true ? this.t('qualified') : this.t('notQualified');
     }
 
-    cardsOf(items) {
-        return cardsOf(items, (field, value) => this.describeField(field, value));
-    }
-
     problemHtml(item, entry, withName) {
-        const parts = partsOf(item, this.outbox.all());
-        // "0:45:21 · C"
-        const all = parts.map((part) => this.describeField(part.field, part.to)).join(' · ');
-        const fieldLabel = { result: this.t('fieldResult'), table_number: this.t('fieldTable'), qualified: this.t('fieldQualified'), puzzles: this.t('fieldPuzzles'), proposal: this.t('fieldProposal'), [MISSING_PIECES]: this.t('fieldMissing') }[(item.state === 'conflict' ? item : parts[0] ?? item).field] ?? '';
+        const fieldLabel = { result: this.t('fieldResult'), table_number: this.t('fieldTable'), qualified: this.t('fieldQualified'), puzzles: this.t('fieldPuzzles'), proposal: this.t('fieldProposal'), [MISSING_PIECES]: this.t('fieldMissing') }[item.field] ?? '';
         const title = withName ? `<strong>${escapeHtml(entry?.displayName ?? '')}</strong> · ${escapeHtml(fieldLabel)}` : `<strong>${escapeHtml(fieldLabel)}</strong>`;
         const id = escapeHtml(item.id);
 
@@ -2800,7 +2791,7 @@ export default class extends Controller {
             return `<div class="alert alert-danger lr-problem" role="alert">
                 <div>${title}</div>
                 <p class="mb-1">${escapeHtml(text)}</p>
-                <p class="mb-2">${escapeHtml(this.t('yours', { '%result%': all }))}</p>
+                <p class="mb-2">${escapeHtml(this.t('yours', { '%result%': this.describeField(item.field, item.to) }))}</p>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-danger" data-action="live-results#keepMine" data-id="${id}">${escapeHtml(this.t('keepMine'))}</button>
                     <button type="button" class="btn btn-outline-danger" data-action="live-results#takeTheirs" data-id="${id}">${escapeHtml(this.t('takeTheirs'))}</button>
@@ -2814,7 +2805,7 @@ export default class extends Controller {
             const fixable = (item.field === 'result' || item.field === 'puzzles') && item.reason !== 'round_not_found' && item.roundId === this.roundIdValue;
 
             return `<div class="alert alert-danger lr-problem" role="alert">
-                <div>${title}: ${escapeHtml(all)}</div>
+                <div>${title}: ${escapeHtml(this.describeField(item.field, item.to))}</div>
                 <p class="mb-2">${escapeHtml(this.t('rejected', { '%message%': message }))}</p>
                 <div class="d-flex flex-wrap gap-2">
                     ${fixable ? `<button type="button" class="btn btn-danger" data-action="live-results#fix" data-id="${id}" data-ref="${escapeHtml(item.entryRef)}">${escapeHtml(this.t('fix'))}</button>` : ''}
@@ -2825,7 +2816,7 @@ export default class extends Controller {
 
         if (item.state === 'forbidden') {
             return `<div class="alert alert-warning lr-problem" role="alert">
-                <div>${title}: ${escapeHtml(all)}</div>
+                <div>${title}: ${escapeHtml(this.describeField(item.field, item.to))}</div>
                 <p class="mb-2">${escapeHtml(this.t('problemForbidden'))}</p>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-secondary" data-action="live-results#retryItem" data-id="${id}">${escapeHtml(this.t('retryNow'))}</button>
@@ -2851,7 +2842,7 @@ export default class extends Controller {
         const elsewhere = !this.rounds.some((round) => round.id === item.roundId);
 
         return `<div class="alert ${item.attempts >= STUCK_AFTER_ATTEMPTS ? 'alert-warning' : 'alert-light border'} lr-problem py-2">
-            <div>${title}: ${escapeHtml(all)}</div>
+            <div>${title}: ${escapeHtml(this.describeField(item.field, item.to))}</div>
             <div class="small">${escapeHtml(waiting)}${seconds > 0 ? ` · ${escapeHtml(this.t('retryIn', { '%seconds%': seconds }))}` : ''}</div>
             <div class="d-flex flex-wrap gap-2">
                 ${item.attempts > 0 || this.outbox.offline || this.outbox.busy ? `<button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-action="live-results#retryItem" data-id="${id}">${escapeHtml(this.t('retryNow'))}</button>` : ''}
@@ -2871,7 +2862,7 @@ export default class extends Controller {
 
         const entries = new Map(this.allEntries().map((entry) => [entry.ref, entry]));
         const roundNames = new Map(this.rounds.map((round) => [round.id, round.name]));
-        const sorted = this.cardsOf(items).sort((a, b) => Number(a.state === 'pending') - Number(b.state === 'pending') || a.seq - b.seq);
+        const sorted = [...items].sort((a, b) => Number(a.state === 'pending') - Number(b.state === 'pending') || a.seq - b.seq);
 
         this.sheetBodyTarget.innerHTML = sorted.map((item) => {
             const entry = entries.get(item.entryRef) ?? (item.newEntry ? this.localEntry(item.newEntry) : { displayName: item.label ?? '' });
@@ -4464,8 +4455,7 @@ export default class extends Controller {
             return;
         }
 
-        const item = this.outbox.all().find((other) => other.id === event.currentTarget.dataset.id);
-        Promise.all((item ? partsOf(item, this.outbox.all()) : []).map((part) => this.outbox.remove(part.id))).finally(() => this.broadcast());
+        this.outbox.remove(event.currentTarget.dataset.id).finally(() => this.broadcast());
     }
 
     discardForbidden() {

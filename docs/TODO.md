@@ -30,6 +30,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Import, "Full sync": "nothing - everything on the site is in the file" is said also when people stay only because they have
   results
 - [ ] "Advance the qualified": the dialog's old look (filled badges with small text, 20 px ticks)
+- [ ] Enter times: one card for one Save that clashed or was refused (now one per change: the time and its puzzle). Tried and taken
+  out: Discard would have to remove both, and the partner of a clash comes back as `group_refused` or, a time whose puzzle
+  clashed, as `puzzles_mismatch`
 - [ ] Enter times: a Save the server refused still says "Saved: ..." for its 8 seconds, beside "1 needs you"
 - [ ] Participants sheet: "1 without a partner" could lead to that pair; its search's placeholder is cut at 320 px
 - [ ] Small: check-in's "Not here yet" tick (16 px, its label 44 px) and division chips (36 px); "Table 21" beside a puzzle name of

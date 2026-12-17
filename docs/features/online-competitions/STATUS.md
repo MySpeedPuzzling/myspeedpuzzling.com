@@ -11,6 +11,8 @@ The living record of where the prototype stands and what comes next. Updated by 
 **Target:** the first public online competition in Q1 2027, after four test cups (implementation-plan.md §1).
 
 **Cost rule (Jan, 2026-10-13):** we pay only for servers; every tool is open source and self-hosted.
+**Changed 2026-12-17 (Jan):** live video goes to Cloudflare RealtimeKit and the venue's files to Cloudflare R2 -
+[venue.md](venue.md) = the plan of the online venue, the work from now on.
 
 ---
 

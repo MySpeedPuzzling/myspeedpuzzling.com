@@ -2,7 +2,7 @@
 
 An organisation runs a whole online competition inside MySpeedPuzzling: one lasting address, check-in, cameras, a
 studio, a lounge after the round, time-lapses. Web, iOS and Android; guests and players with an account. First real use:
-end of February 2027, 150 solo puzzlers.
+end of February 2027, 150 puzzlers.
 
 **Status:** plan, reviewed 2026-12-17. Nothing of it is built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
 
@@ -168,6 +168,9 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   of one run from *different* devices within the 10 seconds of undo are one finish, its time is the earliest of them, and
   an undo or "Keep puzzling" on any device takes back all of them. One device alone behaves exactly as today (the last
   counting tap).
+  - A tap of *another* device outside those 10 seconds never replaces a finish that stands. One that arrives late (a phone
+    that was offline) and has an **earlier** moment changes nothing by itself either: the review shows it to the host, also
+    when the result is already confirmed.
   - Where the rule lives: one PHP class used by `OnlineReviewAssessment` and `OnlineAutoConfirmation`, and its twin in
     `compete_flow.js` (`currentFinish()`), pinned against the same cases.
   - The state tells every device of the entry the current finish (id, moment, device) - today only a count.
@@ -256,7 +259,9 @@ not change the key controllers. New texts go under a top-level key of the branch
 
 ## 10. Open
 
-- [ ] 300 connections, round and lounge (§2.5)
+- [ ] 300 connections, round and lounge (§2.5) - by the orchestrator, not a branch
+- [ ] Does a role's `max_video_streams` limit what `MANUAL` may load (pages of 16)? May a page ask for the small layer?
+- [ ] Does a voice really stop after `unsubscribe` (shown for cameras only)? Until then the page mutes it itself
 - [ ] Real iPhone and Android: own camera track, heat, battery, lost pictures, the app in the background
 - [ ] R2 upload with a real key
 - [ ] Seconds of rendering per time-lapse

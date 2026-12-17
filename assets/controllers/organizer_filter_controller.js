@@ -6,7 +6,8 @@ const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 /**
  * Find in a long list of an organiser page: `input` searches the text of each `item` (data-organizer-filter-text, else all
  * of it), one `chip` at a time keeps the items wearing its tag (data-organizer-filter-tags, separated by spaces). `none` is
- * told when nothing is left.
+ * told when nothing is left. While something is typed the element carries `data-typed`: items that stand elsewhere on the
+ * page as well can wait for it (CSS).
  */
 export default class extends Controller {
     static targets = ['input', 'chip', 'item', 'none'];
@@ -29,6 +30,8 @@ export default class extends Controller {
         const words = plain(this.hasInputTarget ? this.inputTarget.value : '').split(/\s+/).filter(word => word !== '');
         const tag = this.chipTargets.find(chip => chip.getAttribute('aria-pressed') === 'true')?.dataset.organizerFilterTag ?? '';
         let left = 0;
+
+        this.element.toggleAttribute('data-typed', words.length > 0);
 
         this.itemTargets.forEach(item => {
             const text = plain(item.dataset.organizerFilterText ?? item.textContent);

@@ -51,7 +51,7 @@ under `CompetitionParticipantsLock` (`SerializedByLockMessagesTest`); typed text
 (`HtmlEscapingCanaryTest`). A new table with somebody's data gets its line in the account deletion and in the prune.
 
 **Microphone and camera in the apps.** Both shells grant them to our own site after the system's question, with the
-permission texts in place. Nobody has tried the microphone on a real phone yet; the phone test in January does. The apps
+permission texts in place. Nobody has tried the microphone on a real phone yet; that is the first thing to try (§11). The apps
 are portrait only, so a phone on a stand, sideways, films a sideways picture in the app; the browser turns. No part needs
 a new app version. If the phone test finds that one does, its line goes into the mobile apps' changelog and the store
 review time (days) counts against the dates.
@@ -102,7 +102,8 @@ somebody still solving; the host had a chance to correct; a secret puzzle is out
    the round yet, the team's people. Nothing is decided twice.
 3. It dispatches the unchanged `AddPuzzleSolvingTime` (or `AddUnfinishedPuzzleSolvingTime`) with the round, a fixed
    `timeId` made from entry + player (a repeated message changes nothing) and `createdVia = online_round` (new case of
-   `SolvingTimeSource`, so it is left out where other automatic sources are). Pattern to copy:
+   `SolvingTimeSource`). For everybody else it is a normal add by the form: feed, followers' bell, XP and
+   achievements as always. The new case only tells the sources apart in the numbers. Pattern to copy:
    `ReleaseHiddenResultHandler`, including its list of refusals that are final.
 4. `OfficialResultPublished` then says "Your result is on your profile" instead of "Add it". When the add was refused
    (already too many people, a first try taken, too fast…) the old text with the prefilled form stays. Nothing is lost
@@ -144,7 +145,10 @@ Nothing here needs video. The switches are kept on the device and sent when it i
 ### Data, messages, files
 
 - `competition_participant.online_result_to_profile` (null = never asked, **then nothing is added by itself** - also
-  everybody of rounds before this feature), `online_profile_result`, the three columns on `online_entry`.
+  everybody of rounds before this feature). **"I am ready" writes the value shown on the switch**, also when nobody
+  touched it: this is what makes "on by default" true. It travels with the ready event of the outbox, so it survives a bad
+  connection; the switch in the window after Done writes it again.
+- `online_profile_result`, the three columns on `online_entry`.
 - `ChangeOnlineResultToProfile`, `ChooseOnlineResultPhoto`, `AddOnlineResultToProfile`, `FollowCorrectedOnlineResult`.
 - Branch `venue-profile` owns `src/Services/OnlineRounds/OnlinePeople.php`, the profile handlers,
   `assets/online/player_card.js`, `templates/compete/_player_card.html.twig`. It does not touch the add form or its
@@ -340,7 +344,7 @@ Three ways, in this order on the page:
 
 1. **Slides - work on every device, phones included, and without video.** The host uploads pictures (JPEG, PNG, WebP,
    up to 60, 10 MB each) on the stage page at any time before the event and sorts them. A PDF is turned into pictures in
-   the host's browser (pdf.js, its own lazy chunk) and uploaded the same way; the page says how to save a PowerPoint or
+   the host's browser (pdf.js - a new dependency, in a chunk of its own that only this page loads) and uploaded the same way; the page says how to save a PowerPoint or
    Keynote file as PDF. No office files on our server, no converter. During the event: Next / Back, big enough for a
    thumb. A slide deck belongs to the event and is copied by "Duplicate".
 2. **Share my screen** - the browser's own sharing (`getDisplayMedia`), video only.
@@ -461,7 +465,8 @@ The rule is venue.md's: freely until 12 microphones are open, then raise a hand.
 ### Tables
 
 A table is its own meeting of at most 8 people, so a page leaves the hall and joins the table (2-3 s; the page says
-"Moving to Table 2"). At a table everybody hears everybody; no hands.
+"Moving to Table 2"). At a table everybody hears everybody (`LiveVideoVoices::of()` answers `*` for a table, as for
+a studio); no hands.
 
 - "Open a table": a name (40 characters), open or "Knock first". At most 25 open tables. It closes 2 minutes after the
   last person left.
@@ -673,7 +678,8 @@ over.
   link. Events that send no box cannot use part J.
 - **A recording is no result until the round is over.** It lives in its own table. The board, counts, the public pages,
   the API, feeds, the profile, standings, displays and notifications read official results and find nothing. Hosts see it
-  on this one page, not on the results desk; the desk only says "2 results come in after the end".
+  on this one page, not on the results desk; the desk only says "2 results come in after the end". The stage page says the same to the hosts beside the scenes Results
+  and Winner: places may still move, so no winner is announced before the round has ended and the held results are in.
 - The check runs against the clock of the round (ended, not the plan). A round that never ran: the host releases them by
   hand.
 - The time-lapse cannot be watched by others and the photo cannot be shared before the same moment. The person's own
@@ -702,7 +708,7 @@ over.
 ### Video down, platforms
 
 Needs no live video. Web, iOS and Android the same; the phone must stay awake on the page for hours (wake lock, charger
-row), which the phone test covers with one full solve in each app.
+row): one full solve in each app before it is called done.
 
 ### Data, messages, files
 
@@ -899,8 +905,19 @@ before the event, which works today.
 | `venue-ranking` | K | `src/Services/OrganizationRanking/`, its pages | nothing |
 | `venue-recorded` | J | `advance_*.js`, its pages and handlers | G, the seam |
 
-Two files are touched by many: `_panels.html.twig` (one line per part, put in by the seam already) and
-`LiveVideoScope` (F only). The desk's template belongs to `venue-extras`; J adds its one line after it.
+**Pages several branches add to.** One branch owns the file; every other one brings its own partial and adds one include
+line, nothing else:
+
+| Shared | Owner | Who adds a line |
+|---|---|---|
+| `templates/compete/_panels.html.twig` | `venue-round` (all mount points come with the seam) | E, F, I (winner's card), J |
+| Public results page of a round (`event_round_results`, `edition_round_results`) | `venue-extras` (H) | G (time-lapses), I (winners) |
+| The venue's page `/play/{slug}` | A, then `venue-teams-check-in` (the form) | H ("Send your time"), I (winner's card) |
+| Online timing: round settings and links page | `venue-round` ("publishes itself") | H (days for sending in), J (people who may), the season piece below |
+| Results desk and its export | `venue-extras` (H) | J ("N results come in after the end") |
+| Moderation page | `venue-lounge` | D's messages (a partial of `venue-round`), I (link) |
+| `OfficialRoundResultsPublished` | unchanged | B and K each add **their own** handler; neither edits `NotifyWhenOfficialRoundResultsPublished` but B, for its text |
+| `LiveVideoScope`, `LiveVideoVoices` | `venue-lounge` | nobody else |
 
 ### Does section 9's order keep section 1's dates?
 
@@ -926,10 +943,11 @@ they need only its seam; and four parts that need nothing of the video stand at 
 | H, I | 10 Feb | holds, can be earlier |
 | Pairs at check-in | none in §1 | 10 Feb; not needed for events with individual rounds only |
 | K | 14 Feb | holds with the import; the calculated points need the formula by mid January |
-| J | 14 Feb | **at risk**: it waits for G, and 14 February is also the day of the rehearsal, so it would get no rehearsal. Wanted by 10 February, or shown apart from the rehearsal |
+| J | 14 Feb | **at risk**: it waits for G, and ready on 14 February it misses the full walk-through before the first event, which has to happen about then. Wanted by 10 February, or walked through on its own |
 
-**The plan has no room before the rehearsal.** §11 asks for a full walk, two reviews and repairs after each wave; with
-E, F, H and I ready on 10 February there are 4 days for it. So what is named "cut first" above is decided on
+**The plan has no room before the first event.** venue.md §11 asks for a full walk, two reviews and repairs after each wave; with
+E, F, H and I ready on 10 February and the first event on the 24th there are two weeks for all of it, J and K included.
+So what is named "cut first" above is decided on
 **1 February**, not on the 13th.
 
 ### Found while designing: setting up a season
@@ -950,6 +968,7 @@ Questions for Jan, each with the proposal this file is written with:
 
 - [ ] Does a venue round publish its results by itself at the end (§2)? Proposed: yes, when nothing waits, at the latest after 30 minutes
 - [ ] May the result reach the profile only with the publishing, not at once after Done (§1)? Proposed: yes
+- [ ] Is the ranking a list of points of its own that borrows the leagues' scoring, instead of a league (§8)? Proposed: yes
 - [ ] Who may solve in advance (§7)? Proposed: only people a host named
 - [ ] The first try of a result added by itself (§1)? Proposed: asked in the window, preset to yes for a puzzle that was secret until the start
 - [ ] May somebody download the video of a solve in advance before the event (§7)? Proposed: yes, with a sentence asking for silence

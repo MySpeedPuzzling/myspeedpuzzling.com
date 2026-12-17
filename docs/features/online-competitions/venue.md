@@ -383,7 +383,8 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
 
 ## 9. Order of work
 
-The order inside waves 2-4 and the risk of each date: [venue-parts.md §10](venue-parts.md).
+**[venue-parts.md §10](venue-parts.md) proposes another order for waves 2-4** (more and smaller branches, some of them
+earlier) and says which dates of §1 are at risk. Where the two differ, that one is newer.
 
 At most three branches at once. Each one is a pull request with its own tests; pages are invisible until an organiser
 turns the venue on. Full test runs on CI.

@@ -19077,10 +19077,19 @@ league_public:
             team: "Schnellste Teams"
 
 league_link:
-    title: "Teams und Spieler"
     teams:
         title: "Teams (%count%)"
         none: "Noch keine Teams."
+        help: "Wer in der Liga spielt. Ihre Ergebnisse zählen von jedem Abend der Woche."
+        empty: "Füge sie einzeln hinzu oder lade die Ticketliste deines Ticketsystems hoch."
+        upload: "Ticketliste hochladen"
+        one_person: "Bei 1 Paar ist nur eine Person eingetragen|Bei %count% Paaren ist nur eine Person eingetragen"
+        one_person_help: "Die Ergebnisse zählen trotzdem. Ergänze die zweite Person, damit beide Namen beim Ergebnis stehen."
+        add_partners: "Zweite Person ergänzen"
+        all: "Alle"
+        chip_one_person: "Nur eine Person"
+        search: "Team oder Spieler finden"
+        none_found: "Hier gibt es kein solches Team."
     team:
         add: "Team hinzufügen"
         name: "Teamname"
@@ -19095,12 +19104,17 @@ league_link:
         partner_not_linked: "Partner noch nicht verknüpft"
         one_person: "An 1 Abend nur eine Person im Paar – füge den Partner hinzu:|An %count% Abenden nur eine Person im Paar – füge den Partner hinzu:"
         open_sheet: "Teilnehmerblatt"
+        new: "Neues Team"
+        edit: "Team bearbeiten"
+        one_person_pill: "1 Person"
+        partner_pill: "Nicht verknüpft"
+        remove_question: "„%name%“ aus der Liga entfernen?"
     # "Link N partners to their teams" - the reasons are LeaguePartnerLeftOut
     partners:
         title: "Partner verknüpfen"
         help: "Durch das Verknüpfen weiß die Liga, wer für welches Team spielt – so zählt ein Abend auch dann für das Team, wenn nur der Partner kommt."
         link_all: "1 Partner mit seinem Team verknüpfen|%count% Partner mit ihren Teams verknüpfen"
-        left_out: "Ausgelassen – sieh sie dir selbst an:"
+        left_out: "1 Person ist ausgelassen – sieh nach|%count% Personen sind ausgelassen – sieh nach"
         two_teams: "%name% hat mit %team% und auch mit %teams% gespielt. Jedes Ergebnis zählt für das Team, mit dem es entstanden ist."
         pair_full: "%name% wäre die dritte Person in %team%. Verknüpfe sie unten beim Team oder als Ersatz."
         refused: "%name%: Du hast gesagt, dass diese Person nicht für %team% spielt."
@@ -19111,14 +19125,14 @@ league_link:
         flash_none: "Niemand wurde verknüpft – die Teams haben sich inzwischen geändert."
     links:
         title: "Verknüpfte Spieler"
-        none: "Noch niemand ist von Hand verknüpft."
+        none: "Niemand ist von Hand verknüpft."
         not_this_team: "Nicht dieses Team"
         refused: "nicht dieses Team"
         link_again: "Wieder verknüpfen"
         other_event: "Ein Spieler eines Events, das du nicht verwaltest"
+        help: "Wessen Ergebnisse für dieses Team zählen, weil sie verknüpft wurden."
     unlinked:
         title: "Noch nicht in der Liga"
-        none: "Jedes Ergebnis gehört zu einem Team."
         help: "Ergebnisse deiner Abende, die noch kein Team hat. Nur du siehst sie."
         suggestions: "Vielleicht:"
         add_as_teams: "Angehakte als neue Teams hinzufügen"
@@ -19127,13 +19141,16 @@ league_link:
         add_all_help: "Ergebnisse derselben Personen oder mit demselben Namen werden ein Team."
         nameless: "Ein Ergebnis ohne Namen"
     entry:
-        counts_for: "Zählt für"
+        counts_for: "Zählt für das Team"
         not_in_league: "Nicht in dieser Liga"
         substitute: "als Ersatz"
-        save: "Speichern"
         choose: "Auswählen…"
         counts_for_week: "Zählt für"
         own_week: "Eigene Woche"
+        decide: "Entscheiden"
+        which_week: "Zählt für die Woche"
+        substitute_label: "Mit Ersatzperson gespielt"
+        substitute_help: "Die Ersatzperson wird dadurch kein Teammitglied."
     removed:
         title: "Entfernte Teams"
         help: "Ihre Ergebnisse werden ausgelassen. Ein neuer Upload deines Ticket-Exports bringt sie nicht zurück."
@@ -19142,6 +19159,9 @@ league_link:
         title: "Dasselbe Team wie…"
         help: "Verschiebt die Tickets und Spieler dieses Teams zum gewählten Team und entfernt dieses."
         save: "Zusammenführen"
+        into: "Alles verschieben zu"
+        question: "„%name%“ mit dem gewählten Team zusammenführen?"
+        confirm: "Tickets, Spieler und Ergebnisse gehen an das gewählte Team, dieses Team verschwindet. Das lässt sich nicht rückgängig machen."
     flash:
         team_added: "„%name%“ hinzugefügt."
         team_saved: "Team gespeichert."
@@ -19177,7 +19197,6 @@ league_link:
         undo: "Rückgängig"
         other_event: "Ein Ergebnis eines Events, das du nicht verwaltest"
     derived:
-        title: "Automatisch verknüpft:"
         ticket: "über das Ticket %ticket%"
         player: "derselbe MySpeedPuzzling-Spieler"
 

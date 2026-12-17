@@ -19073,10 +19073,19 @@ league_public:
             team: "Équipes les plus rapides"
 
 league_link:
-    title: "Équipes et joueurs"
     teams:
         title: "Équipes (%count%)"
         none: "Pas encore d'équipes."
+        help: "Qui joue dans la ligue. Leurs résultats comptent pour n’importe quelle soirée de la semaine."
+        empty: "Ajoutez-les une par une ou importez la liste des billets de votre billetterie."
+        upload: "Importer la liste des billets"
+        one_person: "1 duo n’a qu’une personne inscrite|%count% duos n’ont qu’une personne inscrite"
+        one_person_help: "Leurs résultats comptent quand même. Ajoutez le partenaire pour que les deux noms figurent."
+        add_partners: "Ajouter les partenaires"
+        all: "Toutes"
+        chip_one_person: "Une seule personne"
+        search: "Trouver une équipe ou un joueur"
+        none_found: "Aucune équipe ne correspond."
     team:
         add: "Ajouter une équipe"
         name: "Nom de l'équipe"
@@ -19091,12 +19100,17 @@ league_link:
         partner_not_linked: "Partenaire pas encore relié"
         one_person: "Une seule personne dans la paire pour %count% soirée - ajoutez le partenaire :|Une seule personne dans la paire pour %count% soirées - ajoutez le partenaire :"
         open_sheet: "Feuille des participants"
+        new: "Nouvelle équipe"
+        edit: "Modifier l’équipe"
+        one_person_pill: "1 personne"
+        partner_pill: "Partenaire non lié"
+        remove_question: "Retirer « %name% » de la ligue ?"
     # "Link N partners to their teams" - the reasons are LeaguePartnerLeftOut
     partners:
         title: "Partenaires à lier"
         help: "Grâce à ce lien, la ligue sait qui joue pour quelle équipe : une soirée compte pour l'équipe même si seul le partenaire vient."
         link_all: "Lier %count% partenaire à son équipe|Lier %count% partenaires à leurs équipes"
-        left_out: "Laissés de côté - à vérifier vous-même :"
+        left_out: "1 personne est laissée de côté - à vérifier|%count% personnes sont laissées de côté - à vérifier"
         two_teams: "%name% a joué avec %team% et aussi avec %teams%. Chaque résultat compte pour l'équipe avec laquelle il a été obtenu."
         pair_full: "%name% serait la troisième personne de %team%. Liez cette personne plus bas, dans la ligne de l'équipe, ou comme remplaçant."
         refused: "%name% : vous avez indiqué que cette personne ne joue pas pour %team%."
@@ -19107,14 +19121,14 @@ league_link:
         flash_none: "Personne n'a été lié - les équipes ont changé entre-temps."
     links:
         title: "Joueurs liés"
-        none: "Personne n'est encore lié à la main."
+        none: "Personne n’est lié à la main."
         not_this_team: "Pas cette équipe"
         refused: "pas cette équipe"
         link_again: "Lier à nouveau"
         other_event: "Un joueur d'un événement que vous ne gérez pas"
+        help: "Les personnes dont les résultats comptent pour cette équipe parce qu’on les a liées."
     unlinked:
         title: "Pas encore dans la ligue"
-        none: "Chaque résultat appartient à une équipe."
         help: "Résultats de vos soirées qu'aucune équipe ne prend encore. Vous seul les voyez."
         suggestions: "Peut-être :"
         add_as_teams: "Ajouter les résultats cochés comme nouvelles équipes"
@@ -19123,13 +19137,16 @@ league_link:
         add_all_help: "Les résultats des mêmes personnes, ou portant le même nom, deviennent une seule équipe."
         nameless: "Un résultat sans nom"
     entry:
-        counts_for: "Compte pour"
+        counts_for: "Compte pour l’équipe"
         not_in_league: "Pas dans cette ligue"
         substitute: "comme remplaçant"
-        save: "Enregistrer"
         choose: "Choisir…"
         counts_for_week: "Compte pour"
         own_week: "Sa propre semaine"
+        decide: "Décider"
+        which_week: "Compte pour la semaine"
+        substitute_label: "A joué avec un remplaçant"
+        substitute_help: "Le remplaçant ne devient pas membre de l’équipe."
     removed:
         title: "Équipes retirées"
         help: "Leurs résultats sont écartés. Un nouvel envoi de votre export de billetterie ne les fait pas revenir."
@@ -19138,6 +19155,9 @@ league_link:
         title: "Même équipe que…"
         help: "Déplace les billets et les joueurs de cette équipe vers l'équipe choisie et retire celle-ci."
         save: "Fusionner"
+        into: "Tout déplacer vers"
+        question: "Fusionner « %name% » avec l’équipe choisie ?"
+        confirm: "Ses billets, joueurs et résultats passent à l’équipe choisie et cette équipe disparaît. C’est irréversible."
     flash:
         team_added: "« %name% » ajoutée."
         team_saved: "Équipe enregistrée."
@@ -19173,7 +19193,6 @@ league_link:
         undo: "Annuler"
         other_event: "Un résultat d'un événement que vous ne gérez pas"
     derived:
-        title: "Reliés automatiquement :"
         ticket: "par le billet %ticket%"
         player: "le même joueur MySpeedPuzzling"
 

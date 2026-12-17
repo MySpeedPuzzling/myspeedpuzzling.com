@@ -2,28 +2,30 @@
     "Link N partners to their teams" on top of the teams page (LinkLeaguePartners). Variables: league_id, to_link and
     left_out (list<LeagueUnlinkedPartner>), teams (array<id, LeagueViewTeam>). The people are in their teams' rows below.
 #}
-<section class="card shadow-sm border-0 mb-4" id="partners" style="scroll-margin-top: calc(var(--header-height, 101px) + 1rem)" data-league-partners>
-    <div class="card-body">
-        <h2 class="h5">{{ 'league_link.partners.title'|trans }}</h2>
-        <p class="small text-muted mb-2">{{ 'league_link.partners.help'|trans }}</p>
+{% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_link.partners.title'|trans, text: 'league_link.partners.help'|trans, attr: 'id="partners" data-league-partners'} %}
+    {% block body %}
+        {% if left_out is not empty %}
+            <details class="mng-more">
+                <summary>{{ 'league_link.partners.left_out'|trans({'%count%': left_out|length}) }}</summary>
+                <ul class="mng-plain-list">
+                    {% for partner in left_out %}
+                        <li data-league-partner-left-out="{{ partner.leftOut.value }}">{{ ('league_link.partners.' ~ partner.leftOut.value)|trans({
+                            '%name%': partner.name,
+                            '%team%': teams[partner.entrantId].name ?? '',
+                            '%teams%': partner.otherEntrantIds|map(id => teams[id].name ?? '')|join(', '),
+                        }) }}</li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif %}
+    {% endblock %}
+    {% block actions %}
         {% if to_link is not empty %}
             <form method="post" action="{{ path('league_link_partners', {leagueId: league_id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('league-link-partners-' ~ league_id) }}">
                 {% for partner in to_link %}{% for participant_id in partner.participantIds %}<input type="hidden" name="partners[]" value="{{ participant_id }}:{{ partner.entrantId }}">{% endfor %}{% endfor %}
-                <button type="submit" class="btn btn-sm btn-primary" data-league-link-partners>{{ 'league_link.partners.link_all'|trans({'%count%': to_link|length}) }}</button>
+                <button type="submit" class="btn btn-primary" data-league-link-partners>{{ 'league_link.partners.link_all'|trans({'%count%': to_link|length}) }}</button>
             </form>
         {% endif %}
-        {% if left_out is not empty %}
-            <p class="small fw-semibold mt-3 mb-1">{{ 'league_link.partners.left_out'|trans }}</p>
-            <ul class="small mb-0 ps-3">
-                {% for partner in left_out %}
-                    <li data-league-partner-left-out="{{ partner.leftOut.value }}">{{ ('league_link.partners.' ~ partner.leftOut.value)|trans({
-                        '%name%': partner.name,
-                        '%team%': teams[partner.entrantId].name ?? '',
-                        '%teams%': partner.otherEntrantIds|map(id => teams[id].name ?? '')|join(', '),
-                    }) }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-    </div>
-</section>
+    {% endblock %}
+{% endembed %}

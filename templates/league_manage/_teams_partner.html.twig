@@ -1,23 +1,24 @@
 {#
-    A partner not linked yet in the team's row of the teams page: "Link" right there. Variables: league_id, partner
-    (LeagueUnlinkedPartner), teams (array<id, LeagueViewTeam>). A refused pair has its "Link again" among the team's links.
+    A partner not linked yet among the details of their team on the teams page: "Link" right there. Variables: league_id,
+    partner (LeagueUnlinkedPartner), teams (array<id, LeagueViewTeam>). A refused pair has its "Link again" among the
+    team's players.
 #}
 {% if partner.canBeLinked %}
-    <form method="post" action="{{ path('league_link_partners', {leagueId: league_id}) }}" class="small d-flex flex-wrap gap-2 align-items-center" data-league-partner-not-linked>
-        <span class="text-warning-emphasis text-break"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'league_link.team.partner_not_linked'|trans }}: {{ partner.name }}</span>
+    <form method="post" action="{{ path('league_link_partners', {leagueId: league_id}) }}" class="mng-links-form" data-league-partner-not-linked>
+        <span>{{ 'league_link.team.partner_not_linked'|trans }}: {{ partner.name }}</span>
         <input type="hidden" name="_token" value="{{ csrf_token('league-link-partners-' ~ league_id) }}">
         {% for participant_id in partner.participantIds %}<input type="hidden" name="partners[]" value="{{ participant_id }}:{{ partner.entrantId }}">{% endfor %}
-        <button type="submit" class="btn btn-link btn-sm p-0" data-league-link-partner aria-label="{{ 'league_link.partners.link'|trans }}: {{ partner.name }}">{{ 'league_link.partners.link'|trans }}</button>
+        <button type="submit" class="btn btn-outline-primary" data-league-link-partner aria-label="{{ 'league_link.partners.link'|trans }}: {{ partner.name }}">{{ 'league_link.partners.link'|trans }}</button>
         {% if partner.leftOut %}
-            <button type="submit" name="substitute" value="1" class="btn btn-link btn-sm p-0" data-league-link-substitute aria-label="{{ 'league_link.partners.link_substitute'|trans }}: {{ partner.name }}">{{ 'league_link.partners.link_substitute'|trans }}</button>
+            <button type="submit" name="substitute" value="1" class="mng-quiet" data-league-link-substitute aria-label="{{ 'league_link.partners.link_substitute'|trans }}: {{ partner.name }}">{{ 'league_link.partners.link_substitute'|trans }}</button>
         {% endif %}
     </form>
 {% elseif partner.leftOut.value != 'refused' %}
-    <div class="small text-muted" data-league-partner-not-linked>
-        <i class="bi bi-person me-1" aria-hidden="true"></i>{{ ('league_link.partners.' ~ partner.leftOut.value)|trans({
+    <p data-league-partner-not-linked>
+        {{- ('league_link.partners.' ~ partner.leftOut.value)|trans({
             '%name%': partner.name,
             '%team%': teams[partner.entrantId].name ?? '',
             '%teams%': partner.otherEntrantIds|map(id => teams[id].name ?? '')|join(', '),
-        }) }}
-    </div>
+        }) -}}
+    </p>
 {% endif %}

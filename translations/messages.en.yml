@@ -19331,10 +19331,19 @@ league_public:
             team: "Fastest teams"
 
 league_link:
-    title: "Teams and players"
     teams:
         title: "Teams (%count%)"
         none: "No teams yet."
+        help: "Who plays in the league. Their results count from any night of the week."
+        empty: "Add them one by one, or upload the ticket list of your ticketing tool."
+        upload: "Upload a ticket list"
+        one_person: "1 pair has only one person entered|%count% pairs have only one person entered"
+        one_person_help: "Their results count either way. Add the partner, so both names stand with the result."
+        add_partners: "Add the partners"
+        all: "All"
+        chip_one_person: "Only one person"
+        search: "Find a team or a player"
+        none_found: "No team like that here."
     team:
         add: "Add a team"
         name: "Team name"
@@ -19349,12 +19358,17 @@ league_link:
         partner_not_linked: "Partner not linked yet"
         one_person: "Only one person in the pair on 1 night - add the partner:|Only one person in the pair on %count% nights - add the partner:"
         open_sheet: "Participants sheet"
+        new: "New team"
+        edit: "Edit the team"
+        one_person_pill: "1 person"
+        partner_pill: "Partner not linked"
+        remove_question: "Remove “%name%” from the league?"
     # "Link N partners to their teams" - the reasons are LeaguePartnerLeftOut
     partners:
         title: "Partners to link"
         help: "Linking tells the league who plays for which team, so a night counts for the team even when only the partner comes."
         link_all: "Link 1 partner to their team|Link %count% partners to their teams"
-        left_out: "Left out - have a look at them yourself:"
+        left_out: "1 person is left out - have a look|%count% people are left out - have a look"
         two_teams: "%name% played with %team% and also with %teams%. Each result counts for the team they played with."
         pair_full: "%name% would be a third person in %team%. Link them in the team's row below, or as a substitute."
         refused: "%name%: you said they do not play for %team%."
@@ -19365,14 +19379,14 @@ league_link:
         flash_none: "Nobody was linked - the teams have changed meanwhile."
     links:
         title: "Linked players"
-        none: "Nobody is linked by hand yet."
+        none: "Nobody is linked by hand."
         not_this_team: "Not this team"
         refused: "not this team"
         link_again: "Link again"
         other_event: "A player of an event you do not manage"
+        help: "Whose results count for this team because somebody linked them."
     unlinked:
         title: "Not in the league yet"
-        none: "Every result belongs to a team."
         help: "Results of your nights that no team takes yet. Only you see them."
         suggestions: "Maybe:"
         add_as_teams: "Add the ticked ones as new teams"
@@ -19381,13 +19395,16 @@ league_link:
         add_all_help: "Results of the same people, or with the same name, become one team."
         nameless: "A result without names"
     entry:
-        counts_for: "Counts for"
+        counts_for: "Counts for the team"
         not_in_league: "Not in this league"
         substitute: "as a substitute"
-        save: "Save"
         choose: "Choose…"
         counts_for_week: "Counts for"
         own_week: "Its own week"
+        decide: "Decide"
+        which_week: "Counts for the week"
+        substitute_label: "Played with a substitute"
+        substitute_help: "The substitute does not become a member of the team."
     removed:
         title: "Removed teams"
         help: "Their results are left out. A new upload of your ticketing export does not bring them back."
@@ -19396,6 +19413,9 @@ league_link:
         title: "Same team as…"
         help: "Moves this team's tickets and players to the chosen team and removes this one."
         save: "Merge"
+        into: "Move everything to"
+        question: "Merge “%name%” into the chosen team?"
+        confirm: "Its tickets, players and results go to the chosen team, and this team disappears. This cannot be undone."
     flash:
         team_added: "“%name%” added."
         team_saved: "Team saved."
@@ -19431,7 +19451,6 @@ league_link:
         undo: "Undo"
         other_event: "A result of an event you do not manage"
     derived:
-        title: "Linked automatically:"
         ticket: "by the ticket %ticket%"
         player: "the same MySpeedPuzzling player"
 

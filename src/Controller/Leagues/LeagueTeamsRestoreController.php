@@ -59,6 +59,7 @@ final class LeagueTeamsRestoreController extends AbstractController
             $this->messageBus->dispatch(new RestoreLeagueEntrant($request->request->getString('entrantId'), $leagueId));
             $this->leagueLiveUpdates->changed($leagueId);
             $this->addFlash('success', $this->translator->trans('league_link.flash.team_restored'));
+            $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'team-' . strtolower($request->request->getString('entrantId')));
         } catch (LeagueEntrantNotFound | LeagueLinkRefused $refused) {
             $this->addFlash('danger', $this->refusals->message($refused));
         }

@@ -19041,10 +19041,19 @@ league_public:
             team: "最速チーム"
 
 league_link:
-    title: "チームとプレイヤー"
     teams:
         title: "チーム（%count%）"
         none: "まだチームがありません。"
+        help: "リーグに参加するチームです。その週のどの夜の結果も対象になります。"
+        empty: "1チームずつ追加するか、チケット販売ツールのチケット一覧をアップロードしてください。"
+        upload: "チケット一覧をアップロード"
+        one_person: "%count%組のペアは1人しか登録されていません"
+        one_person_help: "結果はこのままでも対象になります。パートナーを追加すると、結果に2人の名前が並びます。"
+        add_partners: "パートナーを追加"
+        all: "すべて"
+        chip_one_person: "1人のみ"
+        search: "チーム・プレイヤーを探す"
+        none_found: "該当するチームはありません。"
     team:
         add: "チームを追加"
         name: "チーム名"
@@ -19059,12 +19068,17 @@ league_link:
         partner_not_linked: "パートナーはまだリンクされていません"
         one_person: "ペアに1人しかいない夜が%count%回あります。パートナーを追加:"
         open_sheet: "参加者シート"
+        new: "新しいチーム"
+        edit: "チームを編集"
+        one_person_pill: "1人"
+        partner_pill: "パートナー未リンク"
+        remove_question: "「%name%」をリーグから外しますか？"
     # "Link N partners to their teams" - the reasons are LeaguePartnerLeftOut
     partners:
         title: "リンクするパートナー"
         help: "リンクすると誰がどのチームで参加しているかがリーグに伝わり、パートナーだけが来た夜の結果もチームに加算されます。"
         link_all: "パートナー%count%人をチームにリンク"
-        left_out: "対象外（ご自身でご確認ください）:"
+        left_out: "対象外の人が%count%人います（ご確認ください）"
         two_teams: "%name%は%team%のほか、%teams%とも参加しています。結果はそれぞれ一緒に参加したチームに加算されます。"
         pair_full: "%name%を加えると%team%は3人になります。下のチームの欄で、または補欠としてリンクしてください。"
         refused: "%name%: %team%のメンバーではないと設定されています。"
@@ -19075,14 +19089,14 @@ league_link:
         flash_none: "誰もリンクされませんでした。その間にチームが変更されています。"
     links:
         title: "リンクされたプレイヤー"
-        none: "手動でリンクされた人はまだいません。"
+        none: "手動でリンクされた人はいません。"
         not_this_team: "このチームではない"
         refused: "このチームではない"
         link_again: "再度リンク"
         other_event: "あなたが管理していないイベントのプレイヤー"
+        help: "手動でリンクされ、このチームの結果として数えられる人です。"
     unlinked:
         title: "まだリーグに入っていない結果"
-        none: "すべての結果がいずれかのチームに属しています。"
         help: "まだどのチームにも属していない夜の結果です。あなただけに表示されます。"
         suggestions: "候補："
         add_as_teams: "チェックしたものを新しいチームとして追加"
@@ -19091,13 +19105,16 @@ league_link:
         add_all_help: "同じ人、または同じ名前の結果は1つのチームになります。"
         nameless: "名前のない結果"
     entry:
-        counts_for: "集計先"
+        counts_for: "対象チーム"
         not_in_league: "このリーグに含めない"
         substitute: "補欠として"
-        save: "保存"
         choose: "選択…"
         counts_for_week: "集計先の週"
         own_week: "本来の週"
+        decide: "決める"
+        which_week: "対象の週"
+        substitute_label: "代わりの人と参加"
+        substitute_help: "代わりの人はチームのメンバーにはなりません。"
     removed:
         title: "削除されたチーム"
         help: "結果は除外されます。チケット販売のエクスポートを再アップロードしても戻りません。"
@@ -19106,6 +19123,9 @@ league_link:
         title: "同じチーム…"
         help: "このチームのチケットとプレイヤーを選んだチームに移し、このチームを削除します。"
         save: "統合"
+        into: "統合先"
+        question: "「%name%」を選んだチームに統合しますか？"
+        confirm: "チケット・プレイヤー・結果は選んだチームに移り、このチームはなくなります。元に戻せません。"
     flash:
         team_added: "「%name%」を追加しました。"
         team_saved: "チームを保存しました。"
@@ -19141,7 +19161,6 @@ league_link:
         undo: "元に戻す"
         other_event: "あなたが管理していないイベントの結果"
     derived:
-        title: "自動でリンク："
         ticket: "チケット%ticket%による"
         player: "同じMySpeedPuzzlingプレイヤー"
 

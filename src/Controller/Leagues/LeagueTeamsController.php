@@ -74,10 +74,11 @@ final class LeagueTeamsController extends AbstractController
             }
 
             $team = LeagueTeamFormData::submitted($request);
+            $newId = Uuid::uuid7();
 
             try {
                 $this->messageBus->dispatch(new AddLeagueEntrant(
-                    entrantId: Uuid::uuid7(),
+                    entrantId: $newId,
                     leagueId: $leagueId,
                     name: $team['name'],
                     divisionId: $team['divisionId'] !== '' ? $team['divisionId'] : null,
@@ -86,6 +87,7 @@ final class LeagueTeamsController extends AbstractController
                 ));
                 $this->leagueLiveUpdates->changed($leagueId);
                 $this->addFlash('success', $this->translator->trans('league_link.flash.team_added', ['%name%' => trim($team['name'])]));
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'team-' . $newId->toString());
 
                 return $this->redirectToRoute('league_teams', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused | LeagueExternalIdTaken | LeagueLinkRefused $refused) {

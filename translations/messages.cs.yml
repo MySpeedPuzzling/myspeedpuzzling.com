@@ -19075,10 +19075,19 @@ league_public:
             team: "Nejrychlejší týmy"
 
 league_link:
-    title: "Týmy a hráči"
     teams:
         title: "Týmy (%count%)"
         none: "Zatím žádné týmy."
+        help: "Kdo hraje v lize. Jejich výsledky se počítají z kteréhokoli večera v týdnu."
+        empty: "Přidej je po jednom, nebo nahraj seznam vstupenek ze svého prodejního nástroje."
+        upload: "Nahrát seznam vstupenek"
+        one_person: "1 dvojice má zadaného jen jednoho člověka|%count% dvojice mají zadaného jen jednoho člověka|%count% dvojic má zadaného jen jednoho člověka"
+        one_person_help: "Výsledky se počítají i tak. Doplň parťáka, ať jsou u výsledku obě jména."
+        add_partners: "Doplnit parťáky"
+        all: "Všechny"
+        chip_one_person: "Jen jeden člověk"
+        search: "Najít tým nebo hráče"
+        none_found: "Žádný takový tým tu není."
     team:
         add: "Přidat tým"
         name: "Název týmu"
@@ -19093,12 +19102,17 @@ league_link:
         partner_not_linked: "Spoluhráč zatím není propojený"
         one_person: "Jen jeden člověk ve dvojici v %count% večeru - doplň spoluhráče:|Jen jeden člověk ve dvojici ve %count% večerech - doplň spoluhráče:|Jen jeden člověk ve dvojici v %count% večerech - doplň spoluhráče:"
         open_sheet: "Tabulka účastníků"
+        new: "Nový tým"
+        edit: "Upravit tým"
+        one_person_pill: "1 člověk"
+        partner_pill: "Parťák nepropojený"
+        remove_question: "Odebrat „%name%“ z ligy?"
     # "Link N partners to their teams" - the reasons are LeaguePartnerLeftOut
     partners:
         title: "Spoluhráči k propojení"
         help: "Propojením liga pozná, kdo za který tým hraje, takže se týmu večer započítá, i když přijde jen spoluhráč."
         link_all: "Propojit 1 spoluhráče s jeho týmem|Propojit %count% spoluhráče s jejich týmy|Propojit %count% spoluhráčů s jejich týmy"
-        left_out: "Vynecháno - podívej se na ně:"
+        left_out: "1 člověk zůstal stranou - podívej se|%count% lidé zůstali stranou - podívej se|%count% lidí zůstalo stranou - podívej se"
         two_teams: "%name%: kromě týmu %team% hraje i s týmem %teams%. Každý výsledek se počítá týmu, se kterým vznikl."
         pair_full: "%name% by v týmu %team% byl třetí člověk. Propoj ho dole u týmu, nebo jako náhradníka."
         refused: "%name%: podle tebe nehraje za tým %team%."
@@ -19109,14 +19123,14 @@ league_link:
         flash_none: "Nikdo nebyl propojen - týmy se mezitím změnily."
     links:
         title: "Propojení hráči"
-        none: "Zatím nikdo není propojený ručně."
+        none: "Nikdo není propojený ručně."
         not_this_team: "Není z tohoto týmu"
         refused: "není z tohoto týmu"
         link_again: "Znovu propojit"
         other_event: "Hráč akce, kterou nespravujete"
+        help: "Čí výsledky se počítají za tento tým, protože je s ním někdo propojil."
     unlinked:
         title: "Zatím mimo ligu"
-        none: "Každý výsledek patří nějakému týmu."
         help: "Výsledky vašich večerů, které zatím nepatří žádnému týmu. Vidíte je jen vy."
         suggestions: "Možná:"
         add_as_teams: "Přidat zaškrtnuté jako nové týmy"
@@ -19125,13 +19139,16 @@ league_link:
         add_all_help: "Výsledky stejných lidí nebo se stejným jménem se stanou jedním týmem."
         nameless: "Výsledek bez jmen"
     entry:
-        counts_for: "Počítá se pro"
+        counts_for: "Počítá se týmu"
         not_in_league: "Není v této lize"
         substitute: "jako náhradník"
-        save: "Uložit"
         choose: "Vyberte…"
         counts_for_week: "Počítá se pro"
         own_week: "Vlastní týden"
+        decide: "Rozhodnout"
+        which_week: "Počítá se do týdne"
+        substitute_label: "Hráli s náhradníkem"
+        substitute_help: "Náhradník se tím nestane členem týmu."
     removed:
         title: "Odebrané týmy"
         help: "Jejich výsledky se nepočítají. Nové nahrání exportu vstupenek je nevrátí."
@@ -19140,6 +19157,9 @@ league_link:
         title: "Stejný tým jako…"
         help: "Přesune vstupenky a hráče tohoto týmu do vybraného týmu a tento odebere."
         save: "Sloučit"
+        into: "Přesunout vše do týmu"
+        question: "Sloučit „%name%“ do vybraného týmu?"
+        confirm: "Jeho vstupenky, hráči i výsledky přejdou do vybraného týmu a tento tým zmizí. Nejde to vrátit."
     flash:
         team_added: "„%name%“ přidán."
         team_saved: "Tým uložen."
@@ -19175,7 +19195,6 @@ league_link:
         undo: "Vrátit zpět"
         other_event: "Výsledek akce, kterou nespravujete"
     derived:
-        title: "Propojeno automaticky:"
         ticket: "podle vstupenky %ticket%"
         player: "stejný hráč MySpeedPuzzling"
 

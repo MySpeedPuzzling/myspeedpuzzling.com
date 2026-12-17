@@ -56,6 +56,7 @@
 
     {#- A GET form: the answer comes back as ?kind= and is sent on (EventWizardEntryController) -#}
     <form method="get" action="{{ path('event_wizard') }}" data-event-wizard-entry data-controller="organizer-form" data-action="change->organizer-form#update">
+        {% if organization_id is not null %}<input type="hidden" name="organization" value="{{ organization_id }}">{% endif %}
         <section class="mng-section">
             {% if managed_series is not empty or unfinished is not empty %}<div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-new-title">{{ 'event_wizard.entry.something_new'|trans }}</h2></div>{% endif %}
             <div class="wz-kinds" role="radiogroup" aria-label="{{ 'event_wizard_backfill.entry.question'|trans }}">
@@ -64,7 +65,7 @@
                     {%- set text_key = past ? 'event_wizard_backfill.entry.past' : 'event_wizard.entry.' ~ choice.value -%}
                     <div class="mng-option wz-kind"{% if past %} data-event-wizard-past-choice{% endif %}>
                         <label class="mng-option-label" for="event-wizard-kind-{{ choice.value }}">
-                            <input class="form-check-input" type="radio" name="kind" value="{{ choice.value }}" id="event-wizard-kind-{{ choice.value }}"{% if choice.value == 'one_round' %} checked{% endif %} required>
+                            <input class="form-check-input" type="radio" name="kind" value="{{ choice.value }}" id="event-wizard-kind-{{ choice.value }}" required>
                             <span class="wz-icon" aria-hidden="true"><i class="bi {{ icons[choice.value] ?? 'bi-calendar-event' }}"></i></span>
                             <span>
                                 <span class="mng-option-title">{{ (choice.value == 'series' and managed_series is not empty ? 'event_wizard.entry.series_new' : text_key)|trans }}</span>
@@ -72,48 +73,17 @@
                             </span>
                         </label>
                     </div>
-                    {#- Several rounds: the follow-up question (W5) - its answer picks the Structure step's template -#}
-                    {% if choice.value == 'several_rounds' %}
-                        <div class="mng-card wz-kind-follow mb-0" data-organizer-form-target="part" data-show-field="kind" data-show-values="several_rounds" data-event-wizard-structure-question hidden>
-                            <h3 class="wz-q-title mb-2" id="event-wizard-structure-title">{{ 'event_wizard.entry.qualify_question'|trans }}</h3>
-                            <div class="mng-options mng-options--cards" role="radiogroup" aria-labelledby="event-wizard-structure-title">
-                                {% for template in structure_templates %}
-                                    {{ include('organizer/_option.html.twig', {
-                                        name: 'structure', value: template.value, checked: loop.first, attr: 'id="event-wizard-structure-' ~ template.value ~ '"',
-                                        title: ('event_wizard.entry.qualify_' ~ template.value)|trans, text: ('event_wizard.entry.qualify_' ~ template.value ~ '_help')|trans,
-                                    }, with_context = false) }}
-                                {% endfor %}
-                            </div>
-                        </div>
-                    {% endif %}
                 {% endfor %}
             </div>
         </section>
 
-        {% if organization_choices is not empty %}
-            <div class="mng-card wz-q">
-                <div class="wz-q-head">
-                    <h2 class="wz-q-title"><label for="event-wizard-organization">{{ 'organizer_tools.form.organization'|trans }}</label></h2>
-                    <p class="wz-q-help">{{ 'organizer_tools.form.organization_help'|trans }}</p>
-                </div>
-                <div class="wz-q-body">
-                    <select class="form-select mng-field-narrow" name="organization" id="event-wizard-organization">
-                        <option value="">{{ 'organizer_tools.form.organization_none'|trans }}</option>
-                        {% for choice in organization_choices %}
-                            <option value="{{ choice.id }}"{% if choice.id == organization_id %} selected{% endif %}>{{ choice.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
-        {% endif %}
-
-        {#- What Continue goes on with: the chosen card may be out of sight, and a league or a past event asks more first -#}
+        {#- Continue comes with the choice (.wz-entry-bar) and says what it goes on with: the chosen card may be out of sight -#}
         {% set chosen %}
             {% for choice in choices %}
-                <span data-organizer-form-target="part" data-show-field="kind" data-show-values="{{ choice.value }}"{% if choice.value != 'one_round' %} hidden{% endif %}>{{ (choice.value == 'series' and managed_series is not empty ? 'event_wizard.entry.series_new' : choice.value == 'past' ? 'event_wizard_backfill.entry.past' : 'event_wizard.entry.' ~ choice.value)|trans }}</span>
+                <span data-organizer-form-target="part" data-show-field="kind" data-show-values="{{ choice.value }}" hidden>{{ (choice.value == 'series' and managed_series is not empty ? 'event_wizard.entry.series_new' : choice.value == 'past' ? 'event_wizard_backfill.entry.past' : 'event_wizard.entry.' ~ choice.value)|trans }}</span>
             {% endfor %}
         {% endset %}
-        {{ include('event_wizard/_bar.html.twig', {note: chosen}, with_context = false) }}
+        <div class="wz-entry-bar">{{ include('event_wizard/_bar.html.twig', {note: chosen}, with_context = false) }}</div>
     </form>
 
     {% if events_to_copy is not empty %}
@@ -130,7 +100,7 @@
                         {%- set name = (event.seriesName is not null ? event.seriesName ~ ' · ' : '') ~ event.name -%}
                         <li class="mng-row">
                             <div class="mng-row-main">
-                                <div class="mng-row-title">{{ name }}{% if event.isDraft %} <span class="mng-pill mng-pill--draft">{{ 'event_wizard.entry.draft'|trans }}</span>{% endif %}</div>
+                                <div class="mng-row-title">{{ name }}</div>
                                 {% if event.dateFrom is not null %}<div class="mng-row-sub">{{ event.dateFrom|events_date('yMMMEd') }}</div>{% endif %}
                             </div>
                             <div class="mng-row-aside"><a href="{{ path('duplicate_competition', {competitionId: event.competitionId}) }}" class="btn btn-outline-secondary" aria-label="{{ 'event_wizard.entry.copy'|trans }}: {{ name }}">{{ 'event_wizard.entry.copy'|trans }}</a></div>
@@ -150,6 +120,7 @@
                 <div class="mng-row-main">
                     <div class="mng-row-title">{{ item.name }}</div>
                     <div class="mng-row-sub">{{ ('event_wizard.entry.unfinished_kind.' ~ item.kind)|trans }}{% if item.day is not null %} · {{ item.day|events_date('yMMMEd') }}{% endif %}</div>
+                    {% if item.nextStepKey is not null %}<div class="mng-row-sub" data-unfinished-next>{{ 'event_wizard.entry.unfinished_next'|trans({'%step%': item.nextStepKey|trans}) }}</div>{% endif %}
                 </div>
                 <div class="mng-row-aside"><a href="{{ path(routes[item.kind][0], {(routes[item.kind][1]): item.id}) }}" class="btn btn-outline-secondary" aria-label="{{ 'league_wizard.entry.continue'|trans }}: {{ item.name }}">{{ 'league_wizard.entry.continue'|trans }}</a></div>
             </li>

@@ -20,6 +20,8 @@ readonly final class UnfinishedWizard
         public string $id,
         public string $name,
         public null|DateTimeImmutable $day = null,
+        // The name of the step Continue opens (a translation key)
+        public null|string $nextStepKey = null,
     ) {
     }
 }

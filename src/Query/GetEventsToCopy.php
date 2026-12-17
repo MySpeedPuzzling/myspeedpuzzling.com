@@ -12,8 +12,8 @@ use SpeedPuzzling\Web\Results\EventToCopy;
 /**
  * The event creation wizard's "Copy one of your events" (W-creation-wizard-research.md §3.1): the most recent events and
  * editions the player may edit (GetCompetitionPermissions - their own, their series', their organization's), newest
- * first by date. Organiser tooling for the player's own rows - their drafts (`is_draft`) are listed and tagged, they
- * may copy a draft too.
+ * first by date. Their drafts (`is_draft`) are left out: a draft is continued ("Continue where you left off"), a copy of it
+ * would be a second one.
  */
 readonly final class GetEventsToCopy
 {
@@ -35,15 +35,16 @@ readonly final class GetEventsToCopy
         }
 
         $query = <<<SQL
-SELECT c.id::text AS id, c.name, cs.name AS series_name, c.date_from, c.is_draft
+SELECT c.id::text AS id, c.name, cs.name AS series_name, c.date_from
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE c.id IN (:ids)
+    AND NOT c.is_draft
 ORDER BY COALESCE(c.date_from, c.created_at::date) DESC NULLS LAST, c.id DESC
 LIMIT :limit
 SQL;
 
-        /** @var list<array{id: string, name: string, series_name: null|string, date_from: null|string, is_draft: bool}> $rows */
+        /** @var list<array{id: string, name: string, series_name: null|string, date_from: null|string}> $rows */
         $rows = $this->database->executeQuery(
             $query,
             ['ids' => $ids, 'limit' => $limit],
@@ -55,7 +56,6 @@ SQL;
             name: $row['name'],
             seriesName: $row['series_name'],
             dateFrom: $row['date_from'] !== null ? new DateTimeImmutable($row['date_from']) : null,
-            isDraft: (bool) $row['is_draft'],
         ), $rows);
     }
 }

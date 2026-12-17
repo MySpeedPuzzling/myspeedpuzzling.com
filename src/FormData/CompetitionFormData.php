@@ -19,7 +19,7 @@ final class CompetitionFormData
     private const int MAX_DURATION_DAYS = 92;
 
     public function __construct(
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(message: 'competition_name_required')]
         #[Assert\Length(max: 250)]
         public null|string $name = null,
         #[Assert\Length(max: 250)]
@@ -76,19 +76,19 @@ final class CompetitionFormData
         }
 
         if ($this->location === null || trim($this->location) === '') {
-            $context->buildViolation('This value should not be blank.')
+            $context->buildViolation('competition_location_required')
                 ->atPath('location')
                 ->addViolation();
         }
 
         if ($this->dateFrom === null) {
-            $context->buildViolation('This value should not be blank.')
+            $context->buildViolation('competition_date_required')
                 ->atPath('dateFrom')
                 ->addViolation();
         }
 
         if ($this->dateTo === null) {
-            $context->buildViolation('This value should not be blank.')
+            $context->buildViolation('competition_date_required')
                 ->atPath('dateTo')
                 ->addViolation();
         }

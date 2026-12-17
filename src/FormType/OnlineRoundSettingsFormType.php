@@ -89,7 +89,7 @@ final class OnlineRoundSettingsFormType extends AbstractType
             $builder->add('participantsSeeEachOther', CheckboxType::class, [
                 'required' => false,
                 'label' => 'online_rounds.settings.video.see_each_other',
-                'help' => 'online_rounds.settings.video.see_each_other_help',
+                'help' => 'live_video.see_each_other_help',
                 'label_attr' => ['class' => 'checkbox-switch'],
             ]);
         }

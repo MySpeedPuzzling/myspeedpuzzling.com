@@ -11074,7 +11074,6 @@ compete:
         consent_periodic: "alle 30 Sekunden ein kleines Foto (in den letzten 3 Minuten vor dem Start alle 10 Sekunden), eines von Ihrer leeren Unterlage, eines beim Start und eines am Ende"
         consent_finish: "bei jedem Tipp auf „Fertig“ – oder wenn Sie die Hände heben, sofern der Veranstalter die Fertig-Erkennung verwendet – ein großes Foto und Bilder der 5 Sekunden davor und danach"
         consent_who: "Die Veranstalter dieses Wettbewerbs und das MySpeedPuzzling-Team sehen sie – sonst niemand, keine Dritten."
-        consent_video: "Wenn der Veranstalter Live-Video einschaltet, wird Ihre Puzzle-Kamera außerdem den Veranstaltern live gezeigt und, wenn der Veranstalter es erlaubt, auch den anderen Teilnehmern. Sie wird nicht aufgezeichnet."
         consent_how_long: "Die kleinen Fotos werden 30 Tage nach der Aufnahme gelöscht, die anderen 12 Monate nach der Aufnahme."
         consent_withdraw: "Sie können widersprechen, indem Sie an %email% schreiben – wir prüfen den Widerspruch und löschen Ihre Fotos, wenn er durchgreift."
         consent_privacy: "Wie wir mit diesen Daten umgehen: Datenschutzerklärung, Abschnitt 22"
@@ -11395,7 +11394,6 @@ online_rounds:
             enabled: "Live-Video"
             enabled_help: "Die Handys der Teilnehmer zeigen ihre Puzzle-Kamera live im Kontrollraum. Der Moderator kann mit allen sprechen und Teilnehmer, die fertig sind, ins Studio einladen."
             see_each_other: "Teilnehmer sehen sich gegenseitig"
-            see_each_other_help: "Mit Live-Video können sich die Teilnehmer auch gegenseitig über die Puzzle-Kameras sehen, wie in einem Videoanruf. Aus: Nur die Moderatoren sehen sie."
         live_note: "Geöffnete Handys der Teilnehmer übernehmen eine Änderung innerhalb weniger Sekunden."
         save: "Einstellungen speichern"
         reference:
@@ -22291,3 +22289,6 @@ settings:
         help: "3 bis 8 Buchstaben und Zahlen. Dein alter Link funktioniert weiter, bis jemand anderes diesen Code nimmt."
         saved: "Dein neuer Link funktioniert jetzt."
         taken: "Dieser Code ist schon vergeben. Versuche einen anderen."
+live_video:
+    see_each_other_help: "An: Die Seiten der Teilnehmer zeigen auch die Puzzle-Kameras der anderen, wie in einem Videoanruf. Aus: Nur die Seiten der Moderatoren zeigen sie. Das entscheidet nur, was unsere Seiten zeigen - andere Personen im Videoraum der Runde könnten eine Puzzle-Kamera trotzdem sehen."
+    consent_video: "Wenn der Veranstalter Live-Video einschaltet, wird Ihre Puzzle-Kamera den Veranstaltern live gezeigt. Auch die anderen Personen im Videoraum der Runde können sie sehen - ob die Seiten der Teilnehmer sie zeigen, entscheidet der Veranstalter. Sie wird nicht aufgezeichnet."

@@ -11074,7 +11074,6 @@ compete:
         consent_periodic: "una foto pequeña cada 30 segundos (cada 10 segundos en los 3 últimos minutos antes del inicio), una de tu tapete vacío, una al inicio y otra al final"
         consent_finish: "una foto a tamaño completo y los 5 segundos de antes y de después cada vez que tocas «Terminado» o levantas las manos, si el organizador usa la detección del final"
         consent_who: "Las ven los organizadores de esta competición y el equipo de MySpeedPuzzling: nadie más, ningún tercero."
-        consent_video: "Si el organizador activa el vídeo en directo, la cámara de tu puzzle se muestra también en directo a los organizadores y, si el organizador lo permite, a los demás participantes. No se graba."
         consent_how_long: "Las fotos pequeñas se borran 30 días después de tomarse; las demás, 12 meses después de tomarse."
         consent_withdraw: "Puedes oponerte escribiendo a %email%: lo valoramos y, si tu oposición prevalece, borramos tus fotos."
         consent_privacy: "Cómo tratamos estos datos: política de privacidad, sección 22"
@@ -11395,7 +11394,6 @@ online_rounds:
             enabled: "Vídeo en directo"
             enabled_help: "Los móviles de los participantes muestran en directo su cámara del puzzle en la sala de control. El presentador puede hablar con todos e invitar al estudio a quienes terminen."
             see_each_other: "Los participantes se ven entre sí"
-            see_each_other_help: "Con el vídeo en directo activado, los participantes también pueden ver las cámaras de los demás, como en una videollamada. Desactivado: solo los moderadores las ven."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:
@@ -22294,3 +22292,6 @@ settings:
         help: "De 3 a 8 letras y números. Tu enlace anterior sigue funcionando hasta que otra persona tome ese código."
         saved: "Tu nuevo enlace ya funciona."
         taken: "Este código ya está en uso. Prueba con otro."
+live_video:
+    see_each_other_help: "Activado: las páginas de los participantes también muestran las cámaras de los demás, como en una videollamada. Desactivado: solo las páginas de los moderadores las muestran. Solo decide lo que muestran nuestras páginas: otras personas en la sala de vídeo de la ronda podrían ver igualmente la cámara de un puzzle."
+    consent_video: "Si el organizador activa el vídeo en directo, la cámara de tu puzzle se muestra en directo a los organizadores. Las demás personas en la sala de vídeo de la ronda también pueden verla; el organizador decide si las páginas de los participantes la muestran. No se graba."

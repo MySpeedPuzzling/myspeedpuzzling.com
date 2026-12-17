@@ -137,6 +137,14 @@ final class RealtimeKitKeysTest extends WebTestCase
         self::assertSame('studio:' . self::ROUND, $answer['room']);
         self::assertSame(['*'], $answer['voices']);
         self::assertNotNull($this->connection()->fetchOne('SELECT on_air_from FROM studio_invite WHERE id = :id', ['id' => $invite->id->toString()]), 'RealtimeKit has no webhooks: the studio key records the guest on air');
+
+        // The host's "Thank you": the guest's participant in the studio goes at RealtimeKit - off air for good
+        $this->post($this->signedIn(PlayerFixture::PLAYER_ADMIN), '/en/online-rounds/' . self::ROUND . '/studio-invites/' . $invite->id->toString() . '/end', []);
+        self::assertResponseIsSuccessful();
+        $last = RealtimeKitHttpMock::requests()[array_key_last(RealtimeKitHttpMock::requests())];
+        self::assertSame('DELETE', $last['method']);
+        self::assertStringEndsWith('/meetings/meeting-1/participants/participant-2', $last['url']);
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM live_video_member'));
     }
 
     public function testAHostCarriesARandomIdAndTheHostRole(): void

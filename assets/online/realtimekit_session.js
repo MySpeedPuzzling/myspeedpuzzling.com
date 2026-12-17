@@ -651,7 +651,8 @@ export async function joinRoom({
         }
     });
 
-    const pollTimer = (win ?? globalThis).setInterval?.(() => refresh(), PEERS_POLL_MS) ?? null;
+    // What peers publish changes without an event for the peers nobody subscribed to: looked at, and subscribed, again
+    const pollTimer = (win ?? globalThis).setInterval?.(() => peersChanged(), PEERS_POLL_MS) ?? null;
 
     // ---- the page's own tracks
 

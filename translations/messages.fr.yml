@@ -11069,7 +11069,6 @@ compete:
         consent_periodic: "une petite photo toutes les 30 secondes (toutes les 10 secondes pendant les 3 dernières minutes avant le départ), une de votre tapis vide, une au départ et une à la fin"
         consent_finish: "une photo en haute résolution, ainsi que les 5 secondes avant et après, chaque fois que vous appuyez sur « Terminé » ou levez les mains, si l'organisateur utilise la détection de fin"
         consent_who: "Les organisateurs de cette compétition et l'équipe MySpeedPuzzling les voient – personne d'autre, aucun tiers."
-        consent_video: "Si l'organisateur active la vidéo en direct, la caméra filmant votre puzzle est aussi montrée en direct aux organisateurs et, si l'organisateur l'autorise, aux autres participants. Elle n'est pas enregistrée."
         consent_how_long: "Les petites photos sont supprimées 30 jours après avoir été prises, les autres 12 mois après avoir été prises."
         consent_withdraw: "Vous pouvez vous y opposer en écrivant à %email% – nous examinons alors votre opposition et, si elle l'emporte, supprimons vos photos."
         consent_privacy: "Comment nous traitons ces données : politique de confidentialité, section 22"
@@ -11390,7 +11389,6 @@ online_rounds:
             enabled: "Vidéo en direct"
             enabled_help: "Les téléphones des participants montrent leur caméra sur le puzzle en direct dans la salle de contrôle. L'animateur peut parler à tout le monde et inviter au studio ceux qui ont terminé."
             see_each_other: "Les participants se voient entre eux"
-            see_each_other_help: "Avec la vidéo en direct, les participants peuvent aussi voir les caméras des autres, comme dans un appel vidéo. Désactivé : seuls les modérateurs les voient."
         live_note: "Les téléphones des participants déjà ouverts prennent en compte un changement en quelques secondes."
         save: "Enregistrer les paramètres"
         reference:
@@ -22287,3 +22285,6 @@ settings:
         help: "De 3 à 8 lettres et chiffres. Votre ancien lien fonctionne tant que personne d'autre ne prend ce code."
         saved: "Votre nouveau lien fonctionne."
         taken: "Ce code est déjà pris. Essayez-en un autre."
+live_video:
+    see_each_other_help: "Activé : les pages des participants montrent aussi les caméras des autres, comme dans un appel vidéo. Désactivé : seules les pages des modérateurs les montrent. Cela décide seulement de ce que montrent nos pages - d'autres personnes dans la salle vidéo de la manche pourraient tout de même voir une caméra."
+    consent_video: "Si l'organisateur active la vidéo en direct, la caméra filmant votre puzzle est montrée en direct aux organisateurs. Les autres personnes dans la salle vidéo de la manche peuvent aussi la voir - l'organisateur décide si les pages des participants la montrent. Elle n'est pas enregistrée."

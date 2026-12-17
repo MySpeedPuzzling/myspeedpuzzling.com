@@ -9,26 +9,20 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 ## 1.2.1 - not released yet
 
-Android gets here what came after its 1.2.0 (build 1577): the *(both)* lines below about Settings, collections and Back over
-unsaved text. The iPhone has them in 1.2.0 already.
+Both apps go out with it together (Jan, 2026-12-17). The iPhone skips 1.2.0: it gets the *(both)* lines of 1.2.0 with this
+version, next to the lines here.
 
+- The app icon keeps the Santa hat until Jan says otherwise. On Android it was only in build 1577, now it is in main like on the
+  iPhone *(Android)* - [tools/store-assets/README.md](../../../tools/store-assets/README.md) "The Santa hat"
+- Back asks "Leave without saving?" when something typed on Edit profile is not saved yet: the bar's Back, the swipe from
+  the edge and Android's system Back *(both)* - [native-chrome.md](native-chrome.md) "Back over unsaved text"
 - Coming back to the app after iOS ended its pages could crash it: Hotwire replaced the session of a page that was still loading
   *(iOS)* - [crash-reporting.md](crash-reporting.md) "A delegate that is gone"
-
-## 1.2.0 - Google Play 2026-12-17 (build 1577), iOS not sent yet
-
-Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this version. Build 1577 is `5686477de` with the
-Santa hat icon *(Android, only this build)*: what was merged later (Settings, collections, Back over unsaved text) is **not** in it and needs a new
-Android number.
-
-- A picture made in the editor ("Share your result") goes straight to the app: no upload, no waiting for an address, and it works on a
-  slow line. On the iPhone the app knows whether it was really shared *(both)* - [share-studio.md](share-studio.md)
-- The month recap ("Your December is ready") is in the app too: all its pages shared or saved at once *(both)* -
-  [month-recap.md](../month-recap.md)
-- "Story" puts the picture into Instagram's story editor, the photo and our label as two layers. Hidden until the website has the Meta
-  App ID (`INSTAGRAM_STORIES_APP_ID`) *(both)* - [share-studio.md](share-studio.md) "Instagram stories"
-- The picture editor ("Share your result") and the month recap open full screen. The server's rules bring it to every installed version; the copy
-  inside the app is in this one *(both)* - [result-picture.md](../result-picture.md)
+- A page that iOS ends again right after it came back no longer loads in a loop: after the second time within 30 seconds the
+  error screen says so, with Try again. Hidden tabs iOS ended load when they are opened, not all at once *(iOS)* -
+  [native-chrome.md](native-chrome.md) "A page that keeps ending"
+- "Screen stuck without a page" is reported after 30 seconds instead of 15: the reports were slow connections whose page
+  came *(iOS)* - [crash-reporting.md](crash-reporting.md) "Stuck screen watchdog"
 - Settings → For developers does not reload when pulled down, so a typed token name stays. The server's rules bring it to every
   installed version; the copy inside the app is in this one *(both)* - [settings.md](../settings.md)
 - "It arrived" of a list of ordered puzzles opens as a sheet, as the other collection forms. The server's rules bring it to
@@ -39,13 +33,19 @@ Android number.
 - The look at a list of points before it is added to a ranking does not reload when pulled down. The server's rules bring it to every
   installed version; the copy inside the app comes with the next build of each *(both)* - [ranking.md](../leagues/ranking.md)
 
-- A page that iOS ends again right after it came back no longer loads in a loop: after the second time within 30 seconds the
-  error screen says so, with Try again. Hidden tabs iOS ended load when they are opened, not all at once *(iOS)* -
-  [native-chrome.md](native-chrome.md) "A page that keeps ending"
-- "Screen stuck without a page" is reported after 30 seconds instead of 15: the reports were slow connections whose page
-  came *(iOS)* - [crash-reporting.md](crash-reporting.md) "Stuck screen watchdog"
-- Back asks "Leave without saving?" when something typed on Edit profile is not saved yet: the bar's Back, the swipe from
-  the edge and Android's system Back *(both)* - [native-chrome.md](native-chrome.md) "Back over unsaved text"
+## 1.2.0 - Google Play 2026-12-17 (build 1577)
+
+Android only: the iPhone's 1.2.0 stayed in TestFlight (build 1476) and is never sent to Apple. Android skipped 1.1.1: its changes
+marked *(Android)* or *(both)* come with this version. Build 1577 is `5686477de` with the Santa hat icon.
+
+- A picture made in the editor ("Share your result") goes straight to the app: no upload, no waiting for an address, and it works on a
+  slow line. On the iPhone the app knows whether it was really shared *(both)* - [share-studio.md](share-studio.md)
+- The month recap ("Your December is ready") is in the app too: all its pages shared or saved at once *(both)* -
+  [month-recap.md](../month-recap.md)
+- "Story" puts the picture into Instagram's story editor, the photo and our label as two layers. Hidden until the website has the Meta
+  App ID (`INSTAGRAM_STORIES_APP_ID`) *(both)* - [share-studio.md](share-studio.md) "Instagram stories"
+- The picture editor ("Share your result") and the month recap open full screen. The server's rules bring it to every installed version; the copy
+  inside the app is in this one *(both)* - [result-picture.md](../result-picture.md)
 
 ## 1.1.1 - App Store 2026-12-16 (build 1425)
 
@@ -57,8 +57,8 @@ iOS only: no Android build 1.1.1 was ever made, what is marked *(Android)* or *(
   [profile-link.md](../profile-link.md)
 - A tap on Me from another tab always opens the Me menu, not the page you left there; only a form with something not saved
   stays. The other tabs keep their place *(both)* - [native-chrome.md](native-chrome.md) "Me always opens the menu"
-- For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back with the first
-  version of January *(iOS)* - [tools/store-assets/README.md](../../../tools/store-assets/README.md) "The Santa hat"
+- For Christmas the app icon wears a Santa hat, on the phone and in the App Store; the normal icon comes back when Jan
+  says so *(iOS)* - [tools/store-assets/README.md](../../../tools/store-assets/README.md) "The Santa hat"
 - A tap on ☰, Search or another button of the top bar while the page loads again after iOS ended it is no longer lost: it
   opens once the page is there *(iOS)* - [native-chrome.md](native-chrome.md) "A page iOS ended"
 - When the server does not answer, the error screen comes on iOS 27 as soon as on iOS 26: after about 20 seconds at the

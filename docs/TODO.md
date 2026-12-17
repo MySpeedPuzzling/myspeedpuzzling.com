@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
+- [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
+- [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)
+- [ ] Puzzle plan on phones: the line under "Pair" sits about 10 px higher than the one under the week
+
 ## iOS icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
 - [ ] First days of January 2027: the normal icon back in a January build after 1.2.0 (`build_icons.py --install prism --ios-only`,

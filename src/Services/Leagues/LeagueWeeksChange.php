@@ -70,11 +70,12 @@ readonly final class LeagueWeeksChange
             }
 
             $moved = $was === null || $was['weeks'] !== $night['weeks'];
-            $outOfRemovedWeek += $was !== null && array_diff($was['weeks'], array_keys($weeksAfter)) !== [] && array_diff($night['weeks'], $was['weeks']) !== [] ? 1 : 0;
+            $left = $was !== null && array_diff($was['weeks'], array_keys($weeksAfter)) !== [] && array_diff($night['weeks'], $was['weeks']) !== [];
+            $outOfRemovedWeek += $left ? 1 : 0;
             $elsewhere = !$moved && count($night['places']) === 1 && $night['places'] !== $was['places'] && reset($night['places']) !== '';
             $changes[] = [
                 $moved ? 'night_in_week' : ($elsewhere ? 'night_at_place' : 'night_saved'),
-                ['%night%' => ($elsewhere ? $days[$roundId] ?? null : $labels[$roundId] ?? null) ?? '', '%place%' => reset($night['places']), '%week%' => implode(', ', array_map(fn (string $id): string => $this->nameOf($weeksAfter[$id]), $night['weeks']))],
+                ['%night%' => ($elsewhere ? $days[$roundId] ?? null : $labels[$roundId] ?? null) ?? '', '%place%' => reset($night['places']), '%week%' => implode(', ', array_map(fn (string $id): string => $left ? $this->renumberedNameOf($weeksAfter[$id], $weeksBefore[$id] ?? null) : $this->nameOf($weeksAfter[$id]), $night['weeks']))],
                 LeagueWeekRows::anchor($roundId),
             ];
         }
@@ -165,6 +166,25 @@ readonly final class LeagueWeeksChange
     private function nameOf(array $week): string
     {
         return $week['name'] !== '' ? $week['name'] : $this->translator->trans('league_manage.week_label', ['%n%' => $week['number']]);
+    }
+
+    /**
+     * "Week 1, from Mon, 14 Dec" when the removed week gave this one another number than the organiser chose it by
+     *
+     * @param array{name: string, number: int, startsOn: string, ...} $week
+     * @param null|array{number: int, ...} $before
+     */
+    private function renumberedNameOf(array $week, null|array $before): string
+    {
+        $name = $this->nameOf($week);
+
+        if ($week['name'] !== '' || $week['startsOn'] === '' || $before === null || $before['number'] === $week['number']) {
+            return $name;
+        }
+
+        $day = $this->eventsPageDates->format(new DateTimeImmutable($week['startsOn'], new DateTimeZone('UTC')), 'MMMEd');
+
+        return $name . ', ' . $this->translator->trans('league_manage.weeks.from', ['%date%' => $day]);
     }
 
     /**

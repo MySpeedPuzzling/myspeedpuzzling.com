@@ -11400,6 +11400,7 @@ compete:
         consent_periodic: "a small photo every 30 seconds (every 10 seconds in the last 3 minutes before the start), one of your empty mat, one at the start and one at the end"
         consent_finish: "a full photo and the 5 seconds before and after it each time you tap Finished - or raise your hands, when the organiser uses finish detection"
         consent_who: "The organisers of this competition and the MySpeedPuzzling team see them - nobody else, no third party."
+        consent_video: "If the organiser turns on live video, your puzzle camera is also shown live to the organisers, and to the other participants if the organiser allows it. It is not recorded."
         consent_how_long: "The small photos are deleted 30 days after they were taken, the others 12 months after they were taken."
         consent_withdraw: "You can object by writing to %email% - we then assess it and, if your objection prevails, delete your photos."
         consent_privacy: "How we handle this data: privacy policy, section 22"
@@ -22750,4 +22751,3 @@ event_collection:
 
 live_video:
     see_each_other_help: "On: the participants' pages also show each other's puzzle cameras, like in a video call. Off: only the moderators' pages show them. This only decides what our pages show - other people in the round's video room could still see a puzzle camera."
-    consent_video: "If the organiser turns on live video, your puzzle camera is shown live to the organisers. The other people in the round's video room can see it too - the organiser decides whether the participants' pages show it. It is not recorded."

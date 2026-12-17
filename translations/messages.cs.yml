@@ -11152,6 +11152,7 @@ compete:
         consent_periodic: "malá fotka každých 30 sekund (v posledních 3 minutách před startem každých 10 sekund), jedna fotka prázdné podložky, jedna na startu a jedna na konci"
         consent_finish: "fotka v plném rozlišení a snímky z 5 sekund před ní a po ní, kdykoli klepnete na Hotovo - nebo zvednete ruce, pokud organizátor používá rozpoznání dokončení"
         consent_who: "Vidí je organizátoři této soutěže a tým MySpeedPuzzling - nikdo jiný, žádná třetí strana."
+        consent_video: "Pokud organizátor zapne živé video, kamera nad vaším puzzle se živě zobrazuje i organizátorům, a pokud to organizátor povolí, také ostatním účastníkům. Nenahrává se."
         consent_how_long: "Malé fotky se smažou 30 dní po pořízení, ostatní 12 měsíců po pořízení."
         consent_withdraw: "Proti tomu můžete vznést námitku, když napíšete na %email% - posoudíme ji, a pokud je oprávněná, vaše fotky smažeme."
         consent_privacy: "Jak s těmito údaji zacházíme: zásady ochrany osobních údajů, bod 22"
@@ -22488,4 +22489,3 @@ event_collection:
 
 live_video:
     see_each_other_help: "Zapnuto: stránky účastníků ukazují i kamery ostatních, jako při videohovoru. Vypnuto: ukazují je jen stránky moderátorů. Rozhoduje to jen o tom, co ukazují naše stránky - ostatní lidé ve video místnosti kola mohou kameru nad puzzle vidět i tak."
-    consent_video: "Pokud organizátor zapne živé video, kamera nad vaším puzzle se živě zobrazuje organizátorům. Vidět ji mohou i ostatní lidé ve video místnosti kola - zda ji ukazují i stránky účastníků, rozhoduje organizátor. Nenahrává se."

@@ -23,7 +23,7 @@ final readonly class NativeJsError
      * Failures of the phone's network surfacing as unhandled rejections (fetch in WebKit / Chromium) - nobody's task,
      * counted in Loki only, like the visit-error beacon's offline failures
      */
-    private const string NETWORK_NOISE = '~^(?:TypeError: )?(?:Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?|The network connection was lost\.?|The Internet connection appears to be offline\.?|cancelled|AbortError: .*|The operation was aborted\.?)$~i';
+    private const string NETWORK_NOISE = '~^(?:TypeError: )*(?:Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?|The network connection was lost\.?|The Internet connection appears to be offline\.?|cancelled|AbortError: .*|The operation was aborted\.?)$~i';
 
     /**
      * A lazy webpack chunk (or its CSS) that did not load - webpack's ChunkLoadError. Seen from Google Play's pre-launch

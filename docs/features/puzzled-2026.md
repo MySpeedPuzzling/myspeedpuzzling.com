@@ -306,6 +306,20 @@ server, then the chips, then the caption "Every puzzle of your year, sorted by c
   "Slide N of M", numbers are real text; `prefers-reduced-motion`: every slide finished and still, no auto-advance.
 - **Pictures:** thumbnails of the current and the next slide load while the current one plays (`data-src`).
 
+### The intro's background
+
+Navy with a soft coral and an indigo glow (`.pz-wash--glow`), the same as the share slide - CSS gradients only. Until
+2026-12-17 it was the year's first four covers, blurred by the browser itself (`filter: blur(12cqw)` over the whole
+screen). In the iPhone app 1.1.1 every crash of a page in front was this story (Sentry IOS-3: 21 events, 4 phones with
+4 GB of memory, the story opened seconds after a sign-in): WebKit draws all pages of an app in one graphics process;
+when that one dies three times within 30 seconds WebKit ends every page, the app loaded the story again, and it died
+again. Measured in the iOS 27 simulator (peak of the graphics process, 43 MB before the story): 106-108 MB with the
+blur, 60-67 MB without the filter, 59-60 MB without the pictures. Blurring small and scaling up in CSS costs as much
+as before (107 MB). **That memory is the reason is likely, not proven** - the crash did not happen in the simulator.
+
+So: never a live `blur()` of pictures over the whole screen here. To get the covers' colours back, the server draws one
+small blurred picture (docs/TODO.md "Puzzled 2026").
+
 ### Page, bundle, platforms
 
 - **Standalone page**, no site chrome: Encore entry `puzzled_story` (`assets/puzzled_story.js`: Stimulus + the four

@@ -532,6 +532,11 @@ every modal and sheet on the site and in the apps and unify:
   `FACEBOOK_APP_ID`; v1 shares through the system share sheet / the `share` bridge
 - [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a community card's
   top line still names the player, a private player's `#CODE` reads like a hashtag
+- [ ] The intro's crash loop in the iPhone app (IOS-3, 2026-12-17; doc "The intro's background"): the live blur is gone -
+  check after about 70 more iPhone app visitors of the story that none crashed; if some did, the blur was not the reason,
+  look at the twelve flying pieces next
+- [ ] The intro's background in the covers' colours again: one small picture blurred on the server (like
+  `PuzzledMosaic`: the same gate, a version hash, secret pictures left out), never a live CSS blur
 - [ ] Cut: sound in the story (WebAudio ticks)
 - [x] The opt-in public page `/puzzled/2026/{code}` with its og card (docs/features/puzzled-2026.md "The public page",
   2026-12-09)

@@ -171,6 +171,7 @@ class DataImportRow
      * What the row's last "Add" wrote, for Undo and for the audit (ImportRowAdder builds it):
      * `result` {puzzleId, seconds, day, teamId} - what an Undo compares the result with ("changed since?"),
      * `collection` {collectionId}, `removedWishListItems` [{id, puzzleId, addedAt, removeOnCollectionAdd, why}],
+     * `orderedItemsArrived` [item ids] - items of Ordered lists the puzzle finished,
      * `customFields` {result: [field ids], collectionItem: [field ids], leftOut: n}, `keptByUndo` the Undo that left
      * a changed result alone. Ids and numbers only - never a cell's content.
      *

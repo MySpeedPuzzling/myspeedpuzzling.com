@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CollectionItemNotFound;
 use SpeedPuzzling\Web\Exceptions\CopyPhotoLimitReached;
 use SpeedPuzzling\Web\Exceptions\CopyPhotoUnreadable;
+use SpeedPuzzling\Web\Exceptions\NotPossibleOnThisList;
 use SpeedPuzzling\Web\Message\AddCopyPhoto;
 use SpeedPuzzling\Web\Value\FinishedPuzzlePhoto;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
@@ -28,6 +29,7 @@ readonly final class CopyPhotoAttacher
 {
     public const string REFUSED_LIMIT = 'copy_photos.error.limit';
     public const string REFUSED_UNREADABLE = 'copy_photos.error.unreadable';
+    public const string REFUSED_LIST = 'copy_photos.error.list';
     public const string NOT_SAVED = 'copy_photos.error.not_saved';
 
     public function __construct(
@@ -54,6 +56,8 @@ readonly final class CopyPhotoAttacher
                 photo: $photo,
                 browserMetadata: $browserMetadata,
             ));
+        } catch (NotPossibleOnThisList) {
+            return self::REFUSED_LIST;
         } catch (CopyPhotoLimitReached) {
             return self::REFUSED_LIMIT;
         } catch (CopyPhotoUnreadable) {

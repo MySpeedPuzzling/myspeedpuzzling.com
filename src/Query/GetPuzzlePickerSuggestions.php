@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\CandidateCentreSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\StatisticalInputsSql;
 use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
 use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzlePickerGap;
 use SpeedPuzzling\Web\Value\PuzzlePickerOrder;
@@ -250,6 +251,8 @@ SQL;
         $countsAsSolve = CountsAsSolve::condition('pst');
 
         $owned = OwnedCollectionItem::joinedCondition('c');
+        // What is still on the picked list, not what was finished on it
+        $open = OpenCollectionItem::joinedCondition('ci', 'c');
 
         $query = <<<SQL
 WITH RECURSIVE {$predictionCte} my_solves AS (
@@ -298,6 +301,7 @@ my_items AS (
     LEFT JOIN collection c ON c.id = ci.collection_id
     WHERE :playerId::uuid IS NOT NULL
         AND ci.player_id = :playerId
+        AND {$open}
     GROUP BY ci.puzzle_id
 ),
 lent_out AS (

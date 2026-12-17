@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Collections;
 
 use SpeedPuzzling\Web\Exceptions\CannotLendToSelf;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
+use SpeedPuzzling\Web\Exceptions\NotPossibleOnThisList;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\FormData\LendPuzzleFormData;
 use SpeedPuzzling\Web\FormType\LendPuzzleFormType;
@@ -79,6 +80,11 @@ final class LendSelectedPuzzlesController extends AbstractController
 
         if ($selection === null) {
             throw new CollectionNotFound();
+        }
+
+        // From a list of puzzles the player does not (necessarily) have nothing is lent (CollectionType)
+        if ($selection->countsAsOwned() === false) {
+            throw new NotPossibleOnThisList();
         }
 
         $report = $this->eligibility->check(

@@ -64,8 +64,10 @@
     {# Puzzle not lent or borrowed - show lend and borrow actions #}
     {% set hasMembership = logged_user.profile is not null and logged_user.profile.activeMembership %}
 
-    {# Lend action: membership promotion has priority over "not in collection" #}
-    {% if not hasMembership %}
+    {# Lend action: membership promotion has priority over "not in collection"; on the page of a list of puzzles the player
+       does not (necessarily) have there is nothing to lend (CollectionType) #}
+    {% if puzzle_statuses.isNotOwnedList(currentCollectionId|default(null)) %}
+    {% elseif not hasMembership %}
         <li>
             <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                 <i class="bi bi-box-arrow-right me-1"></i> {{ 'lend_borrow.lend.button'|trans }}

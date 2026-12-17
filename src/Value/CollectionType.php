@@ -34,4 +34,68 @@ enum CollectionType: string
             self::Wishlist, self::Ordered, self::ToDo, self::Practice, self::Sold, self::List => false,
         };
     }
+
+    /**
+     * A result of the owner, or of a pair or team they are in, finishes a puzzle in it ("Done (To do, Ordered)" in the
+     * doc, Services\ToDoItems).
+     */
+    public function finishesWhenSolved(): bool
+    {
+        return match ($this) {
+            self::ToDo => true,
+            self::Owned, self::Wishlist, self::Ordered, self::Practice, self::Sold, self::List => false,
+        };
+    }
+
+    /**
+     * Its puzzles are on their way: "It arrived" puts one into a collection of the player's own puzzles, and getting
+     * the puzzle any other way finishes it here too (Services\OrderedPuzzles).
+     */
+    public function canArrive(): bool
+    {
+        return match ($this) {
+            self::Ordered => true,
+            self::Owned, self::Wishlist, self::ToDo, self::Practice, self::Sold, self::List => false,
+        };
+    }
+
+    /**
+     * A finished puzzle leaves the list but stays in its owner-only "Done" section (OpenCollectionItem). A type that
+     * does not keep one shows every item, also one finished while the collection was of another type.
+     */
+    public function keepsDone(): bool
+    {
+        return $this->finishesWhenSolved() || $this->canArrive();
+    }
+
+    /**
+     * @param callable(self): bool $does one of the methods above, e.g. `CollectionType::which(fn ($type) => $type->canArrive())`
+     * @return list<self>
+     */
+    public static function which(callable $does): array
+    {
+        return array_values(array_filter(self::cases(), $does));
+    }
+
+    /**
+     * Its cards tell the owner their best time and attempts.
+     */
+    public function showsPractice(): bool
+    {
+        return match ($this) {
+            self::Practice => true,
+            self::Owned, self::Wishlist, self::Ordered, self::ToDo, self::Sold, self::List => false,
+        };
+    }
+
+    /**
+     * Offered as the place for a puzzle the player just sold, swapped or gave away.
+     */
+    public function takesSoldPuzzles(): bool
+    {
+        return match ($this) {
+            self::Sold => true,
+            self::Owned, self::Wishlist, self::Ordered, self::ToDo, self::Practice, self::List => false,
+        };
+    }
 }

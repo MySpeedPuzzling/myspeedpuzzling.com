@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\YourCopy;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
@@ -34,6 +35,9 @@ readonly final class GetYourCopy
             return null;
         }
 
+        // Finished on another list = not on it any more
+        $otherIsOpen = OpenCollectionItem::joinedCondition('other', 'other_collection');
+
         $query = <<<SQL
 SELECT
     ci.id AS item_id,
@@ -54,6 +58,7 @@ SELECT
         WHERE other.player_id = ci.player_id
             AND other.puzzle_id = ci.puzzle_id
             AND other.id <> ci.id
+            AND {$otherIsOpen}
     ) AS also_in,
     lp.id IS NOT NULL AS lent_out,
     holder.name AS holder_name,

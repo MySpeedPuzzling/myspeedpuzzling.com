@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Query\GetImportPuzzleCandidates;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
 use SpeedPuzzling\Web\Repository\WishListItemRepository;
+use SpeedPuzzling\Web\Services\OrderedPuzzles;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\Unlisted\UnlistedRowWriter;
 use SpeedPuzzling\Web\Value\DataImport\ImportedResultRefusal;
@@ -60,6 +61,7 @@ readonly final class ImportRowAdder
         private GetImportPuzzleCandidates $candidates,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private CollectionItemRepository $collectionItemRepository,
+        private OrderedPuzzles $orderedPuzzles,
         private WishListItemRepository $wishListItemRepository,
         private UnlistedRowWriter $unlistedRows,
         private ImportRowPeople $rowPeople,
@@ -235,7 +237,7 @@ readonly final class ImportRowAdder
                     $item->changeCopies($copies);
                 }
 
-                // The constructor records PuzzleAddedToCollection; its one reaction removes a wish list item behind
+                // The constructor records PuzzleAddedToCollection; its first reaction removes a wish list item behind
                 // Undo's back (RemoveFromWishListWhenAddedToCollection) - so the event is taken off and the player's
                 // setting is honoured here, where it is written down (README D18). Anything else stays
                 foreach ($item->popEvents() as $event) {
@@ -246,6 +248,13 @@ readonly final class ImportRowAdder
 
                 $this->collectionItemRepository->save($item);
                 $collectionItemId = $item->id;
+                // The event's other reaction, as FinishOrderedWhenAddedToCollection - written down for Undo
+                $arrived = $this->orderedPuzzles->arrived($playerId, $puzzle->id->toString());
+
+                if ($arrived !== []) {
+                    $made['orderedItemsArrived'] = $arrived;
+                }
+
                 $made['collection'] = ['collectionId' => null];
 
                 $wish = $this->wishListItemRepository->findByPlayerIdAndPuzzleIdWithRemoveFlag($playerId, $puzzle->id->toString());

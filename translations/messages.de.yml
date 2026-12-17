@@ -3475,6 +3475,37 @@ badges:
   "no_activity": "Keine kürzlichen Aktivitäten"
   "title": "Kürzliche Aktivitäten"
 "collections":
+  done:
+    mark: "Als erledigt markieren"
+    marked: "Zu „Erledigt“ verschoben."
+    open_again: "Zurück auf die Liste"
+    opened: "Wieder auf der Liste."
+    title:
+      solved: "Erledigt"
+      arrived: "Angekommen"
+    progress:
+      solved: "%done% von %all% erledigt"
+      arrived: "%done% von %all% angekommen"
+    on:
+      solved: "Erledigt am %date%"
+      arrived: "Angekommen am %date%"
+    all:
+      solved: "Alles erledigt!"
+      arrived: "Alles angekommen!"
+  arrived:
+    button: "Ist angekommen"
+    title: "Es ist angekommen!"
+    intro: "In welche Sammlung kommt %puzzle%?"
+    help: "In %list% wandert es zu „Angekommen“ – das siehst nur du."
+    not_owned: "Diese Liste ist nicht für Puzzles, die du hast. Wähle eine andere Sammlung."
+  practice:
+    none: "Noch kein Versuch"
+    best: "Bestzeit %time%"
+    attempts: "%count% Versuch|%count% Versuche"
+  sold:
+    add_to: "Auch zu %collection% hinzufügen"
+    add_to_list: "Auch zu deiner Liste hinzufügen"
+    no_list: "Nicht hinzufügen"
   "default":
     "badge": "Standard"
     "make": "Als Standard festlegen"
@@ -8425,6 +8456,7 @@ copy_photos:
         question: "Dieses Foto löschen? Das lässt sich nicht rückgängig machen."
     empty: "Die Schachtel, ihr Zustand, ein fehlendes Teil. Nur du siehst sie."
     error:
+        list: "In dieser Liste werden keine Fotos eines Exemplars gespeichert."
         caption: "Eine Bildunterschrift ist reiner Text mit höchstens 80 Zeichen."
         expired: "Diese Seite war zu lange geöffnet. Bitte versuche es noch einmal."
         limit: "Dieses Puzzle hat schon 6 Fotos. Lösche eines, um ein weiteres hinzuzufügen."
@@ -15377,6 +15409,8 @@ unlisted_puzzles:
         error: "Hierbei ist auf unserer Seite etwas schiefgegangen. Wir wissen davon - es bleibt nicht gelistet, und du kannst es erneut versuchen."
 
 your_copy:
+    list_menu: "Details"
+    list_title: "Details"
     add_details: "Details hinzufügen"
     also_in: "Auch in"
     comment_hint:

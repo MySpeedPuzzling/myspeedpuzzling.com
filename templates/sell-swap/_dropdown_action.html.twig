@@ -64,6 +64,8 @@
             </a>
         </li>
     {% endif %}
+{% elseif puzzle_statuses.isNotOwnedList(currentCollectionId|default(null)) %}
+    {# On the page of a list of puzzles the player does not (necessarily) have nothing is offered (CollectionType) #}
 {% elseif not hasMembership %}
     {# No membership - show membership promotion (priority over "not in collection") #}
     <li>

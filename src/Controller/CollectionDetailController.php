@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
+use SpeedPuzzling\Web\Query\GetDoneCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Query\GetPlayerPuzzleTimes;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
@@ -42,6 +44,8 @@ final class CollectionDetailController extends AbstractController
         readonly private CollectionAccess $collectionAccess,
         readonly private GetCollectionViewers $getCollectionViewers,
         readonly private CollectionOwnerSolves $collectionOwnerSolves,
+        readonly private GetPlayerPuzzleTimes $getPlayerPuzzleTimes,
+        readonly private GetDoneCollectionItems $getDoneCollectionItems,
     ) {
     }
 
@@ -99,11 +103,21 @@ final class CollectionDetailController extends AbstractController
             name: $collection->name,
             description: $collection->description,
             visibility: $collection->visibility,
+            type: $collection->type,
         );
+
+        // Practice: the owner's best time and attempts, for them alone - "My times" tells it already when it is on
+        $practiceTimes = $isOwner && $collection->type->showsPractice() && $display->mode->showsTimes() === false
+            ? $this->getPlayerPuzzleTimes->forPuzzles($player->playerId, array_column($items, 'puzzleId'))
+            : null;
 
         return $this->render('collections/detail.html.twig', [
             'collection' => $collectionOverview,
             'items' => $items,
+            'practice_times' => $practiceTimes,
+            // An empty To do list says "all done" - to its owner only (Component\Collections\DoneSection)
+            'has_done_items' => $isOwner && $items === [] && $collection->type->keepsDone()
+                && $this->getDoneCollectionItems->ofSignedInOwner($collectionId, $player->playerId) !== [],
             'player' => $player,
             // The owner's lists: the badges on every card, and the owner's own menu
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),

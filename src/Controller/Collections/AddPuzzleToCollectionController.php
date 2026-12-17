@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Collections;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Exceptions\CollectionAlreadyExists;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\FormData\CollectionPuzzleActionFormData;
@@ -78,7 +79,11 @@ final class AddPuzzleToCollectionController extends AbstractController
 
         // Get available collections for this puzzle (excluding ones puzzle is already in)
         $collections = $this->getPlayerCollections->byPlayerId($loggedPlayer->playerId, true);
-        $existingCollectionItems = $this->collectionItemRepository->findByPlayerAndPuzzle($loggedPlayer->playerId, $puzzleId);
+        // A list that has it only as finished offers itself again: adding it once more opens it (AddPuzzleToCollectionHandler)
+        $existingCollectionItems = array_filter(
+            $this->collectionItemRepository->findByPlayerAndPuzzle($loggedPlayer->playerId, $puzzleId),
+            static fn (CollectionItem $item): bool => $item->isOpen(),
+        );
         $existingCollectionIds = array_map(
             fn($item) => $item->collection?->id->toString(),
             $existingCollectionItems,
@@ -203,6 +208,8 @@ final class AddPuzzleToCollectionController extends AbstractController
 
                 // For list context (from wishlist page), pass whether item was removed and fetch remaining count
                 if ($context === 'list') {
+                    // Put on a list of puzzles the player does not (necessarily) have, it is still a wish
+                    $shouldRemoveFromWishlist = $shouldRemoveFromWishlist && in_array($puzzleId, $puzzleStatuses->collection, true);
                     $templateParams['should_remove_from_wishlist'] = $shouldRemoveFromWishlist;
 
                     if ($shouldRemoveFromWishlist) {

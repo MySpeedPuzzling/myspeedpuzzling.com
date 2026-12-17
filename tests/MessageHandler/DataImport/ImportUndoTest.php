@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\CompensateXpForDeletedSolve;
 use SpeedPuzzling\Web\Message\ProcessImportBatch;
 use SpeedPuzzling\Web\Message\ProcessImportUndo;
 use SpeedPuzzling\Web\Message\SendImportAddedEmail;
+use SpeedPuzzling\Web\Message\SettleToDoItems;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\UndoImportRow;
 use SpeedPuzzling\Web\MessageHandler\ProcessImportBatchHandler;
@@ -26,6 +27,7 @@ use SpeedPuzzling\Web\Value\DataImportUndoScope;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
@@ -114,6 +116,62 @@ final class ImportUndoTest extends KernelTestCase
         self::assertNotSame($resultId, $newResultId);
         self::assertCount(2, $this->resultsOf($player));
         self::assertSame(0, $this->pairingCount('SELECT COUNT(*) FROM solving_time_tombstone WHERE solving_time_id = :id', ['id' => $newResultId]));
+    }
+
+    /**
+     * docs/features/collections/types-and-look.md "Done (To do, Ordered)"
+     */
+    public function testToDoAndOrderedListsFollowTheImportAndItsUndo(): void
+    {
+        $player = $this->seedPairingPlayer('lists');
+        $brand = $this->seedBrand('Zqlists');
+        $items = [];
+
+        foreach (['to_do' => 'Zq Lists Solved', 'ordered' => 'Zq Lists Bought'] as $type => $name) {
+            $puzzle = $this->seedCataloguePuzzle($name, 500, $brand);
+            $collection = Uuid::uuid7()->toString();
+            $items[$type] = Uuid::uuid7()->toString();
+            $this->pairingDatabase()->insert('collection', ['id' => $collection, 'player_id' => $player->id->toString(), 'name' => $type, 'visibility' => 'private', 'type' => $type, 'created_at' => '2023-01-01 00:00:00']);
+            $this->pairingDatabase()->insert('collection_item', ['id' => $items[$type], 'collection_id' => $collection, 'player_id' => $player->id->toString(), 'puzzle_id' => $puzzle, 'added_at' => '2023-01-01 00:00:00']);
+        }
+
+        [$import, $sheet] = $this->importOf($player);
+        $this->resultRow($import, $sheet, 'Zq Lists Solved', 500, 'Zqlists', '2024-01-01', 8800);
+        $this->ownedRow($import, $sheet, 'Zq Lists Bought', 500, 'Zqlists');
+        $this->pair($import);
+
+        $added = $this->addAndWork($import, $player);
+        $this->settleToDoLists();
+        self::assertSame(['to_do' => true, 'ordered' => true], array_map($this->isFinished(...), $items));
+
+        $this->undo($import, $player, DataImportUndoScope::Batch, $added->id);
+        $this->settleToDoLists();
+        self::assertSame(['to_do' => false, 'ordered' => false], array_map($this->isFinished(...), $items));
+    }
+
+    private function settleToDoLists(): void
+    {
+        $container = self::getContainer();
+
+        foreach (['async', 'imports'] as $name) {
+            $transport = $container->get('messenger.transport.' . $name);
+            self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+            foreach ($transport->getSent() as $envelope) {
+                if ($envelope->getMessage() instanceof SettleToDoItems) {
+                    $container->get(MessageBusInterface::class)->dispatch($envelope->getMessage(), [new ReceivedStamp($name)]);
+                }
+            }
+
+            $transport->reset();
+        }
+
+        $this->pairingEntityManager()->clear();
+    }
+
+    private function isFinished(string $itemId): bool
+    {
+        return $this->pairingDatabase()->fetchOne('SELECT done_at IS NOT NULL FROM collection_item WHERE id = :id', ['id' => $itemId]) === true;
     }
 
     public function testAResultChangedSinceTheImportIsKeptByABatchUndoAndTheFactIsToldForARow(): void

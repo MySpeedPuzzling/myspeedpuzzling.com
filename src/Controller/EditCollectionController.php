@@ -73,6 +73,7 @@ final class EditCollectionController extends AbstractController
             name: $collection->name,
             description: $collection->description,
             visibility: $collection->visibility,
+            type: $collection->type,
         );
 
         $formData = CollectionFormData::fromCollectionOverview($collectionOverview);

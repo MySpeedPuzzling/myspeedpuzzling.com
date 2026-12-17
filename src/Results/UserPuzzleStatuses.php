@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\CollectionType;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
+
 readonly final class UserPuzzleStatuses
 {
     /**
@@ -34,6 +37,7 @@ readonly final class UserPuzzleStatuses
      * @param array<string, string> $sellSwapTypes Mapping puzzleId -> listingType (sell, swap, both)
      * @param list<string> $sellSwapReserved List of puzzle IDs that are reserved
      * @param array<string, string> $sellSwapReservedNames Mapping puzzleId -> reservee player name
+     * @param array<string, CollectionType> $collectionTypes Mapping collectionId -> its type, of the custom collections in $puzzleCollections
      */
     public function __construct(
         public array $solved,
@@ -52,6 +56,7 @@ readonly final class UserPuzzleStatuses
         public array $sellSwapTypes = [],
         public array $sellSwapReserved = [],
         public array $sellSwapReservedNames = [],
+        public array $collectionTypes = [],
     ) {
         $this->solvedLookup = array_fill_keys($solved, true);
         $this->lentLookup = array_fill_keys($lent, true);
@@ -65,6 +70,24 @@ readonly final class UserPuzzleStatuses
     public function isLent(string $puzzleId): bool
     {
         return isset($this->lentLookup[$puzzleId]);
+    }
+
+    /**
+     * The type of a collection holding at least one puzzle - null for the main collection and where there is none (a
+     * page that is no collection's). A card replaced by a stream knows its page by this id alone.
+     */
+    public function collectionType(null|string $collectionId): null|CollectionType
+    {
+        return $collectionId === null ? null : ($this->collectionTypes[$collectionId] ?? null);
+    }
+
+    /**
+     * Is the page a list of puzzles the player does not (necessarily) have (OwnedCollectionItem)? Its menus offer no
+     * lending and no selling.
+     */
+    public function isNotOwnedList(null|string $collectionId): bool
+    {
+        return OwnedCollectionItem::in($this->collectionType($collectionId)) === false;
     }
 
     public static function empty(): self

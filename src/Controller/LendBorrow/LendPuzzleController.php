@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
+use SpeedPuzzling\Web\Services\OwnedListGuard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,6 +42,7 @@ final class LendPuzzleController extends AbstractController
         readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
+        readonly private OwnedListGuard $ownedListGuard,
     ) {
     }
 
@@ -66,6 +68,8 @@ final class LendPuzzleController extends AbstractController
 
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
+
+        $this->ownedListGuard->assertHoldsOwnPuzzles($request->request->getString('collection_id', $request->query->getString('collection_id')));
 
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
 

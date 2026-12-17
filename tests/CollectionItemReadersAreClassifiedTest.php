@@ -24,25 +24,28 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
 
     private const string LIMIT_ONLY = 'Reads no item: only the limit CollectionItem::MAX_COPIES.';
 
+    private const string FINISHED = 'Finishes or opens items of a To do or Ordered list, which are never owned.';
+
     /** Files touching collection items that never ask whether they count as owned */
     private const array CLASSIFIED = [
         'Api/V1/DeleteCollectionItemProcessor.php' => self::ONE_COLLECTION,
         'Controller/Collections/AddPuzzleToCollectionController.php' => self::EVERY_COLLECTION . ' The form leaves out the collections that hold the puzzle already.',
         'Controller/Collections/MovePuzzleToCollectionController.php' => self::EVERY_COLLECTION . ' The form leaves out the collections that hold the puzzle already.',
+        'Controller/Collections/MarkCollectionItemDoneController.php' => self::FINISHED,
+        'Controller/Collections/OpenCollectionItemAgainController.php' => self::FINISHED,
         'Controller/MyData/MyDataCellController.php' => self::ONE_COLLECTION,
-        'Controller/MyData/MyDataPuzzleRowController.php' => self::ONE_COLLECTION,
         'Entity/CopyPhoto.php' => 'A photo belongs to one item.',
         'Entity/PreviouslyOwnedPuzzle.php' => self::LIMIT_ONLY,
-        'MessageHandler/AddCopyPhotoHandler.php' => self::ONE_COLLECTION,
         'MessageHandler/AddPuzzleToCollectionHandler.php' => self::ONE_COLLECTION . ' The item\'s own event says whether it counts as owned.',
         'MessageHandler/ApprovePuzzleMergeRequestHandler.php' => self::ANY_REFERENCE,
         'MessageHandler/BackfillRoundPuzzleRevealsHandler.php' => self::ANY_REFERENCE,
-        'MessageHandler/ChangeCollectionItemCopiesHandler.php' => self::ONE_COLLECTION,
         'MessageHandler/CopyPuzzlesToCollectionHandler.php' => self::ONE_COLLECTION . ' The item\'s own event says whether it counts as owned.',
         'MessageHandler/DeletePlayerHandler.php' => self::ANY_REFERENCE,
         'MessageHandler/EditCollectionItemCommentHandler.php' => self::ONE_COLLECTION,
+        'MessageHandler/MarkCollectionItemDoneHandler.php' => self::FINISHED,
         'MessageHandler/MovePuzzleToCollectionHandler.php' => self::ONE_COLLECTION . ' CollectionItem::moveTo() says when the player got the puzzle.',
         'MessageHandler/MovePuzzlesToCollectionHandler.php' => self::ONE_COLLECTION . ' CollectionItem::moveTo() says when the player got the puzzle.',
+        'MessageHandler/OpenCollectionItemAgainHandler.php' => self::FINISHED,
         'MessageHandler/RemoveCollectionItemHandler.php' => self::ONE_COLLECTION,
         'MessageHandler/RemovePuzzleFromCollectionHandler.php' => self::ONE_COLLECTION,
         'MessageHandler/RemovePuzzlesFromCollectionHandler.php' => self::ONE_COLLECTION,
@@ -52,6 +55,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'MessageHandler/UndoImportRowHandler.php' => 'The one item the row created (always in the main collection).',
         'Query/GetAccountDeletionSummary.php' => 'Says what the deletion takes: the puzzles in all the collections.',
         'Query/GetCollectionsSharedWithViewer.php' => self::EVERY_COLLECTION,
+        'Query/GetDoneCollectionItems.php' => self::FINISHED,
         'Query/GetExportableCollectionItems.php' => self::EVERY_COLLECTION,
         'Query/GetMyDataPuzzles.php' => self::EVERY_COLLECTION . ' The totals above the table are GetMyCollectionTotals, which asks the rule.',
         'Query/GetOwnCopyPhotos.php' => 'Photos of one item, and those a listing may show: what an item holds stays when the type changes, so a photo never drops off a listing.',
@@ -64,6 +68,8 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Services/CollectionItemRows.php' => 'Copies and moves what the given items hold - the caller chose them.',
         'Services/DataImport/ImportRowAnswers.php' => self::LIMIT_ONLY,
         'Services/DataImport/Reading/CopiesReader.php' => self::LIMIT_ONLY,
+        'Services/OrderedPuzzles.php' => self::FINISHED,
+        'Services/ToDoItems.php' => self::FINISHED,
         'Services/Unlisted/UnlistedRowWriter.php' => self::LIMIT_ONLY,
     ];
 
@@ -78,7 +84,28 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/SearchPuzzle.php' => [2, 'Only "Unsolved" means "my puzzles"; the Library (main collection) and one picked collection are the collection itself.'],
     ];
 
-    /** @var null|array<string, string> both tests read the same files - scanned once */
+    /**
+     * Statements that see finished items of a To do or Ordered list too (neither OpenCollectionItem nor
+     * OwnedCollectionItem, which leaves those lists out altogether): how many, and why. What somebody else reads, and
+     * every count next to a list, asks OpenCollectionItem - a finished item tells what the owner solved or got
+     * (DoneItemsPrivacyCanaryTest).
+     */
+    private const array FINISHED_TOO = [
+        'MessageHandler/BackfillRoundPuzzleRevealsHandler.php' => [1, self::ANY_REFERENCE],
+        'Query/GetAccountDeletionSummary.php' => [1, 'What the deletion takes, told to the owner.'],
+        'Query/GetCollectionItemCustomValues.php' => [5, 'The values of the items given, or the owner\'s own numbers (My data).'],
+        'Query/GetCollectionsSharedWithViewer.php' => [1, 'The main collection, where nothing is finished.'],
+        'Query/GetExportableCollectionItems.php' => [1, 'The owner\'s own backup: everything they wrote down.'],
+        'Query/GetImportAddScreen.php' => [1, 'The main collection, where nothing is finished.'],
+        'Query/GetMyDataPuzzles.php' => [2, 'The owner\'s own table: everything they wrote down.'],
+        'Query/GetOwnCopyPhotos.php' => [2, 'Photos of one item, and those on a listing of the owner\'s copy.'],
+        'Query/GetPlayerCollectionsWithCounts.php' => [1, 'The main collection, where nothing is finished.'],
+        'Query/GetPuzzleMergeReviewQueue.php' => [1, self::ANY_REFERENCE],
+        'Query/GetYourCopy.php' => [1, 'One item of the owner\'s.'],
+        'Query/SearchPuzzle.php' => [1, 'The main collection, where nothing is finished.'],
+    ];
+
+    /** @var null|array<string, string> the tests read the same files - scanned once */
     private static null|array $readers = null;
 
     public function testEveryReaderOfCollectionItemsDecidesWhetherAListCounts(): void
@@ -119,6 +146,25 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         ksort($without);
 
         self::assertSame(array_map(static fn (array $partly): int => $partly[0], self::PARTLY), $without, 'A statement over collection_item without OwnedCollectionItem in a file that uses it elsewhere: ask the rule, or count it in PARTLY with the reason.');
+    }
+
+    public function testEveryStatementThatSeesFinishedItemsIsCounted(): void
+    {
+        $finishedToo = [];
+
+        foreach (self::readers() as $relative => $code) {
+            $statements = preg_match_all('/\b(?:FROM|JOIN)\s+collection_item\b/', $code)
+                - substr_count($code, 'OwnedCollectionItem::')
+                - substr_count($code, 'OpenCollectionItem::');
+
+            if ($statements > 0) {
+                $finishedToo[$relative] = $statements;
+            }
+        }
+
+        ksort($finishedToo);
+
+        self::assertSame(array_map(static fn (array $statements): int => $statements[0], self::FINISHED_TOO), $finishedToo, 'A statement over collection_item that also reads the finished items of To do and Ordered lists: ask OpenCollectionItem, or count it in FINISHED_TOO with the reason (docs/features/collections/types-and-look.md "Done").');
     }
 
     private static function asksTheRule(string $code): bool

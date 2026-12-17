@@ -3,6 +3,7 @@
     - removed_puzzle_ids: cards to take off the page (empty for a copy)
     - remaining_count: puzzles left in the collection the page shows
     - message: the one toast
+    - collection_id: the collection the page shows, null for the main one
     - open_url: the target collection ("Open" in the toast), null for a remove
 #}
 {{ include('_modal_close_stream.html.twig') }}
@@ -21,6 +22,8 @@
             <template>{{ include('collections/_empty_state.html.twig') }}</template>
         </turbo-stream>
     {% endif %}
+
+    {{ include('collections/_done_section_stream.html.twig', {collection_id: collection_id}, with_context = false) }}
 {% endif %}
 
 {{ include('_toast_stream.html.twig', {

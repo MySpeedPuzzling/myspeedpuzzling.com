@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\WishListItemRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportRowAdder;
 use SpeedPuzzling\Web\Services\DataImport\ImportWriteLock;
+use SpeedPuzzling\Web\Services\OrderedPuzzles;
 use SpeedPuzzling\Web\Services\Unlisted\UnlistedRowWriter;
 use SpeedPuzzling\Web\Value\DataImportRowState;
 use SpeedPuzzling\Web\Value\DataImportUndoScope;
@@ -65,6 +66,7 @@ readonly final class UndoImportRowHandler
         private DataImportRowRepository $rowRepository,
         private PuzzleSolvingTimeRepository $solvingTimeRepository,
         private CollectionItemRepository $collectionItemRepository,
+        private OrderedPuzzles $orderedPuzzles,
         private WishListItemRepository $wishListItemRepository,
         private PuzzleRedirectRepository $puzzleRedirectRepository,
         private NotificationRepository $notificationRepository,
@@ -173,6 +175,7 @@ readonly final class UndoImportRowHandler
             if ($item !== null && $item->player->id->equals($player->id)) {
                 if ($item->collection === null) {
                     $this->collectionItemRepository->delete($item);
+                    $this->orderedPuzzles->tookBack($row->made['orderedItemsArrived'] ?? null, $player->id->toString());
                     $outcome['collectionItemRemoved'] = true;
                 } else {
                     $outcome['collectionItemKept'] = true;

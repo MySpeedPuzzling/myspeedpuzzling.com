@@ -23,6 +23,7 @@
     - currentCollectionId: Current collection being viewed (collection context)
     - my_times: map puzzle id => PlayerPuzzleTimes (collection context, only when the viewer's
       display mode shows times - see collections/_display_mode.html.twig)
+    - practice_times: map puzzle id => PlayerPuzzleTimes, the owner's own page of a Practice list only
     - puzzle_insights: map puzzle id => PuzzleListInsight (difficulty tier + solve count, see
       ResolvePuzzleListInsights). Absent on turbo-stream re-renders: the item then shows neither.
     - insights_with_difficulty: whether the viewer may see tiers (active membership)
@@ -76,6 +77,10 @@
 
 {# A collection puzzle's own parts - the comment and the copies - carry ids, so the "Your copy" sheet's save replaces
    only them (my_data/_your_copy_saved_stream.html.twig). Its link goes back to the owner's collection page it is on. #}
+{# What the collection of the page is for (CollectionType) - a card replaced by a stream has no `collection`, only the id #}
+{% set list_type = page_context != 'collection' ? null : (collection|default(null) is not null ? collection.type : puzzle_statuses.collectionType(currentCollectionId)) %}
+{% set is_own_list_page = isOwnProfile and list_type is not null and item.collectionItemId is defined %}
+
 {% set own_item_parts = page_context == 'collection' and item.collectionItemId is defined %}
 {% set collection_page_url = currentCollectionId is null or logged_user.profile is null ? null : (currentCollectionId == '__system_collection__' ? path('system_collection_detail', {playerId: logged_user.profile.playerId}) : path('collection_detail', {collectionId: currentCollectionId})) %}
 
@@ -233,6 +238,20 @@
                             </div>
                         {% endif %}
 
+                        {# Practice: the owner's best time and attempts, theirs alone (types-and-look.md) - "My times" above
+                           tells the same and more #}
+                        {% if is_own_list_page and practice_times|default(null) is not null and not show_my_times %}
+                            {% set practice = practice_times[item.puzzleId] ?? null %}
+                            <div class="fs-xs mt-1" data-testid="collection-practice">
+                                {% if practice is null %}
+                                    <span class="text-muted">{{ 'collections.practice.none'|trans }}</span>
+                                {% else %}
+                                    {% if practice.fastestSeconds is not null %}<span class="fw-semibold"><i class="bi bi-trophy text-warning me-1" aria-hidden="true"></i>{{ 'collections.practice.best'|trans({'%time%': practice.fastestSeconds|puzzlingTime}) }}</span> <span class="text-muted">·</span>{% endif %}
+                                    {{ 'collections.practice.attempts'|trans({'%count%': practice.solveCountAny}) }}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
                         {# Context-specific badges #}
                         {% if page_context == 'lend-borrow-lent' %}
                             <div class="mt-1">
@@ -336,10 +355,20 @@
 
                                 {# Context-specific menu items #}
                                 {% if page_context == 'collection' %}
+                                    {% if is_own_list_page and list_type.finishesWhenSolved %}
+                                        <li>
+                                            <form action="{{ path('collection_item_done', {itemId: item.collectionItemId}) }}" method="post" data-turbo="true">
+                                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
+                                                <button type="submit" class="dropdown-item" data-testid="collection-item-done">
+                                                    <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> {{ 'collections.done.mark'|trans }}
+                                                </button>
+                                            </form>
+                                        </li>
+                                    {% endif %}
                                     <li>
                                         <a class="dropdown-item" rel="nofollow" data-turbo-frame="modal-frame" data-testid="your-copy-link"
                                            href="{{ path('my_data_puzzle_row', {itemId: item.collectionItemId, context: 'collection', return: collection_page_url}) }}">
-                                            <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ 'your_copy.menu'|trans }}
+                                            <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans }}
                                         </a>
                                     </li>
                                 {% elseif page_context == 'lend-borrow-lent' %}
@@ -445,7 +474,16 @@
                     {% endif %}
                 </div>
 
-                {% if own_item_parts %}
+                {# Ordered: the one thing to do with it, not hidden in the menu #}
+                {% if is_own_list_page and list_type.canArrive %}
+                    <a class="btn btn-sm btn-outline-primary mt-2" rel="nofollow" data-turbo-frame="modal-frame" data-testid="collection-item-arrived"
+                       href="{{ path('collection_item_arrived', {itemId: item.collectionItemId}) }}">
+                        <i class="bi bi-box2-heart me-1" aria-hidden="true"></i>{{ 'collections.arrived.button'|trans }}
+                    </a>
+                {% endif %}
+
+                {# Copies are of puzzles the player has (CollectionType) - on another list the item keeps its number unseen #}
+                {% if own_item_parts and (list_type is null or list_type.countsAsOwned) %}
                     {{ include('collections/_item_copies.html.twig', {item_id: item.collectionItemId, copies: item.copies}, with_context = false) }}
                 {% endif %}
 

@@ -82,6 +82,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetPuzzleIdsForSitemap.php' => self::BACKGROUND,
         'Query/GetPuzzleMergeReviewQueue.php' => self::ADMIN,
         'Query/GetRecentIdenticalSolvingTime.php' => self::DUPLICATES,
+        'Query/GetSolvesOfPuzzles.php' => self::OWN . ' It finishes a puzzle on their To do list.',
         'Query/GetSolvingTimePrediction.php' => self::OWN,
         'Query/GetSolvingTimesLookup.php' => self::OWN,
         'Query/GetStoredFileReferences.php' => self::WRITE,

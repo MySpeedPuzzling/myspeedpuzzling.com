@@ -4084,6 +4084,37 @@ navigation:
     home: "Home"
 
 collections:
+    done:
+        mark: "Mark as done"
+        marked: "Moved to Done."
+        open_again: "Put back on the list"
+        opened: "Back on the list."
+        title:
+            solved: "Done"
+            arrived: "Arrived"
+        progress:
+            solved: "%done% of %all% done"
+            arrived: "%done% of %all% arrived"
+        on:
+            solved: "Done %date%"
+            arrived: "Arrived %date%"
+        all:
+            solved: "All done!"
+            arrived: "Everything arrived!"
+    arrived:
+        button: "It arrived"
+        title: "It arrived!"
+        intro: "Which collection does %puzzle% go into?"
+        help: "On %list% it moves to Arrived, which only you see."
+        not_owned: "That list is not for puzzles you have. Pick another collection."
+    practice:
+        none: "No attempt yet"
+        best: "Best time %time%"
+        attempts: "%count% attempt|%count% attempts"
+    sold:
+        add_to: "Also add it to %collection%"
+        add_to_list: "Also add it to your list"
+        no_list: "Don't add"
     default:
         badge: "Default"
         make: "Make default"
@@ -8927,6 +8958,7 @@ copy_photos:
         question: "Delete this photo? This cannot be undone."
     empty: "The box, its condition, a missing piece. Only you see them."
     error:
+        list: "This list doesn't keep photos of a copy."
         caption: "A caption is plain text of at most 80 characters."
         expired: "This page was open for too long. Please try again."
         limit: "This puzzle has 6 photos already. Delete one to add another."
@@ -15624,6 +15656,8 @@ unlisted_puzzles:
         error: "Something went wrong on our side with this one. We know about it - it stays unlisted, and you can try again."
 
 your_copy:
+    list_menu: "Details"
+    list_title: "Details"
     add_details: "Add details"
     also_in: "Also in"
     comment_hint:

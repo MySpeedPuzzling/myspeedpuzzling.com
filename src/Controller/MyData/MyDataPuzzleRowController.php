@@ -148,8 +148,9 @@ final class MyDataPuzzleRowController extends AbstractController
             $inputs = $ownFields->inputsAfter(SubmittedCustomValues::of($request));
             $problems = $ownFields->problems($inputs);
 
-            // A form without the number (a tab opened before it was there) leaves the copies as they are
-            if ($request->request->has('copies')) {
+            // A form without the number (a tab opened before it was there, or a list of puzzles the player does not
+            // necessarily have - CollectionType) leaves the copies as they are
+            if ($item->countsAsOwned() && $request->request->has('copies')) {
                 $typedCopies = trim($request->request->getString('copies'));
                 $parsed = self::copiesOf($typedCopies);
 
@@ -220,6 +221,7 @@ final class MyDataPuzzleRowController extends AbstractController
                             // collection's: its cards and count are not this collection's to change
                             'over_its_page' => $returnUrl === $storedPageUrl,
                             'remaining_count' => $movedAway && $returnUrl === $storedPageUrl ? $this->getCollectionItems->countByCollectionAndPlayer($storedCollection === self::MAIN_COLLECTION ? null : $storedCollection, $viewer->playerId) : null,
+                            'left_collection_id' => $storedCollection === self::MAIN_COLLECTION ? null : $storedCollection,
                             'notices' => $notices,
                         ]);
                     }

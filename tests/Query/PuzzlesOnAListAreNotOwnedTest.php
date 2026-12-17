@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Query\GetExportableCollectionItems;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetImportPuzzleCandidates;
 use SpeedPuzzling\Web\Query\GetInsightsFingerprint;
+use SpeedPuzzling\Web\Query\GetInsightsRatingInputs;
 use SpeedPuzzling\Web\Query\GetInsightsResolveCandidates;
 use SpeedPuzzling\Web\Query\GetInsightsShelf;
 use SpeedPuzzling\Web\Query\GetInsightsSoloResults;
@@ -30,6 +31,7 @@ use SpeedPuzzling\Web\Query\GetPuzzlesNeedingImprovement;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
+use SpeedPuzzling\Web\Results\Insights\RatingSolvedPuzzle;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\BorrowRequest\BorrowAskSheetBuilder;
 use SpeedPuzzling\Web\Services\MultiscanEligibility;
@@ -161,11 +163,16 @@ final class PuzzlesOnAListAreNotOwnedTest extends KernelTestCase
             static fn (array $candidate): bool => $candidate['puzzle']->puzzleId === PuzzleFixture::PUZZLE_500_01,
         ), 'on_shelf');
 
-        self::assertSame([[true], [true]], [$soloResults(), $resolve()]);
+        $rating = static fn (): array => array_column(array_filter(
+            $container->get(GetInsightsRatingInputs::class)->solvedPuzzles(PlayerFixture::PLAYER_REGULAR, 500)['puzzles'],
+            static fn (RatingSolvedPuzzle $solved): bool => $solved->puzzle->puzzleId === PuzzleFixture::PUZZLE_500_01,
+        ), 'onShelf');
+
+        self::assertSame([[true], [true], [true]], [$soloResults(), $resolve(), $rating()]);
 
         $this->changeType(CollectionFixture::COLLECTION_FAVORITES, CollectionType::Sold);
 
-        self::assertSame([[false], [false]], [$soloResults(), $resolve()]);
+        self::assertSame([[false], [false], [false]], [$soloResults(), $resolve(), $rating()]);
     }
 
     public function testAChangedTypeRefreshesTheInsightsCache(): void

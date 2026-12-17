@@ -95,6 +95,7 @@ readonly final class CollectionItemRows
             // finished is wanted there once more - the move handlers open it
             if ($staying->collection === $leaving->collection) {
                 $staying->takeDoneFrom($leaving);
+                $staying->keepWhoAddedBoth($leaving);
             }
 
             $next = 0;

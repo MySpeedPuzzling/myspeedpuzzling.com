@@ -130,6 +130,7 @@ final class CustomValuesCoverageTest extends TestCase
         'MessageHandler/AddCustomFieldHandler.php' => self::FIELD_WRITE,
         'MessageHandler/ArchiveCustomFieldHandler.php' => self::FIELD_WRITE,
         'MessageHandler/EditCustomFieldHandler.php' => self::FIELD_WRITE,
+        'MessageHandler/RemovePuzzleFromSharedCollectionHandler.php' => 'Asks only whether the owner\'s item has any value - then nobody else takes the puzzle off (docs/features/collections/types-and-look.md "Adding together"). The refusal says no reason, no value is read out.',
         'MessageHandler/ReorderCustomFieldsHandler.php' => self::FIELD_WRITE,
         'MessageHandler/SetSolvingTimeCustomValuesHandler.php' => 'THE writer of the values on results: the acting player\'s own row of a result they are on (memberPlayerIds), their own fields only.',
         'MessageHandler/SetCollectionItemCustomValuesHandler.php' => 'THE writer of the values on collection items: the acting player\'s own item (anybody else\'s is "not found"), their own fields for collection items only.',

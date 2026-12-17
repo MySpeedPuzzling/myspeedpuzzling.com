@@ -120,6 +120,33 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         self::assertSame([1], array_values(array_unique(array_diff_key($copies, [CollectionItemFixture::ITEM_01 => true]))));
     }
 
+    /**
+     * Who put a puzzle on a list the player shared ("Adding together"): theirs to keep, also once the list is public - a
+     * person hidden from them stays hidden, an ended account is a former player, their own adds name nobody
+     */
+    public function testAnItemSaysWhoElseAddedIt(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $puzzles = [PuzzleFixture::PUZZLE_1000_04 => PlayerFixture::PLAYER_WITH_FAVORITES, PuzzleFixture::PUZZLE_500_02 => PlayerFixture::PLAYER_PRIVATE, PuzzleFixture::PUZZLE_1000_05 => null];
+        $read = fn (): array => array_column(array_filter(
+            $this->section($this->build(PlayerFixture::PLAYER_WITH_STRIPE), 'collection_items')->rows,
+            static fn (array $row): bool => $row['collection_id'] === CollectionFixture::COLLECTION_STRIPE_TREFL,
+        ), 'added_by', 'puzzle_id');
+
+        self::assertSame([null], array_values(array_unique($read())));
+
+        foreach ($puzzles as $puzzleId => $adderId) {
+            $database->update('collection_item', ['added_by_id' => $adderId, 'added_by_someone_else' => 'true'], ['collection_id' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'puzzle_id' => $puzzleId]);
+        }
+        $database->update('collection', ['visibility' => 'public'], ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+
+        $addedBy = $read();
+        self::assertSame(
+            [PlayerFixture::PLAYER_WITH_FAVORITES_NAME, 'Hidden Puzzler', 'Former player'],
+            array_map(static fn (string $puzzleId): mixed => $addedBy[$puzzleId] ?? null, array_keys($puzzles)),
+        );
+    }
+
     public function testPrivateCollectionsAreOwnDataAndExportedForANonMemberToo(): void
     {
         $document = $this->build(PlayerFixture::PLAYER_REGULAR);

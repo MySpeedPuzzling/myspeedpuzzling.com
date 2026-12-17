@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Adding puzzles to a collection somebody shared with the viewer (AddToSharedCollectionController,
+    docs/features/collections/types-and-look.md "Adding together"): type or scan, one tap adds. With an empty field what the
+    viewer added already. Variables: collection_id, collection_name, owner (PlayerProfile), search, results
+    (list<PuzzleOverview>), on_list (puzzle id => PuzzleOnSharedCollection), added (list<PuzzleOnSharedCollection>), added_count.
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set list_url = path('collection_detail', {collectionId: collection_id}) %}
+
+{% block title %}{{ 'event_collection.add.title'|trans }} - {{ collection_name }}{% endblock %}
+{% block native_title %}{{ 'event_collection.add.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="ec-page ec-add-page">
+        {{ include('_return_back_button.html.twig', {fallbackUrl: list_url, fallbackTitle: collection_name}) }}
+        <h1 class="ep-title">{{ 'event_collection.add.title'|trans }}</h1>
+        <p class="ep-lead mb-3"><a href="{{ list_url }}">{{ collection_name }}</a> · {{ profile_name(owner) }}</p>
+
+        <div data-controller="barcode-scanner event-puzzle-search" data-action="barcode-scanner:scanned->event-puzzle-search#scanned"{{ include('_barcode_scanner_report_attributes.html.twig', {surface: 'shared_collection'}, with_context = false) }}>
+            <form method="get" action="{{ path('shared_collection_add', {collectionId: collection_id}) }}" class="ec-search" role="search" data-event-puzzle-search-target="form" data-turbo-frame="shared-puzzles-results">
+                <label class="ec-search-field">
+                    <span class="visually-hidden">{{ 'event_collection.add.search'|trans }}</span>
+                    <i class="ci-search" aria-hidden="true"></i>
+                    <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="{{ 'event_collection.add.search'|trans }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="200"
+                           data-event-puzzle-search-target="input" data-barcode-scanner-target="input" data-action="input->event-puzzle-search#typed">
+                </label>
+                <button type="button" class="btn btn-outline-primary ec-scan" data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton" aria-label="{{ 'accessibility.barcode_scanner'|trans }}"><i class="bi-upc-scan" aria-hidden="true"></i></button>
+                <noscript><button type="submit" class="btn btn-primary">{{ 'event_collection.add.search_button'|trans }}</button></noscript>
+            </form>
+            {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'mt-3'}, with_context: false) }}
+        </div>
+
+        <div class="ec-add-bar py-2"><span id="shared-puzzles-mine" role="status">{{ 'event_collection.add.mine'|trans({'%count%': added_count}) }}</span></div>
+
+        <turbo-frame id="shared-puzzles-results" class="ec-results">
+            {% set puzzles = search ? results : added %}
+            {% if puzzles is empty %}
+                <p class="ec-empty">{{ search ? 'event_collection.add.nothing'|trans({'%query%': search}) : 'event_collection.add.start'|trans }}</p>
+            {% else %}
+                <ul class="ec-rows">
+                    {% for puzzle in puzzles %}
+                        {% set puzzle_id = puzzle.puzzleId|lower %}
+                        {% set state = search ? (on_list[puzzle_id] ?? null) : puzzle %}
+                        <li class="ec-row">
+                            <span class="ec-row-image">{{ lazy_puzzle_image(search ? puzzle.puzzleImage : puzzle.image, 'puzzle_small', '', loop.index, 56, 'rounded', 56, search ? puzzle.puzzleImageRatio : puzzle.imageRatio) }}</span>
+                            <span class="ec-row-text">
+                                <span class="ec-card-name" id="shared-puzzle-name-{{ collection_id }}-{{ puzzle_id }}">{{ puzzle.puzzleName }}</span>
+                                <span class="ec-card-facts">{{ include('_pieces_brand.html.twig', {pieces: puzzle.piecesCount, brand: puzzle.manufacturerName ?? ''}, with_context: false) }}</span>
+                            </span>
+                            {{ include('shared_collection/_action.html.twig', {collection_id: collection_id, puzzle_id: puzzle_id, on_list: state is not null, mine: state is not null and state.addedByViewer, search: search}, with_context: false) }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </turbo-frame>
+    </div>
+{% endblock %}

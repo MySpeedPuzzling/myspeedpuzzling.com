@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\ResolveWishlistAvailability;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,6 +53,7 @@ final class CollectionDetailController extends AbstractController
         readonly private GetDoneCollectionItems $getDoneCollectionItems,
         readonly private EventCollectionAccess $eventCollectionAccess,
         readonly private ResolveWishlistAvailability $resolveWishlistAvailability,
+        readonly private WhoAddedPuzzles $whoAddedPuzzles,
     ) {
     }
 
@@ -130,6 +132,9 @@ final class CollectionDetailController extends AbstractController
             ? $this->resolveWishlistAvailability->forViewer($loggedPlayerProfile, $player->playerId, array_column($items, 'puzzleId'), $puzzleStatuses)
             : null;
 
+        $ownerId = $collection->player->id->toString();
+        $canAdd = $isOwner === false && $this->collectionAccess->canAdd($ownerId, $collection->id->toString(), $collection->visibility);
+
         return $this->render('collections/detail.html.twig', [
             'collection' => $collectionOverview,
             'items' => $items,
@@ -160,6 +165,10 @@ final class CollectionDetailController extends AbstractController
             // Not from a list of puzzles the player does not have (CollectionType::mayBeAtHand())
             'offers_events' => $isOwner && $collection->type->mayBeAtHand() && $this->eventCollectionAccess->addableBy($player->playerId, $eventCollectionId) !== [],
             'event_collection_id' => $isOwner ? $eventCollectionId : null,
+            // A chosen person who may add, and take off what they added or anything (docs/features/collections/types-and-look.md)
+            'adds_here' => $canAdd,
+            'removes_any' => $canAdd && $this->collectionAccess->canRemove($ownerId, $collection->id->toString(), $collection->visibility, addedByViewer: false),
+            'who_added' => $this->whoAddedPuzzles->on($items, $ownerId, $collection->id->toString(), $collection->visibility),
             'shared_with_you' => $isOwner === false && $collection->visibility === CollectionVisibility::Shared,
         ]);
     }

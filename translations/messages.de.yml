@@ -2628,7 +2628,7 @@ badges:
         "text": "Sieh, wie gut du mit den Leuten puzzelst, mit denen du puzzelst."
       "collections":
         "title": "Eigene Sammlungen"
-        "text": "So viele du willst, jede für das, was drin ist - deine Puzzles, ein Teil deiner Wunschliste, Bestelltes, deine To-do-Liste, Training oder was du nicht mehr hast - mit eigenem Symbol und eigener Farbe. Eine ist beim Hinzufügen eines Puzzles vorausgewählt, bei jedem Puzzle siehst du deine Zeiten und Prognosen, und du teilst sie mit den Leuten, die du auswählst."
+        "text": "So viele du willst, jede für das, was drin ist - deine Puzzles, ein Teil deiner Wunschliste, Bestelltes, deine To-do-Liste, Training oder was du nicht mehr hast - mit eigenem Symbol und eigener Farbe. Eine ist beim Hinzufügen eines Puzzles vorausgewählt, bei jedem Puzzle siehst du deine Zeiten und Prognosen, und du teilst sie mit den Leuten, die du auswählst - wenn du magst, fügen sie auch selbst Puzzles hinzu."
         "short": "So viele du willst"
       "multiscan":
         "title": "Multiscan"
@@ -10444,6 +10444,33 @@ collection_sharing:
     with_you:
         intro: "Sammlungen, die andere Spieler mit dir teilen."
         title: "Mit dir geteilt"
+    level:
+        label: "Was %name% darf"
+        see: "Darf sehen"
+        add: "Darf hinzufügen"
+        manage: "Darf verwalten"
+        help: "„Darf hinzufügen“: fügt Puzzles hinzu und entfernt die selbst hinzugefügten. „Darf verwalten“: entfernt jedes Puzzle. Alles auf der Liste bleibt deins."
+        paused: "Deine Mitgliedschaft ist abgelaufen, deshalb können hier vorerst alle nur sehen."
+        members_only: "Andere Puzzles hinzufügen zu lassen ist Teil der Mitgliedschaft."
+        changed: "Gespeichert."
+        save: "Speichern"
+
+shared_collection:
+    on_the_list: "Auf der Liste"
+    added_by: "Hinzugefügt von %name%"
+    added_by_hidden: "Hinzugefügt von einem versteckten Puzzler"
+    added_by_you: "Von dir hinzugefügt"
+    added_by_former: "Hinzugefügt von jemandem, der kein Konto mehr hat"
+    former_player: "Jemand ohne Konto"
+    you_can_add: "Du kannst hinzufügen"
+    not_allowed: "Du kannst diese Sammlung nicht mehr ändern."
+    only_owner_removes: "Nur %name% kann dieses Puzzle entfernen."
+    remove: "Aus dieser Sammlung entfernen"
+    remove_label: "„%name%“ aus dieser Sammlung entfernen"
+    remove_confirm: "„%name%“ aus dieser Sammlung entfernen?"
+    remove_comment: "Der Kommentar dazu wird auch gelöscht."
+    remove_copies: "Dazu sind %count% Exemplare notiert."
+    remove_comment_and_copies: "Der Kommentar dazu wird auch gelöscht, und es sind %count% Exemplare notiert."
 
 puzzle_selection:
     add_to_collection: "Zur Sammlung hinzufügen…"

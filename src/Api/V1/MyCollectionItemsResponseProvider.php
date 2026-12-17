@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Security\ApiUser;
 use SpeedPuzzling\Web\Services\Api\PuzzleResponseFactory;
+use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
+use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -24,6 +26,7 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
         private GetCollectionItems $getCollectionItems,
         private CollectionRepository $collectionRepository,
         private PuzzleResponseFactory $puzzleResponseFactory,
+        private WhoAddedPuzzles $whoAddedPuzzles,
     ) {
     }
 
@@ -39,6 +42,8 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
 
         $dbCollectionId = $collectionId === 'default' ? null : $collectionId;
 
+        $visibility = CollectionVisibility::Private;
+
         if ($dbCollectionId !== null) {
             // Validates the id format too - garbage ids (e.g. "undefined") must 404, not crash the query
             $collection = $this->collectionRepository->get($dbCollectionId);
@@ -46,9 +51,13 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
             if ($collection->player->id->toString() !== $playerId) {
                 throw new CollectionNotFound();
             }
+
+            $visibility = $collection->visibility;
         }
 
         $items = $this->getCollectionItems->byCollectionAndPlayer($dbCollectionId, $playerId);
+
+        $whoAdded = $this->whoAddedPuzzles->on($items, $playerId, $dbCollectionId, $visibility);
 
         // One batch per list, whatever its size: the owner's own solves and
         // (member, not opted out, results:read) predictions - self-only data
@@ -76,6 +85,7 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
                     difficulty: $insights->difficulty($item->puzzleId),
                     prediction: $insights->prediction($item->puzzleId),
                     solves: $insights->solves($item->puzzleId),
+                    addedBy: CollectionItemAddedByResponse::of($whoAdded[$item->collectionItemId] ?? null),
                 ),
                 $items,
             ),

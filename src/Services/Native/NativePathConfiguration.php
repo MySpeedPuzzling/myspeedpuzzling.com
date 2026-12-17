@@ -217,6 +217,8 @@ final readonly class NativePathConfiguration
         // Library, lists and the marketplace
         // Puzzles people bring to an event: the search of the adding page, the organiser's settings
         'event_collection_add',
+        // Adding to a collection somebody shared
+        'shared_collection_add',
         'manage_event_collection',
         'manage_series_collection',
         'create_collection',

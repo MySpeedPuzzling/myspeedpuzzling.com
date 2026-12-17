@@ -30,6 +30,7 @@
             {% else %}
                 {{ include('collections/_add_form.html.twig', {in_modal: false}) }}
             {% endif %}
+            {{ include('shared_collection/_in_window.html.twig', {collections: shared_collections|default([]), puzzle_id: puzzle_id}, with_context: false) }}
         </div>
     </div>
 </div>

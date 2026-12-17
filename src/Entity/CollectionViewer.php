@@ -17,6 +17,7 @@ use JetBrains\PhpStorm\Immutable;
 use LogicException;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\CollectionLevel;
 
 /**
  * "The owner lets the viewer see this collection" - a collection shared with chosen people ("Only people I choose",
@@ -35,6 +36,14 @@ class CollectionViewer
 {
     /** At most this many people per collection (the private profile allow list's cap) */
     public const int MAX_PER_COLLECTION = 200;
+
+    /**
+     * What the person may do beyond seeing it (docs/features/collections/types-and-look.md "Adding together"). What counts
+     * right now - the owner may have no membership any more - is CollectionAccess's to say.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::STRING, length: 16, enumType: CollectionLevel::class, options: ['default' => 'see'])]
+    public CollectionLevel $level = CollectionLevel::See;
 
     public function __construct(
         #[Id]
@@ -64,5 +73,14 @@ class CollectionViewer
         if ($viewer->id->equals($owner->id)) {
             throw new LogicException('The owner sees their own collection anyway.');
         }
+    }
+
+    public function changeLevel(CollectionLevel $level): void
+    {
+        if ($this->collection === null && $level !== CollectionLevel::See) {
+            throw new LogicException('The main collection is only ever seen.');
+        }
+
+        $this->level = $level;
     }
 }

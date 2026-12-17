@@ -357,6 +357,7 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         $crawler = $browser->followRedirect();
         self::assertStringContainsString('Olivia Online has a new personal link. The old one no longer works.', $crawler->filter('.alert-success')->text());
+        self::assertSame('participant-' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'), 'the page lands on the person');
         self::assertSame('http://localhost/en/compete/' . $token, $this->links($crawler)[OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
     }
 

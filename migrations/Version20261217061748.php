@@ -19,8 +19,9 @@ use Doctrine\Migrations\AbstractMigration;
  * ever generating a DROP for it, and tests/bootstrap.php mirrors it. Registry: docs/database-indexes.md.
  *
  * Plain CREATE INDEX: the boot migrations run --all-or-nothing, so CONCURRENTLY is not available. The build holds a SHARE
- * lock - reads go on, writes to notification wait for the length of the build: reading those rows took 0.1 s on
- * production. lock_timeout caps the wait for transactions already writing.
+ * lock - reads go on, writes to notification wait for the length of the build. It reads the whole table (619 MB), like
+ * custom_notification_unread did (Version20260930163000: 0.22-0.33 s on 4.17M rows, 524 MB). lock_timeout caps the wait
+ * for transactions already writing.
  */
 final class Version20261217061748 extends AbstractMigration
 {

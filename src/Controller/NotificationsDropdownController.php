@@ -69,8 +69,16 @@ final class NotificationsDropdownController extends AbstractController
             $new = $this->getNotifications->countNewSince($player->playerId, $since);
         }
 
+        $notifications = array_values($this->getNotifications->forPlayer($player->playerId, self::READ, look: $look));
+        $last = $notifications[self::READ - 1] ?? null;
+
+        // A day with so much news about the reader that its seen rows took every place: new finishes are read on their own
+        if ($last !== null && $last->isFollowedFinish() === false && $look->isNew($last->readAt) === false) {
+            $notifications = [...$notifications, ...$this->getNotifications->newFinishesForPlayer($player->playerId, $look, self::SIZE)];
+        }
+
         $sections = NotificationListBuilder::build(
-            $this->getNotifications->forPlayer($player->playerId, self::READ, look: $look),
+            $notifications,
             $look,
             rows: self::SIZE,
         );

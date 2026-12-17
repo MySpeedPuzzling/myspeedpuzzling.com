@@ -36,6 +36,9 @@ readonly final class GetNotifications
      */
     public const int BADGE_CAP = 100;
 
+    /** NotificationLook::isNew() in SQL */
+    private const string IS_NEW = '(notification.read_at IS NULL OR notification.read_at >= :since::timestamp)';
+
     /**
      * Everything unread, of every kind, counted up to BADGE_CAP only - whether there is anything to mark read, and how
      * much of it the dropdown has no room for. The bell itself: bellForPlayer(). Until 2026-12-17 this was the bell: 1,028 players hold more than 100 unread notifications and
@@ -190,7 +193,8 @@ SQL;
      */
     public function forPlayer(string $playerId, int $limit, int $offset = 0, null|NotificationLook $look = null, bool $onlyAboutYou = false): array
     {
-        $notifications = $this->page($playerId, $limit, $offset, null, $look, $onlyAboutYou);
+        $only = $onlyAboutYou ? "notification.type <> '" . NotificationType::SubscribedPlayerAddedTime->value . "'" : null;
+        $notifications = $this->page($playerId, $limit, $offset, null, $look, $only);
 
         if ($look !== null) {
             // The union gives the picked rows back by time alone: in the order they were picked again (a stable sort),
@@ -201,6 +205,18 @@ SQL;
         }
 
         return $notifications;
+    }
+
+    /**
+     * The finishes new to the look, newest first - for a list whose rows were all taken by news about the reader
+     *
+     * @return array<PlayerNotification>
+     */
+    public function newFinishesForPlayer(string $playerId, NotificationLook $look, int $limit): array
+    {
+        $finish = NotificationType::SubscribedPlayerAddedTime->value;
+
+        return $this->page($playerId, $limit, 0, null, $look, "notification.type = '{$finish}' AND " . self::IS_NEW);
     }
 
     /**
@@ -216,7 +232,7 @@ SQL;
     /**
      * @return array<PlayerNotification>
      */
-    private function page(string $playerId, int $limit, int $offset, null|string $notificationId, null|NotificationLook $look = null, bool $onlyAboutYou = false): array
+    private function page(string $playerId, int $limit, int $offset, null|string $notificationId, null|NotificationLook $look = null, null|string $only = null): array
     {
         // Lending and rating notifications are left alone: bilateral history stays readable
         // A private solver stays masked for a reader who is not on their allow list. The editor of a
@@ -246,7 +262,7 @@ SQL;
         // brand only, naming it must not tell more than its own page does
         $puzzleIsSecret = '(' . PuzzleSecrecy::sqlSecret('puzzle') . ' OR (puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp))';
         $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
-        $aboutYou = $onlyAboutYou ? "AND notification.type <> '" . NotificationType::SubscribedPlayerAddedTime->value . "'" : '';
+        $onlyThese = $only === null ? '' : "AND {$only}";
         $firstOfTheLook = $look === null ? '' : self::firstOfTheLook();
 
         // The page is picked from the reader's notifications alone, then only its rows are joined: a branch never reads
@@ -258,7 +274,7 @@ WITH page AS MATERIALIZED (
     FROM notification
     WHERE notification.player_id = :playerId
         {$onlyOne}
-        {$aboutYou}
+        {$onlyThese}
         {$notHidden}
         {$socialShown}
     ORDER BY {$firstOfTheLook}notification.notified_at DESC, notification.id DESC
@@ -3142,7 +3158,7 @@ SQL;
      */
     private static function firstOfTheLook(): string
     {
-        $isNew = '(notification.read_at IS NULL OR notification.read_at >= :since::timestamp)';
+        $isNew = self::IS_NEW;
         $finish = NotificationType::SubscribedPlayerAddedTime->value;
 
         return <<<SQL

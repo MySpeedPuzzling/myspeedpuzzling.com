@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\NotificationsController;
 use SpeedPuzzling\Web\Controller\NotificationsDropdownController;
@@ -115,9 +116,19 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertSame(['' => [self::FINISH, self::FINISH, self::FINISH]], $this->sections($next));
     }
 
-    public function testTheDotNeverOpensAListWithoutANewFinish(): void
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function provideNewsOfTheDay(): iterable
     {
-        for ($i = 0; $i < NotificationsDropdownController::SIZE; $i++) {
+        yield 'as many as are shown' => [NotificationsDropdownController::SIZE];
+        yield 'more than are read' => [NotificationsDropdownController::READ + 1];
+    }
+
+    #[DataProvider('provideNewsOfTheDay')]
+    public function testTheDotNeverOpensAListWithoutANewFinish(int $news): void
+    {
+        for ($i = 0; $i < $news; $i++) {
             $this->add(self::NEWS, minutesAgo: 0, read: true);
         }
         $this->add(self::FINISH, minutesAgo: 1);
@@ -125,6 +136,15 @@ final class NotificationSectionsTest extends WebTestCase
         $sections = $this->sections($this->dropdown());
         self::assertSame(['For you', 'New finishes *'], array_keys($sections));
         self::assertCount(NotificationsDropdownController::SIZE - 1, $sections['For you']);
+    }
+
+    public function testTheChipSaysThatMoreOfItIsNewThanThePageHolds(): void
+    {
+        for ($i = 0; $i <= NotificationsController::PAGE_SIZE; $i++) {
+            $this->add(self::NEWS, minutesAgo: $i);
+        }
+
+        self::assertStringStartsWith(NotificationsController::PAGE_SIZE . '+', $this->page()->filter('.ntf-chip-count')->text());
     }
 
     public function testAboutYouLeavesTheFinishesUnread(): void

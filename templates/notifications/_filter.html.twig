@@ -6,6 +6,7 @@
 #}
 {%- set look_on = new_since is not null ? {since: new_since.timestamp} : {} -%}
 {%- set new_for_you = 0 -%}
+{%- set new_for_you_more = false -%}
 {%- for section in sections|filter(s => s.section.value == 'for_you') -%}
     {%- set new_for_you = section.groups|filter(g => look.isNew(g.first.readAt))|length -%}
     {#- More of it may wait under "Show more" -#}
@@ -16,7 +17,7 @@
         <a class="hf-chip{{ you == only_about_you ? ' is-selected' }}" href="{{ path('notifications', look_on|merge(you ? {filter: 'you'} : {})) }}" rel="nofollow" data-turbo-action="replace"{% if you == only_about_you %} aria-current="page"{% endif %}>
             {%- if is_android() %}<i class="bi bi-check2 hf-chip-check" aria-hidden="true"></i>{% endif -%}
             <span>{{ (you ? 'notifications.filter.about_you' : 'notifications.filter.all')|trans }}</span>
-            {%- if you and new_for_you > 0 %}<span class="ntf-chip-count">{{ new_for_you }}{{ new_for_you_more|default(false) ? '+' }}<span class="visually-hidden"> {{ 'new_badge'|trans }}</span></span>{% endif -%}
+            {%- if you and new_for_you > 0 %}<span class="ntf-chip-count">{{ new_for_you }}{{ new_for_you_more ? '+' }}<span class="visually-hidden"> {{ 'new_badge'|trans }}</span></span>{% endif -%}
         </a>
     {%- endfor -%}
 </nav>

@@ -1,0 +1,135 @@
+# Collection types, icon and colour, library page, adding together
+
+Design of record. Decisions by Jan 2026-12-17. Event collections have their own doc: `event-collections.md`.
+Delivery record: "Status" at the end - update it with every pull request.
+
+## Why
+
+Every custom collection counted as "puzzles I have at home" (Unsolved, Insights, Puzzle Picker, borrowing, badges). Members
+also keep lists of puzzles they do **not** have. Production 2026-12-17 (read-only, sorted roughly by name): 495 custom
+collections of 188 players, at least 22 hold sold or given-away puzzles (700) and 10 wanted or ordered ones (141).
+10,907 puzzles of 152 players are *only* in a custom collection, so "I have them" must stay the default.
+
+## Decisions
+
+1. Seven types: My puzzles (default), Wishlist, Ordered, To do, Practice, Sold or given away, Just a list.
+2. Icon and colour come from a fixed set (24 icons, 10 colours). No emoji, no free colours, no pictures.
+3. Members may restyle their custom collections **and the main collection**; the other built-in lists keep their look.
+4. The library page is compact: five working lists as tiles on top, then "My collections" = the main collection + the
+   custom ones as one-line rows. Those rows can be reordered; the tiles can not.
+5. "Who can see it?" of a new collection starts at "Only me". Picking "Only people I choose" shows the player search
+   (multi-select, by name or #code) right in the form.
+6. Chosen people can get the right to add puzzles.
+7. Build order: types + look, library page, event collections, adding together. **The Wishlist type waits** for a
+   player's answer why the built-in wishlist did not fit; it is not offered in any form, API or import until then.
+
+## Three rules for types
+
+1. **One place defines each type** - the enum `Value\CollectionType` with named methods (`countsAsOwned()`,
+   `finishesWhenSolved()`, `canArrive()`, `showsPractice()`, `takesSoldPuzzles()`, default icon and colour). No
+   `if ($type === …)` spread over handlers and templates: a later feature extends the type.
+2. **The type always comes from the player.** It is never guessed from the name. Existing collections stay "My puzzles".
+3. **Finished puzzles are kept, not deleted.** A solved puzzle leaves the To do list and an arrived one the Ordered list,
+   but the item stays with its date under "Done", so "12 of 20 done" can be shown.
+
+| Type (`value`) | Owned | What it does | When the puzzle is sold |
+|---|---|---|---|
+| My puzzles (`owned`) | yes | as every custom collection before | leaves (as before) |
+| Wishlist (`wishlist`, later) | no | offers, "Ask to borrow"; leaves once you get it | leaves |
+| Ordered (`ordered`) | no | badge "Ordered" on the puzzle; "It arrived" puts it into a collection of own puzzles | stays |
+| To do (`to_do`) | says nothing | done once you add a result | stays |
+| Practice (`practice`) | says nothing | cards show your best time and attempts; stays after solving | stays |
+| Sold or given away (`sold`) | no | offered as the place for a puzzle you sell | arrives, if wanted |
+| Just a list (`list`) | no | nothing by itself | stays |
+
+## "Owned" - one rule
+
+An item counts as owned when its collection is the main one (`collection_id IS NULL`) or a collection of type `owned`. One
+SQL fragment (and its PHP twin) is the only place that says so. **Every reader and writer of `collection_item` either
+uses it or is listed with a reason** in a coverage test.
+
+Not owned means:
+- not in Unsolved, Insights (shelf, solo results, "hardest in your collection"), the Puzzle Picker's "my puzzles" (a
+  chosen list can still be picked as its source), My data's own-puzzle totals, the AI export's owned rows;
+- never a borrow candidate for others, whatever the visibility; never blocks the owner from asking to borrow;
+- adding to it takes nothing off the built-in wishlist, and "Add to wishlist" stays available;
+- selling or "I don't have it any more" / "Remove from all collections" leaves it alone;
+- no copies stepper, copy photos, lend, sell, shelf labels on its page; what an item already holds is **kept** and comes
+  back when the type is switched back;
+- can not be the default collection; turning the default into another type falls back to the main collection;
+- badges and search never say "in your collection" for it; the puzzle shows the list by its name.
+
+The Insights fingerprint contains the type, so a changed type refreshes the cache. Moving an item from a list to an owned
+collection = getting the puzzle (same effects as adding it, e.g. it leaves the wishlist).
+
+## Done (To do, Ordered)
+
+- `collection_item.done_at` (null = open) and the id of the result that finished it (no FK).
+- **To do:** finished by a result or a relax solve of the owner or of a team they are in, when the result's day is on or
+  after the day the puzzle was added (so an import of old results, or a puzzle listed for a rematch, finishes nothing).
+  Unfinished results do not count. It hangs on the domain events (`PuzzleSolved`, `PuzzleTracked`); **the add-result
+  handlers and the add form stay untouched.** A hidden result ("Don't show this result yet") is released through the
+  normal add, so nothing happens before its release. Deleting the result or moving it to another puzzle opens the item
+  again. The owner can also mark an item done or open by hand.
+- **Ordered:** "It arrived" asks for the collection (the default preselected), adds the puzzle there like any add, and
+  finishes the item. Adding the puzzle to an owned collection any other way finishes it too.
+- **The Done section, its counts and the Practice facts are for the owner only** - the owner's solves may be private or
+  hidden, and a shared list must not open them. Others see the open items.
+- Adding a done puzzle again opens it.
+
+## Look
+
+- `collection.icon`, `collection.color`: enums, null = the type's default, so changing the type changes the look until the
+  member picks their own. The main collection has no row: `player` carries its icon and colour next to its visibility.
+- White icon on every colour ≥ 4.5:1 (a test computes it); the type is always written out as well.
+- Shown on library rows, the collection page's header, every collection picker, the puzzle's badges, "Shared with you".
+- A lapsed membership keeps the look; changing it needs a membership.
+
+## Library page
+
+- Tiles (two columns on phones): Lend & borrow, Sell & swap, Wishlist, Solved, Unsolved - name, icon, count; visibility
+  and settings stay reachable from the list's own page and the tile's menu.
+- Rows: icon, name, "type · who can see it · Default", count, ⋯ menu. Descriptions move to the collection's page.
+- Order: `collection.position` / a position for the main collection on `player`. Never ordered = main first, then newest
+  first. A new collection goes right under the main one until it is moved. The same order in visitors' view and in every
+  collection picker.
+- Reordering: handle on hover with a mouse; on touch and in the apps a "Reorder" button shows the handles (no drag by long
+  press: it would fight scrolling, pull-to-refresh and the context menu). "Move up" / "Move down" in the ⋯ menu for
+  keyboards and screen readers. Saves at once, in order; a failed save puts the rows back and says so
+  (`photo_gallery_order_controller.js` is the precedent). Reordering is free: free players have one row, lapsed members
+  keep theirs.
+- Visitors and "Shared with you" get the same compact rows.
+
+## Adding together
+
+- `collection_viewer.can_add` (default false), a switch next to each chosen person on "Who can see". Custom collections
+  only, the owner needs an active membership; the chosen person does not.
+- The puzzle belongs to the **owner's** collection. `collection_item.added_by_id` (null = the owner) is shown as "Added by …"
+  through the usual masking (blocked, private players).
+- A person who can add removes only what they added; the owner removes anything. Access ends at once with a block, a
+  removal or another visibility; what they added stays.
+- One rule in `CollectionAccess` (`canAdd()`), never a second check.
+- Outside the scope: two people owning one puzzle together.
+
+## Every step is done only when
+
+All 6 locales; membership benefits updated; export (`FORMAT_VERSION` rules) and API v1 fields; privacy canaries and
+coverage tests; checked in a browser at 375 px and wide, light and app shells (`docs/features/mobile-apps/`); this doc, the
+rule file and `docs/TODO.md` updated.
+
+## Ideas for later (not planned)
+
+Practice: progress per puzzle, our prediction for the next try, a plan before an event. To do: a target date, the Puzzle
+Picker choosing from it, a list filled from an event's puzzles. Ordered: expected delivery date, a reminder. Wishlist: a
+notice when a wished puzzle is offered. Sold: what was sold and for how much.
+
+## Status
+
+| Step | State |
+|---|---|
+| 1a type column, one "owned" rule, no visible change | |
+| 1b form, types, icon, colour, player search, Done | |
+| 2 library page, order | |
+| 3 event collections (`event-collections.md`) | |
+| 4 adding together | |
+| Wishlist type | waits for an answer |

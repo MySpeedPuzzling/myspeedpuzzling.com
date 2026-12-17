@@ -2147,6 +2147,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Collection types: a custom collection can say its puzzles are not at home (a wishlist, a plain list), so they no
       longer count as owned in Unsolved, Insights and on the puzzle page - the exact solution waits for the player's
       answer why the wishlist did not fit. Promised to Šárka (MSP #691, follow-up F336).
+      Design + delivery record: `docs/features/collections/types-and-look.md`.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

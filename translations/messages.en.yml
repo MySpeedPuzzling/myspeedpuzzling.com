@@ -1302,7 +1302,7 @@ competition_referees:
     button: "Referees"
     link:
         title: "Link for referees"
-        help: "Send it to your referees or let them scan the QR code. It always opens the round that is running now; they sign in with their own account."
+        help: "Send it to your referees or let them scan the QR code. They sign in once, then they see the rounds - the one running now opens by itself."
         copy: "Copy link"
         qr_alt: "QR code of the link for referees"
         qr_help: "Show it on your screen for the referees' phone cameras, or print it."
@@ -5607,7 +5607,6 @@ competition:
     round:
         name: "Name"
         starts_at: "Starts at"
-        minutes_limit: "Time limit"
         category:
             solo: "Solo"
             duo: "Pair"
@@ -5800,42 +5799,52 @@ competition:
             cancel: "Cancel"
     tables:
         tables: "Tables"
-        manage_tables: "Manage Tables"
-        generate_layout: "Generate Layout"
-        generate: "Generate"
-        generate_info: "This will generate a table layout for the round. You can modify it afterwards by adding or removing rows, tables, and spots."
-        back_to_tables: "Back to Tables"
+        manage_tables: "Table plan"
+        generate_layout: "Make a table plan"
+        generate: "Make the table plan"
+        generate_info: "Rows of tables with a place for each person. You can add and remove rows, tables and places afterwards. A plan this round already has is replaced."
+        back_to_tables: "Back to the table plan"
         print: "Print"
-        no_layout: "No table layout yet. Generate one to get started."
-        add_row: "Add Row"
-        add_table: "Add Table"
-        add_spot: "Add Spot"
-        spot: "Spot"
+        no_layout: "No table plan yet"
+        add_row: "Add a row"
+        add_table: "Add a table"
+        add_spot: "Add a place"
+        spot: "Place"
         search_player: "Search player..."
         no_player_found: "No player found."
         use_as_name: "Use \"%name%\" as name"
         manual: "manual"
-        confirm_delete_row: "Are you sure you want to delete this row and all its tables?"
-        confirm_delete_table: "Are you sure you want to delete this table and all its spots?"
+        confirm_delete_row: "Delete %name% with all its tables and places?"
+        confirm_delete_table: "Delete %name% with all its places?"
         form:
             number_of_rows: "Number of rows"
             tables_per_row: "Tables per row"
-            spots_per_table: "Spots per table"
+            spots_per_table: "Places per table"
         flash:
             layout_generated: "Table layout has been generated."
+        no_layout_text: "A picture of the hall: rows of tables and who sits at each place. Print it and put it up by the door."
+        summary: "{0}No tables|{1}1 table, %taken% of %spots% places taken|]1,Inf[%count% tables, %taken% of %spots% places taken"
+        more: "More for the table plan"
+        again: "Make it again"
+        again_help: "This plan and who sits where are replaced."
+        row: "Row"
+        delete: "Delete %name%"
+        seat: "Seat somebody"
+        clear_spot: "Take %name% off this place"
+        delete_spot: "Delete place %position%"
     stopwatch:
-        title: "Round Stopwatch"
+        title: "Round stopwatch"
         screen: "Stopwatch screen"
         not_started: "Not started"
         running: "Running"
         stopped: "Stopped"
         times_up: "Time's up!"
-        start: "Start Stopwatch"
-        stop: "Stop Stopwatch"
-        reset: "Reset Stopwatch"
+        start: "Start the stopwatch"
+        stop: "Stop the stopwatch"
+        reset: "Reset the stopwatch"
         back_to_rounds: "Back to Rounds"
-        confirm_stop: "Are you sure you want to stop the stopwatch?"
-        confirm_reset: "Are you sure you want to reset the stopwatch?"
+        confirm_stop: "Stop the stopwatch?"
+        confirm_reset: "Reset the stopwatch?"
         status: "Status"
         scheduled: "Start scheduled"
         starts_in: "Starts in %time%"
@@ -5856,6 +5865,11 @@ competition:
             start_scheduled: "A start is scheduled - cancel it first to start right now."
             results_confirmed: "This round already has official results. Clear them at the results desk first - a reset starts the round again from scratch."
             ended_use_reset: "This online round has ended - Reset it to run it again."
+        more: "More for the stopwatch"
+        continue: "Continue the stopwatch"
+        confirm_stop_text: "It stops on every screen and phone in the hall. Times already entered stay, and you can continue it."
+        confirm_stop_online: "The round ends for everybody. It cannot be continued, only reset."
+        confirm_reset_text: "The clock goes back to “Not started” on every screen. The time it shows is gone."
     flash:
         updated: "Event updated."
         approved: "Competition approved."
@@ -6065,6 +6079,9 @@ competition:
                 summary: "Import complete: %added% added, %updated% updated, %restored% restored, %unchanged% unchanged, %removed% removed."
                 discarded: "The uploaded file was thrown away."
                 summary_sync: "Full sync also removed round entries: %entries%, pairs/teams left empty: %teams%."
+                button_add: "Add %added%"
+                button_change: "Change %changed%"
+                button_add_change: "Add %added%, change %changed%"
         export_current: "Export current participants"
         download_template: "Download template"
         how_it_works: "How does import work?"
@@ -6111,7 +6128,6 @@ competition:
 
 competition_registration:
     status:
-        paid: "Paid"
     settings:
         button: "Registration"
         title: "Registration"
@@ -6189,11 +6205,16 @@ competition_registration:
         mark_paid: "Mark paid"
     check_in:
         title: "Check-in"
-        progress: "%checkedIn% / %total% checked in"
+        progress: "%checkedIn% of %total% here"
         search: "Search by name"
         not_paid: "Not paid"
         check_in: "Check in"
         undo: "Undo"
+        only_missing: "Not here yet (%count%)"
+        here: "Here"
+        add: "Add someone"
+        all_here: "Everybody is here"
+        nobody_found: "Nobody by that name"
 
 event_photos:
     native_title: "Photos"
@@ -6504,6 +6525,7 @@ live_results:
         undone: "Undone - enter the result again."
         nothing: "Nothing changed."
         undo: "Undo"
+        kept: "Kept on this phone, not sent yet: %name% · %result%"
     add:
         button: "Not on the list? Add an entrant"
         title_person: "Add a person"
@@ -6698,7 +6720,6 @@ name_tags:
     sort_table: "By table"
     show: "Show"
     print: "Print"
-    count: "{0}No name tags|{1}1 name tag|]1,Inf[%count% name tags"
     waitlist: "{1}Also the 1 person on the waitlist|[0,Inf[Also the %count% people on the waitlist"
     first_round_note: "The table on a tag is the one of the person's first round - print again after seating a round anew."
     table: "Table"
@@ -6747,6 +6768,8 @@ name_tags:
         table_names_hint: "The cards show the table names of %round%. A card’s QR code finds its table by number in every round."
         time: "Time"
         missing: "Missing"
+    print_count: "{0}Print|{1}Print 1 tag|]1,Inf[Print %count% tags"
+    how: "How to print"
 
 series:
     meta:
@@ -7083,7 +7106,7 @@ seating:
         recommended: "recommended before the round starts"
         done: "Every entry has a table."
     toolbar:
-        auto_assign: "Auto-assign"
+        auto_assign: "Give out tables"
         renumber: "Renumber %first%…%last% in this order"
         clear_all: "Clear all"
         clear_all_confirm: "Remove the table number of the only seated entry?|Remove the table numbers of all %count% seated entries?"
@@ -7093,11 +7116,11 @@ seating:
         print_names: "Find your table (names only)"
         filter: "Find an entrant"
         filter_placeholder: "Name, #code or table"
+        more: "More for the seating"
     list:
         unseated_heading: "No table yet (%count%)"
         seated_heading: "Seated (%count%)"
-        seat_rest: "Seat at table %first%|Seat them at tables %first%…%last%"
-        no_table: "No table"
+        seat_rest: "Seat the last one (table %first%)|Seat the other %count% (tables %first%–%last%)"
         table_for: "Table number of %name%"
         drag: "Drag %name% to another place"
         move_up: "Move %name% up"
@@ -7122,6 +7145,8 @@ seating:
         keep_mine: "Keep mine"
         take_theirs: "Take theirs"
         invalid_number: "A table number is between 1 and 9999."
+        more: "Move or swap %name%"
+        number_empty: "Table"
     status:
         saving: "Saving…"
         saved: "All saved"
@@ -9458,6 +9483,9 @@ participants_sheet:
         button: "Tools"
         import: "Import…"
         event_page: "Event page"
+        group_file: "Bring in, hand out"
+        group_people: "On the day"
+        group_go_to: "Go to"
     import:
         intro: "Upload an Excel (.xlsx), CSV or text file. You will see exactly what changes before anything is saved."
     checklist:
@@ -10210,6 +10238,7 @@ participants_sheet_round:
     save: "Save"
 # end participants_sheet_round
     table_unknown_label: "There is no table \"%table%\" in this round."
+    round_menu: "More"
 
 participants_sheet_people:
     tab: "People"
@@ -10462,6 +10491,8 @@ participants_sheet_people:
     bulk_reg_stopped_auth: "Stopped - you were signed out. 1 was not changed: sign in again and try once more.|Stopped - you were signed out. %count% were not changed: sign in again and try once more."
     bulk_reg_stopped_forbidden: "Stopped - you may not change this event any more. 1 was not changed.|Stopped - you may not change this event any more. %count% were not changed."
     bulk_reg_stopped_by_you: "Stopped - 1 was not sent.|Stopped - %count% were not sent."
+    card_rounds: "1 round|%count% rounds"
+    add_people: "Add people"
 # end participants_sheet_people
 
 # Owner tools of a collection: filters and sorts, "Set a field…", totals, shelf labels, "You own this"
@@ -22107,6 +22138,8 @@ event_manage:
         menu: "More for %name%"
         delete: "Delete round"
         delete_question: "Delete the round “%name%”?"
+        also_today: "Also today:"
+        also_that_day: "The same day:"
     details:
         basics: "The basics"
         when_where: "When and where"

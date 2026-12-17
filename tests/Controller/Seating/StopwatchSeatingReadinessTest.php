@@ -41,8 +41,7 @@ final class StopwatchSeatingReadinessTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $readiness = $crawler->filter('[data-seating-readiness]');
         self::assertCount(1, $readiness);
-        self::assertStringContainsString('Tables: 5 / 6 assigned', $readiness->text());
-        self::assertStringContainsString('recommended before the round starts', $readiness->text());
+        self::assertStringContainsString('5 of 6 have a table', $readiness->text());
         self::assertSame('/en/round-seating/' . OfficialResultsFixture::ROUND_GROUP_A, $readiness->filter('a')->attr('href'));
     }
 
@@ -53,7 +52,7 @@ final class StopwatchSeatingReadinessTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', self::PAGE);
 
-        self::assertStringContainsString('Every entry has a table.', $crawler->filter('[data-seating-readiness]')->text());
+        self::assertStringContainsString('6 of 6 have a table', $crawler->filter('[data-seating-readiness]')->text());
     }
 
     public function testNothingWhenTheRoundDoesWithoutTableNumbersIsOnlineStartedOrOver(): void
@@ -86,7 +85,7 @@ final class StopwatchSeatingReadinessTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-seating-readiness]'));
-        self::assertSelectorTextContains('h1', 'Round Stopwatch');
+        self::assertSelectorExists('[data-stopwatch-status]');
     }
 
     private function startsIn(string $modifier): void

@@ -361,6 +361,15 @@ export class PeopleListView {
         }
     }
 
+    /** A person's rounds on their card: up to three in words, more as their number - the card opens all of them. */
+    roundsText(rounds) {
+        if (rounds.length === 0) {
+            return this.say('no_round_yet');
+        }
+
+        return rounds.length > 3 ? this.sayCount('card_rounds', rounds.length) : rounds.join(' · ');
+    }
+
     /** A person's card: name and flag, the rounds in words, the problems in words. */
     cardHtml(id) {
         const person = this.model.person(id);
@@ -418,7 +427,7 @@ export class PeopleListView {
 
         return `<button type="button" class="sheet-pcard${person.removedAt !== null ? ' is-removed' : ''}" data-open="${escapeHtml(id)}">
                 <span class="sheet-pcard-name">${person.removedAt !== null ? `<s>${escapeHtml(person.name)}</s>` : escapeHtml(person.name)}${flag}${removed}${joined}${asks}</span>
-                <span class="sheet-pcard-summary">${summary.length > 0 ? escapeHtml(summary.join(' · ')) : escapeHtml(this.say('no_round_yet'))}</span>
+                <span class="sheet-pcard-summary">${escapeHtml(this.roundsText(summary))}</span>
                 ${suggestion !== null ? `<span class="sheet-pcard-suggestion" data-pcard-suggestion><i class="bi bi-person-check" aria-hidden="true"></i> ${escapeHtml(suggestion)}</span>` : ''}
                 ${problems.length > 0 ? `<span class="sheet-pcard-problems"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ${escapeHtml(problems.join(' · '))}</span>` : ''}
                 ${attention ? `<span class="sheet-pcard-problems sheet-pcard-refused"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> ${escapeHtml(this.context.markerFor(attention.key)?.text ?? '')}</span>` : ''}

@@ -8,14 +8,29 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, Helvetica, sans-serif; color: #111; padding: 16px; font-size: 14px; }
-        .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 12px; }
-        .controls a, .controls button { color: #333; }
-        .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #555; }
-        .controls select, .controls button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
-        .controls label.inline { flex-direction: row; align-items: center; min-height: 36px; color: #333; }
-        .controls input[type="checkbox"] { width: 18px; height: 18px; vertical-align: middle; }
-        .controls .print { font-weight: bold; }
-        .hint { max-width: 180mm; margin-bottom: 16px; color: #555; font-size: 13px; line-height: 1.4; }
+        @font-face { font-family: Rubik; font-weight: 300 700; font-display: swap; src: url(/fonts/rubik/rubik-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0; }
+        @font-face { font-family: Rubik; font-weight: 300 700; font-display: swap; src: url(/fonts/rubik/rubik-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+20AC, U+2122, U+2190-2193; }
+        .print-bar, .print-help { font: 16px/1.4 Rubik, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #4b566b; }
+        .print-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 12px; padding: 12px 16px; border: 1px solid #e3e9ef; border-radius: 12px; background: #fff; box-shadow: 0 4px 16px rgba(43, 52, 69, .08); }
+        .print-bar a { color: #4b566b; }
+        .print-bar > a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 8px; }
+        .print-bar > a[aria-current="page"] { color: #373f50; font-weight: 600; text-decoration: none; }
+        .print-bar label { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+        .print-bar label.inline { flex-direction: row; align-items: center; min-height: 44px; font-size: 16px; }
+        .print-bar select, .print-bar input:not([type="checkbox"]) { max-width: 260px; min-height: 44px; padding: 4px 10px; border: 1px solid #dae1e7; border-radius: 6px; background: #fff; color: #373f50; font: inherit; font-size: 16px; }
+        .print-bar input[type="number"], .print-bar input[type="text"] { width: 6em; }
+        .print-bar input[type="checkbox"] { width: 20px; height: 20px; margin-right: 4px; vertical-align: -4px; accent-color: #fe696a; }
+        .print-bar button { min-height: 44px; padding: 8px 20px; border: 1px solid #dae1e7; border-radius: 6px; background: #fff; color: #373f50; font: inherit; font-weight: 600; cursor: pointer; }
+        .print-bar .print { margin-left: auto; border-color: #fe696a; background: #fe696a; color: #fff; }
+        .print-help { max-width: 760px; margin-bottom: 16px; padding: 0 16px; font-size: 14px; }
+        .print-help summary { min-height: 44px; line-height: 44px; font-weight: 600; cursor: pointer; }
+        .print-help p { margin-bottom: 8px; }
+        @media (max-width: 640px) {
+            .print-bar > label:not(.inline) { flex: 1 1 130px; }
+            .print-bar select { width: 100%; }
+            .print-bar .print { flex: 1 0 100%; }
+        }
+        @media print { .print-bar, .print-help { display: none !important; } }
         .sheet { display: grid; grid-template-columns: repeat(2, 90mm); grid-auto-rows: 55mm; }
         .tag { position: relative; display: flex; gap: 3mm; padding: 4mm 4mm 4mm 5mm; border: 1px dashed #bbb; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
         .tag-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
@@ -38,14 +53,12 @@
         @page { size: A4; margin: 10mm 15mm; }
         @media print {
             body { padding: 0; }
-            .controls, .hint { display: none; }
         }
     </style>
 </head>
 <body>
-    <form class="controls" method="get" action="/en/name-tags/018d0020-0000-0000-0000-000000000001">
-        <a href="/en/participants-sheet/018d0020-0000-0000-0000-000000000001">&larr; Back to the participants</a>
-        <label>
+    <form class="print-bar" method="get" action="/en/name-tags/018d0020-0000-0000-0000-000000000001">
+        <a class="web-back" href="/en/participants-sheet/018d0020-0000-0000-0000-000000000001">&larr; Back to the participants</a>        <label>
             Round
             <select name="round" onchange="this.form.submit()">
                 <option value="">Everybody - table of their first round</option>
@@ -64,11 +77,12 @@
                 </select>
             </label>
                         <noscript><button type="submit">Show</button></noscript>
-        <button type="button" class="print" onclick="window.print()">Print</button>
-        <span>6 name tags</span>
-    </form>
+        <button type="button" class="print" onclick="window.print()">Print 6 tags</button>    </form>
 
-    <p class="hint">Print on A4 at 100 % (no &quot;fit to page&quot;) and cut along the dashed lines. The QR code opens the person in the live result entry on an organiser&#039;s phone; anybody else who scans it lands on the event page.</p>
+            <details class="print-help">
+            <summary>How to print</summary>
+            <p>Print on A4 at 100 % (no &quot;fit to page&quot;) and cut along the dashed lines. On an organiser&#039;s phone the QR code opens the person, ready for their time; anybody else who scans it lands on the event page.</p>
+                    </details>
     
             <div class="sheet">
                                             <div class="tag">

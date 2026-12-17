@@ -1053,10 +1053,13 @@ export default class extends Controller {
         }
 
         try {
-            const time = date.toLocaleTimeString(this.localeValue || undefined, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' });
+            // The event's clock, as on the Results desk - also on the phone of somebody who helps from another time zone
+            const timeZone = this.round?.timezone;
+            const time = date.toLocaleTimeString(this.localeValue || undefined, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone });
+            const day = roundDay(iso, this.localeValue, Date.now(), timeZone);
 
             // A result of another day says so ("Thu 10 Dec, 22:20") - last week's is never taken for tonight's
-            return date.toDateString() === new Date().toDateString() ? time : `${roundDay(iso, this.localeValue, Date.now())}, ${time}`;
+            return day === roundDay(new Date().toISOString(), this.localeValue, Date.now(), timeZone) ? time : `${day}, ${time}`;
         } catch (e) {
             return date.toISOString().slice(11, 16);
         }
@@ -1759,6 +1762,8 @@ export default class extends Controller {
     renderHeader() {
         const status = this.outbox ? this.outbox.status() : { pending: 0, conflicts: 0, rejected: 0, forbidden: 0, blocked: null, offline: false, sending: false };
         const blocked = this.stateBlocked === 'another_account' ? 'another_account' : (status.blocked ?? this.stateBlocked);
+        // Pairs, not parts: a time and its puzzle are one thing to the one who typed them
+        const pairs = (...states) => new Set((this.outbox?.all() ?? []).filter((item) => states.includes(item.state)).map((item) => item.entryRef)).size;
         let state = 'saved';
         let text = this.t('syncSaved');
 
@@ -1783,10 +1788,10 @@ export default class extends Controller {
             text = this.t('syncGone');
         } else if (status.conflicts + status.rejected + status.forbidden > 0) {
             state = 'problem';
-            text = this.plural('attention', status.conflicts + status.rejected + status.forbidden);
+            text = this.plural('attention', pairs('conflict', 'rejected', 'forbidden'));
         } else if (status.pending > 0) {
             state = 'waiting';
-            text = status.offline ? this.plural('offline', status.pending) : (status.sending ? this.t('syncSending') : this.plural('waiting', status.pending));
+            text = status.offline ? this.plural('offline', pairs('pending')) : (status.sending ? this.t('syncSending') : this.plural('waiting', pairs('pending')));
         }
 
         this.pillTarget.dataset.state = state;
@@ -1797,6 +1802,7 @@ export default class extends Controller {
         }
 
         this.renderRoundLine();
+        this.sayKept();
 
         if (this.usesTables() && this.round?.entries) {
             const tables = this.t('tables', { '%assigned%': this.round.entries.withTableNumber, '%total%': this.round.entries.total });
@@ -2110,6 +2116,17 @@ export default class extends Controller {
             sub.push(`#${code.toUpperCase()}`);
         }
 
+        if (this.alone(entry)) {
+            sub.push(this.t('partnerMissing'));
+        }
+
+        // Which of the puzzles: its letter before the time, a longer label under the name
+        const choice = result.value ? describeChoice(pickFormat(this.round), shownValue(entry, 'puzzles', this.outbox?.all() ?? []).value) : '';
+
+        if (choice.length > 3) {
+            sub.push(choice);
+        }
+
         if (entry.local) {
             sub.push(this.t('local'));
         }
@@ -2134,9 +2151,14 @@ export default class extends Controller {
                 <span class="lr-row-name">${flag}${escapeHtml(entry.displayName ?? entry.name ?? '')}</span>
                 ${sub.length > 0 ? `<span class="lr-row-sub">${escapeHtml(sub.join(' · '))}</span>` : ''}
             </span>
-            <span class="lr-row-result">${escapeHtml(result.value === null || result.value === undefined ? '' : this.describe(result.value, this.shownMissing(entry)))}</span>
+            <span class="lr-row-result">${choice !== '' && choice.length <= 3 ? `<span class="lr-row-choice">${escapeHtml(choice)}</span>` : ''}${escapeHtml(result.value === null || result.value === undefined ? '' : this.describe(result.value, this.shownMissing(entry)))}</span>
             <span class="lr-row-sync">${sync}</span>
         </button>`;
+    }
+
+    /** A pair of which only one person is known. */
+    alone(entry) {
+        return this.round?.category === 'duo' && (entry.members ?? []).length === 1;
     }
 
     tableHtml(number) {
@@ -2160,7 +2182,10 @@ export default class extends Controller {
         const name = entry.displayName ?? entry.name ?? '';
 
         this.setText(this.entryNameTarget, name);
-        this.setText(this.entryMembersTarget, entry.kind === 'team' && entry.name !== null ? (entry.members ?? []).map((member) => member.name).join(', ') : (entry.playerCode ? `#${entry.playerCode.toUpperCase()}` : ''));
+        this.setText(this.entryMembersTarget, [
+            entry.kind === 'team' && entry.name !== null ? (entry.members ?? []).map((member) => member.name).join(', ') : (entry.playerCode ? `#${entry.playerCode.toUpperCase()}` : ''),
+            this.alone(entry) ? this.t('partnerMissing') : '',
+        ].filter((part) => part !== '').join(' · '));
         this.setText(this.entryTableTarget, typeof entry.tableNumber === 'number' ? this.tableName(entry.tableNumber) : '–');
         this.entryTableTarget.classList.toggle('lr-table-none', typeof entry.tableNumber !== 'number');
 
@@ -2185,7 +2210,7 @@ export default class extends Controller {
         }
 
         const problems = items.filter((item) => item.entryRef === entry.ref && (item.state !== 'pending' || item.attempts >= STUCK_AFTER_ATTEMPTS));
-        const problemsHtml = problems.map((item) => this.problemHtml(item, entry, false)).join('');
+        const problemsHtml = this.oneEach(problems).map((item) => this.problemHtml(item, entry, false)).join('');
 
         if (this.entryProblemsHtml !== problemsHtml) {
             this.entryProblemsHtml = problemsHtml;
@@ -2613,7 +2638,7 @@ export default class extends Controller {
             navigator.vibrate(30);
         }
 
-        this.showToast(this.t('toastSaved', { '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describe(value) + choice }), saved);
+        this.showSaved({ '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describe(value) + choice }, saved);
         this.afterSave(entry.ref);
     }
 
@@ -2742,6 +2767,26 @@ export default class extends Controller {
         return value === true ? this.t('qualified') : this.t('notQualified');
     }
 
+    /**
+     * One question or line for one Save of several fields (a time and its puzzle): what is the same on both sides is not
+     * asked, what only waits stands together. The answers go for the whole Save anyway (the outbox's groups).
+     */
+    oneEach(items) {
+        const same = (item) => this.describeField(item.field, item.to) === this.describeField(item.field, item.current ?? null);
+        const before = (item, test) => items.some((other, index) => other !== item && other.groupId === item.groupId && other.state === item.state && test(other, index));
+
+        return items.filter((item, index) => !item.groupId
+            || (item.state === 'conflict' && !(same(item) && before(item, (other, at) => !same(other) || at < index)))
+            || (item.state === 'pending' && !before(item, (other, at) => at < index))
+            || !['conflict', 'pending'].includes(item.state));
+    }
+
+    /** What a waiting Save holds, all of it: "0:45:21 · C". */
+    waitingText(item) {
+        return (item.groupId ? this.outbox.all().filter((other) => other.groupId === item.groupId && other.state === 'pending') : [item])
+            .map((part) => this.describeField(part.field, part.to)).join(' · ');
+    }
+
     problemHtml(item, entry, withName) {
         const fieldLabel = { result: this.t('fieldResult'), table_number: this.t('fieldTable'), qualified: this.t('fieldQualified'), puzzles: this.t('fieldPuzzles'), proposal: this.t('fieldProposal'), [MISSING_PIECES]: this.t('fieldMissing') }[item.field] ?? '';
         const title = withName ? `<strong>${escapeHtml(entry?.displayName ?? '')}</strong> · ${escapeHtml(fieldLabel)}` : `<strong>${escapeHtml(fieldLabel)}</strong>`;
@@ -2807,7 +2852,7 @@ export default class extends Controller {
         const elsewhere = !this.rounds.some((round) => round.id === item.roundId);
 
         return `<div class="alert ${item.attempts >= STUCK_AFTER_ATTEMPTS ? 'alert-warning' : 'alert-light border'} lr-problem py-2">
-            <div>${title}: ${escapeHtml(this.describeField(item.field, item.to))}</div>
+            <div>${title}: ${escapeHtml(this.waitingText(item))}</div>
             <div class="small">${escapeHtml(waiting)}${seconds > 0 ? ` · ${escapeHtml(this.t('retryIn', { '%seconds%': seconds }))}` : ''}</div>
             <div class="d-flex flex-wrap gap-2">
                 ${item.attempts > 0 || this.outbox.offline || this.outbox.busy ? `<button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-action="live-results#retryItem" data-id="${id}">${escapeHtml(this.t('retryNow'))}</button>` : ''}
@@ -2827,7 +2872,7 @@ export default class extends Controller {
 
         const entries = new Map(this.allEntries().map((entry) => [entry.ref, entry]));
         const roundNames = new Map(this.rounds.map((round) => [round.id, round.name]));
-        const sorted = [...items].sort((a, b) => Number(a.state === 'pending') - Number(b.state === 'pending') || a.seq - b.seq);
+        const sorted = this.oneEach(items).sort((a, b) => Number(a.state === 'pending') - Number(b.state === 'pending') || a.seq - b.seq);
 
         this.sheetBodyTarget.innerHTML = sorted.map((item) => {
             const entry = entries.get(item.entryRef) ?? (item.newEntry ? this.localEntry(item.newEntry) : { displayName: item.label ?? '' });
@@ -3888,7 +3933,7 @@ export default class extends Controller {
         }
 
         const saved = this.enqueueSave(entry, withShownFrom(fields, this.shownFrom));
-        this.showToast(this.t('toastSaved', { '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describeField('puzzles', record) }), saved);
+        this.showSaved({ '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describeField('puzzles', record) }, saved);
         this.afterSave(entry.ref);
     }
 
@@ -4080,7 +4125,7 @@ export default class extends Controller {
         }
 
         const label = puzzleChips(format, []).find((chip) => chip.id === String(id).toLowerCase())?.label ?? '';
-        this.showToast(this.t('toastSaved', { '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.t('splitToast', { '%label%': label, '%time%': formatResultTime(seconds) }) }), saved);
+        this.showSaved({ '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.t('splitToast', { '%label%': label, '%time%': formatResultTime(seconds) }) }, saved);
         this.renderEntryInfo();
         this.rememberDraft();
     }
@@ -4209,7 +4254,7 @@ export default class extends Controller {
         const date = new Date(ms);
 
         try {
-            return date.toLocaleTimeString(this.localeValue || undefined, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', second: '2-digit' });
+            return date.toLocaleTimeString(this.localeValue || undefined, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', second: '2-digit', timeZone: this.round?.timezone });
         } catch (e) {
             return date.toISOString().slice(11, 19);
         }
@@ -4315,17 +4360,31 @@ export default class extends Controller {
             navigator.vibrate(30);
         }
 
-        this.showToast(this.t('toastSaved', {
+        this.showSaved({
             '%name%': entry.displayName ?? entry.name ?? '',
             '%result%': (value === null ? this.t('clearResult') : this.describe(value, missingOf(this.pendingMissing ?? this.shownMissing(entry)))) + choice,
-        }), item);
+        }, item);
         this.afterSave(entry.ref);
     }
 
     // ---- Toast + undo ----
 
+    /** "Saved: …" - and without a connection the truth: kept on this phone, not sent yet. */
+    showSaved(said, item) {
+        this.showToast('', item);
+        this.toastSaid = said;
+        this.sayKept();
+    }
+
+    sayKept() {
+        if (this.toastSaid) {
+            this.setText(this.toastTextTarget, this.t(this.outbox.status().offline || navigator.onLine === false ? 'toastKept' : 'toastSaved', this.toastSaid));
+        }
+    }
+
     showToast(text, item) {
         clearTimeout(this.toastTimer);
+        this.toastSaid = null;
         this.toastItem = item;
         this.toastTextTarget.textContent = text;
         this.toastUndoTarget.hidden = item === null;
@@ -4337,6 +4396,7 @@ export default class extends Controller {
         clearTimeout(this.toastTimer);
         this.toastTarget.hidden = true;
         this.toastItem = null;
+        this.toastSaid = null;
     }
 
     async undo() {

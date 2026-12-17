@@ -941,7 +941,7 @@ competition_referees:
   button: "Schiedsrichter"
   link:
     title: "Link für Schiedsrichter"
-    help: "Schicke ihn deinen Schiedsrichtern oder lass sie den QR-Code scannen. Er öffnet immer die Runde, die gerade läuft; sie melden sich mit ihrem eigenen Konto an."
+    help: "Schicke ihn deinen Schiedsrichtern oder lass sie den QR-Code scannen. Sie melden sich einmal an, dann sehen sie die Runden - die gerade laufende öffnet sich von selbst."
     copy: "Link kopieren"
     qr_alt: "QR-Code des Links für Schiedsrichter"
     qr_help: "Zeige ihn auf deinem Bildschirm für die Handykameras der Schiedsrichter oder drucke ihn aus."
@@ -5058,7 +5058,6 @@ qr_code:
   "round":
     "name": "Name"
     "starts_at": "Beginnt um"
-    "minutes_limit": "Zeitlimit"
     "category":
       "solo": "Solo"
       "duo": "Paar"
@@ -5251,13 +5250,13 @@ qr_code:
       "cancel": "Abbrechen"
   "tables":
     "tables": "Tische"
-    "manage_tables": "Tische verwalten"
-    "generate_layout": "Layout generieren"
-    "generate": "Generieren"
-    "generate_info": "Dies generiert ein Tischlayout für die Runde. Sie können es danach durch Hinzufügen oder Entfernen von Reihen, Tischen und Plätzen anpassen."
-    "back_to_tables": "Zurück zu Tischen"
+    "manage_tables": "Tischplan"
+    "generate_layout": "Tischplan erstellen"
+    "generate": "Plan erstellen"
+    "generate_info": "Tischreihen mit einem Platz für jede Person. Reihen, Tische und Plätze kannst du danach hinzufügen und löschen. Ein Plan, den die Runde schon hat, wird ersetzt."
+    "back_to_tables": "Zurück zum Tischplan"
     "print": "Drucken"
-    "no_layout": "Noch kein Tischlayout. Generieren Sie eines, um zu beginnen."
+    "no_layout": "Noch kein Tischplan"
     "add_row": "Reihe hinzufügen"
     "add_table": "Tisch hinzufügen"
     "add_spot": "Platz hinzufügen"
@@ -5266,14 +5265,24 @@ qr_code:
     "no_player_found": "Kein Spieler gefunden."
     "use_as_name": "\"%name%\" als Name verwenden"
     "manual": "manuell"
-    "confirm_delete_row": "Sind Sie sicher, dass Sie diese Reihe und alle ihre Tische löschen möchten?"
-    "confirm_delete_table": "Sind Sie sicher, dass Sie diesen Tisch und alle seine Plätze löschen möchten?"
+    "confirm_delete_row": "%name% mit allen Tischen und Plätzen löschen?"
+    "confirm_delete_table": "%name% mit allen Plätzen löschen?"
     "form":
       "number_of_rows": "Anzahl der Reihen"
       "tables_per_row": "Tische pro Reihe"
       "spots_per_table": "Plätze pro Tisch"
     "flash":
       "layout_generated": "Tischlayout wurde generiert."
+    "no_layout_text": "Ein Bild des Saals: Tischreihen und wer wo sitzt. Druck ihn aus und häng ihn an die Tür."
+    "summary": "{0}Keine Tische|{1}1 Tisch, %taken% von %spots% Plätzen besetzt|]1,Inf[%count% Tische, %taken% von %spots% Plätzen besetzt"
+    "more": "Mehr zum Tischplan"
+    "again": "Neu erstellen"
+    "again_help": "Dieser Plan und die Platzverteilung werden ersetzt."
+    "row": "Reihe"
+    "delete": "%name% löschen"
+    "seat": "Jemanden setzen"
+    "clear_spot": "%name% von diesem Platz nehmen"
+    "delete_spot": "Platz %position% löschen"
   "stopwatch":
     "title": "Runden-Stoppuhr"
     "screen": "Stoppuhr-Bildschirm"
@@ -5282,11 +5291,11 @@ qr_code:
     "stopped": "Gestoppt"
     "times_up": "Zeit abgelaufen!"
     "start": "Stoppuhr starten"
-    "stop": "Stoppuhr stoppen"
+    "stop": "Stoppuhr anhalten"
     "reset": "Stoppuhr zurücksetzen"
     "back_to_rounds": "Zurück zu Runden"
-    "confirm_stop": "Sind Sie sicher, dass Sie die Stoppuhr stoppen möchten?"
-    "confirm_reset": "Sind Sie sicher, dass Sie die Stoppuhr zurücksetzen möchten?"
+    "confirm_stop": "Stoppuhr anhalten?"
+    "confirm_reset": "Stoppuhr zurücksetzen?"
     "status": "Status"
     "scheduled": "Start geplant"
     "starts_in": "Start in %time%"
@@ -5307,6 +5316,11 @@ qr_code:
       "start_scheduled": "Ein Start ist geplant – brechen Sie ihn zuerst ab, um sofort zu starten."
       "results_confirmed": "Diese Runde hat bereits offizielle Ergebnisse. Löschen Sie sie zuerst im Ergebnisbüro – ein Zurücksetzen beginnt die Runde ganz von vorn."
       "ended_use_reset": "Diese Online-Runde ist beendet – setzen Sie die Stoppuhr zurück, um sie erneut zu starten."
+    "more": "Mehr zur Stoppuhr"
+    "continue": "Stoppuhr fortsetzen"
+    "confirm_stop_text": "Sie hält auf allen Bildschirmen und Handys im Saal an. Schon eingetragene Zeiten bleiben, und du kannst sie fortsetzen."
+    "confirm_stop_online": "Die Runde endet für alle. Sie lässt sich nicht fortsetzen, nur zurücksetzen."
+    "confirm_reset_text": "Die Uhr steht auf allen Bildschirmen wieder auf „Nicht gestartet“. Die angezeigte Zeit ist weg."
   "flash":
     "updated": "Veranstaltung aktualisiert."
     "approved": "Wettbewerb genehmigt."
@@ -5516,6 +5530,9 @@ qr_code:
         "summary": "Import abgeschlossen: %added% hinzugefügt, %updated% aktualisiert, %restored% wiederhergestellt, %unchanged% unverändert, %removed% entfernt."
         "discarded": "Die hochgeladene Datei wurde verworfen."
         "summary_sync": "Die vollständige Synchronisierung hat außerdem entfernt – Rundeneinträge: %entries%, leer gewordene Paare/Teams: %teams%."
+        "button_add": "%added% hinzufügen"
+        "button_change": "%changed% ändern"
+        "button_add_change": "%added% hinzufügen, %changed% ändern"
     "export_current": "Aktuelle Teilnehmer exportieren"
     "download_template": "Vorlage herunterladen"
     "how_it_works": "Wie funktioniert der Import?"
@@ -5561,7 +5578,6 @@ qr_code:
     "im_going": "Ich bin dabei!"
 competition_registration:
   status:
-    paid: "Bezahlt"
   settings:
     button: "Anmeldung"
     title: "Anmeldung"
@@ -5634,11 +5650,16 @@ competition_registration:
     mark_paid: "Als bezahlt markieren"
   check_in:
     title: "Check-in"
-    progress: "%checkedIn% / %total% eingecheckt"
+    progress: "%checkedIn% von %total% da"
     search: "Nach Namen suchen"
     not_paid: "Nicht bezahlt"
     check_in: "Einchecken"
     undo: "Rückgängig"
+    only_missing: "Noch nicht da (%count%)"
+    here: "Da"
+    add: "Jemanden hinzufügen"
+    all_here: "Alle sind da"
+    nobody_found: "Niemand mit diesem Namen"
   join:
     releases_own: "Wenn Sie einen Namen aus der Liste des Veranstalters wählen, wird Ihre eigene Anmeldung storniert – ihr Platz wird frei."
     releases_waitlist: "Wenn Sie einen Namen aus der Liste des Veranstalters wählen, werden Sie von der Warteliste genommen."
@@ -5952,6 +5973,7 @@ live_results:
     undone: "Rückgängig gemacht – geben Sie das Ergebnis erneut ein."
     nothing: "Nichts geändert."
     undo: "Rückgängig"
+    kept: "Auf diesem Handy gespeichert, noch nicht gesendet: %name% · %result%"
   add:
     button: "Nicht auf der Liste? Teilnehmer hinzufügen"
     title_person: "Person hinzufügen"
@@ -6145,7 +6167,6 @@ name_tags:
   sort_table: "Nach Tisch"
   show: "Anzeigen"
   print: "Drucken"
-  count: "{0}Keine Namensschilder|{1}1 Namensschild|]1,Inf[%count% Namensschilder"
   table: "Tisch"
   empty: "Noch niemand zum Drucken – fügen Sie zuerst Teilnehmer hinzu."
   hint: "Drucke auf A4 mit 100 % (ohne „An Seite anpassen“) und schneide entlang der gestrichelten Linien. Auf dem Handy eines Veranstalters öffnet der QR-Code die Person, bereit für ihre Zeit; wer ihn sonst scannt, landet auf der Veranstaltungsseite."
@@ -6194,6 +6215,8 @@ name_tags:
     table_names_hint: "Die Karten zeigen die Tischnamen von %round%. Der QR-Code einer Karte findet ihren Tisch in jeder Runde über die Nummer."
     time: "Zeit"
     missing: "Fehlend"
+  print_count: "{0}Drucken|{1}1 Schild drucken|]1,Inf[%count% Schilder drucken"
+  how: "So druckst du"
 results_replace:
   title_published: "{1}Ein veröffentlichtes Ergebnis ersetzen?|[0,Inf[%count% veröffentlichte Ergebnisse ersetzen?"
   title_saved: "{1}Ein gespeichertes Ergebnis ersetzen?|[0,Inf[%count% gespeicherte Ergebnisse ersetzen?"
@@ -6495,7 +6518,7 @@ seating:
     recommended: "empfohlen vor Rundenbeginn"
     done: "Jeder Eintrag hat einen Tisch."
   toolbar:
-    auto_assign: "Automatisch zuweisen"
+    auto_assign: "Tische verteilen"
     renumber: "%first%…%last% in dieser Reihenfolge neu nummerieren"
     clear_all: "Alle löschen"
     clear_all_confirm: "Die Tischnummer des einzigen platzierten Eintrags entfernen?|Die Tischnummern aller %count% platzierten Einträge entfernen?"
@@ -6505,11 +6528,11 @@ seating:
     print_names: "Finden Sie Ihren Tisch (nur Namen)"
     filter: "Teilnehmer suchen"
     filter_placeholder: "Name, #Code oder Tisch"
+    more: "Mehr zur Sitzordnung"
   list:
     unseated_heading: "Noch kein Tisch (%count%)"
     seated_heading: "Platziert (%count%)"
-    seat_rest: "An Tisch %first% platzieren|An den Tischen %first%…%last% platzieren"
-    no_table: "Kein Tisch"
+    seat_rest: "Den letzten Platz vergeben (Tisch %first%)|Die übrigen %count% setzen (Tische %first%–%last%)"
     table_for: "Tischnummer von %name%"
     drag: "%name% an eine andere Stelle ziehen"
     move_up: "%name% nach oben"
@@ -6534,6 +6557,8 @@ seating:
     removed_meanwhile: "Jemand anderes hat die Tischnummer inzwischen entfernt."
     keep_mine: "Meine behalten"
     take_theirs: "Ihre übernehmen"
+    more: "%name% verschieben oder tauschen"
+    number_empty: "Tisch"
   status:
     saving: "Speichern…"
     saved: "Alles gespeichert"
@@ -8856,6 +8881,9 @@ participants_sheet:
     button: "Werkzeuge"
     import: "Importieren…"
     event_page: "Veranstaltungsseite"
+    group_file: "Einlesen und ausgeben"
+    group_people: "Am Veranstaltungstag"
+    group_go_to: "Gehe zu"
   import:
     intro: "Laden Sie eine Excel- (.xlsx), CSV- oder Textdatei hoch. Bevor etwas gespeichert wird, sehen Sie genau, was sich ändert."
   checklist:
@@ -9599,6 +9627,7 @@ participants_sheet_round:
   new_needs_something_team: "Geben Sie zuerst einen Namen ein oder wählen Sie eine Person."
   save: "Speichern"
   table_unknown_label: "In dieser Runde gibt es keinen Tisch „%table%“."
+  round_menu: "Mehr"
 
 participants_sheet_people:
   tab: "Personen"
@@ -9851,6 +9880,8 @@ participants_sheet_people:
   bulk_reg_stopped_auth: "Angehalten – Sie wurden abgemeldet. 1 wurde nicht geändert: Melden Sie sich erneut an und versuchen Sie es noch einmal.|Angehalten – Sie wurden abgemeldet. %count% wurden nicht geändert: Melden Sie sich erneut an und versuchen Sie es noch einmal."
   bulk_reg_stopped_forbidden: "Angehalten – Sie dürfen diese Veranstaltung nicht mehr ändern. 1 wurde nicht geändert.|Angehalten – Sie dürfen diese Veranstaltung nicht mehr ändern. %count% wurden nicht geändert."
   bulk_reg_stopped_by_you: "Angehalten – 1 wurde nicht gesendet.|Angehalten – %count% wurden nicht gesendet."
+  card_rounds: "1 Runde|%count% Runden"
+  add_people: "Personen hinzufügen"
 "events_page":
   organizers:
     chip: "Veranstalter"
@@ -21846,6 +21877,8 @@ event_manage:
         menu: "Mehr zu %name%"
         delete: "Runde löschen"
         delete_question: "Runde „%name%“ löschen?"
+        also_today: "Heute außerdem:"
+        also_that_day: "Am selben Tag:"
     details:
         basics: "Das Wichtigste"
         when_where: "Wann und wo"

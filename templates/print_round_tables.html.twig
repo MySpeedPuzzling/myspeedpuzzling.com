@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app.request.locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>{{ competition.name }} - {{ round.name }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -19,20 +20,18 @@
         .spot-number { width: 24px; color: #999; }
         .spot-name { flex: 1; }
         .spot-empty { color: #ccc; }
-        .actions { margin-bottom: 20px; }
-        .actions a { color: #666; text-decoration: none; margin-right: 16px; }
+        {{ include('organizer/_print_bar_style.html.twig')|trim|raw }}
 
         @media print {
-            .actions { display: none; }
             body { padding: 10px; }
         }
     </style>
 </head>
 <body>
-    <div class="actions">
-        <a href="{{ path('manage_round_tables', {'roundId': round.id}) }}">&larr; {{ 'competition.tables.back_to_tables'|trans }}</a>
-        <a href="#" onclick="window.print(); return false;">{{ 'competition.tables.print'|trans }}</a>
-    </div>
+    <nav class="print-bar">
+        {% if not is_native_app() %}<a class="web-back" href="{{ path('manage_round_tables', {'roundId': round.id}) }}">&larr; {{ 'competition.tables.back_to_tables'|trans }}</a>{% endif %}
+        <button type="button" class="print" onclick="window.print()">{{ 'competition.tables.print'|trans }}</button>
+    </nav>
 
     <h1>{{ competition.name }}</h1>
     <h2>{{ round.name }}</h2>

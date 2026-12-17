@@ -134,8 +134,9 @@ event's participant (404) and an event without management (409). Promotion is al
 like adding someone by hand. Organiser-added participants are reserved even above the capacity.
 
 Check-in (`/en/event-check-in/{id}`): maintainers only, 404 unless managed, `noindex` + `Cache-Control: private,
-no-store`; everybody holding a spot (no waitlist), big tap targets, "Not paid" + Mark paid, progress. The participants
-spreadsheet's Tools menu links it only for in-person events - nobody walks in to an online one.
+no-store`; everybody holding a spot (no waitlist): a 44 px ring per person, "3 of 42 here", a search, the filter "Not here yet"
+(whoever was ticked last stays, with Undo), Mark paid - "Not paid" is said when the event has an entry fee - and "Add
+someone" (the participants sheet). The participants spreadsheet's Tools menu links it only for in-person events - nobody walks in to an online one.
 
 ## Import / export
 

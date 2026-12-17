@@ -39,6 +39,14 @@ final class CompetitionCheckIn
     #[LiveProp(writable: true)]
     public string $searchQuery = '';
 
+    /** Only the people not here yet */
+    #[LiveProp(writable: true)]
+    public bool $onlyMissing = false;
+
+    /** The person ticked last stays in the "not here yet" list - a wrong tick is undone where it happened */
+    #[LiveProp]
+    public null|string $tickedLast = null;
+
     /**
      * Unlinked people get "Not linked · Show QR" - their personal claim link on the organiser's phone
      * (docs/features/competitions-management/participant-linking.md §7.4). Off on an event with online timing, whose
@@ -46,6 +54,10 @@ final class CompetitionCheckIn
      */
     #[LiveProp]
     public bool $claimLinks = false;
+
+    /** The event asks an entry fee: who has not paid is said - without one a payment can only be noted */
+    #[LiveProp]
+    public bool $feeDue = true;
 
     /** @var array<ManageableCompetitionParticipant> */
     public array $participants = [];
@@ -94,14 +106,11 @@ final class CompetitionCheckIn
     {
         $query = mb_strtolower(trim($this->searchQuery));
 
-        if ($query === '') {
-            return $this->participants;
-        }
-
         return array_values(array_filter(
             $this->participants,
-            static fn (ManageableCompetitionParticipant $participant): bool => str_contains(mb_strtolower($participant->participantName), $query)
-                || ($participant->playerName !== null && str_contains(mb_strtolower($participant->playerName), $query)),
+            fn (ManageableCompetitionParticipant $participant): bool => ($this->onlyMissing === false || $participant->checkedInAt === null || $participant->participantId === $this->tickedLast)
+                && ($query === '' || str_contains(mb_strtolower($participant->participantName), $query)
+                    || ($participant->playerName !== null && str_contains(mb_strtolower($participant->playerName), $query))),
         ));
     }
 
@@ -115,6 +124,7 @@ final class CompetitionCheckIn
             competitionId: $this->competitionId,
             participantId: $participant->participantId,
         ));
+        $this->tickedLast = $participant->participantId;
     }
 
     #[LiveAction]

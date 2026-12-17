@@ -14,7 +14,7 @@
             {% set city = item.location is not empty and (country is null or (country|lower) not in (item.location|lower)) ? item.location : null %}
             <li class="mng-row" data-refereed-id="{{ item.id }}">
                 {% if item.startDate %}
-                    {{ include('organizer/_day.html.twig', {day: item.startDate, today: badge.value == 'live', year: item.startDate|date('Y', false) != today|date('Y')}, with_context: false) }}
+                    {{ include('organizer/_day.html.twig', {day: entry.rounds is empty ? item.startDate : (entry.rounds|first).day, today: badge.value == 'live', year: item.startDate|date('Y', false) != today|date('Y')}, with_context: false) }}
                 {% else %}
                     <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
                 {% endif %}

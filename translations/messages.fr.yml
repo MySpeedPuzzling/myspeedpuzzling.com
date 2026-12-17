@@ -974,7 +974,7 @@ competition_referees:
   button: "Arbitres"
   link:
     title: "Lien pour les arbitres"
-    help: "Envoyez-le à vos arbitres ou laissez-les scanner le code QR. Il ouvre toujours la manche en cours ; ils se connectent avec leur propre compte."
+    help: "Envoyez-le à vos arbitres ou laissez-les scanner le code QR. Ils se connectent une fois, puis ils voient les manches : celle en cours s'ouvre toute seule."
     copy: "Copier le lien"
     qr_alt: "Code QR du lien pour les arbitres"
     qr_help: "Affichez-le sur votre écran pour les appareils photo des arbitres, ou imprimez-le."
@@ -5115,7 +5115,6 @@ competition:
   "round":
     "name": "Nom"
     "starts_at": "Commence à"
-    "minutes_limit": "Limite de temps"
     "category":
       "solo": "Solo"
       "duo": "Duo"
@@ -5308,13 +5307,13 @@ competition:
       "cancel": "Annuler"
   "tables":
     "tables": "Tables"
-    "manage_tables": "Gérer les tables"
-    "generate_layout": "Générer la disposition"
-    "generate": "Générer"
-    "generate_info": "Cela générera une disposition de tables pour la manche. Vous pourrez la modifier ensuite en ajoutant ou supprimant des rangées, tables et places."
-    "back_to_tables": "Retour aux tables"
+    "manage_tables": "Plan des tables"
+    "generate_layout": "Créer un plan des tables"
+    "generate": "Créer le plan"
+    "generate_info": "Des rangées de tables avec une place pour chaque personne. Vous pouvez ensuite ajouter ou retirer des rangées, des tables et des places. Un plan existant de la manche est remplacé."
+    "back_to_tables": "Retour au plan des tables"
     "print": "Imprimer"
-    "no_layout": "Pas encore de disposition de tables. Générez-en une pour commencer."
+    "no_layout": "Pas encore de plan des tables"
     "add_row": "Ajouter une rangée"
     "add_table": "Ajouter une table"
     "add_spot": "Ajouter une place"
@@ -5323,14 +5322,24 @@ competition:
     "no_player_found": "Aucun joueur trouvé."
     "use_as_name": "Utiliser \"%name%\" comme nom"
     "manual": "manuel"
-    "confirm_delete_row": "Êtes-vous sûr de vouloir supprimer cette rangée et toutes ses tables ?"
-    "confirm_delete_table": "Êtes-vous sûr de vouloir supprimer cette table et toutes ses places ?"
+    "confirm_delete_row": "Supprimer %name% avec toutes ses tables et places ?"
+    "confirm_delete_table": "Supprimer %name% avec toutes ses places ?"
     "form":
       "number_of_rows": "Nombre de rangées"
       "tables_per_row": "Tables par rangée"
       "spots_per_table": "Places par table"
     "flash":
       "layout_generated": "La disposition des tables a été générée."
+    "no_layout_text": "Une image de la salle : des rangées de tables et qui est assis à chaque place. Imprimez-le et affichez-le près de la porte."
+    "summary": "{0}Aucune table|{1}1 table, %taken% places prises sur %spots%|]1,Inf[%count% tables, %taken% places prises sur %spots%"
+    "more": "Autres options du plan"
+    "again": "Le refaire"
+    "again_help": "Ce plan et les places attribuées sont remplacés."
+    "row": "Rangée"
+    "delete": "Supprimer %name%"
+    "seat": "Placer quelqu’un"
+    "clear_spot": "Retirer %name% de cette place"
+    "delete_spot": "Supprimer la place %position%"
   "stopwatch":
     "title": "Chronomètre de manche"
     "screen": "Écran du chronomètre"
@@ -5342,8 +5351,8 @@ competition:
     "stop": "Arrêter le chronomètre"
     "reset": "Réinitialiser le chronomètre"
     "back_to_rounds": "Retour aux manches"
-    "confirm_stop": "Êtes-vous sûr de vouloir arrêter le chronomètre ?"
-    "confirm_reset": "Êtes-vous sûr de vouloir réinitialiser le chronomètre ?"
+    "confirm_stop": "Arrêter le chronomètre ?"
+    "confirm_reset": "Réinitialiser le chronomètre ?"
     "status": "Statut"
     "scheduled": "Départ programmé"
     "starts_in": "Départ dans %time%"
@@ -5364,6 +5373,11 @@ competition:
       "start_scheduled": "Un départ est programmé – annulez-le d'abord pour démarrer tout de suite."
       "results_confirmed": "Cette manche a déjà des résultats officiels. Effacez-les d'abord au Bureau des résultats – une remise à zéro recommence la manche depuis le début."
       "ended_use_reset": "Cette manche en ligne est terminée – réinitialisez le chronomètre pour la relancer."
+    "more": "Autres options du chronomètre"
+    "continue": "Reprendre le chronomètre"
+    "confirm_stop_text": "Il s’arrête sur tous les écrans et téléphones de la salle. Les temps déjà saisis restent, et vous pouvez le reprendre."
+    "confirm_stop_online": "La manche se termine pour tout le monde. Elle ne peut pas reprendre, seulement être réinitialisée."
+    "confirm_reset_text": "Le chronomètre revient à « Non démarré » sur tous les écrans. Le temps affiché est perdu."
   "flash":
     "updated": "Événement mis à jour."
     "approved": "Compétition approuvée."
@@ -5573,6 +5587,9 @@ competition:
         "summary": "Importation terminée : %added% ajoutés, %updated% mis à jour, %restored% restaurés, %unchanged% inchangés, %removed% retirés."
         "discarded": "Le fichier envoyé a été jeté."
         "summary_sync": "La synchronisation complète a aussi retiré – inscriptions aux manches : %entries%, duos/équipes restés vides : %teams%."
+        "button_add": "Ajouter %added%"
+        "button_change": "Modifier %changed%"
+        "button_add_change": "Ajouter %added%, modifier %changed%"
     "export_current": "Exporter les participants actuels"
     "download_template": "Télécharger le modèle"
     "how_it_works": "Comment fonctionne l'importation ?"
@@ -5618,7 +5635,6 @@ competition:
     "im_going": "J'y vais !"
 competition_registration:
   status:
-    paid: "Payé"
   settings:
     button: "Inscription"
     title: "Inscription"
@@ -5691,11 +5707,16 @@ competition_registration:
     mark_paid: "Marquer payé"
   check_in:
     title: "Enregistrement des arrivées"
-    progress: "%checkedIn% / %total% arrivés"
+    progress: "%checkedIn% sur %total% présents"
     search: "Rechercher par nom"
     not_paid: "Non payé"
     check_in: "Enregistrer l'arrivée"
     undo: "Annuler"
+    only_missing: "Pas encore là (%count%)"
+    here: "Présent"
+    add: "Ajouter quelqu’un"
+    all_here: "Tout le monde est là"
+    nobody_found: "Personne de ce nom"
   join:
     releases_own: "Choisir un nom dans la liste de l'organisateur annule votre propre inscription - sa place est libérée."
     releases_waitlist: "Choisir un nom dans la liste de l'organisateur vous retire de la liste d'attente."
@@ -6009,6 +6030,7 @@ live_results:
     undone: "Annulé - saisissez à nouveau le résultat."
     nothing: "Rien n'a changé."
     undo: "Annuler"
+    kept: "Conservé sur ce téléphone, pas encore envoyé : %name% · %result%"
   add:
     button: "Pas sur la liste ? Ajouter un concurrent"
     title_person: "Ajouter une personne"
@@ -6202,7 +6224,6 @@ name_tags:
   sort_table: "Par table"
   show: "Afficher"
   print: "Imprimer"
-  count: "{0}Aucun badge|{1}1 badge|]1,Inf[%count% badges"
   table: "Table"
   empty: "Personne à imprimer pour l'instant - ajoutez d'abord des participants."
   hint: "Imprimez en A4 à 100 % (sans « ajuster à la page ») et découpez le long des pointillés. Sur le téléphone d'un organisateur, le code QR ouvre la personne, prête pour la saisie de son temps ; toute autre personne qui le scanne arrive sur la page de l'événement."
@@ -6251,6 +6272,8 @@ name_tags:
     table_names_hint: "Les cartes montrent les noms de table de %round%. Le QR code d’une carte retrouve sa table par son numéro dans chaque manche."
     time: "Temps"
     missing: "Manquant"
+  print_count: "{0}Imprimer|{1}Imprimer 1 badge|]1,Inf[Imprimer %count% badges"
+  how: "Comment imprimer"
 results_replace:
   title_published: "{1}Remplacer un résultat publié ?|[0,Inf[Remplacer %count% résultats publiés ?"
   title_saved: "{1}Remplacer un résultat enregistré ?|[0,Inf[Remplacer %count% résultats enregistrés ?"
@@ -6552,7 +6575,7 @@ seating:
     recommended: "recommandé avant le début de la manche"
     done: "Chaque concurrent a une table."
   toolbar:
-    auto_assign: "Attribution auto"
+    auto_assign: "Attribuer les tables"
     renumber: "Renuméroter %first%…%last% dans cet ordre"
     clear_all: "Tout effacer"
     clear_all_confirm: "Supprimer le numéro de table du seul concurrent placé ?|Supprimer les numéros de table des %count% concurrents placés ?"
@@ -6562,11 +6585,11 @@ seating:
     print_names: "Trouvez votre table (noms uniquement)"
     filter: "Trouver un concurrent"
     filter_placeholder: "Nom, #code ou table"
+    more: "Autres options du placement"
   list:
     unseated_heading: "Pas encore de table (%count%)"
     seated_heading: "Placés (%count%)"
-    seat_rest: "Placer à la table %first%|Les placer aux tables %first%…%last%"
-    no_table: "Sans table"
+    seat_rest: "Placer le dernier (table %first%)|Placer les %count% autres (tables %first%–%last%)"
     table_for: "Numéro de table de %name%"
     drag: "Faire glisser %name% ailleurs"
     move_up: "Monter %name%"
@@ -6591,6 +6614,8 @@ seating:
     removed_meanwhile: "Quelqu'un d'autre a retiré le numéro de table entre-temps."
     keep_mine: "Garder le mien"
     take_theirs: "Prendre le leur"
+    more: "Déplacer ou échanger %name%"
+    number_empty: "Table"
   status:
     saving: "Enregistrement…"
     saved: "Tout est enregistré"
@@ -8929,6 +8954,9 @@ participants_sheet:
     button: "Outils"
     import: "Importer…"
     event_page: "Page de l'événement"
+    group_file: "Importer et exporter"
+    group_people: "Le jour J"
+    group_go_to: "Aller à"
   import:
     intro: "Envoyez un fichier Excel (.xlsx), CSV ou texte. Vous verrez exactement ce qui change avant que quoi que ce soit ne soit enregistré."
   checklist:
@@ -9672,6 +9700,7 @@ participants_sheet_round:
   new_needs_something_team: "Saisissez d'abord un nom ou choisissez une personne."
   save: "Enregistrer"
   table_unknown_label: "Il n’y a pas de table « %table% » dans cette manche."
+  round_menu: "Plus"
 
 participants_sheet_people:
   tab: "Personnes"
@@ -9924,6 +9953,8 @@ participants_sheet_people:
   bulk_reg_stopped_auth: "Arrêté - vous avez été déconnecté(e). %count% personne n'a pas été modifiée : reconnectez-vous et réessayez.|Arrêté - vous avez été déconnecté(e). %count% personnes n'ont pas été modifiées : reconnectez-vous et réessayez."
   bulk_reg_stopped_forbidden: "Arrêté - vous ne pouvez plus modifier cet événement. %count% personne n'a pas été modifiée.|Arrêté - vous ne pouvez plus modifier cet événement. %count% personnes n'ont pas été modifiées."
   bulk_reg_stopped_by_you: "Arrêté - %count% action non envoyée.|Arrêté - %count% actions non envoyées."
+  card_rounds: "1 manche|%count% manches"
+  add_people: "Ajouter des personnes"
 "events_page":
   organizers:
     chip: "Organisateurs"
@@ -21842,6 +21873,8 @@ event_manage:
         menu: "Plus pour %name%"
         delete: "Supprimer la manche"
         delete_question: "Supprimer la manche « %name% » ?"
+        also_today: "Aussi aujourd’hui :"
+        also_that_day: "Le même jour :"
     details:
         basics: "L'essentiel"
         when_where: "Quand et où"

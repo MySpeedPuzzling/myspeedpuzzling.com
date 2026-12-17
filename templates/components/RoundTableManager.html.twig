@@ -1,58 +1,46 @@
 <div{{ attributes }}>
     {% if this.rows|length == 0 %}
-        <div class="text-center py-5">
-            <p class="text-muted mb-3">{{ 'competition.tables.no_layout'|trans }}</p>
-            <a href="{{ path('generate_table_layout', {'roundId': this.roundId}) }}" class="btn btn-primary">
-                <i class="bi bi-grid-3x3 me-1"></i>{{ 'competition.tables.generate_layout'|trans }}
-            </a>
-        </div>
+        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-grid-3x3', title: 'competition.tables.no_layout'|trans, text: 'competition.tables.no_layout_text'|trans, round_id: this.roundId} only %}
+            {% block actions %}<a href="{{ path('generate_table_layout', {roundId: round_id}) }}" class="btn btn-primary">{{ 'competition.tables.generate_layout'|trans }}</a>{% endblock %}
+        {% endembed %}
     {% else %}
+        {% set ns_tables = 0 %}{% set ns_spots = 0 %}{% set ns_taken = 0 %}
+        {% for row in this.rows %}{% for table in row.tables %}{% set ns_tables = ns_tables + 1 %}{% for spot in table.spots %}{% set ns_spots = ns_spots + 1 %}{% if spot.isAssigned %}{% set ns_taken = ns_taken + 1 %}{% endif %}{% endfor %}{% endfor %}{% endfor %}
+        <div class="tables-head">
+            <div>
+                <h2 class="mng-section-title">{{ 'competition.tables.manage_tables'|trans }}</h2>
+                <p class="mng-card-sub">{{ 'competition.tables.summary'|trans({'%count%': ns_tables, '%taken%': ns_taken, '%spots%': ns_spots}) }}</p>
+            </div>
+            <div class="tables-ways">
+                <a href="{{ path('print_round_tables', {roundId: this.roundId}) }}" class="btn btn-primary" target="_blank" rel="noopener">{{ 'competition.tables.print'|trans }}</a>
+                {% embed 'organizer/_menu.html.twig' with {label: 'competition.tables.more'|trans, round_id: this.roundId} only %}
+                    {% block items %}<li><a href="{{ path('generate_table_layout', {roundId: round_id}) }}" class="mng-menu-item mng-menu-item--danger"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>{{ 'competition.tables.again'|trans }}<small>{{ 'competition.tables.again_help'|trans }}</small></span></a></li>{% endblock %}
+                {% endembed %}
+            </div>
+        </div>
         {% for row in this.rows %}
-            <div class="card mb-3">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <strong>{{ row.label ?? 'Row ' ~ row.position }}</strong>
-                    <div>
-                        <button
-                            class="btn btn-sm btn-outline-primary me-1"
-                            data-action="live#action"
-                            data-live-action-param="addTable"
-                            data-live-row-id-param="{{ row.id }}"
-                        >
-                            <i class="bi bi-plus-lg me-1"></i>{{ 'competition.tables.add_table'|trans }}
-                        </button>
-                        <button
-                            class="btn btn-sm btn-outline-danger"
-                            data-action="live#action"
-                            data-live-action-param="deleteRow"
-                            data-live-row-id-param="{{ row.id }}"
-                            onclick="return confirm('{{ 'competition.tables.confirm_delete_row'|trans }}')"
-                        >
-                            <i class="bi bi-trash"></i>
-                        </button>
+            {% set row_name = row.label ?? ('competition.tables.row'|trans ~ ' ' ~ row.position) %}
+            <section class="mng-card mng-card--list">
+                <div class="mng-card-head">
+                    <h3 class="mng-card-title">{{ row_name }}</h3>
+                    <div class="tables-ways">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="live#action" data-live-action-param="addTable" data-live-row-id-param="{{ row.id }}">{{ 'competition.tables.add_table'|trans }}</button>
+                        <button type="button" class="tables-icon" data-action="live#action" data-live-action-param="deleteRow" data-live-row-id-param="{{ row.id }}" data-question="{{ 'competition.tables.confirm_delete_row'|trans({'%name%': row_name}) }}" onclick="confirm(this.dataset.question) || event.stopImmediatePropagation()" aria-label="{{ 'competition.tables.delete'|trans({'%name%': row_name}) }}" title="{{ 'competition.tables.delete'|trans({'%name%': row_name}) }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="card-body">
-                    <div class="d-flex flex-wrap gap-3">
+                <div class="tables-grid">
                         {% for table in row.tables %}
-                            <div class="card" style="min-width: 220px;">
-                                <div class="card-header d-flex justify-content-between align-items-center py-2">
-                                    <strong class="small">{{ table.label }}</strong>
-                                    <button
-                                        class="btn btn-sm btn-outline-danger py-0 px-1"
-                                        data-action="live#action"
-                                        data-live-action-param="deleteTable"
-                                        data-live-table-id-param="{{ table.id }}"
-                                        onclick="return confirm('{{ 'competition.tables.confirm_delete_table'|trans }}')"
-                                    >
-                                        <i class="bi bi-trash"></i>
-                                    </button>
+                            <div class="tables-table">
+                                <div class="tables-table-head">
+                                    <strong>{{ table.label }}</strong>
+                                    <button type="button" class="tables-icon" data-action="live#action" data-live-action-param="deleteTable" data-live-table-id-param="{{ table.id }}" data-question="{{ 'competition.tables.confirm_delete_table'|trans({'%name%': table.label}) }}" onclick="confirm(this.dataset.question) || event.stopImmediatePropagation()" aria-label="{{ 'competition.tables.delete'|trans({'%name%': table.label}) }}" title="{{ 'competition.tables.delete'|trans({'%name%': table.label}) }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                                 </div>
-                                <ul class="list-group list-group-flush">
+                                <ul class="tables-spots">
                                     {% for spot in table.spots %}
-                                        <li class="list-group-item py-2">
+                                        <li>
                                             {% if this.editingSpotId == spot.id %}
                                                 <div>
-                                                    <div class="input-group input-group-sm mb-1">
+                                                    <div class="input-group mb-1">
                                                         <input
                                                             type="text"
                                                             class="form-control"
@@ -64,6 +52,7 @@
                                                             class="btn btn-outline-secondary"
                                                             data-action="live#action"
                                                             data-live-action-param="cancelEdit"
+                                                            aria-label="{{ 'forms.cancel'|trans }}"
                                                         >
                                                             <i class="bi bi-x"></i>
                                                         </button>
@@ -76,7 +65,7 @@
                                                                 {% for player in results %}
                                                                     <button
                                                                         type="button"
-                                                                        class="list-group-item list-group-item-action py-1 px-2"
+                                                                        class="list-group-item list-group-item-action"
                                                                         data-action="live#action"
                                                                         data-live-action-param="assignPlayer"
                                                                         data-live-spot-id-param="{{ spot.id }}"
@@ -84,7 +73,7 @@
                                                                     >
                                                                         {{ player.playerName }}
                                                                         {% if player.playerCode %}
-                                                                            <code class="text-muted">#{{ player.playerCode|upper }}</code>
+                                                                            <code>#{{ player.playerCode|upper }}</code>
                                                                         {% endif %}
                                                                         {% if player.playerCountry is not null %}
                                                                             <small class="fi fi-{{ player.playerCountry.name }}"></small>
@@ -93,12 +82,12 @@
                                                                 {% endfor %}
                                                             </div>
                                                         {% else %}
-                                                            <p class="text-muted small mb-1">{{ 'competition.tables.no_player_found'|trans }}</p>
+                                                            <p class="mng-card-sub mb-1">{{ 'competition.tables.no_player_found'|trans }}</p>
                                                         {% endif %}
 
                                                         <button
                                                             type="button"
-                                                            class="btn btn-sm btn-outline-secondary mt-1 w-100"
+                                                            class="btn btn-outline-secondary mt-1 w-100"
                                                             data-action="live#action"
                                                             data-live-action-param="assignManualName"
                                                             data-live-spot-id-param="{{ spot.id }}"
@@ -114,29 +103,31 @@
                                                         {% if spot.playerId %}
                                                             {{ spot.playerName }}
                                                             {% if spot.playerCode %}
-                                                                <code class="text-muted">#{{ spot.playerCode|upper }}</code>
+                                                                <code>#{{ spot.playerCode|upper }}</code>
                                                             {% endif %}
                                                             {% if spot.playerCountry is not null %}
                                                                 <small class="fi fi-{{ spot.playerCountry.name }}"></small>
                                                             {% endif %}
                                                         {% else %}
                                                             {{ spot.playerName }}
-                                                            <span class="badge bg-secondary">{{ 'competition.tables.manual'|trans }}</span>
+                                                            <span class="mng-pill">{{ 'competition.tables.manual'|trans }}</span>
                                                         {% endif %}
                                                     </span>
                                                     <div>
                                                         <button
-                                                            class="btn btn-sm btn-outline-secondary py-0 px-1"
+                                                            class="tables-icon"
                                                             data-action="live#action"
                                                             data-live-action-param="clearSpot"
+                                                            aria-label="{{ 'competition.tables.clear_spot'|trans({'%name%': spot.playerName}) }}" title="{{ 'competition.tables.clear_spot'|trans({'%name%': spot.playerName}) }}"
                                                             data-live-spot-id-param="{{ spot.id }}"
                                                         >
                                                             <i class="bi bi-x"></i>
                                                         </button>
                                                         <button
-                                                            class="btn btn-sm btn-outline-danger py-0 px-1"
+                                                            class="tables-icon"
                                                             data-action="live#action"
                                                             data-live-action-param="deleteSpot"
+                                                            aria-label="{{ 'competition.tables.delete_spot'|trans({'%position%': spot.position}) }}" title="{{ 'competition.tables.delete_spot'|trans({'%position%': spot.position}) }}"
                                                             data-live-spot-id-param="{{ spot.id }}"
                                                         >
                                                             <i class="bi bi-trash"></i>
@@ -145,20 +136,21 @@
                                                 </div>
                                             {% else %}
                                                 <div class="d-flex justify-content-between align-items-center">
-                                                    <span class="text-muted small">{{ 'competition.tables.spot'|trans }} {{ spot.position }}</span>
+                                                    <span class="mng-card-sub">{{ 'competition.tables.spot'|trans }} {{ spot.position }}</span>
                                                     <div>
                                                         <button
-                                                            class="btn btn-sm btn-outline-primary py-0 px-1"
+                                                            class="mng-quiet"
                                                             data-action="live#action"
                                                             data-live-action-param="startEditSpot"
                                                             data-live-spot-id-param="{{ spot.id }}"
                                                         >
-                                                            <i class="bi bi-person-plus"></i>
+                                                            {{ 'competition.tables.seat'|trans }}
                                                         </button>
                                                         <button
-                                                            class="btn btn-sm btn-outline-danger py-0 px-1"
+                                                            class="tables-icon"
                                                             data-action="live#action"
                                                             data-live-action-param="deleteSpot"
+                                                            aria-label="{{ 'competition.tables.delete_spot'|trans({'%position%': spot.position}) }}" title="{{ 'competition.tables.delete_spot'|trans({'%position%': spot.position}) }}"
                                                             data-live-spot-id-param="{{ spot.id }}"
                                                         >
                                                             <i class="bi bi-trash"></i>
@@ -168,22 +160,21 @@
                                             {% endif %}
                                         </li>
                                     {% endfor %}
-                                    <li class="list-group-item py-1 text-center">
+                                    <li>
                                         <button
-                                            class="btn btn-sm btn-link text-decoration-none"
+                                            class="mng-quiet"
                                             data-action="live#action"
                                             data-live-action-param="addSpot"
                                             data-live-table-id-param="{{ table.id }}"
                                         >
-                                            <i class="bi bi-plus-lg me-1"></i>{{ 'competition.tables.add_spot'|trans }}
+                                            {{ 'competition.tables.add_spot'|trans }}
                                         </button>
                                     </li>
                                 </ul>
                             </div>
                         {% endfor %}
-                    </div>
                 </div>
-            </div>
+            </section>
         {% endfor %}
 
         <button
@@ -191,7 +182,7 @@
             data-action="live#action"
             data-live-action-param="addRow"
         >
-            <i class="bi bi-plus-lg me-1"></i>{{ 'competition.tables.add_row'|trans }}
+            {{ 'competition.tables.add_row'|trans }}
         </button>
     {% endif %}
 </div>

@@ -4,7 +4,8 @@
 // suggestion list, cell markers (an icon and a word - never colour alone), the People grid, the preview and help
 // dialogs. Native table layout without content-visibility (stage 0b). Phones (< 768 px): 44 px targets.
 
-$sheet-focus: $accent;
+// The blue of the organiser pages (`$mng-info`)
+$sheet-focus: #1f5f9f;
 $sheet-line: $gray-300;
 $sheet-head-bg: $gray-100;
 $sheet-danger-text: shade-color($danger, 35%);
@@ -48,7 +49,7 @@ $sheet-cell-height: 2.25rem;
         background-color: $white;
         color: $gray-900;
         font-weight: $font-weight-semibold;
-        box-shadow: inset 0 -2px 0 $sheet-focus;
+        box-shadow: inset 0 -2px 0 $primary;
     }
 
     &:focus-visible {
@@ -628,8 +629,8 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-badge-joined {
-    background-color: rgba($accent, .1);
-    color: shade-color($accent, 20%);
+    background-color: rgba($sheet-focus, .1);
+    color: shade-color($sheet-focus, 20%);
 }
 
 .sheet-row-new > :first-child {
@@ -770,7 +771,7 @@ $sheet-cell-height: 2.25rem;
 .sheet-option-create,
 .sheet-option-action {
     border-top: 1px solid $sheet-line;
-    color: shade-color($accent, 10%);
+    color: shade-color($sheet-focus, 10%);
     font-weight: $font-weight-medium;
 }
 
@@ -906,7 +907,7 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-preview-change .sheet-preview-status {
-    color: shade-color($accent, 10%);
+    color: shade-color($sheet-focus, 10%);
 }
 
 .sheet-preview-warning .sheet-preview-status,

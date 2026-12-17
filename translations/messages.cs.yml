@@ -985,7 +985,7 @@ competition_referees:
   button: "Rozhodčí"
   link:
     title: "Odkaz pro rozhodčí"
-    help: "Pošli ho rozhodčím nebo je nech naskenovat QR kód. Vždy otevře kolo, které právě probíhá; přihlašují se vlastním účtem."
+    help: "Pošli ho rozhodčím nebo je nech naskenovat QR kód. Jednou se přihlásí a pak vidí kola - to, které právě probíhá, se otevře samo."
     copy: "Kopírovat odkaz"
     qr_alt: "QR kód odkazu pro rozhodčí"
     qr_help: "Zobraz ho na obrazovce pro fotoaparáty telefonů rozhodčích, nebo ho vytiskni."
@@ -5124,7 +5124,6 @@ qr_code:
   "round":
     "name": "Název"
     "starts_at": "Začíná v"
-    "minutes_limit": "Časový limit"
     "category":
       "solo": "Sólo"
       "duo": "Dvojice"
@@ -5317,13 +5316,13 @@ qr_code:
       "cancel": "Zrušit"
   "tables":
     "tables": "Stoly"
-    "manage_tables": "Spravovat stoly"
-    "generate_layout": "Vygenerovat rozložení"
-    "generate": "Vygenerovat"
-    "generate_info": "Toto vygeneruje rozložení stolů pro kolo. Poté ho můžete upravit přidáním nebo odebráním řad, stolů a míst."
-    "back_to_tables": "Zpět na stoly"
+    "manage_tables": "Plán stolů"
+    "generate_layout": "Vytvořit plán stolů"
+    "generate": "Vytvořit plán"
+    "generate_info": "Řady stolů s místem pro každého. Řady, stoly i místa pak můžeš přidávat a mazat. Plán, který kolo už má, se nahradí."
+    "back_to_tables": "Zpět na plán stolů"
     "print": "Tisk"
-    "no_layout": "Zatím žádné rozložení stolů. Vygenerujte ho a začněte."
+    "no_layout": "Zatím žádný plán stolů"
     "add_row": "Přidat řadu"
     "add_table": "Přidat stůl"
     "add_spot": "Přidat místo"
@@ -5332,14 +5331,24 @@ qr_code:
     "no_player_found": "Hráč nenalezen."
     "use_as_name": "Použít \"%name%\" jako jméno"
     "manual": "ruční"
-    "confirm_delete_row": "Opravdu chcete smazat tuto řadu a všechny její stoly?"
-    "confirm_delete_table": "Opravdu chcete smazat tento stůl a všechna jeho místa?"
+    "confirm_delete_row": "Smazat %name% se všemi stoly a místy?"
+    "confirm_delete_table": "Smazat %name% se všemi místy?"
     "form":
       "number_of_rows": "Počet řad"
       "tables_per_row": "Stolů na řadu"
-      "spots_per_table": "Míst na stůl"
+      "spots_per_table": "Míst u stolu"
     "flash":
       "layout_generated": "Rozložení stolů bylo vygenerováno."
+    "no_layout_text": "Obrázek sálu: řady stolů a kdo u kterého místa sedí. Vytiskni ho a pověs ke dveřím."
+    "summary": "{0}Žádné stoly|{1}1 stůl, obsazeno %taken% z %spots% míst|[2,4]%count% stoly, obsazeno %taken% z %spots% míst|[5,Inf[%count% stolů, obsazeno %taken% z %spots% míst"
+    "more": "Další možnosti plánu stolů"
+    "again": "Vytvořit znovu"
+    "again_help": "Tenhle plán i kdo kde sedí se nahradí."
+    "row": "Řada"
+    "delete": "Smazat %name%"
+    "seat": "Posadit člověka"
+    "clear_spot": "Uvolnit místo: %name%"
+    "delete_spot": "Smazat místo %position%"
   "stopwatch":
     "title": "Stopky kola"
     "screen": "Obrazovka stopek"
@@ -5349,10 +5358,10 @@ qr_code:
     "times_up": "Čas vypršel!"
     "start": "Spustit stopky"
     "stop": "Zastavit stopky"
-    "reset": "Resetovat stopky"
+    "reset": "Vynulovat stopky"
     "back_to_rounds": "Zpět na kola"
-    "confirm_stop": "Opravdu chcete zastavit stopky?"
-    "confirm_reset": "Opravdu chcete resetovat stopky?"
+    "confirm_stop": "Zastavit stopky?"
+    "confirm_reset": "Vynulovat stopky?"
     "status": "Stav"
     "scheduled": "Start naplánován"
     "starts_in": "Start za %time%"
@@ -5373,6 +5382,11 @@ qr_code:
       "start_scheduled": "Start je naplánovaný – pro okamžité spuštění ho nejprve zrušte."
       "results_confirmed": "Toto kolo už má oficiální výsledky. Nejprve je vymažte na Výsledkovém pultu – reset spustí kolo znovu od začátku."
       "ended_use_reset": "Toto online kolo skončilo – pro nové spuštění resetujte stopky."
+    "more": "Další možnosti stopek"
+    "continue": "Pokračovat v měření"
+    "confirm_stop_text": "Zastaví se na všech obrazovkách a telefonech v sále. Už zapsané časy zůstanou a stopky můžeš pustit dál."
+    "confirm_stop_online": "Kolo tím pro všechny skončí. Nejde pustit dál, jen vynulovat."
+    "confirm_reset_text": "Stopky se na všech obrazovkách vrátí na „Nespuštěno“. Čas, který ukazují, zmizí."
   "flash":
     "updated": "Událost aktualizována."
     "approved": "Soutěž schválena."
@@ -5582,6 +5596,9 @@ qr_code:
         "summary": "Import dokončen: přidáno %added%, aktualizováno %updated%, obnoveno %restored%, beze změny %unchanged%, odebráno %removed%."
         "discarded": "Nahraný soubor byl zahozen."
         "summary_sync": "Úplná synchronizace navíc odebrala zápisy v kolech (%entries%) a dvojice/týmy, které zůstaly prázdné (%teams%)."
+        "button_add": "Přidat %added%"
+        "button_change": "Změnit %changed%"
+        "button_add_change": "Přidat %added%, změnit %changed%"
     "export_current": "Exportovat současné účastníky"
     "download_template": "Stáhnout šablonu"
     "how_it_works": "Jak funguje import?"
@@ -5627,7 +5644,6 @@ qr_code:
     "im_going": "Jdu na to!"
 competition_registration:
   status:
-    paid: "Zaplaceno"
   settings:
     button: "Registrace"
     title: "Registrace"
@@ -5700,11 +5716,16 @@ competition_registration:
     mark_paid: "Označit jako zaplaceno"
   check_in:
     title: "Prezence"
-    progress: "Přítomno %checkedIn% / %total%"
+    progress: "Přišlo %checkedIn% z %total%"
     search: "Hledat podle jména"
     not_paid: "Nezaplaceno"
     check_in: "Potvrdit příchod"
     undo: "Zpět"
+    only_missing: "Ještě nepřišli (%count%)"
+    here: "Je tady"
+    add: "Přidat člověka"
+    all_here: "Všichni jsou tady"
+    nobody_found: "Nikdo takový tu není"
   join:
     releases_own: "Výběrem jména ze seznamu organizátora se zruší vaše vlastní registrace - její místo se uvolní."
     releases_waitlist: "Výběrem jména ze seznamu organizátora odejdete z čekací listiny."
@@ -6018,6 +6039,7 @@ live_results:
     undone: "Vráceno zpět - zadejte výsledek znovu."
     nothing: "Nic se nezměnilo."
     undo: "Zpět"
+    kept: "Uloženo v tomhle telefonu, ještě neodesláno: %name% · %result%"
   add:
     button: "Není na seznamu? Přidat soutěžícího"
     title_person: "Přidat člověka"
@@ -6211,7 +6233,6 @@ name_tags:
   sort_table: "Podle stolu"
   show: "Zobrazit"
   print: "Tisk"
-  count: "{0}Žádné jmenovky|{1}1 jmenovka|[2,4]%count% jmenovky|[5,Inf[%count% jmenovek"
   table: "Stůl"
   empty: "Zatím není koho tisknout - nejdřív přidejte účastníky."
   hint: "Tiskni na A4 ve 100 % (bez „přizpůsobit stránce“) a stříhej podle přerušovaných čar. Na telefonu organizátora otevře QR kód daného člověka a rovnou zadáš jeho čas; kdokoli jiný, kdo ho naskenuje, skončí na stránce události."
@@ -6260,6 +6281,8 @@ name_tags:
     table_names_hint: "Karty ukazují názvy stolů kola %round%. QR kód karty najde stůl podle čísla v každém kole."
     time: "Čas"
     missing: "Chybí"
+  print_count: "{0}Vytisknout|{1}Vytisknout 1 jmenovku|[2,4]Vytisknout %count% jmenovky|[5,Inf[Vytisknout %count% jmenovek"
+  how: "Jak tisknout"
 results_replace:
   title_published: "{1}Nahradit zveřejněný výsledek?|[2,4]Nahradit %count% zveřejněné výsledky?|[0,Inf[Nahradit %count% zveřejněných výsledků?"
   title_saved: "{1}Nahradit uložený výsledek?|[2,4]Nahradit %count% uložené výsledky?|[0,Inf[Nahradit %count% uložených výsledků?"
@@ -6561,7 +6584,7 @@ seating:
     recommended: "doporučeno před začátkem kola"
     done: "Každý soutěžící má stůl."
   toolbar:
-    auto_assign: "Přidělit automaticky"
+    auto_assign: "Rozdělit stoly"
     renumber: "Přečíslovat %first%…%last% v tomto pořadí"
     clear_all: "Zrušit vše"
     clear_all_confirm: "Odebrat číslo stolu jedinému rozsazenému soutěžícímu?|Odebrat čísla stolů všem %count% rozsazeným soutěžícím?|Odebrat čísla stolů všem %count% rozsazeným soutěžícím?"
@@ -6571,11 +6594,11 @@ seating:
     print_names: "Najděte svůj stůl (jen jména)"
     filter: "Najít soutěžícího"
     filter_placeholder: "Jméno, #kód nebo stůl"
+    more: "Další možnosti zasedacího pořádku"
   list:
     unseated_heading: "Zatím bez stolu (%count%)"
     seated_heading: "Rozsazení (%count%)"
-    seat_rest: "Posadit ke stolu %first%|Posadit ke stolům %first%…%last%|Posadit ke stolům %first%…%last%"
-    no_table: "Bez stolu"
+    seat_rest: "Posadit poslední (stůl %first%)|Posadit zbývající %count% (stoly %first%–%last%)|Posadit zbývajících %count% (stoly %first%–%last%)"
     table_for: "Číslo stolu: %name%"
     drag: "Přetáhnout: %name% na jiné místo"
     move_up: "Posunout %name% nahoru"
@@ -6600,6 +6623,8 @@ seating:
     removed_meanwhile: "Mezitím číslo stolu někdo jiný odebral."
     keep_mine: "Ponechat moje"
     take_theirs: "Převzít jejich"
+    more: "Přesunout nebo prohodit %name%"
+    number_empty: "Stůl"
   status:
     saving: "Ukládání…"
     saved: "Vše uloženo"
@@ -8937,6 +8962,9 @@ participants_sheet:
         button: "Nástroje"
         import: "Import…"
         event_page: "Stránka události"
+        group_file: "Nahrát a stáhnout"
+        group_people: "V den akce"
+        group_go_to: "Přejít na"
     import:
         intro: "Nahrajte soubor Excel (.xlsx), CSV nebo textový soubor. Než se cokoli uloží, uvidíte přesně, co se změní."
     checklist:
@@ -9680,6 +9708,7 @@ participants_sheet_round:
     new_needs_something_team: "Nejdřív napište název nebo vyberte člověka."
     save: "Uložit"
     table_unknown_label: "V tomto kole není stůl „%table%“."
+    round_menu: "Další"
 
 participants_sheet_people:
     tab: "Lidé"
@@ -9932,6 +9961,8 @@ participants_sheet_people:
     bulk_reg_stopped_auth: "{1}Zastaveno - byli jste odhlášeni. 1 člověk nebyl změněn: přihlaste se znovu a zkuste to ještě jednou.|[2,4]Zastaveno - byli jste odhlášeni. %count% lidé nebyli změněni: přihlaste se znovu a zkuste to ještě jednou.|[0,Inf[Zastaveno - byli jste odhlášeni. %count% lidí nebylo změněno: přihlaste se znovu a zkuste to ještě jednou."
     bulk_reg_stopped_forbidden: "{1}Zastaveno - tuto událost už nesmíte měnit. 1 člověk nebyl změněn.|[2,4]Zastaveno - tuto událost už nesmíte měnit. %count% lidé nebyli změněni.|[0,Inf[Zastaveno - tuto událost už nesmíte měnit. %count% lidí nebylo změněno."
     bulk_reg_stopped_by_you: "{1}Zastaveno - 1 změna nebyla odeslána.|[2,4]Zastaveno - %count% změny nebyly odeslány.|[0,Inf[Zastaveno - %count% změn nebylo odesláno."
+    card_rounds: "1 kolo|%count% kola|%count% kol"
+    add_people: "Přidat lidi"
 "events_page":
   organizers:
     chip: "Pořadatelé"
@@ -21845,6 +21876,8 @@ event_manage:
         menu: "Další možnosti pro %name%"
         delete: "Smazat kolo"
         delete_question: "Smazat kolo „%name%“?"
+        also_today: "Dnes také:"
+        also_that_day: "Tentýž den:"
     details:
         basics: "Základní údaje"
         when_where: "Kdy a kde"

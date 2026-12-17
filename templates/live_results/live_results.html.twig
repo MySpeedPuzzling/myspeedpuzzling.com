@@ -58,6 +58,8 @@
     table: 'live_results.table'|trans,
     noTable: 'live_results.no_table'|trans,
     toastSaved: 'live_results.toast.saved'|trans,
+    toastKept: 'live_results.toast.kept'|trans,
+    partnerMissing: 'participants_sheet_round.size_incomplete_pair'|trans,
     toastUndone: 'live_results.toast.undone'|trans,
     toastNothing: 'live_results.toast.nothing'|trans,
     scanForeign: 'live_results.scan.foreign'|trans,
@@ -284,7 +286,7 @@
         .lr-pill[data-sending="1"] .lr-pill-dot { animation: lr-pulse 1s ease-in-out infinite; }
         @keyframes lr-pulse { 50% { opacity: .25; } }
         @media (prefers-reduced-motion: reduce) { .lr-pill[data-sending="1"] .lr-pill-dot { animation: none; } }
-        .lr-status { display: flex; justify-content: space-between; gap: .5rem; min-height: 1.5rem; margin-top: .25rem; font-size: .875rem; color: var(--cz-gray-600, #6c757d); font-variant-numeric: tabular-nums; }
+        .lr-status { display: flex; justify-content: space-between; gap: .5rem; min-height: 1.5rem; margin-top: .25rem; font-size: .875rem; color: var(--cz-gray-700, #4b566b); font-variant-numeric: tabular-nums; }
         .lr-status [data-state="running"] { color: #146c43; font-weight: 500; }
         .lr-status [data-state="scheduled"] { color: #0a58ca; font-weight: 500; }
         .lr-section { padding: .75rem; }
@@ -306,6 +308,7 @@
         .lr-row-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
         .lr-row-sub { font-size: .8125rem; line-height: 1.35; color: var(--cz-gray-700, #4b566b); overflow-wrap: anywhere; }
         .lr-row-result { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 500; text-align: right; }
+        .lr-row-choice { margin-right: .5rem; padding: .0625rem .4375rem; border-radius: .375rem; background: #e9edf3; font-size: .875rem; }
         .lr-row-sync { flex: 0 0 1.25rem; text-align: center; }
         .lr-recent-title { margin: 1.25rem 0 0; font-size: 1rem; font-weight: 600; line-height: 1.3; }
         .lr-entry-head { display: flex; align-items: center; gap: .5rem; }
@@ -324,6 +327,9 @@
         .lr-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5rem; margin-top: .75rem; }
         .lr-actions .btn { min-height: 3.25rem; padding: .375rem .5rem; font-weight: 500; white-space: normal; line-height: 1.2; }
         .lr-finished-now { font-variant-numeric: tabular-nums; }
+        {# One solid button: "Finished now" while nothing is typed, "Review" from the first digit on - only colours, nothing moves #}
+        .lr-finished-now:not([hidden]) ~ form:has(.lr-time-input:placeholder-shown) .btn-primary { background: #fff; border-color: currentcolor; color: #c4373c; }
+        .lr-finished-now:has(~ form:not(.lr-hidden) .lr-time-input:not(:placeholder-shown)) { background: #fff; border-color: currentcolor; color: #1d6b45; }
         .lr-confirm { text-align: center; }
         .lr-confirming .lr-entry-step { display: none !important; }
         .lr-confirm-result { margin: .75rem 0; font-size: 3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }

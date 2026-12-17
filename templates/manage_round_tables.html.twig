@@ -1,39 +1,21 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% block title %}{{ 'competition.tables.manage_tables'|trans }} - {{ round.name }}{% endblock %}
+{#
+    The table plan of a round: rows of tables with a place for each person. Admins only so far (the round's ⋯ menu).
+#}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition.manage_rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})},
-        {label: round.name},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition_rounds', {competitionId: competition.id}), fallbackTitle: 'competition.manage_rounds'|trans}) }}
+{% set competition_id = competition.id %}
+{% set active = 'results' %}
+{% set crumbs = [{label: 'event_manage.tabs.results'|trans, url: path('competition_results_overview', {competitionId: competition_id})}] %}
+{% set page_title = 'competition.tables.manage_tables'|trans %}
+{% set compact = true %}
 
-    <div class="pb-4">
-        <h1 class="h2">{{ round.name }}</h1>
-        <p class="text-muted">{{ competition.name }}</p>
+{% block title %}{{ page_title }} - {{ round.name }}{% endblock %}
 
-        <div class="mb-3">
-            <a href="{{ path('generate_table_layout', {'roundId': round.id, return: path('manage_round_tables', {roundId: round.id}), return_title: 'competition.tables.manage_tables'|trans}) }}" class="btn btn-outline-primary me-2">
-                <i class="bi bi-grid-3x3 me-1"></i>{{ 'competition.tables.generate_layout'|trans }}
-            </a>
-            <a href="{{ path('print_round_tables', {'roundId': round.id}) }}" class="btn btn-outline-secondary" target="_blank">
-                <i class="bi bi-printer me-1"></i>{{ 'competition.tables.print'|trans }}
-            </a>
-        </div>
-
-        {% for flash_message in app.flashes('success') %}
-            <div class="alert alert-success">
-                <i class="ci-check-circle me-2"></i>
-                {{ flash_message }}
-            </div>
-        {% endfor %}
-
-        {{ component('RoundTableManager', {
-            roundId: round.id,
-            competitionId: competition.id,
-        }) }}
-    </div>
+{% block event_content %}
+    {% set back = {return: path('manage_round_tables', {roundId: round.id}), return_title: page_title} %}
+    {% embed 'event_manage/_round_head.html.twig' with {competition: {id: competition_id, isOnline: competition.isOnline}, round_id: round.id.toString, current: 'tables', switch: 'manage_round_tables', back_to: back} only %}
+        {% block ways %}{{ include('event_manage/_round_menu.html.twig', {item: item, competition: competition, back: back_to, current: 'tables'}, with_context: false) }}{% endblock %}
+    {% endembed %}
+    {{ component('RoundTableManager', {roundId: round.id, competitionId: competition_id}) }}
 {% endblock %}

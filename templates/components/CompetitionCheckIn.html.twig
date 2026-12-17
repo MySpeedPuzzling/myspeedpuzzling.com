@@ -1,86 +1,67 @@
-<div{{ attributes }}>
-    {% set percentage = this.totalCount > 0 ? ((this.checkedInCount / this.totalCount) * 100)|round : 0 %}
-    <p class="h6 mb-2" data-check-in-progress>{{ 'competition_registration.check_in.progress'|trans({'%checkedIn%': this.checkedInCount, '%total%': this.totalCount}) }}</p>
-    <div class="progress mb-3" style="height: 8px;" role="progressbar" aria-label="{{ 'competition_registration.check_in.progress'|trans({'%checkedIn%': this.checkedInCount, '%total%': this.totalCount}) }}" aria-valuenow="{{ this.checkedInCount }}" aria-valuemin="0" aria-valuemax="{{ this.totalCount }}">
-        <div class="progress-bar bg-success" style="width: {{ percentage }}%"></div>
+<div{{ attributes.defaults({class: 'checkin'}) }}>
+    {% set missing = this.totalCount - this.checkedInCount %}
+    <div class="checkin-bar">
+        <p class="checkin-count" data-check-in-progress>{{ 'competition_registration.check_in.progress'|trans({'%checkedIn%': this.checkedInCount, '%total%': this.totalCount}) }}</p>
+        <div class="mng-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="check-in-search" class="visually-hidden">{{ 'competition_registration.check_in.search'|trans }}</label>
+            <input
+                id="check-in-search"
+                type="search"
+                class="form-control"
+                placeholder="{{ 'competition_registration.check_in.search'|trans }}"
+                data-model="debounce(200)|searchQuery"
+                autocomplete="off"
+            >
+        </div>
+        <label class="checkin-filter">
+            <input type="checkbox" class="form-check-input" data-model="onlyMissing" data-check-in-missing>
+            {{ 'competition_registration.check_in.only_missing'|trans({'%count%': missing}) }}
+        </label>
     </div>
 
-    <label for="check-in-search" class="visually-hidden">{{ 'competition_registration.check_in.search'|trans }}</label>
-    <input
-        id="check-in-search"
-        type="search"
-        class="form-control form-control-lg mb-3"
-        placeholder="{{ 'competition_registration.check_in.search'|trans }}"
-        data-model="debounce(200)|searchQuery"
-        autocomplete="off"
-    >
-
-    <div class="list-group">
-        {% for participant in this.visibleParticipants %}
-            {% set status = participant.registrationStatus ? participant.registrationStatus.value : 'reserved' %}
-            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 {{ participant.checkedInAt ? 'list-group-item-success' }}" id="check-in-{{ participant.participantId }}">
-                <div>
-                    <strong>{{ participant.participantName }}</strong>
-                    {% if participant.participantCountry %}
-                        <small class="fi fi-{{ participant.participantCountry.name }} ms-1"></small>
-                    {% endif %}
-                    {% if participant.playerName and participant.playerName != participant.participantName %}
-                        <small class="text-muted d-block">{{ participant.playerName }}</small>
-                    {% endif %}
-                    {% if this.claimLinks and participant.playerId is null %}
-                        <div class="small mt-1" data-check-in-not-linked>
-                            <span class="text-muted">{{ 'participant_claim_link.check_in.not_linked'|trans }}</span> ·
-                            <button type="button"
-                                    class="btn btn-link btn-sm p-0 align-baseline"
-                                    data-action="claim-qr#show"
-                                    data-participant-id="{{ participant.participantId }}"
-                                    data-name="{{ participant.participantName }}">
-                                <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'participant_claim_link.check_in.show_qr'|trans }}
-                            </button>
+    {% set visible = this.visibleParticipants %}
+    {% if visible is empty %}
+        <div class="mng-card mng-empty" id="check-in-empty">
+            <span class="mng-empty-icon" aria-hidden="true"><i class="bi {{ this.totalCount > 0 and missing == 0 ? 'bi-check2-all' : 'bi-people' }}"></i></span>
+            <h3 class="mng-empty-title">{{ (this.totalCount == 0 ? 'competition.participants.no_participants' : (searchQuery|trim is empty and missing == 0 ? 'competition_registration.check_in.all_here' : 'competition_registration.check_in.nobody_found'))|trans }}</h3>
+        </div>
+    {% else %}
+    <ul class="mng-card mng-card--list checkin-list">
+        {% for participant in visible %}
+            {% set paid = participant.registrationStatus and participant.registrationStatus.value == 'paid' %}
+            {% set here = participant.checkedInAt is not null %}
+            <li class="checkin-row{{ here ? ' is-here' }}" id="check-in-{{ participant.participantId }}">
+                <div class="checkin-who">
+                    <p class="checkin-name">{{ participant.participantName }}
+                        {%- if participant.participantCountry %} <small class="fi fi-{{ participant.participantCountry.name }}"></small>{% endif %}</p>
+                    {% if participant.playerName and participant.playerName != participant.participantName %}<p class="checkin-sub">{{ participant.playerName }}</p>{% endif %}
+                    {% set unlinked = this.claimLinks and participant.playerId is null %}
+                    {% if not paid or unlinked %}
+                        <div class="checkin-facts">
+                            {% if not paid %}
+                                <span>
+                                    {% if this.feeDue %}<span class="checkin-due">{{ 'competition_registration.check_in.not_paid'|trans }}</span>{% endif %}
+                                    <button type="button" class="mng-quiet" data-action="live#action" data-live-action-param="markPaid" data-live-participant-id-param="{{ participant.participantId }}" aria-label="{{ 'competition_registration.manage.mark_paid'|trans }}: {{ participant.participantName }}">{{ 'competition_registration.manage.mark_paid'|trans }}</button>
+                                </span>
+                            {% endif %}
+                            {% if unlinked %}
+                                <span data-check-in-not-linked>
+                                    <span class="checkin-unlinked">{{ 'participant_claim_link.check_in.not_linked'|trans }}</span>
+                                    <button type="button" class="mng-quiet" data-action="claim-qr#show" data-participant-id="{{ participant.participantId }}" data-name="{{ participant.participantName }}"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'participant_claim_link.check_in.show_qr'|trans }}</button>
+                                </span>
+                            {% endif %}
                         </div>
                     {% endif %}
-                    <div class="mt-1">
-                        {% if status == 'paid' %}
-                            <span class="badge bg-success">{{ 'competition_registration.status.paid'|trans }}</span>
-                        {% else %}
-                            <span class="badge bg-danger">{{ 'competition_registration.check_in.not_paid'|trans }}</span>
-                            <button
-                                class="btn btn-sm btn-outline-success py-0 px-2 ms-1"
-                                data-action="live#action"
-                                data-live-action-param="markPaid"
-                                data-live-participant-id-param="{{ participant.participantId }}"
-                            >
-                                {{ 'competition_registration.manage.mark_paid'|trans }}
-                            </button>
-                        {% endif %}
-                    </div>
                 </div>
-                <div>
-                    {% if participant.checkedInAt %}
-                        <button
-                            class="btn btn-outline-secondary btn-sm"
-                            data-action="live#action"
-                            data-live-action-param="undoCheckIn"
-                            data-live-participant-id-param="{{ participant.participantId }}"
-                        >
-                            <i class="bi bi-arrow-counterclockwise me-1"></i>{{ 'competition_registration.check_in.undo'|trans }}
-                        </button>
-                    {% else %}
-                        <button
-                            class="btn btn-success"
-                            data-action="live#action"
-                            data-live-action-param="checkIn"
-                            data-live-participant-id-param="{{ participant.participantId }}"
-                        >
-                            <i class="bi bi-person-check me-1"></i>{{ 'competition_registration.check_in.check_in'|trans }}
-                        </button>
-                    {% endif %}
-                </div>
-            </div>
-        {% else %}
-            <div class="text-center py-5 text-muted">
-                {{ 'competition.participants.no_participants'|trans }}
-            </div>
+                {% if here %}
+                    <button type="button" class="mng-quiet checkin-undo" data-action="live#action" data-live-action-param="undoCheckIn" data-live-participant-id-param="{{ participant.participantId }}" aria-label="{{ 'competition_registration.check_in.undo'|trans }}: {{ participant.participantName }}">{{ 'competition_registration.check_in.undo'|trans }}</button>
+                    <span class="checkin-ring" role="img" aria-label="{{ 'competition_registration.check_in.here'|trans }}"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+                {% else %}
+                    <button type="button" class="checkin-tick" data-action="live#action" data-live-action-param="checkIn" data-live-participant-id-param="{{ participant.participantId }}" aria-label="{{ 'competition_registration.check_in.check_in'|trans }}: {{ participant.participantName }}" title="{{ 'competition_registration.check_in.check_in'|trans }}"><span class="checkin-ring" aria-hidden="true"><i class="bi bi-check-lg"></i></span></button>
+                {% endif %}
+            </li>
         {% endfor %}
-    </div>
+    </ul>
+    {% endif %}
 </div>

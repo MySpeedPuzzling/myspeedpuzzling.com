@@ -70,8 +70,7 @@ final class RoundSeatingControllerTest extends WebTestCase
         self::assertStringContainsString('/seating-proposal', (string) $seating->attr('data-round-seating-proposal-url-value'));
         self::assertNotSame('', (string) $seating->attr('data-round-seating-csrf-token-value'));
 
-        // "Tables: 5 / 6 assigned"
-        self::assertStringContainsString('Tables: 5 / 6 assigned', $crawler->filter('[data-round-seating-target="readinessProgress"]')->text());
+        self::assertStringContainsString('5 of 6 have a table', $crawler->filter('[data-round-seating-target="readinessProgress"]')->text());
 
         // Other organisers' changes arrive over the round's private topic - with the page's own token, never the cookie
         $mercure = json_decode((string) $seating->attr('data-round-seating-mercure-value'), true, flags: JSON_THROW_ON_ERROR);
@@ -111,7 +110,7 @@ final class RoundSeatingControllerTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::PAGE);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'No seating for online events');
+        self::assertStringContainsString('No seating for online events', $crawler->filter('.mng-empty')->text());
         self::assertCount(0, $crawler->filter('[data-controller="round-seating"]'));
         self::assertNotContains('/round-results/' . OfficialResultsFixture::ROUND_GROUP_A, self::mercureTopics($crawler));
     }

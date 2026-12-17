@@ -67,8 +67,8 @@ $people-panel-width: 24rem;
     // The active filter: a filled pill and a bold label (pressed state is in aria-pressed, not only the colour)
     &.active,
     &[aria-pressed='true'] {
-        border-color: shade-color($accent, 15%);
-        background-color: shade-color($accent, 15%);
+        border-color: $gray-800;
+        background-color: $gray-800;
         color: $white;
         font-weight: $font-weight-semibold;
 
@@ -347,9 +347,9 @@ $people-panel-width: 24rem;
 }
 
 .sheet-reg-reserved {
-    border-color: rgba($accent, .35);
-    background-color: rgba($accent, .08);
-    color: shade-color($accent, 35%);
+    border-color: rgba($sheet-focus, .35);
+    background-color: rgba($sheet-focus, .08);
+    color: shade-color($sheet-focus, 35%);
 }
 
 .sheet-reg-paid {

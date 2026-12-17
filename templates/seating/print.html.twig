@@ -32,9 +32,7 @@
         .name-row .table { font-size: 26px; font-weight: bold; min-width: 64px; text-align: right; }
         .name-row .table.missing { font-size: 20px; color: #666; }
         .note { margin-top: 12px; font-size: 14px; color: #444; }
-        .actions { margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 16px; font-size: 15px; }
-        .actions a { color: #333; }
-        .actions a[aria-current="page"] { font-weight: bold; text-decoration: none; }
+        {{ include('organizer/_print_bar_style.html.twig')|trim|raw }}
 
         @media (max-width: 640px) {
             body { padding: 16px; }
@@ -42,19 +40,18 @@
         }
 
         @media print {
-            .actions { display: none; }
             body { padding: 0; }
             @page { margin: 14mm; }
         }
     </style>
 </head>
 <body>
-    <nav class="actions">
-        <a href="{{ path('round_seating', {roundId: round.id}) }}">&larr; {{ 'seating.print.back'|trans }}</a>
-        <a href="#" onclick="window.print(); return false;">{{ 'seating.print.print'|trans }}</a>
+    <nav class="print-bar">
+        {% if not is_native_app() %}<a class="web-back" href="{{ path('round_seating', {roundId: round.id}) }}">&larr; {{ 'seating.print.back'|trans }}</a>{% endif %}
         <a href="{{ path('round_seating_print', {roundId: round.id}) }}" {% if list == 'both' %}aria-current="page"{% endif %}>{{ 'seating.print.show_both'|trans }}</a>
         <a href="{{ path('round_seating_print', {roundId: round.id, list: 'tables'}) }}" {% if list == 'tables' %}aria-current="page"{% endif %}>{{ 'seating.print.show_tables'|trans }}</a>
         <a href="{{ path('round_seating_print', {roundId: round.id, list: 'names'}) }}" {% if list == 'names' %}aria-current="page"{% endif %}>{{ 'seating.print.show_names'|trans }}</a>
+        <button type="button" class="print" onclick="window.print()">{{ 'seating.print.print'|trans }}</button>
     </nav>
 
     {% if list != 'names' %}

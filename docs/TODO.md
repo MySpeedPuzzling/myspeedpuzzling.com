@@ -17,6 +17,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Turn into an organization: the country field takes a third of the row - half, so that the longest name fits
 - [ ] The Sponsors form on a phone: the bin stands between the link and the logo - at the end of the entry
 
+## Event day (`docs/features/organizer-pages.md` "The event day", PR #992, 2026-12-17)
+- [ ] Check-in by pairs: one tap for both partners, and "Partner missing" that goes from here to the pair. The check-in is a list
+  of people; a pair belongs to a round, so it needs the round of the day and what one absent partner means for the result
+- [ ] Name tags "only those without one yet": the site does not know whose tag was printed (a date on the participant)
+- [ ] "Start in 10 s" is coral on the stopwatch page and green in the online rounds' control room - one look, with the toolkit pages
+
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
 - [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)

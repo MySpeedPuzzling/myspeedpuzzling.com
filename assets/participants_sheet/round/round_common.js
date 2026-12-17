@@ -1747,9 +1747,36 @@ export function newPersonLine(texts, entry) {
     };
 }
 
+/** One of the round's pages in its toolbar menu. */
+export function roundLinkHtml(view, url, key, icon) {
+    return `<li><a class="dropdown-item" href="${escapeHtml(url)}" target="_blank" rel="noopener"><i class="bi ${icon} me-2" aria-hidden="true"></i>${escapeHtml(view.t(key))}<span class="visually-hidden"> ${escapeHtml(view.t('new_tab'))}</span></a></li>`;
+}
+
+/** The round toolbar's one menu: what the grid shows (results, the order by rank), copying people, the round's pages. */
+export function roundMenuHtml(view, links, copyPeople = false) {
+    const toggle = (attribute, on, key) => `<li><button type="button" class="dropdown-item" ${attribute} aria-pressed="${on ? 'true' : 'false'}"><i class="bi bi-check-lg me-2" aria-hidden="true"></i>${escapeHtml(view.t(key))}</button></li>`;
+
+    return `<div class="dropdown">
+            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-round-menu>${escapeHtml(view.t('round_menu'))}</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                ${toggle('data-results', view.showResults, 'results_columns')}
+                ${view.showResults ? toggle('data-rank-sort', view.rankSort, 'sort_by_rank') : ''}
+                ${copyPeople ? `<li><button type="button" class="dropdown-item" data-copy-people aria-haspopup="dialog"><i class="bi bi-people me-2" aria-hidden="true"></i>${escapeHtml(view.t('copy_people'))}</button></li>` : ''}
+                ${links.length > 0 ? `<li><hr class="dropdown-divider"></li>${links.join('')}` : ''}
+            </ul>
+        </div>`;
+}
+
+/** The focus back where it was after the toolbar was drawn again - what is in the closed menu: on the menu's button. */
+export function focusTool(toolbar, selector) {
+    const tool = toolbar.querySelector(selector);
+
+    (tool?.closest('.dropdown-menu') ? toolbar.querySelector('[data-round-menu]') : tool)?.focus();
+}
+
 /** A selector finding the same control again after a re-render. */
 export function focusKey(element) {
-    for (const attribute of ['data-filter', 'data-person', 'data-team', 'data-sort', 'data-rank-sort', 'data-results', 'data-team-size', 'data-tray-add', 'data-add', 'data-action']) {
+    for (const attribute of ['data-filter', 'data-round-menu', 'data-person', 'data-team', 'data-sort', 'data-rank-sort', 'data-results', 'data-team-size', 'data-tray-add', 'data-add', 'data-action']) {
         if (element.hasAttribute?.(attribute)) {
             const value = element.getAttribute(attribute);
 

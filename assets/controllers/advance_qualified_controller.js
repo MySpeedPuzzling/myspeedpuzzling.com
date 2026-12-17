@@ -163,10 +163,10 @@ export default class extends Controller {
             const disabled = category !== null && round.category !== category;
             const id = `advance-source-${escapeHtml(round.id)}`;
 
-            return `<div class="form-check mng-option">
+            return `<div class="form-check mng-round-choice">
                 <input class="form-check-input" type="checkbox" id="${id}" value="${escapeHtml(round.id)}" data-kind="source" ${this.chosenSources.has(round.id) ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
                 <label class="form-check-label" for="${id}">${this.roundLabel(round)}
-                    <span class="mng-option-note">${escapeHtml(this.t(`category_${round.category}`))} · ${escapeHtml(this.tc('qualified_count', round.entries?.qualified ?? 0))}</span>
+                    <span class="mng-round-choice-note">${escapeHtml(this.t(`category_${round.category}`))} · ${escapeHtml(this.tc('qualified_count', round.entries?.qualified ?? 0))}</span>
                 </label>
             </div>`;
         }).join('');
@@ -185,10 +185,10 @@ export default class extends Controller {
                 : targetRounds.map((round) => {
                     const id = `advance-target-${escapeHtml(round.id)}`;
 
-                    return `<div class="form-check mng-option">
+                    return `<div class="form-check mng-round-choice">
                         <input class="form-check-input" type="checkbox" id="${id}" value="${escapeHtml(round.id)}" data-kind="target" ${this.chosenTargets.has(round.id) ? 'checked' : ''}>
                         <label class="form-check-label" for="${id}">${this.roundLabel(round)}
-                            <span class="mng-option-note">${escapeHtml(this.tc('entries_count', round.entries?.total ?? 0))}</span>
+                            <span class="mng-round-choice-note">${escapeHtml(this.tc('entries_count', round.entries?.total ?? 0))}</span>
                         </label>
                     </div>`;
                 }).join(''));
@@ -213,7 +213,7 @@ export default class extends Controller {
             this.distribution = 'balanced';
         }
 
-        const option = (value, disabled) => `<div class="form-check mng-option">
+        const option = (value, disabled) => `<div class="form-check mng-round-choice">
             <input class="form-check-input" type="radio" name="advance-distribution" id="advance-distribution-${value}" value="${value}" data-kind="distribution" ${this.distribution === value ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
             <label class="form-check-label" for="advance-distribution-${value}">${escapeHtml(this.t(`distribution_${value}`))}
                 <span class="d-block small text-body-secondary">${escapeHtml(this.t(`distribution_${value}_help`))}</span>

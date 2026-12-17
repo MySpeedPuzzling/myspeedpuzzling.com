@@ -216,10 +216,17 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - `compact` (a variable of `event_manage/_layout.html.twig`) for a tool used in the hall: on a phone the event's head is its
   name and the tabs, so the tool starts on the first screen.
 - A page of one round starts with `event_manage/_round_head.html.twig`, `current` = the page; embed it to fill `ways` (the Results
-  desk's round switch).
+  desk's round switch). `switch` = a route with `roundId`: "Also today:" with the same page of the day's other rounds (two
+  divisions play at once). The rounds come from `event_rounds(competition_id)`.
+- **Stopwatch** (`manage_round_stopwatch.html.twig`, `.round-clock-*`): state and time, then one solid button - "Start", and from
+  then on "Enter times" until nobody is missing. Stop stands apart and asks; it says how many have no time yet. Reset is in ⋯.
+- **Check-in** (`.checkin-*`): how many are here, the search, "Not here yet", a ring per person that fills once they are here,
+  Undo beside it. "Not paid" is said only where the event has an entry fee.
+- **Printed pages** (name tags, seating lists, table plan, the competitor tags) have no site frame: their bar is
+  `organizer/_print_bar_style.html.twig` (`.print-bar`, `.print-help`), never printed.
 - Results and Results desk: `competitions-management/results-desk.md`.
 
 ## Left for the next package
 
 - The online timing pages and the wizard still show 12:00 for a round of which only the day is
-  known, and write times with `format_datetime` / `zoned_datetime` (the Round Stopwatch page too).
+  known, and write times with `format_datetime` / `zoned_datetime`.

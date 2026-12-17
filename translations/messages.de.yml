@@ -21733,6 +21733,9 @@ organizer:
     today: "Heute"
     leave_unsaved: "Deine Änderungen sind noch nicht gespeichert. Trotzdem verlassen?"
     not_saved_pill: "Nicht gespeichert"
+    move_up: "Nach oben"
+    move_down: "Nach unten"
+    remove: "Entfernen"
 
 # Settings (docs/features/settings.md)
 settings:

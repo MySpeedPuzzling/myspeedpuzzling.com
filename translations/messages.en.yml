@@ -21994,6 +21994,9 @@ organizer:
     today: "Today"
     leave_unsaved: "Your changes are not saved yet. Leave anyway?"
     not_saved_pill: "Not saved"
+    move_up: "Move up"
+    move_down: "Move down"
+    remove: "Remove"
 
 # Settings (docs/features/settings.md)
 settings:

@@ -21697,6 +21697,9 @@ organizer:
     today: "今日"
     leave_unsaved: "変更がまだ保存されていません。このまま移動しますか？"
     not_saved_pill: "未保存"
+    move_up: "上へ"
+    move_down: "下へ"
+    remove: "削除"
 
 # Settings (docs/features/settings.md)
 settings:

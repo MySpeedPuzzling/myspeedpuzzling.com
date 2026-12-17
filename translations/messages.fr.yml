@@ -21729,6 +21729,9 @@ organizer:
     today: "Aujourd’hui"
     leave_unsaved: "Vos modifications ne sont pas encore enregistrées. Quitter quand même ?"
     not_saved_pill: "Non enregistré"
+    move_up: "Monter"
+    move_down: "Descendre"
+    remove: "Retirer"
 
 # Settings (docs/features/settings.md)
 settings:

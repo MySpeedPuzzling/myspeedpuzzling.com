@@ -21732,6 +21732,9 @@ organizer:
     today: "Dnes"
     leave_unsaved: "Změny ještě nejsou uložené. Opravdu odejít?"
     not_saved_pill: "Neuloženo"
+    move_up: "Posunout nahoru"
+    move_down: "Posunout dolů"
+    remove: "Odebrat"
 
 # Settings (docs/features/settings.md)
 settings:

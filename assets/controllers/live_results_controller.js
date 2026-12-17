@@ -9,6 +9,7 @@ import { createIndexedDbStorage, createMemoryStorage, createTabLock, Outbox, STU
 import { OfficialResultsEvents } from '../official_results_events.js';
 import {
     buildSearchIndex,
+    cardsOf,
     confirmTapAllowed,
     describeResult,
     entriesWithWaitingTables,
@@ -16,6 +17,7 @@ import {
     entryValue,
     findRows,
     outboxByEntry,
+    partsOf,
     rowsOf,
     keepWithheldPlayers,
     preferredRound,
@@ -2212,7 +2214,7 @@ export default class extends Controller {
         }
 
         const problems = items.filter((item) => item.entryRef === entry.ref && (item.state !== 'pending' || item.attempts >= STUCK_AFTER_ATTEMPTS));
-        const problemsHtml = this.oneEach(problems).map((item) => this.problemHtml(item, entry, false)).join('');
+        const problemsHtml = this.cardsOf(problems).map((item) => this.problemHtml(item, entry, false)).join('');
 
         if (this.entryProblemsHtml !== problemsHtml) {
             this.entryProblemsHtml = problemsHtml;
@@ -2777,32 +2779,12 @@ export default class extends Controller {
         return value === true ? this.t('qualified') : this.t('notQualified');
     }
 
-    /**
-     * One question or line for one Save of several fields (a time and its puzzle): what is the same on both sides is not
-     * asked, what only waits stands together. The answers go for the whole Save anyway (the outbox's groups).
-     */
-    oneEach(all) {
-        // Refused only because the other change of the same Save clashed: that one's question answers for both
-        const items = all.filter((item) => !(item.groupId && item.state === 'rejected' && item.reason === 'group_refused'
-            && all.some((other) => other.groupId === item.groupId && other.state === 'conflict')));
-        const same = (item) => this.describeField(item.field, item.to) === this.describeField(item.field, item.current ?? null);
-        const before = (item, test) => items.some((other, index) => other !== item && other.groupId === item.groupId && other.state === item.state && test(other, index));
-
-        return items.filter((item, index) => !item.groupId
-            || (item.state === 'conflict' && !(same(item) && before(item, (other, at) => !same(other) || at < index)))
-            || (['pending', 'rejected'].includes(item.state) && !before(item, (other, at) => at < index && other.reason === item.reason))
-            || item.state === 'forbidden');
-    }
-
-    /** The changes of one Save a card of oneEach() speaks for, the time first: those that wait or were refused alike, what was refused along with a clash. */
-    partsOf(item) {
-        return this.outbox.all().filter((other) => other.id === item.id || (item.groupId && other.groupId === item.groupId && (item.state === 'conflict'
-            ? other.reason === 'group_refused'
-            : item.state !== 'forbidden' && other.state === item.state && other.reason === item.reason))).sort((a) => (a.field === 'result' ? -1 : 1));
+    cardsOf(items) {
+        return cardsOf(items, (field, value) => this.describeField(field, value));
     }
 
     problemHtml(item, entry, withName) {
-        const parts = this.partsOf(item);
+        const parts = partsOf(item, this.outbox.all());
         // "0:45:21 · C"
         const all = parts.map((part) => this.describeField(part.field, part.to)).join(' · ');
         const fieldLabel = { result: this.t('fieldResult'), table_number: this.t('fieldTable'), qualified: this.t('fieldQualified'), puzzles: this.t('fieldPuzzles'), proposal: this.t('fieldProposal'), [MISSING_PIECES]: this.t('fieldMissing') }[(item.state === 'conflict' ? item : parts[0] ?? item).field] ?? '';
@@ -2889,7 +2871,7 @@ export default class extends Controller {
 
         const entries = new Map(this.allEntries().map((entry) => [entry.ref, entry]));
         const roundNames = new Map(this.rounds.map((round) => [round.id, round.name]));
-        const sorted = this.oneEach(items).sort((a, b) => Number(a.state === 'pending') - Number(b.state === 'pending') || a.seq - b.seq);
+        const sorted = this.cardsOf(items).sort((a, b) => Number(a.state === 'pending') - Number(b.state === 'pending') || a.seq - b.seq);
 
         this.sheetBodyTarget.innerHTML = sorted.map((item) => {
             const entry = entries.get(item.entryRef) ?? (item.newEntry ? this.localEntry(item.newEntry) : { displayName: item.label ?? '' });
@@ -4483,7 +4465,7 @@ export default class extends Controller {
         }
 
         const item = this.outbox.all().find((other) => other.id === event.currentTarget.dataset.id);
-        Promise.all((item ? this.partsOf(item) : []).map((part) => this.outbox.remove(part.id))).finally(() => this.broadcast());
+        Promise.all((item ? partsOf(item, this.outbox.all()) : []).map((part) => this.outbox.remove(part.id))).finally(() => this.broadcast());
     }
 
     discardForbidden() {

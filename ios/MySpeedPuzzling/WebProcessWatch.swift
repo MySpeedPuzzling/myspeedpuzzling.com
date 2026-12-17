@@ -119,9 +119,35 @@ final class NavigationDelegateProxy: NSObject, WKNavigationDelegate {
     }
 
     override func forwardingTarget(for aSelector: Selector!) -> Any? {
-        if let target, target.responds(to: aSelector) {
-            return target
-        }
-        return super.forwardingTarget(for: aSelector)
+        guard let target else { return GoneDelegate.shared }
+        return target.responds(to: aSelector) ? target : super.forwardingTarget(for: aSelector)
     }
+}
+
+/// Answers for a delegate of Hotwire's that is gone while its web view still loads. WebKit asks only once, when the
+/// delegate is set, which methods it has; its own weak delegate would simply be nil, ours is the proxy, and a call nobody
+/// takes crashes the app (Sentry IOS-N). It happens on the return to the app: Hotwire 1.3.1 reloads a page iOS ended and then
+/// replaces its session all the same (`Navigator.recreateWebView`). The new session loads the page in a web view of its
+/// own, so the old load is stopped: nobody waits for it and the phone is short of memory.
+/// Has to answer every call Session and ColdBootVisit take (EndedPageTests).
+private final class GoneDelegate: NSObject, WKNavigationDelegate {
+    static let shared = GoneDelegate()
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        completionHandler(.performDefaultHandling, nil)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {}
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {}
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {}
 }

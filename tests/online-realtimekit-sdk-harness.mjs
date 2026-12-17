@@ -37,14 +37,17 @@ registerHooks({
 const PRIVATE = {
     "the device's name": /Anna|AirPods/i,
     "the device's id": /device-id-of-anna|group-id-of-anna/,
-    'the address of the page': /compete|SECRETLINK/i,
+    'the address of the page': /en\/compete/i,
+    'the personal link': /SECRETLINK/i,
+    "the event's slug": /wroclaw-open/i,
+    'an id of ours': /018d0000-0000-0000-0000-0000000a11ce/i,
     'the title of the page': /Wroclaw Open/i,
     'the page before': /before-this-page/i,
     'our own storage': /stored-by-us/i,
 };
 
-const dom = new JSDOM('<!doctype html><title>Wroclaw Open - Anna</title><audio></audio>', {
-    url: 'https://page.test/en/compete/SECRETLINK',
+const dom = new JSDOM('<!doctype html><title>Wroclaw Open - Anna</title><main data-round-id="018d0000-0000-0000-0000-0000000a11ce"></main><audio></audio>', {
+    url: 'https://page.test/en/compete/SECRETLINK?event=wroclaw-open-2027&round=018d0000-0000-0000-0000-0000000a11ce',
     referrer: 'https://page.test/before-this-page',
     pretendToBeVisual: true,
 });

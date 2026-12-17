@@ -107,7 +107,7 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         // TIME_44: a solo time of the private player
         foreach ([PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE] as $recipient) {
             $database->executeStatement(
-                "INSERT INTO notification (id, player_id, type, notified_at, target_solving_time_id) VALUES (:id, :player, 'subscribed_player_added_time', " . TestClock::SQL_NOW . ", :time)",
+                "INSERT INTO notification (id, player_id, type, notified_at, target_solving_time_id) VALUES (:id, :player, 'SubscribedPlayerAddedTime', " . TestClock::SQL_NOW . ", :time)",
                 ['id' => Uuid::uuid7()->toString(), 'player' => $recipient, 'time' => PuzzleSolvingTimeFixture::TIME_44],
             );
         }

@@ -226,6 +226,9 @@
 // Puzzle Q&A (templates/puzzle_qa/, docs/features/home-feed/phase-5-puzzle-qa.md)
 @import "puzzle-qa";
 
+// The notifications' rows, on the page and in the bell (templates/notifications/, docs/features/notifications.md "The rows")
+@import "notifications";
+
 // Notification settings + the notifications page's offer (templates/push/settings.html.twig, docs/features/notifications.md "Settings")
 @import "notification-settings";
 @import "settings";
@@ -815,16 +818,6 @@ td.rank {
         @include media-breakpoint-down(sm) {
             max-height: calc(100vh - var(--header-height, 97px) - 6rem);
             max-height: calc(100dvh - var(--header-height, 97px) - 6rem);
-        }
-    }
-
-    .notifications-dropdown-table {
-        td {
-            white-space: normal;
-        }
-
-        tr:last-child td {
-            border-bottom: 0;
         }
     }
 

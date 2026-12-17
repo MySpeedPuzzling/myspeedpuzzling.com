@@ -124,8 +124,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertSame(1, substr_count($content, self::BADGE));
-        self::assertStringContainsString('competed with puzzle', $content);
-        self::assertStringContainsString('479 / 500 pcs', $content);
+        self::assertStringContainsString('finish: 479 / 500 pcs', $content);
     }
 
     public function testTheTeamPageListsThePiecesPlaced(): void

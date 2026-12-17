@@ -83,7 +83,7 @@ unfinished result is in the result detail (`PuzzleResultAttempt::$piecesPlaced`)
 trackerless (an unclaimed imported team keeps "This was my team"). **Tier 3:** profile results (`SolvedPuzzle::isRelax()`
 for the relax filter; tab counts = listed puzzles, unchanged), player feed + Hub feed (`GetRecentActivity` selects the
 columns through `listed`), activity calendar (`ActivityCalendarDay::$unfinishedCount` = an hourglass pill on an active
-day without solves, drill-down badge), notifications ("competed with puzzle" + badge - never "solved"), team page,
+day without solves, drill-down badge), notifications ("Didn't finish: 430 / 500 pcs", since 2026-12-17 - never "solved"), team page,
 result detail, recap (panel: pieces, pieces left, the later total, "See round results" while the event is public),
 share card ("479/500", "pieces placed in the time limit"; its version changes only for an unfinished result). My data's list shows the pieces (its row form is steps 3-4). Digest + "Your week": a part,
 the busiest day or (the e-mail's preheader) a week with no solve reads "N pieces", never "0 puzzles"; a highlight shows

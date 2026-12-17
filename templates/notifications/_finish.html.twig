@@ -1,0 +1,101 @@
+{#
+    "A puzzler you follow finished a puzzle" - three lines (docs/features/notifications.md "The rows", approved by Jan
+    2026-12-17): who + when / the puzzle's name + pieces / time, badges, applause and comments. The row opens the result
+    detail; a Hidden Puzzler's or a kept-secret puzzle's row opens nothing.
+
+    Inputs:
+      - notification (PlayerNotification), position (int), is_new (bool)
+      - social: result_social_for() of the whole list
+#}
+{%- set people = notification.players ?? [{
+    playerId: notification.targetPlayerId,
+    playerName: notification.targetPlayerName,
+    playerCode: null,
+    playerCountry: notification.targetPlayerCountry,
+    playerAvatar: notification.targetPlayerAvatar,
+    isPrivate: notification.targetPlayerIsPrivate,
+}] -%}
+{%- set masked = people|filter(p => p.playerId is null or not p.isPrivate) is empty -%}
+{%- set opens = not masked and not notification.puzzleIsSecret and notification.resultTimeId is not null -%}
+{%- set result_url = opens ? path('puzzle_result_detail', {timeId: notification.resultTimeId}) : null -%}
+{%- set shown = people|length > 2 ? people|slice(0, 1) : people -%}
+<li class="ntf-row{{ is_new ? ' is-new' }}" data-notification-kind="finish"{% if is_new %} data-new{% endif %}{% if opens %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
+    <div class="ntf-who{{ people|length > 1 ? ' ntf-who-group' }}">
+        {%- for person in shown -%}
+            {{ include('notifications/_who.html.twig', {
+                player_id: person.playerId,
+                name: person.playerId is not null and person.isPrivate ? null : player_display_name(person.playerName, person.playerCode),
+                avatar: person.playerAvatar,
+                country: person.playerCountry,
+                hidden: person.isPrivate and person.playerId is not null,
+            }) }}
+        {%- endfor -%}
+        {%- if people|length > 2 -%}<span class="ntf-more" aria-hidden="true">+{{ people|length - 1 }}</span>{%- endif -%}
+    </div>
+
+    <div class="ntf-main">
+        <div class="ntf-line">
+            <span class="ntf-names">
+                {%- if is_new %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
+                {%- for person in people -%}
+                    {%- if not loop.first %}{{ loop.last ? ' & ' : ', ' }}{% endif -%}
+                    {%- if person.playerId is null -%}
+                        <span>{{ player_display_name(person.playerName, person.playerCode) }}</span>
+                    {%- elseif person.isPrivate -%}
+                        <span class="ntf-hidden-name">{{ 'secret_puzzler_name'|trans }}</span>
+                    {%- else -%}
+                        <a href="{{ path('player_profile', {playerId: person.playerId}) }}">{{ player_display_name(person.playerName, person.playerCode) }}</a>
+                    {%- endif -%}
+                {%- endfor -%}
+            </span>
+            {{ include('home_feed/_when.html.twig', {at: notification.notifiedAt}) }}
+        </div>
+
+        <div class="ntf-puzzle">
+            {%- if notification.puzzleIsSecret -%}
+                <span class="ntf-muted">{{ 'insights.rating.strips.secret'|trans }}</span>
+            {%- else -%}
+                {%- if opens -%}
+                    <a href="{{ result_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-row-link-target="link">{{ notification.puzzleName }}</a>
+                {%- else -%}
+                    <span>{{ notification.puzzleName }}</span>
+                {%- endif %} <span class="ntf-pieces">{{ 'pieces_count'|trans({'%count%': notification.piecesCount})|raw }}</span>
+            {%- endif -%}
+        </div>
+
+        <div class="ntf-line ntf-result">
+            <span class="ntf-facts{{ notification.firstAttempt and notification.unboxed ? ' ntf-facts-both' }}">
+                {%- if notification.time is not null -%}
+                    <span class="ntf-time">{{ notification.time|puzzlingTime }}</span>
+                {%- elseif notification.piecesPlaced is not null -%}
+                    {#- Never called a solve (docs/features/competitions-management/unfinished-results-plan.md) -#}
+                    <span data-testid="unfinished-result">{{ 'notifications.unfinished'|trans({'%pieces%': 'unfinished_result.pieces'|trans({'%placed%': notification.piecesPlaced|plain_number, '%total%': notification.piecesCount|plain_number})}) }}
+                        {%- if notification.finishedLaterSeconds is not null %} · {{ 'unfinished_result.finished_later'|trans({'%time%': notification.finishedLaterSeconds|puzzlingTime}) }}{% endif -%}
+                    </span>
+                {%- else -%}
+                    {{ include('_result_pill.html.twig', {kind: 'relax'}) }}
+                {%- endif -%}
+                {%- if notification.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try', title: 'first_attempt'|trans}) }}{% endif -%}
+                {%- if notification.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed', title: 'unboxed'|trans}) }}{% endif -%}
+            </span>
+            {%- if notification.resultTimeId is not null and not notification.puzzleIsSecret -%}
+                {{ include('result_social/_compact_social.html.twig', {
+                    time_id: notification.resultTimeId,
+                    rx: social.rx[notification.resultTimeId|lower] ?? null,
+                    rc: social.rc[notification.resultTimeId|lower] ?? null,
+                    people: people,
+                    return_url: path('notifications'),
+                    surface: 'bell',
+                }) }}
+            {%- endif -%}
+        </div>
+    </div>
+
+    <div class="ntf-side">
+        {%- if notification.puzzleImage is not null and not notification.puzzleIsSecret -%}
+            {{ include('notifications/_picture.html.twig', {image: notification.puzzleImage, ratio: notification.puzzleImageRatio, position: position}) }}
+        {%- else -%}
+            <span class="ntf-no-picture" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}</span>
+        {%- endif -%}
+    </div>
+</li>

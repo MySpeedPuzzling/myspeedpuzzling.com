@@ -210,7 +210,7 @@ the post's footer" - Jan's round 2, 2026-12-09).
   `.social-compact` - the react / comment answers morph it like any copy; toggle at 0 for signed-in others, guests and
   own rows counts only above 0; `people` → own, label, masked = no control; id `sc-<surface>-<time>`, `data-live-ignore`,
   return = the page): feed group rows (inline `_cards.html.twig`, opened `group_frame.html.twig`), puzzle leaderboard +
-  relax board (`PuzzleTimes::getSocialTimeIds()`), Times boards + `LadderRowsController` rows, Solved puzzles. One row =
+  relax board (`PuzzleTimes::getSocialTimeIds()`), Times boards + `LadderRowsController` rows, Solved puzzles, the bell's finish rows (`bell`). One row =
   one result's own counts ("×N" = its best time, Solved puzzles = the result it opens; never summed). Data
   `result_social_for(ids)` = `countsFor()` + `summariesFor(max: null)`, one statement each per list, none for a viewer who hid both.
   Skipped: rating / XP boards (rows are players). Guards `ListSocialQueryBudgetTest`, `PuzzleDetailQueryBudgetTest`,

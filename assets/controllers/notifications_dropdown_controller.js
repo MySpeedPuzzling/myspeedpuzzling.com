@@ -197,8 +197,9 @@ export default class extends Controller {
 
     forgetMarks() {
         this.frameTarget.querySelectorAll('[data-new]').forEach((row) => {
-            row.classList.remove('table-active-player');
+            row.classList.remove('is-new');
             row.removeAttribute('data-new');
+            row.querySelector('[data-new-word]')?.remove();
         });
     }
 

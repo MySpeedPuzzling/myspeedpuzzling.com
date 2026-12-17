@@ -152,8 +152,7 @@ final class PartnerRequestControllersTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/notifications');
         $this->assertResponseIsSuccessful();
 
-        $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('would like to puzzle with you as a pair at Partner Finder Open', $content);
+        self::assertStringContainsString('would like to puzzle with you as a pair at Partner Finder Open', $crawler->filter('.ntf-list')->text());
         self::assertGreaterThan(0, $crawler->filter('form[action*="/partners/request/"][action$="/reply"]')->count());
     }
 

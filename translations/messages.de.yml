@@ -1776,13 +1776,12 @@ competition_referees:
 "notifications":
   "settings": "Benachrichtigungseinstellungen"
   "title": "Benachrichtigungen"
-  "solved_puzzle_with_time": "in"
-  "solved_puzzle": "löste Puzzle"
   "group_time_edited": "hat euer gemeinsames Ergebnis bearbeitet:"
   "group_time_edited_now": "die Zeit ist jetzt"
   "no_notifications": "Sie haben bisher keine Benachrichtigungen. Abonnieren Sie einige Spieler, indem Sie sie zu Favoriten hinzufügen."
   "show_all": "Alle anzeigen"
   "show_new": "Neue anzeigen"
+  "unfinished": "Nicht fertig: %pieces%"
   "show_more": "Mehr anzeigen"
   "mark_all_as_read": "Alle als gelesen markieren"
   "mark_as_read": "Als gelesen markieren"
@@ -15620,7 +15619,6 @@ unfinished_result:
     no_rank: "Kein Rang - nicht innerhalb des Zeitlimits fertig geworden"
     day_count: "Nicht innerhalb des Zeitlimits fertig geworden – %count%"
     see_round_results: "Ergebnisse der Runde ansehen"
-    notification: "trat mit dem Puzzle an"
     split_pieces: "%pieces% Teile"
     round_changed: "Dieses Ergebnis wurde nicht innerhalb des Zeitlimits fertig, und seine Runde hat sich seitdem geändert (kein Zeitlimit oder andere Puzzles) - es wurde nicht gespeichert."
     form:

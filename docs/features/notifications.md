@@ -14,7 +14,8 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   `<turbo-frame id="notifications-from-<offset>">` (`?offset=`), which carries the next "Show more" - no JavaScript of
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
   frame. The first page marks everything read; the later pages read only and keep the marks of the visit (`?since=`).
-- Every row comes from one partial, `notifications/_rows.html.twig` - the page and the dropdown show the same thing.
+- Every row comes from one partial, `notifications/_rows.html.twig` - the page and the dropdown show the same thing
+  ("The rows").
 - **"A puzzler you follow added a time"** (`NotifyWhenPuzzleSolved`) goes to the followers of every member of the result,
   once each, but never to whoever saved it (2026-12-16, a player who follows their pair partner was told about their
   own pair result). A partner who follows them is still told: nothing else says that a result was added for them.
@@ -25,6 +26,33 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   ("Get notified on this phone", Turn on / Not now - push-notifications.md "The offer on the notifications page").
   The empty state is the same calm one on every platform (bell, "No notifications yet", Find puzzlers).
 
+## The rows (2026-12-17)
+
+Proposal with the research and the reasons: approved by Jan 2026-12-17. One `<li class="ntf-row">` per notification in
+`<ul class="ntf-list">`, three places: **who** (40 px avatar, the flag on its corner or the round flag itself -
+`_player_avatar.html.twig` size `ntf`; a pair = both, a bigger team = the first and "+N"; a masked person or a row about
+nobody = an icon), **what**, and the **puzzle's picture** at the right (at most 56 px in its own shape, no grey box).
+
+- **A finish** (`_finish.html.twig`, `isFollowedFinish()`), three lines: name + when · the puzzle's name (never cut) +
+  pieces · time (or Relax, or "Didn't finish: 430 / 500 pcs" - never called a solve) + pills + applause and comments.
+  No "solved puzzle", no brand: the puzzle's name says more.
+- **Everything else** (`_event.html.twig`) stays one sentence. Each type fills `who`, `text` and, where it has them,
+  `quote`, `actions`, `image`. A filled button only where an answer is needed, the rest is a quiet link.
+- **A click anywhere opens what the row is about** (`row_link_controller.js`): a finish its result detail, comments the
+  thread, a lending row the puzzle… An avatar or a name is the profile.
+- **Applause and comments in place**: the site's one control (`_compact_social.html.twig`, surface `bell`) with its own
+  rules. `result_social_for()` reads both for the whole list: two statements more, however many rows
+  (`NotificationRowsTest`). With a mouse the bubble puts the cursor in the comment field.
+- **Privacy**: a Hidden Puzzler's row opens and offers nothing and carries no id. Where a private person is named on
+  purpose (a loan, a request, a chat) it is the name alone - no link, picture, flag or id (`target_who`). **A secret puzzle is not named nor
+  pictured** ("A puzzle kept secret for now") - `puzzle_is_secret` = `PuzzleSecrecy` or any future `hide_until` (an
+  approved puzzle hidden by hand too: the old row printed only the brand). Names and texts are escaped by hand where a
+  translation prints with `raw` (`HtmlEscapingCanaryTest`).
+- **Width**: the rows look at their list's own width (container query), not the screen's: under 380 px a pill keeps only
+  its icon, two pills already under 520 px. The page's list is at most 720 px wide. Android: full width dividers.
+- A type this release does not know (a newer release writing during a deploy) is left out.
+- **Cost** (production, 2026-12-17): the list's query as before (heaviest reader 17-21 ms, a typical one 2 ms).
+
 ## New and seen (2026-12-17)
 
 Jan, 2026-12-17: "reopening on the same page does not clear the bell and notifications stay unread". Opening the list
@@ -33,7 +61,8 @@ looks at it:
 
 - **A row is new** when it is unread or was read at this look - `read_at >= new_since` (`Value\NotificationsSeen`). The
   answer carries the moment as `data-looked-at`; every further load of the same look sends it back as `?since=` ("Show
-  new", "Show more"). Older than an hour = the look is over. New rows carry `data-new`.
+  new", "Show more"). Older than an hour = the look is over. New rows carry
+  `data-new`, a small dot at the edge and a hidden "New" - never a coloured row.
 - **Marked first, listed after** (both controllers): a row that arrives in between is in the list and still unread, so
   nothing is ever read without having been in a list.
 - **Closing is having seen it**: the marks go with the closing, so the next opening marks only what is new then. A

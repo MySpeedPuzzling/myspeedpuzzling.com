@@ -119,7 +119,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/notifications');
         $row = $crawler->filter('[data-testid="join-invite-notification"]');
         self::assertCount(1, $row, 'No request in the bell - no canary.');
-        $rowHtml = (string) $row->closest('tr')?->outerHtml();
+        $rowHtml = $row->outerHtml();
         $crawler = $browser->request('GET', '/en/team-invite/' . $memberId);
         self::assertResponseIsSuccessful();
         $pageHtml = $crawler->filter('[data-join-invite]')->outerHtml();

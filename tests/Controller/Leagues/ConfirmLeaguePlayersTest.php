@@ -62,7 +62,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
 
         $page = $this->plan();
         self::assertStringContainsString('No team sees a puzzle right now.', $this->row($page));
-        self::assertStringContainsString('Why: 2 have no linked player, 1 has a player for you to confirm.', $this->row($page));
+        self::assertStringContainsString('Why: 2 have nobody linked to a MySpeedPuzzling account yet, 1 has a player for you to confirm.', $this->row($page));
         $list = $page->filter('[data-league-names-to-confirm]');
         self::assertStringContainsString('1 team has a player who picked their own name.', $list->filter('summary')->text());
         $person = $list->filter('[data-league-name-to-confirm]')->text();
@@ -75,7 +75,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
         $page = $this->press($page, '[data-league-confirm-player]');
         self::assertStringContainsString('1 player confirmed.', $page->filter('.alert-success')->text());
         self::assertStringContainsString('Right now 1 of 3 teams sees its puzzle.', $this->row($page));
-        self::assertStringContainsString('The others: 2 have no linked player.', $this->row($page));
+        self::assertStringContainsString('The others: 2 have nobody linked to a MySpeedPuzzling account yet.', $this->row($page));
         self::assertCount(0, $page->filter('[data-league-names-to-confirm]'));
         self::assertSame('names-to-confirm', $page->filter('[data-organizer-landing-target-value]')->attr('data-organizer-landing-target-value'));
         self::assertCount(1, $page->filter('#names-to-confirm #plan-visibility'), 'nobody left: it lands at what the teams see now');
@@ -122,7 +122,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
         $this->pick('Amber Owls Two', self::PLAYER);
         $page = $this->press($this->plan(), '[data-league-not-this-person]');
         self::assertStringContainsString('the account no longer belongs to that name', $page->filter('.alert-success')->text());
-        self::assertStringContainsString('3 have no linked player.', $this->row($page));
+        self::assertStringContainsString('3 have nobody linked to a MySpeedPuzzling account yet.', $this->row($page));
         self::assertNull($this->link('Amber Owls Two')['player']);
         self::assertSame(['not_this_person'], array_column($this->log('Amber Owls Two'), 'action'));
     }

@@ -29,7 +29,8 @@ SELECT l.id, l.name, l.slug, l.category, l.published_at IS NOT NULL AS published
 FROM league l
 LEFT JOIN competition_series hs ON hs.id = l.series_id
 LEFT JOIN organization ho ON ho.id = l.organization_id
-WHERE (CAST(:seriesId AS UUID) IS NULL OR l.series_id = :seriesId)
+WHERE l.kind = 'season'
+    AND (CAST(:seriesId AS UUID) IS NULL OR l.series_id = :seriesId)
     AND (CAST(:organizationId AS UUID) IS NULL OR l.organization_id = :organizationId)
 ORDER BY LOWER(l.name), l.id
 SQL, [

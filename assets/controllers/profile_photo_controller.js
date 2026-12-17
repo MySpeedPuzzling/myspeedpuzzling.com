@@ -30,6 +30,7 @@ export default class extends Controller {
         this.saving = false;
         this.urls = [];
         this.fingers = new Map();
+        this.keyed = false;
 
         this.onInput = (event) => event.stopPropagation();
         this.onChange = (event) => {
@@ -53,9 +54,12 @@ export default class extends Controller {
         };
         this.onHidden = () => {
             this.forget();
-            // Back where the photo was chosen, not at the top of the page
-            this.inputTarget.focus({ preventScroll: true });
+            // Back where the photo was chosen, not at the top of the page; its ring only for who works with the keyboard
+            this.inputTarget.focus({ preventScroll: true, focusVisible: this.keyed });
         };
+        this.onKeyed = (event) => { this.keyed = event.type === 'keydown'; };
+        this.dialogTarget.addEventListener('keydown', this.onKeyed);
+        this.dialogTarget.addEventListener('pointerdown', this.onKeyed);
         this.dialogTarget.addEventListener('hide.bs.modal', this.onHide);
         this.dialogTarget.addEventListener('hidden.bs.modal', this.onHidden);
     }
@@ -64,6 +68,8 @@ export default class extends Controller {
         this.inputTarget.removeEventListener('input', this.onInput);
         this.inputTarget.removeEventListener('change', this.onChange);
         this.stageTarget.removeEventListener('wheel', this.onWheel);
+        this.dialogTarget.removeEventListener('keydown', this.onKeyed);
+        this.dialogTarget.removeEventListener('pointerdown', this.onKeyed);
         this.dialogTarget.removeEventListener('hide.bs.modal', this.onHide);
         this.dialogTarget.removeEventListener('hidden.bs.modal', this.onHidden);
         disposeBootstrapInstance(Modal.getInstance(this.dialogTarget));

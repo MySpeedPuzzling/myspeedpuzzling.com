@@ -51,6 +51,22 @@ Headless Chromium against real meetings, `@cloudflare/realtimekit` 2.2.0, 4 peop
 | And stop loading? | `unsubscribe([peer], ['video', 'screenshareVideo'])` - both kinds, or nothing happens. The track goes 10-15 s later, so the page hides or mutes it at once itself |
 | Does the page know who speaks or films? | Not for peers it has not subscribed to (`audioEnabled` stayed false). That state comes from our server |
 
+Second round of tests the same day (branch `venue-video`, 4 people at most, about 20 connection minutes):
+
+| Question | Answer |
+|---|---|
+| Does a role's `max_video_streams` limit `MANUAL`? | **No.** With `max_video_streams` 1 (phone and desktop) a host subscribed to two cameras and got both in full size. The value only sizes the SDK's own grid modes |
+| May a page ask for the small layer of one camera? | **Not directly**: there is no layer option. `participant.registerVideoElement(video)` picks it from the element's size: smaller than the received picture by more than 1.2 = the small layer, bigger by 0.8 = the larger one, per camera, 6-14 s after the change. The default layers are 320 / 640 / 1280 wide and the way back from the small one is 640, never the full one. **Our pages publish two layers** (`overrides.simulcastConfig.encodings`: 320 × 180 and the full picture): then a small tile gets 320 and a big one gets back 1280 |
+| Does a voice stop after `unsubscribe([peer], ['audio', 'screenshareAudio'])`? | **Yes, but 14 s later**: the sound kept arriving and playing for 14 s, then the track ended and `audioEnabled` went false. Cameras: 10 s. So the page silences a voice itself at once (element muted), the unsubscribe only saves the data |
+| Does the key refresh take `expires_on`? | **Yes**: `POST …/participants/{id}/token {expires_on}` gave a key ending exactly then; without it 100 days. Creating the participant takes `token: {expires_on}` too. An expired key is refused at join (`ERR0004`, "expired"). **A connected page stays in after its key expires, but cannot reconnect** - so the key covers the whole round, and the page asks for a new key when a reconnect fails |
+| Do peer ids change on reconnect? | **Yes, always**: a reload, and also a lost and regained connection of the same page (new peer id, `peerIdBeforeReconnect` empty). After a reload the old peer stays listed for about 10 s beside the new one, same `customParticipantId`. Subscriptions follow `customParticipantId` and are made again on `participantJoined`; on a short connection loss the SDK kept the subscription by itself |
+| Does the page know who films or speaks without subscribing? | **Yes**, `participant.producers` (`kind`, `screenShare`, `pause`) is filled for every peer; a muted microphone or a stopped camera shows `pause: true`. The documented `videoEnabled` / `audioEnabled` stay false until subscribed |
+| Is a hidden viewer hidden? | Yes: puzzlers and hosts do not see a `hidden_participant` peer at all; it sees everybody. Its `enableVideo()` did nothing (role without camera) |
+| Microphone on and off (push to talk) | `enableAudio(clone)` 130 ms the first time, then 1-2 ms; `disableAudio()` with our own track keeps our microphone live |
+| Another camera while publishing | `enableVideo(newClone)` while one is on is ignored; `disableVideo()` + `enableVideo(newClone)` takes 2 ms, the watcher keeps the subscription |
+| Screen share of our own picture | `enableScreenShare()` calls `navigator.mediaDevices.getDisplayMedia`; handing it our own track worked |
+| Delete the participant while connected | The page is out at once (`roomLeft` `kicked`), its key refused afterwards (404). A REST kick of a participant that is not connected does nothing |
+
 The SDK adds at most 35 tracks in one go and continues by itself. **Not measured yet:** a real iPhone and Android, more
 than 4 people.
 
@@ -260,8 +276,8 @@ not change the key controllers. New texts go under a top-level key of the branch
 ## 10. Open
 
 - [ ] 300 connections, round and lounge (§2.5) - by the orchestrator, not a branch
-- [ ] Does a role's `max_video_streams` limit what `MANUAL` may load (pages of 16)? May a page ask for the small layer?
-- [ ] Does a voice really stop after `unsubscribe` (shown for cameras only)? Until then the page mutes it itself
+- [x] Does a role's `max_video_streams` limit what `MANUAL` may load (pages of 16)? May a page ask for the small layer? - no limit; layer by element size (§2.1)
+- [x] Does a voice really stop after `unsubscribe` (shown for cameras only)? - after 14 s; the page mutes it itself (§2.1)
 - [ ] Real iPhone and Android: own camera track, heat, battery, lost pictures, the app in the background
 - [ ] R2 upload with a real key
 - [ ] Seconds of rendering per time-lapse

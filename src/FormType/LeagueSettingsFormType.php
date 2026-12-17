@@ -41,7 +41,7 @@ final class LeagueSettingsFormType extends AbstractType
 
         $builder->add('name', TextType::class, [
             'label' => 'league_manage.form.name',
-            'constraints' => [new NotBlank(), new Length(max: League::NAME_MAX_LENGTH)],
+            'constraints' => [new NotBlank(message: $this->translator->trans('league_manage.form.name_required')), new Length(max: League::NAME_MAX_LENGTH)],
             'attr' => ['maxlength' => League::NAME_MAX_LENGTH],
         ]);
 
@@ -68,7 +68,7 @@ final class LeagueSettingsFormType extends AbstractType
             'help' => $options['category_locked'] === true ? 'league_manage.form.category_locked' : null,
             'disabled' => $options['category_locked'] === true,
             'choice_label' => static fn (RoundCategory $category): string => 'league_manage.form.category_choice.' . $category->value,
-            'constraints' => [new NotBlank()],
+            'constraints' => [new NotBlank(message: $this->translator->trans('league_manage.form.category_required'))],
         ]);
 
         $builder->add('home', ChoiceType::class, [

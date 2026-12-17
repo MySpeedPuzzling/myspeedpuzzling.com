@@ -53,11 +53,16 @@
                     <li><a href="{{ path('duplicate_competition', own) }}" class="mng-menu-item"><i class="bi bi-copy" aria-hidden="true"></i>{{ 'event_duplicate.button'|trans }}</a></li>
                     {% if is_granted('COMPETITION_DELETE', edition.competitionId) %}
                         <li>
-                            <form method="post" action="{{ path('delete_competition_edition', {competitionId: edition.competitionId}) }}" data-delete-edition data-mng-confirm="{{ 'event_manage.delete.question'|trans({'%name%': edition.name}) }}" data-mng-confirm-text="{{ 'series_manage.delete.date_text'|trans }}" data-mng-confirm-danger>
-                                <input type="hidden" name="_token" value="{{ csrf_token('delete_competition_' ~ edition.competitionId) }}">
-                                <input type="hidden" name="return" value="{{ here.return }}">
-                                <button type="submit" class="mng-menu-item mng-menu-item--danger"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'series_manage.delete.date'|trans }}</button>
-                            </form>
+                            {{ include('organizer/_delete.html.twig', {
+                                action: path('delete_competition_edition', {competitionId: edition.competitionId}),
+                                token: csrf_token('delete_competition_' ~ edition.competitionId),
+                                return: here.return,
+                                question: 'event_manage.delete.question'|trans({'%name%': edition.name}),
+                                text: 'series_manage.delete.date_text'|trans,
+                                label: 'series_manage.delete.date'|trans,
+                                button_class: 'mng-menu-item mng-menu-item--danger',
+                                attr: 'data-delete-edition',
+                            }, with_context: false) }}
                         </li>
                     {% endif %}
                 {% endblock %}

@@ -187,6 +187,9 @@ final class ManageLeaguePagesTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-league-new]', 'Choose where the league belongs.');
+        self::assertSelectorTextContains('[data-league-new]', 'Give the league a name.');
+        self::assertSelectorTextContains('[data-league-new]', 'Choose who plays.');
+        self::assertStringNotContainsString('should not be blank', (string) $this->browser->getResponse()->getContent());
     }
 
     public function testAPlayerWithoutAHomeIsToldToCreateAnOrganization(): void
@@ -468,7 +471,8 @@ SQL,
 
         // Both things are told
         $page = $this->browser->followRedirect();
-        self::assertMatchesRegularExpression('/Week 1 is removed from the league\. .+ is now in .+\./', $page->text());
+        // The unnamed weeks after it have moved up - the date says which one it is
+        self::assertMatchesRegularExpression('/Week 1 is removed from the league\. [^.]+ is now in Week 1, from \w{3}, [^.]+\./', $page->text());
     }
 
     public function testANightMovedIntoAWeekRemovedInTheSameSaveStaysInItsOwnWeek(): void
@@ -600,6 +604,36 @@ SQL,
         self::assertResponseIsSuccessful();
         self::assertCount(0, $page->filter('[data-league-new-save]'));
         self::assertSelectorExists('a[href^="/en/edit-event/' . $competitionId . '"]');
+    }
+
+    public function testANightGetsTheDivisionItsNameSpeaksOfAndIsNotAddedWithoutOne(): void
+    {
+        $relaxed = $this->newNight('Week 9 · relaxed');
+        $unnamed = $this->newNight('Spring evening');
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        $form = $page->filter('[data-league-add-nights-save]')->form();
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_RELAXED, $form->getValues()['nights[' . $relaxed . '][divisionId]'] ?? null);
+        self::assertSame('', $form->getValues()['nights[' . $unnamed . '][divisionId]'] ?? null);
+
+        $form['nights[' . $relaxed . '][weekId]'] = LeagueFixture::week(2);
+        $before = $this->weekRounds(LeagueFixture::LEAGUE_PAIRS);
+        $page = $this->browser->submit($form);
+
+        // It says which night misses it, and nothing that was chosen is lost
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($before, $this->weekRounds(LeagueFixture::LEAGUE_PAIRS));
+        $error = $page->filter('[data-league-add-nights-error]')->text();
+        self::assertStringContainsString('Spring evening', $error);
+        self::assertStringNotContainsString('Week 9', $error);
+        self::assertCount(1, $page->filter('select.is-invalid'));
+        $form = $page->filter('[data-league-add-nights-save]')->form();
+        self::assertSame(LeagueFixture::week(2), $form->getValues()['nights[' . $relaxed . '][weekId]'] ?? null);
+
+        $form['nights[' . $unnamed . '][divisionId]'] = LeagueFixture::LEAGUE_DIVISION_COMPETITIVE;
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertCount(count($before) + 2, $this->weekRounds(LeagueFixture::LEAGUE_PAIRS));
     }
 
     public function testChooseForMeMakesANightWithAnEarlierWeeksPuzzleItsMakeUp(): void
@@ -861,6 +895,24 @@ SQL,
         $weeks = array_keys(array_filter($values['weeks'], static fn (array $week): bool => $week['id'] !== ''));
 
         return [$values, $weeks[0], $weeks[1]];
+    }
+
+    private function newNight(string $name): string
+    {
+        $roundId = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddCompetitionRound(
+            roundId: $roundId,
+            competitionId: LeagueFixture::VENUE_A,
+            name: $name,
+            minutesLimit: 90,
+            startsAt: TestClock::now()->modify('-1 day 19:00'),
+            timezone: 'UTC',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Duo,
+        ));
+
+        return $roundId->toString();
     }
 
     private function weekOf(string $roundId): string

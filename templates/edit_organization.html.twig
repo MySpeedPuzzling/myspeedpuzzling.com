@@ -79,11 +79,15 @@
                     <h2 class="mng-card-title">{{ 'organizer_tools.menu.delete_organization'|trans }}</h2>
                     <p class="mng-section-help">{{ 'organization_page.form.delete_text'|trans }}</p>
                 </div>
-                <form method="post" action="{{ path('delete_organization', {organizationId: organization.id}) }}" data-mng-confirm="{{ 'event_manage.delete.question'|trans({'%name%': organization.name}) }}" data-mng-confirm-text="{{ 'organization_page.form.delete_text'|trans }}" data-mng-confirm-danger>
-                    <input type="hidden" name="_token" value="{{ csrf_token('delete_organization_' ~ organization.id) }}">
-                    <input type="hidden" name="return" value="{{ path('organized_events') }}">
-                    <button type="submit" class="btn mng-danger-outline"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'organizer_tools.menu.delete_organization'|trans }}</button>
-                </form>
+                {{ include('organizer/_delete.html.twig', {
+                    action: path('delete_organization', {organizationId: organization.id}),
+                    token: csrf_token('delete_organization_' ~ organization.id),
+                    return: path('organized_events'),
+                    question: 'event_manage.delete.question'|trans({'%name%': organization.name}),
+                    text: 'organization_page.form.delete_text'|trans,
+                    label: 'organizer_tools.menu.delete_organization'|trans,
+                    button_class: 'btn mng-danger-outline',
+                }, with_context: false) }}
             </div>
         {% endif %}
         {{ include('organizer/_confirm_dialog.html.twig') }}

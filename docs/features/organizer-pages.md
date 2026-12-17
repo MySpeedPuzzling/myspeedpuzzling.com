@@ -68,7 +68,8 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
 | `mng-row-tick` | a row whose words tick it (nights to add); `mng-row-check` = a small tick beside a row that has its own "Edit" |
 | `mng-row-choices` | two or three short selects of a row, each `<label>` with its `form-label`; on a phone one line each |
-| `mng-bulk` in a `mng-card-foot` | one change for the ticked rows |
+| `mng-bulk` in a `mng-card-foot` | one change for the ticked rows (`mng-row-check`); in sight at the bottom while one is ticked, `organizer-selected` on the form counts them |
+| `mng-options--short` beside `mng-options` | option cards of a word or two side by side from sm ("Who plays") |
 | `mng-sum` > `mng-sum-lines` | what will happen, line by line (`is-ok`, `is-warn`), beside the button that does it (a preview before an import) |
 | `mng-form-end` | the end of a page's one form: its button and a line about what comes next |
 | `mng-choices` > `mng-choice` with `mng-toggle` | a choice switched in its row: the switch over its `<select>`, which stays the field (without JavaScript it is what one sees). `league_manage/puzzles.html.twig`, `league_puzzles_controller.js` |
@@ -125,7 +126,10 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - (`organizer-form` is another, older controller: it shows a part of a form for another field's value - the wizards.)
 - **`organizer-confirm`**: `data-mng-confirm` (the question), `-text` (what goes, what stays), `-yes` (the button's word,
   else the pressed one's) and `data-mng-confirm-danger` on a form or on the submit button that removes something;
-  `-when` = a selector the form has to match at that moment (asks only for the choice that takes something away).
+  `-when` = a selector the form has to match at that moment (asks only for the choice that takes something away). Cancel has
+  the focus. What must never go at one press without JavaScript (deleting a league) is a `<details>` with its form in it: its
+  `<summary>` carries the attributes and `click->organizer-confirm#instead` - the question instead of the opened form.
+  Events, editions, series and organizations: `organizer/_delete.html.twig`.
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.

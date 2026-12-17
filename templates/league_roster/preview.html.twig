@@ -69,7 +69,7 @@
         </details>
     </div>
 
-    <form method="post" action="{{ path('league_roster_choices', {leagueId: league_id, token: token}) }}" data-turbo="false" id="league-roster-choices" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}">
+    <form method="post" action="{{ path('league_roster_choices', {leagueId: league_id, token: token}) }}" data-turbo="false" id="league-roster-choices" data-controller="organizer-edit-form organizer-selected" data-action="change->organizer-selected#count" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}">
         <input type="hidden" name="_token" value="{{ csrf }}">
         {# Enter in a field saves the choices - never "Set for the selected" #}
         <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ 'league_roster.preview.save_choices'|trans }}</button>
@@ -180,7 +180,7 @@
                     {% endfor %}
                 </ul>
                 <div class="mng-card-foot mng-bulk" data-organizer-edit-form-ignore data-roster-bulk>
-                    <span class="mng-bulk-title">{{ 'league_roster.preview.bulk'|trans }}</span>
+                    <span class="mng-bulk-title" aria-live="polite">{{ 'league_roster.preview.bulk'|trans }} <span data-organizer-selected-target="count"></span></span>
                     <div class="mng-row-choices">
                         {% if has_divisions %}{{ ui.select('bulk[division]', 'league_roster.preview.division'|trans, league.divisions, '', 'league_roster.preview.unchanged'|trans) }}{% endif %}
                         {{ ui.select('bulk[event]', 'league_roster.preview.venue'|trans, venues, '', 'league_roster.preview.unchanged'|trans) }}

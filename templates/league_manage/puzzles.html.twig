@@ -64,7 +64,7 @@
                     <div class="mng-choices-head">
                         {% for division in league.divisions %}
                             <details class="mng-menu mng-menu--button" data-controller="organizer-menu">
-                                <summary class="mng-quiet" aria-label="{{ 'league_manage.puzzles.bulk'|trans({'%division%': division.name}) }}">{{ division.name }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                                <summary class="mng-quiet" aria-label="{{ 'league_manage.puzzles.bulk'|trans({'%division%': division.name}) }}"><span class="mng-from-lg">{{ division.name }}</span><span class="mng-below-lg">{{ 'league_manage.puzzles.all_in'|trans({'%division%': division.name}) }}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
                                 <ul class="mng-menu-list">
                                     {% for value in ['shown', 'not_shown', 'auto'] %}<li><button type="button" class="mng-menu-item" data-action="league-puzzles#all" data-league-puzzles-division-param="{{ division.id }}" data-league-puzzles-value-param="{{ value }}">{{ ('league_manage.puzzles.all_' ~ value)|trans }}</button></li>{% endfor %}
                                 </ul>

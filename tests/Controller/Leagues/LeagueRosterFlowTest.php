@@ -133,6 +133,16 @@ final class LeagueRosterFlowTest extends WebTestCase
         $this->assertStashHoldsNo(['555-02', 'Springfield', 'Shelbyville', 'Illinois', 'Wisconsin', 'Cell Phone']);
     }
 
+    public function testAnUploadWithoutAFileIsToldInWords(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = $this->browser->request('GET', self::IMPORT_URL);
+        $this->browser->submit($page->filter('form.mng-card')->form());
+
+        self::assertStringContainsString('Choose a file first.', (string) $this->browser->getResponse()->getContent());
+        self::assertStringNotContainsString('upload.choose_file', (string) $this->browser->getResponse()->getContent());
+    }
+
     public function testAFileNobodyRecognisesIsAnsweredOnThePage(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);

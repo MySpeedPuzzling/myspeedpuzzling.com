@@ -11548,7 +11548,6 @@ online_rounds:
             enabled: "Live-Video"
             enabled_help: "Die Handys der Teilnehmer zeigen ihre Puzzle-Kamera live im Kontrollraum. Der Moderator kann mit allen sprechen und Teilnehmer, die fertig sind, ins Studio einladen."
             see_each_other: "Teilnehmer sehen sich gegenseitig"
-            see_each_other_help: "Mit Live-Video können sich die Teilnehmer auch gegenseitig über die Puzzle-Kameras sehen, wie in einem Videoanruf. Aus: Nur die Moderatoren sehen sie."
         live_note: "Geöffnete Handys der Teilnehmer übernehmen eine Änderung innerhalb weniger Sekunden."
         save: "Einstellungen speichern"
         reference:
@@ -22561,3 +22560,6 @@ event_collection:
         chosen: "Ausgewählte Personen fügen hinzu"
         attendees: "Teilnehmende fügen hinzu"
         everybody: "Alle Angemeldeten fügen hinzu"
+
+live_video:
+    see_each_other_help: "An: Die Seiten der Teilnehmer zeigen auch die Puzzle-Kameras der anderen, wie in einem Videoanruf. Aus: Nur die Seiten der Moderatoren zeigen sie. Das entscheidet nur, was unsere Seiten zeigen - andere Personen im Videoraum der Runde könnten eine Puzzle-Kamera trotzdem sehen."

@@ -11546,7 +11546,6 @@ online_rounds:
             enabled: "Živé video"
             enabled_help: "Telefony účastníků ukazují kameru na puzzle živě ve velíně. Moderátor může mluvit ke všem a zvát do studia ty, kdo dokončili."
             see_each_other: "Účastníci se vidí navzájem"
-            see_each_other_help: "Se zapnutým živým videem mohou účastníci sledovat i kamery ostatních, jako při videohovoru. Vypnuto: vidí je jen moderátoři."
         live_note: "Otevřené telefony účastníků převezmou změnu během několika sekund."
         save: "Uložit nastavení"
         reference:
@@ -22560,3 +22559,6 @@ event_collection:
         chosen: "Přidávají vybraní lidé"
         attendees: "Přidávají účastníci"
         everybody: "Přidávají všichni přihlášení"
+
+live_video:
+    see_each_other_help: "Zapnuto: stránky účastníků ukazují i kamery ostatních, jako při videohovoru. Vypnuto: ukazují je jen stránky moderátorů. Rozhoduje to jen o tom, co ukazují naše stránky - ostatní lidé ve video místnosti kola mohou kameru nad puzzle vidět i tak."

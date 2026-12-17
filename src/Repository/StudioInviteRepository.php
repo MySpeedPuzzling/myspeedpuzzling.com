@@ -85,6 +85,31 @@ readonly final class StudioInviteRepository
     }
 
     /**
+     * Whether the participant is on air in the round's studio by what the database says now - an invitation this request
+     * read before may have ended since
+     */
+    public function isJoinedNow(string $roundId, string $participantId): bool
+    {
+        if (!Uuid::isValid($roundId) || !Uuid::isValid($participantId)) {
+            return false;
+        }
+
+        $joined = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(invite.id)')
+            ->from(StudioInvite::class, 'invite')
+            ->where('invite.round = :roundId')
+            ->andWhere('invite.participant = :participantId')
+            ->andWhere('invite.status = :joined')
+            ->setParameter('roundId', $roundId)
+            ->setParameter('participantId', $participantId)
+            ->setParameter('joined', StudioInviteStatus::Joined->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $joined > 0;
+    }
+
+    /**
      * The participant's invitation that is on air in the round's studio (`joined`), locked for the write like
      * getForUpdate() - null when there is none
      */

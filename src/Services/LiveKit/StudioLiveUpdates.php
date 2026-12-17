@@ -8,6 +8,14 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Exceptions\LiveKitRequestFailed;
+use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Value\LiveVideoIdentity;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
+use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Update;
+use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
 use SpeedPuzzling\Web\Value\LiveKitPermission;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
@@ -26,18 +34,28 @@ use SpeedPuzzling\Web\Value\LiveKitRoomKind;
  *   studio token, a second screen of a guest the host thanked - and is removed at once (the webhook,
  *   LiveKitWebhookController), logged at info.
  *
+ * With RealtimeKit (LiveVideoSettings, docs/features/online-competitions/venue.md §2.4) there are no data messages and
+ * no webhooks: invited() publishes a public hint on the round's stopwatch topic instead - `{type: "online.studio",
+ * roundId}`, no ids in it - so a phone asks its heartbeat at once (the heartbeat's `studioInviteId` stays the way the
+ * invitation arrives); ended() deletes the guest's participant in the studio (RemoveFromLiveVideo): every connection
+ * and key of theirs there is gone at once, stronger than LiveKit's short studio token.
+ *
  * Nothing here fails a request: a failed LiveKit call is logged - at info when the participant learns it another way
  * (the heartbeat, the state) or nobody stays on air, at warning when it may leave a guest on air.
  */
 final readonly class StudioLiveUpdates
 {
     public const string DATA_TOPIC = 'studio';
+    public const string HINT_TYPE = 'online.studio';
 
     public function __construct(
         private LiveKitApi $liveKitApi,
         private StudioInviteSignal $studioInviteSignal,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private LiveVideoSettings $liveVideoSettings,
+        private HubInterface $hub,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -53,6 +71,12 @@ final readonly class StudioLiveUpdates
             $inviteId,
             $invite->expiresAt()->getTimestamp() - $this->clock->now()->getTimestamp(),
         );
+
+        if ($this->liveVideoSettings->isRealtimeKit()) {
+            $this->hint($roundId);
+
+            return;
+        }
 
         try {
             $this->liveKitApi->sendData(
@@ -81,6 +105,12 @@ final readonly class StudioLiveUpdates
         $participantId = $invite->participant->id->toString();
 
         $this->studioInviteSignal->clear($roundId, $participantId, $invite->id->toString());
+
+        if ($this->liveVideoSettings->isRealtimeKit()) {
+            $this->removeFromRealtimeKitStudio($invite);
+
+            return;
+        }
 
         if ($wasOnAir === false) {
             return;
@@ -159,5 +189,40 @@ final readonly class StudioLiveUpdates
         }
 
         $this->logger->info('A participant joined the studio without a joined invitation - removed', $context);
+    }
+
+    private function hint(string $roundId): void
+    {
+        try {
+            $this->hub->publish(new Update(
+                OfficialResultsSubscription::stopwatchTopic($roundId),
+                json_encode(['type' => self::HINT_TYPE, 'roundId' => $roundId], JSON_THROW_ON_ERROR),
+                private: false,
+            ));
+        } catch (\Throwable $e) {
+            $this->logger->info('The studio hint was not published - the participant\'s heartbeat brings the invitation', [
+                'round_id' => $roundId,
+                'exception' => $e,
+            ]);
+        }
+    }
+
+    private function removeFromRealtimeKitStudio(StudioInvite $invite): void
+    {
+        $roundId = $invite->round->id->toString();
+
+        try {
+            $this->messageBus->dispatch(new RemoveFromLiveVideo(
+                competitionId: $invite->round->competition->id->toString(),
+                customParticipantIds: [LiveVideoIdentity::participant($invite->participant->id->toString())],
+                scope: LiveVideoScope::studio($roundId)->value,
+            ));
+        } catch (\Throwable $e) {
+            $this->logger->warning('Taking a thanked guest out of the studio failed - they may still be on air', [
+                'round_id' => $roundId,
+                'invite_id' => $invite->id->toString(),
+                'exception' => $e,
+            ]);
+        }
     }
 }

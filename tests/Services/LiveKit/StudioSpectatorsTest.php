@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\LiveKit;
 
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Repository\LiveVideoRoomRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
+use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitApi;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitTokens;
@@ -179,6 +184,9 @@ final class StudioSpectatorsTest extends KernelTestCase
             $lockFactory ?? new LockFactory(new InMemoryStore()),
             $clock,
             $logger,
+            new LiveVideoSettings($settings, new RealtimeKitSettings()),
+            new LiveVideoRoomRepository($this->createStub(EntityManagerInterface::class)),
+            new RealtimeKitApi(new MockHttpClient(), new RealtimeKitSettings()),
         );
 
         return [$spectators, $clock, $logger];

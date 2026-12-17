@@ -12,10 +12,14 @@
  * - The track's `mute` / `unmute` / `ended` go to onTrackEvent: iOS mutes the camera whenever the page is hidden,
  *   Android releases it when the screen turns off - the page logs them (camera.lost / camera.back) and opens it again.
  * - open() again while one is opening: the later call wins, the earlier stream is stopped as soon as it arrives.
+ * - A copy of the track that live video sends (track_copies.js) is let go first: a phone that holds one camera only
+ *   would refuse the other lens while the copy still has the old one. Without a copy nothing is waited for.
  *
  * No DOM: navigator.mediaDevices, the storage and the user agent are injected - pinned by
  * tests/online-devices-harness.mjs. The page attaches `stream` to its <video>.
  */
+
+import { releaseTrackCopies } from './track_copies.js';
 
 export const STORAGE_FACING = 'msp-compete-facing';
 // Shared with assets/controllers/barcode_scanner_controller.js (STORAGE_CAMERA there) - same values, same meaning
@@ -167,7 +171,7 @@ export class Camera {
         }
 
         const session = ++this.session;
-        this.release();
+        const copies = this.release();
 
         if (!this.isSupported()) {
             this.setStatus('unavailable', null);
@@ -176,6 +180,15 @@ export class Camera {
         }
 
         this.setStatus('opening', null);
+
+        if (copies !== null) {
+            await copies;
+
+            // Stopped, or opened again, meanwhile
+            if (session !== this.session) {
+                return this.status;
+            }
+        }
 
         let opened;
 
@@ -236,7 +249,12 @@ export class Camera {
 
     // ---- internals
 
+    /**
+     * @returns {Promise<void>|null} the copies of the track being let go (track_copies.js) - null when there is none
+     */
     release() {
+        const copies = releaseTrackCopies(this.track);
+
         if (this.track !== null && this.listeners !== null) {
             for (const [type, listener] of Object.entries(this.listeners)) {
                 try {
@@ -251,6 +269,8 @@ export class Camera {
         stopStream(this.stream);
         this.stream = null;
         this.track = null;
+
+        return copies;
     }
 
     listen(track) {

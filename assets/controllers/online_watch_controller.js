@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { deriveView, nextStateCheckAt, newer } from '../online/round_state.js';
 import { fill } from '../online/compete_flow.js';
-import { joinRoom } from '../online/livekit_session.js';
+import { joinRoom, keyOptions } from '../online/live_session.js';
 import { isUnreachable } from '../online/video_reach.js';
 import {
     attemptsAfterLoss,
@@ -170,13 +170,15 @@ export default class extends Controller {
 
         const data = answer.data;
 
-        if (answer.status !== 200 || typeof data?.token !== 'string' || typeof data?.url !== 'string') {
+        const key = answer.status === 200 ? keyOptions(data) : null;
+
+        if (key === null) {
             this.refused(tokenRefusal({ status: answer.status, error: data?.error ?? null, retryAfter: answer.retryAfter }, this.attempts));
 
             return;
         }
 
-        const session = await joinRoom({ url: data.url, token: data.token });
+        const session = await joinRoom(key);
 
         if (this.closed) {
             session.leave().catch(() => {});

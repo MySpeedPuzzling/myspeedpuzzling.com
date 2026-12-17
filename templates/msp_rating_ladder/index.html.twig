@@ -34,7 +34,7 @@
             <p class="msp-head-note fs-sm mb-0">
                 <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>
                 {{ 'puzzle_intelligence.elo.ranking_opted_out'|trans }}
-                <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+                <a href="{{ path('settings_features') }}#feature-ranking">{{ 'statistics.change_in_settings'|trans }}</a>
             </p>
         {% endif %}
     </div>
@@ -51,7 +51,7 @@
         {# Global rankings stay closed to private profiles, rated or not #}
         {{ include('_leaderboard_not_on_board.html.twig', {
             text: 'leaderboards.rating.private_note'|trans,
-            link_href: path('edit_profile'),
+            link_href: path('settings_privacy') ~ '#private-profile',
             link_label: 'statistics.change_in_settings'|trans,
         }) }}
     {% endif %}

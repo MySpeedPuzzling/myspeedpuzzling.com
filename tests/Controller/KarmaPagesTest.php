@@ -180,12 +180,13 @@ final class KarmaPagesTest extends WebTestCase
         $database = $browser->getContainer()->get(Connection::class);
 
         foreach ([true, false] as $hide) {
-            $crawler = $browser->request('GET', '/en/edit-profile');
+            $crawler = $browser->request('GET', '/en/settings/features');
             self::assertResponseIsSuccessful();
-            $form = $crawler->filter('form[name="features_options_form"]')->form();
-            $checkbox = $form['features_options_form[karmaOptedOut]'];
+            $form = $crawler->filter('form[name="feature_switches_form"]')->form();
+            // On = shown
+            $checkbox = $form['feature_switches_form[karma]'];
             self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\ChoiceFormField::class, $checkbox);
-            $hide ? $checkbox->tick() : $checkbox->untick();
+            $hide ? $checkbox->untick() : $checkbox->tick();
             $browser->submit($form);
 
             self::assertResponseRedirects();

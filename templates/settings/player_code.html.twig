@@ -1,0 +1,15 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{# The player code on a page of its own: opened without the dialog (no script, an old link) #}
+
+{% set settings_page = 'profile' %}
+{% set settings_parent = {url: path('edit_profile'), label: 'edit_profile.title'|trans} %}
+
+{% block settings_title %}{{ 'settings.profile_link.title'|trans }}{% endblock %}
+
+{% block settings_content %}
+    {{ form_start(form, {action: path('edit_player_code')}) }}
+        {{ include('settings/_player_code_form.html.twig') }}
+        <p class="mt-3"><button type="submit" class="btn btn-primary">{{ 'forms.save'|trans }}</button></p>
+    {{ form_end(form) }}
+{% endblock %}

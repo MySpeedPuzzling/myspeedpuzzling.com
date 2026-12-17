@@ -25,21 +25,21 @@ use Symfony\Component\Mime\Email;
  */
 final class RequestAccountDeletionControllerTest extends WebTestCase
 {
-    public function testTheDangerZoneRendersOnTheProfileSettingsPage(): void
+    public function testTheDeletionHasItsOwnSettingsPage(): void
     {
         $browser = self::createClient();
         $userAccount = $this->seedNativeAccount($browser);
         $browser->loginUser($userAccount, 'main');
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/delete-account');
 
         self::assertResponseIsSuccessful();
-        $dangerZone = $crawler->filter('#danger-zone');
+        self::assertSame('Delete account', $crawler->filter('main h1')->text());
+        $dangerZone = $crawler->filter('[data-testid="settings-delete-account"]');
         self::assertCount(1, $dangerZone);
-        self::assertStringContainsString('Danger zone', $dangerZone->text());
         self::assertStringContainsString($userAccount->email, $dangerZone->text(), 'It tells the user where the link will go');
         self::assertCount(1, $dangerZone->filter('form[action="/request-account-deletion"]'));
-        self::assertCount(1, $dangerZone->filter('a[href*="/export-puzzler-data/"]'), 'Export CTA next to the danger zone');
+        self::assertCount(1, $dangerZone->filter('a[href*="/export-puzzler-data/"]'), 'Export CTA next to the deletion');
     }
 
     public function testAnonymousVisitorsAreBouncedWithoutASession(): void
@@ -78,7 +78,7 @@ final class RequestAccountDeletionControllerTest extends WebTestCase
 
         $this->pressTheButton($browser);
 
-        self::assertResponseRedirects('/en/edit-profile');
+        self::assertResponseRedirects('/en/settings/delete-account');
 
         $messages = self::getMailerMessages();
         self::assertCount(1, $messages);
@@ -107,14 +107,14 @@ final class RequestAccountDeletionControllerTest extends WebTestCase
 
     /**
      * Through the real page: the button's form carries a session-backed CSRF token,
-     * so it is read off the rendered danger zone rather than forged
+     * so it is read off the rendered page rather than forged
      */
     private function pressTheButton(KernelBrowser $browser): void
     {
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/delete-account');
         self::assertResponseIsSuccessful();
 
-        $form = $crawler->filter('#danger-zone form[action="/request-account-deletion"]')->form();
+        $form = $crawler->filter('main form[action="/request-account-deletion"]')->form();
         $browser->submit($form, [], ['HTTP_ACCEPT_LANGUAGE' => 'en']);
     }
 

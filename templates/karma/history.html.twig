@@ -30,7 +30,7 @@
     {% if player.karmaOptedOut %}
         <div class="alert alert-secondary fs-sm" id="karma-hidden-note">
             {{ 'karma.history.hidden_note'|trans }}
-            <a href="{{ path('edit_profile') }}">{{ 'karma.history.hidden_change'|trans }}</a>
+            <a href="{{ path('settings_features') }}#feature-karma">{{ 'karma.history.hidden_change'|trans }}</a>
         </div>
     {% endif %}
 

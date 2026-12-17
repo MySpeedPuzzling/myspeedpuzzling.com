@@ -1,22 +1,21 @@
-{% extends 'base.html.twig' %}
+{% extends 'settings/_layout.html.twig' %}
 
 {#
     "My fields" - the signed-in player's own fields (docs/features/custom-fields.md). Phone first: one column of cards,
     every button at least 44 px tall, nothing scrolls sideways at 380 px (long names break, buttons wrap).
+    Opened from a form (`?return=`) the link above the title leads back there, else to Settings.
 #}
 
-{% set hide_comparison_launcher = true %}
+{% set settings_page = 'fields' %}
+{% set return_url = safe_return_url(app.request.query.get('return'), null) %}
+{% if return_url %}
+    {% set settings_parent = {url: return_url, label: app.request.query.get('return_title') ?: 'forms.back'|trans, always: true} %}
+{% endif %}
 
-{% block title %}{{ 'my_fields.title'|trans }}{% endblock %}
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block settings_title %}{{ 'my_fields.title'|trans }}{% endblock %}
 
-{% block content %}
-{% include '_return_back_button.html.twig' with {fallbackUrl: path('edit_profile'), fallbackTitle: 'my_fields.back_to_settings'|trans} %}
-
-<div class="mx-auto" style="max-width: 720px;" data-testid="custom-fields-page">
-
-    <h1 class="h3 mb-2"><i class="bi bi-ui-checks me-2"></i>{{ 'my_fields.title'|trans }}</h1>
-
-    {{ include('my_fields/_manage.html.twig') }}
-</div>
+{% block settings_content %}
+    <div data-testid="custom-fields-page">
+        {{ include('my_fields/_manage.html.twig') }}
+    </div>
 {% endblock %}

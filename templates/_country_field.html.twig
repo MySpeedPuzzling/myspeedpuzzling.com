@@ -3,6 +3,7 @@
     it searchable with flags and, while no country is saved, preselects a guess with "We think you're from …" (saved only
     on Save): the country of the player's time zone (saved, else the browser's), else the browser's language
     (assets/country_guess.js). The zone map is rendered only while there is something to guess.
+    Variables: field, row (optional: the form row's own variables - label, help, row_attr)
 #}
 <div class="country-field"
     {{ stimulus_controller('profile-country', {
@@ -11,7 +12,7 @@
         suggested: 'player_country.suggested'|trans,
     }) }}
 >
-    {{ form_row(field) }}
+    {{ form_row(field, row|default({})) }}
     <p class="form-text country-field-suggested mt-n2 mb-3" hidden {{ stimulus_target('profile-country', 'suggested') }}>
         <i class="bi bi-magic me-1" aria-hidden="true"></i><span {{ stimulus_target('profile-country', 'sentence') }}></span>
     </p>

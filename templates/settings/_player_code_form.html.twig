@@ -1,0 +1,10 @@
+{# The player code's field: in the dialog and on its own page. Variable: form #}
+<p class="text-muted">{{ 'settings.profile_link.help'|trans }}</p>
+{{ form_errors(form) }}
+{{ form_label(form.code, 'forms.player_code'|trans) }}
+<div class="settings-code">
+    <span class="settings-code-prefix" aria-hidden="true">myspeedpuzzling.com/@</span>
+    {{ form_widget(form.code, {attr: {minlength: 3, maxlength: 8, pattern: '[a-zA-Z0-9]{3,8}', autofocus: 'autofocus'}}) }}
+</div>
+{{ form_errors(form.code) }}
+{% do form.code.setRendered %}

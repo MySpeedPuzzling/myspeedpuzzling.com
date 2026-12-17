@@ -57,7 +57,7 @@ final class RequestAccountDeletionController extends AbstractController
         if ($rateLimit->isAccepted() === false) {
             $this->addFlash('warning', $this->translator->trans('edit_profile.danger_zone.too_many_requests'));
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_delete_account');
         }
 
         try {
@@ -84,13 +84,13 @@ final class RequestAccountDeletionController extends AbstractController
 
             $this->addFlash('danger', $this->translator->trans('edit_profile.danger_zone.failed'));
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_delete_account');
         }
 
         $this->addFlash('success', $this->translator->trans('edit_profile.danger_zone.sent', [
             '%email%' => $userAccount->email,
         ]));
 
-        return $this->redirectToRoute('edit_profile');
+        return $this->redirectToRoute('settings_delete_account');
     }
 }

@@ -64,7 +64,7 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
             $form->getName() . '[newPassword]' => 'a-brand-new-passphrase',
         ]);
 
-        self::assertResponseRedirects('/en/edit-profile');
+        self::assertResponseRedirects('/en/settings/security');
 
         $hasher = $browser->getContainer()->get(UserPasswordHasherInterface::class);
         $reloaded = $browser->getContainer()->get(UserAccountRepository::class)
@@ -115,7 +115,7 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
             $form->getName() . '[currentPassword]' => self::CURRENT_PASSWORD,
         ]);
 
-        self::assertResponseRedirects('/en/edit-profile');
+        self::assertResponseRedirects('/en/settings/security');
 
         $reloaded = $browser->getContainer()->get(UserAccountRepository::class)
             ->findByUserId($userAccount->userId);

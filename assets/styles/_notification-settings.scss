@@ -1,4 +1,5 @@
-// Notification settings (templates/push/settings.html.twig, docs/features/notifications.md "Settings", 2026-12-12).
+// The settings pages' groups and rows: Notification settings (templates/push/settings.html.twig, docs/features/notifications.md
+// "Settings", 2026-12-12) and every page under Settings since 2026-12-17 (docs/features/settings.md, more in _settings.scss).
 // One markup, three looks - the page root carries the platform (`.ns-ios` / `.ns-android` / `.ns-web`), decided on the
 // server (never the JS `html.native-app` class: it would flash):
 //  - iOS: an inset grouped list (HIG "Lists and tables", the Settings app) - white rounded groups on the grouped grey,
@@ -63,7 +64,9 @@ $ns-ios-footnote: #6d6d72;
 // The first row of a group draws no line (forms inside a group continue its rows)
 .ns-group > .ns-row:first-child,
 .ns-group > :first-child > .ns-row:first-child,
-.ns-group > :first-child > :first-child > .ns-row:first-child {
+.ns-group > :first-child > :first-child > .ns-row:first-child,
+// After a form's hidden fields
+.ns-group > :first-child > input[type='hidden'] + .ns-row {
     border-top: 0;
 }
 
@@ -292,7 +295,8 @@ body.ns-body-ios {
 
     .ns-group > .ns-row:first-child::before,
     .ns-group > :first-child > .ns-row:first-child::before,
-    .ns-group > :first-child > :first-child > .ns-row:first-child::before {
+    .ns-group > :first-child > :first-child > .ns-row:first-child::before,
+    .ns-group > :first-child > input[type='hidden'] + .ns-row::before {
         display: none;
     }
 
@@ -487,28 +491,6 @@ body.ns-body-ios {
     .ns-switch.form-switch .form-check-input {
         width: 2.5em;
         height: 1.375em;
-    }
-}
-
-// Edit profile: the row that opens Notification settings
-.edit-profile-settings-link {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    padding: .75rem .875rem;
-    border: 1px solid $gray-300;
-    border-radius: .75rem;
-    color: $gray-900;
-    text-decoration: none;
-
-    > .bi:first-child {
-        color: $primary;
-        font-size: 1.25rem;
-    }
-
-    &:hover {
-        background: $gray-100;
-        color: $gray-900;
     }
 }
 

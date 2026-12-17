@@ -63,7 +63,7 @@ Hides personal time predictions on puzzle detail pages and added-time recaps. In
 
 ## Data Flow
 
-1. Player toggles opt-out in Edit Profile form (`FeaturesOptionsFormType`)
+1. Player turns the switch off in Settings → Features (`FeatureSwitchesFormType`; the switches say what is **on**, `FeatureSwitchesFormData` turns them into opt-outs - docs/features/settings.md)
 2. Form submission dispatches `EditFeaturesOptions` message
 3. `EditFeaturesOptionsHandler` updates `Player` entity (`changeStreakOptedOut()` / `changeRankingOptedOut()` / `changeTimePredictionsOptedOut()`)
 4. `PlayerProfile` result DTO carries the flags from database
@@ -98,7 +98,7 @@ opt-outs.
 - **UI** - `templates/components/PlayerHeader.html.twig`: no karma chip for anybody, owner included;
   `templates/karma/history.html.twig`: the owner still sees everything, with a "hidden from others" note
 - **Not affected** - review queues and admin pages (moderation context), the owner's own hub / activity / digest lines
-- **Form** - `FeaturesOptionsFormType::karmaOptedOut`, shown together with the XP switch (karma launches with XP);
+- **Form** - `FeatureSwitchesFormType` (`karma`, on = shown), shown together with the XP switch (karma launches with XP);
   `EditFeaturesOptions::$karmaOptedOut` null = keep the stored value
 
 
@@ -123,7 +123,7 @@ karma opt-outs.
   (`XpLaunchRevealRule`), and the catalogue / detail pages show no personal line or medal (`BadgesOverviewController`,
   `AchievementDetailController`, `AchievementInfoController`) - they stay browsable as the public catalogue
 - **API** - `GET /api/v1/players/{id}` returns `badges: []`; `/me` still lists the caller's own
-- **Form** - `FeaturesOptionsFormType::achievementsOptedOut`, shown together with the XP switch (achievements launch with
+- **Form** - `FeatureSwitchesFormType` (`achievements`, on = shown), shown together with the XP switch (achievements launch with
   XP); `EditFeaturesOptions::$achievementsOptedOut` null = keep the stored value
 
 ### Comments Opt-Out (`comments_opted_out`) and Applause Opt-Out (`reactions_opted_out`)
@@ -150,4 +150,4 @@ shown - also while opted out, it is where one switches back (the flags `FEED_COM
 - **Not affected by "Hide applause":** "Someone was faster than you" (its own switch) and the story Share
 - **Decision points:** `CommentsVisibility` / `ReactionsVisibility` (`src/Services/ResultSocial/`) - the viewer's flags
   ride on `PlayerProfile` (no statement); a receiver's flag is read by `forReceiver()` in the notification writers
-- **Form** - `FeaturesOptionsFormType::commentsOptedOut` / `reactionsOptedOut`; `EditFeaturesOptions` null = keep
+- **Form** - `FeatureSwitchesFormType` (`comments` / `reactions`, on = shown); `EditFeaturesOptions` null = keep

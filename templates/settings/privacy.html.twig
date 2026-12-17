@@ -1,0 +1,129 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{#
+    Settings → Privacy (PrivacySettingsController): the private profile, who can contact me, photos of my results, what I
+    wrote. The switches save themselves. Turning the profile private asks first; so does making it public when the
+    membership ended - there is no way back without one.
+#}
+
+{% import 'settings/_rows.html.twig' as rows %}
+{% import 'push/_settings_macros.html.twig' as ns %}
+
+{% set settings_page = 'privacy' %}
+
+{% block settings_title %}{{ 'settings.privacy.title'|trans }}{% endblock %}
+
+{% block settings_content %}
+    <section class="ns-section" id="private-profile" aria-labelledby="privacy-profile">
+        <h2 class="ns-section-title" id="privacy-profile">{{ 'settings.privacy.your_profile'|trans }}</h2>
+        <div class="ns-group">
+            {% if can_turn_private or player.isPrivate %}
+                <div data-controller="settings-ask conditional-field" data-settings-ask-when-value="{{ can_turn_private ? 'on' : 'off' }}">
+                    {{ form_start(visibility_form, {action: path('settings_privacy'), attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-settings-autosave-reload-value': can_turn_private ? 'false' : 'true', 'data-testid': 'settings-visibility-form'}}) }}
+                        {{ ns.errors(visibility_form) }}
+                        {{ rows.field(visibility_form.isPrivate, 'settings.privacy.private.label'|trans, {
+                            help_on: 'settings.privacy.private.on'|trans,
+                            help_off: 'settings.privacy.private.off'|trans,
+                            more: ('settings.privacy.private.more' ~ (puzzle_qa_visible() ? '_qa'))|trans,
+                            failed_on: 'settings.privacy.private.failed'|trans,
+                        }) }}
+                        {{ rows.noscript_save() }}
+                    {{ form_end(visibility_form) }}
+
+                    <div data-conditional-field-target="conditionalElement"{{ player.isPrivate ? '' : ' class="d-none"' }}>
+                        {% if not can_turn_private %}
+                            <div class="ns-row ns-row-static" data-testid="settings-private-ended">
+                                <span class="ns-row-main">
+                                    <span class="ns-row-label">{{ 'settings.privacy.private.ended'|trans }}</span>
+                                    <span class="ns-row-help">{{ 'settings.privacy.private.ended_help'|trans }}</span>
+                                </span>
+                            </div>
+                        {% endif %}
+                        {# The list is a members' page, like the private profile itself (PrivateProfileViewersController) #}
+                        {% if can_turn_private %}
+                            {{ rows.open(path('private_profile_viewers'), 'private_profile_viewers.title'|trans, {help: 'settings.privacy.viewers_help'|trans, value: viewers_count > 0 ? viewers_count : 'settings.privacy.nobody'|trans, testid: 'settings-viewers'}) }}
+                        {% endif %}
+                        {% if unconfirmed_gallery_links > 0 %}
+                            {{ rows.open(path('my_galleries'), 'settings.privacy.links_paused'|trans({'%count%': unconfirmed_gallery_links}), {help: 'settings.privacy.links_paused_help'|trans({'%count%': unconfirmed_gallery_links}), testid: 'settings-gallery-links'}) }}
+                        {% endif %}
+                    </div>
+
+                    {{ include('settings/_ask.html.twig', can_turn_private ? {
+                        title: 'settings.privacy.ask_private.title'|trans,
+                        texts: ['settings.privacy.ask_private.text'|trans]|merge(unconfirmed_gallery_links > 0 ? ['settings.privacy.ask_private.links'|trans({'%count%': unconfirmed_gallery_links})] : []),
+                        yes: 'settings.privacy.ask_private.yes'|trans,
+                    } : {
+                        title: 'settings.privacy.ask_public.title'|trans,
+                        texts: ['settings.privacy.ask_public.text'|trans],
+                        yes: 'settings.privacy.ask_public.yes'|trans,
+                    }, with_context = false) }}
+                </div>
+            {% else %}
+                <div class="ns-row ns-row-static">
+                    <span class="ns-row-main">
+                        <span class="ns-row-label">{{ 'settings.privacy.private.label'|trans }}</span>
+                        <span class="ns-row-help">{{ 'settings.privacy.private.members'|trans }}</span>
+                    </span>
+                    {{ include('settings/_members_button.html.twig', with_context = false) }}
+                </div>
+            {% endif %}
+            {{ rows.open(path('settings_features'), 'settings.privacy.features'|trans, {help: 'settings.privacy.features_help'|trans}) }}
+        </div>
+    </section>
+
+    <section class="ns-section" aria-labelledby="privacy-contact">
+        <h2 class="ns-section-title" id="privacy-contact">{{ 'settings.privacy.contact'|trans }}</h2>
+        <div class="ns-group">
+            {{ form_start(messaging_form, {action: path('settings_privacy'), attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-testid': 'settings-messages-form'}}) }}
+                {{ ns.errors(messaging_form) }}
+                {{ rows.field(messaging_form.allowDirectMessages, 'settings.privacy.messages.label'|trans, {
+                    help_on: 'settings.privacy.messages.on'|trans,
+                    help_off: 'settings.privacy.messages.off'|trans,
+                    row_id: 'messages',
+                }) }}
+                {{ rows.noscript_save() }}
+            {{ form_end(messaging_form) }}
+            {{ rows.open(path('blocked_users', {return: path('settings_privacy'), return_title: 'settings.privacy.title'|trans}), 'blocklist.title'|trans, {value: blocked_count > 0 ? blocked_count : 'settings.privacy.nobody'|trans, row_id: 'blocked-players', testid: 'settings-blocked'}) }}
+        </div>
+    </section>
+
+    {# docs/features/result-photos.md §1: how a new result's "Show to others" switch starts, and the one opt-in for the
+       photos from before that switch existed #}
+    <section class="ns-section" id="result-photos" aria-labelledby="privacy-photos" data-testid="result-photos-settings">
+        <h2 class="ns-section-title" id="privacy-photos">{{ 'edit_profile.result_photos.title'|trans }}</h2>
+        <div class="ns-group">
+            <form class="ns-form" method="post" action="{{ path('result_photos_default') }}" autocomplete="off" data-controller="settings-autosave">
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResultPhotosDefaultController::CSRF_TOKEN_ID')) }}">
+                <input type="hidden" name="show_new_photos" value="0">
+                {{ rows.switch('show_new_result_photos', 'show_new_photos', player.showNewResultPhotos, 'edit_profile.result_photos.default_label'|trans, {help: 'settings.privacy.photos_help'|trans}) }}
+                {{ rows.noscript_save() }}
+            </form>
+            {% if older_private_result_photos > 0 %}
+                <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('result_photos_show_older') }}" data-turbo-confirm="{{ 'edit_profile.result_photos.older_confirm'|trans({'%count%': older_private_result_photos}) }}"{% if is_native_app() %} data-turbo-action="replace"{% endif %}>
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ShowOlderResultPhotosController::CSRF_TOKEN_ID')) }}">
+                    <span class="ns-row-main">
+                        <span class="ns-row-label">{{ 'settings.privacy.older_photos'|trans({'%count%': older_private_result_photos}) }}</span>
+                        <span class="ns-row-help">{{ 'settings.privacy.older_photos_help'|trans({'%count%': older_private_result_photos}) }}</span>
+                    </span>
+                    <button type="submit" class="btn btn-outline-secondary ns-btn" data-testid="show-older-result-photos">{{ 'settings.privacy.older_photos_button'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+    </section>
+
+    {# docs/features/home-feed/phase-4-comments.md, phase-5-puzzle-qa.md: always while Q&A is shown - "Asked to you" can hold
+       rows without any own entry, so no query decides it #}
+    {% if has_own_comments or puzzle_qa_visible() %}
+        <section class="ns-section" aria-labelledby="privacy-wrote">
+            <h2 class="ns-section-title" id="privacy-wrote">{{ 'settings.privacy.wrote'|trans }}</h2>
+            <div class="ns-group">
+                {% if has_own_comments %}
+                    {{ rows.open(path('result_comments_mine'), 'result_comments.mine.title'|trans, {testid: 'edit-profile-my-comments'}) }}
+                {% endif %}
+                {% if puzzle_qa_visible() %}
+                    {{ rows.open(path('puzzle_qa_mine'), 'puzzle_qa.mine.title'|trans, {testid: 'edit-profile-my-questions'}) }}
+                {% endif %}
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

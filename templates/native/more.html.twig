@@ -172,7 +172,7 @@
             <a href="{{ path('data_deletion') }}">{{ 'menu.data_deletion'|trans }}</a>
             {% if profile is not null %}
                 {# Two taps from any tab (Apple 5.1.1(v)) #}
-                <a href="{{ path('edit_profile') }}#danger-zone" data-testid="native-more-delete-account">{{ 'native_chrome.more.delete_account'|trans }}</a>
+                <a href="{{ path('settings_delete_account') }}" data-testid="native-more-delete-account">{{ 'native_chrome.more.delete_account'|trans }}</a>
             {% endif %}
             <a href="https://www.instagram.com/myspeedpuzzling/"><i class="bi bi-instagram" aria-hidden="true"></i>Instagram</a>
             <a href="https://github.com/MySpeedPuzzling/myspeedpuzzling.com"><i class="bi bi-github" aria-hidden="true"></i>GitHub</a>

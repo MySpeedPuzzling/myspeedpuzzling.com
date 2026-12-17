@@ -1,0 +1,31 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{#
+    Settings → Delete account (docs/features/account-deletion.md): step one of the two-step deletion. Nothing is deleted from
+    here - the button only e-mails the link that opens the last-chance page, so the mailbox is the second factor.
+#}
+
+{% set settings_page = 'delete' %}
+
+{% block settings_title %}{{ 'settings.delete.title'|trans }}{% endblock %}
+
+{% block settings_content %}
+    <p class="ns-lead">{{ 'settings.delete.lead'|trans }}</p>
+    {{ include('account/_store_subscription_deletion_notice.html.twig', {living_store_subscription: living_store_subscription}) }}
+
+    <section class="ns-section">
+        <div class="ns-group" data-testid="settings-delete-account">
+            <div class="ns-row settings-text">
+                <h2 class="settings-text-title">{{ 'settings.delete.export_title'|trans }}</h2>
+                <p>{{ 'settings.delete.export_text'|trans }}</p>
+                <a class="btn btn-outline-secondary ns-btn" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}"><i class="bi bi-download me-2" aria-hidden="true"></i>{{ 'settings.delete.export_button'|trans }}</a>
+            </div>
+            <form class="ns-row settings-text" action="{{ path('request_account_deletion') }}" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\RequestAccountDeletionController::CSRF_TOKEN_ID')) }}">
+                <h2 class="settings-text-title">{{ 'settings.delete.confirm_title'|trans }}</h2>
+                <p class="text-break">{{ 'settings.delete.confirm_text'|trans({'%email%': account_email}) }}</p>
+                <button type="submit" class="btn btn-outline-danger ns-btn"><i class="bi bi-envelope me-2" aria-hidden="true"></i>{{ 'settings.delete.confirm_button'|trans }}</button>
+            </form>
+        </div>
+    </section>
+{% endblock %}

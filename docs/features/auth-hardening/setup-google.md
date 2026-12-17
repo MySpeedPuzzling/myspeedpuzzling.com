@@ -131,7 +131,7 @@ Once that is confirmed you may delete the two lines from `~/.msp-secrets/social-
 ## 9. Test checklist (production)
 
 1. **Button is there**: open `https://myspeedpuzzling.com/login` and `/register` in a private window → the white "Continue with Google" button.
-2. **Connect from settings**: signed in → **Edit profile** → card **Connected sign-in methods** → white **Continue with Google** button with the coloured G → pick your Google account → back on edit profile with "Connected!" and Google in the list. This works even when the Google address differs from your MySpeedPuzzling e-mail.
+2. **Connect from settings**: signed in → **Settings → Sign-in and security** → Google **Connect** → pick your Google account → back on the same page with "Connected!" and Google in the list. This works even when the Google address differs from your MySpeedPuzzling e-mail.
 3. **Security notice e-mail**: your MySpeedPuzzling address receives "Google sign-in was connected to your MySpeedPuzzling account" within a minute or two.
 4. **Sign in via Google**: sign out → open `https://myspeedpuzzling.com/login/social/google` directly → choose the same Google account → you are signed in.
 5. **Recent activity**: `https://myspeedpuzzling.com/en/account/recent-activity` shows "Sign-in method connected" and "Signed in with a connected account"; the settings card shows the last-used date.

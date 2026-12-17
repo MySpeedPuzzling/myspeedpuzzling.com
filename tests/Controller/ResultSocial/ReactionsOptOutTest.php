@@ -66,8 +66,8 @@ final class ReactionsOptOutTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[name$="[notifyReactions]"]'));
         self::assertCount(1, $crawler->filter('[name$="[notifyFaster]"]'), '"faster" is not applause');
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile');
-        self::assertCount(1, $crawler->filter('[name$="[reactionsOptedOut]"]'));
+        $crawler = $this->browser->request('GET', '/en/settings/features');
+        self::assertCount(1, $crawler->filter('[name="feature_switches_form[reactions]"]:not([checked])'));
     }
 
     public function testAnOptedOutOwnersResultStillTakesApplauseFromOthers(): void

@@ -18900,11 +18900,13 @@ league_manage:
             title: "Tres cosas que necesita el plan"
             done: "Listo"
             to_teams: "Ir a Equipos"
+            after_weeks: "Después de las semanas"
         status:
             fine: "Todos los huecos tienen puzzle y todo encaja"
             filled: "Todos los huecos del plan tienen puzzle"
             not_made: "Aún no hay plan"
             open: "1 hueco no tiene puzzle|%count% huecos no tienen puzzle"
+            can_be_filled: "1 hueco se puede completar ahora|%count% huecos se pueden completar ahora"
             conflicts: "1 cosa que revisar|%count% cosas que revisar"
             conflicts_note: "El plan está guardado tal como está. Toca un hueco marcado para elegir otro puzzle."
         sets:
@@ -18927,6 +18929,8 @@ league_manage:
                 divisions: "Cada división tiene el suyo"
             first_title: "Primero: ¿cuántas copias tienes?"
             not_used: "1 puzzle sin usar|%count% puzzles sin usar"
+            one_set: "Usar un conjunto para la liga"
+            add_to_nights: "Añadir puzzles a las noches"
         nights:
             title: "1 noche aún no tiene sus puzzles planificados|%count% noches aún no tienen sus puzzles planificados"
             help: "Añádelos y esa noche cada equipo elige uno de los puzzles; el planificado ya estará elegido."
@@ -18963,6 +18967,9 @@ league_manage:
             night_unknown: "No se sabe qué noche juega 1 equipo (%weeks%): inscríbelo en una noche o asígnale un bando|No se sabe qué noche juegan %count% equipos (%weeks%): inscríbelos en una noche o asígnales un bando"
             night_unknown_one: "No se sabe qué noche juega %team% (%weeks%): inscríbelo en una noche o asígnale un bando"
             no_division: "{1}1 equipo no está en el plan: no tiene división|[0,Inf[%count% equipos no están en el plan: no tienen división"
+            no_puzzles: "%division% aún no tiene puzzles: usa un conjunto para toda la liga o añade puzzles a sus noches."
+            second_night: "{1}1 equipo está inscrito en dos noches de una semana. El plan le da un puzzle por semana, para la primera noche; sin puzzle: %nights%. Quítalo de la noche que no juega.|[0,Inf[%count% equipos están inscritos en dos noches de una semana. El plan da a cada equipo un puzzle por semana, para la primera noche; sin puzzle: %nights%. Quita cada equipo de la noche que no juega."
+            second_night_one: "%team% está en dos noches de una semana. El plan da a cada equipo un puzzle por semana, para la primera noche; sin puzzle: %nights%. Quítalo de la noche que no juega."
         error:
             no_puzzles: "Indica cuántas copias tienes de al menos un puzzle."
             changed: "La liga ha cambiado mientras tanto. Esto es lo que está guardado ahora: vuelve a hacer tu cambio."

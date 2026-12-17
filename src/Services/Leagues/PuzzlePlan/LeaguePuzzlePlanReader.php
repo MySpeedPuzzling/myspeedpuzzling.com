@@ -305,6 +305,7 @@ readonly final class LeaguePuzzlePlanReader
         $cells = [];
         $unknown = [];
         $alsoHad = [];
+        $secondRoundIds = [];
         $evening = $team['groupId'] !== null && $severalPlaces ? $sides[$team['groupId']] ?? '' : '';
 
         foreach (array_keys($weeks) as $weekId) {
@@ -330,6 +331,10 @@ readonly final class LeaguePuzzlePlanReader
 
             foreach (array_slice($entered, 1) as $second) {
                 array_push($alsoHad, ...$entries[$second->roundId]['puzzleIds']);
+
+                if ($second->recorded === false && $entries[$second->roundId]['result'] === false && $entries[$second->roundId]['missed'] === false) {
+                    $secondRoundIds[] = $second->roundId;
+                }
             }
 
             if ($evening === '' && $severalPlaces && ($team['groupId'] === null || !isset($sides[$team['groupId']]))) {
@@ -383,7 +388,7 @@ readonly final class LeaguePuzzlePlanReader
             array_push($alsoHad, ...array_slice($entry['puzzleIds'], 1));
         }
 
-        return new LeaguePuzzlePlanTeam($teamId, $team['name'], $team['divisionId'], $evening, $cells, $unknown, array_values(array_unique($alsoHad)));
+        return new LeaguePuzzlePlanTeam($teamId, $team['name'], $team['divisionId'], $evening, $cells, $unknown, array_values(array_unique($alsoHad)), $secondRoundIds);
     }
 
     private static function placeKey(LeaguePuzzlePlanNight $night): string

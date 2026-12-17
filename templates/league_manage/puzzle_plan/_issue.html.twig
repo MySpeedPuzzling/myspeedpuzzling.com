@@ -14,11 +14,18 @@
     '%puzzles%': 'league_manage.puzzle_plan.n_puzzles'|trans({'%count%': issue.available}),
     '%available%': issue.available,
 } -%}
-{%- if issue.kind.value == 'nothing_left' and issue.teamName -%}
+{%- if issue.kind.value == 'no_puzzles' -%}
+    {{- include('league_manage/puzzle_plan/_no_puzzles.html.twig', {name: plan.divisions[issue.divisionId] ?? '', league_id: plan.leagueId}, with_context = false) -}}
+{%- elseif issue.kind.value == 'second_night' -%}
+    {%- set nights = [] -%}
+    {%- for id in issue.roundIds -%}{%- set night = plan.nights[id] -%}{%- set nights = nights|merge([[night.localStart|events_date('MMMEd'), night.place ?: night.roundName]|filter(part => part)|join(' · ')]) -%}{%- endfor -%}
+    {{- ('league_manage.puzzle_plan.problem.second_night' ~ (issue.teamName ? '_one'))|trans({'%count%': issue.without, '%team%': issue.teamName ?? '', '%nights%': nights|join(', ')}) -}}
+{%- elseif issue.kind.value == 'nothing_left' and issue.teamName -%}
     {{- 'league_manage.puzzle_plan.problem.nothing_left_one'|trans(parameters) -}}
 {%- elseif issue.kind.value == 'night_unknown' and issue.teamName -%}
     {{- 'league_manage.puzzle_plan.problem.night_unknown_one'|trans(parameters) -}}
 {%- else -%}
+    {%- if issue.kind.value == 'more_nights' and where %}{{ where }}: {% endif -%}
     {{- ('league_manage.puzzle_plan.problem.' ~ issue.kind.value)|trans(parameters|merge({'%count%': issue.kind.value == 'over_copies' ? issue.available : issue.without})) -}}
 {%- endif -%}
 {%- if issue.kind.value == 'no_division' %} <a href="{{ path('league_teams', {leagueId: plan.leagueId}) }}#no-division" data-turbo-frame="_top">{{ 'league_manage.overview.choose_division'|trans({'%count%': issue.without}) }}</a>{% endif -%}

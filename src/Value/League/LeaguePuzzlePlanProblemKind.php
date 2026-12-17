@@ -14,12 +14,14 @@ enum LeaguePuzzlePlanProblemKind: string
     case OverCopies = 'over_copies';
     case NotInSet = 'not_in_set';
     // What does not fit - places without a puzzle and why
+    case NoPuzzles = 'no_puzzles';
     case NightShort = 'night_short';
     case MoreNights = 'more_nights';
     case NothingLeft = 'nothing_left';
     // Teams the plan cannot place
     case NightUnknown = 'night_unknown';
     case NoDivision = 'no_division';
+    case SecondNight = 'second_night';
 
     public function isConflict(): bool
     {

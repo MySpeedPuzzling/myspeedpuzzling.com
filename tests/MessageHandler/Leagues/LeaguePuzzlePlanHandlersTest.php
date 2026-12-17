@@ -198,6 +198,54 @@ final class LeaguePuzzlePlanHandlersTest extends LeagueHandlerTestCase
         self::assertCount(1, $plan->teams);
     }
 
+    /**
+     * Two nights of one division in a week without places: the roster import enters every team into both, the plan has one
+     * puzzle a week for a team - the second night is named, never just missing.
+     */
+    public function testASecondNightOfTheWeekIsNamed(): void
+    {
+        $season = $this->season(self::teams(3), weeks: 2);
+        $this->setCopies($season, 3);
+        $second = $season->addNight('Monday', 11, [['week' => 1, 'regular' => true]], self::teams(3), self::PUZZLES);
+        $this->clear();
+        $this->messageBus->dispatch(new PlanLeaguePuzzles($season->leagueId, 1));
+        $plan = $this->plan($season);
+
+        self::assertSame(0, $plan->openCells());
+        self::assertSame(['second_night'], self::kinds($plan));
+        self::assertSame([[$second], 3], [$plan->issues[0]->roundIds, $plan->issues[0]->without]);
+
+        // Each team in the night it plays: both are planned
+        foreach (self::teams(3) as $index => $team) {
+            $entry = $season->entries[$team][$index === 0 ? 11 : 1];
+            $this->connection->executeStatement('DELETE FROM competition_participant_round WHERE team_id = :id', ['id' => $entry]);
+            $this->connection->executeStatement('DELETE FROM competition_team WHERE id = :id', ['id' => $entry]);
+        }
+
+        $this->clear();
+        self::assertNotContains('second_night', self::kinds($this->plan($season)));
+        self::assertSame([$season->rounds['Monday'][1], $second, $second], array_map(fn (string $team): string => self::cell($this->plan($season), $team, $season->weeks[1])->roundId, self::teams(3)));
+    }
+
+    public function testFillCountsOnlyThePlacesItCanFill(): void
+    {
+        $season = $this->season(self::teams(4), weeks: 3);
+        $this->messageBus->dispatch(new SetLeaguePuzzleSets($season->leagueId, [new LeaguePuzzleSetEntry(null, self::PUZZLES[0], 4), new LeaguePuzzleSetEntry(null, self::PUZZLES[1], 4)]));
+        $plan = $this->plan($season);
+        self::assertSame([12, 8], [$plan->openCells(), $plan->fillableCells]);
+        $this->messageBus->dispatch(new PlanLeaguePuzzles($season->leagueId, 1));
+        $plan = $this->plan($season);
+        self::assertSame([4, 0], [$plan->openCells(), $plan->fillableCells]);
+        self::assertSame(['more_nights'], self::kinds($plan));
+
+        // A third puzzle with too few copies: as many places as "Fill" really fills
+        $this->messageBus->dispatch(new SetLeaguePuzzleSets($season->leagueId, [new LeaguePuzzleSetEntry(null, self::PUZZLES[0], 4), new LeaguePuzzleSetEntry(null, self::PUZZLES[1], 4), new LeaguePuzzleSetEntry(null, self::PUZZLES[2], 1)]));
+        $can = $this->plan($season)->fillableCells;
+        self::assertGreaterThan(0, $can);
+        $this->messageBus->dispatch(new PlanLeaguePuzzles($season->leagueId, 1));
+        self::assertGreaterThanOrEqual($can, 4 - $this->plan($season)->openCells());
+    }
+
     public function testWhatDoesNotFitIsSaid(): void
     {
         $season = $this->season(self::teams(19), weeks: 2);

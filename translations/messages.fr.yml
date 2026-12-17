@@ -18893,11 +18893,13 @@ league_manage:
             title: "Trois choses dont le plan a besoin"
             done: "Prêt"
             to_teams: "Aller aux équipes"
+            after_weeks: "Après les semaines"
         status:
             fine: "Chaque place a un puzzle et tout est bon"
             filled: "Chaque place du plan a un puzzle"
             not_made: "Il n'y a pas encore de plan"
             open: "1 place n'a pas de puzzle|%count% places n'ont pas de puzzle"
+            can_be_filled: "1 place peut être remplie maintenant|%count% places peuvent être remplies maintenant"
             conflicts: "1 point à vérifier|%count% points à vérifier"
             conflicts_note: "Le plan est enregistré tel quel. Touchez une place signalée pour choisir un autre puzzle."
         sets:
@@ -18920,6 +18922,8 @@ league_manage:
                 divisions: "Chaque division a le sien"
             first_title: "D'abord : combien d'exemplaires avez-vous ?"
             not_used: "1 puzzle non utilisé|%count% puzzles non utilisés"
+            one_set: "Utiliser un jeu pour la ligue"
+            add_to_nights: "Ajouter des puzzles aux soirées"
         nights:
             title: "1 soirée n'a pas encore ses puzzles prévus|%count% soirées n'ont pas encore leurs puzzles prévus"
             help: "Ajoutez-les : le soir venu, chaque équipe choisit l'un des puzzles - celui prévu est déjà sélectionné."
@@ -18956,6 +18960,9 @@ league_manage:
             night_unknown: "On ne sait pas quel soir joue 1 équipe (%weeks%) - inscrivez-la à une soirée ou donnez-lui un camp|On ne sait pas quel soir jouent %count% équipes (%weeks%) - inscrivez-les à une soirée ou donnez-leur un camp"
             night_unknown_one: "On ne sait pas quel soir joue %team% (%weeks%) - inscrivez l'équipe à une soirée ou donnez-lui un camp"
             no_division: "{1}1 équipe n'est pas dans le plan - elle n'a pas de division|[0,Inf[%count% équipes ne sont pas dans le plan - elles n'ont pas de division"
+            no_puzzles: "%division% n'a pas encore de puzzles - utilisez un jeu pour toute la ligue ou ajoutez des puzzles à ses soirées."
+            second_night: "{1}1 équipe est inscrite à deux soirées d'une même semaine. Le plan lui donne un puzzle par semaine, pour la première soirée - sans puzzle : %nights%. Retirez-la de la soirée qu'elle ne joue pas.|[0,Inf[%count% équipes sont inscrites à deux soirées d'une même semaine. Le plan donne à une équipe un puzzle par semaine, pour la première soirée - sans puzzle : %nights%. Retirez chaque équipe de la soirée qu'elle ne joue pas."
+            second_night_one: "%team% est inscrit à deux soirées d'une même semaine. Le plan donne à une équipe un puzzle par semaine, pour la première soirée - sans puzzle : %nights%. Retirez l'équipe de la soirée qu'elle ne joue pas."
         error:
             no_puzzles: "Indiquez un nombre d'exemplaires pour au moins un puzzle."
             changed: "La ligue a changé entre-temps. Voici ce qui est enregistré maintenant - refaites votre modification."

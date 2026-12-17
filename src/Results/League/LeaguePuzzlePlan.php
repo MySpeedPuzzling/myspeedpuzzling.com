@@ -44,6 +44,8 @@ final readonly class LeaguePuzzlePlan
         public array $nightsToPrepare = [],
         // In no table and in no row of the plan: the league has divisions and they have none
         public int $teamsWithoutDivision = 0,
+        // Empty places "Fill" can give a puzzle now (LeaguePuzzlePlanOpenPlaces) - for the others only copies, puzzles or a shuffle help
+        public int $fillableCells = 0,
     ) {
     }
 
@@ -76,31 +78,6 @@ final readonly class LeaguePuzzlePlan
     public function openCells(): int
     {
         return $this->count(static fn (LeaguePuzzlePlanCell $cell): bool => $cell->isOpen() && $cell->state->isOnTheNight());
-    }
-
-    /**
-     * Whether filling the empty places would place anybody: a puzzle the team has not had, with a copy to spare that
-     * night. False = only other numbers of copies or a shuffle can help.
-     */
-    public function canFill(): bool
-    {
-        foreach ($this->teams as $team) {
-            $had = [...$team->alsoHad, ...array_filter(array_map(static fn (LeaguePuzzlePlanCell $cell): null|string => $cell->puzzleId, $team->cells))];
-
-            foreach ($team->cells as $cell) {
-                if ($cell->isOpen() === false || $cell->state->isOnTheNight() === false) {
-                    continue;
-                }
-
-                foreach ($this->setOf($team)->puzzles as $puzzle) {
-                    if (in_array($puzzle->id, $had, true) === false && $this->used($this->nights[$cell->roundId], $this->setKey($team->divisionId), $puzzle->id) < $puzzle->copies) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
     }
 
     public function conflictCells(): int

@@ -48,7 +48,8 @@
                                 </div>
                                 <div class="mng-row-aside">
                                     {% if step.done %}<span class="mng-pill mng-pill--ok">{{ 'league_manage.puzzle_plan.missing.done'|trans }}</span>
-                                    {% elseif step.route %}<a href="{{ path(step.route, {leagueId: league_id}) }}" class="btn {{ next ? 'btn-primary' : 'btn-outline-secondary' }}" data-turbo-frame="_top">{{ step.link|trans }}</a>{% set next = false %}{% endif %}
+                                    {% elseif step.route %}<a href="{{ path(step.route, {leagueId: league_id}) }}" class="btn {{ next ? 'btn-primary' : 'btn-outline-secondary' }}" data-turbo-frame="_top">{{ step.link|trans }}</a>{% set next = false %}
+                                    {% else %}<span class="mng-row-sub">{{ 'league_manage.puzzle_plan.missing.after_weeks'|trans }}</span>{% endif %}
                                 </div>
                             </li>
                         {% endfor %}

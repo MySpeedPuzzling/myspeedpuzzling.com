@@ -53,6 +53,7 @@
                     </form>
                 {% endfor %}
                 <form class="ns-row settings-text" method="post" action="{{ path('create_personal_access_token') }}" data-testid="settings-create-token">
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\CreatePersonalAccessTokenController::CSRF_TOKEN_ID')) }}">
                     <label for="token_name" class="settings-text-title">{{ 'settings.developers.create_token'|trans }}</label>
                     <p>{{ 'settings.developers.create_token_help'|trans }}</p>
                     <div class="settings-inline-form">

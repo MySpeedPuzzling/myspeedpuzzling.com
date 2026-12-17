@@ -21,6 +21,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class CreatePersonalAccessTokenController extends AbstractController
 {
+    public const string CSRF_TOKEN_ID = 'create_personal_access_token';
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -46,6 +48,13 @@ final class CreatePersonalAccessTokenController extends AbstractController
 
         if ($player === null) {
             return $this->redirectToRoute('my_profile');
+        }
+
+        if (!$this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
+            // Another site's form, or the one of a page opened before the token was asked for
+            $this->addFlash('warning', $this->translator->trans('settings.moved_flash'));
+
+            return $this->redirectToRoute('settings_developers');
         }
 
         if ($player->fairUsePolicyAccepted === false) {

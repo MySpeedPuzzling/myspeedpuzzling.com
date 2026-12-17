@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Settings;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
@@ -152,5 +153,22 @@ final class SettingsPagesTest extends WebTestCase
         $browser->request('GET', '/en/edit-profile?social_link_result=linked&provider=google');
         self::assertResponseRedirects();
         self::assertStringStartsWith('/en/settings/security?social_link_result=linked', (string) $browser->getResponse()->headers->get('Location'));
+    }
+
+    public function testAPersonalAccessTokenIsCreatedOnlyByItsOwnForm(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET fair_use_policy_accepted_at = NOW() WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+
+        $browser->request('POST', '/en/create-personal-access-token', ['token_name' => 'From elsewhere']);
+        self::assertResponseRedirects('/en/settings/developers');
+        $crawler = $browser->followRedirect();
+        self::assertSelectorNotExists('.settings-token-value');
+
+        $browser->submit($crawler->filter('[data-testid="settings-create-token"]')->form(), ['token_name' => 'My sheet']);
+        self::assertResponseRedirects('/en/settings/developers');
+        $browser->followRedirect();
+        self::assertSelectorTextContains('.settings-token-value', 'msp_pat_');
     }
 }

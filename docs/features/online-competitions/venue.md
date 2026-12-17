@@ -392,6 +392,11 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   the page asks every 5 s; from 20 s the filming device's Finished has its normal size; from 45 s the page says "Your
   other device stopped answering. No pictures are being taken." with "Film with this device" (the filming one: "Use the
   Finished button here."), under the Finished button, gone once the device is back. The sound plays here then too.
+  **One fact, one place:** `deviceLook()` says whether the other device answers (`partner` = `answers` / `silent` with
+  `silentSinceMs`), and the warning, the Devices panel's line ("Your other device is not answering (since 18:42)" without
+  the tick, "connected" again when it is back) and the size of Finished only read it. One warning at most, the one that
+  fits the device - never "no pictures" on the one that films; "Film with this device" stands in the warning while there
+  is one, in the panel otherwise. Pinned by `online-finish-rule-harness.mjs` (each device going silent and coming back).
 - **The finish rule** is `OnlineFinishRule` with its twin `finishOf()`, both pinned by
   `tests/fixtures/online-finish-cases.json`. Decided on the way: the 10 seconds count from the finish's first tap
   (sorted by moment); two taps of one device are never one finish; which finish stands goes by arrival - a later one

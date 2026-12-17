@@ -110,7 +110,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   (`planVideo` input `secondScreen`). Control room still shows the last tap not undone by its own id (TODO).
   **Finished is on every device always** (`deviceLook()`: smaller on the filming one while the other answers; a round
   without a camera never speaks of filming). Other device silent (state `entry.devices[].lastSeenMs`, redis): 20 s =
-  full-size Finished, 45 s = said, with "Film with this device". "Use only this device" = event `device.unpaired` (codes
+  full-size Finished, 45 s = said, with "Film with this device". `deviceLook()` is the only place that decides it (`partner`,
+  `silentSinceMs`, `gone` = the one warning that fits); warning, panel line and Finished's size read it, never their own rule. "Use only this device" = event `device.unpaired` (codes
   deleted). Consent to the photos mid-round = a panel under Finished, never the welcome over it.
 - **Automatic confirmation in a camera round needs pictures around the finish** (`OnlineFinishPictures`, one device too):
   a verified photo/burst of its tap or a periodic one ≤ 90 s before it; else flag `no_finish_pictures` + `waitsForPictures`,

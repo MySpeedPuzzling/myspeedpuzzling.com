@@ -2926,7 +2926,6 @@ export default class extends Controller {
         this.setShown('devicesSoundHere', plan.paired && (plan.sound || look.partnerGone));
         this.setShown('devicesSoundElsewhere', plan.paired && !plan.sound && !look.partnerGone);
         // One button, one thing: take the camera - be the Done button - end the pairing
-        this.setShown('devicesUseCamera', plan.paired && !plan.films && !timer);
         const offer = controlsOffer({
             mode: this.deviceMode,
             state: this.state,
@@ -2944,8 +2943,11 @@ export default class extends Controller {
         const cameraMissing = this.isCameraMissing();
         this.setShown('cameraMissing', onRound && cameraMissing && this.filmAsk === null);
         // The other device stopped answering: the one warning that fits this device (deviceLook() - the panel says the same)
-        this.setShown('partnerGoneCamera', onRound && look.gone === 'camera' && !cameraMissing && this.filmAsk === null);
+        const partnerGoneCamera = onRound && look.gone === 'camera' && !cameraMissing && this.filmAsk === null;
+        this.setShown('partnerGoneCamera', partnerGoneCamera);
         this.setShown('partnerGoneFinish', onRound && look.gone === 'finish');
+        // "Film with this device" stands in the warning while there is one - in the panel otherwise
+        this.setShown('devicesUseCamera', plan.paired && !plan.films && !timer && !partnerGoneCamera && !(onRound && cameraMissing && this.filmAsk === null));
         this.setShown('filmConsent', !this.preview && this.filmAsk !== null && (onRound || ['checklist', 'finished', 'taken_over'].includes(screen)));
 
         if (pairing !== null) {

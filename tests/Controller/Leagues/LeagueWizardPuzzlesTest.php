@@ -195,7 +195,7 @@ final class LeagueWizardPuzzlesTest extends WebTestCase
         $this->browser->followRedirects();
         $seen = '';
         // The link works right away, the league's own page once the team has looked at its home
-        $this->database->executeStatement('UPDATE competition_series SET approved_at = '2026-10-14' WHERE id = (SELECT series_id FROM league WHERE id = :id)', ['id' => $leagueId]);
+        $this->database->executeStatement('UPDATE competition_series SET approved_at = :approvedAt WHERE id = (SELECT series_id FROM league WHERE id = :id)', ['id' => $leagueId, 'approvedAt' => '2026-10-14 12:00:00']);
 
         foreach (['/en/events/' . $event, '/en/leagues/' . $league['slug']] as $page) {
             $this->browser->request('GET', $page);

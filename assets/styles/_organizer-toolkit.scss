@@ -941,6 +941,17 @@
     }
 }
 
+// "Of each round or of all together" is the same with one round ticked: shown from two ticked rounds on
+.mng-form:has(.mng-step-sources) .mng-step-scope {
+    display: none;
+}
+
+@for $i from 1 through 39 {
+    .mng-form:has(.mng-step-sources > :nth-child(#{$i}) > input:checked):has(.mng-step-sources > :nth-child(n + #{$i + 1}) > input:checked) .mng-step-scope {
+        display: grid;
+    }
+}
+
 .mng-step-map {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);

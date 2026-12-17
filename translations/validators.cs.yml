@@ -82,6 +82,11 @@ organizer_form:
     puzzle_required: "Vyber puzzle."
     pieces_required: "Zadej, kolik má dílků."
 
+advancement_step:
+    refused:
+        no_sources: "Vyber alespoň jedno kolo, ze kterého postupující pocházejí."
+        no_targets: "Vyber alespoň jedno kolo, do kterého jdou."
+
 competition_standing:
     refused:
         no_name: "Pojmenuj ho."

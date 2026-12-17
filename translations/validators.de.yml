@@ -82,6 +82,11 @@ organizer_form:
     puzzle_required: "Wähle ein Puzzle."
     pieces_required: "Gib an, wie viele Teile es hat."
 
+advancement_step:
+    refused:
+        no_sources: "Wähle mindestens eine Runde, aus der die Qualifizierten kommen."
+        no_targets: "Wähle mindestens eine Runde, in die sie kommen."
+
 competition_standing:
     refused:
         no_name: "Gib ihr einen Namen."

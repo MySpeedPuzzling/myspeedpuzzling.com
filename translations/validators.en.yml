@@ -82,6 +82,11 @@ organizer_form:
     puzzle_required: "Choose a puzzle."
     pieces_required: "Enter how many pieces it has."
 
+advancement_step:
+    refused:
+        no_sources: "Choose at least one round the qualified come from."
+        no_targets: "Choose at least one round they go into."
+
 competition_standing:
     refused:
         no_name: "Give it a name."

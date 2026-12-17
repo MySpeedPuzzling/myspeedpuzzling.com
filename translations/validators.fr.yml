@@ -82,6 +82,11 @@ organizer_form:
     puzzle_required: "Choisissez un puzzle."
     pieces_required: "Indiquez le nombre de pièces."
 
+advancement_step:
+    refused:
+        no_sources: "Choisissez au moins une manche d'où viennent les qualifiés."
+        no_targets: "Choisissez au moins une manche où ils vont."
+
 competition_standing:
     refused:
         no_name: "Donnez-lui un nom."

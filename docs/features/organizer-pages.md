@@ -113,7 +113,10 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   it, and `landing` = that panel's id. What is not in the league yet wears "Not saved" and offers nothing to do. Cancel and
   Undo then load the saved page: the typed values came with it as its own.
 - **Leaving** with something unsaved asks (`organizer_leave_guard.js`: links, Back, another form of the page, closing the
-  tab) - never after a save, never when nothing changed. Back needs `back_question.js`, imported before Turbo.
+  tab) - never after a save, never when nothing changed. Back needs `back_question.js`, imported before Turbo. Turbo prevents
+  every submit it sends itself: `defaultPrevented` read after it has run says nothing about a refusal. A guard whose question is
+  answered "no" says so on the document (`organizer:stays`) and every form of the page is guarded again; so is every form after
+  a save that failed. The real Turbo runs it in `tests/organizer-leave-guard-harness.mjs`.
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
   holds its id): opened, lit up for a moment (of a whole `mng-section` its card), focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
   `LeagueWeeksChange`), also as a toast when it is off the screen (gone once the message itself is seen). Its `show` action does the same for a link to "#id".
@@ -264,7 +267,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   and name sticky with a shadow at the total (`is-wide`, from 992 px); the scroll box is a named region you can scroll by keys.
   A standing by stages has its own organiser table (`_stages_preview.html.twig`: heading rows per stage, place - name - result on
   a phone); the public one (`standing/_stages_table.html.twig`) is the public page's alone. What people see is said once when it
-  differs: "People see 1 of 2 rounds. Results not published: Group B" with the round's Results desk linked
+  differs: "People see 1 of the 2 rounds with results. Results not published: Group B" with the round's Results desk linked
   (`_standing_seen.html.twig`).
 - **A standing's form**: what it ranks · how it is counted · the rare rules folded with what they say now. Only the rounds of the
   chosen category show, but one already ticked stays in sight with its category, so a refusal explains itself.

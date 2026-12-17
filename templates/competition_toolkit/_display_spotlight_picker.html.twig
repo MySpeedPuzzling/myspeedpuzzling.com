@@ -26,6 +26,9 @@
 {% endif %}
 <div class="alert alert-danger py-1 px-2 small mb-2" role="alert" data-display-control-target="spotlightError" hidden></div>
 
+{#- First: until a display has the element, a tap changes nothing on the screens -#}
+<p class="mng-card-sub mb-2" data-display-control-target="spotlightHint" hidden>{{ 'competition_display_control.no_elements.spotlight'|trans }}</p>
+
 <div class="mb-3" data-display-control-target="justFinishedWrap" hidden>
     <p class="mng-card-sub mb-1">{{ 'competition_display_control.spotlight.just_finished'|trans }}</p>
     <div class="mng-chips" data-display-control-target="justFinished" data-action="pointerdown->display-control#hold focusin->display-control#hold"></div>
@@ -40,4 +43,3 @@
 </div>
 <div class="mng-chips mt-2" data-display-control-target="chips" aria-live="polite"></div>
 <p class="mng-card-sub mt-2 mb-0" data-display-control-target="spotlightEmpty" hidden>{{ 'competition_display_control.spotlight.empty'|trans }}</p>
-<p class="mng-card-sub mt-2 mb-0" data-display-control-target="spotlightHint" hidden>{{ 'competition_display_control.no_elements.spotlight'|trans }}</p>

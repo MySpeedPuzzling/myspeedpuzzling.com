@@ -51,11 +51,14 @@
                             {% set come = low == high ? 'advancement_step.drawing.come'|trans({'%count%': low}) : 'advancement_step.drawing.come_between'|trans({'%low%': low, '%high%': high}) %}
                         {% endif %}
                     {% endif %}
+                    {#- With results in and not public yet the organiser reads the Rounds page's words, not the public bracket's -#}
+                    {% set results_in = round.progress is not null and round.progress.entriesWithResult > 0 and round.status.value in ['upcoming', 'finished'] %}
+                    {% set tone = results_in ? 'warn' : tones[round.status.value] %}
                     <li data-bracket-round="{{ round.id }}" data-bracket-round-status="{{ round.status.value }}">
                         <a href="{{ path('results_desk', {roundId: round.id, return: app.request.requestUri, return_title: 'advancement_step.list.title'|trans}) }}" class="adv-box" data-bracket-desk-link>
                             <span class="adv-box-head">
                                 <span class="adv-box-name bracket-round-name">{{ round.name }}</span>
-                                <span class="mng-pill{{ tones[round.status.value] ? ' mng-pill--' ~ tones[round.status.value] }}">{{ ('bracket.status.' ~ round.status.value)|trans }}</span>
+                                <span class="mng-pill{{ tone ? ' mng-pill--' ~ tone }}">{{ (results_in ? 'event_manage.round.state.' ~ (round.progress.entriesWithResult < round.progress.entriesTotal ? 'partly' : 'entered') : 'bracket.status.' ~ round.status.value)|trans }}</span>
                             </span>
                             <span class="adv-box-when{{ today ? ' is-today' }}">{{ today ? 'organizer.today'|trans : local|events_date('EMMMd') }}{% if round.startTimeKnown %} · {{ round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) }}{% endif %}</span>
                             {% if come is not null %}<span class="adv-box-come" data-bracket-feed>{{ come }}</span>{% endif %}

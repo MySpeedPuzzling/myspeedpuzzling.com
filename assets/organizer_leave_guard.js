@@ -1,5 +1,8 @@
 import { askBeforeBack } from './back_question.js';
 
+// Said on the document by the guard whose question was answered "no": nobody leaves, every form is guarded as before
+const STAYS = 'organizer:stays';
+
 /**
  * Asks before something typed on an organiser page is lost (docs/features/organizer-pages.md "Leaving"): a link (a Turbo
  * visit), Back and Forward, another form of the page, and - in the browser's own words - closing the tab, a reload and a
@@ -32,21 +35,24 @@ export class LeaveGuard {
                 return;
             }
 
-            if (!this.samePage(event.detail?.url) && !this.mayLeave()) {
+            if (!event.defaultPrevented && !this.samePage(event.detail?.url) && !this.mayLeave()) {
                 event.preventDefault();
+                this.sayStays();
             }
         };
         this.onSubmit = event => {
             if (event.target === form) {
+                // Never read again later: Turbo prevents every submit it sends itself (another form's "no" is STAYS)
                 this.leaving = !event.defaultPrevented;
-                // Another form of the page may still say no to it
-                win.setTimeout(() => { this.leaving &&= !event.defaultPrevented; });
             } else if (!event.defaultPrevented && !event.target.closest('turbo-frame') && !this.mayLeave(this.questionFor(event.target))) {
                 event.preventDefault();
+                this.sayStays();
             }
         };
+        this.onStays = () => { this.leaving = false; };
+        // Not saved, whichever form it was: what was typed is still here
         this.onSubmitEnd = event => {
-            if (event.target === form && event.detail?.success !== true) {
+            if (event.detail?.success !== true && (event.target === form || !event.target.closest?.('turbo-frame'))) {
                 this.leaving = false;
             }
         };
@@ -55,6 +61,7 @@ export class LeaveGuard {
         this.stopAskingBack = askBeforeBack(event => this.popped(event));
         win.document.addEventListener('turbo:before-visit', this.onBeforeVisit);
         win.document.addEventListener('submit', this.onSubmit);
+        win.document.addEventListener(STAYS, this.onStays);
         win.document.addEventListener('turbo:submit-end', this.onSubmitEnd);
     }
 
@@ -63,6 +70,7 @@ export class LeaveGuard {
         this.stopAskingBack();
         this.win.document.removeEventListener('turbo:before-visit', this.onBeforeVisit);
         this.win.document.removeEventListener('submit', this.onSubmit);
+        this.win.document.removeEventListener(STAYS, this.onStays);
         this.win.document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
     }
 
@@ -78,6 +86,10 @@ export class LeaveGuard {
 
     unsaved() {
         return !this.leaving && this.isUnsaved();
+    }
+
+    sayStays() {
+        this.win.document.dispatchEvent(new this.win.CustomEvent(STAYS));
     }
 
     questionFor(form) {

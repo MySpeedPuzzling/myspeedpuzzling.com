@@ -81,6 +81,8 @@
             {# The message every display with a Message element shows (L1) #}
             <section class="mng-card" data-display-control-message aria-labelledby="display-control-message-title">
                 <h3 class="mng-card-title mb-2" id="display-control-message-title">{{ 'competition_display_control.message.new'|trans }}</h3>
+                {#- First: until a display has the element, Show changes nothing on the screens -#}
+                <p class="mng-card-sub mb-2" data-display-control-target="messageHint" hidden>{{ 'competition_display_control.no_elements.message'|trans }}</p>
                 <form data-display-control-target="messageForm" data-action="submit->display-control#setMessage" novalidate>
                     <label for="display-control-message" class="visually-hidden">{{ 'competition_display_control.message.label'|trans }}</label>
                     <div class="display-control-type">
@@ -95,8 +97,6 @@
                     <p class="mng-card-sub mb-1">{{ 'competition_display_control.message.recent'|trans }}</p>
                     <div class="mng-chips" data-display-control-target="recentList"></div>
                 </div>
-
-                <p class="mng-card-sub mt-2 mb-0" data-display-control-target="messageHint" hidden>{{ 'competition_display_control.no_elements.message'|trans }}</p>
             </section>
 
             {# The round's spotlight - one tap on a chip (L2) #}

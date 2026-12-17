@@ -48,6 +48,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Small: check-in's "Not here yet" tick (16 px, its label 44 px) and division chips (36 px); "Table 21" beside a puzzle name of
   three lines; "Prüfen und veröffentlichen" on two lines in the Results list at 1280
 
+## The hall tools (`docs/features/organizer-pages.md` "The toolkit", PR #1005, 2026-12-17)
+- [ ] Live control: an old message stays under "Show one again" - a way to take one out of the list
+- [ ] A step of who advances: the steps list's sentence ("Top 4 of each round go to Semifinal.") above Save, following what is chosen
+
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
 - [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)

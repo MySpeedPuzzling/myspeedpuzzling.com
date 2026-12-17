@@ -45,7 +45,8 @@
                     <span class="form-text d-block" id="{{ form.qualifyCount.vars.id }}_help">{{ 'advancement_step.form.qualify_count_help'|trans }}</span>
                     {{ form_errors(form.qualifyCount) }}
                     {% do form.qualifyCount.setRendered %}
-                    <div class="mng-options mng-options--two mt-2" role="group" aria-label="{{ form_label(form.qualifyScope)|striptags }}">
+                    {#- The same with one round ticked: asked from two on (CSS) -#}
+                    <div class="mng-options mng-options--two mng-step-scope mt-2" role="group" aria-label="{{ form_label(form.qualifyScope)|striptags }}">
                         {% for choice in form.qualifyScope %}
                             {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('advancement_step.scope.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
                             {% do choice.setRendered %}

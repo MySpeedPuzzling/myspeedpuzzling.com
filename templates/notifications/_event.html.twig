@@ -44,10 +44,11 @@
 {%- set image = null -%}
 {%- set ratio = null -%}
 {%- set actions -%}{%- endset -%}
-{#- The person most types are about (GetNotifications: target_player_*) -#}
+{#- The person most types are about (GetNotifications: target_player_*): somebody whose profile is closed to the reader is
+    named where the type says who it is, and only named - no link, picture, flag nor id -#}
 {%- set linked = n.targetPlayerId is not null and not n.targetPlayerIsPrivate -%}
 {%- set target_html = m.person(n.targetPlayerId, n.targetPlayerName, linked) -%}
-{%- set target_who = {player_id: n.targetPlayerId, name: n.targetPlayerName, avatar: n.targetPlayerAvatar, country: n.targetPlayerCountry, linked: linked} -%}
+{%- set target_who = linked ? {player_id: n.targetPlayerId, name: n.targetPlayerName, avatar: n.targetPlayerAvatar, country: n.targetPlayerCountry} : {player_id: null, name: n.targetPlayerName, avatar: null, country: null} -%}
 {%- set who = {name: null} -%}
 {%- set text -%}{%- endset -%}
 
@@ -113,7 +114,7 @@
     {#- The actor's partner finder listing names the reader: they teamed up ("Found my partner" naming the reader) or the
         reader is in their group (docs/features/partner-finder.md "Phase 2 as built") - still listed at the event = the
         text asks to close the reader's own listing too -#}
-    {%- set who = target_who|merge({avatar: linked ? n.targetPlayerAvatar : null, country: linked ? n.targetPlayerCountry : null}) -%}
+    {%- set who = target_who -%}
     {%- set text -%}
         {{ ('partner_finder.notification.text_' ~ (n.isPartnerTeamedUpNotification ? 'teamed_up' : 'group_member'))|trans({'%player%': target_html, '%event%': '<b>' ~ n.partnerCompetitionName|e ~ '</b>'})|raw }}
         {%- if n.partnerReaderListed %} {{ 'partner_finder.notification.close_yours'|trans }}{% endif -%}
@@ -140,7 +141,7 @@
     {#- "<importer> added N results with you from a spreadsheet" (docs/features/data-import/people.md): one per "Add" of
         somebody's import that put results on the reader's profile - nothing of the import itself -#}
     {%- set testid = 'import-partner-notification' -%}
-    {%- set who = target_who|merge({avatar: linked ? n.targetPlayerAvatar : null, country: linked ? n.targetPlayerCountry : null}) -%}
+    {%- set who = target_who -%}
     {%- set text -%}{{ 'data_import.notification.with_you'|trans({'%count%': n.importRowsAdded, '%player%': target_html})|raw }}{%- endset -%}
     {%- set actions -%}
         <a class="ntf-quiet" href="{{ path('pairs_and_teams') }}" data-row-link-target="link" data-testid="import-partner-notification-link">{{ 'data_import.notification.with_you_open'|trans }}</a>
@@ -245,10 +246,11 @@
         PuzzlePassedFromYou: 'passed_from_you',
         YourPuzzleWasPassed: 'your_puzzle_passed',
     }[type]|default('lent_to_you') -%}
-    {#- The one at the row's edge links to their profile, the others are only named -#}
-    {%- set owner_html = n.ownerPlayerId == n.targetPlayerId ? target_html : m.person(null, n.ownerPlayerName) -%}
-    {%- set from_html = n.fromPlayerId == n.targetPlayerId ? target_html : m.person(null, n.fromPlayerName) -%}
-    {%- set to_html = n.toPlayerId == n.targetPlayerId ? target_html : m.person(null, n.toPlayerName) -%}
+    {#- The one at the row's edge links to their profile, the others are only named (somebody without an account has no id) -#}
+    {%- set edge = n.targetPlayerId ?? 'nobody' -%}
+    {%- set owner_html = n.ownerPlayerId == edge ? target_html : m.person(null, n.ownerPlayerName) -%}
+    {%- set from_html = n.fromPlayerId == edge ? target_html : m.person(null, n.fromPlayerName) -%}
+    {%- set to_html = n.toPlayerId == edge ? target_html : m.person(null, n.toPlayerName) -%}
     {%- set text -%}
         {{ ('notifications.lending.' ~ words)|trans({'%owner%': owner_html, '%borrower%': to_html, '%holder%': from_html, '%from%': from_html, '%to%': to_html})|raw }}
         <span class="ntf-about">{{ m.go(path('puzzle_detail', {puzzleId: n.lendingPuzzleId}), n.lendingPuzzleName) }} <span class="ntf-pieces">{{ 'pieces_count'|trans({'%count%': n.lendingPiecesCount})|raw }}</span></span>

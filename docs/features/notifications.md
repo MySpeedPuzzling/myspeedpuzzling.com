@@ -43,7 +43,8 @@ nobody = an icon), **what**, and the **puzzle's picture** at the right (at most 
 - **Applause and comments in place**: the site's one control (`_compact_social.html.twig`, surface `bell`) with its own
   rules. `result_social_for()` reads both for the whole list: two statements more, however many rows
   (`NotificationRowsTest`). With a mouse the bubble puts the cursor in the comment field.
-- **Privacy**: a Hidden Puzzler's row opens and offers nothing and carries no id. **A secret puzzle is not named nor
+- **Privacy**: a Hidden Puzzler's row opens and offers nothing and carries no id. Where a private person is named on
+  purpose (a loan, a request, a chat) it is the name alone - no link, picture, flag or id (`target_who`). **A secret puzzle is not named nor
   pictured** ("A puzzle kept secret for now") - `puzzle_is_secret` = `PuzzleSecrecy` or any future `hide_until` (an
   approved puzzle hidden by hand too: the old row printed only the brand). Names and texts are escaped by hand where a
   translation prints with `raw` (`HtmlEscapingCanaryTest`).

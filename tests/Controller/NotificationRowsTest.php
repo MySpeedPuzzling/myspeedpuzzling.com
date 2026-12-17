@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleTransferFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -79,6 +80,35 @@ final class NotificationRowsTest extends WebTestCase
         self::assertCount(0, $row->filter('a[data-row-link-target], .social-compact'));
     }
 
+    public function testAPuzzlePassedToSomebodyWithoutAnAccountKeepsTheNameTyped(): void
+    {
+        $this->db()->executeStatement(
+            "UPDATE lent_puzzle_transfer SET to_player_id = NULL, to_player_name = 'Aunt <Vera>' WHERE id = :id",
+            ['id' => LentPuzzleTransferFixture::TRANSFER_01],
+        );
+        $row = $this->transferRow('PuzzlePassedFromYou');
+
+        self::assertStringContainsString('Puzzle was passed to Aunt <Vera>', $row->text());
+        self::assertCount(0, $row->filter('.ntf-who a'));
+    }
+
+    public function testAPrivatePuzzlerOnTheOtherSideOfALoanIsOnlyNamed(): void
+    {
+        $other = PlayerFixture::PLAYER_PRIVATE;
+        $this->db()->executeStatement('DELETE FROM private_profile_viewer');
+        $this->db()->executeStatement("UPDATE player SET name = 'Iris Quiet', avatar = 'iris.jpg', country = 'pl' WHERE id = :id", ['id' => $other]);
+        $this->db()->executeStatement(
+            'UPDATE lent_puzzle_transfer SET to_player_id = :other WHERE id = :id',
+            ['other' => $other, 'id' => LentPuzzleTransferFixture::TRANSFER_01],
+        );
+        $row = $this->transferRow('PuzzlePassedFromYou');
+
+        self::assertStringContainsString('Puzzle was passed to Iris Quiet', $row->text());
+        foreach ([$other, 'iris.jpg', 'fi-pl'] as $closed) {
+            self::assertStringNotContainsString($closed, $row->outerHtml());
+        }
+    }
+
     public function testApplauseAndCommentsSwitchedOffAreNotInTheRows(): void
     {
         $this->db()->executeStatement('UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id', ['id' => self::READER]);
@@ -125,6 +155,19 @@ final class NotificationRowsTest extends WebTestCase
         $rows = $this->open()->filter('.ntf-row');
         self::assertCount(1, $rows);
         self::assertSame('finish', $rows->attr('data-notification-kind'));
+
+        return $rows;
+    }
+
+    private function transferRow(string $type): Crawler
+    {
+        $this->db()->executeStatement(
+            'INSERT INTO notification (id, player_id, type, notified_at, target_transfer_id) VALUES (:id, :player, :type, ' . TestClock::SQL_NOW . ', :transfer)',
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::READER, 'type' => $type, 'transfer' => LentPuzzleTransferFixture::TRANSFER_01],
+        );
+        TestingLogin::asPlayer($this->browser, self::READER);
+        $rows = $this->open()->filter('.ntf-row');
+        self::assertCount(1, $rows);
 
         return $rows;
     }

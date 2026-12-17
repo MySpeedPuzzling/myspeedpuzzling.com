@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\OnlineCompetitions;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryAlreadyConfirmed;
 use SpeedPuzzling\Web\Exceptions\OnlinePairingCodeNotUsable;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
@@ -26,6 +27,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReview;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -170,6 +172,7 @@ final class TwoDevicesTest extends KernelTestCase
         $nowMs = TestClock::milliseconds();
         $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: false)]);
         $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
+        $this->picture($nowMs - 45_000);
         $this->record(self::CAMERA, [self::event('finish.button', $nowMs - 17_000)]);
         $this->record(self::NOTEBOOK, [self::event('finish.button', $nowMs - 9_000)]);
 
@@ -216,19 +219,23 @@ final class TwoDevicesTest extends KernelTestCase
         $nowMs = TestClock::milliseconds();
         $tap = self::event('finish.button', $nowMs - 60_000);
         $this->record(self::NOTEBOOK, [$tap]);
+        $reviewer = $this->entityManager()->find(Player::class, PlayerFixture::PLAYER_ADMIN);
+        self::assertNotNull($reviewer);
         $onlineEntry = self::getContainer()->get(OnlineEntryRepository::class)->get(OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED);
-        $onlineEntry->confirmAutomatically($nowMs - 60_000, OnlineConfirmedSource::Button, TestClock::now()->modify('-9 minutes'));
+        $onlineEntry->confirm($nowMs - 60_000, OnlineConfirmedSource::Button, $reviewer, TestClock::now()->modify('-9 minutes'));
         $this->entityManager()->flush();
 
         $this->registerMedia(OnlineMediaKind::Button, $tap['id']);
         $this->registerMedia(OnlineMediaKind::Burst, $tap['id']);
+        // Asked for in the same moment as its tap is sent: the photo may get here first
+        $this->registerMedia(OnlineMediaKind::Button, Uuid::uuid7()->toString());
 
-        foreach ([[OnlineMediaKind::Periodic, null], [OnlineMediaKind::Button, null], [OnlineMediaKind::Button, Uuid::uuid7()->toString()]] as [$kind, $eventId]) {
+        foreach ([OnlineMediaKind::Periodic, OnlineMediaKind::Button] as $kind) {
             try {
-                $this->registerMedia($kind, $eventId);
+                $this->registerMedia($kind, null);
                 self::fail('refused: ' . $kind->value);
             } catch (OnlineEntryAlreadyConfirmed) {
-                // Refused, as before two devices
+                // A person confirmed the result: its evidence is closed, as before two devices
             }
         }
 
@@ -318,6 +325,7 @@ final class TwoDevicesTest extends KernelTestCase
         $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: false, sound: false)]);
         $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
         $this->record(self::NOTEBOOK, [self::ready($startMs + 600_000, camera: true, controls: true, sound: true)]);
+        $this->picture($nowMs - 60_000);
         $this->record(self::NOTEBOOK, [self::event('finish.button', $nowMs - 40_000)]);
         $this->everythingArrivedAfter(300);
 
@@ -416,6 +424,7 @@ final class TwoDevicesTest extends KernelTestCase
             self::finishCandidateEvent($startMs + 600_000),
         ]);
         $this->everythingArrivedAfter(300);
+        $this->picture($startMs + 90_000);
 
         $this->autoConfirm();
         self::assertSame('confirmed', $this->reviewStatus());
@@ -556,6 +565,15 @@ final class TwoDevicesTest extends KernelTestCase
             'ms' => $ms,
             'id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED,
         ]);
+    }
+
+    /**
+     * A periodic picture of the camera device, in the store
+     */
+    private function picture(int $takenMs): void
+    {
+        $this->evidence($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), OnlineMediaKind::Periodic, $takenMs, verified: true);
+        $this->entityManager()->clear();
     }
 
     private function autoConfirm(): void

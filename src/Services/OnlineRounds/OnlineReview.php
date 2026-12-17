@@ -396,7 +396,7 @@ readonly final class OnlineReview
             autoConfirmedAtMs: $row['auto_confirmed_at_ms'],
             notes: $assessment->notes,
             late: $assessment->late,
-            waitsForHost: $assessment->late !== null && $clock->startedAtMs !== null && OnlineReviewAssessment::isOpen(
+            waitsForHost: ($assessment->late !== null || $assessment->picturesMissing) && $clock->startedAtMs !== null && OnlineReviewAssessment::isOpen(
                 $official,
                 $assessment->status === OnlineReviewAssessment::STATUS_CONFIRMED,
                 $row['auto_confirmed_at_ms'] !== null && $row['confirmed_source'] === OnlineConfirmedSource::Button->value ? $row['confirmed_moment_ms'] : null,

@@ -181,6 +181,7 @@ trait OnlineReviewSeeding
         null|string $relatedEventId = null,
         null|array $manifest = null,
         bool $uploaded = true,
+        bool $verified = false,
     ): OnlineEntryMedia {
         $id = Uuid::uuid7();
         $entry = $onlineEntry->entry;
@@ -199,6 +200,10 @@ trait OnlineReviewSeeding
 
         if ($uploaded) {
             $media->markUploaded($takenMs + 2_000, $manifest);
+        }
+
+        if ($verified) {
+            $media->markVerified($media->declaredBytes);
         }
 
         $this->entityManager()->persist($media);

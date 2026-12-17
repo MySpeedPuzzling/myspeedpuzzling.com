@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\CheckOnlineFinishPhoto;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineFinishPictureArrived;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
@@ -26,7 +27,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * request to object storage never holds up the phone's request.
  * - As declared (the size, the content type, within OnlineEntryQuota::MAX_MEDIA_BYTES) → verifiedBytes; a finish photo
  *   (`candidate`, `button`, `end`) verified by this call - not before - then goes to the completeness check while it is
- *   on (CheckOnlineFinishPhoto, Phase 3 - after the commit, async).
+ *   on (CheckOnlineFinishPhoto, Phase 3 - after the commit, async); a Done that waited for its pictures is looked at again
+ *   (OnlineFinishPictureArrived, venue.md §4).
  * - Anything else is deleted from the store and stays unverified, with a warning: the presigned URL is signed for the
  *   declared type and length, so only a store that does not check signed headers lets it through.
  * - A missing object fails the message (OnlineMediaObjectMissing), so the async transport tries again later.
@@ -43,6 +45,7 @@ readonly final class VerifyOnlineMediaHandler
         private LoggerInterface $logger,
         private MessageBusInterface $messageBus,
         private OnlineCvSettings $onlineCvSettings,
+        private OnlineFinishPictureArrived $onlineFinishPictureArrived,
     ) {
     }
 
@@ -79,6 +82,10 @@ readonly final class VerifyOnlineMediaHandler
 
             if ($newlyVerified && $media->kind->isFinishPhoto() && $this->onlineCvSettings->isOn()) {
                 $this->messageBus->dispatch(new CheckOnlineFinishPhoto($media->id->toString()), [new DispatchAfterCurrentBusStamp()]);
+            }
+
+            if ($newlyVerified) {
+                $this->onlineFinishPictureArrived->lookAgain($media);
             }
 
             return;

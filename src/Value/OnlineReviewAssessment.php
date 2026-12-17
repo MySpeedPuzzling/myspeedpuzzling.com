@@ -49,6 +49,11 @@ use SpeedPuzzling\Web\Results\OnlineReviewTap;
  * - **Late** (OnlineLateReport, venue.md §4): in a round that confirms automatically (`$automatic`), the Done the
  *   automatic confirmation would take - or the pieces reported, without one - that reached the server more than
  *   OnlineAutoConfirmTiming::MAX_LATE_MS after its own moment: never confirmed by itself, a host decides.
+ * - **No pictures around the finish** (OnlineFinishPictures, venue.md §4): in a camera round that confirms automatically, a
+ *   Done without a picture of its own and without a periodic one at most 90 s before it is never confirmed by itself either
+ *   (`picturesMissing`) - the camera died, with one device as with two. Flagged `no_finish_pictures` (its `seconds`: when in
+ *   the round the last picture was taken, null: none in it) once the time its pictures needed has passed, until it is
+ *   decided; pictures arriving later settle it (AutoConfirmOnlineFinish is queued again).
  * - **Adjustment**: a confirmed moment against the tap of the run nearest to it - confirmed − tap, the reviewer's
  *   correction (the accuracy report).
  * - **Detection** (Phase 2, the accuracy report - README §5.9): the detected candidate is the counting candidate
@@ -152,6 +157,8 @@ final readonly class OnlineReviewAssessment
         public null|array $automaticTap = null,
         // ... came too late to be confirmed by itself - null: in time, or the round does not confirm by itself
         public null|OnlineLateReport $late = null,
+        // ... has no pictures around it in a camera round that confirms by itself - a host decides
+        public bool $picturesMissing = false,
     ) {
     }
 
@@ -296,12 +303,24 @@ final readonly class OnlineReviewAssessment
         $holders = self::cameraHolders($events, $paired);
 
         $automaticTap = self::automaticTap($suggestion, $pageRule, $paired !== []);
+        $flags = self::flags($clock, $nowMs, $events, $runTaps, $storedFlags, $reviewRule, $taps, $paired, $holders, $cameraRound);
+        $picturesMissing = $automatic && $cameraRound && $automaticTap !== null && self::picturesMissing($automaticTap, $pageRule, $events);
+
+        if (
+            $picturesMissing
+            // Decided already - the pictures may be deleted by now
+            && $confirmedForRule !== $automaticTap['momentMs']
+            && self::picturesOverdue($automaticTap['eventId'], $taps, $nowMs)
+            && array_any($flags, static fn (OnlineReviewFlag $flag): bool => $flag->code === OnlineReviewFlag::NO_CAMERA) === false
+        ) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::NO_FINISH_PICTURES, seconds: self::lastPictureSeconds($automaticTap['eventId'], $events, $startMs));
+        }
 
         return new self(
             taps: $taps,
             suggestion: $suggestion,
             status: $status,
-            flags: self::flags($clock, $nowMs, $events, $runTaps, $storedFlags, $reviewRule, $taps, $paired, $holders, $cameraRound),
+            flags: $flags,
             adjustedTap: $adjustedTap,
             adjustmentMs: $adjustedTap === null ? null : $confirmedMomentMs - $adjustedTap->momentMs,
             candidates: $candidates,
@@ -321,6 +340,7 @@ final readonly class OnlineReviewAssessment
             paired: $paired !== [],
             automaticTap: $automaticTap,
             late: $automatic ? self::late($automaticTap, $suggestion, $taps, $events, $startMs, $reportedPieces) : null,
+            picturesMissing: $picturesMissing,
         );
     }
 
@@ -819,6 +839,67 @@ final readonly class OnlineReviewAssessment
         }
 
         return $reportedPieces === null ? null : OnlineLateReport::ofPieces($events, $startMs);
+    }
+
+    /**
+     * None of the finish's taps (of whichever device) has a picture of its own, and no periodic one is recent enough
+     *
+     * @param array{eventId: string, momentMs: int, lastMomentMs: int} $automaticTap
+     * @param list<OnlineReviewEventRow> $events
+     */
+    private static function picturesMissing(array $automaticTap, OnlineFinishRule $pageRule, array $events): bool
+    {
+        $finish = $pageRule->finish;
+        $tapIds = $finish !== null && in_array(strtolower($automaticTap['eventId']), array_map(strtolower(...), $finish->tapIds), true)
+            ? array_map(strtolower(...), $finish->tapIds)
+            : [strtolower($automaticTap['eventId'])];
+        $known = false;
+
+        foreach ($events as $event) {
+            $pictures = $event['pictures'] ?? null;
+
+            if ($pictures === null || !in_array(strtolower($event['id']), $tapIds, true)) {
+                continue;
+            }
+
+            $known = true;
+
+            if ($pictures->areEnough($automaticTap['momentMs'])) {
+                return false;
+            }
+        }
+
+        return $known;
+    }
+
+    /**
+     * The automatic confirmation had its turn: the pictures of a Done had the time to arrive
+     *
+     * @param list<OnlineReviewTap> $taps
+     */
+    private static function picturesOverdue(string $eventId, array $taps, int $nowMs): bool
+    {
+        $tap = self::tapById($taps, $eventId);
+
+        return $tap !== null && $tap->receivedAtMs + OnlineAutoConfirmTiming::DELAY_MS <= $nowMs;
+    }
+
+    /**
+     * When in the round the last picture before the Done was taken - null: none in this run
+     *
+     * @param list<OnlineReviewEventRow> $events
+     */
+    private static function lastPictureSeconds(string $eventId, array $events, null|int $startMs): null|int
+    {
+        foreach ($events as $event) {
+            $lastMs = ($event['pictures'] ?? null)?->lastPeriodicMs;
+
+            if ($event['id'] === $eventId && $lastMs !== null && $startMs !== null && $lastMs >= $startMs) {
+                return intdiv($lastMs - $startMs, 1000);
+            }
+        }
+
+        return null;
     }
 
     /**

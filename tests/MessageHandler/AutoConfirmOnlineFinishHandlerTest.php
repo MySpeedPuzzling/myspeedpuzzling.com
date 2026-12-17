@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -46,7 +48,9 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  */
 final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
 {
-    use OnlineReviewSeeding;
+    use OnlineReviewSeeding {
+        finishTap as private finishTapWithoutPictures;
+    }
 
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
@@ -499,6 +503,8 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
         $this->startOnlineRound();
         $tap = self::phoneMessage('finish.button', TestClock::milliseconds() - 12_000);
         $this->recordEvents([$tap]);
+        self::assertIsString($tap['id']);
+        $this->evidence($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), OnlineMediaKind::Button, TestClock::milliseconds() - 12_000, $tap['id'], verified: true);
         // The acknowledgement was lost: the phone sends the same event again, the stored arrival stays
         $this->connection->executeStatement('UPDATE online_entry_event SET client_ms = client_ms - 60000, received_at_ms = received_at_ms - 60000 WHERE id = :id', ['id' => $tap['id']]);
         $this->recordEvents([$tap]);
@@ -583,6 +589,18 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
         assert($onlineRound !== null);
         $onlineRound->changeTimingMode($onlineRound->cameraMode === OnlineCameraMode::None ? OnlineCameraMode::None : OnlineCameraMode::Required, $confirmation);
         $this->entityManager()->flush();
+    }
+
+    /**
+     * A Finished tap with its full photo in the store - without pictures around it a camera round never confirms by itself
+     * (tests/OnlineCompetitions/FinishPicturesTest.php)
+     */
+    private function finishTap(OnlineEntry $onlineEntry, int $momentMs, null|int $receivedAtMs = null): string
+    {
+        $tapId = $this->finishTapWithoutPictures($onlineEntry, $momentMs, $receivedAtMs);
+        $this->evidence($onlineEntry, OnlineMediaKind::Button, $momentMs, $tapId, verified: true);
+
+        return $tapId;
     }
 
     private function handle(AutoConfirmOnlineFinish|AutoConfirmOnlineRound $message): void

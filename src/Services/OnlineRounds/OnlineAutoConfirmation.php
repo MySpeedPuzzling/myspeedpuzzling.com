@@ -50,6 +50,9 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *   confirmed by themselves, in every round that confirms automatically (OnlineLateReport, venue.md §4): a device that was
  *   offline and one that only says so look the same - a host decides. Judged by the tap whose moment counts and by the
  *   server's first receipt of it.
+ * - A Done of a camera round without pictures around it - neither its own photo or burst nor a periodic picture at most
+ *   90 s older (OnlineFinishPictures, venue.md §4; one device and two) - is never confirmed by itself: the camera died.
+ *   A picture that arrives later (a slow connection) queues the confirmation again (VerifyOnlineMediaHandler).
  * - then OnlineResultConfirmation - the reviewer's own code path - without a reviewer: the official result's write goes
  *   through the organiser who turned online timing on (else the event's creator; neither = left for the review, logged)
  *   - they only authorise it, its "entered by" stays empty ("Automatic (online)", OnlineAutomaticResult) - the
@@ -211,6 +214,11 @@ readonly final class OnlineAutoConfirmation
             // A tap later than its own arrival: the phone's clock was wrong; or nobody filmed a round that is filmed - a
             // person decides
             if (array_any($entry->flags, static fn (OnlineReviewFlag $flag): bool => $flag->code === OnlineReviewFlag::CLOCK_AHEAD || $flag->code === OnlineReviewFlag::NO_CAMERA)) {
+                return null;
+            }
+
+            // A camera round whose finish no picture shows (venue.md §4): asked again when one arrives and at the round's end
+            if ($assessment->picturesMissing) {
                 return null;
             }
 

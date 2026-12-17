@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\MessageHandler\VerifyOnlineMediaHandler;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineFinishPictureArrived;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
@@ -84,6 +85,7 @@ final class VerifyOnlineMediaHandlerTest extends KernelTestCase
             $logger,
             $container->get(MessageBusInterface::class),
             $container->get(OnlineCvSettings::class),
+            $container->get(OnlineFinishPictureArrived::class),
         );
 
         $handler(new VerifyOnlineMedia($media->id->toString()));

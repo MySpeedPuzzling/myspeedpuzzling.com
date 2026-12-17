@@ -46,7 +46,8 @@ the apps have their own Back (`web-back`).
   "Save photo" sends the cut-out square (at most 800 px) to `change_player_avatar` → `ChangePlayerAvatar`, always stored as a
   JPEG without metadata; "Photo saved" stands beside it. It never touches the form: unsaved text stays, the choice is no
   change of the page. A photo the browser cannot show (a HEIC outside Safari) is sent whole after the window says so.
-  Without a script the file goes with the profile's form. No 2 MB limit any more (the site's photo rule, 60 MB).
+  Without a script (and on `finish_profile`) the file goes with the profile's form, stored the same way
+  (`PlayerAvatarStorage`); an unreadable one is said at the field and nothing is saved. No 2 MB limit any more (the site's photo rule, 60 MB).
 - The profile link (player code) saves in its own dialog: it is a members' feature and changes an address, not a text.
 
 ## Old addresses

@@ -7,8 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\Settings;
 use Imagick;
 use ImagickDraw;
 use League\Flysystem\Filesystem;
-use SpeedPuzzling\Web\MessageHandler\ChangePlayerAvatarHandler;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\PlayerAvatarStorage;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -49,7 +49,7 @@ final class ChangePlayerAvatarControllerTest extends WebTestCase
         $stored = new Imagick();
         $stored->readImageBlob($browser->getContainer()->get(Filesystem::class)->read($player->avatar));
         self::assertSame('JPEG', $stored->getImageFormat());
-        self::assertSame([600, ChangePlayerAvatarHandler::MAX_SIZE], [$stored->getImageWidth(), $stored->getImageHeight()]);
+        self::assertSame([600, PlayerAvatarStorage::MAX_SIZE], [$stored->getImageWidth(), $stored->getImageHeight()]);
     }
 
     public function testWhatIsNoPhotoIsRefusedWithWords(): void
@@ -75,6 +75,27 @@ final class ChangePlayerAvatarControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
 
         self::assertNull($browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->avatar);
+    }
+
+    public function testWithoutAScriptThePhotoGoesWithTheProfile(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $form = $browser->request('GET', '/en/edit-profile')->filter('form[name="edit_profile_form"]')->form(['edit_profile_form[city]' => 'Ostrava']);
+        $values = $form->getPhpValues();
+
+        $broken = $this->file('jpg');
+        file_put_contents($broken, "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00");
+        $browser->request('POST', $form->getUri(), $values, ['edit_profile_form' => ['avatar' => new UploadedFile($broken, 'me.jpg', 'image/jpeg', null, true)]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.set-photo', 'Please try another one.');
+        self::assertInputValueSame('edit_profile_form[city]', 'Ostrava');
+
+        $browser->request('POST', $form->getUri(), $values, ['edit_profile_form' => ['avatar' => new UploadedFile($this->picture('webp', 1000, 1000), 'me.webp', 'image/webp', null, true)]]);
+        self::assertResponseRedirects('/en/edit-profile');
+        $player = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertStringEndsWith('.jpg', (string) $player->avatar);
+        self::assertSame('Ostrava', $player->city);
     }
 
     public function testAGuestIsSentToSignIn(): void

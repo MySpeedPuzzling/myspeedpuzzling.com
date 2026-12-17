@@ -16,10 +16,12 @@ const SIZE = 800;
 const QUALITY = 0.92;
 const STEP = 0.04;
 const ZOOM_STEP = 0.2;
+// A whole photo on a slow phone line takes its time; a connection that went silent must not hold the window for ever
+const SAVE_TIMEOUT = 120_000;
 
 export default class extends Controller {
     static targets = ['input', 'dialog', 'stage', 'picture', 'tools', 'zoom', 'unreadable', 'hint', 'save', 'cancel', 'error', 'avatar', 'label', 'said'];
-    static values = { url: String, token: String, failed: String };
+    static values = { url: String, token: String, failed: String, expired: String };
 
     connect() {
         this.file = null;
@@ -49,7 +51,11 @@ export default class extends Controller {
                 event.preventDefault();
             }
         };
-        this.onHidden = () => this.forget();
+        this.onHidden = () => {
+            this.forget();
+            // Back where the photo was chosen, not at the top of the page
+            this.inputTarget.focus({ preventScroll: true });
+        };
         this.dialogTarget.addEventListener('hide.bs.modal', this.onHide);
         this.dialogTarget.addEventListener('hidden.bs.modal', this.onHidden);
     }
@@ -62,7 +68,9 @@ export default class extends Controller {
         this.dialogTarget.removeEventListener('hidden.bs.modal', this.onHidden);
         disposeBootstrapInstance(Modal.getInstance(this.dialogTarget));
         this.forget();
-        this.urls.forEach((url) => URL.revokeObjectURL(url));
+        this.abort?.abort();
+        // A face still shown (the header outlives the page when only its middle is replaced) keeps its picture
+        this.urls.filter((url) => document.querySelector(`img[src="${url}"]`) === null).forEach((url) => URL.revokeObjectURL(url));
         this.urls = [];
     }
 
@@ -209,6 +217,8 @@ export default class extends Controller {
         let saved = false;
         let picture = null;
         let stored = null;
+        this.abort = new AbortController();
+        const timer = setTimeout(() => this.abort.abort(), SAVE_TIMEOUT);
 
         try {
             picture = this.image === null ? null : await this.cut();
@@ -221,9 +231,13 @@ export default class extends Controller {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' },
                 body,
+                signal: this.abort.signal,
             });
 
-            if (!response.redirected) {
+            if (response.redirected) {
+                // Signed out meanwhile: the answer is the sign-in page
+                error = this.expiredValue;
+            } else {
                 const answer = await response.json();
                 saved = response.ok && answer?.saved === true;
                 error = answer?.error || error;
@@ -233,6 +247,7 @@ export default class extends Controller {
             saved = false;
         }
 
+        clearTimeout(timer);
         this.busy(false);
 
         if (!this.element.isConnected) {

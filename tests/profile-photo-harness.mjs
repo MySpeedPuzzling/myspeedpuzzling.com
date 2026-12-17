@@ -35,7 +35,7 @@ registerHooks({
 
 const dom = new JSDOM(`<!doctype html><html><body>
 <div class="navbar-avatar-box"><span class="lb-avatar" id="nav">E</span></div>
-<div id="page" data-controller="profile-photo" data-profile-photo-url-value="/en/profile-photo" data-profile-photo-token-value="t0ken" data-profile-photo-failed-value="Try again">
+<div id="page" data-controller="profile-photo" data-profile-photo-url-value="/en/profile-photo" data-profile-photo-token-value="t0ken" data-profile-photo-failed-value="Try again" data-profile-photo-expired-value="Reload">
     <form id="form"><span data-profile-photo-target="avatar"><span class="lb-avatar" id="mine">E</span></span>
         <span id="label" data-profile-photo-target="label" data-change="Change photo">Add photo</span>
         <input type="file" id="input" name="p[avatar]" data-profile-photo-target="input"></form>
@@ -80,6 +80,8 @@ globalThis.fetch = (url, options) => new Promise((resolve, reject) => {
         form: Object.fromEntries(options.body.entries()),
         answer: (status, body) => resolve({ ok: status < 300, status, redirected: false, json: async () => body }),
         offline: () => reject(new TypeError('offline')),
+        signedOut: () => resolve({ ok: true, status: 200, redirected: true, json: async () => { throw new Error('a page'); } }),
+        signal: options.signal,
     });
 });
 
@@ -187,6 +189,12 @@ await check('a failure keeps the window open with the photo, nothing closes it w
     requests.at(-1).answer(422, { saved: false, error: 'Another one, please' });
     await tick();
     if ($('error').textContent !== 'Another one, please' || !$('said').hidden) return 'the wrong words';
+    $('save').click();
+    await tick();
+    requests.at(-1).signedOut();
+    await tick();
+    if ($('error').textContent !== 'Reload') return 'a sign-out is called a bad connection';
+    if (!(requests.at(-1).signal instanceof AbortSignal)) return 'a silent connection would hold the window';
 });
 
 await check('Save photo sends what the frame shows and the new face is everywhere', async () => {

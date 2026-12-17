@@ -8,7 +8,7 @@
             <div class="modal-body">
                 <h2 class="settings-ask-title" id="set-position-title">{{ 'settings.photo.title'|trans }}</h2>
                 <p class="set-position-hint" id="set-position-hint" data-profile-photo-target="hint">{{ 'settings.photo.hint'|trans }}</p>
-                <div class="set-position-stage" tabindex="0" role="group" aria-label="{{ 'settings.photo.stage'|trans }}" data-profile-photo-target="stage"
+                <div class="set-position-stage" tabindex="0" role="group" aria-label="{{ 'settings.photo.stage'|trans }}" aria-describedby="set-position-hint" data-profile-photo-target="stage"
                      data-action="pointerdown->profile-photo#grab pointermove->profile-photo#drag pointerup->profile-photo#drop pointercancel->profile-photo#drop lostpointercapture->profile-photo#drop keydown->profile-photo#key">
                     <img class="set-position-picture" alt="" draggable="false" data-profile-photo-target="picture">
                     <span class="set-position-ring" aria-hidden="true"></span>

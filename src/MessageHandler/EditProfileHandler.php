@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\PlayerAvatarUnreadable;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\EditProfile;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
-use SpeedPuzzling\Web\Services\ImageOptimizer;
+use SpeedPuzzling\Web\Services\PlayerAvatarStorage;
 use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -19,14 +19,14 @@ readonly final class EditProfileHandler
 {
     public function __construct(
         private PlayerRepository $playerRepository,
-        private Filesystem $filesystem,
         private ClockInterface $clock,
-        private ImageOptimizer $imageOptimizer,
+        private PlayerAvatarStorage $avatarStorage,
     ) {
     }
 
     /**
      * @throws PlayerNotFound
+     * @throws PlayerAvatarUnreadable
      */
     public function __invoke(EditProfile $message): void
     {
@@ -34,19 +34,7 @@ readonly final class EditProfileHandler
         $avatarPath = $player->avatar;
 
         if ($message->avatar !== null) {
-            $extension = $message->avatar->guessExtension();
-            $timestamp = $this->clock->now()->getTimestamp();
-            $avatarPath = "avatars/{$player->id->toString()}-$timestamp.$extension";
-
-            $this->imageOptimizer->optimize($message->avatar->getPathname());
-
-            // Stream is better because it is memory safe
-            $stream = fopen($message->avatar->getPathname(), 'rb');
-            $this->filesystem->writeStream($avatarPath, $stream);
-
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
+            $avatarPath = $this->avatarStorage->store($player, $message->avatar);
         }
 
         $player->changeProfile(

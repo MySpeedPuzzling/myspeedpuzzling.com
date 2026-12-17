@@ -42,20 +42,24 @@
     {%- endif -%}
 {%- endmacro %}
 
+{# How many, as a sentence of its own - the full stop is the language's #}
+{% macro counted(attr, count, text) -%}
+    {{- 'online_rounds.accuracy.summary.sentence'|trans({'%count%': '<span ' ~ attr ~ '="' ~ count ~ '">' ~ text|trans({'%count%': count})|e ~ '</span>'})|raw -}}
+{%- endmacro %}
+
 {# The typical value and the spread in words; `hook` prefixes the numbers' data attributes #}
 {% macro sentence(summary, hook) -%}
     {%- if summary.count > 0 -%}
         {{- ' ' -}}{{- ('online_rounds.accuracy.summary.' ~ (hook == 'accuracy' ? 'tap_to_confirmed' : 'typical'))|trans({'%median%': '<strong class="text-nowrap" data-' ~ hook ~ '-median>' ~ _self.adjustment(summary.median) ~ '</strong>'})|raw -}}
-    {%- endif -%}
-    {%- if summary.count > 1 -%}
-        {{- ' ' -}}{{- 'online_rounds.accuracy.summary.spread'|trans({'%iqr%': '<strong class="text-nowrap" data-' ~ hook ~ '-iqr>' ~ _self.adjustment(summary.iqr)|replace({'+': ''}) ~ '</strong>', '%q1%': '<span class="text-nowrap">' ~ _self.adjustment(summary.q1) ~ '</span>', '%q3%': '<span class="text-nowrap">' ~ _self.adjustment(summary.q3) ~ '</span>'})|raw -}}
+        {# One finish has no spread #}
+        {{- ' ' -}}<span{% if summary.count == 1 %} hidden{% endif %}>{{- 'online_rounds.accuracy.summary.spread'|trans({'%iqr%': '<strong class="text-nowrap" data-' ~ hook ~ '-iqr>' ~ _self.adjustment(summary.iqr)|replace({'+': ''}) ~ '</strong>', '%q1%': '<span class="text-nowrap">' ~ _self.adjustment(summary.q1) ~ '</span>', '%q3%': '<span class="text-nowrap">' ~ _self.adjustment(summary.q3) ~ '</span>'})|raw -}}</span>
     {%- endif -%}
 {%- endmacro %}
 
 {% macro measure_card(summary, measure) -%}
     <section class="mng-section" aria-labelledby="online-accuracy-{{ measure }}-title" data-accuracy-measure="{{ measure }}">
         {{ include('organizer/_section_head.html.twig', {title: ('online_rounds.accuracy.' ~ measure ~ '.title')|trans, id: 'online-accuracy-' ~ measure ~ '-title', help: ('online_rounds.accuracy.' ~ measure ~ '.help')|trans}, with_context: false) }}
-        <p class="online-accuracy-sentence"><span data-measure-count="{{ summary.count }}">{{ ('online_rounds.accuracy.' ~ measure ~ '.count')|trans({'%count%': summary.count}) }}</span>.{{ _self.sentence(summary, 'measure') }}</p>
+        <p class="online-accuracy-sentence">{{ _self.counted('data-measure-count', summary.count, 'online_rounds.accuracy.' ~ measure ~ '.count') }}{{ _self.sentence(summary, 'measure') }}</p>
     </section>
 {%- endmacro %}
 
@@ -135,9 +139,9 @@
         {{ include('organizer/_section_head.html.twig', {title: page_title}, with_context: false) }}
         {% if started_at_ms is null %}<p class="mng-section-help" role="note">{{ (key ~ 'not_started')|trans }}</p>{% endif %}
         {% if detection_shown %}<p class="mng-section-help" data-accuracy-detection="{{ detection }}">{{ (key ~ 'mode.' ~ detection)|trans }}</p>{% endif %}
-        <p class="online-accuracy-sentence"><span data-accuracy-count="{{ adjustment.count }}">{{ (key ~ 'summary.count')|trans({'%count%': adjustment.count}) }}</span>.{{ _self.sentence(adjustment, 'accuracy') }}</p>
+        <p class="online-accuracy-sentence">{{ _self.counted('data-accuracy-count', adjustment.count, key ~ 'summary.count') }}{{ _self.sentence(adjustment, 'accuracy') }}</p>
         {# Taps whose photo the reviewer marked as a gap (G) - the participant tapped too early (stream RG) #}
-        {% if premature_taps > 0 %}<p class="mng-section-help" data-accuracy-premature-taps="{{ premature_taps }}">{{ (key ~ 'summary.premature_taps')|trans({'%count%': premature_taps}) }}</p>{% endif %}
+        <p class="mng-section-help" data-accuracy-premature-taps="{{ premature_taps }}"{% if premature_taps == 0 %} hidden{% endif %}>{{ (key ~ 'summary.premature_taps')|trans({'%count%': premature_taps}) }}</p>
         {% if detection_shown %}<p class="mng-section-help" data-accuracy-not-running="{{ detector_not_running }}">{{ (key ~ 'summary.not_running')|trans({'%count%': detector_not_running}) }}</p>{% endif %}
         <details class="mng-more online-accuracy-help">
             <summary>{{ (key ~ 'how')|trans }}</summary>

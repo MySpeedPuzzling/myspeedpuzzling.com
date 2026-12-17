@@ -11956,6 +11956,7 @@ online_rounds:
         everybody: "Všichni v kole"
         summary:
             count: "{0}Zatím žádné potvrzené dokončení|{1}1 potvrzené dokončení|[2,4]%count% potvrzená dokončení|[5,Inf[%count% potvrzených dokončení"
+            sentence: "%count%."
             tap_to_confirmed: "Od klepnutí k potvrzenému času je to obvykle %median%."
             typical: "Obvykle %median%."
             spread: "Polovina z nich se vejde do %iqr%, od %q1% do %q3%."

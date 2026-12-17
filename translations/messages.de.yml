@@ -11958,6 +11958,7 @@ online_rounds:
         everybody: "Alle in der Runde"
         summary:
             count: "{0}Noch keine bestätigte Zielzeit|{1}1 bestätigte Zielzeit|]1,Inf[%count% bestätigte Zielzeiten"
+            sentence: "%count%."
             tap_to_confirmed: "Vom Tippen bis zur bestätigten Zeit sind es typischerweise %median%."
             typical: "Typisch sind %median%."
             spread: "Die Hälfte liegt innerhalb von %iqr%, von %q1% bis %q3%."

@@ -1599,7 +1599,8 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
 // A card holds content, never only a button: with nothing to save (and without JavaScript) the button stands plain at the
 // end of the form, flush with the cards above. Unsaved, the bar floats over the content and has a ground of its own - as
-// high as before (the same padding, a transparent border), so nothing below it jumps at the first change.
+// high as before (the same padding, a transparent border), so nothing below it jumps at the first change - but on a phone in
+// a language whose words need a line of their own.
 .mng-savebar {
     display: flex;
     gap: .5rem .75rem;

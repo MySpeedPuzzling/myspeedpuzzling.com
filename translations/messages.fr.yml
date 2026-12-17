@@ -11953,6 +11953,7 @@ online_rounds:
         everybody: "Tous les participants de la manche"
         summary:
             count: "{0}Pas encore d'arrivée confirmée|{1}1 arrivée confirmée|]1,Inf[%count% arrivées confirmées"
+            sentence: "%count%."
             tap_to_confirmed: "Entre l'appui et le temps confirmé, il y a en général %median%."
             typical: "En général : %median%."
             spread: "La moitié tient dans un écart de %iqr%, de %q1% à %q3%."
@@ -22091,7 +22092,7 @@ organizer:
     rename: "Renommer"
     unsaved: "Modifications non enregistrées"
     undo: "Annuler les modifications"
-    undo_short: "Annuler"
+    undo_short: "Tout annuler"
     show: "Afficher"
     choose_day: "Choisir un jour"
     not_saved: "Ceci n'est pas encore enregistré"

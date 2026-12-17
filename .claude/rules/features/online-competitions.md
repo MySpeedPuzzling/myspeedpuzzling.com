@@ -38,7 +38,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **The organiser's online pages stand in the event's frame** (`docs/features/organizer-pages.md` "The online pages"; the
   control room, the review and the studio still have their own head): the event's name is the h1, the page's name a section
   title. Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
-  which single row holds the solid button (start buttons are coral, never green), `GetOnlineRoundsWaiting` counts what waits
+  which single row holds the solid button (start buttons are coral, not green; the control room's
+  follows with its own page), `GetOnlineRoundsWaiting` counts what waits
   for a review and who is not entered (the tap / undo / run-start rule of `GetOnlineLiveParticipants` - change both). Where
   "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()`. Settings: one form, a line each. Round
   Stopwatch before the start: "146 of 150 ready" (`online_ready_controller.js` on the `online_live` answer, every 10 s).

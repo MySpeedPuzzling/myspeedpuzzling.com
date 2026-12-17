@@ -11958,6 +11958,7 @@ online_rounds:
         everybody: "Todos en la ronda"
         summary:
             count: "{0}Aún no hay ningún final confirmado|{1}1 final confirmado|]1,Inf[%count% finales confirmados"
+            sentence: "%count%."
             tap_to_confirmed: "Del toque al tiempo confirmado suele haber %median%."
             typical: "Lo habitual: %median%."
             spread: "La mitad está dentro de un margen de %iqr%, de %q1% a %q3%."

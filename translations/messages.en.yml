@@ -12204,6 +12204,7 @@ online_rounds:
         everybody: "Everybody in the round"
         summary:
             count: "{0}No confirmed finish yet|{1}1 confirmed finish|]1,Inf[%count% confirmed finishes"
+            sentence: "%count%."
             tap_to_confirmed: "From the tap to the confirmed time it is typically %median%."
             typical: "Typically %median%."
             spread: "Half of them lie within %iqr% of each other, from %q1% to %q3%."

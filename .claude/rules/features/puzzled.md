@@ -162,6 +162,9 @@ the doc and this file when behaviour changes.
   (`asset('build/images/<cc>.svg')`), the piece only without either. Covers use presets sharp on a 3x phone:
   `puzzle_large` for the slide-filling ones (single, biggest, first/last, the last piece's board), `puzzle_medium` for
   grid tiles; the mosaic picks its preset with headroom for a landscape cover's square crop (`PuzzledMosaic::presetFor()`).
+- **Never a live `filter: blur()` of pictures over the whole screen**: the intro's blurred covers are the likely reason the
+  iPhone app closed all its pages again and again (2026-12-17); its background is `.pz-wash--glow`, gradients only (doc
+  "The intro's background").
 - Standalone page with its own Encore entry `puzzled_story` (Stimulus + `assets/puzzled/*` only - no `app` bundle, no
   Turbo, no Bootstrap; outside split chunks, in the service worker's `PRECACHE_SKIP_ENTRIES`). Background inline
   before first paint (no white flash).

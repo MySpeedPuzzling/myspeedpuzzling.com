@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Services\Leagues\PuzzlePlan;
 use SpeedPuzzling\Web\Entity\LeaguePuzzleSetItem;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlan;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanCell;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNamesToConfirmList;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\Leagues\LeagueNamesToConfirm;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,6 +33,7 @@ readonly final class LeaguePuzzlePlanPages
         private CsrfTokenManagerInterface $csrfTokenManager,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private LeaguePuzzlePlanReader $leaguePuzzlePlanReader,
+        private LeagueNamesToConfirm $leagueNamesToConfirm,
         private UrlGeneratorInterface $urlGenerator,
         private Environment $twig,
     ) {
@@ -76,8 +79,22 @@ readonly final class LeaguePuzzlePlanPages
             'used_by_night' => self::usedByNight($plan),
             'default_copies' => LeaguePuzzleSetItem::DEFAULT_COPIES,
             'max_copies' => LeaguePuzzleSetItem::MAX_COPIES,
+            'names_to_confirm' => $this->namesToConfirm($plan),
             'error' => $error,
         ]), $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    private function namesToConfirm(LeaguePuzzlePlan $plan): null|LeagueNamesToConfirmList
+    {
+        $teamNames = [];
+
+        foreach ($plan->teams as $team) {
+            $teamNames[$team->id] = $team->name;
+        }
+
+        $toConfirm = array_intersect_key($plan->teamsView->toConfirm, $teamNames);
+
+        return $toConfirm !== [] ? $this->leagueNamesToConfirm->ofTeams($toConfirm, $teamNames, (string) $this->viewerId()) : null;
     }
 
     public function back(string $leagueId): RedirectResponse

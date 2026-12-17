@@ -1,0 +1,37 @@
+{#
+    "Your puzzle": what the plan holds for the signed-in player's own team (LeagueTeamPuzzles,
+    docs/features/leagues/puzzle-plan.md "Who sees the plan"). Only on the league's page, beside - never inside - the table
+    part, which guests share. Names the team, no people. Variables: puzzles (list<LeagueTeamPuzzle>), one per team.
+#}
+<section class="lg-yours" aria-labelledby="league-your-puzzle" data-league-your-puzzle>
+    <h2 class="lg-yours-title" id="league-your-puzzle">{{ 'league_public.your_puzzle'|trans({'%count%': puzzles|length}) }}</h2>
+    <ul class="lg-yours-list">
+        {% for puzzle in puzzles %}
+            <li class="lg-yours-item">
+                <span class="lg-puzzle-image">
+                    {%- if puzzle.image -%}
+                        <img src="{{ puzzle.image|thumbnail('puzzle_small') }}" alt="">
+                    {%- elseif puzzle.imageHidden -%}
+                        <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                    {%- else -%}
+                        {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
+                    {%- endif -%}
+                </span>
+                <div class="lg-yours-text">
+                    <p class="lg-yours-night">
+                        {{- puzzle.weekName ?? 'league_public.week'|trans({'%number%': puzzle.weekPosition}) }} · {{ puzzle.localStart|format_date(pattern: 'league_public.date.night'|trans, timezone: false) -}}
+                        {%- if puzzle.timeKnown %}, {{ puzzle.localStart|date('H:i', false) }}{% endif -%}
+                        {%- if puzzle.place %} · {{ puzzle.place }}{% endif -%}
+                    </p>
+                    {% if puzzle.imageHidden %}
+                        <span class="lg-puzzle-name" data-league-your-puzzle-name>{{ puzzle.puzzleName }}</span>
+                    {% else %}
+                        <a class="lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-league-your-puzzle-name>{{ puzzle.puzzleName }}</a>
+                    {% endif %}
+                    <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.pieces})|raw }}{% if puzzle.brand %} · {{ puzzle.brand }}{% endif %}</span>
+                    {% if puzzle.teamName %}<span class="lg-yours-team" data-league-your-puzzle-team><i class="bi bi-people" aria-hidden="true"></i> {{ puzzle.teamName }}</span>{% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

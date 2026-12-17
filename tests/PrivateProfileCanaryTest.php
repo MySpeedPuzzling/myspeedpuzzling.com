@@ -1668,6 +1668,61 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Your puzzle" of the league's plan (leagues/puzzle-plan.md "Who sees the plan"), for a teammate of hers: the team, no
+     * people - neither her name nor her profile, to a stranger or a friend.
+     */
+    public function testYourPuzzleOfALeagueNamesNoTeammate(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach (LeagueFixture::yourPuzzle(LeagueFixture::VENUE_A, LeagueFixture::ENTRANT_TEA_AND_TILES, self::FRIEND) as $statement) {
+            $database->executeStatement($statement);
+        }
+
+        foreach ([self::FRIEND, array_values(self::STRANGERS)[0]] as $teammate) {
+            $database->executeStatement("UPDATE competition_participant SET player_id = :player WHERE name = 'Robin Vale'", ['player' => $teammate]);
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $teammate);
+            $block = $browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG)->filter('[data-league-your-puzzle]');
+            self::assertStringContainsString('Tea & Tiles', $block->text(), 'No canary: the block is not there.');
+
+            foreach (['Ivy Brook', 'Robin Vale', self::OWNER_NAME, self::OWNER, 'player-profile'] as $hers) {
+                self::assertStringNotContainsString($hers, $block->outerHtml());
+            }
+        }
+    }
+
+    /**
+     * "Confirm" beside a player who only picked the name (leagues/puzzle-plan.md "Confirming a picked name"), on the plan's
+     * page and the teams page: she is the event's name ("Ivy Brook") to an organiser she has not allowed.
+     */
+    public function testConfirmingAPickedNameNamesNoPrivateProfile(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE league SET plan_visibility = 'before_night' WHERE id = :league", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        $database->executeStatement("INSERT INTO league_puzzle_set_item (id, league_id, puzzle_id, copies, position) SELECT gen_uuid_v7(), :league, id, 1, 1 FROM puzzle LIMIT 1", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertGreaterThan(0, $database->executeStatement("UPDATE competition_participant SET connected_via = 'claim' WHERE name = 'Ivy Brook' AND player_id = :owner", ['owner' => self::OWNER]));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach (['/puzzle-plan' => '[data-league-name-to-confirm]', '/teams' => 'li:has([data-league-confirm-player])'] as $page => $row) {
+            $url = '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS . $page;
+            $hers = fn (): string => implode('', array_filter($browser->request('GET', $url)->filter($row)->each(static fn (Crawler $item): string => $item->outerHtml()), static fn (string $item): bool => str_contains($item, 'Ivy Brook')));
+            $html = $hers();
+            self::assertStringContainsString('You cannot see whose profile this is.', $html, $url);
+
+            foreach ([self::OWNER_NAME, self::OWNER, 'PLAYER2', 'player-profile'] as $sign) {
+                self::assertStringNotContainsString($sign, $html, $url);
+            }
+
+            $database->insert('private_profile_viewer', ['id' => Uuid::uuid7()->toString(), 'owner_id' => self::OWNER, 'viewer_id' => PlayerFixture::PLAYER_WITH_STRIPE, 'added_at' => '2026-10-01 00:00:00']);
+            self::assertStringContainsString(self::OWNER_NAME, $hers(), 'No canary: an allowed organiser reads her name: ' . $url);
+            $database->executeStatement('DELETE FROM private_profile_viewer WHERE viewer_id = :viewer', ['viewer' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        }
+    }
+
+    /**
      * A team's people from day one (leagues UI2): her participant on a team that has played nothing yet is the
      * organiser's name ("Hidden Hal") - her profile linked for the allowed friend only, never her profile name, id or
      * #code for anybody else, on the page, fragment, JSON and embed.

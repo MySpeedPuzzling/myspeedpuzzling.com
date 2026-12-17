@@ -20,7 +20,7 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * The one link path (docs/features/competitions-management/participant-linking.md §4, D1): every link and unlink of a
  * competition participant to a MySpeedPuzzling account goes through here - it records how (`connected_via`) and writes
- * the append-only participant_link_log. CompetitionParticipant::connect() / disconnect() are called nowhere else in src/
+ * the append-only participant_link_log. CompetitionParticipant::connect() / confirmLink() / disconnect() are called nowhere else in src/
  * (ParticipantLinkCoverageTest); account deletion is the set-based exception (ParticipantLinksOfDeletedAccount, §11).
  *
  * Requests (§3.3) are written here too - request(), decline(), withdraw(), and link()'s approval / superseding (§4 step 3).
@@ -159,6 +159,26 @@ final class ParticipantLinks implements ResetInterface
                 $this->supersede($request, $now);
             }
         }
+    }
+
+    /**
+     * The organiser says a link nobody but the player vouches for (ParticipantLinkMethod::isConfirmed()) is right: it
+     * becomes the organiser's, the player and the moment stay. False when the row is linked to somebody else or nobody by
+     * now - nothing changes. A link confirmed already stays as it is. Nobody is notified: for the player nothing changed.
+     * Another player's pending request for the row stays with the organiser.
+     */
+    public function confirm(CompetitionParticipant $participant, Player $player, null|Player $by, DateTimeImmutable $now): bool
+    {
+        if ($participant->isConnectedTo($player) === false) {
+            return false;
+        }
+
+        if ($participant->connectedVia?->isConfirmed() !== true) {
+            $participant->confirmLink();
+            $this->log($participant, $player, ParticipantLinkAction::Confirmed, ParticipantLinkMethod::Organiser, $by, $now);
+        }
+
+        return true;
     }
 
     /**

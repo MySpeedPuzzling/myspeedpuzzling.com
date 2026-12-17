@@ -16,6 +16,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Exceptions\LeagueHomeInvalid;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
@@ -52,6 +53,12 @@ class League
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => true])]
     public bool $puzzleTopTimes = true;
+
+    // Who sees the puzzle plan (docs/features/leagues/puzzle-plan.md) - the organisers alone unless they choose otherwise.
+    // Changed only through showPlanTo()
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, enumType: LeaguePlanVisibility::class, options: ['default' => 'organisers'])]
+    public LeaguePlanVisibility $planVisibility = LeaguePlanVisibility::Organisers;
 
     /**
      * @throws LeagueHomeInvalid
@@ -182,6 +189,11 @@ class League
     public function showPuzzleTopTimes(bool $show): void
     {
         $this->puzzleTopTimes = $show;
+    }
+
+    public function showPlanTo(LeaguePlanVisibility $visibility): void
+    {
+        $this->planVisibility = $visibility;
     }
 
     public function isPublished(): bool

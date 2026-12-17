@@ -11,7 +11,8 @@
     Variables: head (LeaguePublicHead), home_url, tables_html (the rendered table part), live_topics (space-separated),
     preview (the organisers' preview of an unpublished league - LeagueDetailController: the banner, noindex, no live
     wiring, as the fragment and the live signal stay 404 / silent until it is public), can_manage (the discreet link to
-    the league's own page for its organisers - never inside tables_html, which is shared between viewers).
+    the league's own page for its organisers - never inside tables_html, which is shared between viewers), your_puzzles
+    (list<LeagueTeamPuzzle> of the signed-in player's own teams - as personal as can_manage).
 #}
 
 {% block title %}{{ 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
@@ -63,6 +64,8 @@
 
         {{ include('league/_facts.html.twig', {head: head, home_url: home_url}) }}
     </div>
+
+    {% if your_puzzles is not empty %}{{ include('league/_your_puzzle.html.twig', {puzzles: your_puzzles}, with_context: false) }}{% endif %}
 
     {% if preview %}
         <turbo-frame id="standing-table" target="_top">

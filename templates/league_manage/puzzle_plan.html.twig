@@ -61,6 +61,7 @@
                 {% endif %}
                 {{ include('league_manage/puzzle_plan/_sets.html.twig') }}
                 {% if plan.setsSaved %}
+                    {{ include('league_manage/puzzle_plan/_visibility.html.twig') }}
                     {{ include('league_manage/puzzle_plan/_grid.html.twig') }}
                 {% endif %}
             {% endif %}

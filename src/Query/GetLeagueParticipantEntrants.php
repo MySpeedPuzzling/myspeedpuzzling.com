@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\League\LeagueParticipantPerson;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
+use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 
 /**
  * Everything "who is which team" needs (plan §3.3), in one statement: the teams (removed ones marked - the plan's
@@ -75,7 +76,7 @@ SELECT 'ticket', t.entrant_id::text, lower(trim(t.external_id)), NULL, NULL, NUL
 FROM league_entrant_ticket t
 WHERE t.league_id = :leagueId
 UNION ALL
-SELECT 'participant', cp.id::text, cp.player_id::text, NULLIF(lower(trim(cp.external_id)), ''), NULL, NULL, NULL, {$person}
+SELECT 'participant', cp.id::text, cp.player_id::text, NULLIF(lower(trim(cp.external_id)), ''), cp.connected_via, NULL, NULL, {$person}
 FROM competition_participant cp
 {$personJoins}
 WHERE cp.deleted_at IS NULL
@@ -113,7 +114,7 @@ SQL, [
             match ($row['kind']) {
                 'team' => $teamsShown[$a] = ['name' => (string) $row['c'], 'divisionId' => $row['b'] !== null ? strtolower($row['b']) : null, 'groupId' => $row['d'] !== null ? strtolower($row['d']) : null, 'removed' => $row['e'] === true],
                 'ticket' => $ticketsOf[$a][] = (string) $row['b'],
-                'participant' => $participants[$a] = ['playerId' => $row['b'] !== null ? strtolower($row['b']) : null, 'ticket' => $row['c']],
+                'participant' => $participants[$a] = ['playerId' => $row['b'] !== null ? strtolower($row['b']) : null, 'ticket' => $row['c'], 'confirmed' => $row['d'] !== null && ParticipantLinkMethod::tryFrom($row['d'])?->isConfirmed() === true],
                 'link' => $links[] = ['participantId' => $a, 'entrantId' => strtolower((string) $row['b']), 'linked' => $row['c'] === 'linked', 'substitute' => $row['e'] === true],
                 'entry' => $entryLinks[$a] = ['entrantId' => $row['b'] !== null ? strtolower($row['b']) : null, 'substitute' => $row['e'] === true, 'weekId' => $row['c'] !== null ? strtolower($row['c']) : null],
                 default => null,

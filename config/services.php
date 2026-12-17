@@ -578,6 +578,12 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([HttpClient::class, 'create'])
         ->args([['max_redirects' => 0]]);
 
+    // Cloudflare RealtimeKit (RealtimeKitApi; tests swap it, config/services_test.php): our account and app ids are in
+    // every URL, so a client of its own - Sentry's HTTP spans and the framework client's request log never see them
+    $services->set('realtimekit.http_client', HttpClientInterface::class)
+        ->factory([HttpClient::class, 'create'])
+        ->args([['max_redirects' => 0]]);
+
     $services->set(SnsMessageVerifier::class)
         ->args([
             '$httpClient' => service('ses_events.http_client'),

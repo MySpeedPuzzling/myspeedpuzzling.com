@@ -58,7 +58,8 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         self::assertPrivateNoStore($this->browser);
         self::assertNoCookie($this->browser);
         $answer = self::json($this->browser);
-        self::assertSame(['serverNowMs', 'url', 'token', 'identity', 'room'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'provider', 'url', 'token', 'identity', 'room'], array_keys($answer));
+        self::assertSame('livekit', $answer['provider']);
         self::assertSame(self::LIVEKIT_TEST_PUBLIC_URL, $answer['url']);
         self::assertSame('p:' . self::OLIVIA, $answer['identity']);
         self::assertSame('round-' . self::ROUND, $answer['room']);

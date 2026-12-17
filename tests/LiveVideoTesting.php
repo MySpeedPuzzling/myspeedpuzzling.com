@@ -10,6 +10,7 @@ use Firebase\JWT\Key;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
 use SpeedPuzzling\Web\Tests\TestDouble\LiveKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 
 /**
  * Live video in tests (docs/features/online-competitions/contracts/phase-1b.md): .env.test turns it on with made-up
@@ -27,9 +28,13 @@ trait LiveVideoTesting
     /** @var false|null|string the env value before turnLiveVideoOff() - false: unset, null: not changed */
     private null|false|string $originalLiveKitApiUrl = null;
 
+    /** @var false|null|string the env value before useRealtimeKit() - false: unset, null: not changed */
+    private null|false|string $originalLiveVideoProvider = null;
+
     private static function resetLiveVideoDoubles(): void
     {
         LiveKitHttpMock::reset();
+        RealtimeKitHttpMock::reset();
         InMemoryStudioInviteSignal::reset();
     }
 
@@ -56,8 +61,34 @@ trait LiveVideoTesting
         $_SERVER['LIVEKIT_API_URL'] = '';
     }
 
+    /**
+     * Cloudflare RealtimeKit carries the video (LIVE_VIDEO_PROVIDER=realtimekit, its API answering from
+     * RealtimeKitHttpMock) - for the kernels booted from now on, until restoreLiveVideo() (call it in tearDown())
+     */
+    private function useRealtimeKit(): void
+    {
+        if ($this->originalLiveVideoProvider === null) {
+            $original = $_ENV['LIVE_VIDEO_PROVIDER'] ?? false;
+            $this->originalLiveVideoProvider = is_string($original) ? $original : false;
+        }
+
+        $_ENV['LIVE_VIDEO_PROVIDER'] = 'realtimekit';
+        $_SERVER['LIVE_VIDEO_PROVIDER'] = 'realtimekit';
+    }
+
     private function restoreLiveVideo(): void
     {
+        if ($this->originalLiveVideoProvider !== null) {
+            if ($this->originalLiveVideoProvider === false) {
+                unset($_ENV['LIVE_VIDEO_PROVIDER'], $_SERVER['LIVE_VIDEO_PROVIDER']);
+            } else {
+                $_ENV['LIVE_VIDEO_PROVIDER'] = $this->originalLiveVideoProvider;
+                $_SERVER['LIVE_VIDEO_PROVIDER'] = $this->originalLiveVideoProvider;
+            }
+
+            $this->originalLiveVideoProvider = null;
+        }
+
         if ($this->originalLiveKitApiUrl === null) {
             return;
         }

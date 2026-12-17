@@ -7,6 +7,9 @@ namespace SpeedPuzzling\Web\Tests\Services\MessengerMiddleware;
 use Closure;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\Message\BanFromLiveVideo;
+use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
 use SpeedPuzzling\Web\Message\RecordResultInFeed;
 use FilesystemIterator;
@@ -634,6 +637,9 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
+        RemoveFromLiveVideo::class => 'live video: deletes the stored video participants (live_video_member) of some people at the video provider - never a participant, entry, team or official result',
+        SyncLiveVideoRoles::class => 'live video: creates or updates the provider\'s roles (presets) of the video app - no event is touched',
         SendOnlineJoinLinkEmail::class => 'the join link e-mail (join-link.md D7): after the commit, only reads the participant, the round and the link to mail them - never writes a participant, entry or result',
         RecordResultInFeed::class => 'Home feed: reads a result (and its round) and writes one feed_event row - never a participant, entry or official result (docs/features/home-feed/phase-2-feed.md)',
         RefreshResultInFeed::class => 'Home feed: reads an edited result and updates its feed_event row - never a participant, entry or official result',

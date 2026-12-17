@@ -11548,7 +11548,6 @@ online_rounds:
             enabled: "Vídeo en directo"
             enabled_help: "Los móviles de los participantes muestran en directo su cámara del puzzle en la sala de control. El presentador puede hablar con todos e invitar al estudio a quienes terminen."
             see_each_other: "Los participantes se ven entre sí"
-            see_each_other_help: "Con el vídeo en directo activado, los participantes también pueden ver las cámaras de los demás, como en una videollamada. Desactivado: solo los moderadores las ven."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:
@@ -22618,3 +22617,6 @@ online_devices:
         earlier_tap_elsewhere: "{1}Un toque en otro dispositivo %seconds% s antes no contó|[0,Inf[%count% toques en otro dispositivo, hasta %seconds% s antes, no contaron"
         no_camera: "Nadie grabó esta ronda: ningún dispositivo tenía la cámara encendida"
         camera_moved: "La cámara pasó al otro dispositivo a las %time%"
+
+live_video:
+    see_each_other_help: "Activado: las páginas de los participantes también muestran las cámaras de los demás, como en una videollamada. Desactivado: solo las páginas de los moderadores las muestran. Solo decide lo que muestran nuestras páginas: otras personas en la sala de vídeo de la ronda podrían ver igualmente la cámara de un puzzle."

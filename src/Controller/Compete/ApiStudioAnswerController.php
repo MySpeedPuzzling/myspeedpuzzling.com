@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Exceptions\StudioInviteNotFound;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
@@ -33,7 +33,7 @@ final class ApiStudioAnswerController extends AbstractController
 {
     public function __construct(
         private readonly OnlineParticipantApi $api,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly MessageBusInterface $messageBus,
         private readonly StudioLiveUpdates $studioLiveUpdates,
         private readonly ClockInterface $clock,
@@ -49,7 +49,7 @@ final class ApiStudioAnswerController extends AbstractController
             return $refusal;
         }
 
-        if ($this->liveKitSettings->isAvailable() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false) {
             return $this->api->error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 

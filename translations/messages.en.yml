@@ -11794,7 +11794,6 @@ online_rounds:
             enabled: "Live video"
             enabled_help: "The participants' phones show their puzzle camera live in the control room. The host can talk to everybody and invite finishers to the studio."
             see_each_other: "Participants see each other"
-            see_each_other_help: "With live video on, participants can also watch each other's puzzle cameras, like in a video call. Off: only the moderators see them."
         live_note: "Participants' phones that are open pick up a change within seconds."
         save: "Save settings"
         reference:
@@ -22876,3 +22875,6 @@ online_devices:
         earlier_tap_elsewhere: "{1}A tap on another device %seconds% s earlier did not count|[0,Inf[%count% taps on another device, up to %seconds% s earlier, did not count"
         no_camera: "Nobody filmed this round: no device had its camera on"
         camera_moved: "Camera moved to the other device at %time%"
+
+live_video:
+    see_each_other_help: "On: the participants' pages also show each other's puzzle cameras, like in a video call. Off: only the moderators' pages show them. This only decides what our pages show - other people in the round's video room could still see a puzzle camera."

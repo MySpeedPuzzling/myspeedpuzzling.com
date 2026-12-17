@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
@@ -41,7 +41,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *   sends nothing until "This is me"). The POST decides for good (OnlineConnectRules) - this is what the page shows
  *   before it.
  * - The QR on a computer ("Continue on your phone") encodes this very page's URL.
- * - Live video (contract phase-1b.md stream VP): with a media server configured (LiveKitSettings) the page carries its
+ * - Live video (contract phase-1b.md stream VP): with a media server configured (LiveVideoSettings) the page carries its
  *   video parts and `video` - the token and studio-answer endpoints, the round's watch page; the round's own switch is
  *   read live from the state, so a round whose video is turned on later needs no reload. Without one the page is the
  *   Phase 1 page, byte for byte. Costs no statement.
@@ -78,7 +78,7 @@ final class CompetePageController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly GetCompetitionParticipants $getCompetitionParticipants,
         private readonly NameTagQrCode $qrCode,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
     ) {
     }
@@ -181,7 +181,7 @@ final class CompetePageController extends AbstractController
      */
     private function videoConfig(string $token, OnlineAccessContext $context): null|array
     {
-        if ($this->liveKitSettings->isAvailable() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false) {
             return null;
         }
 

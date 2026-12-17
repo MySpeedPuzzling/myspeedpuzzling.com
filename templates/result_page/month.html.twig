@@ -2,11 +2,11 @@
 <turbo-frame id="result-month" class="rp-frame" target="_top">
     {% if month.solves > 0 %}
         {% set is_newest = month.newestTimeId == time_id %}
-        <a class="rp-tile rp-month" rel="nofollow" href="{{ path('player_statistics', {playerId: player_id}) }}" data-testid="result-month">
-            <span class="rp-tile__title">{{ is_newest
+        <a class="rp-stat rp-month" rel="nofollow" href="{{ path('player_statistics', {playerId: player_id}) }}" data-testid="result-month">
+            <span class="rp-stat__title">{{ is_newest
                 ? 'result_page.month.nth'|trans({'%nth%': month.solves|format_number({}, 'ordinal'), '%count%': month.solves})
                 : 'result_page.month.solves'|trans({'%count%': month.solves}) }}</span>
-            <span class="rp-tile__text">{{ 'result_page.month.pieces'|trans({'%month%': month.month|format_date(pattern: 'LLLL'), '%count%': month.pieces|plain_number}) }}</span>
+            <span class="rp-stat__text">{{ 'result_page.month.pieces'|trans({'%month%': month.month|format_date(pattern: 'LLLL'), '%count%': month.pieces|plain_number}) }}</span>
             <span class="rp-month__pile" aria-hidden="true">{% for picture in month.pictures %}<img{{ loop.last and is_newest ? ' class="is-newest"'|raw }} src="{{ picture|thumbnail('puzzle_small') }}" alt="" loading="lazy" decoding="async">{% endfor %}</span>
         </a>
     {% endif %}

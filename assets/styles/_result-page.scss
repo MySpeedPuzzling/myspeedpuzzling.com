@@ -950,7 +950,7 @@
   gap: .75rem;
 
   // Nothing to say here: a stranger's view, a month that did not come
-  &:not(:has(.recap-live *, .rp-frame:not([hidden]) .rp-tile)) { display: none; }
+  &:not(:has(.recap-live *, .rp-frame:not([hidden]) .rp-stat)) { display: none; }
 
   // The Live component's own boxes: what is in them are the tiles
   .recap-live,
@@ -960,14 +960,14 @@
   .recap-row-tease { grid-column: 1 / -1; }
 
   // Nothing beside it
-  &:not(:has(.rp-frame:not([hidden]) .rp-tile)) .recap-level,
-  &:not(:has(.rp-frame:not([hidden]) .rp-tile)) .recap-row-pending,
+  &:not(:has(.rp-frame:not([hidden]) .rp-stat)) .recap-level,
+  &:not(:has(.rp-frame:not([hidden]) .rp-stat)) .recap-row-pending,
   &:not(:has(.recap-level, .recap-row-pending)) > #result-month { grid-column: 1 / -1; }
 
-  .rp-tile { height: 100%; }
+  .rp-stat { height: 100%; }
 }
 
-.rp-tile,
+.rp-stat,
 .rp-tiles .recap-level,
 .rp-tiles .recap-row-pending,
 .rp-tiles .recap-achievements,
@@ -977,7 +977,7 @@
   border-radius: 1.25rem;
 }
 
-.rp-tile {
+.rp-stat {
   display: flex;
   flex-direction: column;
   min-height: 9.75rem;
@@ -986,9 +986,9 @@
   &:hover { color: $body-color; }
 }
 
-.rp-tile--loading { background: $gray-100; box-shadow: none; }
+.rp-stat--loading { background: $gray-100; box-shadow: none; }
 
-.rp-tile__title,
+.rp-stat__title,
 .rp-tiles :is(.recap-level, .recap-row-pending) .recap-row-title > :first-child {
   color: $dark;
   font-size: 1.25rem;
@@ -996,7 +996,7 @@
   line-height: 1.2;
 }
 
-.rp-tile__text {
+.rp-stat__text {
   margin-top: .1875rem;
   font-size: .875rem;
   line-height: 1.35;

@@ -554,9 +554,9 @@ four tabs keep their place, as tabs do on both platforms. iOS 1.1.1, Android's n
 - Tests: `MeTabTests` / `MeTabTest` (one table), `NativeUnsavedWorkScriptTest` (the page's answer), `MeTabWalkTests` (a
   walk, skipped on CI).
 
-## Back over unsaved text (2026-12-17, from 1.2.0)
+## Back over unsaved text (2026-12-17, from 1.2.1)
 
-Edit profile asks "Leave without saving?" for a link and the browser's Back; the apps' own Back left at once. From 1.2.0 it
+Edit profile asks "Leave without saving?" for a link and the browser's Back; the apps' own Back left at once. From 1.2.1 it
 asks too, with the page's own window - one question everywhere, no texts in the shells.
 
 - **The page decides** (`leave-guard`, `native_leave_guard_controller.js`): its own controller sets `held` while something is

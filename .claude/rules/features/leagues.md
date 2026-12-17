@@ -179,6 +179,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   automatic value = automatic again (`league_puzzles_controller.js`); overview warning
   `puzzles_not_assigned` + "Nights" card; "Enter times" (`live_results`) next to a night only when the viewer may
   `COMPETITION_EDIT` its event (overview + weeks page).
+- **The first division takes the nights out of their weeks** (`SetLeagueDivisionsHandler`): the page answers with a notice
+  (`ManageLeagueWeeksController::NOTICE_FLASH`) "Put the nights back"; while every week is empty the overview counts the
+  nights that could fill them (`LeagueCandidateRounds::forEmptyWeeks()` - the home's events first, the season's days).
+- A team without a division in a league that has them is in no table: named on the overview, teams page and puzzle plan.
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
 
 ## Puzzle plan (2026-12) - as built

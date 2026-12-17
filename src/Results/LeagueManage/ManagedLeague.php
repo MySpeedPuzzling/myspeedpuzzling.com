@@ -8,7 +8,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
  * A league its organiser may edit, as the organiser lists show it ("Your leagues", "Add these nights to my league").
- * `holdsEvent` = the league already holds a round of the event the list was asked for.
+ * `holdsEvent` = the league already holds a round of the event the list was asked for, `fitsEvent` = the event has nights of
+ * the league's kind (solo / pairs / teams).
  */
 readonly final class ManagedLeague
 {
@@ -23,6 +24,7 @@ readonly final class ManagedLeague
         public int $weekCount,
         public int $teamCount,
         public bool $holdsEvent = false,
+        public bool $fitsEvent = false,
     ) {
     }
 }

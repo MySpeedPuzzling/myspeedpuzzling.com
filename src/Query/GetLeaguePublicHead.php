@@ -142,7 +142,7 @@ SELECT
     {$homeOrganizationName} AS home_organization_name,
     {$homePublic} AS home_public,
     (
-        SELECT json_agg(DISTINCT jsonb_build_object('id', lower(c.id::text), 'public', {$memberVisible}))
+        SELECT json_agg(DISTINCT jsonb_build_object('id', lower(c.id::text), 'public', {$memberVisible}, 'draft_name', CASE WHEN c.is_draft THEN c.name END))
         FROM league_week mw
         INNER JOIN league_week_round mx ON mx.week_id = mw.id
         INNER JOIN competition_round mr ON mr.id = mx.round_id
@@ -192,6 +192,7 @@ SQL, ['key' => $key]);
 
         $members = [];
         $public = [];
+        $draftNames = [];
         $decoded = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
 
         foreach (is_array($decoded) ? $decoded : [] as $member) {
@@ -203,11 +204,14 @@ SQL, ['key' => $key]);
 
             if (($member['public'] ?? false) === true) {
                 $public[] = $member['id'];
+            } elseif (is_string($member['draft_name'] ?? null)) {
+                $draftNames[] = $member['draft_name'];
             }
         }
 
         sort($members);
         sort($public);
+        sort($draftNames);
 
         $homePublicValue = $row['home_public'] === true;
 
@@ -242,6 +246,7 @@ SQL, ['key' => $key]);
                 (int) $row['season_divisions'],
                 (int) $row['season_teams_in_tables'],
             ),
+            draftMemberNames: $draftNames,
         );
     }
 

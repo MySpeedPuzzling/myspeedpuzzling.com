@@ -43,10 +43,11 @@
                 {% elseif head.home.publiclyVisible %}
                     <a href="{{ path('league_detail', {slug: head.slug}) }}" class="btn btn-outline-secondary" title="{{ 'league_manage.publish.view_public'|trans }}" data-league-public-link="view"><i class="bi bi-eye" aria-hidden="true"></i><span class="mng-btn-word">{{ 'league_manage.publish.title'|trans }}</span></a>
                 {% endif %}
+                {% set hidden_events = head.published ? '' : (head.draftMemberNames|slice(0, 3)|map(name => '“' ~ name ~ '”')|join(', ') ~ (head.draftMemberNames|length > 3 ? ' +' ~ (head.draftMemberNames|length - 3))) %}
                 {% set publish_form %}
                     <form method="post" action="{{ path('league_publish', {leagueId: league_id}) }}" data-league-publish data-league-publish-explainer
                         data-mng-confirm="{{ (head.published ? 'league_manage.publish.unpublish_question' : 'league_manage.publish.publish_question')|trans({'%name%': league_name}) }}"
-                        data-mng-confirm-text="{{ (head.published ? 'league_manage.publish.unpublish_explainer' : 'league_manage.publish.explainer')|trans }}">
+                        data-mng-confirm-text="{{ (head.published ? 'league_manage.publish.unpublish_explainer' : 'league_manage.publish.explainer')|trans }}{% if hidden_events %} {{ 'league_manage.publish.events_stay_hidden'|trans({'%count%': head.draftMemberNames|length, '%events%': hidden_events}) }}{% endif %}">
                         <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
                         <input type="hidden" name="publish" value="{{ head.published ? '0' : '1' }}">
                         <button type="submit" class="{{ head.published ? 'mng-menu-item' : (publish_next|default(false) ? 'btn btn-primary' : 'btn btn-outline-secondary') }}" data-league-publish-button>

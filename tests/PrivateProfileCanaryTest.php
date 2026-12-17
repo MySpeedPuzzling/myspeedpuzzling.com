@@ -3309,7 +3309,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
-        $database->executeStatement('UPDATE online_round SET video_enabled = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement('UPDATE online_round SET video_enabled = true, participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
         // The fixture's holder of the link blocked her - that would leave her out (BlocklistCanaryTest)
         $database->executeStatement('DELETE FROM user_block');

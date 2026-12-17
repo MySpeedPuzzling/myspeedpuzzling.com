@@ -3088,7 +3088,7 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
-        $connection->executeStatement('UPDATE online_round SET video_enabled = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement('UPDATE online_round SET video_enabled = true, participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $connection->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', [
             'player' => self::BLOCKED,
             'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,

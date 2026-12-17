@@ -28,7 +28,7 @@
                 {% for round in stage %}
                     {% set feed = bracket.feedOf(round.id) %}
                     {% set local = date(round.startsAt, round.timezone) %}
-                    {% set today = local|date('Y-m-d', false) == 'now'|date('Y-m-d', round.timezone) %}
+                    {% set today = local|date('Y-m-d', false) == now()|date('Y-m-d', round.timezone) %}
                     {% set come = null %}
                     {% if feed is not null %}
                         {% set s = feed.step.settings %}

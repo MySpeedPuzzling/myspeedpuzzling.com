@@ -46,6 +46,16 @@ final class EndedTabsWalkTests: XCTestCase {
         assertEveryTabShowsItsPage()
     }
 
+    /// Opened before and hidden: they wait until they are opened again (EndedPage.Recovery.whenShown)
+    func testTabsOpenedBeforeEndedWhileTheAppIsInFront() throws {
+        for name in ["Puzzles", "Community", "Me", "Home"] {
+            app.tabBars.buttons[name].tap()
+            sleep(3)
+        }
+        try endWebProcesses()
+        assertEveryTabShowsItsPage()
+    }
+
     /// A closed sheet's web view ends too: the menu opens with its links
     func testTheMenuOpenedAgain() throws {
         openAndCloseTheMenu()

@@ -769,7 +769,8 @@ gives up at the second time; now the app does too (`EndedPage.recovery`, asked b
 | The app in the background | Hotwire, on the return (as before) |
 
 Walked in the simulator (iOS 27.2) by ending the graphics process three times, twice over, with a story without its own guard; and
-`EndedTabsWalkTests` (the page in front twice in a row; the hidden tabs). Android is unchanged: no such loop was seen there.
+`EndedTabsWalkTests` (the page in front twice in a row; hidden tabs opened before and never opened). With the story's own guard
+both show, one after the other: calm story, this error screen, Try again, the story's plain page, its Try again, calm story. Android is unchanged: no such loop was seen there.
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 

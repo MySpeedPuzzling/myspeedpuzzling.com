@@ -22822,3 +22822,45 @@ event_collection:
         chosen: "Chosen people add"
         attendees: "Attendees add"
         everybody: "Everybody signed in adds"
+online_devices:
+    use_as_controls: "Use this device as the Done button"
+    use_as_camera: "Film with this device"
+    use_both: "Use only this device"
+    camera:
+        filming: "Filming. Your Done button is on the other device."
+    finish:
+        elsewhere: "Recorded on your other device."
+    panel:
+        title: "Devices"
+        intro: "Film with this phone and keep the clock and the Done button on a second phone or a notebook."
+        pair_button: "Use a second device"
+        pair_failed: "We could not make a code. Check the connection and try again."
+        partner: "Your second device is connected."
+        paired_notice: "Your second device is connected."
+    pairing:
+        scan: "Scan this code with the other device:"
+        or_type: "Or open"
+        close: "Close"
+        expires: "The code works for %time%, once."
+        expired: "This code has run out. Ask for a new one."
+    sound:
+        here: "The sound plays on this device."
+        elsewhere: "The sound plays on the other device."
+        move_here: "Play it here"
+    mode:
+        both: "Films and has Done"
+        camera: "Films"
+        controls: "Done button"
+    pair:
+        title: "Connect a second device"
+        eyebrow: "Online competition"
+        code_label: "Code from your other device"
+        help: "Your other device shows it under Devices, Use a second device."
+        submit: "Connect"
+        after: "This device then shows the clock and the Done button. The other device films."
+        error:
+            not_usable: "This code does not work. Ask for a new one on your other device."
+            expired: "The page was open too long. Please try again."
+            too_many: "Too many tries. Please wait a few minutes."
+    review:
+        earlier_tap_elsewhere: "{1}A tap on another device %seconds% s earlier did not count|[0,Inf[%count% taps on another device, up to %seconds% s earlier, did not count"

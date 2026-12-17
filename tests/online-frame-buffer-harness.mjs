@@ -302,6 +302,42 @@ const scenarios = {
         await settle();
         assert.equal(burst.done, true, 'its end is in the ring already');
     },
+
+    async 'two devices: with a partner the ring keeps 60 s - a Done heard of 15 s late still gets its photo and its burst'() {
+        const { buffer } = setup({ fps: 10, seconds: 5 });
+        buffer.setWindow({ seconds: 60, maxBytes: 16 * 1024 * 1024 });
+        pushEvery(buffer, 0, 70_000);
+
+        assert.equal(buffer.size(), 601, 'the last 60 s of 10 fps');
+        assert.equal(buffer.windowSeconds(), 60);
+
+        // The notebook's Done at 50 s, heard of at 70 s
+        const photo = buffer.frameNear(T + 50_040);
+        assert.equal(photo.captureMs, T + 50_000, 'the frame nearest to the moment');
+        assert.equal(buffer.frameNear(T + 1000), null, 'nothing from before the ring');
+
+        const burst = track(buffer.burst(T + 50_000));
+        await settle();
+        assert.equal(burst.done, true, 'every frame is in the ring already - nothing to wait for');
+        assert.equal(burst.value.manifest.length, 101);
+        assert.equal(burst.value.complete, true);
+
+        // The partner left: back to 5 s at once
+        buffer.setWindow({ seconds: 5 });
+        assert.equal(buffer.size(), 51);
+    },
+
+    async 'two devices: an old phone keeps no more than the byte cap, the newest frames first'() {
+        const { buffer } = setup({ fps: 10, seconds: 5 });
+        const cap = frame(T + 30_000).size * 100;
+        buffer.setWindow({ seconds: 60, maxBytes: cap });
+        pushEvery(buffer, 0, 30_000);
+
+        assert.equal(buffer.size(), 100, 'a hundred frames of the newest size');
+        assert.equal(buffer.ring[buffer.ring.length - 1].captureMs, T + 30_000);
+        assert.ok(buffer.bytes <= cap);
+        assert.equal(buffer.bytes, buffer.ring.reduce((sum, kept) => sum + kept.size, 0), 'the count of bytes follows the ring');
+    },
 };
 
 const results = {};

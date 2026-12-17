@@ -76,10 +76,13 @@ export const DEVICE_KEY = 'msp-online-device';
  * @property {{measure: string, pieces: number}|null} pieces   reported at this run's time-up
  * @property {boolean} emptyMat       the empty-mat photo was taken
  * @property {Object<string, boolean>} seen   once-per-start marks: `countdown:<startedAtMs>`, `start:<…>`, `startPhoto:<…>`, …
+ * @property {Object<string, string>} takenBack   this run's undo ('undone') / "Keep puzzling" ('continued') made here of
+ *                                    another device's tap (venue.md §4), by its event id - until the state knows it
+ * @property {string[]} evidence      this run's taps of another device whose photo and burst this camera device took
  */
 
 export function emptyProgress() {
-    return { consentSent: false, teamConsent: false, ready: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {} };
+    return { consentSent: false, teamConsent: false, ready: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [] };
 }
 
 /**
@@ -382,9 +385,11 @@ function hasRound(state) {
  * @param {boolean} [input.takenOver]          the link is active on another device
  * @param {boolean} [input.linkDead]           the token opens nothing any more
  * @param {boolean} [input.secondScreen]       this device is a second screen (live video): it watches, records nothing
+ * @param {object|null} [input.finish]         the finish the page stands on, of whichever device (pageFinish()) - left
+ *                                             out: this device's own taps, the server's count for a device without any
  * @returns {string} one of SCREENS
  */
-export function screenFor({ state, view, consent, progress, takenOver = false, linkDead = false, secondScreen = false }) {
+export function screenFor({ state, view, consent, progress, takenOver = false, linkDead = false, secondScreen = false, finish: shownFinish = undefined }) {
     if (linkDead) {
         return 'dead_link';
     }
@@ -405,9 +410,12 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
     const ready = progress?.ready === true;
     const finish = currentFinish(progress);
     // This device's own taps decide (an undo or "keep puzzling" may not have reached the state held yet); the server's
-    // count stands in only for a device that recorded none - a tap on another device, or this one's memory was cleared
+    // count stands in only for a device that recorded none - a tap on another device, or this one's memory was cleared.
+    // With the state's taps of every device (venue.md §4) the finish the page stands on decides (pageFinish())
     const tappedHere = (progress?.finishes ?? []).length > 0;
-    const finished = finish !== null || (!tappedHere && Number(state.entry.taps ?? 0) > 0);
+    const finished = shownFinish !== undefined
+        ? shownFinish !== null
+        : finish !== null || (!tappedHere && Number(state.entry.taps ?? 0) > 0);
     const reported = (progress?.pieces !== null && progress?.pieces !== undefined)
         || (state.entry.reportedPieces !== null && state.entry.reportedPieces !== undefined);
 
@@ -639,6 +647,115 @@ export function goneSince(storage, participantId, roundId, nowMs) {
     const goneMs = Number.isFinite(mark?.atMs) ? nowMs - mark.atMs : NaN;
 
     return mark?.roundId === roundId && goneMs >= 0 && goneMs <= RELOAD_GONE_MAX_MS ? Math.round(goneMs) : null;
+}
+
+// ---- two devices (docs/features/online-competitions/venue.md §4)
+
+// What this device is for, kept per participant on the device: `both` (films and has Done - a device alone, as before
+// two devices), `camera` (films; the Done button is on the other device), `controls` (the clock, Done and undo; no camera)
+export const DEVICE_MODES = ['both', 'camera', 'controls'];
+const DEVICE_MODE_PREFIX = 'msp-compete-device:';
+// A camera device with a partner keeps this much of the round in its frame buffer: a Done made on the other device reaches
+// it up to ~15 s late (the push, else its poll) - about 12 MB at ~10 fps, capped
+export const PAIRED_BUFFER_SECONDS = 60;
+export const PAIRED_BUFFER_MAX_BYTES = 16 * 1024 * 1024;
+// While a round of a pairing runs, every device fetches the state this often besides the push (with up to 2 s of jitter)
+export const PAIRED_POLL_MS = 15000;
+// While the pairing code is on screen, the page looks this often whether the other device came
+export const PAIRING_POLL_MS = 3000;
+
+export function loadDeviceMode(storage, participantId) {
+    const mode = read(storage, DEVICE_MODE_PREFIX + participantId)?.mode;
+
+    return DEVICE_MODES.includes(mode) ? mode : 'both';
+}
+
+export function saveDeviceMode(storage, participantId, mode) {
+    return write(storage, DEVICE_MODE_PREFIX + participantId, { mode: DEVICE_MODES.includes(mode) ? mode : 'both' });
+}
+
+/**
+ * The page was opened from a pairing (`/pair` sends it to the personal link with `#paired`): this device is the Done
+ * button of the pair.
+ */
+export function openedFromPairing(hash) {
+    return String(hash ?? '').replace(/^#/, '') === 'paired';
+}
+
+/**
+ * The other devices of the entry that compete in a pairing with this one (the state's `entry.devices`).
+ */
+export function partnerDevices(state, deviceId) {
+    const devices = Array.isArray(state?.entry?.devices) ? state.entry.devices : [];
+
+    return devices.filter((device) => device && typeof device.deviceId === 'string' && device.deviceId !== deviceId);
+}
+
+/**
+ * Where this device stands in a pairing: `paired` (a mode of its own, or another device of the entry competes with it),
+ * `partner` (one other device, the first), whether it films (`films`), has Done (`controls`) and the sound (`sound` - the
+ * state's word once it knows this device; before that the Done-button device has it, a device alone always).
+ *
+ * @returns {{paired: boolean, partner: object|null, films: boolean, controls: boolean, sound: boolean}}
+ */
+export function devicePlan({ mode, state, deviceId }) {
+    const partners = partnerDevices(state, deviceId);
+    const paired = mode !== 'both' || partners.length > 0;
+    const own = (Array.isArray(state?.entry?.devices) ? state.entry.devices : []).find((device) => device?.deviceId === deviceId) ?? null;
+    const films = mode !== 'controls';
+    const controls = mode !== 'camera';
+    let sound = !paired || mode === 'controls';
+
+    if (own !== null && typeof own.sound === 'boolean') {
+        sound = own.sound;
+    } else if (paired && mode === 'both') {
+        sound = !partners.some((device) => device.sound === true);
+    }
+
+    return { paired, partner: partners[0] ?? null, films, controls, sound };
+}
+
+/**
+ * A device alone on its link that sees a Done-button device of its entry appear (the other device of a pairing) films
+ * from then on - the Done button is on the other one. Only while it holds the entry (no other device films).
+ */
+export function becomesCameraDevice({ mode, state, deviceId, otherDeviceActive }) {
+    if (mode !== 'both' || otherDeviceActive) {
+        return false;
+    }
+
+    return partnerDevices(state, deviceId).some((device) => device.controls === true && device.camera !== true);
+}
+
+/**
+ * The device that holds the entry now (the heartbeat's `takenOverBy`) is another device of this pairing: this one does
+ * not show "Opened on another device" - it becomes the Done button (the other one took the camera).
+ */
+export function takenByPartner(state, deviceId, holder) {
+    return typeof holder === 'string' && partnerDevices(state, deviceId).some((device) => device.deviceId === holder);
+}
+
+/**
+ * What `device.ready` says about the device (venue.md §4): its roles and whether it competes in a pairing. A device alone
+ * says `paired: false` with every role - the server treats it exactly as a page of before two devices.
+ */
+export function readyRoles({ mode, paired, sound }) {
+    return {
+        paired: paired === true,
+        roles: { camera: mode !== 'controls', controls: mode !== 'camera', sound: sound === true },
+    };
+}
+
+/**
+ * The taps of another device this camera device should take the photo and the burst for: in the run, not taken back,
+ * not done yet and still in its buffer.
+ */
+export function evidenceWanted(state, progress, deviceId, serverNowMs, bufferMs = PAIRED_BUFFER_SECONDS * 1000) {
+    const done = new Set((progress?.evidence ?? []).map((id) => String(id).toLowerCase()));
+    const runTaps = Array.isArray(state?.entry?.runTaps) ? state.entry.runTaps : [];
+
+    return runTaps.filter((tap) => tap && typeof tap.eventId === 'string' && tap.deviceId !== deviceId && !tap.undone
+        && Number.isFinite(tap.momentMs) && !done.has(tap.eventId.toLowerCase()) && serverNowMs - tap.momentMs < bufferMs);
 }
 
 export const CAMERA_REQUIRED = 'required';
@@ -1045,6 +1162,20 @@ function readDetections(stored) {
         .map((item) => ({ eventId: item.eventId, momentMs: item.momentMs }));
 }
 
+function readTakenBack(stored) {
+    const takenBack = {};
+
+    if (stored !== null && typeof stored === 'object') {
+        for (const [id, how] of Object.entries(stored)) {
+            if (how === 'undone' || how === 'continued') {
+                takenBack[id] = how;
+            }
+        }
+    }
+
+    return takenBack;
+}
+
 function readReportedPieces(stored) {
     return stored && Number.isFinite(stored.pieces)
         ? { measure: String(stored.measure ?? ''), pieces: stored.pieces }
@@ -1136,6 +1267,8 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
         progress.finishes = readFinishes(run.finishes);
         progress.detections = readDetections(run.detections);
         progress.pieces = readReportedPieces(run.pieces);
+        progress.takenBack = readTakenBack(run.takenBack);
+        progress.evidence = Array.isArray(run.evidence) ? run.evidence.filter((id) => typeof id === 'string') : [];
     } else if (stored !== null && typeof stored === 'object') {
         // Kept by an older page in the round's part: the run's own taps lie from its start on; pieces can not be told
         // apart from an earlier run's - left out
@@ -1153,15 +1286,23 @@ export function saveProgress(storage, participantId, roundId, progress, runKey =
         return false;
     }
 
-    const { finishes, detections, pieces, ...setUp } = progress;
+    const { finishes, detections, pieces, takenBack, evidence, ...setUp } = progress;
     const savedSetUp = write(storage, `${PROGRESS_PREFIX}${participantId}:${roundId}`, setUp);
 
     if (!Number.isFinite(runKey)) {
         return savedSetUp;
     }
 
-    // A page without detection keeps the run as it always did
+    // A page without detection (or a second device) keeps the run as it always did
     const run = Array.isArray(detections) && detections.length > 0 ? { finishes, detections, pieces } : { finishes, pieces };
+
+    if (takenBack && Object.keys(takenBack).length > 0) {
+        run.takenBack = takenBack;
+    }
+
+    if (Array.isArray(evidence) && evidence.length > 0) {
+        run.evidence = evidence;
+    }
 
     return write(storage, `${PROGRESS_PREFIX}${participantId}:${roundId}${RUN_INFIX}${runKey}`, run) && savedSetUp;
 }

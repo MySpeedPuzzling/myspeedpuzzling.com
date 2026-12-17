@@ -22525,3 +22525,45 @@ event_collection:
         chosen: "選んだ人が追加"
         attendees: "参加者が追加"
         everybody: "ログインしている人全員が追加"
+online_devices:
+    use_as_controls: "この端末を完成ボタンにする"
+    use_as_camera: "この端末で撮影する"
+    use_both: "この端末だけを使う"
+    camera:
+        filming: "撮影中です。完成ボタンはもう一方の端末にあります。"
+    finish:
+        elsewhere: "もう一方の端末で記録されました。"
+    panel:
+        title: "端末"
+        intro: "このスマートフォンで撮影し、時計と完成ボタンは2台目のスマートフォンかノートパソコンで使えます。"
+        pair_button: "2台目の端末を使う"
+        pair_failed: "コードを作れませんでした。接続を確認して、もう一度お試しください。"
+        partner: "2台目の端末がつながりました。"
+        paired_notice: "2台目の端末がつながりました。"
+    pairing:
+        scan: "もう一方の端末でこのコードを読み取ってください:"
+        or_type: "または開く:"
+        close: "閉じる"
+        expires: "このコードはあと%time%、1回だけ使えます。"
+        expired: "このコードは期限切れです。新しいコードを表示してください。"
+    sound:
+        here: "音はこの端末で鳴ります。"
+        elsewhere: "音はもう一方の端末で鳴ります。"
+        move_here: "ここで鳴らす"
+    mode:
+        both: "撮影と完成ボタン"
+        camera: "撮影"
+        controls: "完成ボタン"
+    pair:
+        title: "2台目の端末をつなぐ"
+        eyebrow: "オンライン大会"
+        code_label: "もう一方の端末のコード"
+        help: "もう一方の端末の「端末」→「2台目の端末を使う」に表示されます。"
+        submit: "つなぐ"
+        after: "この端末には時計と完成ボタンが表示されます。撮影はもう一方の端末で行います。"
+        error:
+            not_usable: "このコードは使えません。もう一方の端末で新しいコードを表示してください。"
+            expired: "ページが長く開いたままでした。もう一度お試しください。"
+            too_many: "試行回数が多すぎます。数分待ってください。"
+    review:
+        earlier_tap_elsewhere: "{1}別の端末での%seconds%秒前のタップは数えられませんでした|[0,Inf[別の端末での最大%seconds%秒前のタップ%count%回は数えられませんでした"

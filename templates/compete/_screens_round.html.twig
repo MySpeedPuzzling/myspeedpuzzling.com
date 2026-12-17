@@ -34,6 +34,8 @@
     {%~ if detection is defined and detection is not null %}
     {{ include('compete/_detection_running.html.twig') }}
     {%~ endif %}
+    {# The camera device of a pairing (venue.md §4): a calm picture, its state - the Done button is on the other device #}
+    <p class="compete-device-filming" data-device-only="camera"><i class="bi bi-camera-video me-2" aria-hidden="true"></i>{{ 'online_devices.camera.filming'|trans }}</p>
     <button type="button" class="compete-finish" data-action="pointerdown->compete#finish click->compete#finish">
         <span class="compete-finish-label">{{ 'compete.finish.button'|trans }}</span>
         <span class="compete-finish-hint">{{ 'compete.finish.button_hint'|trans }}</span>
@@ -47,6 +49,7 @@
     <p class="compete-finished-title" id="compete-finished-title"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i><span data-compete-show="finishTitleTap">{{ 'compete.finish.recorded'|trans }}</span><span data-compete-show="finishTitleRecorded" hidden>{{ 'compete.finish.time_recorded'|trans }}</span></p>
     <div class="compete-clock compete-clock--result" data-compete-field="finishTime"></div>
     <p class="compete-clock-caption" data-compete-show="finishVerifying">{{ 'compete.finish.verifying'|trans }}</p>
+    <p class="compete-clock-caption" data-compete-show="finishElsewhere" hidden>{{ 'online_devices.finish.elsewhere'|trans }}</p>
 
     <button type="button" class="btn btn-outline-danger btn-lg compete-undo" data-compete-show="undo" data-action="compete#undoFinish" hidden>
         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span data-compete-field="undoLabel"></span>

@@ -22564,3 +22564,45 @@ event_collection:
         chosen: "Añaden personas elegidas"
         attendees: "Añaden los asistentes"
         everybody: "Añade cualquiera con la sesión iniciada"
+online_devices:
+    use_as_controls: "Usar este dispositivo como botón Terminado"
+    use_as_camera: "Grabar con este dispositivo"
+    use_both: "Usar solo este dispositivo"
+    camera:
+        filming: "Grabando. Tu botón Terminado está en el otro dispositivo."
+    finish:
+        elsewhere: "Registrado en tu otro dispositivo."
+    panel:
+        title: "Dispositivos"
+        intro: "Graba con este teléfono y ten el reloj y el botón Terminado en un segundo teléfono o un portátil."
+        pair_button: "Usar un segundo dispositivo"
+        pair_failed: "No pudimos crear un código. Revisa la conexión y vuelve a intentarlo."
+        partner: "Tu segundo dispositivo está conectado."
+        paired_notice: "Tu segundo dispositivo está conectado."
+    pairing:
+        scan: "Escanea este código con el otro dispositivo:"
+        or_type: "O abre"
+        close: "Cerrar"
+        expires: "El código vale durante %time%, una sola vez."
+        expired: "Este código ha caducado. Pide uno nuevo."
+    sound:
+        here: "El sonido suena en este dispositivo."
+        elsewhere: "El sonido suena en el otro dispositivo."
+        move_here: "Que suene aquí"
+    mode:
+        both: "Graba y tiene Terminado"
+        camera: "Graba"
+        controls: "Botón Terminado"
+    pair:
+        title: "Conectar un segundo dispositivo"
+        eyebrow: "Competición en línea"
+        code_label: "Código de tu otro dispositivo"
+        help: "Tu otro dispositivo lo muestra en Dispositivos, Usar un segundo dispositivo."
+        submit: "Conectar"
+        after: "Este dispositivo mostrará entonces el reloj y el botón Terminado. El otro dispositivo graba."
+        error:
+            not_usable: "Este código no funciona. Pide uno nuevo en tu otro dispositivo."
+            expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
+            too_many: "Demasiados intentos. Espera unos minutos."
+    review:
+        earlier_tap_elsewhere: "{1}Un toque en otro dispositivo %seconds% s antes no contó|[0,Inf[%count% toques en otro dispositivo, hasta %seconds% s antes, no contaron"

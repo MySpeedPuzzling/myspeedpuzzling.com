@@ -1,0 +1,43 @@
+{#
+    Two devices (docs/features/online-competitions/venue.md §4): what this device is for and the way to bring a second
+    one - one films the puzzle, the other has the clock and the Done button, or one does both. Painted by
+    compete_controller.js paintDevices(): shown on the round's screens, the pairing code (a QR code of /pair with the code
+    after `#`) while asked for, the roles, the sound. Phone first: a closed <details> below the screen.
+#}
+<details class="compete-devices" data-compete-show="devices" hidden>
+    <summary class="compete-devices-summary">
+        <i class="bi bi-phone me-1" aria-hidden="true"></i><i class="bi bi-laptop me-2" aria-hidden="true"></i>{{ 'online_devices.panel.title'|trans }}
+        <span class="compete-devices-mode" data-compete-field="devicesMode"></span>
+    </summary>
+
+    <div class="compete-devices-body">
+        <p class="small text-muted mb-2" data-compete-show="devicesPairButton">{{ 'online_devices.panel.intro'|trans }}</p>
+        <button type="button" class="btn btn-outline-primary w-100" data-compete-show="devicesPairButton" data-action="compete#showPairingCode">
+            <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_devices.panel.pair_button'|trans }}
+        </button>
+        <p class="small text-danger mt-2 mb-0" data-compete-show="devicesPairFailed" role="alert" hidden>{{ 'online_devices.panel.pair_failed'|trans }}</p>
+
+        <div class="compete-devices-pairing" data-compete-show="devicesPairing" hidden>
+            <p class="mb-2">{{ 'online_devices.pairing.scan'|trans }}</p>
+            <div class="compete-devices-qr" data-compete-target="pairingQr" aria-hidden="true"></div>
+            <p class="mb-1">{{ 'online_devices.pairing.or_type'|trans }} <strong class="compete-mono" data-compete-field="devicesPairUrl"></strong></p>
+            <p class="compete-devices-code compete-mono" data-compete-field="devicesCode" aria-live="polite"></p>
+            <p class="small text-muted mb-2" data-compete-field="devicesCodeExpires"></p>
+            <button type="button" class="btn btn-link btn-sm p-0" data-action="compete#hidePairingCode">{{ 'online_devices.pairing.close'|trans }}</button>
+        </div>
+
+        <p class="small mb-2" data-compete-show="devicesPartner" hidden><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>{{ 'online_devices.panel.partner'|trans }}</p>
+
+        <div class="compete-devices-roles">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseControls" data-action="compete#useAsControls">{{ 'online_devices.use_as_controls'|trans }}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseCamera" data-action="compete#useAsCamera" hidden>{{ 'online_devices.use_as_camera'|trans }}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseBoth" data-action="compete#useAsCamera" data-compete-mode-param="both" hidden>{{ 'online_devices.use_both'|trans }}</button>
+        </div>
+
+        <p class="small mb-0 mt-2" data-compete-show="devicesSoundHere" hidden><i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'online_devices.sound.here'|trans }}</p>
+        <p class="small mb-0 mt-2" data-compete-show="devicesSoundElsewhere" hidden>
+            <i class="bi bi-volume-mute me-1" aria-hidden="true"></i>{{ 'online_devices.sound.elsewhere'|trans }}
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="compete#soundHere">{{ 'online_devices.sound.move_here'|trans }}</button>
+        </p>
+    </div>
+</details>

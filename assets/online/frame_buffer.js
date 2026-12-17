@@ -11,6 +11,11 @@
  *   once, the later ones as they come. It resolves once a frame at or past the end arrived, or - the frames stopped
  *   (camera lost, page hidden) - after `after` + BURST_GRACE_MS with what it has. Its frames are its own: the ring
  *   letting them go changes nothing.
+ * - setWindow({seconds, maxBytes}): how much the ring keeps - 5 s alone, 60 s (capped by bytes, an old phone has little
+ *   memory) on a camera device whose Done button is on another device (docs/features/online-competitions/venue.md §4):
+ *   that Done reaches it up to ~15 s late, and its photo and burst come from the ring. A smaller window lets the oldest
+ *   frames go at once.
+ * - frameNear(momentMs): the frame the ring holds nearest to a moment - the photo of a Done made on the other device.
  * - The result: one blob - the frames one after another - and its manifest [{offset, length, captureMs}], the format
  *   the upload and the review's scrubber share. No canvas, no copying: a Blob of Blobs is put together lazily.
  *
@@ -56,6 +61,7 @@ export class FrameBuffer {
     constructor({
         fps = DEFAULT_FPS,
         seconds = DEFAULT_SECONDS,
+        maxBytes = null,
         now = null,
         minGapMs = null,
         graceMs = BURST_GRACE_MS,
@@ -64,6 +70,8 @@ export class FrameBuffer {
         createBlob = (parts, options) => new Blob(parts, options),
     } = {}) {
         this.windowMs = seconds * 1000;
+        this.maxBytes = Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : null;
+        this.bytes = 0;
         this.minGapMs = Number.isFinite(minGapMs) ? minGapMs : (1000 / fps) * (1 - GAP_JITTER);
         this.now = now;
         this.graceMs = graceMs;
@@ -107,12 +115,8 @@ export class FrameBuffer {
 
         if (this.fitsRing(captureMs)) {
             insertSorted(this.ring, frame);
-            const oldest = this.ring[this.ring.length - 1].captureMs - this.windowMs;
-
-            while (this.ring.length > 0 && this.ring[0].captureMs < oldest) {
-                this.ring.shift();
-            }
-
+            this.bytes += frame.size;
+            this.trim();
             kept = true;
         }
 
@@ -189,6 +193,7 @@ export class FrameBuffer {
         }
 
         this.ring = [];
+        this.bytes = 0;
     }
 
     /**
@@ -198,7 +203,54 @@ export class FrameBuffer {
         return this.ring.length;
     }
 
+    /**
+     * How much the ring keeps from now on - `seconds`, and at most `maxBytes` of frames (null: no cap)
+     */
+    setWindow({ seconds = DEFAULT_SECONDS, maxBytes = null } = {}) {
+        this.windowMs = Math.max(1, seconds) * 1000;
+        this.maxBytes = Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : null;
+        this.trim();
+    }
+
+    windowSeconds() {
+        return this.windowMs / 1000;
+    }
+
+    /**
+     * The frame nearest to a moment ({blob, captureMs}) - null when the ring holds none within `withinMs`
+     */
+    frameNear(momentMs, withinMs = 1000) {
+        if (!Number.isFinite(momentMs)) {
+            return null;
+        }
+
+        let nearest = null;
+
+        for (const frame of this.ring) {
+            if (Math.abs(frame.captureMs - momentMs) <= withinMs && (nearest === null || Math.abs(frame.captureMs - momentMs) < Math.abs(nearest.captureMs - momentMs))) {
+                nearest = frame;
+            }
+        }
+
+        return nearest === null ? null : { blob: nearest.blob, captureMs: nearest.captureMs };
+    }
+
     // ---- internals
+
+    /**
+     * Frames older than the window behind the newest go, then the oldest while the bytes are over the cap
+     */
+    trim() {
+        if (this.ring.length === 0) {
+            return;
+        }
+
+        const oldest = this.ring[this.ring.length - 1].captureMs - this.windowMs;
+
+        while (this.ring.length > 1 && (this.ring[0].captureMs < oldest || (this.maxBytes !== null && this.bytes > this.maxBytes))) {
+            this.bytes -= this.ring.shift().size;
+        }
+    }
 
     fitsRing(captureMs) {
         const newest = this.ring.length > 0 ? this.ring[this.ring.length - 1].captureMs : null;

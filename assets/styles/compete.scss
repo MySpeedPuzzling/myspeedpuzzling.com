@@ -1625,3 +1625,96 @@ html:has(.compete) body {
     background: var(--compete-info-bg);
     color: var(--compete-info);
 }
+
+// ---- two devices (docs/features/online-competitions/venue.md §4): the root's data-device-mode - `camera` (films, the
+// Done button is on the other device: a big calm picture with its state), `controls` (the clock, Done and undo - the
+// simple timer's look through data-camera-mode='none'), `both` (a device alone: exactly as before)
+
+[data-device-only] {
+    display: none;
+}
+
+.compete[data-device-mode='camera'] [data-device-only='camera'] {
+    display: block;
+}
+
+.compete[data-device-mode='camera'] .compete-finish {
+    display: none;
+}
+
+.compete[data-device-mode='camera']:is([data-screen='waiting'], [data-screen='countdown'], [data-screen='running'], [data-screen='finished']) .compete-camera {
+    max-height: 62vh;
+}
+
+.compete-device-filming {
+    margin: 0.25rem 0 0;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--compete-info-bg);
+    color: var(--compete-info);
+    font-weight: 600;
+    text-align: center;
+}
+
+.compete-devices {
+    margin: 0 1rem 1rem;
+    border: 1px solid var(--compete-border);
+    border-radius: 1rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 6px 16px rgba(17, 24, 39, 0.06);
+}
+
+.compete-devices-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.compete-devices-mode {
+    margin-left: auto;
+    color: var(--compete-muted);
+    font-weight: 400;
+    font-size: 0.875rem;
+}
+
+.compete-devices-body {
+    padding: 0 1rem 1rem;
+}
+
+.compete-devices-pairing {
+    text-align: center;
+}
+
+.compete-devices-qr {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto 0.75rem;
+
+    svg {
+        width: min(14rem, 60vw);
+        height: auto;
+    }
+}
+
+.compete-devices-code {
+    margin: 0.25rem 0;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+}
+
+.compete-devices-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+
+    .btn {
+        min-height: 2.75rem;
+    }
+}

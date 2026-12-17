@@ -29,6 +29,8 @@ final class CompeteTextsTest extends KernelTestCase
         'connect_' => ['belongs_to_other', 'is_other_participant'],
         // the status line's connection (compete_flow.js connectionStatus())
         'status_' => ['online', 'offline', 'problem'],
+        // two devices (compete_controller.js paintDevices()): what this device is for
+        'devices_mode_' => ['both', 'camera', 'controls'],
         // live video (assets/online/compete_video.js): the quiet line, the invitation's ends and errors, the studio panel
         'video_status_' => ['connecting', 'live', 'weak', 'retrying', 'off'],
         'video_outcome_' => ['thanks', 'left', 'moved_on', 'expired', 'withdrawn', 'declined', 'unavailable'],

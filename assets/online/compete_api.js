@@ -183,6 +183,13 @@ export function createCompeteApi({
         },
 
         /**
+         * Two devices (venue.md §4): a pairing code for a second device → `{code, expiresAtMs, pairUrl, qrSvg}`
+         */
+        pairingCode() {
+            return json('pairingCode', urls.pairingCode ?? null, {});
+        },
+
+        /**
          * Live video (contract phase-1b.md §8): a token of a room of the round - `{deviceId, room: 'hall' | 'studio',
          * role: 'camera' | 'screen'}` → `{url, token, identity, room}`. No video parts on the page: never sent.
          */

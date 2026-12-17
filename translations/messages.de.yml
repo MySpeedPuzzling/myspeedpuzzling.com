@@ -22561,3 +22561,45 @@ event_collection:
         chosen: "Ausgewählte Personen fügen hinzu"
         attendees: "Teilnehmende fügen hinzu"
         everybody: "Alle Angemeldeten fügen hinzu"
+online_devices:
+    use_as_controls: "Dieses Gerät als Fertig-Taste nutzen"
+    use_as_camera: "Mit diesem Gerät filmen"
+    use_both: "Nur dieses Gerät nutzen"
+    camera:
+        filming: "Es wird gefilmt. Deine Fertig-Taste ist auf dem anderen Gerät."
+    finish:
+        elsewhere: "Auf deinem anderen Gerät erfasst."
+    panel:
+        title: "Geräte"
+        intro: "Filme mit diesem Handy und habe die Uhr und die Fertig-Taste auf einem zweiten Handy oder Notebook."
+        pair_button: "Ein zweites Gerät nutzen"
+        pair_failed: "Wir konnten keinen Code erstellen. Prüfe die Verbindung und versuche es noch einmal."
+        partner: "Dein zweites Gerät ist verbunden."
+        paired_notice: "Dein zweites Gerät ist verbunden."
+    pairing:
+        scan: "Scanne diesen Code mit dem anderen Gerät:"
+        or_type: "Oder öffne"
+        close: "Schließen"
+        expires: "Der Code gilt noch %time%, einmal."
+        expired: "Dieser Code ist abgelaufen. Hol dir einen neuen."
+    sound:
+        here: "Der Ton kommt von diesem Gerät."
+        elsewhere: "Der Ton kommt vom anderen Gerät."
+        move_here: "Hier abspielen"
+    mode:
+        both: "Filmt und hat Fertig"
+        camera: "Filmt"
+        controls: "Fertig-Taste"
+    pair:
+        title: "Ein zweites Gerät verbinden"
+        eyebrow: "Online-Wettbewerb"
+        code_label: "Code von deinem anderen Gerät"
+        help: "Dein anderes Gerät zeigt ihn unter Geräte, Ein zweites Gerät nutzen."
+        submit: "Verbinden"
+        after: "Dieses Gerät zeigt dann die Uhr und die Fertig-Taste. Das andere Gerät filmt."
+        error:
+            not_usable: "Dieser Code funktioniert nicht. Hol dir auf deinem anderen Gerät einen neuen."
+            expired: "Die Seite war zu lange offen. Bitte versuche es noch einmal."
+            too_many: "Zu viele Versuche. Bitte warte ein paar Minuten."
+    review:
+        earlier_tap_elsewhere: "{1}Ein Tipp auf einem anderen Gerät %seconds% s früher zählte nicht|[0,Inf[%count% Tipps auf einem anderen Gerät, bis zu %seconds% s früher, zählten nicht"

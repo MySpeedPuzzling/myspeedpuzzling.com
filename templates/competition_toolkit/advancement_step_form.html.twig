@@ -32,7 +32,7 @@
                 <fieldset class="mng-step-part">
                     <legend class="form-label"><span class="mng-step-no" aria-hidden="true">1</span>{{ form_label(form.sourceRoundIds)|striptags }}</legend>
                     {{ form_errors(form.sourceRoundIds) }}
-                    <div class="mng-ticks">
+                    <div class="mng-ticks mng-step-sources">
                         {% for choice in form.sourceRoundIds %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}><span>{{ choice.vars.label }}</span></label>{% do choice.setRendered %}{% endfor %}
                     </div>
                     {% do form.sourceRoundIds.setRendered %}
@@ -75,15 +75,18 @@
                             {% embed 'organizer/_option.html.twig' with {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('results_desk.advance.distribution.' ~ choice.vars.value ~ '_help')|trans} %}
                                 {% block more %}
                                     {% if value == 'by_source' %}
-                                        <div data-advancement-step-map>
+                                        {#- Asked only while this choice is on, a line only for a ticked round (the lists have the same order; CSS) -#}
+                                        <div{{ form.targetBySource.vars.valid ? ' class="mng-when-chosen"' }} data-advancement-step-map>
                                             <p class="form-text mt-0 mb-2">{{ 'advancement_step.form.map_help'|trans }}</p>
                                             {{ form_errors(form.targetBySource) }}
-                                            {% for row in form.targetBySource %}
-                                                <div class="mng-step-map">
-                                                    <label for="{{ row.vars.id }}">{{ row.vars.label }} →</label>
-                                                    {{ form_widget(row) }}
-                                                </div>
-                                            {% endfor %}
+                                            <div class="mng-step-maps">
+                                                {% for row in form.targetBySource %}
+                                                    <div class="mng-step-map">
+                                                        <label for="{{ row.vars.id }}">{{ row.vars.label }} →</label>
+                                                        {{ form_widget(row) }}
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
                                             {% do form.targetBySource.setRendered %}
                                         </div>
                                     {% endif %}

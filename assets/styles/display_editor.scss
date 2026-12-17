@@ -119,6 +119,48 @@
     display: none;
 }
 
+// The arrow of a fold, as on the organiser pages
+.display-editor__preview-as > summary,
+.display-editor__fold > summary {
+    gap: 0.5rem;
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &::before {
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin: 0 0.125rem;
+        border-right: 2px solid currentcolor;
+        border-bottom: 2px solid currentcolor;
+        transform: rotate(-45deg);
+        content: '';
+    }
+}
+
+.display-editor__preview-as[open] > summary::before,
+.display-editor__fold[open] > summary::before {
+    transform: translateY(-0.125rem) rotate(45deg);
+}
+
+// A finger needs more than the small buttons' 31 px
+@media (pointer: coarse) {
+    .display-editor__toolbar .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}
+
+.display-editor__box .btn-link {
+    color: #b3262c;
+}
+
 // What the preview pretends, above the canvas
 .display-editor__preview-as {
     margin-bottom: 0.5rem;
@@ -182,6 +224,7 @@
     .display-editor__status,
     .display-editor__preview-as,
     .display-editor__fold,
+    .display-editor__live-chip,
     .display-editor__hint {
         display: none !important;
     }
@@ -476,10 +519,12 @@
     }
 }
 
+// On the element's upper edge, never over what it shows (the leader's place)
 .display-editor__live-chip {
     position: absolute;
+    transform: translateY(-100%);
     padding: 0 0.35rem;
-    border-radius: 0 0 0.25rem 0;
+    border-radius: 0.25rem 0.25rem 0 0;
     background: #dc3545;
     color: #fff;
     font-size: 0.6875rem;

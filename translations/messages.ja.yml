@@ -16724,6 +16724,7 @@ competition_display_control:
         none: "なし"
         gone: "このラウンドにはもういません"
         filter: "ほかの人：テーブル番号または名前"
+        filter_hint: "テーブルまたは名前"
         just_finished: "完成したばかり"
         nobody_finished: "まだ誰も完成していません。最後に完成した人がここに表示されます。"
         table: "%table%番テーブル"

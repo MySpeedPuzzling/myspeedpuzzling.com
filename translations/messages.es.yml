@@ -16735,6 +16735,7 @@ competition_display_control:
         none: "Nadie"
         gone: "Ya no está en esta ronda"
         filter: "Otra persona: número de mesa o nombre"
+        filter_hint: "Mesa o nombre"
         just_finished: "Acaban de terminar"
         nobody_finished: "Todavía no ha terminado nadie. Los últimos en terminar aparecen aquí."
         table: "Mesa %table%"

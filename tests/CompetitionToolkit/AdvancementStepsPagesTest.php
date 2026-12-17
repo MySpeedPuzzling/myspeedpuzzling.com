@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\CompetitionToolkit;
 
+use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\CreateCompetitionAdvancementStep;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -114,6 +115,24 @@ final class AdvancementStepsPagesTest extends WebTestCase
         self::assertResponseRedirects(self::STEPS, 303);
         $this->browser->followRedirect();
         self::assertSelectorExists('[data-advancement-steps-empty]');
+    }
+
+    public function testEachRoundOfTheDrawingSaysWhenItStartsInItsOwnTimeZone(): void
+    {
+        $this->createStep(new AdvancementStepSettings([OfficialResultsFixture::ROUND_GROUP_A], [OfficialResultsFixture::ROUND_FINAL], AdvanceDistribution::Single, qualifyCount: 2));
+        // 17:45 UTC = 18:45 in Prague in winter, the round's time zone
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-01-20 17:45:00', timezone = 'Europe/Prague' WHERE id = :id",
+            ['id' => OfficialResultsFixture::ROUND_FINAL],
+        );
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        $crawler = $this->browser->request('GET', self::STEPS);
+
+        self::assertResponseIsSuccessful();
+        $when = trim($crawler->filter('[data-bracket-round="' . OfficialResultsFixture::ROUND_FINAL . '"] .adv-box-when')->text());
+        self::assertStringEndsWith('· 18:45', $when);
+        self::assertStringContainsString('20 Jan', $when);
     }
 
     public function testTheHubCardLinksTheSteps(): void

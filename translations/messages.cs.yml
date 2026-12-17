@@ -16730,6 +16730,7 @@ competition_display_control:
         none: "Nikdo"
         gone: "Už není v tomto kole"
         filter: "Někdo jiný: číslo stolu nebo jméno"
+        filter_hint: "Stůl nebo jméno"
         just_finished: "Právě dokončili"
         nobody_finished: "Zatím nikdo nedokončil. Ti, kdo dokončí naposledy, se objeví tady."
         table: "Stůl %table%"

@@ -16728,6 +16728,7 @@ competition_display_control:
         none: "Personne"
         gone: "N’est plus dans cette manche"
         filter: "Quelqu'un d'autre : numéro de table ou nom"
+        filter_hint: "Table ou nom"
         just_finished: "Viennent de terminer"
         nobody_finished: "Personne n'a encore terminé. Les derniers à finir apparaissent ici."
         table: "Table %table%"

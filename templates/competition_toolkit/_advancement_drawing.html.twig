@@ -57,10 +57,15 @@
                                 <span class="adv-box-name bracket-round-name">{{ round.name }}</span>
                                 <span class="mng-pill{{ tones[round.status.value] ? ' mng-pill--' ~ tones[round.status.value] }}">{{ ('bracket.status.' ~ round.status.value)|trans }}</span>
                             </span>
-                            <span class="adv-box-when{{ today ? ' is-today' }}">{{ today ? 'organizer.today'|trans : local|events_date('EMMMd') }}{% if round.startTimeKnown %} · {{ local|events_date('Hm') }}{% endif %}</span>
+                            <span class="adv-box-when{{ today ? ' is-today' }}">{{ today ? 'organizer.today'|trans : local|events_date('EMMMd') }}{% if round.startTimeKnown %} · {{ round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) }}{% endif %}</span>
                             {% if come is not null %}<span class="adv-box-come" data-bracket-feed>{{ come }}</span>{% endif %}
                             {%- if round.progress is not null and round.progress.entriesWithResult > 0 %}
-                                <span class="adv-box-come" data-bracket-progress>{{ 'bracket.organiser.progress'|trans({'%results%': round.progress.entriesWithResult, '%entries%': round.progress.entriesTotal, '%qualified%': round.progress.entriesQualified}) }}</span>
+                                <span class="adv-box-come" data-bracket-progress>
+                                    {#- A line ends only at the dot between the two numbers -#}
+                                    {%- for part in 'bracket.organiser.progress'|trans({'%results%': round.progress.entriesWithResult, '%entries%': round.progress.entriesTotal, '%qualified%': round.progress.entriesQualified})|split(' · ') -%}
+                                        {{ loop.first ? '' : ' · ' }}<span class="text-nowrap">{{ part }}</span>
+                                    {%- endfor -%}
+                                </span>
                             {%- endif %}
                         </a>
                     </li>

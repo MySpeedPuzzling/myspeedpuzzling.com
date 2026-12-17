@@ -34,7 +34,7 @@
                 <thead>
                     <tr>
                         <th scope="col" class="is-rank"><span class="visually-hidden">{{ 'public_standing.rank'|trans }}</span><span aria-hidden="true">#</span></th>
-                        <th scope="col">{{ 'competition_standing.preview.entrant'|trans }}</th>
+                        <th scope="col" class="is-name">{{ 'competition_standing.preview.entrant'|trans }}</th>
                         {% for round in table.rounds %}
                             {# A dash stays with the word before it, the eye with the last word #}
                             {% set words = round.name|replace({' - ': "\xC2\xA0- "})|split(' ') %}

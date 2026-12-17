@@ -16982,6 +16982,7 @@ competition_display_control:
         none: "Nobody"
         gone: "Not in this round any more"
         filter: "Somebody else: table number or name"
+        filter_hint: "Table or name"
         just_finished: "Just finished"
         nobody_finished: "Nobody has finished yet. The last ones to finish appear here."
         table: "Table %table%"

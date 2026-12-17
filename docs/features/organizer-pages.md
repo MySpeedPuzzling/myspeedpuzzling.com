@@ -27,6 +27,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
    every row, the main button last, a second action as quiet text before it.
 10. Sizes: page title 1.5/1.875 rem, section 1.25, card 1.125 (600), row 1 rem on phones / .9375 (500).
 11. Everything works without JavaScript: panels are `<details>`, every Save submits the form.
+12. **A card holds content, never only a button** (Jan, 2026-12-17). A button at the end of a form stands plain on the page, its
+    right edge in line with the cards above. A bar has a ground of its own (white, border, shadow) only while it floats over the
+    content: the save bar with something unsaved.
 
 ## Parts
 
@@ -52,7 +55,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-more` | "More options", with the choice made now in `mng-more-now` |
 | `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. It opens upwards where there is no room under it |
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
-| `_save_bar.html.twig` | the bar of a long form: at its end until something differs, then in view; `on_change` = it comes when a panel's own Save is not enough |
+| `_save_bar.html.twig` | the bar of a long form: a plain button at its end until something differs (rule 12; also without JavaScript), then in view as a floating bar of the same height, so nothing jumps; `on_change` = it comes when a panel's own Save is not enough |
 | `mng-field-country` | the width of a country select (30rem); the chosen value of every searchable select in `.mng` is plain text |
 | `mng-from-md`, `mng-from-lg`, `mng-below-lg` | only on a wide / a small screen |
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
@@ -66,7 +69,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_state_notice.html.twig` (`head`, `kind`: series or organization) | rejected with the reason and what to do, a draft, waiting for approval |
 | `_publish.html.twig`, `_unpublish.html.twig` (`head`, `return`) | publishing a draft (event, date, series, organization) and back, asked first with who sees it then - or why it cannot go back |
 | `event_manage/_delete_form`, `series_manage/_delete_form`, `_delete_organization` (over `_delete.html.twig`) | deleting one of them: the same question with what goes, wherever it stands |
-| `_save_bar.html.twig` with `cancel` | a long form that adds something: the button on the left with Cancel, the bar only on a phone |
+| `_save_bar.html.twig` with `cancel` | a long form that adds something: the button on the left with Cancel, the bar only on a phone and only unsaved |
 | `mng-people` | the people of a team, above the field that adds one |
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
@@ -251,7 +254,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   state, when - today in red - "4 come here" when it is known before the results, then "Results 12 / 12 · qualified 4") leading
   to its Results desk; side by side from 992 px for up to three stages, else one column with a round a line. Then the steps as rows with
   their sentence and ⋯ (Change, Delete with a question). The step form reads as one sentence: 1 from which rounds · 2 how many ·
-  3 where to, then how they are spread (the map inside "By the round they come from"), the country rule and the name folded.
+  3 where to, then how they are spread (the map inside "By the round they come from", asked only while that is chosen and only for the
+  ticked rounds, CSS), the country rule and the name folded.
 - **Standings** (`competition_standings_manage`): a card for each with its state, Publish (solid only on the first one that has
   results to show) or its public page, ⋯ for changing, taking it off and deleting. The table shows five places (ten when it is the
   only one) until "Show all"; without JavaScript it shows everybody. Below 992 px a row is a person, the total beside the name and

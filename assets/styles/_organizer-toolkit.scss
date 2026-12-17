@@ -94,6 +94,25 @@
             grid-column: 4;
         }
     }
+
+    // A long state goes under the text until there is room beside it
+    @include media-breakpoint-between(md, lg) {
+        > .mng-link-icon:has(~ .mng-tool-state.is-long),
+        > .mng-tool-state.is-long ~ .mng-link-chevron {
+            grid-row: 1 / span 2;
+        }
+
+        > .mng-tool-words:has(~ .mng-tool-state.is-long) {
+            grid-column: 2 / span 2;
+        }
+
+        > .mng-tool-state.is-long {
+            grid-row: 2;
+            grid-column: 2 / span 2;
+            justify-content: flex-start;
+            text-align: left;
+        }
+    }
 }
 
 .mng-tool-name {
@@ -403,8 +422,18 @@
         outline: 0;
     }
 
-    tr.is-more:focus-visible > * {
-        box-shadow: inset 0 2px 0 rgba(#c9393f, .5), inset 0 -2px 0 rgba(#c9393f, .5);
+    // One line around the whole row, over the sticky cells too
+    tr.is-more:focus-visible {
+        position: relative;
+
+        &::after {
+            position: absolute;
+            z-index: 2;
+            inset: 0;
+            border: 2px solid #c9393f;
+            pointer-events: none;
+            content: '';
+        }
     }
 
     &.is-all tr.is-more:focus {
@@ -435,6 +464,16 @@
             .is-total {
                 box-shadow: -.75rem 0 .75rem -.75rem rgba($gray-900, .35);
             }
+
+            // The sticky cells have a background of their own
+            &.is-all tr.is-more:focus > :is(.is-rank, .is-name, .is-total) {
+                animation: mng-landed 2.5s ease-out;
+            }
+        }
+
+        // "01:37:12 + 00:00:10 penalty" under the total
+        .is-total {
+            min-width: 10rem;
         }
     }
 
@@ -592,8 +631,8 @@
 }
 
 .mng-standing-scroll:focus-visible {
-    outline: 0;
-    box-shadow: inset $mng-focus;
+    outline: 2px solid #c9393f;
+    outline-offset: -2px;
 }
 
 .mng-options--two {
@@ -758,7 +797,7 @@
 // A round: its name with its state, when, how many come - the whole box leads to its Results desk
 .adv-box {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: .125rem 1rem;
     align-items: center;
     min-height: 2.75rem;
@@ -768,6 +807,11 @@
     background: $white;
     color: $mng-ink;
     text-decoration: none;
+
+    // The date at the right where the name has room beside it
+    @include media-breakpoint-up(sm) {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
 
     &:hover {
         border-color: $gray-500;
@@ -784,8 +828,9 @@
 }
 
 .adv-box-name {
+    min-width: 0;
     font-weight: 600;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .adv-box-when,
@@ -795,8 +840,11 @@
 }
 
 .adv-box-when {
-    text-align: right;
     white-space: nowrap;
+
+    @include media-breakpoint-up(sm) {
+        text-align: right;
+    }
 
     &.is-today {
         color: $mng-danger;
@@ -816,6 +864,7 @@
     color: $mng-ink;
     font-size: .9375rem;
     font-weight: 600;
+    text-wrap: balance;
 }
 
 .adv-arrow {
@@ -883,6 +932,13 @@
     color: $mng-ink;
     font-size: .8125rem;
     font-weight: 600;
+}
+
+// Only the rounds ticked under 1 are asked where they go: both lists have the rounds in the same order
+@for $i from 1 through 40 {
+    .mng-form:has(.mng-step-sources > :nth-child(#{$i}) > input:not(:checked)) .mng-step-maps > :nth-child(#{$i}) {
+        display: none;
+    }
 }
 
 .mng-step-map {

@@ -11,15 +11,20 @@ use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Exceptions\CompetitionAlreadyInSeries;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotConvertible;
 use SpeedPuzzling\Web\Message\ConvertCompetitionToSeries;
+use SpeedPuzzling\Web\Message\DeleteLiveVideoNamesOfDeletedEvent;
+use SpeedPuzzling\Web\Query\GetLiveVideoMeetings;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\EventCollectionRepository;
 use SpeedPuzzling\Web\Repository\EventUrlRedirectRepository;
 use SpeedPuzzling\Web\Repository\FollowedCompetitionRepository;
+use SpeedPuzzling\Web\Results\LiveVideoMeeting;
 use SpeedPuzzling\Web\Services\Restructuring\EventUrlRedirects;
 use SpeedPuzzling\Web\Value\EventCollectionHome;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use SpeedPuzzling\Web\Value\SeriesConversionBlocker;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
@@ -45,6 +50,8 @@ readonly final class ConvertCompetitionToSeriesHandler
         private EventUrlRedirectRepository $eventUrlRedirectRepository,
         private EventUrlRedirects $eventUrlRedirects,
         private EventCollectionRepository $eventCollectionRepository,
+        private GetLiveVideoMeetings $getLiveVideoMeetings,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -191,7 +198,17 @@ readonly final class ConvertCompetitionToSeriesHandler
             $this->eventUrlRedirects->remember(EventUrlPath::event($competition->slug), $series);
         }
 
+        // Its live video rooms go with it - the people in them are deleted at RealtimeKit (online-competitions/venue.md §2.7)
+        $liveVideoMeetings = $this->getLiveVideoMeetings->ofCompetition($competition->id->toString());
+
         $this->competitionRepository->delete($competition);
+
+        if ($liveVideoMeetings !== []) {
+            $this->messageBus->dispatch(
+                new DeleteLiveVideoNamesOfDeletedEvent(array_map(static fn (LiveVideoMeeting $meeting): string => $meeting->meetingId, $liveVideoMeetings)),
+                [new DispatchAfterCurrentBusStamp()],
+            );
+        }
     }
 
     /**

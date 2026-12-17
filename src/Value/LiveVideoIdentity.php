@@ -37,4 +37,9 @@ final readonly class LiveVideoIdentity
     {
         return str_starts_with($identity, self::HOST_PREFIX);
     }
+
+    public static function isViewer(string $identity): bool
+    {
+        return str_starts_with($identity, self::VIEWER_PREFIX);
+    }
 }

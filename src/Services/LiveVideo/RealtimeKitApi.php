@@ -28,6 +28,8 @@ final readonly class RealtimeKitApi
     public const float TIMEOUT_SECONDS = 3.0;
     public const float MAX_DURATION_SECONDS = 5.0;
     public const int PRESETS_PER_PAGE = 100;
+    public const int PARTICIPANTS_PER_PAGE = 100;
+    private const int MAX_PARTICIPANT_PAGES = 200;
 
     public function __construct(
         #[Autowire(service: 'realtimekit.http_client')]
@@ -147,6 +149,42 @@ final readonly class RealtimeKitApi
                 throw $e;
             }
         }
+    }
+
+    /**
+     * Everybody the meeting has, connected or not: participant id → the id we gave them
+     *
+     * @return array<string, string>
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function participants(string $meetingId): array
+    {
+        $participants = [];
+
+        for ($page = 1; $page <= self::MAX_PARTICIPANT_PAGES; $page++) {
+            $list = $this->call('participants', 'GET', sprintf(
+                '/meetings/%s/participants?page_no=%d&per_page=%d',
+                rawurlencode($meetingId),
+                $page,
+                self::PARTICIPANTS_PER_PAGE,
+            ));
+            $before = count($participants);
+
+            foreach ($list as $participant) {
+                if (is_array($participant) && is_string($participant['id'] ?? null)) {
+                    $customId = $participant['custom_participant_id'] ?? null;
+                    $participants[$participant['id']] = is_string($customId) ? $customId : '';
+                }
+            }
+
+            // Not "a page that is not full": RealtimeKit may give fewer a page than we ask for
+            if (count($participants) === $before) {
+                return $participants;
+            }
+        }
+
+        throw RealtimeKitRequestFailed::unexpected('participants');
     }
 
     /**

@@ -126,7 +126,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   expire, who may be heard = `voices` (`LiveVideoVoices`), whom the participant blocked = `hidden`
   (`GetLiveVideoHiddenIdentities`), nobody queues behind a slow API (`LiveVideoLocks`, `RealtimeKitPause` → 503, pages
   retry), our own camera reaches an SDK as a clone only and its copies go before the lens does (`track_copies.js`), roles from `LiveVideoRoles` by
-  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant). The switch
+  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant). RealtimeKit
+  keeps names until we delete them: daily `myspeedpuzzling:prune-live-video-names` 7 days after the event's end (its dates
+  and rounds as they are now), deleted events by `DeleteLiveVideoNamesOfDeletedEvent` - the policy promises it (§2.7). The
+  policy's "Last updated" = `PrivacyPolicyController::UPDATED_ON`, the texts' go-live list = venue.md §7. The switch
   "Participants see each other" only decides what our pages show (`live_video.*` texts). `StudioInvite`; after
   `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the video server" + Try again and keeps
   trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:

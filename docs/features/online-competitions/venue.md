@@ -275,6 +275,41 @@ frames, a voice allowed then muted at once, the camera following a reload to the
 - `@cloudflare/realtimekit` bundles `@cloudflare/realtimekit-callstats` (licence field `null`) - the SDK sends call
   statistics to Cloudflare: the privacy texts (§7) must say so.
 
+### 2.7 Names leave RealtimeKit 7 days after the event (branch `venue-privacy`, 2026-12-17)
+
+**What Cloudflare keeps** (its documentation and API schema, read 2026-12-17):
+
+| What | How long | Can we delete it? |
+|---|---|---|
+| Participant of a meeting (name, `custom_participant_id`) | indefinitely ([data retention](https://developers.cloudflare.com/realtime/realtimekit/platform/data-retention/)) | **yes**, `DELETE …/meetings/{id}/participants/{id}` ([participants](https://developers.cloudflare.com/realtime/realtimekit/concepts/participant/), [FAQ](https://developers.cloudflare.com/realtime/realtimekit/faq/)) |
+| Meeting (our title: ids only) | indefinitely (same page) | no method in the [API schema](https://github.com/cloudflare/api-schemas) (commit `3a5b1ed`) |
+| Past session and its people: `display_name`, `custom_participant_id`, `joined_at`, `left_at`, `duration` | **not stated** | no method: `/sessions` has reads only ([sessions](https://developers.cloudflare.com/api/resources/realtime_kit/subresources/sessions/)) |
+| Call analytics | 6 months (data retention) | no method |
+| Chat, recordings, transcripts, whiteboard | 7 days or indefinitely | we use none of them (`createMeeting()`, `LiveVideoRoles`) |
+
+Nothing documented says that deleting a participant takes the name out of past sessions, so the policy says that we
+cannot delete what Cloudflare keeps about past calls, and puts the 6 months only to the statistics.
+
+**What we do.** `myspeedpuzzling:prune-live-video-names [days=7]`, daily → `PruneLiveVideoNames`
+(`HandledOutsideTransaction`): for every room of an event that ended that long ago (`GetLiveVideoMeetings`), everybody
+RealtimeKit lists in the meeting is deleted (`LiveVideoNamesRemoval`), then the room and its members are forgotten here
+(`ForgetLiveVideoRoom`). A key asked for later makes a new room, cleared the same way.
+
+- **RealtimeKit's list decides**, not `live_video_member`: it also holds participants of a lost race or a failed deletion.
+  Hidden viewers of the watch page stay (called "Viewer", a random id, possibly thousands).
+- **The event has ended** = its last day and the planned end of its last round, as they stand today - never the day in the
+  room's name. An event moved or going on for weeks keeps everybody; a studio also waits for its own round, wherever it
+  moved. A room made less than a day ago and a room with somebody connected wait (a deletion throws people out).
+- **A failure** leaves the room for the next day; one warning per run, with the number of rooms. No answer, a refused
+  token or too many requests (Cloudflare: 1,200 calls in 5 minutes for everything together) end the run; a run stops
+  after 600 participants.
+- **A deleted event** (also with its series, or turned into a series) takes its rooms with it, so the meetings go into
+  `DeleteLiveVideoNamesOfDeletedEvent` (async, after the commit; Messenger retries).
+- Bans stay (`live_video_ban` is about the event). Who carries the video today does not matter, only whether
+  `REALTIMEKIT_*` is set: names sent before a switch back to LiveKit go too. Not set = nothing happens, quietly.
+- **Another `REALTIMEKIT_APP_ID` leaves the old app's names behind**: we can no longer reach them. Before changing it, run
+  the command with the old one until it reports nothing left, or delete the old app's participants in the dashboard.
+
 ## 3. Address and check-in (A)
 
 - `OnlineVenue`: organisation (unique), `slug` (unique, 3-20 characters, typed from a label), `passcode` (organisers see
@@ -390,10 +425,49 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
   `CompetePageControllerTest` expects one - venue-timelapse updates it. The texts say no more than the code must do: the
   video room is the event day's (`hall`), Cloudflare gets a name but no picture, and
   storage in the EU holds only with the bucket's `eu` jurisdiction (§6).
+- **What the texts say about the parts of [venue-parts.md](venue-parts.md)** (2026-12-17): the result goes to the
+  profile shortly after Done and waits hidden while the puzzle is secret; messages 30 days, reported ones in the
+  moderation records; the log of the hosts 30 days; slides 30 days after the event; tables; a solve in advance (its
+  time-lapse **is** the evidence, so the organisers watch it; pictures until 7 days after the end of the **round**);
+  unofficial results and winners with the name on the results page; the check-in page and its two cookies; names at
+  Cloudflare (§2.7).
 - **What the texts promise and the branches build:** the finish photo on the profile follows the player's "Show to
   others" like every result photo, with that switch next to it in the window after Done (also for a guest who claims
   later); deleting the account deletes the time-lapse pictures and videos **at once** while the evidence photos keep
   their periods; organisers open a time-lapse only with the player's permission.
+
+### Go-live list of the texts
+
+The sites show the policy the moment it is merged (`LEGAL_TEXTS_V2=1`), so `venue-privacy` is merged **in the release that
+switches the venue on**, with all of this true:
+
+- [ ] **"Last updated"** = that day: `PrivacyPolicyController::UPDATED_ON`, the only place (six languages and the tests
+      follow it).
+- [ ] **Cloudflare carries the live video** in the same release: `LIVE_VIDEO_PROVIDER=realtimekit` + `REALTIMEKIT_*` on the
+      web, the cron **and** the messenger containers; `myspeedpuzzling:live-video:roles` run once.
+- [ ] **Recording is off**: `record_on_start: false` in `RealtimeKitApi::createMeeting()`, no recording right in
+      `LiveVideoRoles`, none switched on in the app's dashboard (the same for transcripts and stored chat).
+- [ ] **Files of online rounds in the EU bucket** (R2 with the `eu` jurisdiction, §6) - photos, time-lapses, slides.
+- [ ] **Cloudflare's data processing agreement in place** for the account - checked by Jan.
+- [ ] **Cron** on lily: `myspeedpuzzling:prune-live-video-names` daily; `prune-online-media` knows the new kinds (pictures 7
+      days, of a solve in advance from the end of the round; videos 30 days); messages, the hosts' log and slides 30 days.
+- [ ] **Each part below is live, or its sentences go out again** (all six languages):
+
+| Sentences | Branch |
+|---|---|
+| Check-in page (22 "Joining"), cookies `msp_venue` + `msp_venue_wait` (14) | `venue-address` |
+| Time-lapse: own consent, own download, sharing, deleted at once with the account (16, 22, "How to delete your data") | `venue-timelapse` |
+| Result and photo on the profile, hidden while the puzzle is secret; messages to and from the hosts; microphone test (19) | `venue-round` |
+| Lounge, tables, chats, reports, the hosts' log | `venue-lounge` |
+| Slides | `venue-studio` |
+| Unofficial results, giveaways | `venue-extras` |
+| Solving in advance | `venue-recorded` |
+
+**Open, for the branches:** check-in rows keep the typed name as long as the event (the texts say so); a `live_video_ban`
+row has no end of its own; the finished **video** of a solve in advance goes 30 days after it was made, which can be before
+the round - the branch either counts it from the end of the round too and changes the table's row, or lets nobody start
+earlier than that. Whether a deleted participant's name disappears from past sessions can be tried once on a test app
+(join, delete, read `/sessions/{id}/participants`); if it does, the sentence about Cloudflare's own data gets shorter.
 
 ## 8. Results and links
 

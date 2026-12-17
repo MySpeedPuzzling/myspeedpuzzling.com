@@ -12,6 +12,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  * The test replacement of Cloudflare RealtimeKit's REST API (RealtimeKitApi's HTTP client, config/services_test.php):
  * every request is recorded and answered like RealtimeKit would - a meeting or a participant gets a made-up id, a key
  * is a made-up string naming the participant -, unless a response was queued. No test ever talks to RealtimeKit.
+ * Participants stay in their meeting until they are deleted, so a list answers who is left (inMeeting() puts somebody in).
  * A 404 is told with the API's own words (notFound()); during() runs something while RealtimeKit "works" on a request.
  * STATIC on purpose, like LiveKitHttpMock (the browser reboots the kernel between requests). Call reset() in setUp().
  */
@@ -24,6 +25,9 @@ final class RealtimeKitHttpMock
     private static array $queued = [];
 
     private static int $sequence = 0;
+
+    /** @var array<string, array<string, string>> meeting id → participant id → custom participant id */
+    private static array $participants = [];
 
     /** @var null|array{path: string, do: Closure(): void} */
     private static null|array $during = null;
@@ -41,7 +45,7 @@ final class RealtimeKitHttpMock
                 $do();
             }
 
-            return array_shift(self::$queued) ?? self::answerFor($method, $url);
+            return array_shift(self::$queued) ?? self::answerFor($method, $url, is_array($decoded) ? $decoded : []);
         });
     }
 
@@ -101,13 +105,46 @@ final class RealtimeKitHttpMock
         self::$requests = [];
         self::$queued = [];
         self::$sequence = 0;
+        self::$participants = [];
         self::$during = null;
     }
 
-    private static function answerFor(string $method, string $url): MockResponse
+    /**
+     * @param array<string, string> $participants participant id → custom participant id
+     */
+    public static function inMeeting(string $meetingId, array $participants): void
+    {
+        self::$participants[$meetingId] = [...(self::$participants[$meetingId] ?? []), ...$participants];
+    }
+
+    /**
+     * @return array<string, string> participant id → custom participant id
+     */
+    public static function participantsOf(string $meetingId): array
+    {
+        return self::$participants[$meetingId] ?? [];
+    }
+
+    /**
+     * @param array<mixed> $body
+     */
+    private static function answerFor(string $method, string $url, array $body): MockResponse
     {
         $path = (string) parse_url($url, PHP_URL_PATH);
         self::$sequence++;
+
+        if (preg_match('~/meetings/([^/]+)/participants(?:/([^/]+))?$~', $path, $matches) === 1) {
+            $meetingId = $matches[1];
+
+            if ($method === 'POST') {
+                $customId = $body['custom_participant_id'] ?? null;
+                self::inMeeting($meetingId, ['participant-' . self::$sequence => is_string($customId) ? $customId : '']);
+            } elseif ($method === 'DELETE' && isset($matches[2])) {
+                unset(self::$participants[$meetingId][$matches[2]]);
+            } elseif ($method === 'GET' && isset($matches[2]) === false) {
+                return self::answer(self::participantsPage($meetingId, $url));
+            }
+        }
 
         return match (true) {
             $method === 'POST' && str_ends_with($path, '/meetings') => self::answer(['id' => 'meeting-' . self::$sequence]),
@@ -118,5 +155,22 @@ final class RealtimeKitHttpMock
             $method === 'POST' && str_ends_with($path, '/presets') => self::answer(['id' => 'preset-' . self::$sequence]),
             default => self::answer([]),
         };
+    }
+
+    /**
+     * @return list<array{id: string, custom_participant_id: string, name: string, preset_name: string}>
+     */
+    private static function participantsPage(string $meetingId, string $url): array
+    {
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $perPage = is_numeric($query['per_page'] ?? null) ? max(1, (int) $query['per_page']) : 25;
+        $page = is_numeric($query['page_no'] ?? null) ? max(1, (int) $query['page_no']) : 1;
+        $list = [];
+
+        foreach (array_slice(self::participantsOf($meetingId), ($page - 1) * $perPage, $perPage, true) as $id => $customId) {
+            $list[] = ['id' => $id, 'custom_participant_id' => $customId, 'name' => 'Somebody', 'preset_name' => 'puzzler'];
+        }
+
+        return $list;
     }
 }

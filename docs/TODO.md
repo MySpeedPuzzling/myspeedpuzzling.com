@@ -144,6 +144,8 @@ that would otherwise be forgotten. Newest section on top.
   room and offer it again) and a text for a banned participant's page.
 - [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was).
 - [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
+- [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-names` (venue.md §2.7) - before the first real room;
+  does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
   privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
 

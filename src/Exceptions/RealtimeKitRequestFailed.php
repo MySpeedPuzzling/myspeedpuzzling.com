@@ -66,4 +66,13 @@ final class RealtimeKitRequestFailed extends RuntimeException
     {
         return $this->httpStatus === 404;
     }
+
+    /**
+     * Not about this meeting or person: the next call would fail the same way (no answer, a refused token, too many
+     * requests)
+     */
+    public function concernsEveryCall(): bool
+    {
+        return $this->isUnreachable || in_array($this->httpStatus, [401, 403, 429], true);
+    }
 }

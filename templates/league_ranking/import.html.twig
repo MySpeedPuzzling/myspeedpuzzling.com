@@ -1,0 +1,56 @@
+{% extends 'league_ranking/_layout.html.twig' %}
+
+{# Points the organiser brings along (RankingImportController). Variables: form (RankingImportFormType), imports (list<LeagueRankingImport>) #}
+
+{% set page_title = 'league_ranking.tabs.points'|trans %}
+{% set active = 'points' %}
+
+{% block ranking_content %}
+    <div class="mng-narrow">
+        {% if imports is not empty %}
+            <section class="mng-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.lists'|trans}, with_context: false) }}
+                <div class="mng-card mng-card--list">
+                    <ul class="mng-list" data-ranking-imports>
+                        {% for import in imports %}
+                            <li class="mng-row">
+                                <div class="mng-row-main">
+                                    <div class="mng-row-title">{{ import.fileName }}</div>
+                                    <span class="mng-row-sub">{{ 'league_ranking.import.added_at'|trans({'%date%': import.importedAt|format_date('medium', timezone: 'UTC')}) }}</span>
+                                </div>
+                                <div class="mng-row-aside">
+                                    <form method="post" action="{{ path('ranking_import_remove', {leagueId: league_id, importId: import.id}) }}"
+                                        data-mng-confirm="{{ 'league_ranking.import.remove_question'|trans({'%file%': import.fileName}) }}" data-mng-confirm-text="{{ 'league_ranking.import.remove_text'|trans }}" data-mng-confirm-danger>
+                                        <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                                        <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'league_ranking.import.remove'|trans }}</button>
+                                    </form>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </section>
+        {% endif %}
+
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.title'|trans, help: 'league_ranking.import.intro'|trans}, with_context: false) }}
+            {{ form_start(form, {attr: {class: 'mng-card', 'data-turbo': 'false'}}) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.file, {row_attr: {class: 'mb-3'}}) }}
+                <button type="submit" class="btn btn-primary">{{ 'league_ranking.import.read'|trans }}</button>
+                <p class="form-text mb-0">{{ 'league_ranking.import.nothing_yet'|trans }}</p>
+            {{ form_end(form) }}
+        </section>
+
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.columns_title'|trans, help: 'league_ranking.import.columns_help'|trans}, with_context: false) }}
+            <div class="mng-card">
+                <ul class="mb-0 rk-columns">
+                    {% for field in enum_cases('SpeedPuzzling\\Web\\Value\\League\\Ranking\\RankingImportField') %}
+                        <li><strong>{{ ('league_ranking.import.field.' ~ field.value)|trans }}</strong>{% if field.required %} <span class="rk-sub">({{ 'league_ranking.import.needed'|trans }})</span>{% endif %} - {{ ('league_ranking.import.field_help.' ~ field.value)|trans }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+    </div>
+{% endblock %}

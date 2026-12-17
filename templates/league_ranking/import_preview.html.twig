@@ -1,0 +1,142 @@
+{% extends 'league_ranking/_layout.html.twig' %}
+
+{#
+    What a list of points would do (RankingImportPreviewController) - nothing is written yet. Variables: file_name, sheets,
+    sheet, preview (RankingImportPreview, null = the file could not be read), import_token.
+#}
+
+{% set page_title = 'league_ranking.import.preview_title'|trans %}
+{% set active = 'points' %}
+{% set crumb = {label: 'league_ranking.tabs.points'|trans, url: path('ranking_import', {leagueId: league.id.toString})} %}
+{% set shown = 100 %}
+
+{% block ranking_content %}
+    {% set discard %}
+        <form method="post" action="{{ path('ranking_import_discard', {leagueId: league_id, token: import_token}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+            <button type="submit" class="mng-quiet">{{ 'league_ranking.import.discard'|trans }}</button>
+        </form>
+    {% endset %}
+    {% if preview is null %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'league_ranking.import.not_read'|trans, text: 'league_ranking.import.not_read_help'|trans} %}
+            {% block actions %}{{ discard }}{% endblock %}
+        {% endembed %}
+    {% else %}
+        {% set lines = preview.lines %}
+        {% set refused = preview.refused %}
+        {% set waiting = preview.waiting %}
+        {% set missing = preview.missingColumns %}
+
+        <section class="mng-section" data-ranking-import-preview>
+            {{ include('organizer/_section_head.html.twig', {title: file_name, help: 'league_ranking.import.preview_help'|trans}, with_context: false) }}
+
+            {% if missing is not empty %}
+                {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'league_ranking.import.missing_title'|trans, text: 'league_ranking.import.missing_text'|trans({'%columns%': missing|map(field => ('league_ranking.import.field.' ~ field.value)|trans)|join(', ')}), attr: 'data-ranking-missing-columns'}) }}
+            {% elseif lines is not empty %}
+                <form method="post" action="{{ path('ranking_import_apply', {leagueId: league_id, token: import_token}) }}" class="mng-card" data-ranking-import-apply>
+                    <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                    <input type="hidden" name="replaces" value="{{ preview.replaces ? preview.replaces.id }}">
+                    <ul class="rk-facts">
+                        <li><strong>{{ 'league_ranking.import.sum_lines'|trans({'%count%': lines|length}) }}</strong></li>
+                        <li>{{ 'league_ranking.import.sum_new'|trans({'%count%': preview.newPeople}) }}</li>
+                        {% if preview.replaces %}<li data-ranking-replaces>{{ 'league_ranking.import.sum_replaces'|trans({'%count%': preview.linesReplaced, '%file%': preview.replaces.fileName, '%date%': preview.replaces.importedAt|format_date('medium', timezone: 'UTC')}) }}</li>{% endif %}
+                        {% if waiting is not empty %}<li data-ranking-import-waiting>{{ 'league_ranking.import.sum_waiting'|trans({'%count%': waiting|length}) }}</li>{% endif %}
+                        {% if refused is not empty %}<li data-ranking-import-refused>{{ 'league_ranking.import.sum_refused'|trans({'%count%': refused|length}) }}</li>{% endif %}
+                    </ul>
+                    {% if not league_head(league_id).ranking.importedNamesPublic %}
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="ranking-names" name="names_may_be_shown" value="1">
+                            <label class="form-check-label" for="ranking-names">{{ 'league_ranking.import.names'|trans }}<span class="form-text d-block">{{ 'league_ranking.import.names_help'|trans }}</span></label>
+                        </div>
+                    {% endif %}
+                    <div class="mng-edit-actions"><button type="submit" class="btn btn-primary">{{ 'league_ranking.import.apply'|trans({'%count%': lines|length}) }}</button></div>
+                </form>
+            {% endif %}
+
+            {% if preview.countedAlready is not empty %}
+                {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'league_ranking.import.twice_title'|trans, text: 'league_ranking.import.twice_text'|trans({'%events%': preview.countedAlready|slice(0, 5)|join(', ')}), attr: 'data-ranking-counted-already'}) }}
+            {% endif %}
+            {% if preview.dayFirst is null %}
+                {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'league_ranking.import.day_title'|trans, text: 'league_ranking.import.day_text'|trans, attr: 'data-ranking-day-unsure'}) }}
+            {% endif %}
+        </section>
+
+        {% if refused is not empty and missing is empty %}
+            <section class="mng-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.refused_title'|trans({'%count%': refused|length}), help: 'league_ranking.import.refused_help'|trans}, with_context: false) }}
+                <div class="mng-card mng-card--list"><ul class="mng-list" data-ranking-refused>
+                    {% for row in refused|slice(0, shown) %}
+                        <li class="mng-row"><div class="mng-row-main"><div class="mng-row-title">{{ 'league_ranking.import.row'|trans({'%row%': row.number}) }}</div>
+                            <span class="mng-row-sub">{% for field, value in row.problems %}{{ ('league_ranking.import.' ~ (value is empty ? 'problem_empty' : 'problem'))|trans({'%field%': ('league_ranking.import.field.' ~ field)|trans, '%value%': value|slice(0, 60)}) }} {% endfor %}</span></div></li>
+                    {% endfor %}
+                </ul></div>
+                {% if refused|length > shown %}<p class="mng-section-help mt-2">{{ 'league_ranking.import.and_more'|trans({'%count%': refused|length - shown}) }}</p>{% endif %}
+            </section>
+        {% endif %}
+
+        {% if waiting is not empty %}
+            <section class="mng-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.waiting_title'|trans({'%count%': waiting|length}), help: 'league_ranking.import.waiting_help'|trans}, with_context: false) }}
+                <div class="mng-card mng-card--list"><ul class="mng-list" data-ranking-preview-waiting>
+                    {% for row in waiting|slice(0, shown) %}
+                        <li class="mng-row"><div class="mng-row-main"><div class="mng-row-title">{{ row.line.name }}</div>
+                            <span class="mng-row-sub">{{ 'league_ranking.import.row'|trans({'%row%': row.number}) }} · {{ row.line.eventName }} · {{ row.line.day|format_date('medium', timezone: 'UTC') }}</span>
+                            <span class="mng-row-sub">{{ ('league_ranking.who.wait.' ~ preview.who[row.number].wait.value)|trans({'%name%': row.line.name}) }}</span></div></li>
+                    {% endfor %}
+                </ul></div>
+                {% if waiting|length > shown %}<p class="mng-section-help mt-2">{{ 'league_ranking.import.and_more'|trans({'%count%': waiting|length - shown}) }}</p>{% endif %}
+            </section>
+        {% endif %}
+
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.how_title'|trans, help: 'league_ranking.import.how_help'|trans}, with_context: false) }}
+            <form method="post" action="{{ path('ranking_import_choices', {leagueId: league_id, token: import_token}) }}" class="mng-card" data-ranking-import-choices>
+                <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                {% if sheets|length > 1 %}
+                    <div class="mb-3"><label class="form-label" for="ranking-sheet">{{ 'league_ranking.import.sheet'|trans }}</label>
+                        <select class="form-select" id="ranking-sheet" name="sheet">{% for item in sheets %}<option value="{{ loop.index0 }}"{{ loop.index0 == sheet ? ' selected' }}>{{ item.name }}</option>{% endfor %}</select></div>
+                {% endif %}
+                <div class="rk-mapping">
+                    {% for field in enum_cases('SpeedPuzzling\\Web\\Value\\League\\Ranking\\RankingImportField') %}
+                        <div><label class="form-label" for="ranking-column-{{ field.value }}">{{ ('league_ranking.import.field.' ~ field.value)|trans }}{% if field.required %} *{% endif %}</label>
+                            <select class="form-select" id="ranking-column-{{ field.value }}" name="columns[{{ field.value }}]">
+                                <option value="">{{ 'league_ranking.import.no_column'|trans }}</option>
+                                {% for header in preview.sheet.headers %}<option value="{{ loop.index0 }}"{{ (preview.columns[field.value] ?? null) is same as(loop.index0) ? ' selected' }}>{{ header ?: 'league_ranking.import.column'|trans({'%number%': loop.index}) }}</option>{% endfor %}
+                            </select></div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3"><label class="form-label" for="ranking-day-first">{{ 'league_ranking.import.day_order'|trans }}</label>
+                    <select class="form-select" id="ranking-day-first" name="day_first">
+                        <option value="1"{{ preview.dayFirstUsed ? ' selected' }}>{{ 'league_ranking.import.day_first'|trans }}</option>
+                        <option value="0"{{ preview.dayFirstUsed ? '' : ' selected' }}>{{ 'league_ranking.import.month_first'|trans }}</option>
+                    </select></div>
+                {% if preview.imports is not empty %}
+                    <div class="mt-3"><label class="form-label" for="ranking-replaces">{{ 'league_ranking.import.replaces'|trans }}</label>
+                        <select class="form-select" id="ranking-replaces" name="replaces">
+                            <option value="">{{ 'league_ranking.import.add_as_new'|trans }}</option>
+                            {% for import in preview.imports %}<option value="{{ import.id }}"{{ preview.replaces is same as(import) ? ' selected' }}>{{ 'league_ranking.import.instead_of'|trans({'%file%': import.fileName, '%date%': import.importedAt|format_date('medium', timezone: 'UTC')}) }}</option>{% endfor %}
+                        </select></div>
+                {% endif %}
+                <div class="mng-edit-actions mt-3"><button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.import.read_again'|trans }}</button></div>
+            </form>
+            <div class="mt-3">{{ discard }}</div>
+        </section>
+
+        {% if lines is not empty %}
+            <section class="mng-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.lines_title'|trans}, with_context: false) }}
+                <div class="mng-card mng-card--list"><ul class="mng-list" data-ranking-preview-lines>
+                    {% for row in preview.rows|filter(row => row.line is not null)|slice(0, shown) %}
+                        {% set who = preview.who[row.number] %}
+                        <li class="mng-row"><div class="mng-row-main"><div class="mng-row-title">{{ row.line.name }}{% if row.line.country %} <span class="fi fi-{{ row.line.country }}" role="img" aria-label="{{ row.line.country|upper|country_name }}"></span>{% endif %}</div>
+                            <span class="mng-row-sub">{{ row.line.eventName }} · {{ row.line.day|format_date('medium', timezone: 'UTC') }}{% if row.line.place and row.line.fieldSize %} · {{ 'league_ranking.line.place_of'|trans({'%place%': row.line.place, '%field%': row.line.fieldSize}) }}{% elseif row.line.place %} · {{ 'league_ranking.line.place'|trans({'%place%': row.line.place}) }}{% endif %}{% if row.line.events > 1 %} · {{ 'league_ranking.line.several'|trans({'%count%': row.line.events}) }}{% endif %}</span>
+                            <span class="mng-row-sub">{{ who.wait ? 'league_ranking.import.who_waits'|trans : (who.isNew ? 'league_ranking.import.who_new'|trans : 'league_ranking.import.who_joins'|trans({'%name%': who.name})) }}</span>
+                            {% for field, value in row.ignored %}<span class="mng-row-sub rk-off">{{ 'league_ranking.import.ignored'|trans({'%field%': ('league_ranking.import.field.' ~ field)|trans, '%value%': value|slice(0, 60)}) }}</span>{% endfor %}</div>
+                            <div class="mng-row-aside"><strong>{{ include('league/ranking/_points.html.twig', {points: row.line.points}, with_context: false) }}</strong></div></li>
+                    {% endfor %}
+                </ul></div>
+                {% if lines|length > shown %}<p class="mng-section-help mt-2">{{ 'league_ranking.import.and_more'|trans({'%count%': lines|length - shown}) }}</p>{% endif %}
+            </section>
+        {% endif %}
+    {% endif %}
+{% endblock %}

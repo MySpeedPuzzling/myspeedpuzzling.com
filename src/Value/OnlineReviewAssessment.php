@@ -287,7 +287,7 @@ final readonly class OnlineReviewAssessment
 
     private static function finishTap(OnlineReviewTap $tap): OnlineFinishTap
     {
-        return new OnlineFinishTap($tap->eventId, $tap->deviceId, $tap->momentMs, $tap->receivedAtMs, $tap->undone, $tap->continued);
+        return new OnlineFinishTap($tap->eventId, $tap->deviceId, $tap->momentMs, $tap->receivedAtMs, $tap->undone, $tap->continued, $tap->takenBackAtMs);
     }
 
     /**
@@ -474,15 +474,26 @@ final readonly class OnlineReviewAssessment
         [$startMs, $endMs] = self::window($clock);
         $undone = [];
         $continued = [];
+        $takenBackAt = [];
 
         foreach ($events as $event) {
             $tapId = $event['payload']['eventId'] ?? null;
 
-            if ($event['type'] === OnlineEventType::FinishButtonUndone->value && is_string($tapId)) {
-                $undone[strtolower($tapId)] = true;
-            } elseif ($event['type'] === OnlineEventType::FinishButtonContinued->value && is_string($tapId)) {
-                $continued[strtolower($tapId)] = true;
+            if (!is_string($tapId)) {
+                continue;
             }
+
+            $tapId = strtolower($tapId);
+
+            if ($event['type'] === OnlineEventType::FinishButtonUndone->value) {
+                $undone[$tapId] = true;
+            } elseif ($event['type'] === OnlineEventType::FinishButtonContinued->value) {
+                $continued[$tapId] = true;
+            } else {
+                continue;
+            }
+
+            $takenBackAt[$tapId] = min($takenBackAt[$tapId] ?? PHP_INT_MAX, $event['client_ms']);
         }
 
         $taps = [];
@@ -510,6 +521,7 @@ final readonly class OnlineReviewAssessment
                 heardMeanwhile: $event['heard_meanwhile'],
                 seconds: $position === OnlineReviewTap::IN_ROUND ? intdiv($momentMs - $startMs, 1000) : null,
                 continued: isset($continued[strtolower($event['id'])]),
+                takenBackAtMs: $takenBackAt[strtolower($event['id'])] ?? null,
             );
         }
 

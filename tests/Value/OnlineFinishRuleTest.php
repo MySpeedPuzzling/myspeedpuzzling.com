@@ -38,7 +38,7 @@ final class OnlineFinishRuleTest extends TestCase
     #[DataProvider('cases')]
     public function testCase(array $case): void
     {
-        /** @var list<array{id: string, device: string, momentMs: int, arrivalMs: null|int, undone?: bool, continued?: bool}> $rows */
+        /** @var list<array{id: string, device: string, momentMs: int, arrivalMs: null|int, undone?: bool, continued?: bool, takenBackAtMs?: int}> $rows */
         $rows = $case['taps'];
         $taps = array_map(static fn (array $tap): OnlineFinishTap => new OnlineFinishTap(
             eventId: $tap['id'],
@@ -47,6 +47,7 @@ final class OnlineFinishRuleTest extends TestCase
             arrivalMs: $tap['arrivalMs'],
             undone: $tap['undone'] ?? false,
             continued: $tap['continued'] ?? false,
+            takenBackAtMs: $tap['takenBackAtMs'] ?? null,
         ), $rows);
         $confirmed = is_int($case['confirmedMomentMs'] ?? null) ? $case['confirmedMomentMs'] : null;
         $fromMs = is_int($case['fromMs'] ?? null) ? $case['fromMs'] : null;

@@ -14,7 +14,9 @@ namespace SpeedPuzzling\Web\Value;
  *
  * 1. Taps of one run from **different** devices within the undo window (UNDO_WINDOW_MS) are one finish: by moment, a
  *    tap joins the finish before it when its device has no tap in it yet and it lies at most UNDO_WINDOW_MS after that
- *    finish's first tap. Two taps of one device are never one finish.
+ *    finish's first tap - and before the moment any tap of that finish was taken back (`takenBackAtMs`: a tap after
+ *    an undo or "Keep puzzling" is a new finish, never swallowed by the one taken back). Two taps of one device are
+ *    never one finish.
  * 2. Its moment is the earliest of its taps. An undo of any of its taps takes back all of them; "Keep puzzling" too when
  *    `keepPuzzlingTakesBack` (the page and the automatic confirmation - the participant's own word). Without it (the
  *    review's suggestion, which shows a tap the participant continued from, as it always did) such a finish stays,
@@ -37,7 +39,8 @@ final readonly class OnlineFinishRule
      * @param list<string> $earlierElsewhere the taps the host should see: of another device than the finish's, earlier
      *                                       than it, which did not move it (by moment)
      * @param list<int> $continuedMomentsMs the moments of every tap of a finish "Keep puzzling" took back
-     * @param int $countingFinishes the finishes with a tap not undone - several taps of the participant
+     * @param int $countingFinishes the finishes none of whose taps was undone - several taps of the participant (a
+     *                              finish continued from counts, as a tap continued from always did)
      */
     private function __construct(
         public null|OnlineFinish $finish,
@@ -84,13 +87,11 @@ final readonly class OnlineFinishRule
             $undone = array_any($group, static fn (OnlineFinishTap $tap): bool => $tap->undone);
             $continued = array_any($group, static fn (OnlineFinishTap $tap): bool => $tap->continued);
 
-            if (array_any($group, static fn (OnlineFinishTap $tap): bool => $tap->undone === false)) {
-                $countingFinishes++;
-            }
-
             if ($undone) {
                 continue;
             }
+
+            $countingFinishes++;
 
             if ($continued) {
                 foreach ($group as $tap) {
@@ -195,6 +196,7 @@ final readonly class OnlineFinishRule
     {
         $undone = [];
         $continued = [];
+        $takenBackAt = [];
 
         foreach ($events as $event) {
             $tapId = $event['payload']['eventId'] ?? null;
@@ -203,11 +205,17 @@ final readonly class OnlineFinishRule
                 continue;
             }
 
+            $tapId = strtolower($tapId);
+
             if ($event['type'] === OnlineEventType::FinishButtonUndone->value) {
-                $undone[strtolower($tapId)] = true;
+                $undone[$tapId] = true;
             } elseif ($event['type'] === OnlineEventType::FinishButtonContinued->value) {
-                $continued[strtolower($tapId)] = true;
+                $continued[$tapId] = true;
+            } else {
+                continue;
             }
+
+            $takenBackAt[$tapId] = min($takenBackAt[$tapId] ?? PHP_INT_MAX, $event['client_ms']);
         }
 
         $taps = [];
@@ -225,6 +233,7 @@ final readonly class OnlineFinishRule
                 arrivalMs: $event['received_at_ms'],
                 undone: isset($undone[$id]),
                 continued: isset($continued[$id]),
+                takenBackAtMs: $takenBackAt[$id] ?? null,
             );
         }
 
@@ -237,6 +246,11 @@ final readonly class OnlineFinishRule
     private static function joins(array $group, OnlineFinishTap $tap): bool
     {
         if ($tap->momentMs - $group[0]->momentMs > self::UNDO_WINDOW_MS) {
+            return false;
+        }
+
+        // Made after the finish was taken back (undo or "Keep puzzling" on either device): a finish of its own
+        if (array_any($group, static fn (OnlineFinishTap $member): bool => $member->takenBackAtMs !== null && $tap->momentMs >= $member->takenBackAtMs)) {
             return false;
         }
 

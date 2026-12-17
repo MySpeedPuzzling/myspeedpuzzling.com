@@ -1,5 +1,5 @@
 {
-    "about": "The finish rule's cases (docs/features/online-competitions/venue.md §4): src/Value/OnlineFinishRule.php (tests/Value/OnlineFinishRuleTest.php) and its twin assets/online/compete_flow.js finishOf() (tests/online-finish-rule-harness.mjs) must both give `expect` - `page` with Keep puzzling taking a finish back (the page, the automatic confirmation), `review` without (the review's suggestion). A tap: id, device, momentMs, arrivalMs (null = still in the device's outbox), undone, continued. Moments are plain numbers, never the real time.",
+    "about": "The finish rule's cases (docs/features/online-competitions/venue.md §4): src/Value/OnlineFinishRule.php (tests/Value/OnlineFinishRuleTest.php) and its twin assets/online/compete_flow.js finishOf() (tests/online-finish-rule-harness.mjs) must both give `expect` - `page` with Keep puzzling taking a finish back (the page, the automatic confirmation), `review` without (the review's suggestion). A tap: id, device, momentMs, arrivalMs (null = still in the device's outbox), undone, continued, takenBackAtMs (the undo's or Keep puzzling's own moment - a tap made after it is a finish of its own). Moments are plain numbers, never the real time.",
     "cases": [
         {
             "name": "one device, one tap",
@@ -304,7 +304,7 @@
                 "page": null,
                 "review": null,
                 "earlierElsewhere": [],
-                "countingFinishes": 1
+                "countingFinishes": 0
             }
         },
         {
@@ -603,14 +603,15 @@
             }
         },
         {
-            "name": "undo, then a late tap of that finish from the other device: still taken back",
+            "name": "undo, then a late tap of that finish from the other device, made before the undo: still taken back",
             "taps": [
                 {
                     "id": "a1",
                     "device": "A",
                     "momentMs": 100000,
                     "arrivalMs": 100100,
-                    "undone": true
+                    "undone": true,
+                    "takenBackAtMs": 105000
                 },
                 {
                     "id": "b1",
@@ -623,7 +624,7 @@
                 "page": null,
                 "review": null,
                 "earlierElsewhere": [],
-                "countingFinishes": 1
+                "countingFinishes": 0
             }
         },
         {
@@ -765,6 +766,175 @@
                 "review": null,
                 "earlierElsewhere": [],
                 "countingFinishes": 0
+            }
+        },
+        {
+            "name": "undo on one device, then a real Done on the other after the undo: a finish of its own",
+            "taps": [
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100,
+                    "undone": true,
+                    "takenBackAtMs": 102000
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 107000,
+                    "arrivalMs": 107100
+                }
+            ],
+            "expect": {
+                "page": {
+                    "id": "b1",
+                    "momentMs": 107000,
+                    "lastMomentMs": 107000
+                },
+                "review": {
+                    "id": "b1",
+                    "momentMs": 107000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
+        },
+        {
+            "name": "undo on one device, then a Done on the other that arrives first but was made after the undo: a finish of its own",
+            "taps": [
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 107000,
+                    "arrivalMs": 107100
+                },
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 200000,
+                    "undone": true,
+                    "takenBackAtMs": 102000
+                }
+            ],
+            "expect": {
+                "page": {
+                    "id": "b1",
+                    "momentMs": 107000,
+                    "lastMomentMs": 107000
+                },
+                "review": {
+                    "id": "b1",
+                    "momentMs": 107000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
+        },
+        {
+            "name": "Keep puzzling on one device, then Done on the other within 10 s of the first tap: a finish of its own",
+            "taps": [
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100,
+                    "continued": true,
+                    "takenBackAtMs": 103000
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 108000,
+                    "arrivalMs": 108100
+                }
+            ],
+            "expect": {
+                "page": {
+                    "id": "b1",
+                    "momentMs": 108000,
+                    "lastMomentMs": 108000
+                },
+                "review": {
+                    "id": "b1",
+                    "momentMs": 108000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2,
+                "continuedMomentsMs": [
+                    100000
+                ]
+            }
+        },
+        {
+            "name": "one device whose id was lost after a reload: undo, then a tap under its new id stands",
+            "taps": [
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100,
+                    "undone": true,
+                    "takenBackAtMs": 101000
+                },
+                {
+                    "id": "x1",
+                    "device": "X",
+                    "momentMs": 104000,
+                    "arrivalMs": 104100
+                }
+            ],
+            "expect": {
+                "page": {
+                    "id": "x1",
+                    "momentMs": 104000,
+                    "lastMomentMs": 104000
+                },
+                "review": {
+                    "id": "x1",
+                    "momentMs": 104000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
+        },
+        {
+            "name": "a finish taken back by undo does not count towards several taps",
+            "taps": [
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 101000,
+                    "arrivalMs": 101100,
+                    "undone": true,
+                    "takenBackAtMs": 103000
+                },
+                {
+                    "id": "a2",
+                    "device": "A",
+                    "momentMs": 300000,
+                    "arrivalMs": 300100
+                }
+            ],
+            "expect": {
+                "page": {
+                    "id": "a2",
+                    "momentMs": 300000,
+                    "lastMomentMs": 300000
+                },
+                "review": {
+                    "id": "a2",
+                    "momentMs": 300000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
             }
         }
     ]

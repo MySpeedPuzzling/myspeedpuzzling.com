@@ -34,6 +34,8 @@ readonly final class OnlineReviewTap implements \JsonSerializable
         public null|int $seconds,
         // "Keep puzzling" named it (`finish.button.continued`) - on whichever device (venue.md §4)
         public bool $continued = false,
+        // When it was taken back (the undo's or "Keep puzzling"'s moment) - a later tap is a finish of its own
+        public null|int $takenBackAtMs = null,
     ) {
     }
 

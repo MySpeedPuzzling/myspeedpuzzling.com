@@ -58,7 +58,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   Two devices (venue.md §4): `finish` is the finish that stands - of whichever device of the entry
  *   (`{eventId, momentMs, deviceId, lastMomentMs}`, OnlineFinishRule with "Keep puzzling" taking it back, a confirmed
  *   result's moment frozen; null: none), `runTaps` the run's Finished taps inside the round in the order the server got
- *   them (`{eventId, momentMs, deviceId, receivedAtMs, undone, continued}` - the page's own judgement runs the same rule
+ *   them (`{eventId, momentMs, deviceId, receivedAtMs, undone, continued, takenBackAtMs}` - the page's own judgement runs the same rule
  *   over them and its taps not sent yet: compete_flow.js pageFinish()), `devices` the entry's devices in a pairing
  *   (`{deviceId, camera, controls, sound}` - empty for a device alone; then `mercure` also lists the entry's private
  *   signal topic, OnlineEntryLiveSignal).
@@ -92,7 +92,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     reportedPieces: null|int,
  *     review: string,
  *     finish: null|array{eventId: string, momentMs: int, deviceId: string, lastMomentMs: int},
- *     runTaps: list<array{eventId: string, momentMs: int, deviceId: string, receivedAtMs: int, undone: bool, continued: bool}>,
+ *     runTaps: list<array{eventId: string, momentMs: int, deviceId: string, receivedAtMs: int, undone: bool, continued: bool, takenBackAtMs: int|null}>,
  *     devices: list<array{deviceId: string, camera: bool, controls: bool, sound: bool}>,
  * }
  * @phpstan-type OnlineState array{
@@ -240,6 +240,7 @@ readonly final class OnlineRoundState
                 'receivedAtMs' => $tap->arrivalMs ?? 0,
                 'undone' => $tap->undone,
                 'continued' => $tap->continued,
+                'takenBackAtMs' => $tap->takenBackAtMs,
             ], $runTaps),
             'devices' => array_map(static fn (OnlineEntryDevice $device): array => [
                 'deviceId' => $device->deviceId,

@@ -682,8 +682,9 @@ export default class extends Controller {
             return;
         }
 
-        this.takeBack(finish, 'undone');
-        this.record('finish.button.undone', { eventId: finish.eventId });
+        const at = this.clock.stamp();
+        this.takeBack(finish, 'undone', at.clientMs);
+        this.record('finish.button.undone', { eventId: finish.eventId }, { stamp: at });
         this.render();
     }
 
@@ -691,25 +692,29 @@ export default class extends Controller {
         const finish = this.shownFinish();
 
         if (finish !== null) {
-            this.takeBack(finish, 'continued');
+            const at = this.clock.stamp();
+            this.takeBack(finish, 'continued', at.clientMs);
             // The server learns it too: the tap stays as evidence, but it is not the finish - an automatic result gives way
             // to the next tap or to the pieces at time-up, and a round that ends now still asks this page its end
-            this.record('finish.button.continued', { eventId: finish.eventId });
+            this.record('finish.button.continued', { eventId: finish.eventId }, { stamp: at });
             this.render();
         }
     }
 
     /**
      * An undo or "Keep puzzling" of the finish shown - this device's own tap, or another device's (kept apart until the
-     * state knows it; the server takes back every tap of that finish, venue.md §4)
+     * state knows it; the server takes back every tap of that finish, venue.md §4) - at `atMs` (the event's own moment):
+     * a tap after it is a finish of its own
      */
-    takeBack(finish, how) {
+    takeBack(finish, how, atMs) {
         const own = this.progress.finishes.find((tap) => tap.eventId === finish.eventId);
+        const takenBackAtMs = Number.isFinite(atMs) ? Math.round(atMs) : null;
 
         if (own) {
             own[how] = true;
+            own.takenBackAtMs = own.takenBackAtMs ?? takenBackAtMs;
         } else {
-            this.progress.takenBack = { ...(this.progress.takenBack ?? {}), [finish.eventId]: how };
+            this.progress.takenBack = { ...(this.progress.takenBack ?? {}), [finish.eventId]: { how, atMs: takenBackAtMs } };
         }
 
         this.saveProgress();

@@ -50,6 +50,7 @@ for (const testCase of fixture.cases) {
             arrivalMs: tap.arrivalMs,
             undone: tap.undone === true,
             continued: tap.continued === true,
+            takenBackAtMs: tap.takenBackAtMs ?? null,
         }));
         const options = { confirmedMomentMs: testCase.confirmedMomentMs ?? null, fromMs: testCase.fromMs ?? null };
         const page = finishOf(taps, { ...options, keepPuzzlingTakesBack: true });
@@ -210,7 +211,7 @@ scenario('the mode and the take-backs of another device\'s taps are kept on the 
     const progress = { ...emptyProgress(), ready: true, takenBack: { a1: 'undone', x: 'junk' }, evidence: ['b1'] };
     saveProgress(storage, 'p1', 'round-1', progress, 1000);
     const loaded = loadProgress(storage, 'p1', 'round-1', 1000);
-    assert.deepEqual(loaded.takenBack, { a1: 'undone' });
+    assert.deepEqual(loaded.takenBack, { a1: { how: 'undone', atMs: null } }, 'the word an older page kept still reads');
     assert.deepEqual(loaded.evidence, ['b1']);
     assert.deepEqual(loadProgress(storage, 'p1', 'round-1', 2000).takenBack, {}, 'another run starts with none');
 

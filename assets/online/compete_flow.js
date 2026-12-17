@@ -61,6 +61,8 @@ export const DEVICE_KEY = 'msp-online-device';
  * @property {number} momentMs        the tap on the server's clock (the event's clientMs)
  * @property {boolean} undone         "I tapped by mistake" within the undo window
  * @property {boolean} continued      "Keep puzzling" - the tap stays (evidence), the participant goes on
+ * @property {number|null} [takenBackAtMs]   when it was undone / continued from (that event's moment) - a tap after it
+ *                                    is a finish of its own
  */
 
 /**
@@ -76,8 +78,9 @@ export const DEVICE_KEY = 'msp-online-device';
  * @property {{measure: string, pieces: number}|null} pieces   reported at this run's time-up
  * @property {boolean} emptyMat       the empty-mat photo was taken
  * @property {Object<string, boolean>} seen   once-per-start marks: `countdown:<startedAtMs>`, `start:<…>`, `startPhoto:<…>`, …
- * @property {Object<string, string>} takenBack   this run's undo ('undone') / "Keep puzzling" ('continued') made here of
- *                                    another device's tap (venue.md §4), by its event id - until the state knows it
+ * @property {Object<string, {how: string, atMs: number|null}>} takenBack   this run's undo ('undone') / "Keep
+ *                                    puzzling" ('continued') made here of another device's tap (venue.md §4) and its
+ *                                    moment, by the tap's event id - until the state knows it
  * @property {string[]} evidence      this run's taps of another device whose photo and burst this camera device took
  */
 
@@ -130,9 +133,12 @@ export function mergeFinishTaps(state, progress, deviceId) {
                 arrivalMs: Number.isFinite(tap.receivedAtMs) ? tap.receivedAtMs : null,
                 undone: tap.undone === true,
                 continued: tap.continued === true,
+                takenBackAtMs: Number.isFinite(tap.takenBackAtMs) ? tap.takenBackAtMs : null,
             });
         }
     }
+
+    const earliest = (a, b) => (a === null ? b : (b === null ? a : Math.min(a, b)));
 
     for (const own of Array.isArray(progress?.finishes) ? progress.finishes : []) {
         if (!own || typeof own.eventId !== 'string' || !Number.isFinite(own.momentMs)) {
@@ -144,6 +150,7 @@ export function mergeFinishTaps(state, progress, deviceId) {
         if (known) {
             known.undone = known.undone || own.undone === true;
             known.continued = known.continued || own.continued === true;
+            known.takenBackAtMs = earliest(known.takenBackAtMs, Number.isFinite(own.takenBackAtMs) ? own.takenBackAtMs : null);
         } else {
             byId.set(key(own.eventId), {
                 eventId: own.eventId,
@@ -152,18 +159,21 @@ export function mergeFinishTaps(state, progress, deviceId) {
                 arrivalMs: null,
                 undone: own.undone === true,
                 continued: own.continued === true,
+                takenBackAtMs: Number.isFinite(own.takenBackAtMs) ? own.takenBackAtMs : null,
             });
         }
     }
 
-    for (const [id, how] of Object.entries(progress?.takenBack ?? {})) {
+    for (const [id, taken] of Object.entries(progress?.takenBack ?? {})) {
         const tap = byId.get(key(id));
+        const how = typeof taken === 'string' ? taken : taken?.how;
 
-        if (tap && how === 'undone') {
-            tap.undone = true;
-        } else if (tap && how === 'continued') {
-            tap.continued = true;
+        if (!tap || (how !== 'undone' && how !== 'continued')) {
+            continue;
         }
+
+        tap[how] = true;
+        tap.takenBackAtMs = earliest(tap.takenBackAtMs, Number.isFinite(taken?.atMs) ? taken.atMs : null);
     }
 
     return [...byId.values()];
@@ -210,12 +220,14 @@ export function pageFinish(state, progress, deviceId) {
  * @property {number|null} arrivalMs  when the server got it - null: not there yet (this device's outbox)
  * @property {boolean} undone
  * @property {boolean} continued
+ * @property {number|null} [takenBackAtMs]   the undo's / "Keep puzzling"'s moment - a tap after it is a finish of its own
  */
 
 /**
  * Which tap is the finish (docs/features/online-competitions/venue.md §4) - the twin of the server's
  * src/Value/OnlineFinishRule.php, pinned against the same cases (tests/fixtures/online-finish-cases.json):
- * taps of different devices within UNDO_WINDOW_MS of a finish's first tap are one finish, at its earliest moment; an
+ * taps of different devices within UNDO_WINDOW_MS of a finish's first tap (and before any of them was taken back) are
+ * one finish, at its earliest moment; an
  * undo (and "Keep puzzling" with `keepPuzzlingTakesBack`, the page's way) of any of its taps takes back all of them;
  * without it a continued finish stays and gives way to any later one; which finish stands goes by arrival - a later one
  * replaces it only when a device has taps in both and it is later (one device alone: its last tap not taken back), so a
@@ -250,6 +262,7 @@ export function finishOf(taps, { keepPuzzlingTakesBack = true, confirmedMomentMs
             arrivalMs: Number.isFinite(tap.arrivalMs) ? tap.arrivalMs : null,
             undone: tap.undone === true,
             continued: tap.continued === true,
+            takenBackAtMs: Number.isFinite(tap.takenBackAtMs) ? tap.takenBackAtMs : null,
         }))
         .sort((a, b) => compare([a.momentMs, a.eventId], [b.momentMs, b.eventId]));
 
@@ -258,7 +271,9 @@ export function finishOf(taps, { keepPuzzlingTakesBack = true, confirmedMomentMs
     for (const tap of sorted) {
         const last = groups[groups.length - 1];
 
-        if (last && tap.momentMs - last[0].momentMs <= UNDO_WINDOW_MS && !last.some((member) => member.deviceId === tap.deviceId)) {
+        // A tap made after its finish was taken back (undo or "Keep puzzling" on either device) is a finish of its own
+        if (last && tap.momentMs - last[0].momentMs <= UNDO_WINDOW_MS && !last.some((member) => member.deviceId === tap.deviceId)
+            && !last.some((member) => member.takenBackAtMs !== null && tap.momentMs >= member.takenBackAtMs)) {
             last.push(tap);
         } else {
             groups.push([tap]);
@@ -272,13 +287,12 @@ export function finishOf(taps, { keepPuzzlingTakesBack = true, confirmedMomentMs
     for (const group of groups) {
         const continued = group.some((tap) => tap.continued);
 
-        if (group.some((tap) => !tap.undone)) {
-            countingFinishes += 1;
-        }
-
         if (group.some((tap) => tap.undone)) {
             continue;
         }
+
+        // Several taps: a finish none of whose taps was undone (one continued from counts, as it always did)
+        countingFinishes += 1;
 
         if (continued) {
             continuedMomentsMs.push(...group.map((tap) => tap.momentMs));
@@ -1184,7 +1198,13 @@ function readFinishes(stored, fromMs = null) {
 
     return stored.filter((finish) => finish && typeof finish.eventId === 'string' && Number.isFinite(finish.momentMs)
         && (fromMs === null || finish.momentMs >= fromMs))
-        .map((finish) => ({ eventId: finish.eventId, momentMs: finish.momentMs, undone: finish.undone === true, continued: finish.continued === true }));
+        .map((finish) => ({
+            eventId: finish.eventId,
+            momentMs: finish.momentMs,
+            undone: finish.undone === true,
+            continued: finish.continued === true,
+            ...(Number.isFinite(finish.takenBackAtMs) ? { takenBackAtMs: finish.takenBackAtMs } : {}),
+        }));
 }
 
 function readDetections(stored) {
@@ -1200,9 +1220,12 @@ function readTakenBack(stored) {
     const takenBack = {};
 
     if (stored !== null && typeof stored === 'object') {
-        for (const [id, how] of Object.entries(stored)) {
+        for (const [id, taken] of Object.entries(stored)) {
+            // An older page kept the word alone
+            const how = typeof taken === 'string' ? taken : taken?.how;
+
             if (how === 'undone' || how === 'continued') {
-                takenBack[id] = how;
+                takenBack[id] = { how, atMs: Number.isFinite(taken?.atMs) ? taken.atMs : null };
             }
         }
     }

@@ -1,7 +1,9 @@
 {#
     The spotlight picker (competition toolkit v2 L2, displays-standings.md §5.3) - inside a display-control controller
-    (the live control page and the stopwatch page's card). Filled by display_control_controller.js; one tap on a chip
-    sets the round's spotlight at once.
+    (the live control page and the Round Stopwatch's card). Filled by display_control_controller.js: the last finishers as
+    chips that keep their places when somebody new finishes, everybody else by a search for a table number or a name (a
+    member of a pair or team too). One tap on a chip sets the round's spotlight at once.
+    Variables: with_current (default true - the live control shows who is in the spotlight in its own card at the top).
 #}
 {#- The picker's own texts (both pages carry them with the picker) -#}
 <div hidden data-display-control-target="spotlightTexts" data-texts="{{ {
@@ -11,24 +13,33 @@
     spotlight_unknown_entry: 'competition_display_control.spotlight.unknown_entry'|trans,
     spotlight_no_displays: 'competition_display_control.no_displays'|trans,
     spotlight_offline: 'competition_display_control.offline'|trans,
+    table: 'competition_display_control.spotlight.table'|trans,
 }|json_encode|e('html_attr') }}"></div>
-<p class="mb-2">
-    <span class="small text-muted d-block">{{ 'competition_display_control.spotlight.current'|trans }}</span>
-    <span class="fs-5 fw-semibold text-break" data-display-control-target="spotlightCurrent" aria-live="polite"></span>
-</p>
-<button type="button" class="btn btn-sm btn-outline-danger mb-3" data-display-control-target="spotlightClear" data-action="display-control#clearSpotlight" disabled>
-    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ 'competition_display_control.spotlight.clear'|trans }}
-</button>
+{% if with_current ?? true %}
+    <div class="display-control-line display-control-line--card">
+        <div>
+            <span class="display-control-what">{{ 'competition_display_control.spotlight.current'|trans }}</span>
+            <span class="display-control-shown" data-display-control-target="spotlightCurrent" aria-live="polite"></span>
+        </div>
+        <button type="button" class="btn btn-outline-secondary" data-display-control-target="spotlightClear" data-action="display-control#clearSpotlight" disabled>{{ 'competition_display_control.take_off'|trans }}<span class="visually-hidden">: {{ 'competition_display_control.spotlight.title'|trans }}</span></button>
+    </div>
+{% endif %}
 <div class="alert alert-danger py-1 px-2 small mb-2" role="alert" data-display-control-target="spotlightError" hidden></div>
 
+{#- First: until a display has the element, a tap changes nothing on the screens -#}
+<p class="mng-card-sub mb-2" data-display-control-target="spotlightHint" hidden>{{ 'competition_display_control.no_elements.spotlight'|trans }}</p>
+
 <div class="mb-3" data-display-control-target="justFinishedWrap" hidden>
-    <div class="small text-muted mb-1">{{ 'competition_display_control.spotlight.just_finished'|trans }}</div>
-    <div class="d-flex flex-wrap gap-2" data-display-control-target="justFinished"></div>
+    <p class="mng-card-sub mb-1">{{ 'competition_display_control.spotlight.just_finished'|trans }}</p>
+    <div class="mng-chips" data-display-control-target="justFinished" data-action="pointerdown->display-control#hold focusin->display-control#hold"></div>
+    <p class="mng-card-sub mb-0" data-display-control-target="nobodyFinished" hidden>{{ 'competition_display_control.spotlight.nobody_finished'|trans }}</p>
 </div>
 
-<input type="search" class="form-control mb-2" inputmode="search" autocomplete="off"
-       placeholder="{{ 'competition_display_control.spotlight.filter'|trans }}" aria-label="{{ 'competition_display_control.spotlight.filter'|trans }}"
-       data-display-control-target="spotlightFilter" data-action="input->display-control#filterChanged">
-<div class="d-flex flex-wrap gap-2" data-display-control-target="chips"></div>
-<p class="small text-muted mb-0" data-display-control-target="spotlightEmpty" hidden>{{ 'competition_display_control.spotlight.empty'|trans }}</p>
-<p class="small text-muted mt-2 mb-0" data-display-control-target="spotlightHint" hidden>{{ 'competition_display_control.no_elements.spotlight'|trans }}</p>
+<div class="mng-search">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" class="form-control" inputmode="search" autocomplete="off" enterkeyhint="search"
+           placeholder="{{ 'competition_display_control.spotlight.filter_hint'|trans }}" aria-label="{{ 'competition_display_control.spotlight.filter'|trans }}"
+           data-display-control-target="spotlightFilter" data-action="input->display-control#filterChanged">
+</div>
+<div class="mng-chips mt-2" data-display-control-target="chips" aria-live="polite"></div>
+<p class="mng-card-sub mt-2 mb-0" data-display-control-target="spotlightEmpty" hidden>{{ 'competition_display_control.spotlight.empty'|trans }}</p>

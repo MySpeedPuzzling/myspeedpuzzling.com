@@ -1,16 +1,17 @@
 {#
     The owner's summary above the wishlist (docs/features/wishlist-availability.md): how many puzzles are on the
     marketplace (link to the marketplace filtered to the wishlist), and the favorites who could lend some - with the
-    one-tap suggested selection ("Ask the fewest people for the most puzzles").
+    one-tap suggested selection ("Ask the fewest people for the most puzzles"). A Wishlist collection passes its own
+    `marketplace_text`: it is a part of the wishes.
 #}
 {% if wishlist_availability.isOwnList and (wishlist_availability.puzzlesOnMarketplace > 0 or wishlist_availability.canAskSomebody) %}
     <div class="d-flex flex-column gap-2 mb-3">
         {% if wishlist_availability.puzzlesOnMarketplace > 0 %}
             {% set shipped = wishlist_availability.puzzlesShippedToViewer %}
-            <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2">
+            <div class="alert alert-light border shadow d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2">
                 <span class="fs-sm">
                     <i class="bi bi-shop me-1 text-primary"></i>
-                    {{ 'wishlist_availability.banner.marketplace'|trans({'%count%': wishlist_availability.puzzlesOnMarketplace, '%total%': items|length})|raw }}
+                    {{ marketplace_text|default('wishlist_availability.banner.marketplace')|trans({'%count%': wishlist_availability.puzzlesOnMarketplace, '%total%': items|length})|raw }}
                     {% if wishlist_availability.viewerHasCountry %}
                         {{ 'wishlist_availability.banner.shipped'|trans({'%count%': shipped}) }}
                     {% endif %}
@@ -23,7 +24,7 @@
         {% endif %}
 
         {% if wishlist_availability.canAskSomebody %}
-            <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2">
+            <div class="alert alert-light border shadow d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2">
                 <span class="fs-sm">
                     <i class="bi bi-people me-1 text-primary"></i>
                     {{ 'wishlist_availability.banner.borrow'|trans({'%count%': wishlist_availability.suggestedPuzzleIds|length, '%people%': wishlist_availability.suggestedPeople})|raw }}

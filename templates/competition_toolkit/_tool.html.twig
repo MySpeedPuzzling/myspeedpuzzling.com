@@ -1,0 +1,29 @@
+{#
+    One line of the toolkit's list: `tool` = {id, icon, name, text (what it does), state (what is set now; null = nothing to
+    say), unset (the state is "off"), ask (what waits for the organiser), open, url (a tool with a page of its own), attr,
+    state_attr}. Without `url` it opens where it stands - embed it to fill `panel`; opening one closes the others (the
+    details' shared name), and a form in it that was typed in and left says so (CSS, `form.is-dirty`).
+#}
+{% set head %}
+    <span class="mng-link-icon" aria-hidden="true"><i class="bi {{ tool.icon }}"></i></span>
+    <span class="mng-tool-words">
+        <span class="mng-tool-name">{{ tool.name }}</span>
+        <span class="mng-tool-text">{{ tool.text }}</span>
+    </span>
+    <span class="mng-tool-state{{ tool.state|default('')|length > 40 ? ' is-long' }}">
+        {% if tool.state|default %}<span class="{{ tool.unset|default(false) ? 'mng-setting-value--none' }}"{% if tool.state_attr|default %} {{ tool.state_attr|raw }}{% endif %}>{{ tool.state }}</span>{% endif %}
+        {% if tool.ask|default %}<span class="mng-pill mng-pill--warn">{{ tool.ask }}</span>{% endif %}
+        {% if tool.url is not defined %}<span class="mng-pill mng-pill--warn mng-tool-unsaved">{{ 'competition_toolkit.tools.unsaved'|trans }}</span>{% endif %}
+    </span>
+    <i class="bi bi-chevron-{{ tool.url is defined ? 'right' : 'down' }} mng-link-chevron" aria-hidden="true"></i>
+{% endset %}
+<div class="mng-tool" id="{{ tool.id }}">
+    {% if tool.url is defined %}
+        <a href="{{ tool.url }}" class="mng-tool-head"{% if tool.attr|default %} {{ tool.attr|raw }}{% endif %}>{{ head }}</a>
+    {% else %}
+        <details class="mng-tool-fold" name="competition-toolkit" data-organizer-edit-form-panel{{ tool.open|default(false) ? ' open' }}>
+            <summary class="mng-tool-head">{{ head }}</summary>
+            <div class="mng-tool-panel">{% block panel %}{% endblock %}</div>
+        </details>
+    {% endif %}
+</div>

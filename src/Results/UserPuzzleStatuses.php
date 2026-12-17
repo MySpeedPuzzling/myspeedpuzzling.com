@@ -23,7 +23,7 @@ readonly final class UserPuzzleStatuses
 
     /**
      * @param list<string> $solved
-     * @param list<string> $wishlist
+     * @param list<string> $wishlist The built-in wishlist alone - "the player wishes for it" is isWished()
      * @param list<string> $unsolved
      * @param list<string> $collection The puzzles the player owns: in their main collection or another one that counts as owned (OwnedCollectionItem)
      * @param list<string> $borrowed
@@ -85,6 +85,25 @@ readonly final class UserPuzzleStatuses
     }
 
     /**
+     * The player wishes for the puzzle: on their built-in wishlist or on an open Wishlist collection (the PHP side of
+     * Value\WishedPuzzle) - the badge. $wishlist alone is the built-in list: its heart and its menu item.
+     */
+    public function isWished(string $puzzleId): bool
+    {
+        if (in_array($puzzleId, $this->wishlist, true)) {
+            return true;
+        }
+
+        foreach (array_keys($this->puzzleCollections[$puzzleId] ?? []) as $collectionId) {
+            if (($this->collectionTypes[$collectionId] ?? null)?->countsAsWished() === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * On an Ordered list (open): the badge "Ordered" on the puzzle
      */
     public function isOrdered(string $puzzleId): bool
@@ -99,7 +118,7 @@ readonly final class UserPuzzleStatuses
     }
 
     /**
-     * The player's lists holding the puzzle that do not count as owned, other than Ordered (its badge says it): named
+     * The player's lists holding the puzzle that do not count as owned, other than Ordered and Wishlist (their badges say it): named
      * by name with their look, never "in your collection" (docs/features/collections/types-and-look.md)
      *
      * @return list<array{id: string, name: string, look: CollectionLook}>
@@ -111,7 +130,7 @@ readonly final class UserPuzzleStatuses
         foreach ($this->puzzleCollections[$puzzleId] ?? [] as $collectionId => $name) {
             $type = $this->collectionTypes[$collectionId] ?? null;
 
-            if ($type === null || $type === CollectionType::Ordered || OwnedCollectionItem::in($type)) {
+            if ($type === null || $type === CollectionType::Ordered || $type->countsAsWished() || OwnedCollectionItem::in($type)) {
                 continue;
             }
 

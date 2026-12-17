@@ -4,7 +4,7 @@
 // reverts on a refusal. Prints {"<scenario>": "ok" | "<what failed>"} as JSON (DisplayControlScriptTest).
 
 import {
-    cleanMessage, entryLabel, filterEntries, JUST_FINISHED, justFinished, MESSAGE_MAX_LENGTH, messageProblem, recentChips,
+    cleanMessage, entryLabel, entryTable, filterEntries, JUST_FINISHED, justFinished, MESSAGE_MAX_LENGTH, messageProblem, recentChips, steadyFinishers,
     sortEntries, SpotlightChoice,
 } from '../assets/displays/control_picker.js';
 
@@ -95,6 +95,22 @@ check('spotlight "Just finished": the newest results first, at most 6', () => {
     equal(justFinished(ENTRIES).map((entry) => entry.ref), ['team:9', 'participant_round:4', 'participant_round:3', 'participant_round:2'], 'newest first, no result left out');
     const many = Array.from({ length: 10 }, (_, index) => ({ ref: `r${index}`, finishedAtMs: index }));
     equal(justFinished(many).map((entry) => entry.ref), ['r9', 'r8', 'r7', 'r6', 'r5', 'r4'], 'capped');
+});
+
+check('the last finishers keep their places when somebody new finishes', () => {
+    const at = (refs, count) => refs.map((ref, index) => ({ ref, finishedAtMs: count - index }));
+    const first = steadyFinishers([], at(['c', 'b', 'a'], 10)).map((entry) => entry.ref);
+    equal(first, ['c', 'b', 'a'], 'the first time: newest first');
+    const more = steadyFinishers(first, at(['d', 'c', 'b', 'a'], 20)).map((entry) => entry.ref);
+    equal(more, ['c', 'b', 'a', 'd'], 'a new one comes last, nobody moves');
+    const full = ['f', 'e', 'd', 'c', 'b', 'a'];
+    const shown = steadyFinishers([], at(full, 30)).map((entry) => entry.ref);
+    const next = steadyFinishers(shown, at(['g', ...full], 40)).map((entry) => entry.ref);
+    equal(next, ['f', 'e', 'd', 'c', 'b', 'g'], 'full: the new one takes the place of the oldest, the others stay');
+    equal(steadyFinishers(['x', 'y'], []), [], 'nobody finished');
+    equal(entryTable({ table: 12 }), '12', 'the number');
+    equal(entryTable({ table: 3, tableLabel: 'A1-1' }), 'A1-1', 'the label instead');
+    equal(entryTable({ name: 'Jo' }), null, 'none');
 });
 
 check('one tap = one write, shown at once; a refusal goes back', () => {

@@ -22,9 +22,14 @@ date, so the owner confirms first, and the box changing hands is recorded afterw
 - Client-side filter chips (`collection_filter_controller.js`, `availability` target): On the marketplace, Ships to
   me, A favorite has it (owner only). Cards carry `data-offers` / `data-ships-to-me` / `data-favorites`.
 
+**On a collection of the type Wishlist** (`collections/types-and-look.md` "The Wishlist type") its owner sees the same: offers,
+favorites, asks, banner, chips and "Ask to borrow". Whoever else may see that collection sees the puzzles alone.
+
 ## B. "On my wishlist" on the marketplace
 
-- Signed-in checkbox, Live prop `onMyWishlist` (URL), an `EXISTS` on `wish_list_item` in the shared
+"On the wishlist" here and in C means `Value\WishedPuzzle`: the built-in wishlist or an open item of a Wishlist collection.
+
+- Signed-in checkbox, Live prop `onMyWishlist` (URL), `WishedPuzzle::condition()` in the shared
   `GetMarketplaceListings::filters()` - the count and the list never disagree. A guest's value is ignored.
 - Cards of puzzles on the viewer's wishlist say "On your wishlist" (`MarketplaceListingItem::$onViewerWishlist`,
   computed on the page's rows only, with or without an event).
@@ -38,7 +43,7 @@ date, so the owner confirms first, and the box changing hands is recorded afterw
 - the puzzle is in a collection anybody may see: the system collection while `puzzle_collection_visibility` is public,
   a custom collection while it is public
 - a private owner only with the asker on their allow list; never with a block between the two, either way
-- only puzzles on the asker's wishlist (a crafted POST cannot ask about anything else); never a secret puzzle; a puzzle the owner has lent out right now is shown ("lent out right now") but never asked for
+- only puzzles the asker wishes for (`WishedPuzzle`; a crafted POST cannot ask about anything else); never a secret puzzle; a puzzle the owner has lent out right now is shown ("lent out right now") but never asked for
 - on the wishlist page, puzzles already in the asker's own collection (or borrowed by them) are not offered
 
 **Flow**
@@ -70,7 +75,7 @@ date, so the owner confirms first, and the box changing hands is recorded afterw
 **Statuses** (`BorrowRequestItemStatus`): waiting, yes, not_owned, declined, withdrawn, expired, lent. Open = waiting
 or yes.
 
-**Pages**: the wishlist (chips, banner, sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
+**Pages**: the wishlist and the owner's Wishlist collections (chips, banner, sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
 `borrow_request_detail`. Who asks is named to the owner even when private (asking was consent); a private owner the
 asker can no longer see is shown by code; the viewer's own blocks hide the other side (`GetBorrowRequests`).
 
@@ -83,4 +88,5 @@ dropping one already in the same request or waiting at the same owner.
 ## Cost
 
 Wishlist page: +1 statement for everybody (offers), +3 for its owner (offers, candidates, own open asks). Marketplace:
-none (the filter is a condition, the label a column of the page's rows). Ask sheet: 3 (wishlist, candidates, open asks).
+none (the filter is a condition, the label a column of the page's rows). Ask sheet: 3 (wishes, candidates, open asks).
+A Wishlist collection: +3 for its owner, none for anybody else.

@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\FeedPieceBucket;
 use SpeedPuzzling\Web\Value\FeedQuery;
 use SpeedPuzzling\Web\Value\FeedWeight;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
+use SpeedPuzzling\Web\Value\WishedPuzzle;
 
 /**
  * Home's feed rows (docs/features/home-feed/phase-2-feed.md "Read model"): one keyset statement over `feed_event`,
@@ -258,7 +259,7 @@ SQL;
         $own = $following->viewerId !== null && Uuid::isValid($following->viewerId)
             ? 'fe.actor_id <> CAST(:viewerId AS UUID)'
             : 'true';
-        $onWishlist = 'EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = CAST(:viewerId AS UUID) AND wli.puzzle_id = ssli.puzzle_id)';
+        $onWishlist = WishedPuzzle::condition('CAST(:viewerId AS UUID)', 'ssli.puzzle_id');
         // Cut the scan before the joins: only listings and rows of followed people can count (GIN on participant_ids,
         // the (kind, occurred_at) index) - not every row since the mark through every join and subquery
         $candidates = "(fe.kind = 'listing' OR " . self::participantsOverlap(self::uuids($following->followedIds)) . ')';
@@ -357,7 +358,7 @@ SQL;
         $roundVisible = "fe.kind = 'round_results' AND cr.results_published_at IS NOT NULL AND {$competitionVisible}";
 
         $onWishlist = $viewerId !== null
-            ? 'EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = CAST(:viewerId AS UUID) AND wli.puzzle_id = ssli.puzzle_id)'
+            ? WishedPuzzle::condition('CAST(:viewerId AS UUID)', 'ssli.puzzle_id')
             : 'false';
 
         $pieces = 'true';
@@ -438,7 +439,7 @@ SQL;
         $viewerId = self::uuidOrNull($query->viewerId);
         $photoShown = $this->photoShownSql($viewerId);
         $onWishlist = $viewerId !== null
-            ? 'EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = CAST(:viewerId AS UUID) AND wli.puzzle_id = ssli.puzzle_id)'
+            ? WishedPuzzle::condition('CAST(:viewerId AS UUID)', 'ssli.puzzle_id')
             : 'false';
         $memberPrivate = $this->privateProfileAccess->sqlIsPrivate('member');
         $competitionVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;

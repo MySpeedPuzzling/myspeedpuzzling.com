@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\CompetitionToolkit;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\FormData\CompetitorPageSettingsFormData;
 use SpeedPuzzling\Web\FormType\CompetitorPageSettingsFormType;
 use SpeedPuzzling\Web\FormType\ParticipantClaimPolicyFormType;
 use SpeedPuzzling\Web\FormData\ParticipantClaimPolicyFormData;
 use SpeedPuzzling\Web\Message\ChangeParticipantClaimPolicy;
+use SpeedPuzzling\Web\Query\GetEventSetupFacts;
 use SpeedPuzzling\Web\Query\GetParticipantClaimPolicy;
 use SpeedPuzzling\Web\Query\GetParticipantLinkSummary;
 use SpeedPuzzling\Web\Message\ChangeCompetitorPageSettings;
@@ -59,6 +61,7 @@ final class CompetitionToolkitController extends AbstractController
         private readonly GetParticipantClaimPolicy $getParticipantClaimPolicy,
         private readonly GetParticipantLinkSummary $getParticipantLinkSummary,
         private readonly GetCompetitionDivisions $getCompetitionDivisions,
+        private readonly GetEventSetupFacts $getEventSetupFacts,
     ) {
     }
 
@@ -96,6 +99,7 @@ final class CompetitionToolkitController extends AbstractController
             $this->messageBus->dispatch(new ChangeParticipantClaimPolicy($competitionId, $claimPolicyForm->getData()->toPolicy()));
 
             $this->addFlash('success', $this->translator->trans('participant_linking.hub.saved'));
+            $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'participant-links');
 
             return $this->redirect($request->getRequestUri());
         }
@@ -120,6 +124,7 @@ final class CompetitionToolkitController extends AbstractController
                 ));
 
                 $this->addFlash('success', $this->translator->trans('competitor_page.settings.saved'));
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'tool-competitor-pages');
 
                 return $this->redirect($request->getRequestUri());
             }
@@ -145,6 +150,7 @@ final class CompetitionToolkitController extends AbstractController
             'advancement_steps' => $this->getCompetitionAdvancementSteps->ofCompetition($competitionId),
             // Divisions (shared-puzzles-and-divisions.md D1), managed on competition_divisions
             'divisions' => $this->getCompetitionDivisions->ofCompetition($competitionId),
+            'referees' => $this->getEventSetupFacts->of($competitionId)->referees,
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

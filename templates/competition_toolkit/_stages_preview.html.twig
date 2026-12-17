@@ -1,26 +1,57 @@
 {#
     The organiser's preview of a `stages` standing (competition toolkit v2 S5): every round of the category's bracket,
-    published or not - a stage classified once each of its rounds has somebody in it. Variables: table (StandingTable).
+    published or not - a stage classified once each of its rounds has somebody in it. Variables: table (StandingTable),
+    shown (how many rows until "Show all" is pressed; none = all - the stages stay together, so it only folds a long one).
 #}
 <div data-standing-preview="{{ table.standing.id }}">
-    <p class="small mb-2">
-        {% if table.provisional %}
-            <span class="badge bg-warning text-dark" data-standing-provisional>{{ 'competition_standing.preview.provisional'|trans }}</span>
-        {% else %}
-            <span class="badge bg-success">{{ 'competition_standing.preview.final'|trans }}</span>
-        {% endif %}
-        {% if not table.stagesClash %}<span class="text-muted">{{ 'public_standing.stage.after_stages'|trans({'%counted%': table.stagesClassified, '%count%': table.stagesTotal}) }}</span>{% endif %}
-        <span class="text-muted d-block">{{ 'competition_standing.preview.includes_unpublished'|trans }}</span>
+    <p class="mng-table-note mng-standing-state">
+        {% if table.provisional %}<span class="mng-pill mng-pill--draft" data-standing-provisional>{{ 'competition_standing.preview.provisional'|trans }}</span>
+        {% else %}<span class="mng-pill mng-pill--ok">{{ 'competition_standing.preview.final'|trans }}</span>{% endif %}
+        {% if not table.stagesClash %}<span>{{ 'public_standing.stage.after_stages'|trans({'%counted%': table.stagesClassified, '%count%': table.stagesTotal}) }}</span>{% endif %}
     </p>
 
     {% if table.stagesClash %}
-        <p class="small text-danger mb-0" data-standing-stages-clash>{{ 'public_standing.stages_clash'|trans }}</p>
+        <p class="mng-table-note mng-standing-look" data-standing-stages-clash><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>{{ 'public_standing.stages_clash'|trans }}</span></p>
     {% elseif table.rows is empty %}
-        <p class="small text-muted mb-0" data-standing-empty>{{ 'competition_standing.preview.no_results'|trans }}</p>
+        <p class="mng-table-note" data-standing-empty>{{ 'competition_standing.preview.no_results'|trans }}</p>
     {% else %}
-        <div class="table-responsive">
-            {{ include('standing/_stages_table.html.twig', {table: table, items: table.rows, public: false}) }}
-        </div>
-        <p class="small text-muted mt-1 mb-0">{{ 'public_standing.legend.stages'|trans }}</p>
+        {{ include('competition_toolkit/_standing_seen.html.twig', {table: table}, with_context: false) }}
+        {% set numbered = table.standing.numberedAcrossStages %}
+        {% set now = {section: null, round: null} %}
+        <table class="mng-table mng-table--standing mng-table--stages" data-standing-table data-standing-stages="{{ numbered ? 'numbered' : 'per-stage' }}">
+            <thead>
+                <tr>
+                    <th scope="col" class="is-rank"><span class="visually-hidden">{{ 'public_standing.rank'|trans }}</span><span aria-hidden="true">#</span></th>
+                    <th scope="col">{{ ('round_results.official.entrant.' ~ table.standing.category.value)|trans }}</th>
+                    <th scope="col" class="is-number is-total">{{ 'public_standing.stage.result'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in table.rows %}
+                    {% set section = (row.qualifiedForStage ? 'q' : 's') ~ row.stage %}
+                    {% set stage = table.stage(row.stage) %}
+                    {% if section != now.section %}
+                        {% set now = {section: section, round: null} %}
+                        <tr class="is-part" data-standing-stage="{{ row.stage }}"{% if row.qualifiedForStage %} data-standing-stage-qualified{% endif %}>
+                            <th scope="colgroup" colspan="3">{{ row.qualifiedForStage ? 'public_standing.stage.qualified_for'|trans({'%stage%': row.stageName}) : 'public_standing.stage.reached'|trans({'%number%': row.stage, '%stage%': row.stageName}) }}</th>
+                        </tr>
+                    {% endif %}
+                    {% if not numbered and not row.qualifiedForStage and stage is not null and stage.hasParallelRounds and row.stageRoundId != now.round %}
+                        {% set now = {section: section, round: row.stageRoundId} %}
+                        <tr class="is-part is-part--sub" data-standing-stage-round="{{ row.stageRoundId }}"><th scope="colgroup" colspan="3">{{ stage.rounds[row.stageRoundId] ?? '' }}</th></tr>
+                    {% endif %}
+                    {% set score = row.perRound|first %}
+                    <tr data-standing-row="{{ row.key }}" data-standing-rank="{{ row.rank }}" data-standing-stage-rank="{{ row.stageRank }}">
+                        <td class="is-rank">{{ place ?? '–' }}</td>
+                        <td class="is-name">
+                            <span data-standing-name>{{ row.name }}</span>
+                            {% if row.entrants|length > 1 %}<span class="mng-table-small" data-standing-people>{{ row.entrants|map(e => e.name)|join(', ') }}</span>{% endif %}
+                        </td>
+                        <td class="is-number is-total" data-standing-score="{{ score.status.value }}">{{ include('competition_toolkit/_standing_score.html.twig', {score: score, required: 0, hide_rank: not numbered and not row.qualifiedForStage}, with_context: false) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="mng-table-note mng-standing-legend">{{ 'public_standing.legend.stages'|trans }}</p>
     {% endif %}
 </div>

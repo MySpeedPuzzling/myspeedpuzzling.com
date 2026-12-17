@@ -1494,6 +1494,14 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// What it does, in a line under its words
+.mng-menu-item small {
+    display: block;
+    color: $mng-muted;
+    font-size: .8125rem;
+    line-height: 1.35;
+}
+
 .mng-menu-item--danger,
 .mng-menu-item--danger:hover,
 .mng-menu-item--danger .bi {
@@ -1507,11 +1515,6 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
     &:hover {
         background: none;
-    }
-
-    small {
-        display: block;
-        font-size: .8125rem;
     }
 }
 
@@ -4508,6 +4511,19 @@ html:has(.has-bar) {
 
     .mng-card-sub {
         margin: 0;
+    }
+}
+
+// The place or who sits there, the buttons beside it
+.tables-spot {
+    display: flex;
+    gap: .25rem;
+    align-items: center;
+    justify-content: space-between;
+
+    > div {
+        display: flex;
+        flex: none;
     }
 }
 

@@ -295,7 +295,7 @@
                     {# A dragged / moved order waits for "Renumber" - nothing is written before. Both bars: `hidden` and the
                        sticky position on the wrapper - d-flex on the same element would win over `hidden` #}
                     <div class="seating-sticky-bar" data-round-seating-target="orderBar" hidden role="status">
-                        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+                        <div class="mng-notice">
                             <span class="me-auto">{{ 'seating.list.order_changed'|trans }}</span>
                             <button type="button" class="btn btn-primary" data-action="round-seating#renumber" data-round-seating-target="orderBarRenumber"></button>
                             <button type="button" class="btn btn-outline-secondary" data-action="round-seating#undoOrder">{{ 'seating.list.undo_order'|trans }}</button>
@@ -303,7 +303,7 @@
                     </div>
 
                     <div class="seating-sticky-bar" data-round-seating-target="swapBar" hidden role="status">
-                        <div class="alert alert-primary d-flex flex-wrap align-items-center gap-2">
+                        <div class="mng-notice">
                             <span class="me-auto" data-round-seating-target="swapText"></span>
                             <button type="button" class="btn btn-outline-secondary" data-action="round-seating#cancelSwap">{{ 'seating.list.cancel'|trans }}</button>
                         </div>

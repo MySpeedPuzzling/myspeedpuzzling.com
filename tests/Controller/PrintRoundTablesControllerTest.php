@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class PrintRoundTablesControllerTest extends WebTestCase
 {
@@ -16,8 +17,10 @@ final class PrintRoundTablesControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
-        $browser->request('GET', '/en/print-round-tables/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        $crawler = $browser->request('GET', '/en/print-round-tables/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
 
         $this->assertResponseIsSuccessful();
+        // The row's own name, its position not glued to it ("Row 11")
+        self::assertSame(['Row 1', 'Row 2'], $crawler->filter('.row-label')->each(static fn (Crawler $label): string => $label->text()));
     }
 }

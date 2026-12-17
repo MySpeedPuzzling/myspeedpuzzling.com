@@ -79,7 +79,8 @@
     align-items: center;
     justify-content: center;
 
-    &:not(:hover, :focus-visible, :active) {
+    // The button of the row to swap with stays solid
+    .seating-row &:not(:hover, :focus-visible, :active, .btn-primary) {
         border-color: transparent;
         background-color: transparent;
         box-shadow: none;
@@ -87,7 +88,7 @@
 }
 
 // Beside a name on a phone there is room for one button: the others come under the name, in words
-.seating-more {
+.seating-row > .seating-more.btn {
     display: none;
 }
 
@@ -158,6 +159,10 @@
     font-size: .875rem;
     font-weight: 400;
     line-height: 1.5rem;
+
+    &.text-success {
+        color: #17714a !important;
+    }
 }
 
 .seating-intro {
@@ -283,11 +288,12 @@
         flex-basis: 0;
     }
 
-    .seating-more {
+    .seating-row > .seating-more.btn {
         display: inline-flex;
     }
 
-    .seating-row:not(.is-open) > .seating-handle,
+    // Moving by hand is ⋯ here: a handle coming and going would push the number aside
+    .seating-row > .seating-handle,
     .seating-row:not(.is-open) > .seating-actions {
         display: none;
     }
@@ -310,7 +316,7 @@
 
     // Choosing whom to swap with: one tap in the row, no menu between
     .is-swapping .seating-row {
-        > .seating-more {
+        > .seating-more.btn {
             display: none;
         }
 

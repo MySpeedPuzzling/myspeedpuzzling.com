@@ -38,7 +38,7 @@
 
     {% for row in rows %}
         <div class="row-section">
-            <div class="row-label">{{ row.label ?? 'Row ' ~ row.position }}</div>
+            <div class="row-label">{{ row.label ?? ('competition.tables.row'|trans ~ ' ' ~ row.position) }}</div>
             <div class="tables-grid">
                 {% for table in row.tables %}
                     <div class="table-card">

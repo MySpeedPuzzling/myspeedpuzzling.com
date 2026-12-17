@@ -159,6 +159,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   moved to that week's index; a refused save marks what differs from the saved season `open`) + `LeagueNights` (state and
   counts only for events the viewer may `COMPETITION_EDIT`, puzzles via `RoundPuzzlesVisibleNow`, `LeagueNightName` = what
   a night's own name says beyond week, day, place and division). One form, saved whole, every input always in the page.
+- **Settings** tell the rules as sentences (`LeagueRulesInWords`: `choices()` per family, `together()` for the whole);
+  while a choice is changed `league_rules_controller.js` posts the form with the header `X-League-Rules-In-Words` and gets
+  the sentences as JSON - nothing is saved. **Divisions and sides**: removing one in use asks first
+  (`data-league-divisions-confirm`).
 - **The rules form is generic** (J20): `LeagueRuleFamilies` + `LeagueRulesFormType` walk the registries and
   `paramsSchema()`; a validator refusal lands on the field it names (`LeagueRulesFormTest`).
 - **Teams page** = `LeagueTeamsOverview` over `organiserView()` (`LeagueView::$identity`, never re-derived): Needs a
@@ -169,7 +173,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   overview has one line with their count. "Add the partner" on the sheet only for pairs with one person. **People are named only from events the viewer may
   `COMPETITION_EDIT`** - `maskLinks()` on the pages, `LeagueTeamRefusals::names()` in refusals and flashes (others
   counted, `league_link.errors.others_elsewhere`). Make-ups move only to an earlier week (`NOT_AN_EARLIER_WEEK`).
-- Tab "Puzzles" (`league_puzzles`, `SetLeagueDivisionPuzzles`: pairs listed change, null = automatic); overview warning
+- Tab "Puzzles" (`league_puzzles`, `SetLeagueDivisionPuzzles`: pairs listed change, null = automatic) - a switch per division over the select, back to the
+  automatic value = automatic again (`league_puzzles_controller.js`); overview warning
   `puzzles_not_assigned` + "Nights" card; "Enter times" (`live_results`) next to a night only when the viewer may
   `COMPETITION_EDIT` its event (overview + weeks page).
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).

@@ -57,6 +57,14 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-table` in `mng-table-scroll` | numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them |
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
+| `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
+| `mng-row-tick` | a row whose words tick it (nights to add); `mng-row-check` = a small tick beside a row that has its own "Edit" |
+| `mng-row-choices` | two or three short selects of a row, each `<label>` with its `form-label`; on a phone one line each |
+| `mng-bulk` in a `mng-card-foot` | one change for the ticked rows |
+| `mng-sum` > `mng-sum-lines` | what will happen, line by line (`is-ok`, `is-warn`), beside the button that does it (a preview before an import) |
+| `mng-form-end` | the end of a page's one form: its button and a line about what comes next |
+| `mng-choices` > `mng-choice` with `mng-toggle` | a choice switched in its row: the switch over its `<select>`, which stays the field (without JavaScript it is what one sees). `league_manage/puzzles.html.twig`, `league_puzzles_controller.js` |
+| `mng-together` | the choices of a card in sentences, told new while they are changed (`league_manage/settings.html.twig`) |
 | `mng-now` | one line on top: the next thing and how much waits, each a jump to its row |
 
 ```twig
@@ -95,6 +103,10 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - **A link that leads out of a panel and back** (create what is missing in a list): `organizer-edit-form#carry` on the link
   takes what was typed in the panel's fields with `data-organizer-edit-form-carry="name"` along in its `return` address; the
   page fills them in from the query. With nothing else unsaved nobody is asked.
+- **Not a change**: fields inside `data-organizer-edit-form-ignore` (ticks that only select rows for a button) bring no bar and no
+  question.
+- `organizer-edit-form:restored` is told after Cancel and Undo: fields put back fire no `change`, so what is drawn from them
+  listens to it.
 - `data-organizer-edit-form-order-value` names a new order in the bar once ("New order of the weeks") - one move shifts the
   neighbours too.
 - **`organizer-filter`** on a list of more than eight: a search field (target `input`, action `filter`) and chips (target `chip`,

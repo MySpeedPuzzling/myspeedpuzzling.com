@@ -24,25 +24,30 @@
         <turbo-frame id="league-puzzle-plan" data-action="turbo:frame-render->league-puzzle-plan#restore">
             {% set token = csrf_token('league-puzzle-plan-' ~ league_id) %}
 
-            <p class="lpp-intro">{{ 'league_manage.puzzle_plan.intro'|trans }}</p>
+            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.tabs.puzzle_plan'|trans, help: 'league_manage.puzzle_plan.intro'|trans}, with_context: false) }}
 
             {% if error %}
-                <div class="alert alert-danger" role="alert" data-league-plan-error>{{ error }}</div>
+                {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: error, attr: 'data-league-plan-error'}, with_context: false) }}
             {% endif %}
 
             {% if not has_puzzles or not has_teams or plan.nights is empty %}
                 {# Nothing to plan yet: what is missing, in the order it is set up #}
-                <div class="lpp-card lpp-empty" data-league-plan-missing>
-                    <ul class="lpp-todo">
+                <div class="mng-card mng-card--list" data-league-plan-missing>
+                    <div class="mng-card-head"><h3 class="mng-card-title">{{ 'league_manage.puzzle_plan.missing.title'|trans }}</h3></div>
+                    {% set next = true %}
+                    <ul class="mng-list">
                         {% for step in [
-                            {done: plan.nights is not empty, text: 'nights', route: 'league_weeks', link: 'league_manage.overview.edit_weeks'},
-                            {done: has_puzzles, text: 'puzzles', route: 'league_weeks', link: 'league_manage.overview.edit_weeks'},
-                            {done: has_teams, text: 'teams', route: 'league_teams', link: 'league_manage.overview.edit_teams'},
+                            {done: plan.nights is not empty, text: 'nights', route: 'league_weeks', link: 'league_manage.puzzles.to_weeks'},
+                            {done: has_puzzles, text: 'puzzles', route: plan.nights is empty ? null : 'league_weeks', link: 'league_manage.puzzles.to_weeks'},
+                            {done: has_teams, text: 'teams', route: 'league_teams', link: 'league_manage.puzzle_plan.missing.to_teams'},
                         ] %}
-                            <li>
-                                <i class="bi {{ step.done ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted' }}" aria-hidden="true"></i>
-                                <span>{{ ('league_manage.puzzle_plan.missing.' ~ step.text)|trans }}</span>
-                                {% if not step.done %}<a href="{{ path(step.route, {leagueId: league_id}) }}" data-turbo-frame="_top">{{ step.link|trans }}</a>{% endif %}
+                            <li class="mng-row">
+                                <i class="lpp-step-icon bi {{ step.done ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i>
+                                <div class="mng-row-main"><p class="mng-row-text">{{ ('league_manage.puzzle_plan.missing.' ~ step.text)|trans }}</p></div>
+                                <div class="mng-row-aside">
+                                    {% if step.done %}<span class="mng-pill mng-pill--ok">{{ 'league_manage.puzzle_plan.missing.done'|trans }}</span>
+                                    {% elseif step.route %}<a href="{{ path(step.route, {leagueId: league_id}) }}" class="btn {{ next ? 'btn-primary' : 'btn-outline-secondary' }}" data-turbo-frame="_top">{{ step.link|trans }}</a>{% set next = false %}{% endif %}
+                                </div>
                             </li>
                         {% endfor %}
                     </ul>

@@ -698,7 +698,7 @@
                             </div>
                         
                                                 
-                                                                                <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown" data-notifications-dropdown-label-value="Notifications (__COUNT__)">
+                                                                                <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown" data-notifications-dropdown-counts-url-value="/native/unread-counts" data-notifications-dropdown-label-value="Notifications (__COUNT__)">
                                 <data hidden id="notifications-unread-count" value="0" data-notifications-dropdown-target="unread"></data>
 
                                 <a class="navbar-tool " rel="nofollow" href="/en/notifications" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="Notifications (0)" data-notifications-dropdown-target="toggle">
@@ -710,13 +710,20 @@
                                 <div class="dropdown-menu dropdown-menu-end notifications-dropdown p-0">
                                     <div class="notifications-dropdown-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
                                         <span class="fw-medium">Notifications</span>
+                                        <span class="ms-auto me-2" role="status">
+                                            <button type="button" class="btn btn-sm btn-dark rounded-pill notifications-dropdown-fresh" data-notifications-dropdown-target="fresh" data-action="notifications-dropdown#showNew" hidden>Show new</button>
+                                        </span>
                                         <button type="button" class="btn-close" aria-label="Close" data-action="notifications-dropdown#close"></button>
                                     </div>
-                                    <div class="notifications-dropdown-body">
+                                    <div class="notifications-dropdown-body" tabindex="-1">
                                         <turbo-frame id="notifications-dropdown" target="_top" data-notifications-dropdown-target="frame">
                                             <div class="text-center text-muted py-4">
                                                 <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                                                 <span class="visually-hidden">Loading</span>
+                                            </div>
+                                            <div class="text-center text-muted fs-sm px-3 py-4" role="status" data-notifications-dropdown-target="failed" hidden>
+                                                This couldn&#039;t be loaded. Check your connection and try again.
+                                                <button type="button" class="btn btn-sm btn-outline-secondary d-block mx-auto mt-2" data-action="notifications-dropdown#load">Try again</button>
                                             </div>
                                         </turbo-frame>
                                     </div>

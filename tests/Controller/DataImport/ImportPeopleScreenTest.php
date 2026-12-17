@@ -144,8 +144,7 @@ final class ImportPeopleScreenTest extends WebTestCase
         self::assertStringNotContainsString('results.xlsx', (string) $this->browser->getResponse()->getContent());
 
         // "These are not mine - take me off them": one action on that notification, with its token
-        $leave = $told->closest('tr')?->filter('[data-testid="import-partner-leave"]');
-        self::assertNotNull($leave);
+        $leave = $told->filter('[data-testid="import-partner-leave"]');
         self::assertSame('/en/imported-results/' . $importer->id->toString() . '/leave', $leave->attr('action'));
         $this->browser->request('POST', '/en/imported-results/' . $importer->id->toString() . '/leave');
         self::assertResponseStatusCodeSame(403);

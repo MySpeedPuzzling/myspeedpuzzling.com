@@ -14,12 +14,13 @@ use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
+use SpeedPuzzling\Web\Value\PuzzlePictureCheck;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * "Picture is fine" (docs/features/puzzles-needing-improvement.md "Check the picture"): the puzzle remembers which
- * picture a moderator confirmed (Puzzle::confirmPictureShowsPuzzle()) and the decision log names who did, with the
- * picture - the puzzle's history shows it. Confirming the same picture again changes and logs nothing. A hidden picture
+ * "Picture is fine" (docs/features/puzzles-needing-improvement.md "Picture is fine"): the puzzle remembers which
+ * picture a moderator confirmed and for which of the two marks (Puzzle::confirmPictureShowsPuzzle(),
+ * confirmPictureResolution()) and the decision log names who did, with the picture - the puzzle's history shows it. Confirming the same picture again changes and logs nothing. A hidden picture
  * is never on the list, so it cannot be confirmed either.
  */
 #[AsMessageHandler]
@@ -47,17 +48,27 @@ readonly final class ConfirmPuzzlePictureHandler
         }
 
         $moderator = $this->playerRepository->get($message->moderatorId);
+        $confirmedBefore = match ($message->check) {
+            PuzzlePictureCheck::ShowsPuzzle => $puzzle->pictureConfirmedFingerprint,
+            PuzzlePictureCheck::GoodResolution => $puzzle->pictureResolutionConfirmedFingerprint,
+        };
         $alreadyConfirmed = $puzzle->image !== null
-            && $puzzle->pictureConfirmedFingerprint === PuzzleImageFingerprint::of($puzzle->image);
+            && $confirmedBefore === PuzzleImageFingerprint::of($puzzle->image);
 
-        $puzzle->confirmPictureShowsPuzzle();
+        match ($message->check) {
+            PuzzlePictureCheck::ShowsPuzzle => $puzzle->confirmPictureShowsPuzzle(),
+            PuzzlePictureCheck::GoodResolution => $puzzle->confirmPictureResolution(),
+        };
 
         if ($alreadyConfirmed) {
             return;
         }
 
         $this->puzzleModerationDecisionRecorder->record(
-            action: PuzzleModerationAction::PictureConfirmed,
+            action: match ($message->check) {
+                PuzzlePictureCheck::ShowsPuzzle => PuzzleModerationAction::PictureConfirmed,
+                PuzzlePictureCheck::GoodResolution => PuzzleModerationAction::PictureResolutionConfirmed,
+            },
             decidedBy: $moderator,
             puzzleId: $puzzle->id,
             puzzleName: $puzzle->name,

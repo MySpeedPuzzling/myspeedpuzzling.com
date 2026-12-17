@@ -45,11 +45,11 @@ final class CommentNotificationsTest extends WebTestCase
         $this->comment(self::TIME, 'Lovely picture');
         self::assertResponseIsSuccessful();
 
-        // Jan 2026-12-10: the row could not be opened - the whole text is now a link to the page (not the modal)
+        // Jan 2026-12-10: the row could not be opened - the whole row opens the page (not the modal)
         TestingLogin::asPlayer($this->browser, self::OWNER);
         $crawler = $this->browser->request('GET', '/en/notifications');
         self::assertResponseIsSuccessful();
-        $link = $crawler->filter('[data-notification-kind="comments"] a.stretched-link');
+        $link = $crawler->filter('[data-notification-kind="comments"][data-controller="row-link"] a[data-row-link-target="link"]');
         self::assertCount(1, $link);
         self::assertSame('/en/result/' . self::TIME . '?focus=comments', $link->attr('href'));
         self::assertSame('_top', $link->attr('data-turbo-frame'));

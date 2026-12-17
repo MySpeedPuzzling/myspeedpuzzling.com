@@ -29,7 +29,11 @@ The marks (each its own field, so a queue can pick what it needs):
 - `pictureKind`: `digital` (kind flat) or `photo` (a box photo, an assembled puzzle, other) - photos are the low-
   priority "replace with the digital artwork one day" list;
 - `resolution`: the `artwork` quality reasons `low_resolution_artwork` / `small_original` (null when neither) - the one
-  quality fact measured to move the difficulty estimate (+35 % error on low-resolution photos);
+  quality fact measured to move the difficulty estimate (+35 % error on low-resolution photos). Since 1.1
+  `low_resolution_artwork` is left out when the crop is a box-like shape *inside* the artwork (`wholePicture`): an open
+  book, a chalkboard, a screen measured as if it were the puzzle (players' report 2026-12, image-taxonomy.md §11.2);
+- `wholePicture` (1.1): the picture as a whole looks like a flat digital one although `artwork` cropped a box or an
+  assembled puzzle out of it - `looks_whole()`. It only decides the mark above: `trust` and its model are unchanged;
 - `notThePicture`: the `not_the_picture` reason (the picture is not the puzzle's image);
 - `cropNeedsLook`: trust < 0.5 (73 % of them measured bad on the validation set);
 - `estimateLowConfidence`: notThePicture, or trust < 0.3 with the artwork under 30 % of the photo (review proposal 3);
@@ -57,6 +61,11 @@ LOW_CONFIDENCE_SHARE = 0.30
 WITHIN = 0.05  # the target: crop within 5 % of the artwork on every side
 RESOLUTION_REASONS = ("low_resolution_artwork", "small_original")
 BOX_KINDS = ("box_front", "box_angled")
+# `wholePicture` (1.1): the whole-image probe of artwork 1.2 (`artwork.flat_probe`, > 0 = a flat digital picture). One
+# vote is enough when it is confident; next to a first pass that said "flat" (a later VLM opinion overruled it) > 0 is.
+WHOLE_FLAT = 1.0
+WHOLE_FLAT_AFTER_FLAT = 0.0
+WANTED_PIXELS = 700  # artwork_refine.LOW_RES_ARTWORK: the long side a picture needs
 
 
 # --- signals --------------------------------------------------------------------------------------------------------
@@ -138,23 +147,46 @@ def trust_of(model: Mapping[str, Any], x: np.ndarray) -> float:
     return 1.0 / (1.0 + math.exp(-logit))
 
 
+def looks_whole(artwork: Mapping[str, Any], whole_flat: float | None) -> bool:
+    """The whole picture is the artwork, the crop only a part of it. Never for a flat crop (its margins were trimmed
+    off a flat picture) nor for kind `other`."""
+    kind = artwork.get("kind")
+    if whole_flat is None or (kind not in BOX_KINDS and kind != "assembled"):
+        return False
+    first = as_map(artwork.get("firstPass")).get("kind")
+    return whole_flat > (WHOLE_FLAT_AFTER_FLAT if first == "flat" else WHOLE_FLAT)
+
+
+def resolution_marks(artwork: Mapping[str, Any], whole: bool) -> list[str]:
+    q = as_map(artwork.get("quality"))
+    reasons = [r for r in (q.get("reasons") or []) if isinstance(r, str)]
+    size = as_map(q.get("originalSize"))
+    long_side = max((float(v) for v in (size.get("width"), size.get("height")) if isinstance(v, (int, float))), default=0.0)
+    big_enough = whole and long_side >= WANTED_PIXELS
+    return [r for r in RESOLUTION_REASONS if r in reasons and not (big_enough and r == "low_resolution_artwork")]
+
+
 # --- the payload ----------------------------------------------------------------------------------------------------
 def priority(solved_count: int | None) -> int:
     return int(math.floor(math.log2(1 + max(0, int(solved_count or 0)))))
 
 
 def payload(model: Mapping[str, Any], artwork: Mapping[str, Any], crop_vector: np.ndarray | None,
-            solved_count: int | None, artwork_version: str | None = None) -> dict[str, Any]:
+            solved_count: int | None, artwork_version: str | None = None, whole_flat: float | None = None,
+            v11: bool = True) -> dict[str, Any]:
+    """`whole_flat`: `artwork.flat_probe` of the whole picture, `v11`: the 1.1 rules (the configured version decides -
+    a 1.0 profile on newer code keeps writing 1.0 payloads)."""
     raw = raw_signals(artwork) | {"flatlike": flatlike(model, crop_vector)}
     trust = trust_of(model, design(model, raw))
     q = as_map(artwork.get("quality"))
     reasons = [r for r in (q.get("reasons") or []) if isinstance(r, str)]
-    resolution = [r for r in RESOLUTION_REASONS if r in reasons]
+    whole = v11 and looks_whole(artwork, whole_flat)
+    resolution = resolution_marks(artwork, whole)
     not_the_picture = "not_the_picture" in reasons
     share = q.get("artworkShare")
     small_share = isinstance(share, (int, float)) and float(share) < LOW_CONFIDENCE_SHARE
     kind = artwork.get("kind")
-    return {
+    out = {
         "trust": round(trust, 4),
         "cropNeedsLook": trust < NEEDS_LOOK_BELOW,
         "pictureKind": "digital" if kind == "flat" else "photo",
@@ -167,6 +199,10 @@ def payload(model: Mapping[str, Any], artwork: Mapping[str, Any], crop_vector: n
         "artworkVersion": artwork_version,
         "model": model["version"],
     }
+    if v11:
+        out["wholePicture"] = whole
+        out["signals"]["wholeFlat"] = whole_flat
+    return out
 
 
 def load_model(path: Path = MODEL_PATH) -> dict[str, Any]:
@@ -174,9 +210,15 @@ def load_model(path: Path = MODEL_PATH) -> dict[str, Any]:
 
 
 def compute(artwork_rows: Mapping[str, Mapping[str, Any]], crop_vectors: Mapping[str, np.ndarray],
-            solved: Mapping[str, int], model: Mapping[str, Any] | None = None) -> dict[str, dict[str, Any]]:
+            solved: Mapping[str, int], model: Mapping[str, Any] | None = None,
+            whole_flat: Mapping[str, float | None] | None = None, version: str = "1.1.0") -> dict[str, dict[str, Any]]:
     """`artwork_rows`: puzzleId -> the stored row (current picture), `crop_vectors`: puzzleId -> SigLIP 2 crop vector
-    of the same picture, `solved`: puzzleId -> solvedCount."""
+    of the same picture, `solved`: puzzleId -> solvedCount, `whole_flat`: puzzleId -> the whole-image probe, `version`:
+    the version written - its major.minor picks the rules."""
+    from ..stages.artwork import rules_from  # OpenCV - not at import time, lily's quick estimates import this package
+
+    v11 = rules_from(version) >= (1, 1)
+    whole_flat = whole_flat or {}
     model = dict(model) if model is not None else load_model()
     model["probe"] = dict(model["probe"])
     out = {}
@@ -185,7 +227,8 @@ def compute(artwork_rows: Mapping[str, Mapping[str, Any]], crop_vectors: Mapping
         result = as_map(row.get("result"))
         if not result.get("bbox"):
             continue
-        out[pid] = payload(model, result, crop_vectors.get(pid), solved.get(pid), row.get("analyzerVersion"))
+        out[pid] = payload(model, result, crop_vectors.get(pid), solved.get(pid), row.get("analyzerVersion"),
+                           whole_flat.get(pid), v11)
     return out
 
 

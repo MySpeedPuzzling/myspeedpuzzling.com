@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\ConfirmPuzzlePicture;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\PuzzlePictureCheck;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,8 +21,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Turbo\TurboBundle;
 
 /**
- * "Picture is fine" on a "Check the picture" row of "Puzzles needing improvement"
- * (docs/features/puzzles-needing-improvement.md "Check the picture") - admins and community moderators. Turbo gets a
+ * "Picture is fine" on a "Check the picture" / "Low resolution" / "Small in the photo" row of "Puzzles needing
+ * improvement" (docs/features/puzzles-needing-improvement.md "Picture is fine") - admins and community moderators; the
+ * field `check` (PuzzlePictureCheck) says which of the marks. Turbo gets a
  * stream that marks the row in place (the list keeps its scroll position); without Turbo back to the list.
  */
 final class ConfirmPuzzlePictureController extends AbstractController
@@ -53,10 +55,14 @@ final class ConfirmPuzzlePictureController extends AbstractController
 
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
 
+        // A list opened before the field existed knows only the first one
+        $check = PuzzlePictureCheck::tryFrom($request->request->getString('check')) ?? PuzzlePictureCheck::ShowsPuzzle;
+
         // A puzzle whose picture is hidden now answers 404 (PuzzleNotFound) - nothing is remembered
         $this->messageBus->dispatch(new ConfirmPuzzlePicture(
             puzzleId: $puzzleId,
             moderatorId: $player->playerId,
+            check: $check,
         ));
 
         $message = $this->translator->trans('puzzles_needing_improvement.picture_confirmed');
@@ -66,6 +72,7 @@ final class ConfirmPuzzlePictureController extends AbstractController
 
             return $this->render('puzzle-report/_picture_confirmed_stream.html.twig', [
                 'puzzle_id' => strtolower($puzzleId),
+                'check' => $check,
                 'message' => $message,
             ]);
         }

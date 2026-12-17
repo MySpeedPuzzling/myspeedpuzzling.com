@@ -226,6 +226,32 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.list-group-item'));
     }
 
+    public function testAModeratorMarksASmallLookingPictureFineInPlace(): void
+    {
+        $browser = $this->client();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $list = '/en/puzzles-needing-improvement?missing=image';
+
+        $crawler = $browser->request('GET', $list);
+        self::assertCount(0, $crawler->filter('#improvement-picture-fine-' . PuzzleFixture::PUZZLE_300), 'the whole file is small');
+        $form = $crawler->filter('#improvement-picture-fine-' . PuzzleFixture::PUZZLE_2000);
+        self::assertCount(1, $form);
+
+        $browser->request('POST', (string) $form->attr('action'), [
+            '_token' => $form->filter('input[name="_token"]')->attr('value'),
+            'check' => $form->filter('input[name="check"]')->attr('value'),
+            'return' => $list,
+        ], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+
+        $this->assertResponseIsSuccessful();
+        $stream = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('target="improvement-image-' . PuzzleFixture::PUZZLE_2000 . '"', $stream);
+        self::assertStringContainsString('id="improvement-image-' . PuzzleFixture::PUZZLE_2000 . '"', $stream);
+        self::assertStringContainsString('Picture checked', $stream);
+
+        self::assertCount(0, $browser->request('GET', $list)->filter('#improvement-image-' . PuzzleFixture::PUZZLE_2000));
+    }
+
     public function testACommunityModeratorMarksAPictureFineWithoutTurbo(): void
     {
         $browser = $this->client();

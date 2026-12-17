@@ -260,6 +260,25 @@ have one): newer from older MAE 0.0823 → 0.0797, Spearman 0.745 → 0.758, tie
 puzzles). Side by side only (until v7 was shown, 2026-10-31), like every estimate generation. Design, privacy rules and every number:
 [`finished-photos.md`](./finished-photos.md).
 
+## Wrong crops - would the whole picture estimate better? (measured 2026-12-17, nothing switched)
+
+Out of fold on both sides, puzzles with ≥ 5 indices (≥ 10 in brackets): the stored estimate (model 1.3.0, crop vectors)
+against the fallback model's inputs (`embed_siglip2_full`) fitted in 5 folds grouped by near-duplicate pictures. MAE of
+the log difficulty; gain = crop error − whole-picture error, bootstrap 95 % CI.
+
+| Puzzles | n | crop | whole picture | gain |
+|---|---|---|---|---|
+| wrong crops seen by eye (image-pipeline.md `crop_trust` 1.1) | 16 (11) | 0.150 (0.184) | 0.110 (0.120) | +0.040, −0.020..+0.100 (+0.064, −0.005..+0.133) |
+| `assembled`, trust < 0.6, artwork < 60 % of the photo | 28 (11) | 0.142 (0.146) | 0.083 (0.072) | **+0.059, +0.027..+0.092** (+0.074, +0.016..+0.133) |
+| `wholePicture` (crop_trust 1.1), artwork < 80 % | 47 (27) | 0.133 (0.112) | 0.122 (0.096) | +0.012, −0.015..+0.037 |
+| `wholePicture`, any share | 113 (69) | 0.100 (0.086) | 0.120 (0.105) | −0.020, −0.035..−0.005 |
+| box photos, trust < 0.6, artwork < 60 % | 192 | 0.108 | 0.131 | −0.023, −0.035..−0.011 |
+| every other puzzle | 7,290 (4,059) | 0.083 (0.075) | 0.103 (0.094) | −0.020, −0.021..−0.018 |
+
+So only the second group gains: 467 approved puzzles, 439 of them without a difficulty of their own. It holds for every
+trust limit 0.4-0.8 at that share and fades above it. It rests on 28 puzzles and the limits were chosen on the same
+data, so it is a candidate, not a result. Not switched: the predictions v13 live check runs until about 2026-12-29.
+
 ## Not built / follow-ups
 
 (Also in `docs/TODO.md`, "Insights page".)

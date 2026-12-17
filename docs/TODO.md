@@ -2147,7 +2147,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       to its date. Shipped #805 (2026-12-12). Allison's mail #638 went out before it shipped and does not mention it
       (F303 cancelled) - tell her in a later mail if wanted.
 - [x] Online events with a country show its flag next to "Online" (events page, organization/series pages, event search)
-      - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built in #829
+      - an organisation's virtual events for one country only. Promised to the organiser (MSP #644, follow-up F305). Built in #829
       (2026-12-12).
 - [x] Predictions for repeats learn each player's own miss after a long break - v10 (PR #873), shown since 2026-12-15:
       ~0.55 % closer on all repeats, ~1.7 % after 3-12 month breaks (10-gap-experiments.md E9). The player who
@@ -2188,11 +2188,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       "Wrong crops".
 - [ ] Online rounds: a time-lapse per participant, rendered after the round from pictures the phone sends straight to S3
       - event timer in the corner stopping at the official time, organiser + MSP logo, download for the puzzler,
-      optional short-lived viewing on the results page (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to
-      Amanda (MSP #689, follow-up F333).
+      optional short-lived viewing on the results page (wanted for an organiser's test events in February 2027). Promised to
+      them (MSP #689, follow-up F333).
 - [ ] Online rounds: an after-room for finished puzzlers - video, voice and chat, muted by default with raised hands,
       optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
-      (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to Amanda (MSP #689, follow-up F334).
+      (wanted for an organiser's test events in February 2027). Promised to them (MSP #689, follow-up F334).
 - [ ] Collection types: the types, the form and the Wishlist type (a part of the wishlist for chosen people, with "Ask to
       borrow") are built. Left: tell the member who asked (MSP #691, follow-up F336), the library page with its order, and
       adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.

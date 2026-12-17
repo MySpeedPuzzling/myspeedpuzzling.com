@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
+use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -106,6 +107,9 @@ final class OnlineRoundStateTest extends KernelTestCase
                 'taps' => 0,
                 'reportedPieces' => null,
                 'review' => 'pending',
+                'finish' => null,
+                'runTaps' => [],
+                'devices' => [],
             ],
             // A solo round has no team (join-link.md §3.3)
             'team' => null,
@@ -125,7 +129,7 @@ final class OnlineRoundStateTest extends KernelTestCase
         $state = $this->state(OnlineRoundsFixture::TOKEN_ANONYMOUS);
 
         self::assertNull($state['participant']['connectedPlayer']);
-        self::assertSame(['confirmedMomentMs' => null, 'candidates' => 0, 'taps' => 0, 'reportedPieces' => null, 'review' => 'pending'], $state['entry']);
+        self::assertSame(['confirmedMomentMs' => null, 'candidates' => 0, 'taps' => 0, 'reportedPieces' => null, 'review' => 'pending', 'finish' => null, 'runTaps' => [], 'devices' => []], $state['entry']);
     }
 
     public function testTapsCountTheFinishesThatWereNotUndone(): void
@@ -300,6 +304,7 @@ final class OnlineRoundStateTest extends KernelTestCase
         $roundState = new OnlineRoundState(
             $container->get(OnlineEntryRepository::class),
             $container->get(OnlineEntryEventRepository::class),
+            $container->get(OnlineEntryDeviceRepository::class),
             $container->get(OfficialResultsSubscription::class),
             $container->get(GetOnlineTeamMembers::class),
             $this->clock,

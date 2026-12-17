@@ -3,199 +3,769 @@
     "cases": [
         {
             "name": "one device, one tap",
-            "taps": [{"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100150}],
-            "expect": {"page": {"id": "a1", "momentMs": 100000, "lastMomentMs": 100000}, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 1}
+            "taps": [
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100150
+                }
+            ],
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 100000,
+                    "lastMomentMs": 100000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "one device, its last tap stands (as before two devices)",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100150},
-                {"id": "a2", "device": "A", "momentMs": 104000, "arrivalMs": 104100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100150
+                },
+                {
+                    "id": "a2",
+                    "device": "A",
+                    "momentMs": 104000,
+                    "arrivalMs": 104100
+                }
             ],
-            "expect": {"page": {"id": "a2", "momentMs": 104000, "lastMomentMs": 104000}, "review": {"id": "a2", "momentMs": 104000}, "earlierElsewhere": [], "countingFinishes": 2}
+            "expect": {
+                "page": {
+                    "id": "a2",
+                    "momentMs": 104000,
+                    "lastMomentMs": 104000
+                },
+                "review": {
+                    "id": "a2",
+                    "momentMs": 104000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2
+            }
         },
         {
             "name": "one device, undo then tap again",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100150, "undone": true},
-                {"id": "a2", "device": "A", "momentMs": 400000, "arrivalMs": 400100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100150,
+                    "undone": true
+                },
+                {
+                    "id": "a2",
+                    "device": "A",
+                    "momentMs": 400000,
+                    "arrivalMs": 400100
+                }
             ],
-            "expect": {"page": {"id": "a2", "momentMs": 400000, "lastMomentMs": 400000}, "review": {"id": "a2", "momentMs": 400000}, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": {
+                    "id": "a2",
+                    "momentMs": 400000,
+                    "lastMomentMs": 400000
+                },
+                "review": {
+                    "id": "a2",
+                    "momentMs": 400000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "one device, Keep puzzling and no tap after it",
-            "taps": [{"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100150, "continued": true}],
-            "expect": {"page": null, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 1, "continuedMomentsMs": [100000]}
+            "taps": [
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100150,
+                    "continued": true
+                }
+            ],
+            "expect": {
+                "page": null,
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1,
+                "continuedMomentsMs": [
+                    100000
+                ]
+            }
         },
         {
             "name": "one device, Keep puzzling then the next tap",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100150, "continued": true},
-                {"id": "a2", "device": "A", "momentMs": 300000, "arrivalMs": 300100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100150,
+                    "continued": true
+                },
+                {
+                    "id": "a2",
+                    "device": "A",
+                    "momentMs": 300000,
+                    "arrivalMs": 300100
+                }
             ],
-            "expect": {"page": {"id": "a2", "momentMs": 300000, "lastMomentMs": 300000}, "review": {"id": "a2", "momentMs": 300000}, "earlierElsewhere": [], "countingFinishes": 2, "continuedMomentsMs": [100000]}
+            "expect": {
+                "page": {
+                    "id": "a2",
+                    "momentMs": 300000,
+                    "lastMomentMs": 300000
+                },
+                "review": {
+                    "id": "a2",
+                    "momentMs": 300000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2,
+                "continuedMomentsMs": [
+                    100000
+                ]
+            }
         },
         {
             "name": "a tap still in the outbox comes after the taps the server has",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100150, "undone": true},
-                {"id": "a2", "device": "A", "momentMs": 300000, "arrivalMs": null}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100150,
+                    "undone": true
+                },
+                {
+                    "id": "a2",
+                    "device": "A",
+                    "momentMs": 300000,
+                    "arrivalMs": null
+                }
             ],
-            "expect": {"page": {"id": "a2", "momentMs": 300000, "lastMomentMs": 300000}, "review": {"id": "a2", "momentMs": 300000}, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": {
+                    "id": "a2",
+                    "momentMs": 300000,
+                    "lastMomentMs": 300000
+                },
+                "review": {
+                    "id": "a2",
+                    "momentMs": 300000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "two devices within the undo window, in the order they tapped: one finish at the earliest",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100200},
-                {"id": "b1", "device": "B", "momentMs": 103000, "arrivalMs": 103100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100200
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 103000,
+                    "arrivalMs": 103100
+                }
             ],
-            "expect": {"page": {"id": "a1", "momentMs": 100000, "lastMomentMs": 103000}, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 100000,
+                    "lastMomentMs": 103000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "two devices within the undo window, the later tap arriving first: the same finish",
             "taps": [
-                {"id": "b1", "device": "B", "momentMs": 103000, "arrivalMs": 103100},
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 106000}
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 103000,
+                    "arrivalMs": 103100
+                },
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 106000
+                }
             ],
-            "expect": {"page": {"id": "a1", "momentMs": 100000, "lastMomentMs": 103000}, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 100000,
+                    "lastMomentMs": 103000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "the window counts from the finish's first tap",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 110001, "arrivalMs": 110100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 110001,
+                    "arrivalMs": 110100
+                }
             ],
-            "expect": {"page": {"id": "a1", "momentMs": 100000, "lastMomentMs": 100000}, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 2}
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 100000,
+                    "lastMomentMs": 100000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2
+            }
         },
         {
             "name": "undo on the other device takes the finish back",
-            "taps": [{"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100, "undone": true}],
-            "expect": {"page": null, "review": null, "earlierElsewhere": [], "countingFinishes": 0}
+            "taps": [
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100,
+                    "undone": true
+                }
+            ],
+            "expect": {
+                "page": null,
+                "review": null,
+                "earlierElsewhere": [],
+                "countingFinishes": 0
+            }
         },
         {
             "name": "an undo of one tap takes back every tap of the finish",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 102000, "arrivalMs": 102100, "undone": true}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 102000,
+                    "arrivalMs": 102100,
+                    "undone": true
+                }
             ],
-            "expect": {"page": null, "review": null, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": null,
+                "review": null,
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "Keep puzzling on the other device takes back every tap of the finish (the review keeps showing it)",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 103000, "arrivalMs": 103100, "continued": true}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 103000,
+                    "arrivalMs": 103100,
+                    "continued": true
+                }
             ],
-            "expect": {"page": null, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 1, "continuedMomentsMs": [100000, 103000]}
+            "expect": {
+                "page": null,
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1,
+                "continuedMomentsMs": [
+                    100000,
+                    103000
+                ]
+            }
         },
         {
             "name": "Keep puzzling, then Done on the other device later: that is the finish",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100, "continued": true},
-                {"id": "b1", "device": "B", "momentMs": 300000, "arrivalMs": 300100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100,
+                    "continued": true
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 300000,
+                    "arrivalMs": 300100
+                }
             ],
-            "expect": {"page": {"id": "b1", "momentMs": 300000, "lastMomentMs": 300000}, "review": {"id": "b1", "momentMs": 300000}, "earlierElsewhere": [], "countingFinishes": 2, "continuedMomentsMs": [100000]}
+            "expect": {
+                "page": {
+                    "id": "b1",
+                    "momentMs": 300000,
+                    "lastMomentMs": 300000
+                },
+                "review": {
+                    "id": "b1",
+                    "momentMs": 300000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2,
+                "continuedMomentsMs": [
+                    100000
+                ]
+            }
         },
         {
             "name": "a later tap of another device never replaces a finish that stands",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 200000, "arrivalMs": 200100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 200000,
+                    "arrivalMs": 200100
+                }
             ],
-            "expect": {"page": {"id": "a1", "momentMs": 100000, "lastMomentMs": 100000}, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 2}
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 100000,
+                    "lastMomentMs": 100000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2
+            }
         },
         {
             "name": "an earlier tap of another device that arrives late changes nothing - the host sees it",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 200000, "arrivalMs": 200100},
-                {"id": "b1", "device": "B", "momentMs": 100000, "arrivalMs": 260000}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 200000,
+                    "arrivalMs": 200100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 100000,
+                    "arrivalMs": 260000
+                }
             ],
-            "expect": {"page": {"id": "a1", "momentMs": 200000, "lastMomentMs": 200000}, "review": {"id": "a1", "momentMs": 200000}, "earlierElsewhere": ["b1"], "countingFinishes": 2}
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 200000,
+                    "lastMomentMs": 200000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 200000
+                },
+                "earlierElsewhere": [
+                    "b1"
+                ],
+                "countingFinishes": 2
+            }
         },
         {
             "name": "a finish of the same device later replaces one with another device's taps",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 102000, "arrivalMs": 102100},
-                {"id": "a2", "device": "A", "momentMs": 300000, "arrivalMs": 300100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 102000,
+                    "arrivalMs": 102100
+                },
+                {
+                    "id": "a2",
+                    "device": "A",
+                    "momentMs": 300000,
+                    "arrivalMs": 300100
+                }
             ],
-            "expect": {"page": {"id": "a2", "momentMs": 300000, "lastMomentMs": 300000}, "review": {"id": "a2", "momentMs": 300000}, "earlierElsewhere": [], "countingFinishes": 2}
+            "expect": {
+                "page": {
+                    "id": "a2",
+                    "momentMs": 300000,
+                    "lastMomentMs": 300000
+                },
+                "review": {
+                    "id": "a2",
+                    "momentMs": 300000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2
+            }
         },
         {
             "name": "a third device later never replaces a finish of two",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 102000, "arrivalMs": 102100},
-                {"id": "c1", "device": "C", "momentMs": 300000, "arrivalMs": 300100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 102000,
+                    "arrivalMs": 102100
+                },
+                {
+                    "id": "c1",
+                    "device": "C",
+                    "momentMs": 300000,
+                    "arrivalMs": 300100
+                }
             ],
-            "expect": {"page": {"id": "a1", "momentMs": 100000, "lastMomentMs": 102000}, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 2}
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 100000,
+                    "lastMomentMs": 102000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2
+            }
         },
         {
             "name": "an offline tap within the window arriving after the automatic confirmation: the confirmed moment stays, the host sees it",
             "confirmedMomentMs": 100000,
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 97000, "arrivalMs": 300000}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 97000,
+                    "arrivalMs": 300000
+                }
             ],
-            "expect": {"page": {"id": "a1", "momentMs": 100000, "lastMomentMs": 100000}, "review": {"id": "a1", "momentMs": 100000}, "earlierElsewhere": ["b1"], "countingFinishes": 1}
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 100000,
+                    "lastMomentMs": 100000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [
+                    "b1"
+                ],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "the same offline tap before any confirmation: one finish at its earlier moment",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 97000, "arrivalMs": 108000}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 97000,
+                    "arrivalMs": 108000
+                }
             ],
-            "expect": {"page": {"id": "b1", "momentMs": 97000, "lastMomentMs": 100000}, "review": {"id": "b1", "momentMs": 97000}, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": {
+                    "id": "b1",
+                    "momentMs": 97000,
+                    "lastMomentMs": 100000
+                },
+                "review": {
+                    "id": "b1",
+                    "momentMs": 97000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "an offline tap outside the window arriving after the automatic confirmation: shown to the host",
             "confirmedMomentMs": 200000,
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 200000, "arrivalMs": 200100},
-                {"id": "b1", "device": "B", "momentMs": 100000, "arrivalMs": 400000}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 200000,
+                    "arrivalMs": 200100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 100000,
+                    "arrivalMs": 400000
+                }
             ],
-            "expect": {"page": {"id": "a1", "momentMs": 200000, "lastMomentMs": 200000}, "review": {"id": "a1", "momentMs": 200000}, "earlierElsewhere": ["b1"], "countingFinishes": 2}
+            "expect": {
+                "page": {
+                    "id": "a1",
+                    "momentMs": 200000,
+                    "lastMomentMs": 200000
+                },
+                "review": {
+                    "id": "a1",
+                    "momentMs": 200000
+                },
+                "earlierElsewhere": [
+                    "b1"
+                ],
+                "countingFinishes": 2
+            }
         },
         {
             "name": "undo, then a late tap of that finish from the other device: still taken back",
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100, "undone": true},
-                {"id": "b1", "device": "B", "momentMs": 104000, "arrivalMs": 300000}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100,
+                    "undone": true
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 104000,
+                    "arrivalMs": 300000
+                }
             ],
-            "expect": {"page": null, "review": null, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": null,
+                "review": null,
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "a reviewer's own moment (no tap there) freezes nothing",
             "confirmedMomentMs": 99000,
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "a2", "device": "A", "momentMs": 104000, "arrivalMs": 104100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "a2",
+                    "device": "A",
+                    "momentMs": 104000,
+                    "arrivalMs": 104100
+                }
             ],
-            "expect": {"page": {"id": "a2", "momentMs": 104000, "lastMomentMs": 104000}, "review": {"id": "a2", "momentMs": 104000}, "earlierElsewhere": [], "countingFinishes": 2}
+            "expect": {
+                "page": {
+                    "id": "a2",
+                    "momentMs": 104000,
+                    "lastMomentMs": 104000
+                },
+                "review": {
+                    "id": "a2",
+                    "momentMs": 104000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2
+            }
+        },
+        {
+            "name": "one device: a result confirmed from its first tap, then a later tap - the later one stands, as before two devices",
+            "confirmedMomentMs": 100000,
+            "taps": [
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "a2",
+                    "device": "A",
+                    "momentMs": 200000,
+                    "arrivalMs": 200100
+                }
+            ],
+            "expect": {
+                "page": {
+                    "id": "a2",
+                    "momentMs": 200000,
+                    "lastMomentMs": 200000
+                },
+                "review": {
+                    "id": "a2",
+                    "momentMs": 200000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 2
+            }
         },
         {
             "name": "round Reset: the earlier run's taps are not this run's",
             "fromMs": 500000,
             "taps": [
-                {"id": "a1", "device": "A", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "b1", "device": "B", "momentMs": 504000, "arrivalMs": 504100}
+                {
+                    "id": "a1",
+                    "device": "A",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "b1",
+                    "device": "B",
+                    "momentMs": 504000,
+                    "arrivalMs": 504100
+                }
             ],
-            "expect": {"page": {"id": "b1", "momentMs": 504000, "lastMomentMs": 504000}, "review": {"id": "b1", "momentMs": 504000}, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": {
+                    "id": "b1",
+                    "momentMs": 504000,
+                    "lastMomentMs": 504000
+                },
+                "review": {
+                    "id": "b1",
+                    "momentMs": 504000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "a pair: the captain's phone and the partner's phone are two devices of one entry",
             "taps": [
-                {"id": "c1", "device": "captain-phone", "momentMs": 100000, "arrivalMs": 100100},
-                {"id": "p1", "device": "partner-phone", "momentMs": 101500, "arrivalMs": 101600}
+                {
+                    "id": "c1",
+                    "device": "captain-phone",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100
+                },
+                {
+                    "id": "p1",
+                    "device": "partner-phone",
+                    "momentMs": 101500,
+                    "arrivalMs": 101600
+                }
             ],
-            "expect": {"page": {"id": "c1", "momentMs": 100000, "lastMomentMs": 101500}, "review": {"id": "c1", "momentMs": 100000}, "earlierElsewhere": [], "countingFinishes": 1}
+            "expect": {
+                "page": {
+                    "id": "c1",
+                    "momentMs": 100000,
+                    "lastMomentMs": 101500
+                },
+                "review": {
+                    "id": "c1",
+                    "momentMs": 100000
+                },
+                "earlierElsewhere": [],
+                "countingFinishes": 1
+            }
         },
         {
             "name": "a pair: the partner takes back the captain's tap",
             "taps": [
-                {"id": "c1", "device": "captain-phone", "momentMs": 100000, "arrivalMs": 100100, "undone": true}
+                {
+                    "id": "c1",
+                    "device": "captain-phone",
+                    "momentMs": 100000,
+                    "arrivalMs": 100100,
+                    "undone": true
+                }
             ],
-            "expect": {"page": null, "review": null, "earlierElsewhere": [], "countingFinishes": 0}
+            "expect": {
+                "page": null,
+                "review": null,
+                "earlierElsewhere": [],
+                "countingFinishes": 0
+            }
         }
     ]
 }

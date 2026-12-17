@@ -265,6 +265,29 @@ readonly final class OnlineReview
     }
 
     /**
+     * One participant's row with its assessment (the automatic confirmation reads the finish rule from it) - null when they
+     * are not entered in the round (or not going)
+     *
+     * @return null|array{entry: OnlineReviewEntry, assessment: OnlineReviewAssessment}
+     */
+    public function assessedRow(CompetitionRound $round, string $participantId, OnlineDetectionMode $detection = OnlineDetectionMode::Off): null|array
+    {
+        $now = $this->clock->now();
+        $roundId = $round->id->toString();
+        $row = $this->getOnlineReviewData->entries($roundId, $participantId, self::teams($round))[0] ?? null;
+
+        if ($row === null) {
+            return null;
+        }
+
+        $events = $row['online_entry_id'] === null ? [] : $this->getOnlineReviewData->events($roundId, $row['online_entry_id']);
+        $gaps = $row['online_entry_id'] === null ? [] : $this->getOnlineMomentVerdicts->gapsOfEntry($row['online_entry_id']);
+        [$entry, $assessment] = self::entry($row, $events, RoundClock::fromRound($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
+
+        return ['entry' => $entry, 'assessment' => $assessment];
+    }
+
+    /**
      * Every participant's row with its assessment and its events (by moment), by name - with the reviewers' gap marks
      * when given (the accuracy report: GetOnlineMomentVerdicts::gapsOfRound(), online entry id => event ids)
      *

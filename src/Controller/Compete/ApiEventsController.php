@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamCaptainClaim;
 use SpeedPuzzling\Web\Value\OnlineHeartbeat;
@@ -34,6 +35,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * and writes it to the cache after this is read again), so the old device learns it was taken over on its next beat and
  * the new one is never told to give way. A pair's/team's members share one online entry (join-link.md §3.3): the first
  * phone's batch claims the captaincy first (OnlineTeamCaptainClaim), and a takeover clears every member's cached lookup.
+ * An entry whose devices compete in a pairing (venue.md §4) is signalled to its other devices once committed
+ * (OnlineEntryLiveSignal).
  */
 final class ApiEventsController extends AbstractController
 {
@@ -45,6 +48,7 @@ final class ApiEventsController extends AbstractController
         private readonly OnlineTeamCaptainClaim $onlineTeamCaptainClaim,
         private readonly MessageBusInterface $messageBus,
         private readonly LoggerInterface $logger,
+        private readonly OnlineEntryLiveSignal $onlineEntryLiveSignal,
     ) {
     }
 
@@ -121,6 +125,11 @@ final class ApiEventsController extends AbstractController
             if ($access->team !== null) {
                 $this->onlineTeamCaptainClaim->forgetTeamLinks($access->participant->id->toString(), $access->round->id->toString());
             }
+        }
+
+        // Two devices (venue.md §4): the other devices of the entry hear of a Done, an undo or a change of roles at once
+        foreach ($recorded->signalEntries as $entryId) {
+            $this->onlineEntryLiveSignal->changed($entryId);
         }
 
         return $this->api->json([

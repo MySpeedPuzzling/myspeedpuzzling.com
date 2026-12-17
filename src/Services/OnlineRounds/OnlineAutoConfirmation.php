@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\OnlineResultRefused;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
-use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
 use SpeedPuzzling\Web\Results\OnlineReviewFlag;
@@ -37,6 +36,9 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *   confirmed) and unless it says it happened later than it arrived (a wrong clock), source `button`, the tapped moment; else the pieces reported at time-up (pieces placed - pieces left
  *   convert through the round puzzle's piece count; unknown = left for the review). A detected raise of hands (camera
  *   rounds with detection `on`) is never confirmed by itself: a person looks at its photo.
+ * - Two devices (venue.md §4): the finish is OnlineFinishRule's as the page reads it - taps of different devices within
+ *   the undo window are one finish at its earliest moment, confirmed only once the undo window of its last tap passed;
+ *   an undo or "Keep puzzling" on any device takes back all of its taps; one device alone is exactly as before.
  * - "Not complete? Keep puzzling" (`finish.button.continued` naming a tap - the participant's own word that the tap was
  *   not a complete puzzle; the page offers Finished again only after it): such a tap is never confirmed, and an automatic
  *   confirmation of it gives way to the participant's next counting tap (always a later, slower time - nothing to gain)
@@ -57,7 +59,6 @@ readonly final class OnlineAutoConfirmation
         private OnlineResultConfirmation $onlineResultConfirmation,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private OnlineEntryRepository $onlineEntryRepository,
-        private OnlineEntryEventRepository $onlineEntryEventRepository,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
@@ -77,11 +78,11 @@ readonly final class OnlineAutoConfirmation
 
         if ($participantId === null) {
             $entries = array_map(
-                static fn (array $assessed): OnlineReviewEntry => $assessed['entry'],
+                static fn (array $assessed): array => ['entry' => $assessed['entry'], 'assessment' => $assessed['assessment']],
                 $this->onlineReview->assessed($round, $onlineRound->detectionMode),
             );
         } else {
-            $row = $this->onlineReview->row($round, $participantId, $onlineRound->detectionMode);
+            $row = $this->onlineReview->assessedRow($round, $participantId, $onlineRound->detectionMode);
             $entries = $row === null ? [] : [$row];
         }
 
@@ -92,12 +93,12 @@ readonly final class OnlineAutoConfirmation
 
         $startedAtMs = RoundClock::fromRound($round, $now)->startedAtMs;
 
-        foreach ($entries as $entry) {
+        foreach ($entries as ['entry' => $entry, 'assessment' => $assessment]) {
             if ($entry->onlineEntryId === null || $startedAtMs === null) {
                 continue;
             }
 
-            $ask = $this->settled($entry, $onlineRound, $startedAtMs, $nowMs);
+            $ask = $this->settled($entry, $assessment, $onlineRound, $startedAtMs, $nowMs);
 
             if ($ask === null) {
                 continue;
@@ -168,7 +169,7 @@ readonly final class OnlineAutoConfirmation
      * @return null|array{null|int, OnlineConfirmedSource, null|int, null|RoundEntryResult} the moment, its source, the pieces
      *                                                                                  placed, the result it replaces
      */
-    private function settled(OnlineReviewEntry $entry, OnlineRound $onlineRound, int $startedAtMs, int $nowMs): null|array
+    private function settled(OnlineReviewEntry $entry, OnlineReviewAssessment $assessment, OnlineRound $onlineRound, int $startedAtMs, int $nowMs): null|array
     {
         assert($entry->onlineEntryId !== null);
         $suggestion = $entry->suggestion;
@@ -193,18 +194,20 @@ readonly final class OnlineAutoConfirmation
         $tapSuggested = $suggestion->kind === OnlineReviewSuggestion::FINISHED
             && $suggestion->source === OnlineReviewSuggestion::SOURCE_BUTTON
             && $suggestion->momentMs !== null;
-        // Read only when a tap is in question - "Keep puzzling" is about taps
-        $continued = $tapSuggested || $automaticTap
-            ? $this->onlineEntryEventRepository->continuedTapMoments($entry->onlineEntryId, $startedAtMs)
-            : [];
+        // The finish as the participant's page stands on it (OnlineFinishRule, venue.md §4): of whichever device of the
+        // entry, "Keep puzzling" on any of them taking back every tap of that finish
+        $rule = $assessment->finishRule;
+        $continued = $rule->continuedMomentsMs ?? [];
+        $finish = $rule?->finish;
 
-        // The automatic result stands unless the participant said its tap was not complete
+        // The automatic result stands unless the participant said its finish was not complete
         if ($automaticTap && in_array($confirmedMomentMs, $continued, true) === false) {
             return null;
         }
 
-        if ($tapSuggested && in_array($suggestion->momentMs, $continued, true) === false) {
-            if ($suggestion->momentMs + OnlineAutoConfirmTiming::UNDO_WINDOW_MS > $nowMs) {
+        if (($tapSuggested || $automaticTap) && $finish !== null) {
+            // Until the undo window of its last tap has passed - a tap of the other device may still take it back
+            if ($finish->lastMomentMs + OnlineAutoConfirmTiming::UNDO_WINDOW_MS > $nowMs) {
                 return null;
             }
 
@@ -214,11 +217,11 @@ readonly final class OnlineAutoConfirmation
             }
 
             // Their next tap - for an automatic result to replace, a later one (a tap is never confirmed twice)
-            if ($automaticTap && $suggestion->momentMs <= $confirmedMomentMs) {
+            if ($automaticTap && $finish->momentMs <= $confirmedMomentMs) {
                 return null;
             }
 
-            return [$suggestion->momentMs, OnlineConfirmedSource::Button, null, $seenResult];
+            return [$finish->momentMs, OnlineConfirmedSource::Button, null, $seenResult];
         }
 
         if ($tapSuggested || $automaticTap) {

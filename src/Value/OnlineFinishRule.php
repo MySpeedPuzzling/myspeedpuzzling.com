@@ -24,9 +24,9 @@ namespace SpeedPuzzling\Web\Value;
  *    is exactly what it always was, its last tap not taken back. A finish of another device never replaces one that
  *    stands: neither a later one, nor one that arrives late with an earlier moment (a phone that was offline) - that one
  *    is listed in `earlierElsewhere` for the host.
- * 4. A result confirmed from a tap (`confirmedMomentMs` = the moment of one of the finish's taps) freezes that finish at
- *    that moment: a tap of the same finish that arrives later with an earlier moment changes nothing by itself either -
- *    it is listed in `earlierElsewhere` too.
+ * 4. A result confirmed from a tap of the finish that stands (`confirmedMomentMs` = the moment of one of its taps)
+ *    freezes it at that moment: a tap of the same finish that arrives later with an earlier moment changes nothing by
+ *    itself either - it is listed in `earlierElsewhere` too.
  */
 final readonly class OnlineFinishRule
 {
@@ -128,22 +128,15 @@ final readonly class OnlineFinishRule
             }
         }
 
-        // A result confirmed from one of a finish's taps: that finish stands, at that moment
+        // A result confirmed from one of the standing finish's taps: it stands at that moment
         $frozenTap = null;
 
-        if ($confirmedMomentMs !== null) {
-            foreach ($live as $index => $group) {
-                foreach ($group['taps'] as $tap) {
-                    if ($tap->momentMs === $confirmedMomentMs && $group['continued'] === false) {
-                        $frozenTap = $tap;
+        if ($confirmedMomentMs !== null && $standing !== null && $standing['continued'] === false) {
+            foreach ($standing['taps'] as $tap) {
+                if ($tap->momentMs === $confirmedMomentMs) {
+                    $frozenTap = $tap;
 
-                        if ($standing !== $group) {
-                            $others = array_values(array_filter([...$others, ...($standing === null ? [] : [$standing])], static fn (array $other): bool => $other !== $group));
-                            $standing = $live[$index];
-                        }
-
-                        break 2;
-                    }
+                    break;
                 }
             }
         }
@@ -170,7 +163,11 @@ final readonly class OnlineFinishRule
         }
 
         usort($earlier, static fn (OnlineFinishTap $a, OnlineFinishTap $b): int => [$a->momentMs, $a->eventId] <=> [$b->momentMs, $b->eventId]);
-        $lastMomentMs = max(array_map(static fn (OnlineFinishTap $tap): int => $tap->momentMs, $standing['taps']));
+        $lastMomentMs = $first->momentMs;
+
+        foreach ($standing['taps'] as $tap) {
+            $lastMomentMs = max($lastMomentMs, $tap->momentMs);
+        }
 
         return new self(
             finish: new OnlineFinish(

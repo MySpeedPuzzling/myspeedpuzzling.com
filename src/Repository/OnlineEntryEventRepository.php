@@ -84,40 +84,48 @@ readonly final class OnlineEntryEventRepository
     }
 
     /**
-     * The moments of the Finished taps a "Keep puzzling" (`finish.button.continued`, `{eventId}`) followed - from a moment
-     * on (the round's current run). The participant said those taps were not complete.
+     * The finish events of an online entry's run - from a moment on (the start of the round clock): every Finished tap,
+     * every undo and "Keep puzzling" naming one (from whichever device - venue.md §4: two devices of one entry) and the
+     * finish candidates. One statement - what the state and a round's open end read (OnlineFinishRule::tapsFromEvents()).
      *
-     * @return list<int> client ms
+     * @return list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>}>
      */
-    public function continuedTapMoments(string $onlineEntryId, int $fromMs): array
+    public function finishEventsOfRun(string $onlineEntryId, int $fromMs): array
     {
         if (!Uuid::isValid($onlineEntryId)) {
             return [];
         }
 
-        /** @var list<int|string> $moments */
-        $moments = $this->entityManager->getConnection()->fetchFirstColumn(
-            <<<SQL
-SELECT tap.client_ms
-FROM online_entry_event continued
-INNER JOIN online_entry_event tap
-    ON tap.online_entry_id = continued.online_entry_id
-    AND tap.id::text = lower(continued.payload->>'eventId')
-    AND tap.type = :tap
-WHERE continued.online_entry_id = :onlineEntryId
-    AND continued.type = :continued
-    AND tap.client_ms >= :fromMs
-SQL,
+        $rows = $this->entityManager->getConnection()->fetchAllAssociative(
+            'SELECT id::text AS id, type, device_id, client_ms, received_at_ms, payload FROM online_entry_event WHERE online_entry_id = :onlineEntryId AND client_ms >= :fromMs AND type IN (:types) ORDER BY client_ms, id',
             [
                 'onlineEntryId' => $onlineEntryId,
                 'fromMs' => $fromMs,
-                'tap' => OnlineEventType::FinishButton->value,
-                'continued' => OnlineEventType::FinishButtonContinued->value,
+                'types' => [
+                    OnlineEventType::FinishButton->value,
+                    OnlineEventType::FinishButtonUndone->value,
+                    OnlineEventType::FinishButtonContinued->value,
+                    OnlineEventType::FinishCandidate->value,
+                ],
             ],
-            ['fromMs' => ParameterType::INTEGER],
+            ['fromMs' => ParameterType::INTEGER, 'types' => ArrayParameterType::STRING],
         );
 
-        return array_map(static fn (int|string $moment): int => (int) $moment, $moments);
+        return array_map(static function (array $row): array {
+            $payload = is_string($row['payload']) ? json_decode($row['payload'], true) : null;
+
+            /** @var array<string, mixed> $payload */
+            $payload = is_array($payload) && ($payload === [] || !array_is_list($payload)) ? $payload : [];
+
+            return [
+                'id' => is_string($row['id']) ? $row['id'] : '',
+                'type' => is_string($row['type']) ? $row['type'] : '',
+                'device_id' => is_string($row['device_id']) ? $row['device_id'] : '',
+                'client_ms' => is_numeric($row['client_ms']) ? (int) $row['client_ms'] : 0,
+                'received_at_ms' => is_numeric($row['received_at_ms']) ? (int) $row['received_at_ms'] : 0,
+                'payload' => $payload,
+            ];
+        }, $rows);
     }
 
     public function save(OnlineEntryEvent $event): void

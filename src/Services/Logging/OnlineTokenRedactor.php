@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Logging;
 
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
+use SpeedPuzzling\Web\Value\OnlinePairingCodeText;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -29,7 +30,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - the current request's own token wherever it appears (route parameters, query parameters of a logged statement),
  *   when the request is one of the `compete_*`, `participant_claim*` or `online_join*` routes, a gallery link's route
  *   (`gallery_link`, `gallery`, `gallery_card`), or the account deletion / password reset page - and on the join page
- *   also the personal link the browser's join cookie holds (OnlineJoinCookie).
+ *   also the personal link the browser's join cookie holds (OnlineJoinCookie); on the pairing page's POST the pairing
+ *   code typed there (venue.md §4 - in the body, which Sentry sends).
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
  * is read from the request stack each time.
  */
@@ -207,6 +209,20 @@ final readonly class OnlineTokenRedactor
         }
 
         $tokens = [];
+
+        // A pairing code typed at /pair (docs/features/online-competitions/venue.md §4) - as typed and as compared
+        if ($route === 'online_pair_page' && $request->isMethod('POST')) {
+            $typed = $request->request->get('code');
+
+            if (is_string($typed) && strlen(trim($typed)) >= 4) {
+                $tokens[] = trim($typed);
+                $normalized = OnlinePairingCodeText::normalize($typed);
+
+                if ($normalized !== null && $normalized !== trim($typed)) {
+                    $tokens[] = $normalized;
+                }
+            }
+        }
 
         if (is_string($route) && str_starts_with($route, 'online_join')) {
             $cookie = $request->cookies->get(OnlineJoinCookie::NAME);

@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
+use SpeedPuzzling\Web\Entity\OnlineEntryDevice;
 use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Entity\OnlineRound;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Query\GetLatestOnlineEntryEventMoment;
 use SpeedPuzzling\Web\Query\GetOnlineEntryUsage;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -47,7 +49,11 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   OnlineEntryQuota::MAX_EVENTS_PER_ENTRY events takes no more (`too_many_events`);
  * - every stored event keeps the server's receive time - how late it came is the review's business;
  * - side effects, in the order the events happened on the phone's clock (not the order they came in):
- *   `device.ready` → the entry's ready moment, active device and clock quality - unless an older ready arrived late;
+ *   `device.ready` → the entry's ready moment, active device and clock quality - unless an older ready arrived late; with
+ *   two devices (venue.md §4: `paired`, `roles`) the device's row (OnlineEntryDevice) and its roles - a device without
+ *   the camera role never takes the entry (activeDeviceId stays the camera device), a device taking the camera or the
+ *   sound takes it from the others; a ready without roles (a page of before two devices, a device alone) is exactly
+ *   what it always was;
  *   `timeup.pieces` → the reported pieces and measure (the round's when none is named) - the latest report of the
  *   round's current run wins (a run is one start of the round clock: a report from before its start belongs to a run
  *   that was reset, and is stored without changing the entry);
@@ -55,6 +61,10 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   `finish.button` / `timeup.pieces` in a round that confirms automatically (join-link.md §3.2) → AutoConfirmOnlineFinish
  *   after the commit, delayed past the tap's undo window (OnlineAutoConfirmTiming::DELAY_MS) - once per entry and batch;
  *   its handler decides everything again under the participants lock.
+ *
+ * - every device of a pairing is marked seen with its batch; an entry with such devices whose finish or roles changed
+ *   is named in the answer (`signalEntries`) - the controller tells its other devices after the commit
+ *   (OnlineEntryLiveSignal).
  *
  * Two requests storing the same new event at the same time: the later commit fails on the primary key, the controller
  * answers a retryable error, and the phone is acknowledged when it sends again. Nothing of the participants lock: the
@@ -68,6 +78,7 @@ readonly final class RecordOnlineEntryEventsHandler
         private OnlineEntryResolver $onlineEntryResolver,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private OnlineEntryMediaRepository $onlineEntryMediaRepository,
+        private OnlineEntryDeviceRepository $onlineEntryDeviceRepository,
         private OnlineRoundRepository $onlineRoundRepository,
         private GetLatestOnlineEntryEventMoment $getLatestOnlineEntryEventMoment,
         private GetOnlineEntryUsage $getOnlineEntryUsage,
@@ -121,6 +132,11 @@ readonly final class RecordOnlineEntryEventsHandler
         $onlineRounds = [];
         /** @var array<string, true> $autoConfirmQueued round id => an AutoConfirmOnlineFinish is queued by this batch */
         $autoConfirmQueued = [];
+        /** @var array<string, list<OnlineEntryDevice>> $devices online entry id => its devices in a pairing */
+        $devices = [];
+        /** @var array<string, OnlineEntry> $signalled online entry id => its finish or devices changed in this batch */
+        $signalled = [];
+        $now = $this->clock->now();
 
         foreach ($new as $input) {
             $onlineEntry = $entries[$input->roundId] ??= $this->onlineEntryOf($participant, $input->roundId);
@@ -166,9 +182,27 @@ readonly final class RecordOnlineEntryEventsHandler
             ));
             $acks[] = $input->id;
             $eventCounts[$entryId]++;
+            $devices[$entryId] ??= $this->onlineEntryDeviceRepository->ofOnlineEntry($entryId);
 
-            if ($input->type === OnlineEventType::DeviceReady && $this->applyReady($onlineEntry, $input, $message->deviceId)) {
-                $activeDeviceChanged = true;
+            if ($input->type === OnlineEventType::DeviceReady) {
+                if ($this->applyReady($onlineEntry, $input, $message->deviceId, $devices[$entryId])) {
+                    $activeDeviceChanged = true;
+                }
+
+                if ($input->paired() && $input->roles() !== null) {
+                    $devices[$entryId] = $this->applyRoles($onlineEntry, $input, $message->deviceId, $devices[$entryId], $now);
+                    $signalled[$entryId] = $onlineEntry;
+                }
+            }
+
+            if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued], true)) {
+                $signalled[$entryId] = $onlineEntry;
+            }
+
+            foreach ($devices[$entryId] as $device) {
+                if ($device->deviceId === $message->deviceId) {
+                    $device->seen($now);
+                }
             }
 
             if ($input->type === OnlineEventType::TimeUpPieces && $this->isInCurrentRun($onlineEntry, $input->clientMs)) {
@@ -212,10 +246,20 @@ readonly final class RecordOnlineEntryEventsHandler
             }
         }
 
+        $signalEntries = [];
+
+        foreach ($signalled as $entryId => $onlineEntry) {
+            // A device alone hears of its own taps - only an entry with devices in a pairing is told
+            if (($devices[$entryId] ?? []) !== []) {
+                $signalEntries[] = $onlineEntry->entry->id->toString();
+            }
+        }
+
         return new RecordedOnlineEntryEvents(
             acks: $acks,
             refused: $refused,
             activeDeviceChanged: $activeDeviceChanged,
+            signalEntries: array_values(array_unique($signalEntries)),
         );
     }
 
@@ -253,12 +297,27 @@ readonly final class RecordOnlineEntryEventsHandler
     }
 
     /**
-     * The device that said it is ready holds the entry - the latest ready on the phones' clock wins
+     * The device that said it is ready holds the entry - the latest ready on the phones' clock wins. Only a device with
+     * the camera role (a ready without roles: any device, as before two devices): a device of a pairing that is only the
+     * Done button never takes it (venue.md §4) - and one that holds it and gives the camera up lets it go.
      *
+     * @param list<OnlineEntryDevice> $devices the entry's devices in a pairing
      * @return bool whether another device holds it now
      */
-    private function applyReady(OnlineEntry $onlineEntry, OnlineEventInput $input, string $deviceId): bool
+    private function applyReady(OnlineEntry $onlineEntry, OnlineEventInput $input, string $deviceId, array $devices): bool
     {
+        $roles = $input->roles();
+
+        if ($roles !== null && $roles['camera'] === false) {
+            if ($onlineEntry->activeDeviceId === $deviceId && $input->paired()) {
+                $onlineEntry->activeDeviceId = null;
+
+                return true;
+            }
+
+            return false;
+        }
+
         $readyAt = new DateTimeImmutable('@' . intdiv($input->clientMs, 1000));
 
         if ($onlineEntry->readyAt !== null && $readyAt < $onlineEntry->readyAt) {
@@ -272,7 +331,53 @@ readonly final class RecordOnlineEntryEventsHandler
         $onlineEntry->clockOffsetMs = $input->offsetMs;
         $onlineEntry->clockRttMs = $input->rttMs;
 
+        // One camera per entry: the others of a pairing lose it
+        foreach ($devices as $device) {
+            if ($device->deviceId !== $deviceId) {
+                $device->loseCamera();
+            }
+        }
+
         return $changed;
+    }
+
+    /**
+     * A device of a pairing said what it is for (venue.md §4): its row, its roles - unless an older declaration arrived
+     * late - and one sound device per entry (taking the sound takes it from the others). Its camera role follows who
+     * holds the entry (applyReady() ran first).
+     *
+     * @param list<OnlineEntryDevice> $devices
+     * @return list<OnlineEntryDevice> the entry's devices now
+     */
+    private function applyRoles(OnlineEntry $onlineEntry, OnlineEventInput $input, string $deviceId, array $devices, DateTimeImmutable $now): array
+    {
+        $roles = $input->roles();
+        assert($roles !== null);
+        $device = null;
+
+        foreach ($devices as $known) {
+            if ($known->deviceId === $deviceId) {
+                $device = $known;
+            }
+        }
+
+        if ($device === null) {
+            $device = new OnlineEntryDevice(Uuid::uuid7(), $onlineEntry, $deviceId, $input->clientMs, $now);
+            $this->onlineEntryDeviceRepository->save($device);
+            $devices[] = $device;
+        }
+
+        $holdsCamera = $onlineEntry->activeDeviceId === $deviceId;
+
+        if ($device->declareRoles($roles['camera'] && $holdsCamera, $roles['controls'], $roles['sound'], $input->clientMs) && $roles['sound']) {
+            foreach ($devices as $other) {
+                if ($other !== $device) {
+                    $other->loseSound();
+                }
+            }
+        }
+
+        return $devices;
     }
 
     /**

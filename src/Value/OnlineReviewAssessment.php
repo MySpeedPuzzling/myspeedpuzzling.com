@@ -125,6 +125,9 @@ final readonly class OnlineReviewAssessment
         public null|int $prematureRaises = null,
         public null|int $falseDetections = null,
         public null|int $prematureTaps = null,
+        // The finish rule as the participant's page and the automatic confirmation read it - "Keep puzzling" takes a finish
+        // back (venue.md §4)
+        public null|OnlineFinishRule $finishRule = null,
     ) {
     }
 
@@ -152,7 +155,13 @@ final readonly class OnlineReviewAssessment
 
         $taps = self::taps($clock, $events);
         $counting = array_values(array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->counts()));
-        $lastCounting = $counting === [] ? null : $counting[count($counting) - 1];
+        // Which tap is the finish - of whichever device of the entry (OnlineFinishRule, venue.md §4): with one device its
+        // last counting tap, as always; the review keeps a tap the participant continued from (it gives way to a later one)
+        $inRound = array_values(array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->position === OnlineReviewTap::IN_ROUND));
+        $confirmedForRule = $confirmed ? $confirmedMomentMs : null;
+        $reviewRule = OnlineFinishRule::of(array_map(self::finishTap(...), $inRound), keepPuzzlingTakesBack: false, confirmedMomentMs: $confirmedForRule);
+        $pageRule = OnlineFinishRule::of(array_map(self::finishTap(...), $inRound), keepPuzzlingTakesBack: true, confirmedMomentMs: $confirmedForRule);
+        $lastCounting = $reviewRule->finish === null ? null : self::tapById($taps, $reviewRule->finish->eventId);
         $candidates = self::candidates($clock, $events);
         $countingCandidates = array_values(array_filter($candidates, static fn (OnlineReviewCandidate $candidate): bool => $candidate->counts()));
         // The candidates that may be a finish's: never one the reviewer marked as a gap (stream RG) - without marks, all
@@ -257,7 +266,7 @@ final readonly class OnlineReviewAssessment
             taps: $taps,
             suggestion: $suggestion,
             status: $status,
-            flags: self::flags($clock, $nowMs, $events, $runTaps, $counting, $storedFlags),
+            flags: self::flags($clock, $nowMs, $events, $runTaps, $storedFlags, $reviewRule, $taps),
             adjustedTap: $adjustedTap,
             adjustmentMs: $adjustedTap === null ? null : $confirmedMomentMs - $adjustedTap->momentMs,
             candidates: $candidates,
@@ -272,7 +281,27 @@ final readonly class OnlineReviewAssessment
             prematureRaises: $prematureRaises,
             falseDetections: $falseDetections,
             prematureTaps: $prematureTaps,
+            finishRule: $pageRule,
         );
+    }
+
+    private static function finishTap(OnlineReviewTap $tap): OnlineFinishTap
+    {
+        return new OnlineFinishTap($tap->eventId, $tap->deviceId, $tap->momentMs, $tap->receivedAtMs, $tap->undone, $tap->continued);
+    }
+
+    /**
+     * @param list<OnlineReviewTap> $taps
+     */
+    private static function tapById(array $taps, string $eventId): null|OnlineReviewTap
+    {
+        foreach ($taps as $tap) {
+            if (strtolower($tap->eventId) === strtolower($eventId)) {
+                return $tap;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -444,12 +473,15 @@ final readonly class OnlineReviewAssessment
     {
         [$startMs, $endMs] = self::window($clock);
         $undone = [];
+        $continued = [];
 
         foreach ($events as $event) {
             $tapId = $event['payload']['eventId'] ?? null;
 
             if ($event['type'] === OnlineEventType::FinishButtonUndone->value && is_string($tapId)) {
                 $undone[strtolower($tapId)] = true;
+            } elseif ($event['type'] === OnlineEventType::FinishButtonContinued->value && is_string($tapId)) {
+                $continued[strtolower($tapId)] = true;
             }
         }
 
@@ -477,6 +509,7 @@ final readonly class OnlineReviewAssessment
                 lateMs: max(0, $event['received_at_ms'] - $momentMs),
                 heardMeanwhile: $event['heard_meanwhile'],
                 seconds: $position === OnlineReviewTap::IN_ROUND ? intdiv($momentMs - $startMs, 1000) : null,
+                continued: isset($continued[strtolower($event['id'])]),
             );
         }
 
@@ -486,13 +519,20 @@ final readonly class OnlineReviewAssessment
     /**
      * @param list<OnlineReviewEventRow> $events by moment
      * @param list<OnlineReviewTap> $taps the run's own (from its start on)
-     * @param list<OnlineReviewTap> $counting
      * @param list<string> $storedFlags
+     * @param list<OnlineReviewTap> $allTaps every tap, by moment
      * @return list<OnlineReviewFlag>
      */
-    private static function flags(RoundClock $clock, int $nowMs, array $events, array $taps, array $counting, array $storedFlags): array
+    private static function flags(RoundClock $clock, int $nowMs, array $events, array $taps, array $storedFlags, OnlineFinishRule $rule, array $allTaps): array
     {
         $flags = [];
+        // Two devices (venue.md §4): only the camera device's absence matters to the evidence - a device of a pairing
+        // that is only the Done button going hidden or offline is left out
+        $roleChanges = self::roleChanges($events);
+        $evidenceEvents = $roleChanges === [] ? $events : array_values(array_filter(
+            $events,
+            static fn (array $event): bool => self::controlsOnlyAt($roleChanges, $event['device_id'], $event['client_ms']) === false,
+        ));
 
         $late = array_filter(
             $taps,
@@ -537,7 +577,7 @@ final readonly class OnlineReviewAssessment
             ];
 
             foreach ($outages as $code => [$down, $ups]) {
-                $outage = self::outage($events, $down, $ups, $startMs, $until);
+                $outage = self::outage($evidenceEvents, $down, $ups, $startMs, $until);
 
                 if ($outage !== null) {
                     $flags[] = new OnlineReviewFlag($code, count: $outage[0], seconds: intdiv($outage[1], 1000));
@@ -545,7 +585,7 @@ final readonly class OnlineReviewAssessment
             }
 
             $reloads = count(array_filter(
-                $events,
+                $evidenceEvents,
                 static fn (array $event): bool => $event['type'] === OnlineEventType::PageReloaded->value
                     && $event['client_ms'] >= $startMs
                     && $event['client_ms'] <= $until,
@@ -557,13 +597,31 @@ final readonly class OnlineReviewAssessment
         }
 
         $devices = $startMs === null ? [] : self::devicesOfTheRun($events, $startMs);
+        // The devices of a pairing are one: a paired device is no takeover (venue.md §4)
+        $paired = self::pairedDevices($events);
+        $unpaired = array_values(array_filter($devices, static fn (string $device): bool => !isset($paired[$device])));
+        $holders = count($unpaired) + (count($unpaired) < count($devices) ? 1 : 0);
 
-        if (count($devices) > 1) {
-            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::TAKEOVER, count: count($devices));
+        if ($holders > 1) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::TAKEOVER, count: $holders);
         }
 
-        if (count($counting) > 1) {
-            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::SEVERAL_TAPS, count: count($counting));
+        // Taps of two devices within the undo window are one finish (OnlineFinishRule) - with one device, every counting tap
+        if ($rule->countingFinishes > 1) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::SEVERAL_TAPS, count: $rule->countingFinishes);
+        }
+
+        // A tap of another device that is earlier than the finish and did not move it (one that arrived late, or after a
+        // result was confirmed) - the host decides (venue.md §4)
+        if ($rule->finish !== null && $rule->earlierElsewhere !== []) {
+            $earlierBy = 0;
+
+            foreach ($rule->earlierElsewhere as $eventId) {
+                $tap = self::tapById($allTaps, $eventId);
+                $earlierBy = max($earlierBy, $tap === null ? 0 : $rule->finish->momentMs - $tap->momentMs);
+            }
+
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::EARLIER_TAP_ELSEWHERE, count: count($rule->earlierElsewhere), seconds: intdiv($earlierBy, 1000));
         }
 
         $afterEnd = count(array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->undone === false && $tap->position === OnlineReviewTap::AFTER_END));
@@ -642,6 +700,73 @@ final readonly class OnlineReviewAssessment
         }
 
         return $least;
+    }
+
+    /**
+     * The devices that said they compete in a pairing (a `device.ready` with `paired`, venue.md §4)
+     *
+     * @param list<OnlineReviewEventRow> $events
+     * @return array<string, true>
+     */
+    private static function pairedDevices(array $events): array
+    {
+        $paired = [];
+
+        foreach ($events as $event) {
+            if ($event['type'] === OnlineEventType::DeviceReady->value && ($event['payload']['paired'] ?? null) === true) {
+                $paired[$event['device_id']] = true;
+            }
+        }
+
+        return $paired;
+    }
+
+    /**
+     * What the devices of a pairing said they were for, in order: device => [moment, only the Done button] of each of its
+     * `device.ready` with `paired` - empty when no device competes in a pairing (the flags are then exactly as before)
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     * @return array<string, list<array{int, bool}>>
+     */
+    private static function roleChanges(array $events): array
+    {
+        $paired = self::pairedDevices($events);
+        $changes = [];
+
+        foreach ($events as $event) {
+            if ($event['type'] !== OnlineEventType::DeviceReady->value || !isset($paired[$event['device_id']])) {
+                continue;
+            }
+
+            $roles = $event['payload']['roles'] ?? null;
+            $changes[$event['device_id']][] = [
+                $event['client_ms'],
+                ($event['payload']['paired'] ?? null) === true && is_array($roles) && ($roles['camera'] ?? null) === false,
+            ];
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Was the device only the Done button of a pairing at that moment? Its latest `device.ready` up to then said so - like
+     * detectorRunningAt(), its own reports decide.
+     *
+     * @param array<string, list<array{int, bool}>> $roleChanges roleChanges()
+     */
+    private static function controlsOnlyAt(array $roleChanges, string $deviceId, int $momentMs): bool
+    {
+        $controlsOnly = false;
+
+        foreach ($roleChanges[$deviceId] ?? [] as [$atMs, $only]) {
+            if ($atMs > $momentMs) {
+                break;
+            }
+
+            $controlsOnly = $only;
+        }
+
+        return $controlsOnly;
     }
 
     /**

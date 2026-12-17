@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryAlreadyConfirmed;
+use SpeedPuzzling\Web\Exceptions\OnlineEntryEventNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaConsentWithdrawn;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaPendingLimitReached;
@@ -20,10 +21,13 @@ use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Query\GetOnlineEntryUsage;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
+use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -41,7 +45,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * pending. Anything else named there (another participant's, an uploaded one, an unknown id) is left alone.
  *
  * Refused (the link is a possibly hostile client): an entry whose result the review confirmed (its evidence is
- * closed), an entry at its cap of objects or bytes (OnlineEntryQuota), and - for a while - an entry with too many
+ * closed - but for the photo and the burst of a Done up to FINISH_EVIDENCE_AFTER_CONFIRMATION_SECONDS after the
+ * confirmation, venue.md §4), an entry at its cap of objects or bytes (OnlineEntryQuota), and - for a while - an entry with too many
  * uploads presigned lately that the phone never reported done (uploads waiting for the async check do not count, nor do
  * abandoned ones). Every check comes before any change - a refusal rolls back, but leaves nothing changed in the unit of
  * work either.
@@ -49,10 +54,13 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 #[AsMessageHandler]
 readonly final class RegisterOnlineMediaHandler
 {
+    public const int FINISH_EVIDENCE_AFTER_CONFIRMATION_SECONDS = 600;
+
     public function __construct(
         private CompetitionParticipantRepository $competitionParticipantRepository,
         private OnlineEntryResolver $onlineEntryResolver,
         private OnlineEntryMediaRepository $onlineEntryMediaRepository,
+        private OnlineEntryEventRepository $onlineEntryEventRepository,
         private GetOnlineEntryUsage $getOnlineEntryUsage,
         private OnlineStoreBreaker $onlineStoreBreaker,
         private ClockInterface $clock,
@@ -79,7 +87,7 @@ readonly final class RegisterOnlineMediaHandler
         $onlineEntry = $this->onlineEntryResolver->resolve($participant, $message->roundId);
         $now = $this->clock->now();
 
-        if ($onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed) {
+        if ($onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed && $this->isLateFinishEvidence($onlineEntry, $message, $now) === false) {
             throw new OnlineEntryAlreadyConfirmed();
         }
 
@@ -130,6 +138,33 @@ readonly final class RegisterOnlineMediaHandler
         $this->onlineEntryMediaRepository->save($media);
 
         return $media;
+    }
+
+    /**
+     * The photo or the burst of a Done, up to FINISH_EVIDENCE_AFTER_CONFIRMATION_SECONDS after the result was confirmed
+     * (docs/features/online-competitions/venue.md §4): with two devices the camera phone hears of a Done made on the other
+     * device up to ~15 s late and takes them from its buffer then - the automatic confirmation comes 30 s after the tap,
+     * and a phone on bad Wi-Fi sends later still. Only for a Finished tap of this entry; a missing one never blocks the
+     * result.
+     */
+    private function isLateFinishEvidence(OnlineEntry $onlineEntry, RegisterOnlineMedia $message, DateTimeImmutable $now): bool
+    {
+        if (
+            !in_array($message->kind, [OnlineMediaKind::Button, OnlineMediaKind::Burst], true)
+            || $message->relatedEventId === null
+            || $onlineEntry->reviewedAt === null
+            || $onlineEntry->reviewedAt < $now->modify(sprintf('-%d seconds', self::FINISH_EVIDENCE_AFTER_CONFIRMATION_SECONDS))
+        ) {
+            return false;
+        }
+
+        try {
+            $tap = $this->onlineEntryEventRepository->get($message->relatedEventId);
+        } catch (OnlineEntryEventNotFound) {
+            return false;
+        }
+
+        return $tap->type === OnlineEventType::FinishButton && $tap->onlineEntry->id->equals($onlineEntry->id);
     }
 
     /**

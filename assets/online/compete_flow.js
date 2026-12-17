@@ -217,7 +217,7 @@ export function pageFinish(state, progress, deviceId) {
  * without it a continued finish stays and gives way to any later one; which finish stands goes by arrival - a later one
  * replaces it only when a device has taps in both and it is later (one device alone: its last tap not taken back), so a
  * finish of another device never replaces one that stands and an earlier one that arrives late is only listed
- * (`earlierElsewhere`); a result confirmed from one of a finish's taps freezes that finish at that moment.
+ * (`earlierElsewhere`); a result confirmed from a tap of the finish that stands freezes it at that moment.
  *
  * @param {FinishTap[]} taps
  * @param {{keepPuzzlingTakesBack?: boolean, confirmedMomentMs?: number|null, fromMs?: number|null, toMs?: number|null}} [options]
@@ -296,7 +296,7 @@ export function finishOf(taps, { keepPuzzlingTakesBack = true, confirmedMomentMs
 
     const shareDevice = (a, b) => a.some((tap) => b.some((other) => other.deviceId === tap.deviceId));
     let standing = null;
-    let others = [];
+    const others = [];
 
     for (const group of live) {
         if (standing === null) {
@@ -313,24 +313,10 @@ export function finishOf(taps, { keepPuzzlingTakesBack = true, confirmedMomentMs
         }
     }
 
-    let frozenTap = null;
-
-    if (Number.isFinite(confirmedMomentMs)) {
-        for (const group of live) {
-            const tap = group.continued ? undefined : group.taps.find((member) => member.momentMs === confirmedMomentMs);
-
-            if (tap !== undefined) {
-                frozenTap = tap;
-
-                if (standing !== group) {
-                    others = [...others, ...(standing === null ? [] : [standing])].filter((other) => other !== group);
-                    standing = group;
-                }
-
-                break;
-            }
-        }
-    }
+    // A result confirmed from one of the standing finish's taps: it stands at that moment
+    const frozenTap = Number.isFinite(confirmedMomentMs) && standing !== null && !standing.continued
+        ? standing.taps.find((tap) => tap.momentMs === confirmedMomentMs) ?? null
+        : null;
 
     if (standing === null) {
         return { finish: null, earlierElsewhere: [], continuedMomentsMs, countingFinishes };

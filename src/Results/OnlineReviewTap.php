@@ -32,6 +32,8 @@ readonly final class OnlineReviewTap implements \JsonSerializable
         public bool $heardMeanwhile,
         // The official time this moment gives - null outside the round
         public null|int $seconds,
+        // "Keep puzzling" named it (`finish.button.continued`) - on whichever device (venue.md §4)
+        public bool $continued = false,
     ) {
     }
 
@@ -55,6 +57,7 @@ readonly final class OnlineReviewTap implements \JsonSerializable
             'lateMs' => $this->lateMs,
             'heardMeanwhile' => $this->heardMeanwhile,
             'seconds' => $this->seconds,
+            'continued' => $this->continued,
         ];
     }
 }

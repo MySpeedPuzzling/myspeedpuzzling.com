@@ -28,6 +28,9 @@ readonly final class OnlineReviewFlag implements \JsonSerializable
     public const string CLOCK_AHEAD = 'clock_ahead';
     // A Finished tap measured on a clock that may be off by half a second or more (a slow connection)
     public const string CLOCK_UNSURE = 'clock_unsure';
+    // Two devices (venue.md §4): a tap of another device earlier than the finish that did not move it - it arrived late,
+    // or after the result was confirmed
+    public const string EARLIER_TAP_ELSEWHERE = 'earlier_tap_elsewhere';
 
     public function __construct(
         public string $code,

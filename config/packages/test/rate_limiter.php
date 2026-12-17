@@ -22,6 +22,16 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            'online_pair_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'online_pair_site' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'online_join_event' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

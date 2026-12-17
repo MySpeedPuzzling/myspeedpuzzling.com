@@ -16,7 +16,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Results\OnlineRoundOfParticipant;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
-use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineFinishRule;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -192,12 +192,13 @@ readonly final class OnlineAccess
             return null;
         }
 
-        $counts = $this->onlineEntryEventRepository->typeCounts($onlineEntry->id->toString(), $clock->startedAtMs);
-        $finishes = ($counts[OnlineEventType::FinishButton->value] ?? 0)
-            - ($counts[OnlineEventType::FinishButtonUndone->value] ?? 0)
-            - ($counts[OnlineEventType::FinishButtonContinued->value] ?? 0);
+        // A finish that stands, of whichever device of the entry (OnlineFinishRule - venue.md §4: an undo or "Keep puzzling"
+        // on one device takes back the taps of the others within the undo window too)
+        $taps = OnlineFinishRule::tapsFromEvents($this->onlineEntryEventRepository->finishEventsOfRun($onlineEntry->id->toString(), $clock->startedAtMs));
+        // Every tap of the run, one after the end too (as before two devices: the page answered its end)
+        $finish = OnlineFinishRule::of($taps, keepPuzzlingTakesBack: true)->finish;
 
-        return $finishes > 0 ? null : new OnlineRoundOfParticipant($ended, $memberRound);
+        return $finish !== null ? null : new OnlineRoundOfParticipant($ended, $memberRound);
     }
 
     /**

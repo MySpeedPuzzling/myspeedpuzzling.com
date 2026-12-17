@@ -7,13 +7,18 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineEntryDevice;
 use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
+use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundPuzzleNow;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineFinishRule;
+use SpeedPuzzling\Web\Value\OnlineFinishTap;
+use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
@@ -50,6 +55,13 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   round's current run only (a run is one start of the round clock: events from `startedAtMs` on; before the first
  *   start or after a Reset there is none). The reported pieces and the review are the current run's too (a Reset clears
  *   them - OnlineEntry::startFreshRun()).
+ *   Two devices (venue.md §4): `finish` is the finish that stands - of whichever device of the entry
+ *   (`{eventId, momentMs, deviceId, lastMomentMs}`, OnlineFinishRule with "Keep puzzling" taking it back, a confirmed
+ *   result's moment frozen; null: none), `runTaps` the run's Finished taps inside the round in the order the server got
+ *   them (`{eventId, momentMs, deviceId, receivedAtMs, undone, continued}` - the page's own judgement runs the same rule
+ *   over them and its taps not sent yet: compete_flow.js pageFinish()), `devices` the entry's devices in a pairing
+ *   (`{deviceId, camera, controls, sound}` - empty for a device alone; then `mercure` also lists the entry's private
+ *   signal topic, OnlineEntryLiveSignal).
  * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
  *   one. `name` is its display name (RoundResultEntry::displayName(): the team's name, else the members' names joined by
  *   ", "), `members` the going members in the organiser's order - the organiser's names only, never a linked player's id,
@@ -79,6 +91,9 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     taps: int,
  *     reportedPieces: null|int,
  *     review: string,
+ *     finish: null|array{eventId: string, momentMs: int, deviceId: string, lastMomentMs: int},
+ *     runTaps: list<array{eventId: string, momentMs: int, deviceId: string, receivedAtMs: int, undone: bool, continued: bool}>,
+ *     devices: list<array{deviceId: string, camera: bool, controls: bool, sound: bool}>,
  * }
  * @phpstan-type OnlineState array{
  *     serverNowMs: int,
@@ -96,6 +111,7 @@ readonly final class OnlineRoundState
     public function __construct(
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
+        private OnlineEntryDeviceRepository $onlineEntryDeviceRepository,
         private OfficialResultsSubscription $officialResultsSubscription,
         private GetOnlineTeamMembers $getOnlineTeamMembers,
         private ClockInterface $clock,
@@ -112,9 +128,11 @@ readonly final class OnlineRoundState
         $player = $participant->player;
         $round = $this->round($context);
         $entry = $this->entry($context);
+        // Only an entry whose devices compete in a pairing follows its signal topic - a link on one device keeps its topics
+        $pairedEntryId = $entry !== null && $entry['devices'] !== [] ? $context->entry?->id->toString() : null;
         $mercure = $context->round === null
             ? null
-            : $this->officialResultsSubscription->forOnlineParticipantOfEvent($context->round->id->toString(), $context->onlineRoundIds);
+            : $this->officialResultsSubscription->forOnlineParticipantOfEvent($context->round->id->toString(), $context->onlineRoundIds, $pairedEntryId);
 
         return [
             // Taken once everything is read - every answer is also a clock sample for the phone
@@ -192,10 +210,21 @@ readonly final class OnlineRoundState
 
         $onlineEntry = $this->onlineEntryRepository->ofEntry($context->entry->id->toString());
         $runStartedAtMs = $context->clock?->startedAtMs;
-        $counts = $onlineEntry === null || $runStartedAtMs === null
+        // One statement for the run's finish events (taps, undos, Keep puzzling, candidates) - of every device
+        $events = $onlineEntry === null || $runStartedAtMs === null
             ? []
-            : $this->onlineEntryEventRepository->typeCounts($onlineEntry->id->toString(), $runStartedAtMs);
+            : $this->onlineEntryEventRepository->finishEventsOfRun($onlineEntry->id->toString(), $runStartedAtMs);
+        $counts = array_count_values(array_column($events, 'type'));
         $taps = ($counts[OnlineEventType::FinishButton->value] ?? 0) - ($counts[OnlineEventType::FinishButtonUndone->value] ?? 0);
+        $confirmed = $onlineEntry !== null && $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed;
+        [$fromMs, $toMs] = $context->clock === null ? [null, null] : OnlineReviewAssessment::window($context->clock);
+        $runTaps = $fromMs === null ? [] : array_values(array_filter(
+            OnlineFinishRule::tapsFromEvents($events),
+            static fn (OnlineFinishTap $tap): bool => $tap->momentMs >= $fromMs && ($toMs === null || $tap->momentMs <= $toMs),
+        ));
+        usort($runTaps, static fn (OnlineFinishTap $a, OnlineFinishTap $b): int => [$a->arrivalMs, $a->momentMs, $a->eventId] <=> [$b->arrivalMs, $b->momentMs, $b->eventId]);
+        $finish = OnlineFinishRule::of($runTaps, keepPuzzlingTakesBack: true, confirmedMomentMs: $confirmed ? $onlineEntry->confirmedMomentMs : null)->finish;
+        $devices = $onlineEntry === null ? [] : $this->onlineEntryDeviceRepository->ofOnlineEntry($onlineEntry->id->toString());
 
         return [
             'confirmedMomentMs' => $onlineEntry?->confirmedMomentMs,
@@ -203,6 +232,21 @@ readonly final class OnlineRoundState
             'taps' => max(0, $taps),
             'reportedPieces' => $onlineEntry?->reportedPieces,
             'review' => ($onlineEntry->reviewStatus ?? OnlineReviewStatus::Pending)->value,
+            'finish' => $finish?->toArray(),
+            'runTaps' => array_map(static fn (OnlineFinishTap $tap): array => [
+                'eventId' => $tap->eventId,
+                'momentMs' => $tap->momentMs,
+                'deviceId' => $tap->deviceId,
+                'receivedAtMs' => $tap->arrivalMs ?? 0,
+                'undone' => $tap->undone,
+                'continued' => $tap->continued,
+            ], $runTaps),
+            'devices' => array_map(static fn (OnlineEntryDevice $device): array => [
+                'deviceId' => $device->deviceId,
+                'camera' => $device->hasCamera,
+                'controls' => $device->hasControls,
+                'sound' => $device->hasSound,
+            ], $devices),
         ];
     }
 

@@ -75,6 +75,8 @@ final class NativeContractTest extends WebTestCase
         'store-subscription',
         // The top bar of Jan's decision (native-chrome.md "Top bar"): only a name, the server sends that bar to it
         'top-bar',
+        // Back asks before typed text is lost (native-chrome.md "Back over unsaved text"), from 1.2.0
+        'leave-guard',
         // Count badges on the top bar's Messages and Notifications (native-chrome.md "Top bar"): a name, plus the
         // `button` fields `badge` / `badgeLabel` and its `badges` message
         'nav-badges',

@@ -20,6 +20,14 @@ const modalStub = `data:text/javascript,${encodeURIComponent(`
         dispose() { instances.delete(this._element); this._element = null; }
     }
 `)}`;
+// The app of a leave guard: keeps what the page tells it, Back answers the last `change`
+const bridgeStub = `data:text/javascript,${encodeURIComponent(`
+    import { Controller } from '${stimulusUrl}';
+    export class BridgeComponent extends Controller {
+        send(event, data = {}, callback) { globalThis.shell.push({ event, ...data, callback }); }
+    }
+`)}`;
+globalThis.shell = [];
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -29,6 +37,10 @@ registerHooks({
 
         if (specifier === 'bootstrap') {
             return { url: modalStub, format: 'module', shortCircuit: true };
+        }
+
+        if (specifier === '@hotwired/hotwire-native-bridge') {
+            return { url: bridgeStub, format: 'module', shortCircuit: true };
         }
 
         return nextResolve(specifier, context);
@@ -55,7 +67,7 @@ const html = `<!doctype html><html><body>
     <form id="reloading" method="post" action="/en/settings/privacy" data-controller="settings-autosave" data-settings-autosave-reload-value="true">${row('ended', 'v[ended]', true)}</form>
     <div class="ns-toast"><span class="ns-toast-saved" hidden><i></i>Saved</span><span class="ns-toast-failed" hidden><i></i>Failed</span></div>
 </div>
-<div id="profile" data-controller="profile-form" data-profile-form-code-value="#EMMA" data-profile-form-refused-value="false">
+<div id="profile" data-controller="profile-form native-leave-guard" data-action="native-leave-guard:back->profile-form#askBeforeNativeBack" data-profile-form-code-value="#EMMA" data-profile-form-refused-value="false">
     <form id="profile-form" data-profile-form-target="form" method="post" action="/en/edit-profile">
         <input id="name" name="p[name]" value="Emma" data-profile-form-target="name">
         <input id="city" name="p[city]" value="Brno" data-profile-form-target="city">
@@ -98,8 +110,8 @@ const { Application } = await import('@hotwired/stimulus');
 const { Modal } = await import('bootstrap');
 const load = async (name) => (await import(`../assets/controllers/${name}_controller.js`)).default;
 const application = Application.start(window.document.documentElement);
-for (const name of ['settings_page', 'settings_ask', 'settings_autosave', 'profile_form']) {
-    application.register(name.replace('_', '-'), await load(name));
+for (const name of ['settings_page', 'settings_ask', 'settings_autosave', 'profile_form', 'native_leave_guard']) {
+    application.register(name.replaceAll('_', '-'), await load(name));
 }
 
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -296,10 +308,35 @@ await check('the question waits until an open window is closed', async () => {
     other.remove();
 });
 
+await check('the app holds its Back while something is unsaved, the page asks and the app leaves', async () => {
+    const held = () => shell.findLast(({ event }) => event === 'change');
+    const said = (event) => shell.filter((message) => message.event === event).length;
+    await tick();
+    if (shell[0]?.held !== false) return 'an untouched page was held';
+    if (held().held !== true) return 'not held with unsaved text';
+
+    held().callback();
+    if (said('asked') !== 1) return 'the app was not answered at once';
+    if (!isOpen('leave-dialog') || said('leave') !== 0) return 'no question';
+    $('stay').click();
+    if (said('leave') !== 0 || held().held !== true) return 'Keep editing left';
+
+    held().callback();
+    $('leave').click();
+    await tick();
+    if (said('leave') !== 1) return 'Discard did not leave';
+    if (held().held !== false || !beforeVisit()) return 'asked again on the way';
+    $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+    await tick();
+    if (held().held !== true) return 'a failed save is not held';
+});
+
 await check('Discard puts every field back', async () => {
     $('discard').click();
     if ($('name').value !== 'Emma' || $('instagram').value !== '') return 'a field kept the change';
     if ($('bar').classList.contains('is-stuck') || !beforeVisit()) return 'still shown as changed';
+    await tick();
+    if (shell.findLast(({ event }) => event === 'change').held) return 'the app still holds its Back';
 });
 
 await check('a guess of a script is no change, a change of the player stays one', async () => {

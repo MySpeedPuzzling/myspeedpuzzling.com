@@ -57,6 +57,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
+| `leave-guard` | `native_leave_guard_controller.js` (on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something typed is not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page asks ("Back over unsaved text" below) |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
 
@@ -552,6 +553,26 @@ four tabs keep their place, as tabs do on both platforms. iOS 1.1.1, Android's n
   before it waits for the WebView, so the second one would take the first screen too.
 - Tests: `MeTabTests` / `MeTabTest` (one table), `NativeUnsavedWorkScriptTest` (the page's answer), `MeTabWalkTests` (a
   walk, skipped on CI).
+
+## Back over unsaved text (2026-12-17, from 1.2.0)
+
+Edit profile asks "Leave without saving?" for a link and the browser's Back; the apps' own Back left at once. From 1.2.0 it
+asks too, with the page's own window - one question everywhere, no texts in the shells.
+
+- **The page decides** (`leave-guard`, `native_leave_guard_controller.js`): its own controller sets `held` while something is
+  not saved, on Edit profile from `isUnsaved()` (`profile_form_controller.js`). Not `mspHasUnsavedWork()`: that guess is good
+  enough to keep a tab where it is, a wrong yes here would hold Back on every form. Another page joins by putting the
+  controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`.
+- **The shell holds Back only while `held`**, so an untouched page keeps the system's swipe and predictive Back.
+  - iOS (`LeaveGuardComponent.swift`): `backAction` on the bar's Back; the stack's swipes are off and a swipe from the edge
+    asks instead.
+  - Android (`LeaveGuardComponent.kt`): system Back (`HeldBack`, shared with `overlay`) and the toolbar's ←, which Hotwire
+    pops past system Back. What is open over the page closes first.
+- **Never a dead Back**: the page says `asked` at once. Without it the shell leaves after a second (the page's process ended,
+  it hangs); a new visit or an error screen releases Back on Android at once.
+- A second tap on Me still goes to the menu (above) - no question there.
+- Tests: `LeaveGuardTests` / `LeaveGuardTest` (one table), `HeldBackTest`, `SettingsPagesScriptTest` (the page's side),
+  `LeaveGuardWalkTests` (a walk with real touches, skipped on CI).
 
 ## Choosing the language
 

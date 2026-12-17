@@ -40,6 +40,25 @@ final class EditProfileControllerTest extends WebTestCase
     }
 
     /**
+     * The apps' own Back asks before typed text is lost (native-chrome.md "Back over unsaved text"): only in a shell that
+     * can, an installed app without the component and the web get no controller of it
+     */
+    public function testOnlyAnAppThatCanHoldItsBackIsAskedTo(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $app = 'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: [%s]; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv)';
+
+        foreach (['Mozilla/5.0' => 0, sprintf($app, 'button top-bar') => 0, sprintf($app, 'button leave-guard') => 1] as $userAgent => $guards) {
+            $crawler = $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => $userAgent]);
+
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter('[data-controller~="profile-form"]'));
+            self::assertCount($guards, $crawler->filter('[data-controller~="profile-form"][data-controller~="native-leave-guard"]'), $userAgent);
+        }
+    }
+
+    /**
      * Year of birth (docs/features/player-birth-year.md): a plain select of the allowed years, newest first (the suite's
      * clock stands in 2026, so 2013 down to 1920), saved with the profile and removed by choosing "Not given"
      */

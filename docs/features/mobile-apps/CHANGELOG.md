@@ -27,6 +27,8 @@ Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this
   [native-chrome.md](native-chrome.md) "A page that keeps ending"
 - "Screen stuck without a page" is reported after 30 seconds instead of 15: the reports were slow connections whose page
   came *(iOS)* - [crash-reporting.md](crash-reporting.md) "Stuck screen watchdog"
+- Back asks "Leave without saving?" when something typed on Edit profile is not saved yet: the bar's Back, the swipe from
+  the edge and Android's system Back *(both)* - [native-chrome.md](native-chrome.md) "Back over unsaved text"
 
 ## 1.1.1 - App Store 2026-12-16 (build 1425)
 

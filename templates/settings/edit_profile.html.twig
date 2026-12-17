@@ -43,7 +43,7 @@
 {% block settings_content %}
     {% set display_name = player_display_name(player.playerName, player.code) %}
     {% set refused = form.vars.submitted and not form.vars.valid %}
-    <div class="set-profile" data-controller="profile-form profile-photo" data-profile-photo-url-value="{{ path('change_player_avatar') }}" data-profile-photo-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Settings\\ChangePlayerAvatarController::CSRF_TOKEN_ID')) }}" data-profile-photo-expired-value="{{ 'settings.photo.error_expired'|trans }}" data-profile-photo-failed-value="{{ 'settings.photo.error_failed'|trans }}"
+    <div class="set-profile" data-controller="profile-form profile-photo{{ native_bridge_component('leave-guard') ? ' native-leave-guard' }}" data-action="native-leave-guard:back->profile-form#askBeforeNativeBack" data-profile-photo-url-value="{{ path('change_player_avatar') }}" data-profile-photo-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Settings\\ChangePlayerAvatarController::CSRF_TOKEN_ID')) }}" data-profile-photo-expired-value="{{ 'settings.photo.error_expired'|trans }}" data-profile-photo-failed-value="{{ 'settings.photo.error_failed'|trans }}"
          data-profile-form-refused-value="{{ refused ? 'true' : 'false' }}" data-profile-form-code-value="#{{ player.code|upper }}">
         <div class="set-profile-form">
             {# The apps: saving replaces this form by its result instead of stacking profile → form → profile

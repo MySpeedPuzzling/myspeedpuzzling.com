@@ -137,6 +137,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             WidgetComponent.self,
             // The language chosen in the menu (AppLanguageComponent.swift, native-chrome.md "Choosing the language")
             AppLanguageComponent.self,
+            // Back asks before typed text is lost (LeaveGuardComponent.swift, native-chrome.md "Back over unsaved text")
+            LeaveGuardComponent.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them

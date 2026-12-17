@@ -1,0 +1,128 @@
+import HotwireNative
+import UIKit
+
+/// Bridge component "leave-guard" (docs/features/mobile-apps/native-chrome.md "Back over unsaved text", web:
+/// native_leave_guard_controller.js, Android's twin LeaveGuardComponent.kt): Back asks before typed text is lost.
+///
+/// The page reports `change {held}`. Only while it is held, the bar's Back and the swipe from the edge ask the page instead
+/// of leaving: the reply to `change` makes it say `asked` at once and open its own "Leave without saving?", and `leave`
+/// comes when the player chose to. The bar's Back keeps its look and place (`backAction`).
+///
+/// Never a dead Back: a page that does not answer in time (its process ended, it hangs) is left as if nothing were held.
+final class LeaveGuardComponent: BridgeComponent {
+    override class var name: String { "leave-guard" }
+
+    @MainActor private var state = LeaveGuardState()
+    @MainActor private var edgeSwipe: UIScreenEdgePanGestureRecognizer?
+
+    override func onReceive(message: Message) {
+        let held = (message.data() as ChangeData?)?.held ?? false
+        Task { @MainActor in
+            switch message.event {
+            case "change":
+                self.state.held = held
+                self.apply()
+            case "asked":
+                self.state.answered()
+            case "leave":
+                self.leave()
+            default:
+                break
+            }
+        }
+    }
+
+    override func onViewDidAppear() {
+        Task { @MainActor in self.apply() }
+    }
+
+    /// Another page or tab comes: its swipe is its own
+    override func onViewWillDisappear() {
+        Task { @MainActor in self.holdSwipe(false) }
+    }
+
+    @MainActor private var screen: UIViewController? { delegate?.destination as? UIViewController }
+
+    @MainActor private func apply() {
+        guard let screen, let stack = screen.navigationController else { return }
+        let holds = state.held && stack.viewControllers.count > 1
+        if holds != (screen.navigationItem.backAction != nil) {
+            screen.navigationItem.backAction = holds ? UIAction { [weak self] _ in self?.ask() } : nil
+        }
+        // A screen under another one, or of a hidden tab, leaves the stack's gestures to the one in front
+        if stack.topViewController === screen, screen.viewIfLoaded?.window != nil {
+            holdSwipe(holds)
+        }
+    }
+
+    /// The stack's own swipe would take the page along before it can ask; ours only asks
+    @MainActor private func holdSwipe(_ holds: Bool) {
+        guard let screen else { return }
+        if let stack = screen.navigationController {
+            stack.interactivePopGestureRecognizer?.isEnabled = !holds
+            if #available(iOS 26.0, *) {
+                stack.interactiveContentPopGestureRecognizer?.isEnabled = !holds
+            }
+        }
+        if holds, edgeSwipe == nil {
+            let swipe = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swiped))
+            swipe.edges = .left
+            screen.view.addGestureRecognizer(swipe)
+            edgeSwipe = swipe
+        } else if !holds, let swipe = edgeSwipe {
+            swipe.view?.removeGestureRecognizer(swipe)
+            edgeSwipe = nil
+        }
+    }
+
+    @MainActor @objc private func swiped(_ swipe: UIScreenEdgePanGestureRecognizer) {
+        if swipe.state == .began { ask() }
+    }
+
+    @MainActor private func ask() {
+        guard let question = state.ask() else { return }
+        reply(to: "change")
+        DispatchQueue.main.asyncAfter(deadline: .now() + LeaveGuardState.patience) { [weak self] in
+            guard let self, self.state.isUnanswered(question) else { return }
+            CrashReporting.breadcrumb("back", "leave guard not answered")
+            self.leave()
+        }
+    }
+
+    @MainActor private func leave() {
+        state = LeaveGuardState()
+        apply()
+        guard let screen, let stack = screen.navigationController, stack.topViewController === screen else { return }
+        stack.popViewController(animated: true)
+    }
+
+    private struct ChangeData: Decodable {
+        let held: Bool?
+    }
+}
+
+/// The decisions of LeaveGuardComponent, without UIKit (LeaveGuardTests; Android: LeaveGuard)
+struct LeaveGuardState {
+    /// How long Back waits for the page to say that it asks. Longer than a busy page needs: giving up loses the text
+    static let patience: TimeInterval = 1
+
+    var held = false
+    private var questions = 0
+    private var waiting: Int?
+
+    /// Back was used: the number of the question to send, nil while one waits for its answer or nothing is held
+    mutating func ask() -> Int? {
+        guard held, waiting == nil else { return nil }
+        questions += 1
+        waiting = questions
+        return questions
+    }
+
+    mutating func answered() {
+        waiting = nil
+    }
+
+    func isUnanswered(_ question: Int) -> Bool {
+        held && waiting == question
+    }
+}

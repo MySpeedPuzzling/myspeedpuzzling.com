@@ -1,0 +1,41 @@
+@testable import MySpeedPuzzling
+import XCTest
+
+/// Back over text that is not saved (LeaveGuardComponent.swift; native-chrome.md "Back over unsaved text"): the same
+/// table as Android's LeaveGuardTest
+final class LeaveGuardTests: XCTestCase {
+    func testOnlyAHeldPageIsAsked() {
+        var state = LeaveGuardState()
+        XCTAssertNil(state.ask())
+        state.held = true
+        XCTAssertNotNil(state.ask())
+    }
+
+    func testAPageThatDoesNotAnswerIsLeft() throws {
+        var state = LeaveGuardState()
+        state.held = true
+        let question = try XCTUnwrap(state.ask())
+        XCTAssertNil(state.ask(), "a second Back waits with the first")
+        XCTAssertTrue(state.isUnanswered(question))
+    }
+
+    func testAnAnsweredQuestionStaysWithThePage() throws {
+        var state = LeaveGuardState()
+        state.held = true
+        let first = try XCTUnwrap(state.ask())
+        state.answered()
+        XCTAssertFalse(state.isUnanswered(first))
+        // "Keep editing", Back again: a question of its own, the first one's time means nothing to it
+        let second = try XCTUnwrap(state.ask())
+        XCTAssertFalse(state.isUnanswered(first))
+        XCTAssertTrue(state.isUnanswered(second))
+    }
+
+    func testASavedPageIsNotLeftByItself() throws {
+        var state = LeaveGuardState()
+        state.held = true
+        let question = try XCTUnwrap(state.ask())
+        state.held = false
+        XCTAssertFalse(state.isUnanswered(question))
+    }
+}

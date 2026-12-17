@@ -284,7 +284,7 @@ column (blue-green). LiveKit, our own server, keeps its identities (`p:{particip
 
 | Read | For | Who is in it |
 |---|---|---|
-| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | everybody of the event except whom that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up |
+| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
 | `GET /en/online-rounds/{roundId}/people.json` | hosts | everybody, by the organiser's names |
 | `GET /en/online-rounds/{roundId}/watch/people` | the public watch page | the guests of this round's studio, as a signed-out visitor may see them |
 
@@ -297,6 +297,8 @@ LiveKit (the token names them); a private host has the name null.
 
 - **Cached 3 s:** only the event's raw rows (`OnlinePeopleDirectory`), never a decision. A new number forgets them, so the
   first read after somebody appears knows them.
+- **The participants sheet** (a name, a flag, somebody added or removed): `SignalOnlineEventPeopleChanged` does the same for
+  every online round of the event within 24 h.
 - **A block, an unblock, a private profile, its allow list, another name:** `SignalOnlinePeopleChanged` forgets the rows and
   sends `{type: "online.people", roundId}` on the stopwatch topic of the rounds within 24 h the player is in - no names, no
   ids of people. The pages read again; nobody needs a new key. The participant who blocked somebody stops seeing and hearing
@@ -304,8 +306,14 @@ LiveKit (the token names them); a private host has the name null.
 - **The page** (`assets/online/people.js`): reads when it joins a room, on the signal (spread over 2 s), every minute in case
   a signal got lost, and when a number it does not know appears - at once when this page would show or play that person now
   (the strip is open and has room, the studio, a voice), else within 10-15 s, one read for everybody who came meanwhile.
-  150 arrivals are not 150 reads of every page. A failed read keeps the last answer and is tried again after 3 s, doubling to
-  60 s, with a spread of its own; `Retry-After` is honoured.
+  150 arrivals are not 150 reads of every page. A failed read (500, 429, no answer within 10 s) keeps the last answer and is
+  tried again after 3, 6, 12, 24 s and then every 30 s, each ±20 %; `Retry-After` is honoured, an answer starts over.
+- **A failed or late read never takes a camera away on a host page:** the control room and the studio join with
+  `showUnnamed` - a camera or voice without a name yet stays (LiveKit: in its tile, the id is in the identity; the studio:
+  "Name loading…"), and the control room's badge says "Names are loading…". A participant's page keeps the last names it
+  had and shows nobody it cannot name (a blocked person must never appear); with no names yet its strip says "Names are
+  loading…" instead of "0 other participants". The public watch page stays fail closed. A second screen does not count the
+  player's own camera among the others (`self`).
 - **Limits of their own**, so `people` never uses up the heartbeat's: 90 a minute per personal link and 6,000 per address
   (a hall behind one Wi-Fi), the watch page's 2,000 per address (`online_people*`, `online_watch_people_ip`).
 - **Who is in it** are the people taking part (`CompetitionParticipantGoing`): the waiting list is not.

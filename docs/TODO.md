@@ -163,6 +163,10 @@ that would otherwise be forgotten. Newest section on top.
       (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose).
 - [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
   does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+- [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
+      otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
+- [ ] `venue-studio`: buttons for "Remove from video" (`online_live_video_ban`) and "Let speak" (`online_live_video_voice`) -
+      today API only; on LiveKit a removed person stays connected until their page reloads (end the LiveKit connection too).
 - [ ] One release after `venue-names` (its deploy + a day, so from about 2026-12-20): stop sending `hidden` with LiveKit keys -
       `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
       deploy read it; every page since asks `people`.

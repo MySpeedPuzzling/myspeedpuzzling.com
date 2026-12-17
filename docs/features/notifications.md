@@ -74,7 +74,8 @@ of `Value\NotificationSection`, in this order:
   `NotificationsSeen::since()` takes the look of any age, and "today" is the look's day, not the request's.
 - **The dropdown keeps up to 3 of its 8 rows for new finishes** (`ROWS_FOR_NEW_FINISHES`): news of today that was seen
   before gives way, news that is new never does - the bell's dot never opens a list without a new finish. When seen news
-  of the day took all 20 rows that were read, the new finishes are read on their own (`newFinishesForPlayer()`).
+  of the day took all 20 rows that were read, the new finishes are read on their own (`newFinishesForPlayer()`). Only when the last row read
+  is still under "For you": a list that ends with older news has them already (2026-12-17, they were there twice).
 - Sticky while its rows scroll: in the dropdown and on the page from `lg` up - not on phones (iOS Safari moves a sticky
   line every frame). The list closed = "New for you" turns into "For you", "New finishes" into the day of
   its newest one (`data-new-heading`; the same heading is never there twice).

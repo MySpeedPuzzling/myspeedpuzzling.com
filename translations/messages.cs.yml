@@ -19254,6 +19254,7 @@ league_wizard:
         time_clock_change: "Dne %date% se tu v tuto dobu mění čas - zvol jiný začátek."
         preview: "Zobrazit večery"
         preview_again: "Zobrazit večery znovu"
+        changed: "Odpovědi se změnily - večery nahoře už neplatí."
         preview_title: "Tohle se vytvoří"
         check_answers: "Ještě to není ono - projdi prosím poznámky níže."
         preview_place: "První večer %first%, poslední večer %last% (%zone%)"

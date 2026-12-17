@@ -19510,6 +19510,7 @@ league_wizard:
         time_clock_change: "On %date% the clocks change at this time here - pick another start time."
         preview: "Show the nights"
         preview_again: "Show the nights again"
+        changed: "You changed an answer - the nights above are not up to date."
         preview_title: "This is what will be created"
         check_answers: "Not quite yet - please check the notes below."
         preview_place: "First night %first%, last night %last% (%zone%)"

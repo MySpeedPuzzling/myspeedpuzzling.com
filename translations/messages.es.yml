@@ -19259,6 +19259,7 @@ league_wizard:
         time_clock_change: "El %date% se cambia la hora aquí a esa hora: elige otra hora de inicio."
         preview: "Mostrar las noches"
         preview_again: "Mostrar las noches de nuevo"
+        changed: "Has cambiado una respuesta: las noches de arriba ya no son las actuales."
         preview_title: "Esto es lo que se creará"
         check_answers: "Todavía no: revisa las notas de abajo."
         preview_place: "Primera noche %first%, última noche %last% (%zone%)"

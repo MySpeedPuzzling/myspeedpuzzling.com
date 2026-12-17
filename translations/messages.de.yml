@@ -19256,6 +19256,7 @@ league_wizard:
         time_clock_change: "Am %date% wird hier zu dieser Zeit die Uhr umgestellt - wähle einen anderen Beginn."
         preview: "Abende anzeigen"
         preview_again: "Abende erneut anzeigen"
+        changed: "Du hast eine Antwort geändert - die Abende oben stimmen nicht mehr."
         preview_title: "Das wird angelegt"
         check_answers: "Noch nicht ganz - bitte sieh dir die Hinweise unten an."
         preview_place: "Erster Abend %first%, letzter Abend %last% (%zone%)"

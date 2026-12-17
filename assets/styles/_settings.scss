@@ -565,7 +565,7 @@ form.ns-row-action {
     }
 
     // The file field is the label's: shown focused there
-    div:focus-within > .btn {
+    div:has(> :focus-visible) > .btn {
         outline: 2px solid $primary;
         outline-offset: 2px;
     }

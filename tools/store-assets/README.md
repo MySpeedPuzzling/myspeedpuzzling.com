@@ -50,13 +50,15 @@ update keeps the icon of the installed version.
 ```sh
 $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only --santa       # iPhone: the hat on
 $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only               # the normal icon back
-$PY -B tools/store-assets/icon/build_icons.py --install prism --android-only --santa   # Android launcher + Play icon
+$PY -B tools/store-assets/icon/build_icons.py --install prism --android-only --santa   # Android launcher + Play icon: the hat on
+$PY -B tools/store-assets/icon/build_icons.py --install prism --android-only           # the normal icon back
 ```
 
 Android: logo and hat together are fitted into the same 34 dp circle as the normal icon, so no launcher shape cuts the
-bobble; the themed (one-colour) icon has the hat's lines too. The hat lives only on the release branch
-`android-1-2-0-santa` (build 1577 = the testers' build 1539 + the icon), never in main: the next Android version from main brings the
-normal icon back by itself. The Play listing icon is changed by hand in the Console, and back with that version.
+bobble; the themed (one-colour) icon has the hat's lines too. It came out with build 1577
+(branch `android-1-2-0-santa`) and is in main since 1.2.1. **Every build of both apps has the hat until Jan says otherwise**
+(2026-12-17). Then the normal icon comes back in both apps together, with the two commands without `--santa`; the Play listing icon is changed by
+hand in the Console.
 
 ## Launch / splash screen - `icon/build_splash.py`
 

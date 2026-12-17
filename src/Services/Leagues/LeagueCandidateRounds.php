@@ -37,6 +37,7 @@ readonly final class LeagueCandidateRounds
         }
 
         return $this->getLeagueCandidateRounds->forLeague(
+            $league->id->toString(),
             $league->category,
             $league->series?->id->toString(),
             $league->organization?->id->toString(),
@@ -50,7 +51,8 @@ readonly final class LeagueCandidateRounds
 
     /**
      * The nights that could fill a league's empty weeks: those of its season, when every week says when it starts, and
-     * of its home's events first - another event of the organiser only when the home has none.
+     * of its home's events first - another event of the organiser only when the home has none. A night in another
+     * league's week has its place.
      *
      * @param list<null|DateTimeImmutable> $weekStarts
      *
@@ -71,6 +73,8 @@ readonly final class LeagueCandidateRounds
      */
     private static function inSeason(array $candidates, array $weekStarts): array
     {
+        $candidates = array_values(array_filter($candidates, static fn (LeagueCandidateRound $night): bool => $night->inAnotherLeague === false));
+
         if ($weekStarts === [] || in_array(null, $weekStarts, true)) {
             return $candidates;
         }

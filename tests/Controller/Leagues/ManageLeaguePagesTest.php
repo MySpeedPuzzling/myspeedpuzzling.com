@@ -417,8 +417,10 @@ SQL,
         self::assertStringContainsString('of your events are in no week', $overview->text());
         self::assertSame(self::PAIRS . '/weeks', $overview->filter('a')->attr('href'));
 
-        // The nights of one event only: straight to them
-        $this->database->executeStatement("UPDATE competition_round SET category = 'solo' WHERE competition_id = :id", ['id' => LeagueFixture::VENUE_B]);
+        // The other event's nights are in another league's week: the ones left are of one event, so straight to them
+        $weekId = Uuid::uuid7()->toString();
+        $this->database->insert('league_week', ['id' => $weekId, 'position' => 1, 'league_id' => LeagueFixture::LEAGUE_QUIET_PINES]);
+        $this->database->executeStatement('INSERT INTO league_week_round (id, week_id, round_id) SELECT gen_uuid_v7(), :week, id FROM competition_round WHERE competition_id = :event', ['week' => $weekId, 'event' => LeagueFixture::VENUE_B]);
         $overview = $this->browser->request('GET', self::PAIRS)->filter('[data-league-nights-in-no-week]');
         self::assertSame(self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A, $overview->filter('a')->attr('href'));
     }

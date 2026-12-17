@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+
+## Online venue: two devices (`docs/features/online-competitions/venue.md` §4 "As built")
+
+- [ ] The control room's tap column (`GetOnlineLiveParticipants`) through `OnlineFinishRule` - today the last tap not
+  undone by its own id (with two devices the later tap of one finish, or a tap taken back through its partner)
+- [ ] Prune used and expired `online_pairing_code` rows (they are small; a daily prune with the online media one)
+- [ ] Walk it on real phones: two phones, notebook + phone, a pair's two phones, a dead camera phone mid-round, iOS
+  and Android apps (portrait)
+- [ ] Detection `on` with two devices: the suggestion still takes the first tap, not the finish rule's
 ## Event administration (`docs/features/organizer-pages.md`, 2026-12-17)
 - [ ] A round of which only the day is known, in an event of several days: its form has day and time in one field, so a start that
   really is 12:00 cannot be told from "not known" and stays not known

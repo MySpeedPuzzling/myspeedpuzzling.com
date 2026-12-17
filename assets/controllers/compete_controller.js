@@ -1718,11 +1718,14 @@ export default class extends Controller {
             wakeLock: this.wakeLock.state,
             ...(this.detectionConfig === null ? {} : { detector: this.detectorReadyDetails() }),
             // Two devices (venue.md §4): what this device is for
-            ...this.readyRoles(),
+            ...this.deviceRoles(),
         });
     }
 
-    readyRoles() {
+    /**
+     * The `paired` and `roles` of this device's `device.ready` (compete_flow.js readyRoles())
+     */
+    deviceRoles() {
         const plan = this.devices();
         const sound = this.soundOverride ?? plan.sound;
         this.soundOverride = undefined;
@@ -3147,7 +3150,7 @@ export default class extends Controller {
      * mode: `shadow` loads in the background and never holds anybody up.
      */
     detectionBlocksReady() {
-        if (this.detectionConfig === null || detectionMode(this.state) !== MODE_ON || this.preview) {
+        if (this.detectionConfig === null || detectionMode(this.state) !== MODE_ON || this.preview || this.deviceMode === 'controls') {
             return false;
         }
 

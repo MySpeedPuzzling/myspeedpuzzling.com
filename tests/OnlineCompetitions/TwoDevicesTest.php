@@ -38,6 +38,8 @@ use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 /**
  * Two devices of one entry (docs/features/online-competitions/venue.md §4): what the server does with their roles, their
  * taps, their evidence and their pairing code. The finish rule itself is pinned by OnlineFinishRuleTest.
+ *
+ * @phpstan-import-type OnlineState from OnlineRoundState
  */
 final class TwoDevicesTest extends KernelTestCase
 {
@@ -301,7 +303,7 @@ final class TwoDevicesTest extends KernelTestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return OnlineState
      */
     private function stateOf(string $token): array
     {

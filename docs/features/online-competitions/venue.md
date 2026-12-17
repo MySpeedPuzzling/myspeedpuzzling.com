@@ -4,7 +4,7 @@ An organisation runs a whole online competition inside MySpeedPuzzling: one last
 studio, a lounge after the round, time-lapses. Web, iOS and Android; guests and players with an account. First real use:
 end of February 2027, 150 puzzlers.
 
-**Status:** plan, reviewed 2026-12-17. Nothing of it is built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
+**Status:** plan, reviewed 2026-12-17. Part C (two devices, §4) is built on branch `venue-devices` - see §4 "As built"; the rest is not built yet. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
 
 **Decisions (Jan, 2026-12-17)** - they replace the rule "open source and self-hosted only" for live video and for the
 venue's files:
@@ -210,6 +210,55 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   the result.
 - A device that dies: the other may take its role at any time, also mid-round.
 - Pairs and teams keep one entry: a partner's phone is a device like any other.
+
+### As built (branch `venue-devices`)
+
+- **Roles come from the device.** Each device keeps a mode per participant in localStorage (`compete_flow.js`
+  `DEVICE_MODES`): `both` (a device alone - exactly as before), `camera` (films, no Done button: a big calm picture with
+  "Filming"), `controls` (the clock, Done and undo; the simple timer's look, no camera, no welcome, no detection). Every
+  `device.ready` says `paired` and `roles {camera, controls, sound}`; a ready without them (an old page) is exactly what
+  it always was. `OnlineEntryDevice` rows exist only for devices with `paired: true` (plus `rolesAtMs` - an older
+  declaration arriving late changes nothing). A controls-only ready never takes `activeDeviceId` and never sets
+  `readyAt` or the clock values; a device taking the camera or the sound takes it from the others.
+- **Pairing.** "Devices → Use a second device" asks `POST /api/compete/{token}/pairing-code` → code, expiry, `/pair`
+  and a QR code of `/pair#CODE` (the fragment never reaches a server, the SVG is never cached). `online_pairing_code`
+  keeps only SHA-256 of the code and of the personal link it was made for (a link made anew kills old codes); 31
+  characters without 0/O/1/I/L; redeemed under a row lock, so two devices typing it at once never both get it.
+  `/pair` → `/{locale}/pair` (cs `/sparovat`, PreferredLocale) - one answer (422) for wrong, expired and used codes,
+  limits `online_pair_ip` 20 / 10 min and `online_pair_site` 3,000 / 10 min, `OnlineTokenRedactor` keeps the typed code
+  out of logs and Sentry. Success = 303 to the personal link with `#paired` → the device becomes `controls`. The device
+  that showed the code sees the partner (it polls every 3 s while the code is shown) and turns into `camera`. A partner
+  with their own link, or a second browser on the same link, can choose "Use this device as the Done button" where the
+  checklist says the link is open on another device, and on the "Opened on another device" screen.
+- **The finish rule** is `OnlineFinishRule` with its twin `finishOf()`, both pinned by
+  `tests/fixtures/online-finish-cases.json`. Decided on the way: the 10 seconds count from the finish's first tap
+  (sorted by moment); two taps of one device are never one finish; which finish stands goes by arrival - a later one
+  replaces it only when it shares a device and is later; for the review's suggestion a finish taken back by "Keep
+  puzzling" stays (as before) but gives way to any later finish, for the page and the automatic confirmation it is
+  gone; a confirmed result freezes the standing finish at the confirmed moment (a later-arriving earlier tap of the same
+  finish goes to `earlier_tap_elsewhere`); the undo window of a finish ends 10 s after its **last** tap (page and
+  automatic confirmation). An undo or "Keep puzzling" made on another device than the tap names that tap's id; the page
+  keeps such take-backs (`progress.takenBack`) until the state has them.
+- **Where it is used:** `OnlineReviewAssessment` (suggestion and reference tap; `finishRule` for the automatic
+  confirmation), `OnlineAutoConfirmation` (no more `continuedTapMoments()`), `OnlineAccess` (a round's open end - a tap
+  after the end still answers it, as before), the state (`entry.finish`, `entry.runTaps`, `entry.devices`; `taps` kept
+  as it was). Unaffected on purpose: `OnlineAccuracy` (reads the assessment), `GetOnlineEntryRecordedMoments` /
+  `OnlineReviewMoments` (gap marks per moment). **Not yet:** the control room's tap column (`GetOnlineLiveParticipants`)
+  still shows the last tap not undone by its own id - with two devices it may show the later tap of a finish, or a tap
+  taken back through its partner (`docs/TODO.md`). Detection `on` with two devices still suggests the first tap.
+- **Review flags:** the devices of a pairing count as one for `takeover`; a device's hidden page / offline / reload is
+  left out while its latest ready said it was only the Done button; `several_taps` counts finishes; new
+  `earlier_tap_elsewhere` (count, seconds).
+- **Hearing the other device:** a private Mercure topic `/online-entry/{entryId}` (signal `{type: "online.entry"}`,
+  `OnlineEntryLiveSignal`), in the subscription **only while the entry has paired devices** - the characterisation test
+  pins one device's topics; plus a state poll every 15-17 s while a paired round runs.
+- **Evidence:** a camera device with a partner keeps 60 s of frames, capped at 16 MB (`frame_buffer.js setWindow()`),
+  and for every tap of another device in its run takes the nearest frame (640×360 - the buffer's, not a full-resolution
+  still) as the `button` photo and the ±5 s burst. `RegisterOnlineMediaHandler` accepts `button` / `burst` of a
+  `finish.button` of the entry up to 10 minutes after `reviewedAt`.
+- **Sound** on one device: by default the Done-button device (the one in the person's hand); "Play it here" moves it.
+- **Video (for V):** a `controls` device passes `secondScreen: true` in `planVideo`'s input only (never to
+  `screenFor()` / `recordingAllowed()`), so `hallPlan()` gives it `room: 'screen'`; the key controllers are untouched.
 
 ## 5. Time-lapse (G)
 

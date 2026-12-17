@@ -5,7 +5,26 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { currentFinish, finishOf, mergeFinishTaps, pageFinish } from '../assets/online/compete_flow.js';
+import {
+    becomesCameraDevice,
+    currentFinish,
+    devicePlan,
+    emptyProgress,
+    evidenceWanted,
+    finishOf,
+    loadDeviceMode,
+    loadProgress,
+    memoryStorage,
+    mergeFinishTaps,
+    openedFromPairing,
+    pageFinish,
+    readyRoles,
+    saveDeviceMode,
+    saveProgress,
+    screenFor,
+    takenByPartner,
+} from '../assets/online/compete_flow.js';
+import { deriveView } from '../assets/online/round_state.js';
 
 const results = {};
 
@@ -129,6 +148,104 @@ scenario('the merge: without the state\'s taps (an older server) only this devic
 
     assert.equal(pageFinish({ entry: { taps: 3 } }, progress, 'A').eventId, 'a1');
     assert.equal(pageFinish({ entry: { taps: 3 } }, { finishes: [] }, 'A'), null);
+});
+
+const devices = (...rows) => ({ entry: { devices: rows } });
+
+scenario('a device alone is exactly what it was: no pairing, every role, the sound', () => {
+    assert.deepEqual(devicePlan({ mode: 'both', state: devices(), deviceId: 'A' }), { paired: false, partner: null, films: true, controls: true, sound: true });
+    assert.deepEqual(readyRoles({ mode: 'both', paired: false, sound: true }), { paired: false, roles: { camera: true, controls: true, sound: true } });
+});
+
+scenario('the Done button of a pair: no camera, the sound until the state says otherwise', () => {
+    const alone = devicePlan({ mode: 'controls', state: devices(), deviceId: 'B' });
+    assert.deepEqual(alone, { paired: true, partner: null, films: false, controls: true, sound: true });
+    assert.deepEqual(readyRoles({ mode: 'controls', paired: true, sound: true }), { paired: true, roles: { camera: false, controls: true, sound: true } });
+
+    const known = devicePlan({ mode: 'controls', state: devices({ deviceId: 'B', camera: false, controls: true, sound: false }, { deviceId: 'A', camera: true, controls: false, sound: true }), deviceId: 'B' });
+    assert.equal(known.sound, false, 'the state names who has the sound');
+    assert.equal(known.partner.deviceId, 'A');
+});
+
+scenario('the device that showed the code films once a Done-button device of its entry is there', () => {
+    const partnerCame = devices({ deviceId: 'B', camera: false, controls: true, sound: true });
+
+    assert.equal(becomesCameraDevice({ mode: 'both', state: partnerCame, deviceId: 'A', otherDeviceActive: false }), true);
+    assert.equal(becomesCameraDevice({ mode: 'both', state: partnerCame, deviceId: 'A', otherDeviceActive: true }), false, 'not while another device films');
+    assert.equal(becomesCameraDevice({ mode: 'both', state: devices(), deviceId: 'A', otherDeviceActive: false }), false);
+    assert.equal(becomesCameraDevice({ mode: 'controls', state: partnerCame, deviceId: 'A', otherDeviceActive: false }), false);
+
+    const plan = devicePlan({ mode: 'camera', state: partnerCame, deviceId: 'A' });
+    assert.equal(plan.sound, false, 'the Done button has the sound');
+    assert.equal(plan.controls, false, 'no Done button on the camera device');
+});
+
+scenario('a camera taken by the other device of the pair is no takeover - one taken by a stranger is', () => {
+    const pair = devices({ deviceId: 'B', camera: true, controls: true, sound: true }, { deviceId: 'A', camera: false, controls: true, sound: false });
+
+    assert.equal(takenByPartner(pair, 'A', 'B'), true);
+    assert.equal(takenByPartner(pair, 'A', 'C'), false);
+    assert.equal(takenByPartner(devices(), 'A', 'B'), false);
+    assert.equal(takenByPartner(pair, 'A', null), false);
+});
+
+scenario('/pair opens the link with #paired - nothing else does', () => {
+    assert.equal(openedFromPairing('#paired'), true);
+    assert.equal(openedFromPairing('paired'), true);
+    assert.equal(openedFromPairing(''), false);
+    assert.equal(openedFromPairing('#ABC123'), false);
+});
+
+scenario('the mode and the take-backs of another device\'s taps are kept on the device', () => {
+    const storage = memoryStorage();
+
+    assert.equal(loadDeviceMode(storage, 'p1'), 'both');
+    saveDeviceMode(storage, 'p1', 'controls');
+    assert.equal(loadDeviceMode(storage, 'p1'), 'controls');
+    saveDeviceMode(storage, 'p1', 'nonsense');
+    assert.equal(loadDeviceMode(storage, 'p1'), 'both');
+
+    const progress = { ...emptyProgress(), ready: true, takenBack: { a1: 'undone', x: 'junk' }, evidence: ['b1'] };
+    saveProgress(storage, 'p1', 'round-1', progress, 1000);
+    const loaded = loadProgress(storage, 'p1', 'round-1', 1000);
+    assert.deepEqual(loaded.takenBack, { a1: 'undone' });
+    assert.deepEqual(loaded.evidence, ['b1']);
+    assert.deepEqual(loadProgress(storage, 'p1', 'round-1', 2000).takenBack, {}, 'another run starts with none');
+
+    // A device alone keeps its run as it always did
+    saveProgress(storage, 'p2', 'round-1', emptyProgress(), 1000);
+    assert.deepEqual(JSON.parse(storage.getItem('msp-compete:p2:round-1:run:1000')), { finishes: [], pieces: null });
+});
+
+scenario('the camera device takes the evidence of the other device\'s taps once, while its buffer holds them', () => {
+    const state = {
+        entry: {
+            runTaps: [
+                { eventId: 'b1', deviceId: 'B', momentMs: 100000, receivedAtMs: 100100, undone: false, continued: false },
+                { eventId: 'b0', deviceId: 'B', momentMs: 90000, receivedAtMs: 90100, undone: true, continued: false },
+                { eventId: 'a1', deviceId: 'A', momentMs: 101000, receivedAtMs: 101100, undone: false, continued: false },
+                { eventId: 'b2', deviceId: 'B', momentMs: 20000, receivedAtMs: 20100, undone: false, continued: false },
+            ],
+        },
+    };
+
+    assert.deepEqual(evidenceWanted(state, { evidence: [] }, 'A', 115000).map((tap) => tap.eventId), ['b1']);
+    assert.deepEqual(evidenceWanted(state, { evidence: ['b1'] }, 'A', 115000), [], 'once');
+});
+
+scenario('the other device\'s Done puts this page on its finished screen; an undo here takes it off', () => {
+    const startedAtMs = 1_792_000_000_000;
+    const state = {
+        round: { id: 'r1', startedAtMs, stoppedAtMs: null, minutesLimit: 60, status: 'running' },
+        entry: { taps: 1, review: 'pending', confirmedMomentMs: null, runTaps: [{ eventId: 'a1', deviceId: 'A', momentMs: startedAtMs + 60000, receivedAtMs: startedAtMs + 60100, undone: false, continued: false }] },
+    };
+    const view = deriveView(state, startedAtMs + 65000);
+    const progress = { ...emptyProgress(), ready: true };
+
+    assert.equal(screenFor({ state, view, consent: true, progress, finish: pageFinish(state, progress, 'B') }), 'finished');
+
+    const undone = { ...progress, takenBack: { a1: 'undone' } };
+    assert.equal(screenFor({ state, view, consent: true, progress: undone, finish: pageFinish(state, undone, 'B') }), 'running');
 });
 
 process.stdout.write(JSON.stringify(results));

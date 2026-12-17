@@ -87,6 +87,20 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   when there is none or the old one recorded nothing. The phone holder consents for the table (D8) - asked once per
   pair/team round, a solo consent does not count there (`compete_flow.js` `photosAgreed()`). State JSON `team`
   (`everyoneHasLink` false for a join-link team: its welcome text says this link is the team's only one).
+- **Two devices of one entry** (venue.md §4, "As built"): one films, the other has the clock and Done, or one does
+  both; a pair's partner phone is a device like any other. Mode per device in localStorage (`both` alone / `camera` /
+  `controls`; `#paired` from `/pair` = controls), sent with every `device.ready` (`paired`, `roles`). Rows
+  `online_entry_device` only for paired devices (one camera, one sound; `activeDeviceId` stays the camera device - a
+  controls-only ready never takes it). **Finish rule** `OnlineFinishRule` + twin `compete_flow.js finishOf()`, pinned by
+  `tests/fixtures/online-finish-cases.json` - used by the assessment, automatic confirmation (waits for the group's last
+  undo window), `OnlineAccess` open ends and the state (`entry.finish/runTaps/devices`; `taps` unchanged). Review flags:
+  paired devices are one unit for `takeover`, a controls-only device's hidden/offline is left out, `several_taps` counts
+  finishes, new `earlier_tap_elsewhere`. Private signal topic `/online-entry/{entryId}` only while paired (the
+  characterisation test pins one device's topics) + a 15 s poll. A paired camera device keeps 60 s of frames (16 MB cap)
+  and takes the other device's Done photo/burst from them; button/burst of a Done accepted 10 min after confirmation.
+  Pairing code (`online_pairing_code`, hash only, 6 chars, 10 min, once, locked row, `/pair`, limits `online_pair_ip`
+  20/10 min + `online_pair_site`, redacted by `OnlineTokenRedactor`). Controls device asks video as `screen`
+  (`planVideo` input `secondScreen`). Control room still shows the last tap not undone by its own id (TODO).
 - **Join link** (§3.4, `competition.online_join_token`, organiser card on the Online timing page, `EnableOnlineJoin` /
   `DisableOnlineJoin` (deletes the token) / `RegenerateOnlineJoinLink` / `ChangeOnlineRoundJoining`): `/join/{token}` →
   `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, works for a draft - the token is the right; a

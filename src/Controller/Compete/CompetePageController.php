@@ -239,7 +239,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string}
      */
     private function apiUrls(string $token): array
     {

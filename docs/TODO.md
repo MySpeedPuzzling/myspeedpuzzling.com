@@ -2119,6 +2119,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       - event timer in the corner stopping at the official time, organiser + MSP logo, download for the puzzler,
       optional short-lived viewing on the results page (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to
       Amanda (MSP #689, follow-up F333).
+- [ ] Online rounds: an after-room for finished puzzlers - video, voice and chat, muted by default with raised hands,
+      optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
+      (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to Amanda (MSP #689, follow-up F334).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

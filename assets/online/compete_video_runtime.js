@@ -1162,6 +1162,8 @@ export class ParticipantVideo {
             speaking: this.hall.people.speaking,
             moderators: this.hall.people.moderators.length,
             cameras: this.hall.people.cameras.length,
+            // No names yet, or the read fails with none known: never "0 other participants" then
+            namesLoading: this.people !== null && this.people.state?.() !== 'ready' && this.hall.people.cameras.length === 0,
             strip: [...this.hall.tiles.keys()].filter((key) => !this.hall.people.moderators.some((m) => key.startsWith(`${m.identity}:`))).length,
             hostTiles: [...this.hall.tiles.keys()].filter((key) => this.hall.people.moderators.some((m) => key.startsWith(`${m.identity}:`))).length,
             studio: studio === null ? 'off' : studio.room.status,

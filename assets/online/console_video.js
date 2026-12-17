@@ -124,6 +124,8 @@ export class ConsoleVideo {
             csrfToken: this.config.csrfToken,
             joinOptions: {
                 people: this.people,
+                // A camera stays in its tile while the names are late (live_session.js)
+                showUnnamed: true,
                 // The host's voice reaches every participant (contract §8)
                 allowSubscribers: 'all',
                 // Only the cameras the grid shows are received (applySubscriptions())
@@ -255,6 +257,7 @@ export class ConsoleVideo {
         }
 
         this.renderOthersTalking();
+        this.renderConnection();
         this.render();
     }
 
@@ -1082,7 +1085,15 @@ export class ConsoleVideo {
             forbidden: 'text-bg-danger',
         }[this.connection] ?? 'text-bg-secondary';
 
-        badge.textContent = this.t(`video_connection_${this.connection}`);
+        // Connected, but who is who does not come: the cameras are there, a name may be missing
+        const namesLate = this.connection === 'connected' && this.people.state() !== 'ready';
+        const text = this.t(`video_connection_${this.connection}`) + (namesLate ? ` · ${this.t('video_names_loading')}` : '');
+
+        if (badge.textContent !== text) {
+            badge.textContent = text;
+        }
+
+        badge.dataset.names = namesLate ? 'loading' : 'ready';
         badge.className = `badge ${kind}`;
 
         if (this.panel.reconnect) {

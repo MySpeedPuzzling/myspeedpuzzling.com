@@ -11432,6 +11432,7 @@ compete:
         connecting: "Liaison de ce lien à votre profil…"
         failed: "Ce lien n'a pas pu être relié à votre profil – il fonctionne quand même pour participer."
     video:
+        names_loading: "Chargement des noms…"
         title: "Vidéo en direct"
         status_connecting: "Vidéo : connexion…"
         status_live: "Vidéo active"
@@ -12081,6 +12082,7 @@ online_rounds:
             median_delta: "Délai d'appui médian"
             unknown: "Inconnu"
     console:
+        names_loading: "Chargement des noms…"
         title: "Vidéo"
         intro: "Toutes les caméras de puzzle de la manche, en direct. Cliquez sur une caméra – ou appuyez sur Entrée quand elle est sélectionnée – pour l'afficher en grand. Activez le micro pour parler à tous les participants."
         open_studio: "Studio"
@@ -12169,6 +12171,7 @@ online_rounds:
             unavailable: "La vidéo en direct n'est pas encore disponible sur ce serveur, le studio ne peut donc pas s'ouvrir."
             "off": "La vidéo en direct est désactivée pour cette manche. Activez-la dans le chronométrage en ligne de la manche, puis rouvrez le studio."
         stage:
+            name_loading: "Chargement du nom…"
             title: "Sur le plateau"
             you: "Vous"
             on_air: "À l'antenne"

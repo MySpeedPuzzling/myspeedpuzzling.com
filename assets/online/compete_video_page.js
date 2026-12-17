@@ -302,8 +302,8 @@ export class CompeteVideoPage {
         // The others
         shown('videoStrip', strip.shown);
         shown('videoStripTiles', strip.tiles);
-        shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0);
-        field('videoStripTitle', tc('video_strip_title', snapshot.cameras));
+        shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0 && !snapshot.namesLoading);
+        field('videoStripTitle', snapshot.namesLoading ? t('video_names_loading') : tc('video_strip_title', snapshot.cameras));
         field('videoStripToggle', t(this.stripHidden ? 'video_strip_show' : 'video_strip_hide'));
 
         // The invitation

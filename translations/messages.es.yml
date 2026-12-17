@@ -11437,6 +11437,7 @@ compete:
         connecting: "Conectando este enlace a tu perfil…"
         failed: "No se pudo conectar este enlace a tu perfil: aun así, sirve para competir."
     video:
+        names_loading: "Cargando los nombres…"
         title: "Vídeo en directo"
         status_connecting: "Vídeo: conectando"
         status_live: "Vídeo activo"
@@ -12086,6 +12087,7 @@ online_rounds:
             median_delta: "Mediana del retraso del toque"
             unknown: "Desconocido"
     console:
+        names_loading: "Cargando los nombres…"
         title: "Vídeo"
         intro: "Todas las cámaras de puzzle de la ronda, en directo. Haz clic en una cámara (o pulsa Intro sobre ella) para verla en grande. Activa el micrófono para hablar a todos los participantes."
         open_studio: "Estudio"
@@ -12174,6 +12176,7 @@ online_rounds:
             unavailable: "El vídeo en directo aún no está disponible en este servidor, así que el estudio no se puede abrir."
             "off": "El vídeo en directo está desactivado en esta ronda. Actívalo en el cronometraje en línea de la ronda y vuelve a abrir el estudio."
         stage:
+            name_loading: "Cargando el nombre…"
             title: "En el escenario"
             you: "Tú"
             on_air: "En antena"

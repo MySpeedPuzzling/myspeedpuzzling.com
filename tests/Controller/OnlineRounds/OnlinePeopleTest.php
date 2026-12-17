@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\UnblockUser;
 use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
+use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -35,11 +36,12 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 /**
  * Who is who in an online event (docs/features/online-competitions/venue-parts.md §0, §1; OnlinePeople): the holder of a
  * personal link, the hosts and the public watch page each get their own answer to the same question. Olivia holds the
- * link and is PLAYER_REGULAR, Arthur is linked to PLAYER_WITH_STRIPE here, Nora is a guest.
+ * link and is PLAYER_REGULAR, Arthur is linked to PLAYER_WITH_STRIPE here, Nora is a guest - all three entered in the round.
  */
 final class OnlinePeopleTest extends WebTestCase
 {
     use CompeteApiRequests;
+    use SheetChangeSets;
     use LiveVideoTesting;
 
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
@@ -73,7 +75,8 @@ final class OnlinePeopleTest extends WebTestCase
 
         $answer = $this->asOlivia();
 
-        self::assertSame(['serverNowMs', 'people', 'hosts'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'people', 'hosts', 'self'], array_keys($answer));
+        self::assertSame(self::OLIVIA, $answer['self'], 'her other device is not one of the others');
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
         self::assertSame([], $answer['hosts'], 'LiveKit, our own server, names the hosts itself');
         $people = self::people($answer);
@@ -236,6 +239,55 @@ final class OnlinePeopleTest extends WebTestCase
         }
     }
 
+    /**
+     * A participant's page learns only of whom it may meet (venue.md §2.7): the people of their rounds while the round's
+     * "Participants see each other" is on; with it off themselves, their own pair or team and the studio's guests on air.
+     * The hosts see everybody.
+     */
+    public function testAParticipantLearnsOnlyOfWhomTheyMayMeet(): void
+    {
+        $this->start();
+        $hosts = function (): array {
+            TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+            $this->browser->request('GET', '/en/online-rounds/' . self::ROUND . '/people.json', server: ['HTTP_ACCEPT' => 'application/json']);
+            $answer = array_keys(self::people(self::answer($this->browser)));
+            $this->browser->getCookieJar()->clear();
+
+            return $answer;
+        };
+
+        // Nora races in another round of the event
+        $other = Uuid::uuid7()->toString();
+        $this->database->executeStatement('CREATE TEMP TABLE copied_round AS SELECT * FROM competition_round WHERE id = :id', ['id' => self::ROUND]);
+        $this->database->executeStatement("UPDATE copied_round SET id = :other, slug = 'another-round'", ['other' => $other]);
+        $this->database->executeStatement('INSERT INTO competition_round SELECT * FROM copied_round');
+        $this->database->executeStatement('DROP TABLE copied_round');
+        $this->database->executeStatement('UPDATE competition_participant_round SET round_id = :other WHERE participant_id = :nora', ['other' => $other, 'nora' => self::NORA]);
+        $this->forget();
+        self::assertSame([self::OLIVIA, self::ARTHUR], array_keys(self::people($this->asOlivia())));
+        self::assertSame([self::OLIVIA, self::ARTHUR, self::NORA], $hosts());
+
+        // The round's switch off: only herself
+        self::turnRoundVideoOn($this->database, seeEachOther: false);
+        self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())));
+        self::assertSame([self::OLIVIA, self::ARTHUR, self::NORA], $hosts());
+
+        // ... and Arthur once he went on air in the studio, not before
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::EVENT]);
+        self::bus()->dispatch(new InviteToStudio(self::EVENT, self::ROUND, self::ARTHUR, PlayerFixture::PLAYER_ADMIN));
+        self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())));
+        $this->database->executeStatement("UPDATE studio_invite SET status = 'joined' WHERE participant_id = :arthur", ['arthur' => self::ARTHUR]);
+        self::assertSame([self::OLIVIA, self::ARTHUR], array_keys(self::people($this->asOlivia())));
+
+        // ... and Nora in a pair with her
+        $pair = Uuid::uuid7()->toString();
+        $this->database->insert('competition_team', ['id' => $pair, 'round_id' => self::ROUND]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET round_id = :round WHERE participant_id = :nora', ['round' => self::ROUND, 'nora' => self::NORA]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :pair WHERE participant_id IN (:olivia, :nora) AND round_id = :round', ['pair' => $pair, 'olivia' => self::OLIVIA, 'nora' => self::NORA, 'round' => self::ROUND]);
+        $this->forget();
+        self::assertSame([self::OLIVIA, self::ARTHUR, self::NORA], array_keys(self::people($this->asOlivia())));
+    }
+
     public function testTheViewerIsTheLinksPlayerNeverTheSessions(): void
     {
         $this->start();
@@ -274,7 +326,6 @@ final class OnlinePeopleTest extends WebTestCase
         $this->block(PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER);
         $pair = Uuid::uuid7()->toString();
         $this->database->insert('competition_team', ['id' => $pair, 'round_id' => self::ROUND]);
-        $this->database->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => self::NORA, 'round_id' => self::ROUND]);
         $inThePair = function (string ...$participants) use ($pair): void {
             $this->database->executeStatement(
                 'UPDATE competition_participant_round SET team_id = CASE WHEN participant_id IN (:people) THEN CAST(:pair AS uuid) END WHERE round_id = :round',
@@ -368,6 +419,20 @@ final class OnlinePeopleTest extends WebTestCase
     }
 
     /**
+     * The organiser renames somebody in the participants sheet: the pages are told, as for a player's own change
+     */
+    public function testAChangeInTheParticipantsSheetIsSignalledToo(): void
+    {
+        $this->start();
+        self::assertSame('Nora Notoken', self::people($this->asOlivia())[self::NORA]['name']);
+
+        $this->applySheetChanges([self::sheetGroup(self::fieldChange(self::NORA, 'name', 'Nora Notoken', 'Nora Renamed'))], competitionId: self::EVENT);
+
+        self::assertSame([[['/round-stopwatch/' . self::ROUND], ['type' => 'online.people', 'roundId' => self::ROUND]]], $this->signals());
+        self::assertSame('Nora Renamed', self::people($this->asOlivia())[self::NORA]['name'], 'at once, though the directory was cached');
+    }
+
+    /**
      * @return list<array{array<mixed>, mixed}>
      */
     private function signals(): array
@@ -405,6 +470,12 @@ final class OnlinePeopleTest extends WebTestCase
         $this->database->executeStatement('UPDATE player SET avatar = :avatar WHERE id = :id', ['avatar' => self::AVATAR, 'id' => self::ARTHURS_PLAYER]);
         $this->database->executeStatement("UPDATE player SET avatar = 'avatars/olivia.jpg' WHERE id = :id", ['id' => PlayerFixture::PLAYER_REGULAR]);
         $this->database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => self::ARTHURS_PLAYER, 'id' => self::ARTHUR]);
+
+        // Nora is entered without a link of her own
+        $this->database->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (:id, :nora, :round) ON CONFLICT DO NOTHING',
+            ['id' => Uuid::uuid7()->toString(), 'nora' => self::NORA, 'round' => self::ROUND],
+        );
 
         if ($around) {
             $this->roundStartsNow();

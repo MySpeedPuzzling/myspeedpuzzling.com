@@ -140,7 +140,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant). **RealtimeKit never
   gets a name, code, e-mail or id of ours** - everybody is `Guest` with a random number
   (`RealtimeKitRequestsCarryNothingOfOursTest`); who is who, for every page and both providers, is `OnlinePeople`
-  (`…/people`, decided per viewer: private masked, blocked missing; `assets/online/people.js`, venue.md §2.7) - never show a
+  (`…/people`, decided per viewer: private masked, blocked missing, a participant only whom they may meet; host pages keep
+  unnamed cameras (`showUnnamed`); `assets/online/people.js`, venue.md §2.7) - never show a
   name from a video room, extend that answer instead; a private player has the organiser's name there (Jan, 2026-12-17).
   The SDK also gets a `navigator` without device names (`assets/build/realtimekit-navigator-loader.js`); a new SDK version
   fails `OnlineRealtimeKitSdkScriptTest` until it is read again. Daily `myspeedpuzzling:prune-live-video-people` deletes the people at

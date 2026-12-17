@@ -11683,6 +11683,7 @@ compete:
         connecting: "Connecting this link to your profile…"
         failed: "This link could not be connected to your profile - it still works for competing."
     video:
+        names_loading: "Names are loading…"
         title: "Live video"
         status_connecting: "Video: connecting"
         status_live: "Video on"
@@ -12332,6 +12333,7 @@ online_rounds:
             median_delta: "Median tap delay"
             unknown: "Not known"
     console:
+        names_loading: "Names are loading…"
         title: "Video"
         intro: "Every puzzle camera of the round, live. Click a camera - or press Enter on it - to see it large. Turn on the microphone to talk to all the participants."
         open_studio: "Studio"
@@ -12420,6 +12422,7 @@ online_rounds:
             unavailable: "Live video is not available on this server yet, so the studio cannot open."
             "off": "Live video is off for this round. Turn it on in the round's online timing, then open the studio again."
         stage:
+            name_loading: "Name loading…"
             title: "On stage"
             you: "You"
             on_air: "On air"

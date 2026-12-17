@@ -202,11 +202,12 @@ const scenarios = {
         await world.pass(NET_MS);
         assert.equal(world.people.person('p:odd'), null);
         assert.equal(world.people.person('p:aaaa').name, 'Ann');
-        assert.equal(world.changes, 2);
+        // The first answer, the reads starting to fail, the answer after them
+        assert.equal(world.changes, 3);
     },
 
-    async 'failed reads: 3 s doubling to a minute, whoever asks meanwhile - an answer ends it'() {
-        const world = directory({ answer: null });
+    async 'failed reads: 3, 6, 12, 24 s, then every 30 s, whoever asks meanwhile - an answer ends it'() {
+        const world = directory({ answer: null, random: () => 0.5 });
         world.listen();
 
         for (let i = 0; i < 400; i++) {
@@ -216,7 +217,7 @@ const scenarios = {
         }
 
         const waits = (list) => list.slice(1).map((at, i) => at - list[i]);
-        assert.deepEqual(waits(world.readsAt()).slice(0, 8), [3000, 6000, 12_000, 24_000, 48_000, 60_000, 60_000, 60_000]);
+        assert.deepEqual(waits(world.readsAt()).slice(0, 8), [3000, 6000, 12_000, 24_000, 30_000, 30_000, 30_000, 30_000]);
 
         // An answer, then the next failure starts at 3 s again
         world.answer = { people: [ANN], hosts: [] };
@@ -236,8 +237,55 @@ const scenarios = {
 
             return world.readsAt()[1];
         };
+        // ±20 %: 2.4 s is not before the 3 s between two reads; the second retry tells it better
         assert.equal(await firstRetry(0), 3000);
-        assert.equal(await firstRetry(1), 4500);
+        assert.equal(await firstRetry(1), 3600);
+
+        const secondRetry = async (random) => {
+            const world = directory({ answer: null, random: () => random });
+            world.listen();
+            await world.pass(20_000);
+
+            return world.readsAt()[2] - world.readsAt()[1];
+        };
+        assert.deepEqual([await secondRetry(0), await secondRetry(0.5), await secondRetry(1)], [4800, 6000, 7200]);
+    },
+
+    async 'state: loading until the first answer, failing while reads fail (500, 429, a timeout) with the names kept, told to the page'() {
+        const world = directory({ answer: noAnswer(null) });
+        const states = [];
+        world.people.onChange(() => states.push(world.people.state()));
+        assert.equal(world.people.state(), 'loading');
+        await world.pass(0);
+        assert.equal(world.people.state(), 'loading', 'a 500 before any answer: still loading, nothing to tell');
+
+        world.answer = { people: [ANN], hosts: [], self: 'AAAA-1' };
+        await world.pass(10_000);
+        assert.equal(world.people.state(), 'ready');
+        assert.equal(world.people.self, 'aaaa-1');
+
+        for (const failure of [noAnswer(null), noAnswer(5000), new Error('The operation was aborted due to timeout')]) {
+            world.answer = failure;
+            world.people.changed();
+            await world.pass(40_000);
+            assert.equal(world.people.state(), 'failing');
+            assert.equal(world.people.person('p:aaaa').name, 'Ann', 'the last names stay');
+            world.answer = { people: [ANN], hosts: [], self: 'AAAA-1' };
+            await world.pass(40_000);
+            assert.equal(world.people.state(), 'ready');
+        }
+
+        assert.deepEqual(states, ['ready', 'failing', 'ready', 'failing', 'ready', 'failing', 'ready']);
+    },
+
+    async 'a second listener of a directory that reads already asks nothing more'() {
+        const world = directory();
+        world.listen();
+        await world.pass(0);
+        const off = world.listen();
+        await world.pass(10_000);
+        assert.equal(world.reads.length, 1);
+        off();
     },
 
     async 'Retry-After is waited for, whoever asks meanwhile - and only a sensible one'() {

@@ -14,8 +14,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The store subscription ledger for admins (H §14): counts by store, environment and state, the rows newest first,
- * filters by conflict and environment. Sandbox rows are counted apart from production ones.
+ * The store subscription ledger for admins (H §14): counts by store and state, the rows newest first, a filter by
+ * conflict. Only real purchases - test ones (`sandbox`: App Review, TestFlight, license testers) have a view of their own.
  */
 #[IsGranted(AdminAccessVoter::ADMIN_ACCESS)]
 final class StoreSubscriptionsController extends AbstractController
@@ -29,13 +29,18 @@ final class StoreSubscriptionsController extends AbstractController
     public function __invoke(Request $request): Response
     {
         $onlyConflicts = $request->query->getBoolean('conflicts');
-        $environment = StoreEnvironment::tryFrom($request->query->getString('environment'));
+        $environment = StoreEnvironment::tryFrom($request->query->getString('environment')) ?? StoreEnvironment::Production;
+        $counts = $this->getAdminStoreSubscriptions->counts();
 
         return $this->render('admin/store_subscriptions/list.html.twig', [
-            'counts' => $this->getAdminStoreSubscriptions->counts(),
-            'rows' => $this->getAdminStoreSubscriptions->rows($onlyConflicts, $environment?->value),
+            'counts' => array_filter($counts, static fn (array $count): bool => $count['environment'] === $environment->value),
+            'rows' => $this->getAdminStoreSubscriptions->rows($onlyConflicts, $environment),
             'only_conflicts' => $onlyConflicts,
-            'environment' => $environment?->value,
+            'test_purchases' => $environment === StoreEnvironment::Sandbox,
+            'test_purchases_count' => array_sum(array_column(
+                array_filter($counts, static fn (array $count): bool => $count['environment'] === StoreEnvironment::Sandbox->value),
+                'subscriptions',
+            )),
             'limit' => GetAdminStoreSubscriptions::LIST_LIMIT,
         ]);
     }

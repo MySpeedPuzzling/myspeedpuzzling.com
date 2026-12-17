@@ -743,6 +743,21 @@ const scenarios = {
         assert.deepEqual(people.speaking, ['Hannah Host']);
         assert.deepEqual(hallPeople([moderator()]).speaking, [], 'push-to-talk published muted: silent');
         assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], speaking: [] });
+        // A second screen: the player's own camera is not one of the others
+        assert.deepEqual(hallPeople([{ ...participantCamera(PARTICIPANT, 'Me'), own: true }, participantCamera(OTHER, 'Zoe')]).cameras.map((entry) => entry.name), ['Zoe']);
+    },
+
+    async 'no names yet or the read fails with none known: "Names are loading", never "0 other participants"'() {
+        const { video } = runtime();
+        let state = 'loading';
+        video.people = { state: () => state };
+        assert.equal(video.snapshot().namesLoading, true);
+        state = 'failing';
+        assert.equal(video.snapshot().namesLoading, true);
+        state = 'ready';
+        assert.equal(video.snapshot().namesLoading, false);
+        video.people = null;
+        assert.equal(video.snapshot().namesLoading, false);
     },
 
     'the API asks for video tokens and answers invitations at their URLs'() {

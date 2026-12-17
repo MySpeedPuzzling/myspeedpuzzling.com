@@ -23,7 +23,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class OnlinePeopleDirectory
 {
-    public const string KEY_PREFIX = 'online_people.';
+    // v2: the rows carry their rounds - never read a row of the release before
+    public const string KEY_PREFIX = 'online_people.v2.';
     public const string GENERATION_KEY_PREFIX = 'online_people_generation.';
     public const int TTL_SECONDS = 3;
     // Outlives every answer stored before it

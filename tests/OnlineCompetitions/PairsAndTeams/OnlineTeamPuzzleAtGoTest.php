@@ -99,8 +99,8 @@ final class OnlineTeamPuzzleAtGoTest extends WebTestCase
 
         foreach ($team['members'] as $member) {
             $cache->delete(OnlineAccessLight::cacheKey($member['token']));
-            $cache->delete(OnlineAccessLight::GENERATION_KEY_PREFIX . $member['token']);
-            $cache->delete(OnlineAccessLight::UNKNOWN_KEY_PREFIX . $member['token']);
+            $cache->delete(OnlineAccessLight::generationKey($member['token']));
+            $cache->delete(OnlineAccessLight::unknownKey($member['token']));
         }
     }
 

@@ -12,8 +12,12 @@
  * - on the server's signal `{type: 'online.people', roundId}` (changed()): a name, a block, a private profile;
  * - every NET_MS, for a signal that got lost.
  * Never more often than once per MIN_BETWEEN_READS_MS, spread over SPREAD_MS so that a hall does not ask at one moment. A
- * read that fails (a struggling server, a 429, an expired login) keeps the last answer and is tried again after 3 s,
- * doubling to a minute, never before the server's Retry-After - whoever asks for it meanwhile. An answer ends it.
+ * read that fails (a struggling server, a 429, an expired login, no answer within REQUEST_TIMEOUT_MS) keeps the last
+ * answer and is tried again after 3 s, 6, 12, 24 and then every 30 s, each ±20 %, never before the server's Retry-After -
+ * whoever asks for it meanwhile. An answer ends it.
+ *
+ * state(): `loading` (no answer yet), `failing` (the last read failed - the answer before is kept), `ready`; the listeners
+ * hear a change of it too, so a page can say "Names are loading" instead of "0 other participants".
  *
  * No DOM at import; the reading, the clock and the timers are injected - tests/online-people-harness.mjs.
  */
@@ -30,9 +34,9 @@ export const UNKNOWN_TRIES = 3;
 // Somebody the page would not show or play yet
 export const UNSEEN_DELAY_MS = 10_000;
 export const UNSEEN_SPREAD_MS = 5000;
-export const RETRY_MAX_MS = 60_000;
-// Up to this share of a retry's wait on top, so that the pages a server refused together do not come back together
-export const RETRY_SPREAD = 0.5;
+export const RETRY_MAX_MS = 30_000;
+// This share of a retry's wait more or less, so that the pages a server refused together do not come back together
+export const RETRY_SPREAD = 0.2;
 // A longer Retry-After is a mistake, not a wish
 const RETRY_AFTER_MAX_MS = 10 * 60_000;
 
@@ -95,6 +99,21 @@ export class PeopleDirectory {
         this.notBefore = 0;
         this.reading = false;
         this.askedWhileReading = false;
+        this.failing = false;
+        this.wasFailing = false;
+        // The participant the answer is for (a personal link's), null for a host or the watch page
+        this.self = null;
+    }
+
+    /**
+     * @returns {'loading'|'failing'|'ready'}
+     */
+    state() {
+        if (this.answer === null) {
+            return 'loading';
+        }
+
+        return this.failing ? 'failing' : 'ready';
     }
 
     /**
@@ -122,7 +141,11 @@ export class PeopleDirectory {
      */
     onChange(fn) {
         this.listeners.add(fn);
-        this.ask(0);
+
+        // A second listener of a directory that already reads on its own asks nothing more
+        if (this.answer === null || (this.timer === null && !this.reading)) {
+            this.ask(0);
+        }
 
         return () => {
             this.listeners.delete(fn);
@@ -211,13 +234,21 @@ export class PeopleDirectory {
 
         this.reading = false;
         const usable = answer !== null && typeof answer === 'object' && Array.isArray(answer.people);
+        const stateBefore = this.state();
 
         if (usable) {
             this.failures = 0;
             this.notBefore = 0;
+            this.failing = false;
             this.take(answer);
         } else {
+            this.failing = true;
+            this.wasFailing = true;
             this.backOff(answer?.retryAfterMs);
+
+            if (this.state() !== stateBefore) {
+                [...this.listeners].forEach((listener) => listener());
+            }
         }
 
         // Somebody asked for meanwhile may be in this answer - what is still open is asked for below
@@ -237,15 +268,18 @@ export class PeopleDirectory {
 
     backOff(retryAfter) {
         this.failures += 1;
-        const wait = Math.min(RETRY_MAX_MS, MIN_BETWEEN_READS_MS * 2 ** (this.failures - 1)) * (1 + this.random() * RETRY_SPREAD);
+        const wait = Math.min(RETRY_MAX_MS, MIN_BETWEEN_READS_MS * 2 ** (this.failures - 1)) * (1 - RETRY_SPREAD + this.random() * 2 * RETRY_SPREAD);
         const asked = Number.isFinite(retryAfter) ? Math.min(RETRY_AFTER_MAX_MS, retryAfter) + this.random() * SPREAD_MS : 0;
         this.notBefore = this.now() + Math.max(wait, asked);
     }
 
-    take({ people, hosts }) {
-        const answer = JSON.stringify([people, hosts]);
-        const changed = answer !== this.answer;
+    take({ people, hosts, self = null }) {
+        const answer = JSON.stringify([people, hosts, self]);
+        // Back after failing reads: the page may say the names again
+        const changed = answer !== this.answer || this.wasFailing === true;
+        this.wasFailing = false;
         this.answer = answer;
+        this.self = typeof self === 'string' ? self.toLowerCase() : null;
 
         if (changed) {
             const valid = people.filter((person) => typeof person?.id === 'string' && typeof person.name === 'string');

@@ -11428,6 +11428,7 @@ compete:
         connecting: "このリンクをあなたのプロフィールに紐付けています…"
         failed: "このリンクをプロフィールに紐付けられませんでした。出場にはこのまま使えます。"
     video:
+        names_loading: "名前を読み込み中…"
         title: "ライブ映像"
         status_connecting: "映像：接続中"
         status_live: "映像オン"
@@ -12077,6 +12078,7 @@ online_rounds:
             median_delta: "タップの遅れの中央値"
             unknown: "不明"
     console:
+        names_loading: "名前を読み込み中…"
         title: "映像"
         intro: "このラウンドのすべてのパズル用カメラをライブで表示します。カメラをクリックする（またはカメラを選んでEnterキーを押す）と、拡大表示されます。マイクをオンにすると、会場の全員に話しかけられます。"
         open_studio: "スタジオ"
@@ -12165,6 +12167,7 @@ online_rounds:
             unavailable: "このサーバーではライブ映像をまだ使えないため、スタジオを開けません。"
             "off": "このラウンドのライブ映像はオフです。ラウンドのオンライン計時の設定でオンにしてから、もう一度スタジオを開いてください。"
         stage:
+            name_loading: "名前を読み込み中…"
             title: "ステージ"
             you: "あなた"
             on_air: "オンエア中"

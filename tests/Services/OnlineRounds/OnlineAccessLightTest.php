@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineRound;
@@ -49,19 +51,51 @@ final class OnlineAccessLightTest extends KernelTestCase
 
         // The shared cache lives across tests (on disk) - every test starts from what the database says
         $this->cache->delete(OnlineAccessLight::cacheKey(self::TOKEN));
-        $this->cache->delete(OnlineAccessLight::GENERATION_KEY_PREFIX . self::TOKEN);
-        $this->cache->delete(OnlineAccessLight::UNKNOWN_KEY_PREFIX . self::TOKEN);
+        $this->cache->delete(OnlineAccessLight::generationKey(self::TOKEN));
+        $this->cache->delete(OnlineAccessLight::unknownKey(self::TOKEN));
         $this->cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
     protected function tearDown(): void
     {
         $this->cache->delete(OnlineAccessLight::cacheKey(self::TOKEN));
-        $this->cache->delete(OnlineAccessLight::GENERATION_KEY_PREFIX . self::TOKEN);
+        $this->cache->delete(OnlineAccessLight::generationKey(self::TOKEN));
         $this->cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         $this->cache->delete(OnlineAccessLight::roundHashKey(self::ROUND));
 
         parent::tearDown();
+    }
+
+    /**
+     * The cache writes its keys to the log: a key carries a hash of the personal link, never the link itself
+     */
+    public function testNoLogLineCarriesThePersonalLink(): void
+    {
+        $handler = new TestHandler();
+
+        foreach (['logger', 'monolog.logger.cache'] as $id) {
+            if (self::getContainer()->has($id)) {
+                $logger = self::getContainer()->get($id);
+                self::assertInstanceOf(Logger::class, $logger);
+                $logger->pushHandler($handler);
+            }
+        }
+
+        $this->light->forToken(self::TOKEN);
+        $this->light->forget(self::TOKEN);
+        $this->light->forToken(self::TOKEN);
+        $this->light->roundIs(self::TOKEN, null);
+        $this->light->rememberUnknown(self::TOKEN);
+        $this->light->isUnknown(self::TOKEN);
+        $this->cache->delete(OnlineAccessLight::unknownKey(self::TOKEN));
+
+        foreach ([OnlineAccessLight::cacheKey(self::TOKEN), OnlineAccessLight::generationKey(self::TOKEN), OnlineAccessLight::unknownKey(self::TOKEN)] as $key) {
+            self::assertStringNotContainsString(self::TOKEN, $key);
+        }
+
+        foreach ($handler->getRecords() as $record) {
+            self::assertStringNotContainsString(self::TOKEN, $record->message . json_encode($record->context), $record->message);
+        }
     }
 
     public function testAClaimIsSeenByTheNextLookup(): void

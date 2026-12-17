@@ -2215,6 +2215,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
         a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
       - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
         (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
+- [ ] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
+      on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
+      them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

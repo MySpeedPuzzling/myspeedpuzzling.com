@@ -69,4 +69,4 @@ The tester numbers are those of 2026-12-16 (activity by day: `/admin/apps`).
 - Main moves to 1.2.0 (share studio, approved by Jan, merged after 2026-12-17): no Android 1.1.1 build is ever made, its
   Android lines (short profile link, Me menu) ride in 1.2.0. Neither the access request nor the release needs a 1.1.1.
   The first production release is either 1.1.0 build 1495 or a 1.2.0 build that has run in the closed test for a few
-  days first - Jan picks.
+  days first - Jan picks. First 1.2.0 build: 1539 (main 5686477de), closed test since 2026-12-17 00:17 UTC.

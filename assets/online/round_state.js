@@ -393,7 +393,7 @@ export function pushAction(state, data) {
  * keeps the "recorded" screen and the 10 seconds to take a tap back.
  */
 export function needsNewerState(state, data, otherRoundLive) {
-    if (pushAction(state, data) !== 'adopt' || (state.mercure?.topics?.length ?? 0) < 2) {
+    if (pushAction(state, data) !== 'adopt' || roundTopicCount(state) < 2) {
         return false;
     }
 
@@ -423,6 +423,16 @@ export function coversPush(state, pushAsOfMs) {
     const wanted = finiteOrNull(pushAsOfMs);
 
     return wanted === null || (asOfOf(state) ?? -Infinity) >= wanted;
+}
+
+/**
+ * How many rounds the page's stream follows - every topic but the entry's private signal topic (two devices,
+ * OnlineEntryLiveSignal: `/online-entry/…`, venue.md §4), which says nothing about the event's rounds
+ */
+export function roundTopicCount(state) {
+    const topics = Array.isArray(state?.mercure?.topics) ? state.mercure.topics : [];
+
+    return topics.filter((topic) => !String(topic).startsWith('/online-entry/')).length;
 }
 
 /**
@@ -461,7 +471,7 @@ export function waitsForStart(state, view) {
     }
 
     if (view?.screen === 'ended') {
-        return !state?.entry || (state?.mercure?.topics?.length ?? 0) > 1;
+        return !state?.entry || roundTopicCount(state) > 1;
     }
 
     return true;

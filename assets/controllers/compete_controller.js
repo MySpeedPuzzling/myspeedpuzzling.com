@@ -77,8 +77,8 @@ import {
     wakeTapNeeded,
     wakeTapText,
     pageNames,
-    becomesCameraDevice,
     devicePlan,
+    nextDeviceMode,
     evidenceWanted,
     loadDeviceMode,
     openedFromPairing,
@@ -442,6 +442,16 @@ export default class extends Controller {
 
         this.clearConsentBox();
         this.ensureConsentRecorded();
+
+        // "Film with this device" waited for the photos to be agreed to (venue.md §4)
+        if (this.pendingCameraClaim) {
+            this.pendingCameraClaim = false;
+
+            if (this.progress.ready) {
+                this.takeOver();
+            }
+        }
+
         this.render();
     }
 
@@ -745,6 +755,8 @@ export default class extends Controller {
         this.setDeviceMode('controls');
         this.takenOver = false;
         this.otherDeviceActive = false;
+        this.filmChosen = false;
+        this.pendingCameraClaim = false;
 
         if (this.progress.ready) {
             this.recordDeviceReady(false);
@@ -757,9 +769,19 @@ export default class extends Controller {
      * "Film with this device" (the camera device died, or the roles are swapped) - and "Use only this device" (`both`):
      * this device takes the camera, as "Use this device instead" always did.
      */
-    useAsCamera(event) {
-        const both = event?.params?.mode === 'both';
-        this.setDeviceMode(both || !this.devices().paired ? 'both' : 'camera');
+    useAsCamera() {
+        // Films and keeps its Done button: the other device may be dead (it gets its Done button back by choosing it)
+        this.setDeviceMode('both');
+        this.filmChosen = true;
+        this.otherDeviceActive = false;
+
+        // The Done button of a pair never agreed to the photos on this device: the welcome first, the claim right after it
+        if (!this.welcomeDone()) {
+            this.pendingCameraClaim = true;
+            this.render();
+
+            return;
+        }
 
         if (this.progress.ready) {
             this.takeOver();
@@ -844,24 +866,48 @@ export default class extends Controller {
 
         const plan = this.devices();
 
-        if (this.pairing !== null && plan.partner !== null) {
+        const awaitingPartner = this.pairing !== null;
+
+        if (awaitingPartner && plan.partner !== null) {
             this.hidePairingCode();
             this.notify(this.t('devices_paired'), 'success');
         }
 
-        if (becomesCameraDevice({ mode: this.deviceMode, state: this.state, deviceId: this.deviceId, otherDeviceActive: this.otherDeviceActive || this.takenOver })) {
-            this.setDeviceMode('camera');
-
-            if (this.progress.ready) {
-                this.recordDeviceReady(false);
-            }
-        }
-
-        if (this.takenOver && takenByPartner(this.state, this.deviceId, this.lastHolder)) {
-            this.useAsControls();
-        }
-
+        this.applyNextMode(awaitingPartner);
         this.collectPartnerEvidence();
+    }
+
+    /**
+     * The mode the page switches to by itself (compete_flow.js nextDeviceMode()) - told to the server when it changed what
+     * the device says it is (its effective mode), and the device is ready
+     */
+    applyNextMode(awaitingPartner = false) {
+        const before = this.devices().mode;
+        const next = nextDeviceMode({
+            mode: this.deviceMode,
+            state: this.state,
+            deviceId: this.deviceId,
+            awaitingPartner,
+            otherDeviceActive: this.otherDeviceActive,
+            takenOver: this.takenOver,
+            holder: this.lastHolder,
+            filmChosen: this.filmChosen === true,
+        });
+
+        if (next === 'controls' && this.deviceMode !== 'controls') {
+            this.useAsControls();
+
+            return;
+        }
+
+        this.setDeviceMode(next);
+        const after = this.devices().mode;
+
+        if (after !== before && this.progress.ready && this.mayRecord()) {
+            this.recordDeviceReady(false);
+        }
+
+        this.lastAnnouncedMode = after;
     }
 
     /**
@@ -1370,10 +1416,13 @@ export default class extends Controller {
         this.stateCheckTimer = window.setTimeout(() => {
             const now = this.clock.serverNow();
 
-            if (at === null || at <= now + 100 || poll !== null) {
+            const planned = at !== null && at <= now + 100;
+
+            if (at === null || planned || poll !== null) {
                 this.refreshState();
 
-                if (at !== null) {
+                // Around the start and the end only - never with each poll of a pairing
+                if (planned) {
                     this.clock.sync({ samples: 4 });
                 }
             }
@@ -1522,6 +1571,11 @@ export default class extends Controller {
         this.noteClaim();
         this.lastHolder = typeof activeDevice === 'string' ? activeDevice : null;
 
+        // This device chose to film and now holds the entry: its claim is through
+        if (this.lastHolder === null || this.lastHolder === this.deviceId) {
+            this.filmChosen = false;
+        }
+
         // The Done button of a pairing never holds the entry - and is never taken over (venue.md §4)
         if (this.deviceMode === 'controls') {
             this.otherDeviceActive = this.lastHolder !== null && this.lastHolder !== this.deviceId;
@@ -1548,7 +1602,7 @@ export default class extends Controller {
             // pairing's devices (fetched when it does not know the holder yet)
             if (this.takenOver) {
                 if (takenByPartner(this.state, this.deviceId, this.lastHolder)) {
-                    this.useAsControls();
+                    this.applyNextMode();
                 } else if (this.devices().paired) {
                     this.refreshState();
                 }
@@ -1730,7 +1784,7 @@ export default class extends Controller {
         const sound = this.soundOverride ?? plan.sound;
         this.soundOverride = undefined;
 
-        return readyRoles({ mode: this.deviceMode, paired: plan.paired, sound });
+        return readyRoles({ mode: plan.mode, paired: plan.paired, sound });
     }
 
     /**
@@ -2511,7 +2565,7 @@ export default class extends Controller {
         const panelScreens = ['checklist', 'waiting', 'countdown', 'running', 'finished', 'timeup', 'taken_over'];
         const pairing = this.pairing;
 
-        this.setData('deviceMode', this.deviceMode);
+        this.setData('deviceMode', plan.mode);
         this.setData('paired', plan.paired ? '1' : '0');
         this.setShown('devices', !this.preview && panelScreens.includes(screen));
         this.setShown('devicesPairing', pairing !== null);

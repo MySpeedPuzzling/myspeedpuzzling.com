@@ -698,8 +698,9 @@ export function partnerDevices(state, deviceId) {
  *
  * @returns {{paired: boolean, partner: object|null, films: boolean, controls: boolean, sound: boolean}}
  */
-export function devicePlan({ mode, state, deviceId }) {
+export function devicePlan({ mode: chosen, state, deviceId }) {
     const partners = partnerDevices(state, deviceId);
+    const mode = effectiveMode(chosen, partners);
     const paired = mode !== 'both' || partners.length > 0;
     const own = (Array.isArray(state?.entry?.devices) ? state.entry.devices : []).find((device) => device?.deviceId === deviceId) ?? null;
     const films = mode !== 'controls';
@@ -712,7 +713,39 @@ export function devicePlan({ mode, state, deviceId }) {
         sound = !partners.some((device) => device.sound === true);
     }
 
-    return { paired, partner: partners[0] ?? null, films, controls, sound };
+    return { paired, partner: partners[0] ?? null, films, controls, sound, mode };
+}
+
+/**
+ * The mode as it counts now: a device kept as `camera` whose entry has no other device (the next round before the other
+ * device is ready, another day) films AND has Done - never a camera device without a Done button anywhere.
+ */
+export function effectiveMode(mode, partners) {
+    return mode === 'camera' && partners.length === 0 ? 'both' : mode;
+}
+
+/**
+ * What this device's mode becomes after a state or a heartbeat (venue.md §4) - one place for every switch the page makes
+ * by itself:
+ * - the device that showed the pairing code (`awaitingPartner`, only while it is shown - once) and sees a Done-button
+ *   device of its entry appear films from then on (`camera`), unless another device films;
+ * - a device whose camera another device of the pair took (the heartbeat's holder is a device of the pairing) becomes
+ *   the Done button - unless this device chose to film itself and its claim is not through yet (`filmChosen`: the
+ *   other device may be dead and still named until this one's claim is stored);
+ * - otherwise nothing: "Use only this device" stays `both`, a dead partner's row changes nothing.
+ *
+ * @returns {string} one of DEVICE_MODES
+ */
+export function nextDeviceMode({ mode, state, deviceId, awaitingPartner = false, otherDeviceActive = false, takenOver = false, holder = null, filmChosen = false }) {
+    if (awaitingPartner && becomesCameraDevice({ mode, state, deviceId, otherDeviceActive: otherDeviceActive || takenOver })) {
+        return 'camera';
+    }
+
+    if (takenOver && !filmChosen && mode !== 'controls' && takenByPartner(state, deviceId, holder)) {
+        return 'controls';
+    }
+
+    return mode;
 }
 
 /**
@@ -740,6 +773,7 @@ export function takenByPartner(state, deviceId, holder) {
  * says `paired: false` with every role - the server treats it exactly as a page of before two devices.
  */
 export function readyRoles({ mode, paired, sound }) {
+    // `mode` as it counts now (devicePlan().mode)
     return {
         paired: paired === true,
         roles: { camera: mode !== 'controls', controls: mode !== 'camera', sound: sound === true },

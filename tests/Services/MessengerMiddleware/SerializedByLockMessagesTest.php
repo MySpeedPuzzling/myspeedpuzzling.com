@@ -114,6 +114,7 @@ use SpeedPuzzling\Web\Message\PublishEventIntoSeries;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
 use SpeedPuzzling\Web\Message\ReconcileRoundResults;
 use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
+use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromCompetitionRound;
@@ -665,6 +666,7 @@ final class SerializedByLockMessagesTest extends TestCase
         PublishRoundResults::class => 'shows the recorded results on the public page - writes only the round\'s published state, nothing recorded changes',
         UnpublishRoundResults::class => 'takes the results off the public page - writes only the round\'s published state, nothing recorded changes',
         RecordOnlineEntryEvents::class => 'a participant\'s phone\'s events on their own online entry (online_entry*) - reads the round entry, never writes entries, teams or official results',
+        CreateOnlinePairingCode::class => 'a pairing code row for the participant\'s personal link (online_pairing_code, venue.md §4) - reads the participant, never writes participants, entries, teams or official results',
         RegisterOnlineMedia::class => 'an evidence row on the participant\'s own online entry (online_entry*) - reads the round entry, never writes entries, teams or official results',
         CheckOnlineRoundFinishPhotos::class => 'sends a round\'s finish photos to the completeness check (Phase 3) - reads the round, writes nothing but queued messages; the checks write online_media_check only',
         ScheduleRoundStart::class => 'the round\'s stopwatch only - a start ahead (the countdown)',

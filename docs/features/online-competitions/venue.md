@@ -227,7 +227,12 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   `/pair` → `/{locale}/pair` (cs `/sparovat`, PreferredLocale) - one answer (422) for wrong, expired and used codes,
   limits `online_pair_ip` 20 / 10 min and `online_pair_site` 3,000 / 10 min, `OnlineTokenRedactor` keeps the typed code
   out of logs and Sentry. Success = 303 to the personal link with `#paired` → the device becomes `controls`. The device
-  that showed the code sees the partner (it polls every 3 s while the code is shown) and turns into `camera`. A partner
+  that showed the code sees the partner (it polls every 3 s while the code is shown) and turns into `camera` - only
+  then, once (`compete_flow.js nextDeviceMode()`): "Use only this device" stays chosen even while a dead partner's row
+  is still there. A device kept as `camera` whose entry has no other device (the next round, another day) films and has
+  Done (`effectiveMode()`). "Film with this device" makes the device `both` (it keeps Done - the other one may be
+  dead); a Done-button device that never agreed to the photos gets the welcome first and claims the camera right after
+  it, and a heartbeat still naming the dead phone never sends it back to `controls` before its claim is through. A partner
   with their own link, or a second browser on the same link, can choose "Use this device as the Done button" where the
   checklist says the link is open on another device, and on the "Opened on another device" screen.
 - **The finish rule** is `OnlineFinishRule` with its twin `finishOf()`, both pinned by
@@ -251,7 +256,9 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   `earlier_tap_elsewhere` (count, seconds).
 - **Hearing the other device:** a private Mercure topic `/online-entry/{entryId}` (signal `{type: "online.entry"}`,
   `OnlineEntryLiveSignal`), in the subscription **only while the entry has paired devices** - the characterisation test
-  pins one device's topics; plus a state poll every 15-17 s while a paired round runs.
+  pins one device's topics; `round_state.js roundTopicCount()` leaves it out of "how many rounds", so a paired page of a
+  one-round event still beats slowly after the end; plus a state poll every 15-17 s while a paired round runs (no clock
+  sync with it).
 - **Evidence:** a camera device with a partner keeps 60 s of frames, capped at 16 MB (`frame_buffer.js setWindow()`),
   and for every tap of another device in its run takes the nearest frame (640×360 - the buffer's, not a full-resolution
   still) as the `button` photo and the ±5 s burst. `RegisterOnlineMediaHandler` accepts `button` / `burst` of a

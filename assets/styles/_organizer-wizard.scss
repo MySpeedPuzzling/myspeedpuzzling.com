@@ -1207,11 +1207,54 @@ html:has(.wz-bar) {
     display: none;
 }
 
-.wz-table--rounds .wz-table-row {
-    @include media-breakpoint-down(md) {
-        > :nth-child(1),
-        > :nth-child(2) {
+// A round's day and time are read whole: one line takes a wide screen, below it a round is two lines with their labels
+.wz-table--rounds {
+    @include media-breakpoint-between(md, xl) {
+        .wz-table-head {
+            display: none;
+        }
+
+        .wz-table-row {
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            padding: .875rem 0;
+
+            > :nth-child(1),
+            > :nth-child(3) {
+                grid-column: span 5;
+            }
+
+            > :nth-child(2) {
+                grid-column: span 7;
+            }
+
+            > :nth-child(4) {
+                grid-column: span 3;
+            }
+
+            .form-label:not(.wz-label-always) {
+                position: static;
+                width: auto;
+                height: auto;
+                clip: auto;
+            }
+        }
+
+        .wz-table-row > .wz-remove {
+            grid-column: span 4;
+            align-self: end;
+        }
+
+        .wz-table-row > .wz-cell-all {
             grid-column: 1 / -1;
+        }
+    }
+
+    .wz-table-row {
+        @include media-breakpoint-down(md) {
+            > :nth-child(1),
+            > :nth-child(2) {
+                grid-column: 1 / -1;
+            }
         }
     }
 }

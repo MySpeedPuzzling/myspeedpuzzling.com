@@ -18421,7 +18421,7 @@ league:
                     participationPoints: "Punkte für jede gespielte Woche"
             points_table:
                 name: "Punktetabelle"
-                help: "Jede Woche bringt ein Platz die Punkte Ihrer Tabelle (zum Beispiel 25, 18, 15 …); Plätze nach dem Ende der Tabelle bekommen 0. Teams mit gleichem Ergebnis teilen sich einen Platz. Eine verpasste Woche bringt 0 Punkte. Die höchste Summe gewinnt."
+                help: "Jede Woche bringt ein Platz die Punkte deiner Tabelle (zum Beispiel 25, 18, 15 …); Plätze nach dem Ende der Tabelle bekommen 0. Teams mit gleichem Ergebnis teilen sich einen Platz. Eine verpasste Woche bringt 0 Punkte. Die höchste Summe gewinnt."
                 explain: "Punkte nach Platz: %table%; die höchste Summe gewinnt"
                 explain_participation: "Punkte nach Platz: %table% plus %points% für jede gespielte Woche; die höchste Summe gewinnt"
                 params:
@@ -18494,7 +18494,7 @@ league:
                     k: "Gezählte Teams je Seite (leer = wie die kleinere Seite)"
             avg_top_k:
                 name: "Durchschnitt der besten Teams jeder Woche"
-                help: "Jede Woche erhält eine Seite das durchschnittliche Ergebnis ihrer besten Teams dieser Woche (so viele, wie Sie einstellen). Die Saison zählt die Wochen zusammen, in denen jede Seite genug Teams hatte."
+                help: "Jede Woche erhält eine Seite das durchschnittliche Ergebnis ihrer besten Teams dieser Woche (so viele, wie du einstellst). Die Saison zählt die Wochen zusammen, in denen jede Seite genug Teams hatte."
                 explain: "Jede Woche zählt der Durchschnitt der besten %k% Teams jeder Seite"
                 params:
                     k: "Gezählte Teams pro Seite und Woche"
@@ -18506,7 +18506,7 @@ league:
                     k: "Gezählte Teams pro Seite und Woche"
             points_sum:
                 name: "Summe aller Teams"
-                help: "Jede Seite addiert die Summen ihrer platzierten Teams - aller oder nur der besten, wenn Sie eine Zahl einstellen. Mit Punkten kann eine größere Seite mehr holen."
+                help: "Jede Seite addiert die Summen ihrer platzierten Teams - aller oder nur der besten, wenn du eine Zahl einstellst. Mit Punkten kann eine größere Seite mehr holen."
                 explain: "Jede Seite addiert die Summen aller ihrer platzierten Teams"
                 explain_k: "Jede Seite addiert die Summen ihrer besten %k% Teams"
                 params:

@@ -18419,7 +18419,7 @@ league:
                     participationPoints: "Body za každý odehraný týden"
             points_table:
                 name: "Bodová tabulka"
-                help: "Každý týden získá umístění body podle vaší tabulky (například 25, 18, 15 …); místa za koncem tabulky mají 0. Týmy se stejným výsledkem sdílejí místo. Vynechaný týden je za 0 bodů. Vyhrává nejvyšší součet."
+                help: "Každý týden získá umístění body podle tvojí tabulky (například 25, 18, 15 …); místa za koncem tabulky mají 0. Týmy se stejným výsledkem sdílejí místo. Vynechaný týden je za 0 bodů. Vyhrává nejvyšší součet."
                 explain: "Body za umístění: %table%; vyhrává nejvyšší součet"
                 explain_participation: "Body za umístění: %table% plus %points% za každý odehraný týden; vyhrává nejvyšší součet"
                 params:
@@ -18460,7 +18460,7 @@ league:
                 explain: "Vynechaný týden se škrtá jako první"
             worst_of_week:
                 name: "Nejpomalejší čas týdne"
-                help: "Týden, který tým vynechal, se počítá jako nejpomalejší čas, který kdokoli z jeho divize ten týden měl, plus čas navíc, který nastavíte - zůstat doma se nevyplatí."
+                help: "Týden, který tým vynechal, se počítá jako nejpomalejší čas, který kdokoli z jeho divize ten týden měl, plus čas navíc, který nastavíš - zůstat doma se nevyplatí."
                 explain: "Vynechaný týden se počítá jako nejpomalejší čas toho týdne"
                 params:
                     extraSeconds: "Čas navíc (sekundy)"
@@ -18492,7 +18492,7 @@ league:
                     k: "Počítané týmy každé strany (prázdné = podle menší strany)"
             avg_top_k:
                 name: "Průměr nejlepších týmů každý týden"
-                help: "Každý týden získá strana průměrný výsledek svých nejlepších týmů toho týdne (kolik nastavíte). Sezóna sčítá týdny, ve kterých měla každá strana dost týmů."
+                help: "Každý týden získá strana průměrný výsledek svých nejlepších týmů toho týdne (kolik nastavíš). Sezóna sčítá týdny, ve kterých měla každá strana dost týmů."
                 explain: "Každý týden se počítá průměr nejlepších %k% týmů každé strany"
                 params:
                     k: "Počítané týmy každé strany za týden"
@@ -18504,7 +18504,7 @@ league:
                     k: "Počítané týmy každé strany za týden"
             points_sum:
                 name: "Součet všech týmů"
-                help: "Každá strana sečte součty svých umístěných týmů - všech, nebo jen nejlepších, pokud nastavíte počet. S body může větší strana získat víc."
+                help: "Každá strana sečte součty svých umístěných týmů - všech, nebo jen nejlepších, pokud nastavíš počet. S body může větší strana získat víc."
                 explain: "Každá strana sečte součty všech svých umístěných týmů"
                 explain_k: "Každá strana sečte součty svých nejlepších %k% týmů"
                 params:

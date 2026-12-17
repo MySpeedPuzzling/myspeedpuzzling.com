@@ -183,6 +183,70 @@ final class PuzzlePlanSeason
     }
 
     /**
+     * One more night ("pick 1") at an evening's event - a make-up of these weeks, or a regular night for those marked so.
+     * It and its entries are kept under its number, next to the weeks' ones (record() takes it too).
+     *
+     * @param list<array{week: int, division?: string, regular?: bool}> $for
+     * @param list<string> $teams of any evening
+     * @param list<string> $puzzles
+     */
+    public function addNight(string $evening, int $number, array $for, array $teams, array $puzzles): string
+    {
+        $event = $this->entityManager->find(Competition::class, $this->events[$evening]) ?? throw new \LogicException('No event.');
+        $league = $this->entityManager->find(League::class, $this->leagueId) ?? throw new \LogicException('No league.');
+        $round = $this->persist(new CompetitionRound(
+            id: Uuid::uuid7(),
+            competition: $event,
+            name: 'Night ' . $number,
+            minutesLimit: 90,
+            startsAt: new DateTimeImmutable('2026-12-01 00:00:00'),
+            category: RoundCategory::Duo,
+            slug: 'night-' . $number,
+            timezone: 'America/Chicago',
+        ));
+        $round->puzzleFormat = RoundPuzzleFormat::Pick;
+        $round->puzzlesToSolve = 1;
+        $this->rounds[$evening][$number] = $round->id->toString();
+
+        foreach ($for as $mapping) {
+            $this->persist(new LeagueWeekRound(
+                Uuid::uuid7(),
+                $this->entityManager->find(LeagueWeek::class, $this->weeks[$mapping['week']]) ?? throw new \LogicException('No week.'),
+                $round,
+                isset($mapping['division']) ? $this->entityManager->find(LeagueDivision::class, $this->divisions[$mapping['division']]) : null,
+                makeUp: ($mapping['regular'] ?? false) === false,
+            ));
+        }
+
+        foreach ($puzzles as $position => $puzzleId) {
+            $row = $this->persist(new CompetitionRoundPuzzle(Uuid::uuid7(), $round, $this->entityManager->find(Puzzle::class, $puzzleId) ?? throw new \LogicException('No puzzle.')));
+            $row->placeAt($position + 1, null);
+        }
+
+        foreach ($teams as $team) {
+            $entry = $this->persist(new CompetitionTeam(Uuid::uuid7(), $round));
+            $this->entries[$team][$number] = $entry->id->toString();
+            $entrant = $this->entityManager->find(LeagueEntrant::class, $this->teams[$team]) ?? throw new \LogicException('No team.');
+
+            foreach ([$team . ' One', $team . ' Two'] as $person) {
+                $participant = $this->entityManager->getRepository(CompetitionParticipant::class)->findOneBy(['competition' => $event, 'name' => $person]);
+
+                if ($participant === null) {
+                    $participant = $this->persist(new CompetitionParticipant(id: Uuid::uuid7(), name: $person, country: 'us', competition: $event, source: ParticipantSource::Imported));
+                    $this->persist(new LeagueEntrantLink(Uuid::uuid7(), $league, $entrant, $participant, LeagueLinkKind::Linked, LeagueLinkVia::Organiser, $event->createdAt ?? $round->startsAt));
+                }
+
+                $this->persist(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $entry));
+            }
+        }
+
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        return $round->id->toString();
+    }
+
+    /**
      * A result as the desk records it - with the puzzle the team really had, or without one.
      */
     public function record(string $team, int $week, null|string $puzzleId, RoundEntryResult $result): void

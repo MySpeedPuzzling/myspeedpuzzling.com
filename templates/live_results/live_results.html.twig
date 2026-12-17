@@ -164,7 +164,7 @@
     tagForeign: 'live_results.tags.foreign'|trans,
     lineupNotInRound: 'live_results.tags.lineup_not_in_round'|trans({'%round%': '%round%'}),
     puzzlesPickOne: 'live_results.puzzles.pick_one'|trans,
-    puzzlePlanned: 'league_manage.puzzle_plan.planned_puzzle'|trans,
+    puzzlePlanned: 'league_manage.puzzle_plan.planned_is'|trans,
     puzzleChange: 'live_results.confirm.change'|trans,
     puzzlesPickK: 'live_results.puzzles.pick_k'|trans({'%count%': '%count%'}),
     puzzlesMissingNote: 'live_results.puzzles.missing_note'|trans,
@@ -405,6 +405,12 @@
         .lr .text-success { color: #146c43 !important; }
         .lr .text-danger, .lr .lr-actions .btn-outline-danger:not(:hover) { color: #b02a37 !important; }
         .lr .btn-warning { color: #212529; }
+        .lr .btn-outline-primary:not(:hover):not(.active) { color: #c4373c; }
+        .lr .alert-danger { color: #842029; }
+        .lr .btn-danger { background: #b02a37; border-color: #b02a37; }
+        .lr .alert-danger .btn-outline-danger:not(:hover) { border-color: #b02a37; background: #fff; color: #b02a37; }
+        {# Nothing to clear yet: grey, but readable #}
+        .lr .lr-actions .btn-outline-danger:disabled { border-color: #dae1e7; color: #5b616d !important; opacity: 1; }
         .lr-desk-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: #4b566b; text-decoration: underline; }
     </style>
 

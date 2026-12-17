@@ -96,7 +96,7 @@ QR tag kinds: [judge-offline.md](judge-offline.md) (toolkit C1-C8).
    a hidden slot anyway is not shown, a lock instead). The known choice (the server's, this device's waiting or refused
    one) is preselected, else the league's planned puzzle, said as "(planned)" in the question (`../leagues/puzzle-plan.md`). An entry with a planned puzzle
    shows one line - the letter, the full name and "Change" (all the puzzles, folded again after a choice) - also over a saved
-   result (then the puzzle saved); on the confirm step the line stands above the time. Nothing planned = all the puzzles. One of N: a tap picks (again: none); K of N: taps in solving order (order badges), tap again
+   result (then the puzzle saved); on the confirm step the line stands above the time. Nothing planned = all the puzzles. One of N: a tap picks (again: none - but with a planned puzzle a tap on the chosen one keeps it and folds the line); K of N: taps in solving order (order badges), tap again
    removes, a tap when K are chosen replaces the last. Save sends the result **and** the record that fits it as one
    outbox group (`enqueueGroup()`, A rule 7 - never split): finished = all K done (the desk's earlier splits kept when
    they still fit); Didn't finish = a row per chosen puzzle, finished or not (by default only the last chosen is not;

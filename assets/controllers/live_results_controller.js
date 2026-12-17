@@ -2736,7 +2736,7 @@ export default class extends Controller {
             // On the confirm step it stands above the time; its own "Change" leads back to both
             const one = plannedChip && note === null && (confirming || !this.choosing) && format.toSolve === 1 ? options.find((chip) => chip.order > 0) ?? null : null;
 
-            html = `<div class="small fw-medium mb-1${missing ? ' text-warning-emphasis' : ' text-muted'}">${escapeHtml(missing ? this.t('puzzlesMissingNote') : head)}${plannedChip ? ` <span class="text-nowrap" data-planned>· ${escapeHtml(this.t('puzzlePlanned', { '%puzzle%': plannedChip.label }))}</span>` : ''}</div>
+            html = `<div class="small fw-medium mb-1${missing ? ' text-warning-emphasis' : ' text-muted'}">${escapeHtml(missing ? this.t('puzzlesMissingNote') : head)}${plannedChip && !this.choice.includes(planned) ? ` <span class="text-nowrap" data-planned>${escapeHtml(this.t('puzzlePlanned', { '%puzzle%': plannedChip.label }))}</span>` : ''}</div>
                 ${note !== null ? `<div class="small fw-semibold text-info-emphasis mb-1" data-proposal-choice="${note.key}">${escapeHtml(this.t(note.key, { '%labels%': note.labels ?? '' }))}</div>` : ''}
                 ${one === null ? `<div class="lr-chips">${chips}</div>` : `<div class="lr-planned" data-planned-puzzle>
                     ${one.imageUrl ? `<img src="${escapeHtml(one.imageUrl)}" alt="" width="40" height="40">` : ''}
@@ -2781,24 +2781,31 @@ export default class extends Controller {
      * One question or line for one Save of several fields (a time and its puzzle): what is the same on both sides is not
      * asked, what only waits stands together. The answers go for the whole Save anyway (the outbox's groups).
      */
-    oneEach(items) {
+    oneEach(all) {
+        // Refused only because the other change of the same Save clashed: that one's question answers for both
+        const items = all.filter((item) => !(item.groupId && item.state === 'rejected' && item.reason === 'group_refused'
+            && all.some((other) => other.groupId === item.groupId && other.state === 'conflict')));
         const same = (item) => this.describeField(item.field, item.to) === this.describeField(item.field, item.current ?? null);
         const before = (item, test) => items.some((other, index) => other !== item && other.groupId === item.groupId && other.state === item.state && test(other, index));
 
         return items.filter((item, index) => !item.groupId
             || (item.state === 'conflict' && !(same(item) && before(item, (other, at) => !same(other) || at < index)))
-            || (item.state === 'pending' && !before(item, (other, at) => at < index))
-            || !['conflict', 'pending'].includes(item.state));
+            || (['pending', 'rejected'].includes(item.state) && !before(item, (other, at) => at < index && other.reason === item.reason))
+            || item.state === 'forbidden');
     }
 
-    /** What a waiting Save holds, all of it: "0:45:21 · C". */
-    waitingText(item) {
-        return (item.groupId ? this.outbox.all().filter((other) => other.groupId === item.groupId && other.state === 'pending') : [item])
-            .map((part) => this.describeField(part.field, part.to)).join(' · ');
+    /** The changes of one Save a card of oneEach() speaks for, the time first: those that wait or were refused alike, what was refused along with a clash. */
+    partsOf(item) {
+        return this.outbox.all().filter((other) => other.id === item.id || (item.groupId && other.groupId === item.groupId && (item.state === 'conflict'
+            ? other.reason === 'group_refused'
+            : item.state !== 'forbidden' && other.state === item.state && other.reason === item.reason))).sort((a) => (a.field === 'result' ? -1 : 1));
     }
 
     problemHtml(item, entry, withName) {
-        const fieldLabel = { result: this.t('fieldResult'), table_number: this.t('fieldTable'), qualified: this.t('fieldQualified'), puzzles: this.t('fieldPuzzles'), proposal: this.t('fieldProposal'), [MISSING_PIECES]: this.t('fieldMissing') }[item.field] ?? '';
+        const parts = this.partsOf(item);
+        // "0:45:21 · C"
+        const all = parts.map((part) => this.describeField(part.field, part.to)).join(' · ');
+        const fieldLabel = { result: this.t('fieldResult'), table_number: this.t('fieldTable'), qualified: this.t('fieldQualified'), puzzles: this.t('fieldPuzzles'), proposal: this.t('fieldProposal'), [MISSING_PIECES]: this.t('fieldMissing') }[(item.state === 'conflict' ? item : parts[0] ?? item).field] ?? '';
         const title = withName ? `<strong>${escapeHtml(entry?.displayName ?? '')}</strong> · ${escapeHtml(fieldLabel)}` : `<strong>${escapeHtml(fieldLabel)}</strong>`;
         const id = escapeHtml(item.id);
 
@@ -2811,7 +2818,7 @@ export default class extends Controller {
             return `<div class="alert alert-danger lr-problem" role="alert">
                 <div>${title}</div>
                 <p class="mb-1">${escapeHtml(text)}</p>
-                <p class="mb-2">${escapeHtml(this.t('yours', { '%result%': this.describeField(item.field, item.to) }))}</p>
+                <p class="mb-2">${escapeHtml(this.t('yours', { '%result%': all }))}</p>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-danger" data-action="live-results#keepMine" data-id="${id}">${escapeHtml(this.t('keepMine'))}</button>
                     <button type="button" class="btn btn-outline-danger" data-action="live-results#takeTheirs" data-id="${id}">${escapeHtml(this.t('takeTheirs'))}</button>
@@ -2825,7 +2832,7 @@ export default class extends Controller {
             const fixable = (item.field === 'result' || item.field === 'puzzles') && item.reason !== 'round_not_found' && item.roundId === this.roundIdValue;
 
             return `<div class="alert alert-danger lr-problem" role="alert">
-                <div>${title}: ${escapeHtml(this.describeField(item.field, item.to))}</div>
+                <div>${title}: ${escapeHtml(all)}</div>
                 <p class="mb-2">${escapeHtml(this.t('rejected', { '%message%': message }))}</p>
                 <div class="d-flex flex-wrap gap-2">
                     ${fixable ? `<button type="button" class="btn btn-danger" data-action="live-results#fix" data-id="${id}" data-ref="${escapeHtml(item.entryRef)}">${escapeHtml(this.t('fix'))}</button>` : ''}
@@ -2836,7 +2843,7 @@ export default class extends Controller {
 
         if (item.state === 'forbidden') {
             return `<div class="alert alert-warning lr-problem" role="alert">
-                <div>${title}: ${escapeHtml(this.describeField(item.field, item.to))}</div>
+                <div>${title}: ${escapeHtml(all)}</div>
                 <p class="mb-2">${escapeHtml(this.t('problemForbidden'))}</p>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-secondary" data-action="live-results#retryItem" data-id="${id}">${escapeHtml(this.t('retryNow'))}</button>
@@ -2862,7 +2869,7 @@ export default class extends Controller {
         const elsewhere = !this.rounds.some((round) => round.id === item.roundId);
 
         return `<div class="alert ${item.attempts >= STUCK_AFTER_ATTEMPTS ? 'alert-warning' : 'alert-light border'} lr-problem py-2">
-            <div>${title}: ${escapeHtml(this.waitingText(item))}</div>
+            <div>${title}: ${escapeHtml(all)}</div>
             <div class="small">${escapeHtml(waiting)}${seconds > 0 ? ` · ${escapeHtml(this.t('retryIn', { '%seconds%': seconds }))}` : ''}</div>
             <div class="d-flex flex-wrap gap-2">
                 ${item.attempts > 0 || this.outbox.offline || this.outbox.busy ? `<button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-action="live-results#retryItem" data-id="${id}">${escapeHtml(this.t('retryNow'))}</button>` : ''}
@@ -3903,6 +3910,13 @@ export default class extends Controller {
             return;
         }
 
+        // The plan knows this entry's puzzle and one is chosen: a tap on it says "yes, this one" - never "none"
+        if (this.choice.includes(event.currentTarget.dataset.id) && plannedPuzzle(format, this.plannedPuzzles, entry.ref) !== null) {
+            this.choosing = false;
+
+            return this.renderEntryInfo();
+        }
+
         const before = this.choice;
         this.choice = togglePick(this.choice, event.currentTarget.dataset.id, format.toSolve);
         this.choiceFromProposal = false;
@@ -4468,7 +4482,8 @@ export default class extends Controller {
             return;
         }
 
-        this.outbox.remove(event.currentTarget.dataset.id).finally(() => this.broadcast());
+        const item = this.outbox.all().find((other) => other.id === event.currentTarget.dataset.id);
+        Promise.all((item ? this.partsOf(item) : []).map((part) => this.outbox.remove(part.id))).finally(() => this.broadcast());
     }
 
     discardForbidden() {

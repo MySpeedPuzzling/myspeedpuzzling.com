@@ -6881,6 +6881,10 @@ results_desk:
         at_table: "%name% (table %table%)"
         more_names: "and 1 more|and %count% more"
         confirm_missing: "Publish %done% of %total%"
+        no_puzzle:
+            solo: "1 person has no puzzle chosen: %names%.|%count% people have no puzzle chosen: %names%."
+            duo: "1 pair has no puzzle chosen: %names%.|%count% pairs have no puzzle chosen: %names%."
+            team: "1 team has no puzzle chosen: %names%.|%count% teams have no puzzle chosen: %names%."
     unpublish:
         button: "Unpublish"
         title: "Take the results off the public page?"
@@ -7004,6 +7008,7 @@ results_desk:
         waiting: "1 waiting - offline|%count% waiting - offline"
     counts:
         qualified: "1 qualified|%count% qualified"
+        without_puzzle: "1 without a puzzle|%count% without a puzzle"
     error:
         sign_in: "You are signed out - sign in again in another tab and retry."
         offline: "No connection - try again in a moment."
@@ -7067,6 +7072,7 @@ results_desk:
             skip: "Skip"
             done: "Seated 1 entry (table %from%).|Seated %count% entries (tables %from%–%to%)."
             nothing: "Nothing to seat - every new entry has a table number already."
+    puzzle_missing: "No puzzle chosen"
 
 edition:
     date_not_set: "Date not set"
@@ -19184,7 +19190,6 @@ league_manage:
     puzzle_plan:
         intro: "Who works on which puzzle on which night: every team gets a different puzzle each night, and never more teams share a puzzle than you have copies."
         planned: "planned"
-        planned_puzzle: "%puzzle% (planned)"
         make: "Make the plan"
         fill: "Fill 1 empty place|Fill %count% empty places"
         shuffle: "Shuffle"
@@ -19321,6 +19326,7 @@ league_manage:
             nothing: "No night to print."
             to_bring: "Boxes to bring"
             no_puzzle: "no puzzle yet"
+        planned_is: "Planned: %puzzle%"
     head:
         draft: "Draft"
         published: "Published"

@@ -103,6 +103,7 @@
                     <div data-stopwatch-when="idle stopped" {{ phase not in ['idle', 'stopped'] ? 'hidden' }}>
                         <form method="post" action="{{ path('start_round_stopwatch', {'roundId': round.id}) }}" data-stopwatch-start{{ stopwatch_reveal is not empty ? ' data-stopwatch-reveal-start' }}>
                             <input type="hidden" name="_token" value="{{ csrf }}">
+                            <input type="hidden" name="stay" value="1">
                             <button type="submit" class="btn btn-primary" data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>{{ 'competition.stopwatch.start'|trans }}</button>
                             <button type="submit" class="btn btn-outline-secondary" data-stopwatch-when="stopped" {{ phase != 'stopped' ? 'hidden' }}>{{ 'competition.stopwatch.continue'|trans }}</button>
                         </form>

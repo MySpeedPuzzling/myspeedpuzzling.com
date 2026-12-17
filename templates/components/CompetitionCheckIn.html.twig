@@ -36,6 +36,7 @@
                     <p class="checkin-name">{{ participant.participantName }}
                         {%- if participant.participantCountry %} <small class="fi fi-{{ participant.participantCountry.name }}"></small>{% endif %}</p>
                     {% if participant.playerName and participant.playerName != participant.participantName %}<p class="checkin-sub">{{ participant.playerName }}</p>{% endif %}
+                    {% if this.teamNames[participant.participantId] is defined %}<p class="checkin-sub" data-check-in-team>{{ this.teamNames[participant.participantId]|join(', ') }}</p>{% endif %}
                     {% set unlinked = this.claimLinks and participant.playerId is null %}
                     {% if not paid or unlinked %}
                         <div class="checkin-facts">

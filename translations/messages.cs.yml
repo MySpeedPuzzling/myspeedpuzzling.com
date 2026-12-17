@@ -6378,6 +6378,10 @@ results_desk:
     at_table: "%name% (stůl %table%)"
     more_names: "a 1 další|a %count% další|a %count% dalších"
     confirm_missing: "Zveřejnit %done% z %total%"
+    no_puzzle:
+      solo: "%count% účastník nemá vybrané puzzle: %names%.|%count% účastníci nemají vybrané puzzle: %names%.|%count% účastníků nemá vybrané puzzle: %names%."
+      duo: "%count% dvojice nemá vybrané puzzle: %names%.|%count% dvojice nemají vybrané puzzle: %names%.|%count% dvojic nemá vybrané puzzle: %names%."
+      team: "%count% tým nemá vybrané puzzle: %names%.|%count% týmy nemají vybrané puzzle: %names%.|%count% týmů nemá vybrané puzzle: %names%."
   unpublish:
     button: "Zrušit zveřejnění"
     title: "Stáhnout výsledky z veřejné stránky?"
@@ -6496,6 +6500,7 @@ results_desk:
     gone: "Kolo smazáno"
   counts:
     qualified: "1 postupující|%count% postupující|%count% postupujících"
+    without_puzzle: "%count% bez puzzle"
   error:
     sign_in: "Jste odhlášeni - přihlaste se znovu na jiné kartě a zkuste to znovu."
     offline: "Žádné připojení - zkuste to za chvilku znovu."
@@ -6564,6 +6569,7 @@ results_desk:
     confirm: "Odebrat soutěžícího %name% z tohoto kola? Zůstává v události a jejích dalších kolech - odebrat lze jen soutěžícího bez výsledku nebo značky postupu."
     done: "Soutěžící %name% byl(a) odebrán(a) z kola."
     has_result: "Nejdřív smaž výsledek"
+  puzzle_missing: "Puzzle není vybrané"
 seating:
   title: "Rozsazení"
   button: "Rozsazení"
@@ -18928,7 +18934,6 @@ league_manage:
     puzzle_plan:
         intro: "Kdo skládá které puzzle který večer: každý tým dostane každý večer jiné puzzle a jedno puzzle nikdy neskládá víc týmů, než kolik máš kusů."
         planned: "podle plánu"
-        planned_puzzle: "%puzzle% (podle plánu)"
         make: "Sestavit plán"
         fill: "Doplnit %count% prázdné místo|Doplnit %count% prázdná místa|Doplnit %count% prázdných míst"
         shuffle: "Zamíchat"
@@ -19065,6 +19070,7 @@ league_manage:
             nothing: "Žádný večer k tisku."
             to_bring: "Krabice s sebou"
             no_puzzle: "zatím bez puzzle"
+        planned_is: "Podle plánu: %puzzle%"
     head:
         draft: "Koncept"
         published: "Zveřejněno"

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -83,6 +84,29 @@ final class CompetitionRegistrationLiveActionsTest extends WebTestCase
             'SELECT checked_in_at FROM competition_participant WHERE id = :id',
             ['id' => $reserved],
         ));
+    }
+
+    public function testCheckInFindsAPersonByTheNameOfTheirPair(): void
+    {
+        $this->manage(capacity: 5);
+        $this->join(PlayerFixture::PLAYER_REGULAR);
+        $this->join(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $member = $this->participantIdOf(PlayerFixture::PLAYER_REGULAR);
+
+        $database = self::getContainer()->get(Connection::class);
+        $roundId = $database->fetchOne('SELECT id FROM competition_round WHERE competition_id = :id ORDER BY starts_at LIMIT 1', ['id' => self::NATIONALS]);
+        self::assertIsString($roundId);
+        $teamId = Uuid::uuid7()->toString();
+        $database->insert('competition_team', ['id' => $teamId, 'round_id' => $roundId, 'name' => 'Lost Under the Couch']);
+        $database->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round', ['participant' => $member, 'round' => $roundId]);
+        $database->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => $member, 'round_id' => $roundId, 'team_id' => $teamId]);
+
+        $component = $this->checkInComponent(PlayerFixture::PLAYER_ADMIN);
+        $component->set('searchQuery', 'couch');
+        $rows = $component->render()->crawler()->filter('.checkin-row');
+
+        self::assertSame(['check-in-' . $member], $rows->extract(['id']));
+        self::assertSame('Lost Under the Couch', $rows->filter('[data-check-in-team]')->text());
     }
 
     public function testCheckInIsForTheEventsMaintainersOnly(): void

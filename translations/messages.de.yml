@@ -6312,6 +6312,10 @@ results_desk:
     at_table: "%name% (Tisch %table%)"
     more_names: "und 1 weitere|und %count% weitere"
     confirm_missing: "%done% von %total% veröffentlichen"
+    no_puzzle:
+      solo: "Bei 1 Person ist kein Puzzle ausgewählt: %names%.|Bei %count% Personen ist kein Puzzle ausgewählt: %names%."
+      duo: "Bei 1 Paar ist kein Puzzle ausgewählt: %names%.|Bei %count% Paaren ist kein Puzzle ausgewählt: %names%."
+      team: "Bei 1 Team ist kein Puzzle ausgewählt: %names%.|Bei %count% Teams ist kein Puzzle ausgewählt: %names%."
   unpublish:
     button: "Zurückziehen"
     title: "Die Ergebnisse von der öffentlichen Seite nehmen?"
@@ -6430,6 +6434,7 @@ results_desk:
     gone: "Runde gelöscht"
   counts:
     qualified: "1 qualifiziert|%count% qualifiziert"
+    without_puzzle: "1 ohne Puzzle|%count% ohne Puzzle"
   error:
     sign_in: "Sie sind abgemeldet – melden Sie sich in einem anderen Tab erneut an und versuchen Sie es noch einmal."
     offline: "Keine Verbindung – versuchen Sie es gleich noch einmal."
@@ -6498,6 +6503,7 @@ results_desk:
     confirm: "%name% aus dieser Runde nehmen? Die Person bleibt in der Veranstaltung und ihren anderen Runden – nur ein Eintrag ohne Ergebnis oder Qualifiziert-Markierung kann herausgenommen werden."
     done: "%name% wurde aus der Runde genommen."
     has_result: "Lösche zuerst das Ergebnis"
+  puzzle_missing: "Kein Puzzle ausgewählt"
 seating:
   title: "Sitzordnung"
   button: "Sitzordnung"
@@ -18930,7 +18936,6 @@ league_manage:
     puzzle_plan:
         intro: "Wer arbeitet an welchem Abend an welchem Puzzle: Jedes Team bekommt jeden Abend ein anderes Puzzle, und nie teilen sich mehr Teams ein Puzzle, als du Exemplare hast."
         planned: "geplant"
-        planned_puzzle: "%puzzle% (geplant)"
         make: "Plan erstellen"
         fill: "1 leeren Platz füllen|%count% leere Plätze füllen"
         shuffle: "Mischen"
@@ -19067,6 +19072,7 @@ league_manage:
             nothing: "Kein Abend zum Drucken."
             to_bring: "Schachteln zum Mitbringen"
             no_puzzle: "noch kein Puzzle"
+        planned_is: "Geplant: %puzzle%"
     head:
         draft: "Entwurf"
         published: "Veröffentlicht"

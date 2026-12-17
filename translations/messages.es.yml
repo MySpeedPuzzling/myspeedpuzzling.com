@@ -6313,6 +6313,10 @@ results_desk:
     at_table: "%name% (mesa %table%)"
     more_names: "y 1 más|y %count% más"
     confirm_missing: "Publicar %done% de %total%"
+    no_puzzle:
+      solo: "1 persona no tiene puzzle elegido: %names%.|%count% personas no tienen puzzle elegido: %names%."
+      duo: "1 pareja no tiene puzzle elegido: %names%.|%count% parejas no tienen puzzle elegido: %names%."
+      team: "1 equipo no tiene puzzle elegido: %names%.|%count% equipos no tienen puzzle elegido: %names%."
   unpublish:
     button: "Despublicar"
     title: "¿Quitar los resultados de la página pública?"
@@ -6431,6 +6435,7 @@ results_desk:
     gone: "Ronda eliminada"
   counts:
     qualified: "1 clasificado|%count% clasificados"
+    without_puzzle: "1 sin puzzle|%count% sin puzzle"
   error:
     sign_in: "Has cerrado sesión: inicia sesión de nuevo en otra pestaña y reintenta."
     offline: "Sin conexión: inténtalo de nuevo en un momento."
@@ -6499,6 +6504,7 @@ results_desk:
     confirm: "¿Sacar a %name% de esta ronda? Sigue en el evento y en sus otras rondas: solo se puede sacar a un participante sin resultado ni marca de clasificado."
     done: "%name% fue sacado de la ronda."
     has_result: "Borra antes el resultado"
+  puzzle_missing: "Ningún puzzle elegido"
 seating:
   title: "Distribución de mesas"
   button: "Distribución de mesas"
@@ -18933,7 +18939,6 @@ league_manage:
     puzzle_plan:
         intro: "Quién trabaja en qué puzzle cada noche: cada equipo recibe un puzzle distinto cada noche y nunca comparten un puzzle más equipos que copias tienes."
         planned: "planificado"
-        planned_puzzle: "%puzzle% (planificado)"
         make: "Crear el plan"
         fill: "Completar 1 hueco|Completar %count% huecos"
         shuffle: "Mezclar"
@@ -19070,6 +19075,7 @@ league_manage:
             nothing: "Ninguna noche que imprimir."
             to_bring: "Cajas que llevar"
             no_puzzle: "aún sin puzzle"
+        planned_is: "Planificado: %puzzle%"
     head:
         draft: "Borrador"
         published: "Publicada"

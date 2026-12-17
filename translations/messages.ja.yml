@@ -6302,6 +6302,10 @@ results_desk:
     at_table: "%name%（テーブル%table%）"
     more_names: "ほか%count%組"
     confirm_missing: "%total%件中%done%件を公開"
+    no_puzzle:
+      solo: "パズルが選ばれていない人が%count%人います：%names%"
+      duo: "パズルが選ばれていないペアが%count%組あります：%names%"
+      team: "パズルが選ばれていないチームが%count%組あります：%names%"
   unpublish:
     button: "非公開にする"
     title: "結果を公開ページから外しますか？"
@@ -6420,6 +6424,7 @@ results_desk:
     gone: "ラウンド削除済み"
   counts:
     qualified: "通過%count%件"
+    without_puzzle: "パズル未選択 %count%"
   error:
     sign_in: "サインアウトされています。別のタブで再度サインインして、もう一度お試しください。"
     offline: "接続がありません。しばらくしてからもう一度お試しください。"
@@ -6488,6 +6493,7 @@ results_desk:
     confirm: "%name%をこのラウンドから外しますか？イベントと他のラウンドにはそのまま残ります。外せるのは、結果も通過マークもないエントリーだけです。"
     done: "%name%をラウンドから外しました。"
     has_result: "先に結果をクリアしてください"
+  puzzle_missing: "パズル未選択"
 seating:
   title: "座席配置"
   button: "座席配置"
@@ -18894,7 +18900,6 @@ league_manage:
     puzzle_plan:
         intro: "どの夜にどのチームがどのパズルに取り組むかの計画です。各チームは毎回違うパズルになり、1つのパズルを使うチームの数が手持ちの個数を超えることはありません。"
         planned: "予定"
-        planned_puzzle: "%puzzle%（予定）"
         make: "計画を作成"
         fill: "空き%count%か所を埋める"
         shuffle: "シャッフル"
@@ -19031,6 +19036,7 @@ league_manage:
             nothing: "印刷する夜がありません。"
             to_bring: "持っていく箱"
             no_puzzle: "パズル未定"
+        planned_is: "予定：%puzzle%"
     head:
         draft: "下書き"
         published: "公開中"

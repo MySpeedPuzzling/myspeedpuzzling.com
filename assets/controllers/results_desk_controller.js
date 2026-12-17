@@ -862,6 +862,20 @@ export default class extends Controller {
      * puzzle that is out), ✓ + the time it was finished at (+ its own time on a K ≥ 2 round, real events W4), or the
      * pieces of a puzzle not finished. Unsaved values show.
      */
+    /** A time (or pieces) without the puzzle it belongs to - asked only where the round leaves a choice of puzzles */
+    lacksPuzzle(entry) {
+        const format = this.pickFormat();
+
+        if (format === null || format.puzzles.length <= format.toSolve) {
+            return false;
+        }
+
+        const result = this.shown(entry, RESULT);
+        const record = this.shown(entry, PUZZLES);
+
+        return (Number.isInteger(result?.seconds) || Number.isInteger(result?.piecesPlaced)) && (!Array.isArray(record) || record.length === 0);
+    }
+
     recordHtml(entry) {
         const format = this.pickFormat();
 
@@ -872,7 +886,9 @@ export default class extends Controller {
         const chips = deskRecordChips(format, this.shown(entry, PUZZLES), { pieces: this.t('pieces_placed'), own: this.t('puzzles_own_time') });
 
         if (chips.length === 0) {
-            return '';
+            return this.lacksPuzzle(entry)
+                ? `<div class="results-desk-no-puzzle" data-record data-puzzle-missing><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>${escapeHtml(this.t('puzzle_missing'))}</div>`
+                : '';
         }
 
         // Compact at 375 px (real events L1): label | ✓ split | own time are three pieces that wrap one under the other
@@ -921,11 +937,13 @@ export default class extends Controller {
         const qualified = ranked.filter((entry) => entry.qualified === true).length;
 
         if (this.hasCountsTarget) {
+            const withoutPuzzle = ranked.filter((entry) => this.lacksPuzzle(entry)).length;
             const withoutDivision = this.usesDivisions() ? ranked.filter((entry) => !entry.division).length : 0;
 
             this.countsTarget.textContent = [
                 this.t('count_entered', { done: withResult, total }),
                 ...(this.showsQualified() ? [this.tc('count_qualified', qualified)] : []),
+                ...(withoutPuzzle > 0 ? [this.tc('count_without_puzzle', withoutPuzzle)] : []),
                 // A round with divisions: entries without one have the overall rank only
                 ...(withoutDivision > 0 ? [this.tc('count_without_division', withoutDivision)] : []),
             ].join(' · ');
@@ -2562,7 +2580,13 @@ export default class extends Controller {
         if (this.publishAction === 'publish') {
             // Who is missing comes first: the one thing that may still be done before everybody sees it
             if (withoutResult > 0) {
-                lines.push(`<div class="results-desk-missing" data-publish-missing><strong>${escapeHtml(this.tc('publish_missing', withoutResult, { total: ranked.length, names: this.namesWithout(ranked) }))}</strong> ${escapeHtml(this.t('publish_missing_later'))}</div>`);
+                lines.push(`<div class="results-desk-missing" data-publish-missing><strong>${escapeHtml(this.tc('publish_missing', withoutResult, { total: ranked.length, names: this.namesOf(ranked.filter((entry) => entry.result === null)) }))}</strong> ${escapeHtml(this.t('publish_missing_later'))}</div>`);
+            }
+
+            const withoutPuzzle = ranked.filter((entry) => this.lacksPuzzle(entry));
+
+            if (withoutPuzzle.length > 0) {
+                lines.push(`<div class="results-desk-missing" data-publish-no-puzzle><strong>${escapeHtml(this.tc('publish_no_puzzle', withoutPuzzle.length, { names: this.namesOf(withoutPuzzle) }))}</strong></div>`);
             }
 
             lines.push(`<p class="mb-2">${escapeHtml(this.t('publish_public'))} ${escapeHtml(this.round.resultsFirstPublishedAt ? this.t('publish_no_new_notification') : this.t('publish_notification'))}</p>`);
@@ -2604,9 +2628,8 @@ export default class extends Controller {
         this.loadRevealOffer();
     }
 
-    /** The first five without a result, with their tables: "Interlock (table 12), Nina Frost and 3 more" */
-    namesWithout(ranked) {
-        const missing = ranked.filter((entry) => entry.result === null);
+    /** The first five of them, with their tables: "Interlock (table 12), Nina Frost and 3 more" */
+    namesOf(missing) {
         const names = missing.slice(0, PUBLISH_NAMES).map((entry) => (this.showsTables() && Number.isInteger(entry.tableNumber)
             ? this.t('publish_at_table', { name: entry.displayName ?? '', table: this.tableName(entry.tableNumber) })
             : (entry.displayName ?? '')));

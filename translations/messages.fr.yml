@@ -6369,6 +6369,10 @@ results_desk:
     at_table: "%name% (table %table%)"
     more_names: "et 1 autre|et %count% autres"
     confirm_missing: "Publier %done% sur %total%"
+    no_puzzle:
+      solo: "%count% personne n’a pas de puzzle choisi : %names%.|%count% personnes n’ont pas de puzzle choisi : %names%."
+      duo: "%count% duo n’a pas de puzzle choisi : %names%.|%count% duos n’ont pas de puzzle choisi : %names%."
+      team: "%count% équipe n’a pas de puzzle choisi : %names%.|%count% équipes n’ont pas de puzzle choisi : %names%."
   unpublish:
     button: "Dépublier"
     title: "Retirer les résultats de la page publique ?"
@@ -6487,6 +6491,7 @@ results_desk:
     gone: "Manche supprimée"
   counts:
     qualified: "1 qualifié|%count% qualifiés"
+    without_puzzle: "1 sans puzzle|%count% sans puzzle"
   error:
     sign_in: "Vous êtes déconnecté(e) - reconnectez-vous dans un autre onglet et réessayez."
     offline: "Pas de connexion - réessayez dans un instant."
@@ -6555,6 +6560,7 @@ results_desk:
     confirm: "Retirer %name% de cette manche ? Cette personne reste dans l'événement et ses autres manches - seul un concurrent sans résultat ni marque de qualification peut être retiré."
     done: "%name% a été retiré(e) de la manche."
     has_result: "Effacez d'abord le résultat"
+  puzzle_missing: "Aucun puzzle choisi"
 seating:
   title: "Plan de table"
   button: "Plan de table"
@@ -18926,7 +18932,6 @@ league_manage:
     puzzle_plan:
         intro: "Qui travaille sur quel puzzle, quel soir : chaque équipe reçoit un puzzle différent à chaque soirée, et jamais plus d'équipes ne partagent un puzzle que vous n'avez d'exemplaires."
         planned: "prévu"
-        planned_puzzle: "%puzzle% (prévu)"
         make: "Créer le plan"
         fill: "Remplir 1 place vide|Remplir %count% places vides"
         shuffle: "Mélanger"
@@ -19063,6 +19068,7 @@ league_manage:
             nothing: "Aucune soirée à imprimer."
             to_bring: "Boîtes à apporter"
             no_puzzle: "pas encore de puzzle"
+        planned_is: "Prévu : %puzzle%"
     head:
         draft: "Brouillon"
         published: "Publiée"

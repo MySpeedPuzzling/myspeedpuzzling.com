@@ -161,6 +161,18 @@ final class CompetitionResultsOverviewControllerTest extends WebTestCase
         // Pairs never come from rounds for one
         self::assertStringNotContainsString(OfficialResultsFixture::ROUND_GROUP_A, (string) $page->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_PAIRS_FINAL . '"]')->attr('data-overview-feeders'));
         self::assertCount(1, $page->filter('[data-results-tool="advance"]'));
+
+        // The final's own desk says the same: nothing to enter or publish until somebody is in it
+        $desk = $this->browser->request('GET', '/en/manage-round-results/' . OfficialResultsFixture::ROUND_FINAL);
+        $advance = $desk->filter('[data-results-desk-target="advanceButton"]');
+        self::assertStringContainsString('btn-primary', (string) $advance->attr('class'));
+        $step = json_decode((string) $advance->attr('data-results-desk-step-param'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($step);
+        self::assertSame([OfficialResultsFixture::ROUND_FINAL], $step['targetRoundIds'] ?? null);
+        self::assertIsList($step['sourceRoundIds'] ?? null);
+        self::assertContains(OfficialResultsFixture::ROUND_GROUP_A, $step['sourceRoundIds']);
+        self::assertNotNull($desk->filter('[data-results-desk-target="enterLink"]')->attr('hidden'));
+        self::assertNotNull($desk->filter('[data-results-desk-target="publishButton"]')->attr('hidden'));
     }
 
     public function testAnOnlineEventHasNoSeating(): void

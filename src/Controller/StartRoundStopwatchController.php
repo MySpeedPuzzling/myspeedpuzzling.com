@@ -67,7 +67,9 @@ final class StartRoundStopwatchController extends AbstractRoundStopwatchControll
                     clickedAt: $this->clickedAt($request),
                 );
             },
-            'round_stopwatch',
+            // Started from the stopwatch's control page: back to it. The projector page (and a control page opened before
+            // this field came) stays on the big clock
+            $request->request->getString('stay') === '1' ? 'manage_round_stopwatch' : 'round_stopwatch',
         );
     }
 }

@@ -20,6 +20,7 @@ const MAX_NAMES = 4;
  *   `data-organizer-edit-form-carry="name"` goes along as that query parameter of the way back (the page fills them in), and
  *   with nothing else unsaved nobody is asked
  * - `restored` (organizer-edit-form:restored) is told after Cancel and Undo have put fields back, which fires no `change`
+ * - fields inside [data-organizer-edit-form-ignore] are no change (a tick that only selects rows for a button)
  * - leaving with something unsaved asks first (LeaveGuard)
  * An opened panel takes the focus, and its Cancel stands in for the "Close" of its summary (`is-ready`).
  * Without JavaScript every panel opens, every button submits and the bar is always there.
@@ -259,7 +260,7 @@ export default class extends Controller {
     }
 
     fields() {
-        return [...this.element.elements].filter(field => field.name !== '' && field.type !== 'submit' && field.type !== 'button' && field.tagName !== 'FIELDSET');
+        return [...this.element.elements].filter(field => field.name !== '' && field.type !== 'submit' && field.type !== 'button' && field.tagName !== 'FIELDSET' && !field.closest('[data-organizer-edit-form-ignore]'));
     }
 
     changed(field) {

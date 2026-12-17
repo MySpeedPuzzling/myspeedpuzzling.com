@@ -2376,7 +2376,8 @@ html:has(.has-bar) {
 }
 
 .mng-notice + .mng-section,
-.mng-card + .mng-section {
+.mng-card + .mng-section,
+.mng-card + form > .mng-section {
     margin-top: 2rem;
 }
 
@@ -2670,4 +2671,210 @@ html:has(.has-bar) {
     .has-switches & {
         display: inline-flex;
     }
+}
+
+// ---- Rows that lead to a page of their own, rows with choices ------------------------------------------------------
+
+// The whole row is the link of its title
+.mng-row--link {
+    &:hover {
+        background: $mng-sunken;
+    }
+
+    &:first-child {
+        border-radius: calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px) 0 0;
+    }
+
+    &:last-child {
+        border-radius: 0 0 calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px);
+    }
+
+    &:only-child {
+        border-radius: calc(#{$mng-radius} - 1px);
+    }
+
+    > .mng-row-aside {
+        color: $mng-muted;
+    }
+}
+
+.mng-row-link {
+    &::after {
+        position: absolute;
+        inset: 0;
+        content: '';
+    }
+
+    &:focus-visible {
+        outline: 0;
+
+        &::after {
+            border-radius: .5rem;
+            box-shadow: $mng-focus;
+        }
+    }
+}
+
+// A tick that takes the row along: its words are the label
+.mng-row-tick {
+    display: flex;
+    flex: 1 1 14rem;
+    gap: .75rem;
+    align-items: flex-start;
+    min-width: 0;
+    cursor: pointer;
+
+    > .form-check-input {
+        flex: none;
+        margin: .1875rem 0 0;
+    }
+}
+
+.mng-row-check {
+    flex: none;
+    align-self: flex-start;
+    margin: .25rem 0 0;
+}
+
+// Two or three short selects side by side, each with its name above
+.mng-row-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: flex-end;
+
+    > label {
+        min-width: 0;
+        margin: 0;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: .25rem;
+        font-size: .8125rem;
+    }
+
+    > .mng-check {
+        align-items: center;
+        min-height: 2.75rem;
+
+        .form-check-input {
+            margin-top: 0;
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        flex: none;
+
+        .form-select {
+            width: 13rem;
+        }
+    }
+
+    // One line each: the name, then the select with all its words
+    @include media-breakpoint-down(md) {
+        flex: 1 0 100%;
+        gap: .5rem;
+
+        > label:not(.mng-check) {
+            display: flex;
+            flex: 1 0 100%;
+            gap: .75rem;
+            align-items: center;
+        }
+
+        .form-label {
+            flex: 0 0 5rem;
+            margin: 0;
+        }
+
+        .form-select {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+    }
+}
+
+.mng-row-sub--danger {
+    color: $mng-danger;
+}
+
+.mng-row-sub--warn {
+    color: $mng-warn;
+}
+
+// The end of a page's one form: its Save and a line about what comes next
+.mng-form-end {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    align-items: center;
+    margin-top: 1.25rem;
+
+    > p {
+        flex: 1 1 14rem;
+        margin: 0;
+        color: $gray-700;
+        font-size: .875rem;
+    }
+}
+
+// What will happen, line by line, beside the button that does it
+.mng-sum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+
+    > form {
+        margin: 0;
+    }
+}
+
+.mng-sum-lines {
+    flex: 1 1 18rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        position: relative;
+        padding: .125rem 0 .125rem 1.25rem;
+
+        &::before {
+            position: absolute;
+            top: .6875rem;
+            left: .125rem;
+            width: .5rem;
+            height: .5rem;
+            border-radius: 50%;
+            background: $gray-500;
+            content: '';
+        }
+
+        &.is-ok::before {
+            background: $mng-ok;
+        }
+
+        &.is-warn::before {
+            background: $mng-warn;
+        }
+    }
+}
+
+.mng-bulk {
+    padding-top: .875rem;
+    padding-bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: flex-end;
+}
+
+.mng-bulk-title {
+    flex: 1 0 100%;
+    color: $mng-ink;
+    font-size: .9375rem;
+    font-weight: 500;
 }

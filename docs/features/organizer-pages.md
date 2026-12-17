@@ -290,6 +290,28 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   `organizer/_print_bar_style.html.twig` (`.print-bar`, `.print-help`), never printed.
 - Results and Results desk: `competitions-management/results-desk.md`.
 
+## The online pages
+
+Online timing, Online timing settings and Timing accuracy (`templates/online_rounds/`, styles `online_rounds.scss`) stand in the
+event's frame with the tab More; the control room, the review and the studio keep their own head until they follow.
+
+- **Online timing** (`links.html.twig`): the rounds first (`_timing_round.html.twig`), each with the one thing to do now by
+  its phase (`OnlineRoundPhase`): Set up, Start timer, Control room, Review, Results. `OnlineTimingRounds` gives the solid
+  button to one row of the page: a round whose clock counts or runs, else the next to start, else the oldest with something
+  to confirm, and without online timing the next round that could use it (rounds starting together share it). People
+  not entered, and on the day people without a link, are a line of the row. Then Personal links: a row per person with
+  Copy, the rest in ⋯.
+- **Online timing settings** (`settings.html.twig`): off = what it does and "Use our timer". On = a line per setting with
+  what is chosen (`_settings_form.html.twig`, one form, `organizer-edit-form`); the camera's lines show only with the
+  camera, and choosing a way of taking part suggests its way of recording results (`online_round_settings_controller.js`;
+  Cancel takes both back). A locked line says so and opens nothing; a change from a page opened before the start is refused
+  as a whole, with the reason above the lines. The join link is the event's: on or off, the link, its QR code, and whether
+  this round is offered on it (a form of its own). A save lands on the line it changed.
+- **Timing accuracy** (`accuracy.html.twig`): the typical correction and the spread in one sentence, how to read it folded,
+  then everybody (`mng-table online-accuracy-table`: below 992 px a row per person, each value under its name).
+- **Round Stopwatch** of a round with online timing: "146 of 150 ready" and "Who is missing?" before the start - a number or
+  nothing at all, asked every 10 s while the page is shown.
+
 ## Wizards
 
 The event wizard and the league wizard are one wizard to the organiser: one frame, `event_wizard/_page.html.twig` (both
@@ -320,5 +342,5 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 ## Left for the next package
 
-- The online timing pages still show 12:00 for a round of which only the day is known, and write times with
-  `format_datetime` / `zoned_datetime`.
+- The control room, the review and the studio still have their own head, and write times with `format_datetime` /
+  `zoned_datetime`.

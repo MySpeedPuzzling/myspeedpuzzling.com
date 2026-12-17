@@ -4358,6 +4358,20 @@ html:has(.has-bar) {
     font-variant-numeric: tabular-nums;
 }
 
+.round-clock-ready {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .75rem;
+    align-items: center;
+    margin: 0;
+    color: $mng-ink;
+    font-variant-numeric: tabular-nums;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
 .round-clock-actions {
     display: flex;
     flex-wrap: wrap;

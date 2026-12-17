@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The online pages (`docs/features/organizer-pages.md` "The online pages", 2026-12-17)
+- [ ] The organizer guide (`templates/organizer_guide.html.twig`): its texts follow the new pages, its pictures of Online
+      timing, the settings and the join link (`settings-top.jpg`, `join-card.jpg`…) still show the old ones - take them again
+      with their pins once the control room and the review have moved too
+
 ## Event administration (`docs/features/organizer-pages.md`, 2026-12-17)
 - [ ] A round of which only the day is known, in an event of several days: its form has day and time in one field, so a start that
   really is 12:00 cannot be told from "not known" and stays not known

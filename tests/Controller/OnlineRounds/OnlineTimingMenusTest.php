@@ -138,6 +138,11 @@ final class OnlineTimingMenusTest extends WebTestCase
         self::assertSame('Stopwatch screen', $this->labelOf($crawler, $screen, '.round-clock-card a'));
         self::assertSame('Online timing settings', $this->labelOf($crawler, $settings, '[data-round-tool="online"]'));
         self::assertSame('Online timing', $this->labelOf($crawler, $links, '[data-round-tool="online-links"]'));
+        // Before the start: who is ready, by the control room's own answer - and the way to who is not
+        $ready = $crawler->filter('[data-stopwatch-when="idle scheduled"] > [data-controller="online-ready"]');
+        self::assertSame('/en/online-rounds/' . self::ROUND . '/live.json', $ready->attr('data-online-ready-url-value'));
+        self::assertNotNull($ready->attr('hidden'));
+        self::assertSame('Who is missing?', $this->labelOf($ready, '/en/online-rounds/' . self::ROUND . '/control', 'a'));
 
         $crawler = $browser->request('GET', '/en/online-rounds/' . self::ROUND . '/control');
         self::assertResponseIsSuccessful();

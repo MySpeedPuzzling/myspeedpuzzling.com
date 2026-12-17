@@ -88,6 +88,16 @@
                     <span data-round-stopwatch-target="hours">00</span>:<span data-round-stopwatch-target="minutes">00</span>:<span data-round-stopwatch-target="seconds">00</span>
                 </div>
 
+                {# Whose phones are ready, before the start - the control room knows who is not (online_ready_controller.js) #}
+                {% if online_timing %}
+                    <div data-stopwatch-when="idle scheduled" {{ phase not in ['idle', 'scheduled'] ? 'hidden' }}>
+                        <p class="round-clock-ready" data-controller="online-ready" data-online-ready-url-value="{{ path('online_live', {roundId: round.id}) }}" data-online-ready-text-value="{{ 'competition.stopwatch.online_ready'|trans({'%ready%': '%ready%', '%entered%': '%entered%'}) }}" hidden>
+                            <span data-online-ready-target="count"></span>
+                            <a href="{{ path('online_control_room', {roundId: round.id}|merge(back)) }}" class="mng-quiet" data-online-ready-target="missing" data-turbo="false">{{ 'competition.stopwatch.online_missing'|trans }}</a>
+                        </p>
+                    </div>
+                {% endif %}
+
                 {# The actions the clock allows now - each in a plain wrapper that takes `hidden` (Bootstrap's d-flex would win
                    over it); round_stopwatch_controller.js switches them when the phase changes #}{{ stopwatch_reveal is not empty ? include('competition_toolkit/_stopwatch_reveal.html.twig', {
                     reveal: stopwatch_reveal,

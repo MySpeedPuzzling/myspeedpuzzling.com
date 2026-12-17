@@ -339,6 +339,15 @@ final class LeagueWizardTest extends WebTestCase
         // A night = a day at a place: two places on the same Tuesday are two nights, the two groups of one evening one
         // (3 places × 6 weeks)
         self::assertStringContainsString('18 nights', $crawler->filter('[data-league-wizard-nights]')->text());
+        // 5 of 6 nights count, 10 seconds per missing piece, two sides: every rule chosen is said
+        self::assertSame([
+            'Lowest total time wins',
+            'Best 5 weeks count - the others are set aside at the end of the season',
+            'A missed week is the first one set aside',
+            'During the season, whoever missed a week has no place yet; at the end, 5 weeks played are enough',
+            'Each side counts as many best teams as the smaller side has',
+            'Not finished in time: the time limit plus 10 seconds for each missing piece',
+        ], $crawler->filter('[data-league-wizard-rules] li')->each(static fn (Crawler $line): string => trim($line->text())));
         $this->browser->submit($crawler->filter('form[data-league-wizard-publish]')->form());
         self::assertResponseRedirects('/en/manage-league/' . $leagueId);
         self::assertTrue((bool) $this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => $leagueId]));
@@ -653,6 +662,14 @@ final class LeagueWizardTest extends WebTestCase
 
         $this->browser->request('GET', '/en/league-wizard/' . $leagueId);
         self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/places');
+
+        // The last step opened before any night: what is missing and the way there - no rules of nothing, no Publish
+        $review = '/en/league-wizard/' . $leagueId . '/review';
+        $crawler = $this->browser->request('GET', $review);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('No nights yet', $crawler->filter('[data-league-wizard-review]')->text());
+        self::assertCount(0, $crawler->filter('[data-league-wizard-rules], form[data-league-wizard-publish]'));
+        self::assertSame('/en/league-wizard/' . $leagueId . '/places', $crawler->filter('a.btn-primary')->attr('href'));
 
         // ... and from the league's own page while it is not published
         $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId);

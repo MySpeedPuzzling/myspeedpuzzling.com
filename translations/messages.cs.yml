@@ -18450,7 +18450,7 @@ league:
             zero: "Vynechaný týden má 0"
             zero_missing: "Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdnů, má za každý chybějící 0"
             weeks_needed: "{1}Na umístění stačí jeden týden|[2,4]Na konci sezóny jsou na umístění potřeba %count% týdny|[0,Inf[Na konci sezóny je na umístění potřeba %count% týdnů"
-            weeks_needed_until_end: "{1}Do posledního týdne nemá umístění, kdo některý vynechal; po něm stačí jeden týden|[2,4]Do posledního týdne nemá umístění, kdo některý vynechal; po něm jsou na umístění potřeba %count% týdny|[0,Inf[Do posledního týdne nemá umístění, kdo některý vynechal; po něm je na umístění potřeba %count% týdnů"
+            weeks_needed_until_end: "{1}Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí jeden odehraný týden|[2,4]Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí %count% odehrané týdny|[0,Inf[Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí %count% odehraných týdnů"
             min_weeks: "Umístění je až po %count% odehraných týdnech"
         sides:
             sum_top_equal:
@@ -19536,7 +19536,7 @@ league_wizard:
         nights: "Místa a večery"
         no_nights: "Zatím žádné večery."
         scoring: "Jak se sčítají výsledky"
-        penalty: "%seconds% s za každý chybějící dílek"
+        penalty: "{1}Nedokončeno v limitu: časový limit plus 1 sekunda za každý chybějící dílek|[2,4]Nedokončeno v limitu: časový limit plus %count% sekundy za každý chybějící dílek|[0,Inf[Nedokončeno v limitu: časový limit plus %count% sekund za každý chybějící dílek"
         puzzles: "Puzzle"
         puzzles_count: "Puzzle vybrané pro %count% z %total% večerů"
         awards_help: "Do tabulky ligy se počítají jen zveřejněné výsledky. Chcete konečnou tabulku nechat jako překvapení na slavnostní večer? Nechte výsledky posledního týdne do té doby nezveřejněné."

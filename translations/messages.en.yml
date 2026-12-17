@@ -18706,7 +18706,7 @@ league:
             zero: "A missed week gets 0"
             zero_missing: "With fewer than %count% weeks played, each missing one gets 0"
             weeks_needed: "{1}One week is enough for a place|[0,Inf[At the end of the season it takes %count% weeks to have a place"
-            weeks_needed_until_end: "{1}Until the last week, whoever missed one has no place; after it, one week is enough|[0,Inf[Until the last week, whoever missed one has no place; after it, it takes %count% weeks to have a place"
+            weeks_needed_until_end: "{1}During the season, whoever missed a week has no place yet; at the end, one week played is enough|[0,Inf[During the season, whoever missed a week has no place yet; at the end, %count% weeks played are enough"
             min_weeks: "It takes %count% weeks played to have a place"
         sides:
             sum_top_equal:
@@ -19792,7 +19792,7 @@ league_wizard:
         nights: "Places and nights"
         no_nights: "No nights yet."
         scoring: "How results add up"
-        penalty: "%seconds% seconds per missing piece"
+        penalty: "{1}Not finished in time: the time limit plus 1 second for each missing piece|[0,Inf[Not finished in time: the time limit plus %count% seconds for each missing piece"
         puzzles: "Puzzles"
         puzzles_count: "Puzzles set for %count% of %total% nights"
         awards_help: "Only published results count on the league table. Want the final table to stay a surprise until the awards night? Keep the results of the last week unpublished until then."

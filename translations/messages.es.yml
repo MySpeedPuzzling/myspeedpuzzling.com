@@ -18455,7 +18455,7 @@ league:
             zero: "Una semana perdida vale 0"
             zero_missing: "Con menos de %count% semanas jugadas, cada una que falta vale 0"
             weeks_needed: "{1}Basta con una semana para tener puesto|[0,Inf[Al final de la temporada hacen falta %count% semanas para tener puesto"
-            weeks_needed_until_end: "{1}Hasta la última semana, quien se perdió alguna no tiene puesto; después basta con una semana|[0,Inf[Hasta la última semana, quien se perdió alguna no tiene puesto; después hacen falta %count% semanas para tenerlo"
+            weeks_needed_until_end: "{1}Durante la temporada, quien se perdió una semana aún no tiene puesto; al final basta con una semana jugada|[0,Inf[Durante la temporada, quien se perdió una semana aún no tiene puesto; al final bastan %count% semanas jugadas"
             min_weeks: "Hay puesto a partir de %count% semanas jugadas"
         sides:
             sum_top_equal:
@@ -19541,7 +19541,7 @@ league_wizard:
         nights: "Lugares y noches"
         no_nights: "Aún no hay noches."
         scoring: "Cómo suman los resultados"
-        penalty: "%seconds% segundos por pieza que falta"
+        penalty: "{1}Sin terminar a tiempo: el límite de tiempo más 1 segundo por cada pieza que falta|[0,Inf[Sin terminar a tiempo: el límite de tiempo más %count% segundos por cada pieza que falta"
         puzzles: "Puzzles"
         puzzles_count: "Puzzles elegidos para %count% de %total% noches"
         awards_help: "En la tabla de la liga solo cuentan los resultados publicados. ¿Quieres que la tabla final sea una sorpresa hasta la noche de premios? Deja sin publicar los resultados de la última semana hasta entonces."

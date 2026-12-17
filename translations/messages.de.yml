@@ -18452,7 +18452,7 @@ league:
             zero: "Eine verpasste Woche bekommt 0"
             zero_missing: "Wer weniger als %count% Wochen spielt, bekommt für jede fehlende 0"
             weeks_needed: "{1}Für einen Platz reicht eine Woche|[0,Inf[Am Ende der Saison braucht man %count% Wochen für einen Platz"
-            weeks_needed_until_end: "{1}Bis zur letzten Woche hat keinen Platz, wer eine verpasst hat; danach reicht eine Woche|[0,Inf[Bis zur letzten Woche hat keinen Platz, wer eine verpasst hat; danach braucht man %count% Wochen für einen Platz"
+            weeks_needed_until_end: "{1}Während der Saison hat noch keinen Platz, wer eine Woche verpasst hat; am Ende reicht eine gespielte Woche|[0,Inf[Während der Saison hat noch keinen Platz, wer eine Woche verpasst hat; am Ende reichen %count% gespielte Wochen"
             min_weeks: "Einen Platz gibt es ab %count% gespielten Wochen"
         sides:
             sum_top_equal:
@@ -19538,7 +19538,7 @@ league_wizard:
         nights: "Orte und Abende"
         no_nights: "Noch keine Abende."
         scoring: "Wie Ergebnisse zählen"
-        penalty: "%seconds% Sekunden pro fehlendem Teil"
+        penalty: "{1}Nicht rechtzeitig fertig: das Zeitlimit plus 1 Sekunde für jedes fehlende Teil|[0,Inf[Nicht rechtzeitig fertig: das Zeitlimit plus %count% Sekunden für jedes fehlende Teil"
         puzzles: "Puzzles"
         puzzles_count: "Puzzles für %count% von %total% Abenden gewählt"
         awards_help: "In der Ligatabelle zählen nur veröffentlichte Ergebnisse. Soll die Endtabelle bis zum Preisverleihungsabend eine Überraschung bleiben? Lass die Ergebnisse der letzten Woche bis dahin unveröffentlicht."

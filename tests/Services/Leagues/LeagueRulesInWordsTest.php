@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\MissedWeek\FixedPenaltyMissedWeek;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsFieldSizeScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\TotalTimeScoring;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -65,6 +66,32 @@ final class LeagueRulesInWordsTest extends KernelTestCase
         self::assertSame(['league.rules.together.zero'], $lines(self::rules(new PointsFieldSizeScoring(), missedWeek: new FixedPenaltyMissedWeek())));
         // "Best 9" of five weeks is every week
         self::assertSame(['league.rules.together.no_place'], $lines(self::rules(new TotalTimeScoring(), countParams: ['n' => 9])));
+    }
+
+    /**
+     * A league with no week yet: the sentences are about the season to come, never "All 0 weeks count"
+     */
+    public function testALeagueWithoutWeeks(): void
+    {
+        $inWords = self::getContainer()->get(LeagueRulesInWords::class);
+        $count = static fn (null|int $n): array => ['key' => BestNCountPolicy::KEY, 'params' => ['n' => $n]];
+        $keys = static fn (LeagueRules $rules): array => array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), $inWords->together($rules, 0));
+
+        self::assertSame(
+            ['league.rules.scoring.total_time.explain', 'league.rules.count.best_n.explain_all', 'league.rules.together.no_place'],
+            $keys(new LeagueRules()),
+        );
+
+        $bestFive = LeagueRules::fromArray(['count' => $count(5)]);
+        self::assertSame(
+            ['league.rules.scoring.total_time.explain', 'league.rules.count.best_n.explain_at_end', 'league.rules.together.set_aside', 'league.rules.together.weeks_needed_until_end'],
+            $keys($bestFive),
+        );
+        self::assertSame(['%count%' => 5], $inWords->together($bestFive, 0)[3]->getParameters());
+
+        foreach ([null, 5] as $n) {
+            self::assertStringNotContainsString('.summary', $inWords->choices(LeagueRules::fromArray(['count' => $count($n)]), 0)[LeagueRules::COUNT][0]->getMessage());
+        }
     }
 
     private function holds(LeagueResolvedRules $rules, string $combination): void

@@ -5053,7 +5053,6 @@ fair_use_policy:
   "editions": "Ediciones"
   "puzzles": "Puzzles"
   "add_puzzle": "Añadir puzzle"
-  "no_rounds": "Aún no hay rondas. Cada ronda es una sesión de puzzle con límite de tiempo — añade una para asignar puzzles y medir tiempos."
   "no_editions": "Aún no hay ediciones. Cada edición es una celebración de este evento recurrente — añade la primera."
   "hidden_until_start": "Oculto hasta el inicio"
   "participants_coming_soon": "Se espera que la gestión de participantes esté lista para %date%."
@@ -6218,7 +6217,6 @@ results_replace:
   not_carried: "Ahora estás en %round%. Aquí todavía no se ha introducido nada: busca al participante e introduce el resultado."
 results_desk:
   title: "Mesa de resultados"
-  pieces: "%pieces% piezas"
   round_switch: "Ronda"
   close: "Cerrar"
   noscript: "La mesa de resultados necesita JavaScript."
@@ -6230,22 +6228,17 @@ results_desk:
     seating_not_used: "sin usar"
   overview:
     button: "Resumen de resultados"
-    title: "Resumen de resultados"
-    intro: "Todas las rondas de un vistazo durante el evento: resultados introducidos, clasificados, distribución de mesas y publicación, y el acceso a la entrada en vivo, los resultados y la distribución de cada ronda."
-    caption: "Rondas del evento con sus resultados oficiales"
-    tables_off: "sin usar"
-    column:
-      round: "Ronda"
-      starts: "Inicio"
-      entries: "Participantes"
-      results: "Resultados introducidos"
-      qualified: "Clasificados"
-      tables: "Mesas"
-      published: "Publicado"
-      tools: "Herramientas"
     referees: "Árbitros"
+    help: "Lo que aún espera tiempos o publicarse. La página se actualiza sola."
+    empty_title: "Aún no hay rondas"
+    empty: "Añade la primera ronda: aquí se introducen y publican sus resultados."
+    menu: "Más opciones de resultados"
+    group:
+      today: "Hoy"
+      unfinished: "Por terminar"
+      to_come: "Próximas"
+      done: "Terminadas"
   export:
-    button: "Exportar"
     xlsx: "Excel (XLSX)"
     csv: "CSV"
     yes: "sí"
@@ -6275,7 +6268,6 @@ results_desk:
   publication:
     published: "Publicado"
     not_published: "Sin publicar"
-    not_published_help: "Solo los organizadores ven estos resultados."
     public_page: "Página pública"
     since: "desde %time%"
   publish:
@@ -6309,11 +6301,9 @@ results_desk:
     keep_all_mine: "Quedarme con todos los míos"
     take_all_theirs: "Quedarme con todos los suyos"
   helper:
-    group_label: "Ayudas de clasificación"
-    label: "Preseleccionar:"
-    top_button: "Los N mejores"
-    country_button: "Mejor de cada país"
-    clear_button: "Borrar todo"
+    top_button: "Marcar los N mejores"
+    country_button: "Marcar los mejores de cada país"
+    clear_button: "Quitar todas las marcas"
     title_top: "Preseleccionar a los N mejores"
     title_country: "Preseleccionar al mejor de cada país"
     title_clear: "Quitar todas las marcas de clasificado"
@@ -6347,7 +6337,6 @@ results_desk:
     table: "Mesa"
     entrant: "Participante"
     team: "Pareja / equipo"
-    country: "País"
     result: "Resultado"
     entered: "Introducido"
     add_result: "Añadir resultado"
@@ -6363,6 +6352,8 @@ results_desk:
     empty_filter: "Ningún participante coincide."
     taken_by: "La mesa %number% es de %name%."
     swap: "Intercambiarlos"
+    give: "Asignar número de mesa"
+    more: "Más"
   editor:
     kind: "Tipo de resultado"
     value: "Tiempo o piezas colocadas"
@@ -6405,8 +6396,6 @@ results_desk:
     waiting: "1 en espera - sin conexión|%count% en espera - sin conexión"
     gone: "Ronda eliminada"
   counts:
-    entries: "1 participante|%count% participantes"
-    results: "1 con resultado|%count% con resultado"
     qualified: "1 clasificado|%count% clasificados"
   error:
     sign_in: "Has cerrado sesión: inicia sesión de nuevo en otra pestaña y reintenta."

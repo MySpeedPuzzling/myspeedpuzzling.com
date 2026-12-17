@@ -209,9 +209,17 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`).
 - **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.
 
+## The event day
+
+- `compact` (a variable of `event_manage/_layout.html.twig`) for a tool used in the hall: on a phone the event's head is its
+  name and the tabs, so the tool starts on the first screen.
+- A page of one round starts with `event_manage/_round_head.html.twig`, `current` = the page; embed it to fill `ways` (the Results
+  desk's round switch).
+- Results and Results desk: `competitions-management/results-desk.md`.
+
 ## Left for the next package
 
-- Results overview, Results desk, the online timing pages and the wizard still show 12:00 for a round of which only the day is
+- The online timing pages and the wizard still show 12:00 for a round of which only the day is
   known, and write times with `format_datetime` / `zoned_datetime` (the Round Stopwatch page too).
 - The toolkit says "Judges" where the event's pages say "Referees".
 - The pages a referee reaches from the referee link, and what a referee finds in "You organize".

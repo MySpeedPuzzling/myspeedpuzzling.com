@@ -5600,7 +5600,6 @@ competition:
     editions: "Editions"
     puzzles: "Puzzles"
     add_puzzle: "Add puzzle"
-    no_rounds: "No rounds yet. Each round represents a timed puzzle-solving session — add one to assign puzzles and track times."
     no_editions: "No editions yet. Each edition is one occurrence of this recurring event — add one to start managing it."
     hidden_until_start: "Hidden until start"
     participants_coming_soon: "Participant management is expected to be ready by %date%."
@@ -6785,7 +6784,6 @@ results_replace:
 
 results_desk:
     title: "Results desk"
-    pieces: "%pieces% pieces"
     round_switch: "Round"
     close: "Close"
     noscript: "The results desk needs JavaScript."
@@ -6797,22 +6795,17 @@ results_desk:
         seating_not_used: "not used"
     overview:
         button: "Results overview"
-        title: "Results overview"
         referees: "Referees"
-        intro: "Every round at a glance during the event: results entered, qualified, seating and publication - and the way into each round's live entry, results and seating."
-        caption: "Rounds of the event with their official results"
-        tables_off: "not used"
-        column:
-            round: "Round"
-            starts: "Starts"
-            entries: "Entries"
-            results: "Results entered"
-            qualified: "Qualified"
-            tables: "Tables"
-            published: "Published"
-            tools: "Tools"
+        help: "What still waits for times or for publishing. It keeps itself up to date."
+        empty_title: "No rounds yet"
+        empty: "Add the first round - its results are entered and published here."
+        menu: "More for the results"
+        group:
+            today: "Today"
+            unfinished: "Still to finish"
+            to_come: "To come"
+            done: "Done"
     export:
-        button: "Export"
         xlsx: "Excel (XLSX)"
         sheet: "Results"
         csv: "CSV"
@@ -6842,7 +6835,6 @@ results_desk:
     publication:
         published: "Published"
         not_published: "Not published"
-        not_published_help: "Only organisers see these results."
         public_page: "Public page"
         since: "since %time%"
     publish:
@@ -6880,11 +6872,9 @@ results_desk:
         keep_all_mine: "Keep all mine"
         take_all_theirs: "Take all theirs"
     helper:
-        group_label: "Qualification helpers"
-        label: "Pre-select:"
-        top_button: "Top N"
-        country_button: "Best of each country"
-        clear_button: "Clear all"
+        top_button: "Mark the top N"
+        country_button: "Mark the best of each country"
+        clear_button: "Clear all marks"
         title_top: "Pre-select the top N"
         title_country: "Pre-select the best of each country"
         title_clear: "Clear every qualified mark"
@@ -6918,7 +6908,6 @@ results_desk:
         table: "Table"
         entrant: "Entrant"
         team: "Pair / team"
-        country: "Country"
         result: "Result"
         entered: "Entered"
         add_result: "Add result"
@@ -6934,6 +6923,8 @@ results_desk:
         empty_filter: "No entry matches."
         taken_by: "Table %number% is %name%'s."
         swap: "Swap them"
+        give: "Give a table number"
+        more: "More"
     editor:
         kind: "Kind of result"
         value: "Time or pieces placed"
@@ -6976,8 +6967,6 @@ results_desk:
         not_saved: "1 not saved|%count% not saved"
         waiting: "1 waiting - offline|%count% waiting - offline"
     counts:
-        entries: "1 entry|%count% entries"
-        results: "1 with a result|%count% with a result"
         qualified: "1 qualified|%count% qualified"
     error:
         sign_in: "You are signed out - sign in again in another tab and retry."

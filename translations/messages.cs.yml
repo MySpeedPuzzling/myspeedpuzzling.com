@@ -5118,7 +5118,6 @@ qr_code:
   "editions": "Edice"
   "puzzles": "Puzzle"
   "add_puzzle": "Přidat puzzle"
-  "no_rounds": "Zatím žádná kola. Každé kolo je skládací session s časovým limitem — přidejte kolo pro přiřazení puzzlí a měření časů."
   "no_editions": "Zatím žádné edice. Každá edice je jedno konání této pravidelné události — přidejte první."
   "hidden_until_start": "Skryto do začátku"
   "participants_coming_soon": "Správa účastníků by měla být připravena do %date%."
@@ -6283,7 +6282,6 @@ results_replace:
   not_carried: "Teď jsi v kole %round%. Zatím se sem nic nezadalo - najdi soutěžícího nebo tým a zadej výsledek."
 results_desk:
   title: "Výsledkový pult"
-  pieces: "%pieces% dílků"
   round_switch: "Kolo"
   close: "Zavřít"
   noscript: "Výsledkový pult vyžaduje JavaScript."
@@ -6295,22 +6293,17 @@ results_desk:
     seating_not_used: "nepoužito"
   overview:
     button: "Přehled výsledků"
-    title: "Přehled výsledků"
-    intro: "Všechna kola na první pohled během události: zadané výsledky, postupující, rozsazení a zveřejnění - a cesta do živého zadávání, výsledků a rozsazení každého kola."
-    caption: "Kola události s jejich oficiálními výsledky"
-    tables_off: "nepoužito"
-    column:
-      round: "Kolo"
-      starts: "Začátek"
-      entries: "Soutěžící"
-      results: "Zadané výsledky"
-      qualified: "Postupující"
-      tables: "Stoly"
-      published: "Zveřejněno"
-      tools: "Nástroje"
     referees: "Rozhodčí"
+    help: "Co ještě čeká na časy nebo na zveřejnění. Stránka se aktualizuje sama."
+    empty_title: "Zatím žádná kola"
+    empty: "Přidej první kolo - jeho výsledky se tu budou zadávat a zveřejňovat."
+    menu: "Další možnosti výsledků"
+    group:
+      today: "Dnes"
+      unfinished: "Zbývá dokončit"
+      to_come: "Teprve budou"
+      done: "Hotovo"
   export:
-    button: "Export"
     xlsx: "Excel (XLSX)"
     csv: "CSV"
     yes: "ano"
@@ -6340,7 +6333,6 @@ results_desk:
   publication:
     published: "Zveřejněno"
     not_published: "Nezveřejněno"
-    not_published_help: "Tyto výsledky vidí jen organizátoři."
     public_page: "Veřejná stránka"
     since: "od %time%"
   publish:
@@ -6374,11 +6366,9 @@ results_desk:
     keep_all_mine: "Ponechat všechny moje"
     take_all_theirs: "Vzít všechny jejich"
   helper:
-    group_label: "Pomocníci pro postup"
-    label: "Předvybrat:"
-    top_button: "Prvních N"
-    country_button: "Nejlepší z každé země"
-    clear_button: "Zrušit vše"
+    top_button: "Označit prvních N"
+    country_button: "Označit nejlepší z každé země"
+    clear_button: "Zrušit všechna označení"
     title_top: "Předvybrat prvních N"
     title_country: "Předvybrat nejlepší z každé země"
     title_clear: "Zrušit všechny značky postupu"
@@ -6412,7 +6402,6 @@ results_desk:
     table: "Stůl"
     entrant: "Soutěžící"
     team: "Dvojice / tým"
-    country: "Země"
     result: "Výsledek"
     entered: "Zadáno"
     add_result: "Přidat výsledek"
@@ -6428,6 +6417,8 @@ results_desk:
     empty_filter: "Žádný soutěžící neodpovídá."
     taken_by: "Stůl %number% patří: %name%."
     swap: "Prohodit je"
+    give: "Přidělit číslo stolu"
+    more: "Další"
   editor:
     kind: "Druh výsledku"
     value: "Čas nebo položené dílky"
@@ -6470,8 +6461,6 @@ results_desk:
     waiting: "1 čeká - offline|%count% čekají - offline|%count% čeká - offline"
     gone: "Kolo smazáno"
   counts:
-    entries: "1 soutěžící|%count% soutěžící|%count% soutěžících"
-    results: "1 s výsledkem|%count% s výsledkem|%count% s výsledkem"
     qualified: "1 postupující|%count% postupující|%count% postupujících"
   error:
     sign_in: "Jste odhlášeni - přihlaste se znovu na jiné kartě a zkuste to znovu."

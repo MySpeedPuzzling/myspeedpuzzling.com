@@ -70,10 +70,10 @@ final class OfficialResultsNavigationTest extends WebTestCase
         self::assertCount(5, $crawler->filter('[data-overview-round] [data-round-tool="stopwatch"]'));
         self::assertSame(
             '/en/manage-round-stopwatch/' . OfficialResultsFixture::ROUND_GROUP_A,
-            $crawler->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] [data-round-tool="stopwatch"]')->attr('href'),
+            explode('?', (string) $crawler->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] [data-round-tool="stopwatch"]')->attr('href'))[0],
         );
 
-        self::assertSame('/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, $crawler->filter('[data-results-tool="referees"]')->attr('href'));
+        self::assertSame('/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, explode('?', (string) $crawler->filter('[data-results-tool="referees"]')->attr('href'))[0]);
     }
 
     public function testTheStopwatchControlPageReachesTheLiveEntry(): void

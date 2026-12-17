@@ -5109,7 +5109,6 @@ competition:
   "editions": "Éditions"
   "puzzles": "Puzzles"
   "add_puzzle": "Ajouter un puzzle"
-  "no_rounds": "Pas encore de manches. Chaque manche est une session de puzzle avec un temps limité — ajoutez-en une pour attribuer des puzzles et mesurer les temps."
   "no_editions": "Pas encore d'éditions. Chaque édition correspond à une occurrence de cet événement récurrent — ajoutez la première."
   "hidden_until_start": "Masqué jusqu'au début"
   "participants_coming_soon": "La gestion des participants devrait être prête d'ici %date%."
@@ -6274,7 +6273,6 @@ results_replace:
   not_carried: "Vous êtes maintenant dans %round%. Rien n'a encore été saisi ici - cherchez le concurrent et saisissez le résultat."
 results_desk:
   title: "Bureau des résultats"
-  pieces: "%pieces% pièces"
   round_switch: "Manche"
   close: "Fermer"
   noscript: "Le bureau des résultats nécessite JavaScript."
@@ -6286,22 +6284,17 @@ results_desk:
     seating_not_used: "non utilisé"
   overview:
     button: "Vue d'ensemble des résultats"
-    title: "Vue d'ensemble des résultats"
-    intro: "Toutes les manches d'un coup d'œil pendant l'événement : résultats saisis, qualifiés, plan de table et publication - et l'accès à la saisie en direct, aux résultats et au plan de table de chaque manche."
-    caption: "Manches de l'événement avec leurs résultats officiels"
-    tables_off: "non utilisé"
-    column:
-      round: "Manche"
-      starts: "Début"
-      entries: "Concurrents"
-      results: "Résultats saisis"
-      qualified: "Qualifiés"
-      tables: "Tables"
-      published: "Publié"
-      tools: "Outils"
     referees: "Arbitres"
+    help: "Ce qui attend encore des temps ou une publication. La page se met à jour toute seule."
+    empty_title: "Pas encore de manches"
+    empty: "Ajoutez la première manche : ses résultats se saisissent et se publient ici."
+    menu: "Plus d'options pour les résultats"
+    group:
+      today: "Aujourd'hui"
+      unfinished: "À terminer"
+      to_come: "À venir"
+      done: "Terminées"
   export:
-    button: "Exporter"
     xlsx: "Excel (XLSX)"
     csv: "CSV"
     yes: "oui"
@@ -6331,7 +6324,6 @@ results_desk:
   publication:
     published: "Publié"
     not_published: "Non publié"
-    not_published_help: "Seuls les organisateurs voient ces résultats."
     public_page: "Page publique"
     since: "depuis %time%"
   publish:
@@ -6365,11 +6357,9 @@ results_desk:
     keep_all_mine: "Tout garder du mien"
     take_all_theirs: "Tout prendre du sien"
   helper:
-    group_label: "Aides à la qualification"
-    label: "Présélectionner :"
-    top_button: "Top N"
-    country_button: "Meilleur de chaque pays"
-    clear_button: "Tout effacer"
+    top_button: "Marquer les N premiers"
+    country_button: "Marquer les meilleurs de chaque pays"
+    clear_button: "Effacer toutes les marques"
     title_top: "Présélectionner les N premiers"
     title_country: "Présélectionner le meilleur de chaque pays"
     title_clear: "Effacer toutes les marques de qualification"
@@ -6403,7 +6393,6 @@ results_desk:
     table: "Table"
     entrant: "Concurrent"
     team: "Duo / équipe"
-    country: "Pays"
     result: "Résultat"
     entered: "Saisi"
     add_result: "Ajouter un résultat"
@@ -6419,6 +6408,8 @@ results_desk:
     empty_filter: "Aucun concurrent ne correspond."
     taken_by: "La table %number% est celle de %name%."
     swap: "Les échanger"
+    give: "Attribuer un numéro de table"
+    more: "Plus"
   editor:
     kind: "Type de résultat"
     value: "Temps ou pièces posées"
@@ -6461,8 +6452,6 @@ results_desk:
     waiting: "1 en attente - hors ligne|%count% en attente - hors ligne"
     gone: "Manche supprimée"
   counts:
-    entries: "1 concurrent|%count% concurrents"
-    results: "1 avec un résultat|%count% avec un résultat"
     qualified: "1 qualifié|%count% qualifiés"
   error:
     sign_in: "Vous êtes déconnecté(e) - reconnectez-vous dans un autre onglet et réessayez."

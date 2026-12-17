@@ -5042,7 +5042,6 @@ qr_code:
   "editions": "エディション"
   "puzzles": "パズル"
   "add_puzzle": "パズルを追加"
-  "no_rounds": "まだラウンドがありません。各ラウンドは制限時間付きのパズルセッションです。ラウンドを追加してパズルの割り当てとタイム計測を始めましょう。"
   "no_editions": "まだエディションがありません。各エディションはこの定期イベントの1回分です。最初のエディションを追加しましょう。"
   "hidden_until_start": "開始まで非表示"
   "participants_coming_soon": "参加者管理は%date%までに準備される予定です。"
@@ -6207,7 +6206,6 @@ results_replace:
   not_carried: "現在は%round%です。ここにはまだ何も入力されていません。エントリーを探して結果を入力してください。"
 results_desk:
   title: "結果デスク"
-  pieces: "%pieces%ピース"
   round_switch: "ラウンド"
   close: "閉じる"
   noscript: "結果デスクにはJavaScriptが必要です。"
@@ -6219,22 +6217,17 @@ results_desk:
     seating_not_used: "未使用"
   overview:
     button: "結果一覧"
-    title: "結果一覧"
-    intro: "開催中のすべてのラウンドを一目で確認できます：入力済みの結果、通過者、座席配置、公開状況。各ラウンドのライブ入力、結果、座席配置にもここから移動できます。"
-    caption: "イベントのラウンドと公式結果"
-    tables_off: "未使用"
-    column:
-      round: "ラウンド"
-      starts: "開始"
-      entries: "エントリー"
-      results: "入力済み結果"
-      qualified: "通過"
-      tables: "テーブル"
-      published: "公開"
-      tools: "ツール"
     referees: "審判"
+    help: "タイムの入力待ちや公開待ちのラウンドです。自動で更新されます。"
+    empty_title: "まだラウンドがありません"
+    empty: "最初のラウンドを追加すると、ここで結果の入力と公開ができます。"
+    menu: "結果のその他のメニュー"
+    group:
+      today: "今日"
+      unfinished: "未完了"
+      to_come: "今後"
+      done: "終了"
   export:
-    button: "エクスポート"
     xlsx: "Excel（XLSX）"
     csv: "CSV"
     yes: "はい"
@@ -6264,7 +6257,6 @@ results_desk:
   publication:
     published: "公開中"
     not_published: "未公開"
-    not_published_help: "これらの結果は主催者のみに表示されます。"
     public_page: "公開ページ"
     since: "%time%から"
   publish:
@@ -6298,11 +6290,9 @@ results_desk:
     keep_all_mine: "すべて自分のを残す"
     take_all_theirs: "すべて相手のを採用"
   helper:
-    group_label: "通過者の選択ヘルパー"
-    label: "事前選択："
-    top_button: "上位N"
-    country_button: "各国の最上位"
-    clear_button: "すべて解除"
+    top_button: "上位N組をマーク"
+    country_button: "各国の上位をマーク"
+    clear_button: "マークをすべて解除"
     title_top: "上位Nを事前選択"
     title_country: "各国の最上位を事前選択"
     title_clear: "すべての通過マークを解除"
@@ -6336,7 +6326,6 @@ results_desk:
     table: "テーブル"
     entrant: "出場者"
     team: "ペア / チーム"
-    country: "国"
     result: "結果"
     entered: "入力"
     add_result: "結果を追加"
@@ -6352,6 +6341,8 @@ results_desk:
     empty_filter: "一致するエントリーはありません。"
     taken_by: "テーブル%number%は%name%が使用しています。"
     swap: "入れ替える"
+    give: "テーブル番号を付ける"
+    more: "その他"
   editor:
     kind: "結果の種類"
     value: "タイムまたははめたピース"
@@ -6394,8 +6385,6 @@ results_desk:
     waiting: "待機%count%件 - オフライン"
     gone: "ラウンド削除済み"
   counts:
-    entries: "%count%エントリー"
-    results: "結果あり%count%件"
     qualified: "通過%count%件"
   error:
     sign_in: "サインアウトされています。別のタブで再度サインインして、もう一度お試しください。"

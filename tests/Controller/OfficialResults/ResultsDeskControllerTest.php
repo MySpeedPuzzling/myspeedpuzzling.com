@@ -163,6 +163,11 @@ final class ResultsDeskControllerTest extends WebTestCase
         self::assertNull($crawler->filter('[data-publish-action="publish"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-publish-action="unpublish"]')->attr('hidden'));
         self::assertSame('Pair / team', $crawler->filter('thead th')->eq(2)->text());
+        // In the event's frame, under the round's head - one solid button: times are missing, so it is "Enter times"
+        self::assertSame('page', $crawler->filter('[data-event-tab="results"]')->attr('aria-current'));
+        self::assertCount(1, $crawler->filter('[data-round-head="' . OfficialResultsFixture::ROUND_PAIRS . '"]'));
+        self::assertStringContainsString('btn-outline-primary', (string) $crawler->filter('[data-publish-action="publish"]')->attr('class'));
+        self::assertStringContainsString('btn-primary', (string) $crawler->filter('[data-results-desk-target="enterLink"]')->attr('class'));
 
         $state = self::decode($crawler->filter('[data-controller="results-desk"]'), 'data-results-desk-state-value');
         self::assertIsArray($state['entries']);

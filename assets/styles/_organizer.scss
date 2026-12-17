@@ -349,6 +349,16 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// Only a ⋯ menu beside it: in the corner on a phone too
+.mng-section-head:has(> .mng-row-aside > .mng-menu:only-child) {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+
+    > div:first-child {
+        flex-basis: 0;
+    }
+}
+
 .mng-section-title {
     margin: 0;
     font-size: 1.25rem;
@@ -3473,6 +3483,28 @@ html:has(.has-bar) {
         padding: .75rem;
         color: $mng-ink;
         font-size: .9375rem;
+    }
+}
+
+// A tool used in the hall: on a phone the event is its name and the tabs, its dates and buttons are on its other pages
+.mng--compact {
+    @include media-breakpoint-down(md) {
+        > .mng-head {
+            margin-bottom: .25rem;
+
+            .mng-title {
+                font-size: 1.25rem;
+            }
+
+            .mng-facts,
+            .mng-head-actions {
+                display: none;
+            }
+        }
+
+        .mng-round-head {
+            margin: 1rem 0;
+        }
     }
 }
 

@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { officialResultsRequest, isGone } from '../official_results_api.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { startedAtMs } from '../round_stopwatch_clock.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 const REFRESH_EVERY_MS = 60000;
 const HIDDEN_LONG_MS = 10000;
@@ -16,9 +17,9 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
  * The results overview's counters follow the rounds' private Mercure topics (docs/features/competitions-management/
  * results-desk.md): one stream for all of them with the token the page came with (official_results_events.js), every
  * official results update carries the round's progress (RoundResultsOverview). The rows are server-rendered; this only
- * rewrites the numbers and badges of the round that changed. A refresh signal, the stream opening again, the tab
- * coming back and a minute while it is shown fetch every round's progress again (`official_results_competition_state`,
- * one statement) - its answer also renews the stream's token.
+ * rewrites the numbers of the round that changed and shows the parts of its phase (`data-overview-when`). A refresh
+ * signal, the stream opening again, the tab coming back and a minute while it is shown fetch every round's progress again
+ * (`official_results_competition_state`, one statement) - its answer also renews the stream's token.
  */
 export default class extends Controller {
     static values = {
@@ -60,6 +61,19 @@ export default class extends Controller {
         this.startTimers.clear();
         this.startChecks.clear();
         document.removeEventListener('visibilitychange', this.onVisibility);
+    }
+
+    qualifiedText(count) {
+        const { message, locale } = this.textsValue.qualified;
+
+        return (chooseTranslation(message, count, locale) ?? String(count)).replaceAll('%count%', String(count));
+    }
+
+    /**
+     * "Advance the qualified" of the page's ⋯ menu: its dialog stands outside the menu (advance_qualified_controller.js)
+     */
+    openAdvance() {
+        window.dispatchEvent(new CustomEvent('advance-qualified:open'));
     }
 
     row(roundId) {
@@ -127,37 +141,34 @@ export default class extends Controller {
         }
 
         const entries = round.entries ?? {};
-        const set = (field, text) => {
-            row.querySelectorAll(`[data-overview-field="${field}"]`).forEach((element) => { element.textContent = text; });
+        const total = entries.total ?? 0;
+        const withResult = entries.withResult ?? 0;
+        const set = (field, text, shown = true) => {
+            row.querySelectorAll(`[data-overview-field="${field}"]`).forEach((element) => {
+                (element.querySelector('a') ?? element).textContent = text;
+                element.hidden = !shown;
+            });
         };
+        const words = (text, params) => Object.entries(params).reduce((said, [key, value]) => said.replaceAll(`%${key}%`, String(value)), text);
 
-        set('entries', String(entries.total ?? 0));
-        set('results', `${entries.withResult ?? 0} / ${entries.total ?? 0}`);
-        set('qualified', String(entries.qualified ?? 0));
+        set('results', words(this.textsValue.entered, { done: withResult, total }));
+        set('qualified', this.qualifiedText(entries.qualified ?? 0), (entries.qualified ?? 0) > 0);
 
         const progress = row.querySelector('[data-overview-progress]');
         if (progress) {
-            const percent = entries.total > 0 ? Math.round((entries.withResult / entries.total) * 100) : 0;
-            progress.style.width = `${percent}%`;
-            progress.closest('[role="progressbar"]')?.setAttribute('aria-valuenow', String(percent));
+            progress.style.width = `${total > 0 ? Math.min(100, Math.round((withResult / total) * 100)) : 0}%`;
         }
 
-        const tables = row.querySelector('[data-overview-field="tables"]');
-        if (tables && !this.isOnlineValue) {
+        if (!this.isOnlineValue) {
             const seated = entries.withTableNumber ?? 0;
-            const total = entries.total ?? 0;
-
-            if (round.tableNumbersOff) {
-                tables.textContent = this.textsValue.tables_off;
-                tables.className = 'text-body-secondary';
-            } else {
-                tables.textContent = `${seated} / ${total}`;
-                tables.className = total > 0 && seated >= total ? 'text-success' : (round.tablesReadiness === true ? 'text-warning-emphasis' : '');
-            }
+            set('tables', words(this.textsValue.tables, { assigned: seated, total }), round.tablesReadiness === true && seated < total);
         }
 
-        row.querySelectorAll('[data-overview-published]').forEach((element) => {
-            element.hidden = (element.dataset.overviewPublished === 'true') !== (round.resultsPublished === true);
+        // What to do there now follows the numbers (LeagueNightState::of()): the last time in = publish, published = look
+        const phase = round.resultsPublished === true ? 'published' : (total === 0 ? 'empty' : (withResult === 0 ? 'open' : (withResult >= total ? 'entered' : 'partly')));
+        row.dataset.overviewPhase = phase;
+        row.querySelectorAll('[data-overview-when]').forEach((element) => {
+            element.hidden = !element.dataset.overviewWhen.split(' ').includes(phase);
         });
 
         this.updateStopwatch(row, round);

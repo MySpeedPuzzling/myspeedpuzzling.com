@@ -7,13 +7,14 @@ namespace SpeedPuzzling\Web\Services;
 use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Results\EventRound;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
 
 /**
- * The rounds of one event for its organiser (Overview, Rounds): when each is played at the venue and what it waits for -
+ * The rounds of one event for its organiser (Overview, Rounds, Results): when each is played at the venue and what it waits for -
  * the same states as a league's nights (LeagueNightState), so LeagueNightsNow picks the one to work on. Two statements.
  */
 readonly final class EventRounds
@@ -21,14 +22,17 @@ readonly final class EventRounds
     public function __construct(
         private GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         private OfficialResultsRounds $officialResultsRounds,
+        private GetCompetitionEvents $getCompetitionEvents,
         private ClockInterface $clock,
     ) {
     }
 
     /**
+     * @param bool $withPublicPages the address of each round's public results page too (a statement more)
+     *
      * @return list<EventRound> by start
      */
-    public function of(string $competitionId): array
+    public function of(string $competitionId, bool $withPublicPages = false): array
     {
         $now = $this->clock->now();
         $managed = [];
@@ -39,7 +43,7 @@ readonly final class EventRounds
 
         $rounds = [];
 
-        foreach ($this->officialResultsRounds->ofRounds($competitionId, $managed) as $resultsRound) {
+        foreach ($this->officialResultsRounds->ofRounds($competitionId, $managed, $withPublicPages ? $this->getCompetitionEvents->referenceById($competitionId) : null) as $resultsRound) {
             $round = $managed[$resultsRound->id()];
             $results = $resultsRound->overview;
             $zone = new DateTimeZone($round->timezone);
@@ -59,6 +63,7 @@ readonly final class EventRounds
                     : LeagueNightState::of($results->resultsPublishedAt !== null, $round->startsAt <= $now, $results->entriesTotal, $results->entriesWithResult),
                 entries: $results->entriesTotal,
                 withResult: $results->entriesWithResult,
+                official: $resultsRound,
             );
         }
 

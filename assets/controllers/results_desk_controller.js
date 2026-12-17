@@ -56,6 +56,7 @@ export default class extends Controller {
         'tbody', 'tableColumn', 'syncPill', 'banner', 'conflictBar', 'counts', 'readiness', 'publication', 'search',
         'filter', 'emptyState', 'helperModal', 'helperBody', 'helperSummary', 'helperApply', 'publishModal',
         'publishModalTitle', 'publishModalBody', 'publishConfirm', 'revealMissed', 'divisionColumn', 'divisionFilter', 'qualifiedColumn',
+        'table', 'progress', 'publishButton', 'enterLink',
     ];
 
     static values = {
@@ -96,6 +97,8 @@ export default class extends Controller {
         this.generation = 0;
         // The division chip chosen (a round with divisions): 'all' | a division id | 'none' (entries without one)
         this.divisionFilter = 'all';
+        // "Give a table number" of a row's ⋯ menu on a round where nobody has one yet: the column shows from then on
+        this.tablesAsked = false;
 
         this.replaceEntries(this.stateValue.entries ?? []);
         // Replacing saved results (asksBeforeReplacing()): was the round mostly filled when the desk opened, asked since
@@ -416,11 +419,8 @@ export default class extends Controller {
     renderTable() {
         const usesTables = this.usesTableNumbers();
         this.tableColumnTargets.forEach((column) => { column.hidden = !usesTables; });
-        // d-sm-table-cell (the column is hidden below sm, real events L5) would win over [hidden] - toggled with it
-        this.divisionColumnTargets.forEach((column) => {
-            column.hidden = !this.usesDivisions();
-            column.classList.toggle('d-sm-table-cell', this.usesDivisions());
-        });
+        this.divisionColumnTargets.forEach((column) => { column.hidden = !this.usesDivisions(); });
+        this.renderColumns();
         this.renderDivisionFilter();
         this.renderQualifiedColumn();
 
@@ -455,7 +455,7 @@ export default class extends Controller {
                 }
             }
 
-            row.classList.toggle('table-success', entry.qualified === true);
+            row.classList.toggle('is-marked', entry.qualified === true);
 
             const expected = previous === null ? tbody.firstElementChild : previous.nextElementSibling;
             if (expected !== row) {
@@ -502,46 +502,42 @@ export default class extends Controller {
         const name = entry.displayName ?? '';
         const cells = [];
 
-        cells.push(`<td class="text-end fw-semibold text-nowrap">${this.rankHtml(entry)}</td>`);
+        cells.push(`<td class="is-rank">${this.rankHtml(entry)}</td>`);
 
-        // Phone width (real events L5): the Division column is hidden below sm - the chip goes under the entrant's name
-        const divisionChip = this.usesDivisions() && entry.division ? `<span class="badge text-bg-light border fw-normal">${escapeHtml(entry.division.name)}</span>` : '';
+        // Phone width (real events L5): the Division column is hidden below xl - the chip goes under the entrant's name
+        const divisionChip = this.usesDivisions() && entry.division ? `<span class="mng-pill">${escapeHtml(entry.division.name)}</span>` : '';
 
         if (this.usesDivisions()) {
-            cells.push(`<td class="small d-none d-sm-table-cell" data-division-cell>${divisionChip !== '' ? divisionChip : '<span class="text-body-secondary">—</span>'}</td>`);
+            cells.push(`<td class="is-division" data-division-cell>${divisionChip !== '' ? divisionChip : '<span class="text-body-secondary">—</span>'}</td>`);
         }
 
         if (usesTables) {
-            cells.push(`<td class="text-nowrap">
-                <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none results-desk-cell" data-action="results-desk#editTable" data-ref="${ref}" data-focus-key="table:${ref}" aria-label="${escapeHtml(this.t('edit_table_label', { name }))}">${entry.tableNumber !== null && entry.tableNumber !== undefined ? escapeHtml(this.tableName(entry.tableNumber)) : '<span class="text-body-secondary">—</span>'}</button>
+            cells.push(`<td class="is-table">
+                <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none results-desk-cell" data-action="results-desk#editTable" data-ref="${ref}" data-focus-key="table:${ref}" aria-label="${escapeHtml(this.t('edit_table_label', { name }))}"><span class="results-desk-phone">${escapeHtml(this.t('table_label'))} </span>${entry.tableNumber !== null && entry.tableNumber !== undefined ? escapeHtml(this.tableName(entry.tableNumber)) : '<span class="text-body-secondary">—</span>'}</button>
                 ${this.cellState(entry, TABLE)}
             </td>`);
         }
 
-        // Phone width (real events L1): the Country and Entered columns are hidden below sm / md so the result column
-        // shows without a sideways scroll - the flags go next to the name, "entered by" under the result (Division: above)
-        const flags = this.flagsHtml(entry.countries ?? []);
-        // A named pair/team lists its members with their flags already (entrantHtml()) - on a phone no second set
-        // stacked above the name (four flags of a team pushed the row wide; spws-demo-ux-leftovers.md §7)
-        const membersFlagged = entry.kind !== 'person' && entry.name !== null && (entry.members ?? []).length > 0;
-        cells.push(`<td>${flags !== '' && !membersFlagged ? `<span class="d-sm-none float-end ms-1">${flags}</span>` : ''}${this.entrantHtml(entry)}${divisionChip !== '' ? `<div class="d-sm-none small mt-1">${divisionChip}</div>` : ''}${this.takeOutHtml(entry)}</td>`);
-        cells.push(`<td class="text-nowrap d-none d-sm-table-cell">${flags}</td>`);
+        cells.push(`<td class="is-entrant">${this.entrantHtml(entry)}${divisionChip !== '' ? `<div class="results-desk-division mt-1">${divisionChip}</div>` : ''}</td>`);
+        // "Entered" is a column from 992 px - below it, it stands under the result (real events L1)
         const entered = this.enteredHtml(this.entries.get(entry.ref));
-        cells.push(`<td>
+        cells.push(`<td class="is-result">
             <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}">${entry.result === null ? `<span class="text-body-secondary">${escapeHtml(this.t('add_result'))}</span>` : escapeHtml(this.formatResult(entry.result, this.shown(entry, MISSING_PIECES)))}</button>
             ${this.recordHtml(entry)}
             ${this.cellState(entry, RESULT)}
             ${this.pickFormat() !== null ? this.cellState(entry, PUZZLES) : ''}
             ${this.pending.get(entry.ref, MISSING_PIECES) !== null ? this.cellState(entry, MISSING_PIECES) : ''}
-            ${entered !== '' ? `<div class="d-md-none small text-body-secondary mt-1">${entered}</div>` : ''}
+            ${entered !== '' ? `<div class="results-desk-entered">${entered}</div>` : ''}
         </td>`);
-        cells.push(`<td class="small text-body-secondary d-none d-md-table-cell">${entered}</td>`);
-        cells.push(`<td class="text-center" data-qualified-cell${this.showsQualified() ? '' : ' hidden'}>
-            <label class="results-desk-check d-inline-flex align-items-center justify-content-center">
+        cells.push(`<td class="is-entered">${entered}</td>`);
+        cells.push(`<td class="is-qualified" data-qualified-cell${this.showsQualified() ? '' : ' hidden'}>
+            <label class="results-desk-check">
+                <span class="results-desk-phone">${escapeHtml(this.t('qualified_yes'))}</span>
                 <input type="checkbox" class="form-check-input m-0" data-action="change->results-desk#toggleQualified" data-ref="${ref}" data-focus-key="qualified:${ref}" ${entry.qualified ? 'checked' : ''} aria-label="${escapeHtml(this.t('qualified_label', { name }))}">
             </label>
             ${this.cellState(entry, QUALIFIED)}
         </td>`);
+        cells.push(`<td class="is-menu">${this.rowMenuHtml(entry, usesTables, name)}</td>`);
 
         return cells.join('');
     }
@@ -563,7 +559,51 @@ export default class extends Controller {
             return main;
         }
 
-        return `${main}<span class="small fw-normal text-body-secondary" data-overall-rank>${main === '' ? '' : '<span class="d-none d-sm-inline"> · </span><br class="d-sm-none">'}${escapeHtml(this.t('rank_overall', { rank: parts.overall }))}</span>`;
+        return `${main}<span class="small fw-normal text-body-secondary" data-overall-rank>${main === '' ? '' : '<span class="d-none d-lg-inline"> · </span><br class="d-lg-none">'}${escapeHtml(this.t('rank_overall', { rank: parts.overall }))}</span>`;
+    }
+
+    /**
+     * What is done once in a while with one entry: its first table number (a round where nobody has one shows no Table
+     * column), taking it out. Nothing to offer = no ⋯.
+     */
+    rowMenuHtml(entry, usesTables, name) {
+        const items = [
+            usesTables && !this.showsTables() ? `<button type="button" class="mng-menu-item" data-action="results-desk#giveTable" data-ref="${escapeHtml(entry.ref)}"><i class="bi bi-123" aria-hidden="true"></i>${escapeHtml(this.t('give_table'))}</button>` : '',
+            this.takeOutHtml(entry),
+        ].filter((item) => item !== '');
+
+        if (items.length === 0) {
+            return '';
+        }
+
+        const label = escapeHtml(this.t('row_menu', { name }));
+
+        return `<details class="mng-menu" data-controller="organizer-menu">
+            <summary aria-label="${label}" title="${label}" data-focus-key="menu:${escapeHtml(entry.ref)}"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
+            <ul class="mng-menu-list">${items.map((item) => `<li>${item}</li>`).join('')}</ul>
+        </details>`;
+    }
+
+    showsTables() {
+        return this.usesTableNumbers() && (this.tablesAsked || [...this.entries.values()].some((entry) => Number.isInteger(this.shown(entry, TABLE))));
+    }
+
+    /** A column nobody has anything in is left out (_results-desk.scss) - its cells stay in every row, an edited one too. */
+    renderColumns() {
+        if (!this.hasTableTarget) {
+            return;
+        }
+
+        const entries = [...this.entries.values()];
+        this.tableTarget.classList.toggle('no-tables', !this.showsTables());
+        this.tableTarget.classList.toggle('no-divisions', !entries.some((entry) => entry.division));
+        this.tableTarget.classList.toggle('no-entered', !entries.some((entry) => entry.enteredAt));
+    }
+
+    giveTable(event) {
+        this.tablesAsked = true;
+        this.renderTable();
+        this.openEditor(event.currentTarget.dataset.ref, TABLE);
     }
 
     /**
@@ -618,9 +658,9 @@ export default class extends Controller {
         const html = chips.map((chip) => {
             const active = chip.value === this.divisionFilter;
 
-            return `<button type="button" class="btn btn-sm ${active ? 'btn-primary' : 'btn-outline-primary'} rounded-pill" data-action="results-desk#chooseDivision" data-division="${escapeHtml(chip.value)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(chip.label)}</button>`;
+            return `<button type="button" class="mng-chip" data-action="results-desk#chooseDivision" data-division="${escapeHtml(chip.value)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(chip.label)}</button>`;
         }).join('');
-        const row = `<div class="d-flex flex-wrap gap-1 mb-2">${html}</div>`;
+        const row = `<div class="mng-chips">${html}</div>`;
 
         if (this.divisionFilterTarget.dataset.html !== row) {
             this.divisionFilterTarget.innerHTML = row;
@@ -634,16 +674,19 @@ export default class extends Controller {
     }
 
     entrantHtml(entry) {
-        const lines = [`<div class="fw-semibold">${escapeHtml(entry.displayName ?? '')}</div>`];
+        // A named pair/team lists its members with their flags - no second set before its name (spws-demo-ux-leftovers.md §7)
+        const membersFlagged = entry.kind !== 'person' && entry.name !== null && (entry.members ?? []).length > 0;
+        const flags = membersFlagged ? '' : this.flagsHtml(entry.countries ?? []);
+        const lines = [`<div class="results-desk-name">${flags !== '' ? `${flags} ` : ''}${escapeHtml(entry.displayName ?? '')}</div>`];
 
         if (entry.kind === 'person') {
             if (entry.playerCode) {
                 const playerName = entry.playerName && entry.playerName !== entry.name ? ` ${escapeHtml(entry.playerName)}` : '';
-                lines.push(`<div class="small text-body-secondary">#${escapeHtml(String(entry.playerCode).toUpperCase())}${playerName}</div>`);
+                lines.push(`<div class="results-desk-people">#${escapeHtml(String(entry.playerCode).toUpperCase())}${playerName}</div>`);
             }
         } else if (entry.name !== null && (entry.members ?? []).length > 0) {
-            const members = entry.members.map((member) => `${this.flagsHtml(member.country ? [member.country] : [])} ${escapeHtml(member.name)}${member.playerCode ? ` <span class="text-body-secondary">#${escapeHtml(String(member.playerCode).toUpperCase())}</span>` : ''}`);
-            lines.push(`<div class="small">${members.join('<span class="text-body-secondary">, </span>')}</div>`);
+            const members = entry.members.map((member) => `${this.flagsHtml(member.country ? [member.country] : [])} ${escapeHtml(member.name)}${member.playerCode ? ` <span class="results-desk-code">#${escapeHtml(String(member.playerCode).toUpperCase())}</span>` : ''}`);
+            lines.push(`<div class="results-desk-people">${members.join(', ')}</div>`);
         }
 
         return lines.join('');
@@ -660,8 +703,8 @@ export default class extends Controller {
             return '';
         }
 
-        return `<button type="button" class="btn btn-sm btn-link p-0 small text-body-secondary text-start text-wrap results-desk-take-out" data-action="results-desk#takeOut" data-ref="${escapeHtml(entry.ref)}" data-focus-key="take-out:${escapeHtml(entry.ref)}">
-            <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>${escapeHtml(this.t('take_out'))}
+        return `<button type="button" class="mng-menu-item mng-menu-item--danger results-desk-take-out" data-action="results-desk#takeOut" data-ref="${escapeHtml(entry.ref)}" data-focus-key="take-out:${escapeHtml(entry.ref)}">
+            <i class="bi bi-box-arrow-left" aria-hidden="true"></i>${escapeHtml(this.t('take_out'))}
         </button>`;
     }
 
@@ -879,12 +922,29 @@ export default class extends Controller {
             const withoutDivision = this.usesDivisions() ? ranked.filter((entry) => !entry.division).length : 0;
 
             this.countsTarget.textContent = [
-                this.tc('count_entries', total),
-                this.tc('count_results', withResult),
+                this.t('count_entered', { done: withResult, total }),
                 ...(this.showsQualified() ? [this.tc('count_qualified', qualified)] : []),
                 // A round with divisions: entries without one have the overall rank only
                 ...(withoutDivision > 0 ? [this.tc('count_without_division', withoutDivision)] : []),
             ].join(' · ');
+        }
+
+        const allIn = total > 0 && withResult >= total;
+
+        if (this.hasProgressTarget) {
+            this.progressTarget.classList.toggle('mng-progress--done', allIn);
+            this.progressTarget.querySelector('.mng-progress-bar > span').style.width = `${total > 0 ? Math.round((withResult / total) * 100) : 0}%`;
+        }
+
+        // The one solid button: times missing = enter them, all in = publish
+        if (this.hasPublishButtonTarget) {
+            this.publishButtonTarget.classList.toggle('btn-primary', allIn);
+            this.publishButtonTarget.classList.toggle('btn-outline-primary', !allIn);
+        }
+
+        if (this.hasEnterLinkTarget) {
+            this.enterLinkTarget.classList.toggle('btn-primary', !allIn);
+            this.enterLinkTarget.classList.toggle('btn-outline-secondary', allIn);
         }
 
         if (this.hasReadinessTarget) {
@@ -904,7 +964,7 @@ export default class extends Controller {
 
     renderSync() {
         const counts = this.pending.counts();
-        let tone = 'success';
+        let tone = 'ok';
         let text = this.t('pill_all_saved');
         let banner = null;
 
@@ -921,22 +981,22 @@ export default class extends Controller {
             text = this.t('pill_forbidden');
             banner = 'forbidden';
         } else if (counts.conflict > 0) {
-            tone = 'warning';
+            tone = 'warn';
             text = this.tc('pill_conflicts', counts.conflict);
         } else if (counts.error > 0) {
             tone = 'danger';
             text = this.tc('pill_not_saved', counts.error);
         } else if ((this.transport === 'offline' || this.transport === 'server') && counts.total > 0) {
-            tone = 'warning';
+            tone = 'warn';
             text = this.tc('pill_waiting', counts.total);
             banner = 'offline';
         } else if (counts.total > 0) {
-            tone = 'secondary';
+            tone = 'info';
             text = this.t('pill_saving');
         }
 
         if (this.hasSyncPillTarget) {
-            this.syncPillTarget.className = `badge rounded-pill fs-6 fw-normal text-bg-${tone}`;
+            this.syncPillTarget.className = `mng-pill mng-pill--${tone}`;
             this.syncPillTarget.textContent = text;
         }
 
@@ -1106,7 +1166,7 @@ export default class extends Controller {
             const position = index + 1;
 
             return `<li class="d-flex flex-wrap gap-1 align-items-center mb-1" data-puzzle-row>
-                <span class="small text-body-secondary results-desk-puzzle-position">${position}.</span>
+                ${format.toSolve > 1 ? `<span class="small text-body-secondary results-desk-puzzle-position">${position}.</span>` : ''}
                 <select class="form-select form-select-sm w-auto" data-row-puzzle ${planned !== null && record === null ? `data-planned="${escapeHtml(planned)}"` : ''} ${index === 0 ? 'data-editor-input' : ''} aria-label="${escapeHtml(this.t('puzzles_row', { position }))}" data-action="change->results-desk#editorPreview">
                     <option value="">${escapeHtml(this.t('puzzles_choose'))}</option>${choices}
                 </select>
@@ -2146,6 +2206,13 @@ export default class extends Controller {
     }
 
     // ---------------------------------------------------------------- qualification helpers
+
+    /**
+     * "Advance the qualified" of a ⋯ menu: its dialog stands outside the menu (advance_qualified_controller.js)
+     */
+    openAdvance() {
+        window.dispatchEvent(new CustomEvent('advance-qualified:open'));
+    }
 
     openHelper(event) {
         const button = event.currentTarget;

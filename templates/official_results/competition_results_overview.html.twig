@@ -1,139 +1,77 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{#
+    Results of an event (docs/features/competitions-management/results-desk.md "Results overview"): what is on today, what
+    still waits for times or for publishing, what is to come, what is public. Variables: competition (CompetitionEvent),
+    rounds (list<EventRound>), now (LeagueNightsNow - whose button is solid), mercure (the rounds' private topics).
+#}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% set competition_id = competition.id %}
+{% set active = 'results' %}
+{% set page_title = 'event_manage.tabs.results'|trans %}
 
-{% block title %}{{ 'results_desk.overview.title'|trans }} - {{ competition.name }}{% endblock %}
-
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'results_desk.overview.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition', {competitionId: competition.id}), fallbackTitle: competition.name}) }}
-
+{% block event_content %}
     {% set overview_url = path('competition_results_overview', {competitionId: competition.id}) %}
-
-    <div class="pb-5"
-         data-controller="results-overview"
+    {% set back = {return: overview_url, return_title: page_title} %}
+    <div{% if rounds is not empty %} data-controller="results-overview"{% endif %}
          data-results-overview-state-url-value="{{ path('official_results_competition_state', {competitionId: competition.id}) }}"
          data-results-overview-mercure-value="{{ (mercure ?? {})|json_encode|e('html_attr') }}"
          data-results-overview-is-online-value="{{ competition.isOnline ? 'true' : 'false' }}"
-         data-results-overview-texts-value="{{ {tables_off: 'results_desk.overview.tables_off'|trans}|json_encode|e('html_attr') }}">
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-            <div>
-                <h1 class="h3 mb-1">{{ 'results_desk.overview.title'|trans }}</h1>
-                <p class="text-body-secondary mb-0">{{ competition.name }}</p>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-                {% if rounds|length > 1 %}
-                    {{ include('official_results/_advance_dialog.html.twig', {competition: competition, rounds: rounds}) }}
-                {% endif %}
-                <a href="{{ path('manage_competition_rounds', {competitionId: competition.id, return: overview_url, return_title: 'results_desk.overview.title'|trans}) }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-list-ol me-1" aria-hidden="true"></i>{{ 'competition.manage_rounds'|trans }}
-                </a>
-                {% if not competition.isOnline %}
-                    <a href="{{ path('competition_name_tags', {competitionId: competition.id}) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-results-tool="name-tags">
-                        <i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ 'name_tags.button'|trans }}
-                    </a>
-                {% endif %}
-                {{ include('official_results/_referees_link.html.twig', {competition_id: competition.id}) }}{% if competition.publishedStandings is not empty and is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id) %}{{ include('official_results/_standings_link.html.twig') }}{% endif %}
-            </div>
-        </div>
-
-        <p class="small text-body-secondary">{{ 'results_desk.overview.intro'|trans }}</p>
-
+         data-results-overview-texts-value="{{ {
+             entered: 'league_manage.night.entered'|trans,
+             tables: 'event_manage.round.tables'|trans,
+             qualified: browser_translation('results_desk.counts.qualified'),
+         }|json_encode|e('html_attr') }}">
         {# The event was deleted while the page was open (its JSON 404) - shown by the controller, which stops asking #}
-        <div data-results-overview-gone hidden><div class="alert alert-danger" role="alert">
-            <i class="bi bi-x-octagon me-1" aria-hidden="true"></i>{{ 'official_results.reason.competition_not_found'|trans }}
-        </div></div>
+        <div data-results-overview-gone hidden>{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'official_results.reason.competition_not_found'|trans}, with_context: false) }}</div>
 
-        {% if rounds|length == 0 %}
-            <p class="text-muted">{{ 'competition.no_rounds'|trans }}</p>
+        {% if rounds is empty %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-trophy', title: 'results_desk.overview.empty_title'|trans, text: 'results_desk.overview.empty'|trans} %}
+                {% block actions %}<a href="{{ path('add_competition_round', {competitionId: competition.id}|merge(back)) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}</a>{% endblock %}
+            {% endembed %}
         {% else %}
-            {# position-relative: the visually hidden texts in the table (position: absolute) stay inside the scroller -
-               without it they widen the page at 375 px (browser verification) #}
-            <div class="table-responsive position-relative">
-                <table class="table align-middle results-overview-table">
-                    <caption class="visually-hidden">{{ 'results_desk.overview.caption'|trans }}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ 'results_desk.overview.column.round'|trans }}</th>
-                            <th scope="col">{{ 'results_desk.overview.column.starts'|trans }}</th>
-                            <th scope="col" class="text-end">{{ 'results_desk.overview.column.entries'|trans }}</th>
-                            <th scope="col" style="min-width: 8rem;">{{ 'results_desk.overview.column.results'|trans }}</th>
-                            <th scope="col" class="text-end">{{ 'results_desk.overview.column.qualified'|trans }}</th>
-                            {% if not competition.isOnline %}
-                                <th scope="col" class="text-end">{{ 'results_desk.overview.column.tables'|trans }}</th>
-                            {% endif %}
-                            <th scope="col">{{ 'results_desk.overview.column.published'|trans }}</th>
-                            <th scope="col"><span class="visually-hidden">{{ 'results_desk.overview.column.tools'|trans }}</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for round in rounds %}
-                            {% set overview = round.overview %}
-                            {% set results_percent = overview.entriesTotal > 0 ? (overview.entriesWithResult * 100 / overview.entriesTotal)|round : 0 %}
-                            <tr data-overview-round="{{ round.id }}">
-                                <th scope="row" class="fw-normal">
-                                    <span class="badge" style="background-color: {{ round.color }}; color: {{ round.textColor }}">{{ overview.name }}</span>
-                                    <span class="d-block small text-body-secondary mt-1">{{ ('competition.round.category.' ~ overview.category)|trans }}</span>
-                                </th>
-                                <td class="small text-nowrap">
-                                    {{ overview.startsAt|format_datetime('medium', 'short', timezone: round.timezone) }}
-                                    <span class="d-block text-body-secondary">{{ timezone_name(round.timezone, round.timezoneAssumed) }}</span>
-                                    {# The stopwatch as read now - a scheduled start turns into running by itself (results_overview_controller.js) #}
-                                    <span class="badge text-bg-primary" data-overview-stopwatch="scheduled" {{ overview.stopwatchStatus != 'scheduled' ? 'hidden' }}><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.scheduled'|trans }}</span>
-                                    <span class="badge text-bg-success" data-overview-stopwatch="running" {{ overview.stopwatchStatus != 'running' ? 'hidden' }}><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.running'|trans }}</span>
-                                    <span class="badge text-bg-warning" data-overview-stopwatch="stopped" {{ overview.stopwatchStatus != 'stopped' ? 'hidden' }}>{{ 'competition.stopwatch.stopped'|trans }}</span>
-                                </td>
-                                <td class="text-end" data-overview-field="entries">{{ overview.entriesTotal }}</td>
-                                <td>
-                                    <span class="small" data-overview-field="results">{{ overview.entriesWithResult }} / {{ overview.entriesTotal }}</span>
-                                    <div class="progress mt-1" style="height: 0.375rem;" role="progressbar" aria-label="{{ 'results_desk.overview.column.results'|trans }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ results_percent }}">
-                                        <div class="progress-bar bg-success" style="width: {{ results_percent }}%" data-overview-progress></div>
-                                    </div>
-                                </td>
-                                <td class="text-end" data-overview-field="qualified">{{ overview.entriesQualified }}</td>
-                                {% if not competition.isOnline %}
-                                    <td class="text-end text-nowrap">
-                                        {% if overview.tableNumbersOff %}
-                                            <span class="text-body-secondary" data-overview-field="tables">{{ 'results_desk.overview.tables_off'|trans }}</span>
-                                        {% else %}
-                                            {# Warning colour only while the seating step is recommended (SeatingReadiness) - a past round never nags #}
-                                            <span class="{{ overview.entriesTotal > 0 and overview.entriesWithTableNumber >= overview.entriesTotal ? 'text-success' : (overview.showsTablesReadiness ? 'text-warning-emphasis') }}" data-overview-field="tables">{{ overview.entriesWithTableNumber }} / {{ overview.entriesTotal }}</span>
-                                        {% endif %}
-                                    </td>
-                                {% endif %}
-                                <td class="text-nowrap">
-                                    <span data-overview-published="true" {{ overview.resultsPublishedAt is null ? 'hidden' }}>
-                                        <span class="badge text-bg-success">{{ 'results_desk.publication.published'|trans }}</span>
-                                        {% if round.publicUrl is not null %}
-                                            <a href="{{ round.publicUrl }}" class="small d-block" target="_blank" rel="noopener">{{ 'results_desk.publication.public_page'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>
-                                        {% endif %}
-                                    </span>
-                                    <span class="badge text-bg-secondary" data-overview-published="false" {{ overview.resultsPublishedAt is not null ? 'hidden' }}>{{ 'results_desk.publication.not_published'|trans }}</span>
-                                </td>
-                                <td>
-                                    <div class="d-flex flex-wrap gap-1 justify-content-end">
-                                        {{ include('official_results/_round_tool_links.html.twig', {
-                                            round_id: round.id,
-                                            is_online: competition.isOnline,
-                                            table_numbers_off: overview.tableNumbersOff,
-                                            return_url: overview_url,
-                                            return_title: 'results_desk.overview.title'|trans,
-                                            competition_id: competition.id,
-                                            with_stopwatch: true,
-                                        }) }}
-                                    </div>
-                                </td>
-                            </tr>
+            {% set zones = rounds|filter(item => item.time)|map(item => timezone_name(item.round.timezone, item.round.timezoneAssumed))|reduce((known, zone) => zone in known ? known : known|merge([zone]), []) %}
+            {% embed 'organizer/_section_head.html.twig' with {title: page_title, help: 'results_desk.overview.help'|trans ~ (zones|length == 1 ? ' ' ~ 'event_manage.rounds.zone'|trans ~ ' ' ~ zones|first ~ '.')} %}
+                {% block actions %}
+                    {% embed 'organizer/_menu.html.twig' with {label: 'results_desk.overview.menu'|trans} %}
+                        {% block items %}
+                            {% if rounds|length > 1 %}<li><button type="button" class="mng-menu-item" data-action="results-overview#openAdvance" data-results-tool="advance"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'results_desk.advance.button'|trans }}</button></li>{% endif %}
+                            {% if not competition.isOnline %}<li><a href="{{ path('competition_name_tags', {competitionId: competition.id}) }}" class="mng-menu-item" target="_blank" rel="noopener" data-results-tool="name-tags"><i class="bi bi-person-badge" aria-hidden="true"></i>{{ 'name_tags.button'|trans }}</a></li>{% endif %}
+                            <li><a href="{{ path('competition_referees', {competitionId: competition.id}|merge(back)) }}" class="mng-menu-item" data-results-tool="referees"><i class="bi bi-person-check" aria-hidden="true"></i>{{ 'results_desk.overview.referees'|trans }}</a></li>
+                            {% if competition.publishedStandings is not empty and is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id) %}<li><a href="{{ path('competition_standings_manage', {competitionId: competition.id}) }}" class="mng-menu-item" data-results-tool="standings"><i class="bi bi-bar-chart-steps" aria-hidden="true"></i>{{ 'competition_standing.card.manage'|trans }}</a></li>{% endif %}
+                        {% endblock %}
+                    {% endembed %}
+                {% endblock %}
+            {% endembed %}
+
+            {% set groups = [
+                {key: 'today', items: rounds|filter(item => item.today)},
+                {key: 'unfinished', items: rounds|filter(item => not item.today and not item.toCome and item.state and item.state.needsWork)},
+                {key: 'to_come', items: rounds|filter(item => item.toCome and item.state and item.state.value != 'published')},
+                {key: 'done', items: rounds|filter(item => not item.today and (not item.state or item.state.value == 'published'))},
+            ]|filter(group => group['items'] is not empty) %}
+            {% for group in groups %}
+                {# What is public is looked up, not worked on: folded once it would push the rest away #}
+                {% set folds = group.key == 'done' and groups|length > 1 %}
+                {% set title = ('results_desk.overview.group.' ~ group.key)|trans %}
+                {% if folds %}
+                    <details class="mng-card mng-card--list mng-fold-card" data-results-group="{{ group.key }}"{{ group['items']|length <= 4 ? ' open' }}>
+                        <summary>{{ title }} <span class="mng-tab-count ms-2">{{ group['items']|length }}</span></summary>
+                {% else %}
+                    <section class="mng-card mng-card--list" data-results-group="{{ group.key }}" aria-labelledby="results-{{ group.key }}">
+                        <div class="mng-card-head"><h3 class="mng-card-title" id="results-{{ group.key }}">{{ title }}</h3></div>
+                {% endif %}
+                    <ul class="mng-list">
+                        {% for item in group.key == 'done' ? group['items']|reverse : group['items'] %}
+                            {{ include('official_results/_overview_row.html.twig', {item: item, competition: competition, is_main: now.main and now.main.round.id == item.round.id, back: back, show_zone: zones|length > 1}, with_context: false) }}
                         {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                    </ul>
+                </{{ folds ? 'details' : 'section' }}>
+            {% endfor %}
+
+            {% if rounds|length > 1 %}
+                {{ include('official_results/_advance_dialog.html.twig', {competition: competition, rounds: rounds|map(item => item.official), trigger: false}) }}
+            {% endif %}
         {% endif %}
     </div>
 {% endblock %}

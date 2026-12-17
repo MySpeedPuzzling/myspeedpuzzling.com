@@ -5052,7 +5052,6 @@ qr_code:
   "editions": "Ausgaben"
   "puzzles": "Puzzles"
   "add_puzzle": "Puzzle hinzufügen"
-  "no_rounds": "Noch keine Runden. Jede Runde ist eine Puzzle-Session mit Zeitlimit — fügen Sie eine hinzu, um Puzzles zuzuweisen und Zeiten zu messen."
   "no_editions": "Noch keine Editionen. Jede Edition ist ein Termin dieser wiederkehrenden Veranstaltung — fügen Sie die erste hinzu."
   "hidden_until_start": "Bis zum Start verborgen"
   "participants_coming_soon": "Die Teilnehmerverwaltung wird voraussichtlich bis %date% fertig sein."
@@ -6217,7 +6216,6 @@ results_replace:
   not_carried: "Sie sind jetzt in %round%. Hier wurde noch nichts eingetragen - suchen Sie den Eintrag und geben Sie das Ergebnis ein."
 results_desk:
   title: "Ergebnisbüro"
-  pieces: "%pieces% Teile"
   round_switch: "Runde"
   close: "Schließen"
   noscript: "Das Ergebnisbüro benötigt JavaScript."
@@ -6229,22 +6227,17 @@ results_desk:
     seating_not_used: "nicht genutzt"
   overview:
     button: "Ergebnisübersicht"
-    title: "Ergebnisübersicht"
-    intro: "Alle Runden der Veranstaltung auf einen Blick: eingegebene Ergebnisse, Qualifizierte, Sitzordnung und Veröffentlichung – und der Weg zur Live-Eingabe, den Ergebnissen und der Sitzordnung jeder Runde."
-    caption: "Runden der Veranstaltung mit ihren offiziellen Ergebnissen"
-    tables_off: "nicht genutzt"
-    column:
-      round: "Runde"
-      starts: "Beginn"
-      entries: "Einträge"
-      results: "Eingegebene Ergebnisse"
-      qualified: "Qualifiziert"
-      tables: "Tische"
-      published: "Veröffentlicht"
-      tools: "Werkzeuge"
     referees: "Schiedsrichter"
+    help: "Was noch auf Zeiten oder aufs Veröffentlichen wartet. Die Seite aktualisiert sich von selbst."
+    empty_title: "Noch keine Runden"
+    empty: "Füge die erste Runde hinzu - ihre Ergebnisse werden hier eingetragen und veröffentlicht."
+    menu: "Mehr zu den Ergebnissen"
+    group:
+      today: "Heute"
+      unfinished: "Noch offen"
+      to_come: "Kommt noch"
+      done: "Erledigt"
   export:
-    button: "Exportieren"
     xlsx: "Excel (XLSX)"
     csv: "CSV"
     yes: "ja"
@@ -6274,7 +6267,6 @@ results_desk:
   publication:
     published: "Veröffentlicht"
     not_published: "Nicht veröffentlicht"
-    not_published_help: "Nur Veranstalter sehen diese Ergebnisse."
     public_page: "Öffentliche Seite"
     since: "seit %time%"
   publish:
@@ -6308,11 +6300,9 @@ results_desk:
     keep_all_mine: "Alle meine behalten"
     take_all_theirs: "Alle übernehmen"
   helper:
-    group_label: "Hilfen zur Qualifikation"
-    label: "Vorauswahl:"
-    top_button: "Top N"
-    country_button: "Beste je Land"
-    clear_button: "Alle löschen"
+    top_button: "Die besten N markieren"
+    country_button: "Die Besten jedes Landes markieren"
+    clear_button: "Alle Markierungen entfernen"
     title_top: "Die Top N vorauswählen"
     title_country: "Die Besten jedes Landes vorauswählen"
     title_clear: "Alle Qualifiziert-Markierungen entfernen"
@@ -6346,7 +6336,6 @@ results_desk:
     table: "Tisch"
     entrant: "Teilnehmer"
     team: "Paar / Team"
-    country: "Land"
     result: "Ergebnis"
     entered: "Eingegeben"
     add_result: "Ergebnis hinzufügen"
@@ -6362,6 +6351,8 @@ results_desk:
     empty_filter: "Kein Eintrag passt."
     taken_by: "Tisch %number% gehört %name%."
     swap: "Tauschen"
+    give: "Tischnummer vergeben"
+    more: "Mehr"
   editor:
     kind: "Art des Ergebnisses"
     value: "Zeit oder gelegte Teile"
@@ -6404,8 +6395,6 @@ results_desk:
     waiting: "1 wartet – offline|%count% warten – offline"
     gone: "Runde gelöscht"
   counts:
-    entries: "1 Eintrag|%count% Einträge"
-    results: "1 mit Ergebnis|%count% mit Ergebnis"
     qualified: "1 qualifiziert|%count% qualifiziert"
   error:
     sign_in: "Sie sind abgemeldet – melden Sie sich in einem anderen Tab erneut an und versuchen Sie es noch einmal."

@@ -142,6 +142,10 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - Tabs and actions show only to whoever may use them (`COMPETITION_EDIT`; series and organization their own right) - a
   referee gets the head alone. A draft organization is named to its team only.
 - A valid `?return=` adds the "Back to …" link (`web-back`); without one the crumbs are the way back.
+- **Every way that means "the event" goes to its Overview** (`manage_competition`) with the event's name; `edit_competition`
+  only for what really is a field of the form.
+- A rejected event: the notice has the solid button ("Change the details") and "Write to us"; no checklist. Deleting names what
+  goes (`event_deletion()`, `_delete_text.html.twig`); publishing names rounds without a puzzle (`publish_missing`).
 - **Overview** (`manage_competition`, `/en/manage-event/<id>`): the round to work on now (`LeagueNightsNow` over `EventRound`,
   the same rule as a league's nights - both are a `RoundToWorkOn`), the checklist "Get ready" (folded once the first round has
   begun), then how it is set up. The wizard ends here.

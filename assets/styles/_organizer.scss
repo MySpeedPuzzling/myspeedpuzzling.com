@@ -3495,3 +3495,27 @@ html:has(.has-bar) {
         display: block;
     }
 }
+
+// Told beside a field: what changed along with it
+.mng-form-said {
+    margin: .375rem 0 0;
+    color: $mng-info;
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+// Inside a card, not over its whole width
+.mng-together a {
+    color: $mng-ink;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.mng-together--inset {
+    border: 1px solid $mng-line;
+    border-radius: .625rem;
+}
+
+[data-date-move-rounds-target='option'] {
+    scroll-margin-bottom: 7rem;
+}

@@ -17,7 +17,9 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SelectedPuzzlesCollectionTarget;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\MultiscanAction;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleList;
 use SpeedPuzzling\Web\Value\PuzzleSelection;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
@@ -33,7 +35,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * "Add to collection…" for the puzzles selected on the wishlist or the unsolved page
  * (docs/features/collections/bulk-actions.md "Other lists"): the collection picker of a collection page's Move, then
  * one batch add. Puzzles the collection holds already and secret ones are left out and counted. A puzzle added from
- * the wishlist leaves it when its wishlist item says so, as when added one by one - the wishlist page is loaded again.
+ * the wishlist to a collection of puzzles the player has leaves it when its wishlist item says so, as when added one by
+ * one - the wishlist page is loaded again. In any other collection (a Wishlist one above all) it stays wished for.
  */
 final class AddSelectedListPuzzlesToCollectionController extends AbstractController
 {
@@ -85,9 +88,15 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
         $formData = new CollectionPuzzleActionFormData();
         $formData->collection = CollectionPreselection::pick($player, $choices);
 
+        // From the wishlist a new collection starts as a Wishlist one - the player sees the type and may pick another
+        if ($list === PuzzleList::Wishlist) {
+            $formData->collectionType = CollectionType::Wishlist;
+        }
+
         $form = $this->createForm(CollectionPuzzleActionFormType::class, $formData, [
             'collections' => $choices,
             'collection_looks' => CollectionLook::pickerLooks($collections, $player),
+            'with_type' => $list === PuzzleList::Wishlist,
         ]);
         $form->handleRequest($request);
 
@@ -117,6 +126,10 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
                 ));
             }
 
+            // Wishes leave the wishlist only when they come into a collection of puzzles the player has
+            $targetTypes = array_column($collections, 'type', 'collectionId');
+            $targetType = $targetCollectionId === null ? null : $targetTypes[$targetCollectionId] ?? $formData->collectionType;
+
             return $this->responder->respond(
                 request: $request,
                 list: $list,
@@ -130,7 +143,7 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
                     '%count%' => count($report->eligible),
                     '%collection%' => $targetName,
                 ]),
-                refreshPage: $list === PuzzleList::Wishlist && $report->eligible !== [],
+                refreshPage: $list === PuzzleList::Wishlist && OwnedCollectionItem::in($targetType) && $report->eligible !== [],
                 openUrl: $targetCollectionId === null
                     ? $this->generateUrl('system_collection_detail', ['playerId' => $player->playerId])
                     : $this->generateUrl('collection_detail', ['collectionId' => $targetCollectionId]),

@@ -166,6 +166,31 @@ member names and shares, usually with "Only people I choose".
   "Done" ("Got it"), for the owner only. The built-in wishlist keeps its own remove switch.
 - Others who may see the collection see the open wishes, never the owner's offers, borrow asks or Done.
 
+As built (1c):
+
+- The rule is `Value\WishedPuzzle::condition($player, $puzzle)`, one `EXISTS` over a `UNION ALL` of the two places, its PHP
+  twin `UserPuzzleStatuses::isWished()`. Two `EXISTS` joined by OR are the same answer but no semi join (marketplace filter
+  94 ms instead of 3 ms on the large data set) - keep the form. `CollectionType::countsAsWished()` says which types.
+- It asks about **the person looking**: the marketplace's label and filter, Home's feed (label and what a listing is shown
+  for), `GetBorrowCandidates`, the ask sheet (`GetWishedPuzzles`), the badge. **What others are shown as a player's
+  wishlist stays the built-in list** (its page, its visibility, API, counts, hearts and menus, export): a wish that is only
+  on a private collection must not come out there. `WishlistReadersAreClassifiedTest` lists every file over
+  `wish_list_item` with its reason.
+- The owner's page shows what the wishlist page shows (`ResolveWishlistAvailability`, the partials of
+  `templates/wishlist/`): offers, "Ships to you", favorites who have it, open asks, the filter chips, "Ask the fewest
+  people". "Ask to borrow" stands first in the selection bar and is free - a lapsed member keeps their list and may ask
+  from it. Three statements more, on this page and for its owner only. The banner's marketplace link shows all wishes, not
+  only this list's.
+- "Add to collection…" from the wishlist: a new collection is asked what is in it, starting at "Wishlist". The wishes stay,
+  also those with "remove when added"; only a collection of own puzzles takes those off. The page is reloaded only then,
+  else the toast keeps its "Open" link.
+- The badge on a puzzle is the wishlist's own ("On wishlist"), not the list's name; on the list's own page it is not
+  repeated on every card.
+- Borrowing or solving a wished puzzle finishes nothing: the item is done when the puzzle gets into an own
+  collection (there is no "mark as done" here, as in 1b part A).
+- Tests: `WishlistCollectionTest` (owner, chosen person, marketplace, Home, neither list changes the other, cost),
+  `WishedPuzzleTest` (SQL = PHP for every type), `SelectedListPuzzlesControllerTest` (from the wishlist into a new one).
+
 ## Look
 
 - `collection.icon`, `collection.color`: enums, null = the type's default, so changing the type changes the look until the
@@ -185,7 +210,7 @@ As built (1b part B):
   left at (or put back to) the default keeps following the type. The form's script moves the icon and colour with the
   type until the member picks their own.
 - The form (`collections/_form_fields.html.twig`, `collection_form_controller.js`): type cards in two columns (seven fit;
-  `CollectionType::offered()` lists six, Wishlist second comes in 1c), icon and colour as real radios with labels for
+  `CollectionType::offered()`, Wishlist second), icon and colour as real radios with labels for
   screen readers, "Who can see it?" as three cards one under the other starting at "Only me", the default switch only for "My puzzles", a
   preview card of the library. Create opens in the modal (`_create_modal.html.twig`, explicit `action`), the full pages
   stay for errors (422) and without JavaScript; the apps show it as a modal already (path configuration).
@@ -206,7 +231,7 @@ As built (1b part B):
   e-mail, no pop-up).
 - API v1: `type`, `icon`, `color`, `color_hex` in every collection answer (the main collection: `owned` and its look);
   accepted on POST / PUT `/v1/me/collections` (PUT: left out = unchanged; the type's own icon or colour = follow the type
-  again); `wishlist` and anything unknown = 422 naming the allowed values (`Api\V1\CollectionLookValues`). The viewer
+  again); anything unknown = 422 naming the allowed values (`Api\V1\CollectionLookValues`). The viewer
   rules of `sharing.md` are untouched.
 - Export: collections get `type`, `icon`, `color`, items `done_at` - new columns, `FORMAT_VERSION` stays 1.
 - The collection page's header buttons got their icon width fixed before the icon font arrives
@@ -260,4 +285,4 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 | 2 library page, order | |
 | 3 event collections (`event-collections.md`) | built 2026-12-17 |
 | 4 adding together | |
-| 1c Wishlist type | |
+| 1c Wishlist type | built 2026-12-17 (#993): the rule "the player wishes for this puzzle", offers, lenders and "Ask to borrow" on the owner's page, marketplace and Home, the type in the form, the API and "Add to collection…" from the wishlist |

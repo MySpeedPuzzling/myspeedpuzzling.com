@@ -839,7 +839,7 @@
         "text": "一緒に解く仲間とどれくらいうまくいっているかがわかります。"
       "collections":
         "title": "自分だけのコレクション"
-        "text": "いくつでも作れて、手持ち・注文済み・これから解く・練習・手放したなど、それぞれ用途とアイコン、色を選べます。パズル追加時にその1つが最初から選ばれ、各パズルにあなたのタイムと予想が表示され、選んだ人とだけ共有することもできます。"
+        "text": "いくつでも作れて、手持ち・ウィッシュリストの一部・注文済み・これから解く・練習・手放したなど、それぞれ用途とアイコン、色を選べます。パズル追加時にその1つが最初から選ばれ、各パズルにあなたのタイムと予想が表示され、選んだ人とだけ共有することもできます。"
         "short": "いくつでも"
       "multiscan":
         "title": "まとめてスキャン"
@@ -3658,7 +3658,7 @@ badges:
       "name": "マイパズル"
       "short": "家にある"
     "wishlist":
-      "name": "ほしいもの"
+      "name": "ウィッシュリスト"
       "short": "ほしいパズル"
     "ordered":
       "name": "注文済み"
@@ -10448,7 +10448,7 @@ puzzle_selection:
     add_to_collection_short: "追加…"
     add_to_collection_title: "%count%件のパズルをコレクションに追加"
     add_to_collection_submit: "%count%件を追加"
-    add_to_collection_wishlist_help: "入手したらウィッシュリストから外す設定のパズルは、今ウィッシュリストから外れます。"
+    add_to_collection_wishlist_help: "ウィッシュリストにはそのまま残ります。手元にあるパズルのコレクションに入れた場合だけ、入手したら外す設定のパズルが外れます。"
     remove_from_collections: "コレクションから削除"
     lend_borrowed: "選択したパズルのうち%count%件は借りているもののため、そのままです。"
     done:
@@ -13577,6 +13577,7 @@ wishlist_availability:
         favorites: "お気に入りの人が持っている"
     banner:
         marketplace: "ウィッシュリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
+        marketplace_list: "このリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
         shipped: "{0}あなたの国へ発送されるものはありません。|]0,Inf[そのうち%count%個はあなたの国へ発送されます。"
         see_on_marketplace: "マーケットプレイスで見る"
         borrow: "お気に入りの人が、このリストの<strong>%count%個</strong>を貸してくれるかもしれません。"

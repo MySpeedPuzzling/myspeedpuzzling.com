@@ -59,6 +59,7 @@ readonly final class SelectedPuzzlesCollectionTarget
                 name: $target,
                 description: $formData->collectionDescription,
                 visibility: $formData->collectionVisibility,
+                type: $formData->collectionType,
             ));
         } catch (HandlerFailedException $exception) {
             $previous = $exception->getPrevious();

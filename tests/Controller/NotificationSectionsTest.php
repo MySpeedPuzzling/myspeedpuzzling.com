@@ -138,6 +138,21 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertCount(NotificationsDropdownController::SIZE - 1, $sections['For you']);
     }
 
+    /**
+     * The last row that was read is older news about the reader: the new finishes are in the list already (2026-12-17,
+     * every new finish was there twice)
+     */
+    public function testANewFinishIsThereOnceWhenOlderNewsEndsTheList(): void
+    {
+        $this->add(self::FINISH, minutesAgo: 1);
+        for ($day = 1; $day <= NotificationsDropdownController::READ - 2; $day++) {
+            $this->add(self::FINISH, minutesAgo: 60 * 24 * $day, read: true);
+        }
+        $this->add(self::NEWS, minutesAgo: 60 * 24 * NotificationsDropdownController::READ, read: true);
+
+        self::assertSame([self::FINISH], $this->sections($this->dropdown())['New finishes *'] ?? null);
+    }
+
     public function testTheChipSaysThatMoreOfItIsNewThanThePageHolds(): void
     {
         for ($i = 0; $i <= NotificationsController::PAGE_SIZE; $i++) {

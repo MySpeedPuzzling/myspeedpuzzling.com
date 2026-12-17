@@ -57,11 +57,15 @@ all are the same 404. A page that showed a list only some people may see answers
 (`EventCollectionCacheSubscriber`).
 
 **Which one a page shows** - an event or date its own when that is on, else its series'. `hasEventCollection` rides on the
-statement the page already reads; a page without one pays nothing, one with a list exactly two statements
-(`DetailPagesQueryBudgetTest`).
+statement the page already reads; a page without one pays nothing, one with a list exactly two statements, signed in or
+not: the collection with everything that decides about the viewer (also whether they manage the event -
+`GetCompetitionPermissions::SQL` joined in), and its puzzles. However many entries there are, every page of it runs the
+same number of statements (`DetailPagesQueryBudgetTest`), and `EventCollectionAccess` asks once per request.
 
 **What each viewer gets** - `GetEventCollectionPuzzles` (the SQL rules in `EventCollectionSql`):
-- one card per puzzle, the last added first, with everybody who brings it; 6 on the event's page, 60 per step on the list;
+- one card per puzzle, the last added first, with everybody who brings it; 6 on the event's page, 60 per
+  step on the list ("Show more" is a Turbo Frame that sends the next 60 alone; the step's puzzles are chosen first, offers and
+  names are read for these only);
 - a block in either direction hides the entry; the event's team still sees it (they look after the list), without a name;
 - a private profile stands by name only when it is going to a public date - the list of participants names it there anyway -
   else "Hidden Puzzler", with no id, code or country in the markup. The adding page and the "Add to event…" window say

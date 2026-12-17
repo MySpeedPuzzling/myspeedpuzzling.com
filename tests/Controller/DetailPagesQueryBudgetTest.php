@@ -178,6 +178,8 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
 
         foreach ($targets as $url => $turnOn) {
             $without = $this->measure($browser, $url);
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $signedInWithout = $this->measure($browser, $url);
             $collectionId = $turnOn();
 
             foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE] as $playerId) {
@@ -186,9 +188,63 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
                 }
             }
 
+            self::assertSame($signedInWithout + 2, $this->measure($browser, $url), $url);
+            $browser->getCookieJar()->clear();
             self::assertSame($without + 2, $this->measure($browser, $url), $url);
             self::assertSelectorCount(3, '[data-event-collection] [data-event-puzzle]');
         }
+    }
+
+    /**
+     * A full list (everybody brings everything) costs the statements of one with a single entry on every page of it - the
+     * list, its next step, the adding page, "Pick one for us" and the event's page: nothing is asked per entry or person.
+     */
+    public function testAFullCollectionCostsWhatOneWithASingleEntryDoes(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $collectionId = EventCollectionSeeding::ofEvent($connection, EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, 'everybody');
+        EventCollectionSeeding::entry($connection, $collectionId, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::PUZZLE_500_01);
+        $list = '/en/event-puzzles/' . $collectionId;
+        // Seven: the account, the profile and three of the header, then the collection and its puzzles
+        $budgets = [
+            self::HILLTOP => null,
+            $list => 7,
+            $list . '/add' => 7,
+            '/en/what-to-solve-next?event_collection=' . $collectionId . '&seed=abcd1234' => 9,
+        ];
+        $before = [];
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ($budgets as $url => $budget) {
+            $before[$url] = $this->measure($browser, $url);
+
+            if ($budget !== null) {
+                self::assertLessThanOrEqual($budget, $before[$url], $url);
+            }
+        }
+
+        $entries = EventCollectionSeeding::everybodyBringsEverything($connection, $collectionId);
+        self::assertGreaterThan(500, $entries);
+
+        foreach ($before as $url => $count) {
+            self::assertSame($count, $this->measure($browser, $url), $url);
+        }
+
+        // One step of 60 at a time; "Show more" answers with the new cards alone
+        $crawler = $browser->request('GET', $list);
+        self::assertCount(60, $crawler->filter('[data-event-puzzle]'));
+        $more = $crawler->filter('turbo-frame#event-collection-from-60 a')->attr('href');
+        self::assertSame($list . '?from=60', $more);
+        $next = $browser->request('GET', $more, server: ['HTTP_TURBO_FRAME' => 'event-collection-from-60']);
+        self::assertSelectorNotExists('h1');
+        self::assertGreaterThan(0, $next->filter('turbo-frame#event-collection-from-60 [data-event-puzzle]')->count());
+        self::assertSame([], array_intersect(
+            $crawler->filter('[data-event-puzzle]')->extract(['data-event-puzzle']),
+            $next->filter('[data-event-puzzle]')->extract(['data-event-puzzle']),
+        ));
+        $browser->request('GET', $list . '?from=60000');
+        self::assertResponseRedirects($list);
     }
 
     /**

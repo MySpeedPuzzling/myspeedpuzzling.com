@@ -25,6 +25,9 @@ final class EventCollectionAccess implements ResetInterface
 {
     private bool $shownLimited = false;
 
+    /** @var array<string, null|EventCollectionView> one statement per collection and viewer in a request */
+    private array $views = [];
+
     public function __construct(
         private readonly GetEventCollection $getEventCollection,
         private readonly GetCompetitionPermissions $getCompetitionPermissions,
@@ -36,7 +39,7 @@ final class EventCollectionAccess implements ResetInterface
      */
     public function get(string $collectionId, null|string $viewerId): EventCollectionView
     {
-        return $this->seenBy($this->getEventCollection->byId($collectionId, $viewerId)) ?? throw new EventCollectionNotFound();
+        return $this->seenBy($this->once('id', $collectionId, $viewerId)) ?? throw new EventCollectionNotFound();
     }
 
     /**
@@ -55,12 +58,12 @@ final class EventCollectionAccess implements ResetInterface
      */
     public function onEvent(string $competitionId, null|string $viewerId): null|EventCollectionView
     {
-        return $this->seenBy($this->getEventCollection->shownOnEvent($competitionId, $viewerId));
+        return $this->seenBy($this->once('event', $competitionId, $viewerId));
     }
 
     public function onSeries(string $seriesId, null|string $viewerId): null|EventCollectionView
     {
-        return $this->seenBy($this->getEventCollection->shownOnSeries($seriesId, $viewerId));
+        return $this->seenBy($this->once('series', $seriesId, $viewerId));
     }
 
     /**
@@ -84,6 +87,9 @@ final class EventCollectionAccess implements ResetInterface
      */
     public function assertManages(Player $player, EventCollectionHome $home): void
     {
+        // Asked right before its settings, people or entries change: what was read until now must not answer afterwards
+        $this->views = [];
+
         if ($player->isAdmin) {
             return;
         }
@@ -106,6 +112,25 @@ final class EventCollectionAccess implements ResetInterface
     public function reset(): void
     {
         $this->shownLimited = false;
+        $this->views = [];
+    }
+
+    /**
+     * @param 'event'|'id'|'series' $by
+     */
+    private function once(string $by, string $id, null|string $viewerId): null|EventCollectionView
+    {
+        $key = strtolower("{$by} {$id} {$viewerId}");
+
+        if (array_key_exists($key, $this->views) === false) {
+            $this->views[$key] = match ($by) {
+                'id' => $this->getEventCollection->byId($id, $viewerId),
+                'event' => $this->getEventCollection->shownOnEvent($id, $viewerId),
+                'series' => $this->getEventCollection->shownOnSeries($id, $viewerId),
+            };
+        }
+
+        return $this->views[$key];
     }
 
     private function seenBy(null|EventCollectionView $collection): null|EventCollectionView

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -21,10 +20,12 @@ use SpeedPuzzling\Web\Value\EventCollectionViewers;
  */
 readonly final class GetEventCollection
 {
+    /** The viewer may edit the event or series: CompetitionEditVoter's rule, in the same statement */
+    private const string IS_MANAGED = "(CASE WHEN ec.series_id IS NOT NULL THEN 'series' ELSE 'competition' END, COALESCE(ec.series_id, ec.competition_id)::text) IN (SELECT managed.kind, managed.id FROM managed)";
+
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
-        private GetCompetitionPermissions $getCompetitionPermissions,
     ) {
     }
 
@@ -48,7 +49,7 @@ readonly final class GetEventCollection
             return null;
         }
 
-        return $this->fetch('ec.id = :id', ['id' => $collectionId], [], 'ec.id', $viewerId)[0] ?? null;
+        return $this->fetch('ec.id = :id', ['id' => $collectionId], 'ec.id', $viewerId)[0] ?? null;
     }
 
     /**
@@ -63,7 +64,6 @@ readonly final class GetEventCollection
         return $this->fetch(
             'ec.enabled AND (ec.competition_id = :id OR ec.series_id = (SELECT shown_event.series_id FROM competition shown_event WHERE shown_event.id = :id))',
             ['id' => $competitionId],
-            [],
             'ec.competition_id NULLS LAST',
             $viewerId,
         )[0] ?? null;
@@ -75,7 +75,7 @@ readonly final class GetEventCollection
             return null;
         }
 
-        return $this->fetch('ec.enabled AND ec.series_id = :id', ['id' => $seriesId], [], 'ec.id', $viewerId)[0] ?? null;
+        return $this->fetch('ec.enabled AND ec.series_id = :id', ['id' => $seriesId], 'ec.id', $viewerId)[0] ?? null;
     }
 
     /**
@@ -84,8 +84,8 @@ readonly final class GetEventCollection
     public function ofHome(EventCollectionHome $home, string $viewerId): null|EventCollectionView
     {
         return $home->seriesId !== null
-            ? $this->fetch('ec.series_id = :id', ['id' => $home->seriesId], [], 'ec.id', $viewerId)[0] ?? null
-            : $this->fetch('ec.competition_id = :id', ['id' => $home->competitionId], [], 'ec.id', $viewerId)[0] ?? null;
+            ? $this->fetch('ec.series_id = :id', ['id' => $home->seriesId], 'ec.id', $viewerId)[0] ?? null
+            : $this->fetch('ec.competition_id = :id', ['id' => $home->competitionId], 'ec.id', $viewerId)[0] ?? null;
     }
 
     /**
@@ -102,15 +102,14 @@ readonly final class GetEventCollection
         }
 
         $viewer = EventCollectionSql::viewer($playerId);
-        $permissions = $this->getCompetitionPermissions->forPlayer($playerId);
+        $isManaged = self::IS_MANAGED;
         $isGoing = EventCollectionSql::isGoing('ec', $viewer);
 
         return $this->fetch(
             <<<SQL
 ec.enabled AND (
     ec.id = :alsoId
-    OR ec.competition_id IN (:competitionIds)
-    OR ec.series_id IN (:seriesIds)
+    OR {$isManaged}
     OR EXISTS (SELECT 1 FROM event_collection_person around_person WHERE around_person.collection_id = ec.id AND around_person.player_id = {$viewer})
     OR EXISTS (SELECT 1 FROM event_collection_entry around_entry WHERE around_entry.collection_id = ec.id AND around_entry.player_id = {$viewer})
     OR {$isGoing}
@@ -118,10 +117,7 @@ ec.enabled AND (
 SQL,
             [
                 'alsoId' => $alsoId !== null && Uuid::isValid($alsoId) ? $alsoId : null,
-                'competitionIds' => $permissions->editableCompetitionIds(),
-                'seriesIds' => $permissions->editableSeriesIds(),
             ],
-            ['competitionIds' => ArrayParameterType::STRING, 'seriesIds' => ArrayParameterType::STRING],
             'c.date_from NULLS LAST, COALESCE(c.name, cs.name), ec.id',
             $playerId,
         );
@@ -129,11 +125,10 @@ SQL,
 
     /**
      * @param array<string, mixed> $parameters
-     * @param array<string, ArrayParameterType> $types
      *
      * @return list<EventCollectionView>
      */
-    private function fetch(string $where, array $parameters, array $types, string $orderBy, null|string $viewerId): array
+    private function fetch(string $where, array $parameters, string $orderBy, null|string $viewerId): array
     {
         if ($viewerId !== null && Uuid::isValid($viewerId) === false) {
             $viewerId = null;
@@ -144,14 +139,19 @@ SQL,
         $seriesVisible = IsSeriesPubliclyVisible::SQL_CONDITION;
         $isOver = EventCollectionSql::isOver('ec');
         // A guest is nobody: not going, not chosen - their statement does not even ask
-        $viewerColumns = 'false AS is_going, false AS has_left, false AS is_chosen, false AS is_admin, false AS is_listed';
+        $viewerColumns = 'false AS is_going, false AS has_left, false AS is_chosen, false AS is_admin, false AS is_listed, false AS is_managed';
+        $managed = '';
 
         if ($viewerId !== null) {
             $isGoing = EventCollectionSql::isGoing('ec', $viewer);
             $hasLeft = EventCollectionSql::hasLeft('ec', $viewer);
             $isListed = EventCollectionSql::isListedAsGoing('ec', $viewer);
+            $isManaged = self::IS_MANAGED;
+            $managed = 'WITH managed AS (' . GetCompetitionPermissions::SQL . ')';
+            $parameters['playerId'] = $viewerId;
             $viewerColumns = <<<SQL
 {$isGoing} AS is_going,
+    {$isManaged} AS is_managed,
     {$hasLeft} AS has_left,
     {$isListed} AS is_listed,
     EXISTS (SELECT 1 FROM event_collection_person chosen WHERE chosen.collection_id = ec.id AND chosen.player_id = {$viewer}) AS is_chosen,
@@ -161,6 +161,7 @@ SQL;
 
         // `cs` is the event's series, or the series whose collection it is - both visibility rules read that alias
         $query = <<<SQL
+{$managed}
 SELECT
     ec.id AS collection_id,
     ec.competition_id,
@@ -186,11 +187,9 @@ SQL;
         $rows = $this->database->executeQuery($query, [
             ...$parameters,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-        ], $types)->fetchAllAssociative();
+        ])->fetchAllAssociative();
 
-        $permissions = $viewerId !== null && $rows !== [] ? $this->getCompetitionPermissions->forPlayer($viewerId) : null;
-
-        return array_map(static function (array $row) use ($viewerId, $permissions): EventCollectionView {
+        return array_map(static function (array $row) use ($viewerId): EventCollectionView {
             /**
              * @var array{
              *     collection_id: string,
@@ -211,12 +210,9 @@ SQL;
              *     is_chosen: bool,
              *     is_admin: bool,
              *     is_listed: bool,
+             *     is_managed: bool,
              * } $row
              */
-
-            $mayEdit = $permissions !== null && ($row['series_id'] !== null
-                ? $permissions->canEditSeries($row['series_id'])
-                : $permissions->canEditCompetition((string) $row['competition_id']));
 
             return new EventCollectionView(
                 collectionId: $row['collection_id'],
@@ -237,7 +233,7 @@ SQL;
                 isPubliclyVisible: $row['is_publicly_visible'],
                 isOver: $row['is_over'],
                 viewerId: $viewerId,
-                isOrganiser: $row['is_admin'] || $mayEdit,
+                isOrganiser: $row['is_admin'] || $row['is_managed'],
                 isGoing: $row['is_going'],
                 isChosen: $row['is_chosen'],
                 hasLeft: $row['has_left'],

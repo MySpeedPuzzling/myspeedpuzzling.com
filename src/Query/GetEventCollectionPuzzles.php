@@ -46,9 +46,9 @@ readonly final class GetEventCollectionPuzzles
      * @param null|string $competitionId the event whose page asks: only offers brought there are "For sale here" (a series'
      *                                   collection stands on every date); null = any of its dates
      */
-    public function newest(EventCollectionView $collection, int $limit, null|string $competitionId = null): EventCollectionPuzzles
+    public function newest(EventCollectionView $collection, int $limit, null|string $competitionId = null, int $offset = 0): EventCollectionPuzzles
     {
-        return $this->fetch($collection, $limit, $competitionId, null);
+        return $this->fetch($collection, $limit, $offset, $competitionId, null);
     }
 
     /**
@@ -68,7 +68,7 @@ readonly final class GetEventCollectionPuzzles
 
         $bringers = [];
 
-        foreach ($this->fetch($collection, count($puzzleIds), null, $puzzleIds)->puzzles as $puzzle) {
+        foreach ($this->fetch($collection, count($puzzleIds), 0, null, $puzzleIds)->puzzles as $puzzle) {
             $bringers[$puzzle->puzzleId] = $puzzle->bringers;
         }
 
@@ -78,7 +78,7 @@ readonly final class GetEventCollectionPuzzles
     /**
      * @param null|list<string> $onlyPuzzleIds
      */
-    private function fetch(EventCollectionView $collection, int $limit, null|string $competitionId, null|array $onlyPuzzleIds): EventCollectionPuzzles
+    private function fetch(EventCollectionView $collection, int $limit, int $offset, null|string $competitionId, null|array $onlyPuzzleIds): EventCollectionPuzzles
     {
         $onlyThese = $onlyPuzzleIds !== null ? 'WHERE shown.puzzle_id IN (:onlyPuzzleIds)' : '';
         $shown = $this->sqlShown($collection);
@@ -88,7 +88,16 @@ readonly final class GetEventCollectionPuzzles
         $competitionId = $competitionId !== null && Uuid::isValid($competitionId) ? $competitionId : null;
 
         $query = <<<SQL
-WITH {$shown}
+WITH {$shown},
+-- The puzzles of this step first: who brings them and their offers are read for these only, not for the whole list
+step AS (
+    SELECT shown.puzzle_id, MAX(shown.added_at) AS last_added_at, COUNT(*) OVER () AS total
+    FROM shown
+    {$onlyThese}
+    GROUP BY shown.puzzle_id
+    ORDER BY last_added_at DESC, shown.puzzle_id
+    LIMIT :limit OFFSET :offset
+)
 SELECT
     p.id AS puzzle_id,
     p.name AS puzzle_name,
@@ -98,12 +107,10 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
     m.name AS manufacturer_name,
     brought.bringers,
-    brought.total
-FROM (
-    SELECT shown.puzzle_id,
-        MAX(shown.added_at) AS last_added_at,
-        COUNT(*) OVER () AS total,
-        json_agg(json_build_object(
+    step.total
+FROM step
+CROSS JOIN LATERAL (
+    SELECT json_agg(json_build_object(
             'entry_id', shown.entry_id,
             'player_id', shown.player_id,
             'player_name', shown.player_name,
@@ -132,14 +139,11 @@ FROM (
         ORDER BY c.date_from, c.id
         LIMIT 1
     ) listing ON true
-    {$onlyThese}
-    GROUP BY shown.puzzle_id
-    ORDER BY last_added_at DESC, shown.puzzle_id
-    LIMIT :limit
+    WHERE shown.puzzle_id = step.puzzle_id
 ) brought
-JOIN puzzle p ON p.id = brought.puzzle_id
+JOIN puzzle p ON p.id = step.puzzle_id
 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
-ORDER BY brought.last_added_at DESC, brought.puzzle_id
+ORDER BY step.last_added_at DESC, step.puzzle_id
 SQL;
 
         $now = $this->clock->now();
@@ -161,6 +165,7 @@ SQL;
             'collectionId' => $collection->collectionId,
             'competitionId' => $competitionId,
             'limit' => $limit,
+            'offset' => $offset,
             'now' => $now->format('Y-m-d H:i:s'),
             'marketplace_today' => $now->format('Y-m-d'),
             ...($onlyPuzzleIds !== null ? ['onlyPuzzleIds' => $onlyPuzzleIds] : []),

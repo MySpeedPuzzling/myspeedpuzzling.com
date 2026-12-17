@@ -42,14 +42,15 @@ readonly final class ChooseEventCollectionPeopleHandler
         $collection = $this->eventCollectionRepository->get($message->collectionId);
         $this->eventCollectionAccess->assertManages($this->playerRepository->get($message->playerId), EventCollectionHome::of($collection));
 
-        $room = EventCollectionPerson::MAX_PER_COLLECTION - $this->eventCollectionPersonRepository->countOf($collection);
+        $already = $this->eventCollectionPersonRepository->playerIdsOf($collection);
+        $room = EventCollectionPerson::MAX_PER_COLLECTION - count($already);
 
         foreach (array_unique(array_map(strtolower(...), $message->chosenPlayerIds)) as $chosenPlayerId) {
-            $chosen = $this->playerRepository->get($chosenPlayerId);
-
-            if ($this->eventCollectionPersonRepository->findOne($collection, $chosen) !== null) {
+            if (isset($already[$chosenPlayerId])) {
                 continue;
             }
+
+            $chosen = $this->playerRepository->get($chosenPlayerId);
 
             if ($room <= 0) {
                 throw new EventCollectionPeopleLimitReached();

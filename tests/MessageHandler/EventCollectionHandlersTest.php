@@ -40,6 +40,7 @@ use SpeedPuzzling\Web\Value\ReportedContentType;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Throwable;
@@ -330,6 +331,8 @@ final class EventCollectionHandlersTest extends KernelTestCase
 
     private function dispatch(object $message): SelectedPuzzlesOutcome
     {
+        // Each write is a request of its own
+        self::getContainer()->get(EventCollectionAccess::class)->reset();
         $result = self::getContainer()->get(MessageBusInterface::class)->dispatch($message)->last(HandledStamp::class)?->getResult();
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 

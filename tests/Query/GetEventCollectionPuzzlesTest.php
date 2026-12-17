@@ -102,11 +102,13 @@ final class GetEventCollectionPuzzlesTest extends KernelTestCase
         self::assertSame($series, $access->onSeries(CompetitionSeriesFixture::SERIES_OFFLINE, null)?->collectionId);
 
         $own = EventCollectionSeeding::ofEvent($connection, $edition);
+        $access->reset();
         self::assertSame($own, $access->onEvent($edition, null)->collectionId);
         self::assertSame($series, $access->onSeries(CompetitionSeriesFixture::SERIES_OFFLINE, null)->collectionId);
         self::assertTrue($this->view($own, self::SELLER)->canAdd(), 'Going to the date');
 
         $connection->executeStatement('UPDATE event_collection SET enabled = false WHERE id = :id', ['id' => $own]);
+        $access->reset();
         self::assertSame($series, $access->onEvent($edition, null)->collectionId);
     }
 
@@ -282,7 +284,11 @@ final class GetEventCollectionPuzzlesTest extends KernelTestCase
 
     private function view(string $collectionId, null|string $viewerId): EventCollectionView
     {
-        return self::getContainer()->get(EventCollectionAccess::class)->get($collectionId, $viewerId);
+        // Each look is a request of its own
+        $access = self::getContainer()->get(EventCollectionAccess::class);
+        $access->reset();
+
+        return $access->get($collectionId, $viewerId);
     }
 
     private function puzzles(): GetEventCollectionPuzzles

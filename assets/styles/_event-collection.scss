@@ -41,6 +41,24 @@ $ec-shadow: 0 1px 2px rgba($gray-900, .06), 0 4px 14px rgba($gray-900, .08);
     }
 }
 
+// The next steps of a long list, each below the one before
+.ec-step {
+    display: block;
+
+    > .ec-grid {
+        margin-top: .625rem;
+
+        @include media-breakpoint-up(md) {
+            margin-top: .75rem;
+        }
+    }
+}
+
+.ec-more {
+    margin: 1rem 0 0;
+    text-align: center;
+}
+
 .ec-card {
     display: flex;
     gap: .75rem;

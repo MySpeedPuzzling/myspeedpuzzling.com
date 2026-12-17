@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use PHPUnit\Framework\Assert;
 use Ramsey\Uuid\Uuid;
 
@@ -83,6 +84,26 @@ final class EventCollectionSeeding
             'UPDATE competition SET date_from = ' . TestClock::SQL_NOW . " - INTERVAL '3 days', date_to = " . TestClock::SQL_NOW . " - INTERVAL '2 days' WHERE id = :id",
             ['id' => $competitionId],
         );
+    }
+
+    /**
+     * Every player with every puzzle, 40 more of these than the fixtures have
+     *
+     * @return int how many entries there are now
+     */
+    public static function everybodyBringsEverything(Connection $connection, string $collectionId): int
+    {
+        $connection->executeStatement(
+            "INSERT INTO puzzle (id, name, pieces_count, approved, is_available, manufacturer_id)
+             SELECT gen_uuid_v7(), 'Full table ' || n, 500, true, false, (SELECT manufacturer_id FROM puzzle WHERE id = :model) FROM generate_series(1, 40) n",
+            ['model' => PuzzleFixture::PUZZLE_500_01],
+        );
+        $connection->executeStatement(
+            'INSERT INTO event_collection_entry (id, collection_id, player_id, puzzle_id, added_at) SELECT gen_uuid_v7(), :collection, player.id, puzzle.id, ' . TestClock::SQL_NOW . ' FROM player CROSS JOIN puzzle ON CONFLICT DO NOTHING',
+            ['collection' => $collectionId],
+        );
+
+        return self::entries($connection, $collectionId);
     }
 
     public static function entries(Connection $connection, string $collectionId): int

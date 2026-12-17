@@ -3,7 +3,8 @@
 {#
     Every puzzle people bring to an event or a series (EventCollectionController,
     docs/features/collections/event-collections.md). Never indexed: who sees what depends on who looks.
-    Variables: collection (EventCollectionView), puzzles (EventCollectionPuzzles), next_shown.
+    Variables: collection (EventCollectionView), puzzles (EventCollectionPuzzles), from (how many puzzles were shown before
+    this step), next_from, frame (the Turbo Frame's id without its number).
 #}
 
 {% set event_name = collection.home.displayName %}
@@ -34,16 +35,7 @@
         {% endif %}
 
         {% if puzzles.total > 0 %}
-            <turbo-frame id="event-collection-list" target="_top">
-                <ul class="ec-grid">
-                    {% for puzzle in puzzles.puzzles %}
-                        {{ include('event_collection/_card.html.twig', {puzzle: puzzle, collection: collection, position: loop.index, menu: true, return: path('event_collection', {collectionId: collection.collectionId})}, with_context: false) }}
-                    {% endfor %}
-                </ul>
-                {% if puzzles.total > puzzles.puzzles|length %}
-                    <p class="text-center mt-3 mb-0"><a class="btn btn-outline-primary" href="{{ path('event_collection', {collectionId: collection.collectionId, show: next_shown}) }}" data-turbo-frame="event-collection-list" rel="nofollow">{{ 'event_collection.show_more'|trans }}</a></p>
-                {% endif %}
-            </turbo-frame>
+            {{ include('event_collection/_cards.html.twig') }}
         {% else %}
             <p class="ec-empty">{{ (collection.canAdd ? (collection.isOnline ? 'event_collection.empty_online' : 'event_collection.empty') : (collection.canAddOnceGoing ? 'event_collection.empty_join' : 'event_collection.empty_yet'))|trans }}</p>
         {% endif %}

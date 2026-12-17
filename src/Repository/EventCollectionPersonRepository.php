@@ -8,7 +8,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\EventCollection;
 use SpeedPuzzling\Web\Entity\EventCollectionPerson;
-use SpeedPuzzling\Web\Entity\Player;
 
 /**
  * Write side of the chosen people of events' collections (docs/features/collections/event-collections.md)
@@ -25,17 +24,20 @@ readonly final class EventCollectionPersonRepository
         return Uuid::isValid($personId) ? $this->entityManager->find(EventCollectionPerson::class, $personId) : null;
     }
 
-    public function findOne(EventCollection $collection, Player $player): null|EventCollectionPerson
+    /**
+     * Everybody chosen, in one statement
+     *
+     * @return array<string, true> lower-case player ids
+     */
+    public function playerIdsOf(EventCollection $collection): array
     {
-        return $this->entityManager->getRepository(EventCollectionPerson::class)->findOneBy([
-            'collection' => $collection,
-            'player' => $player,
-        ]);
-    }
+        $ids = [];
 
-    public function countOf(EventCollection $collection): int
-    {
-        return $this->entityManager->getRepository(EventCollectionPerson::class)->count(['collection' => $collection]);
+        foreach ($this->entityManager->getRepository(EventCollectionPerson::class)->findBy(['collection' => $collection]) as $person) {
+            $ids[strtolower($person->player->id->toString())] = true;
+        }
+
+        return $ids;
     }
 
     public function save(EventCollectionPerson $person): void

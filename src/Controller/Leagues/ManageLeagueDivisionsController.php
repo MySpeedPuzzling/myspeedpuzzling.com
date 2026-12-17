@@ -91,6 +91,8 @@ final class ManageLeagueDivisionsController extends AbstractController
                 array_filter($lists[$list], static fn (array $row): bool => trim($row['name']) !== ''),
             ));
 
+            $eventOfNight = $this->eventOfNight($league);
+
             try {
                 if ($list === 'divisions') {
                     $envelope = $this->messageBus->dispatch(new SetLeagueDivisions($leagueId, $items, $request->request->getBoolean('confirm_clearing')));
@@ -103,8 +105,24 @@ final class ManageLeagueDivisionsController extends AbstractController
 
                 $this->leagueLiveUpdates->changed($leagueId);
                 [$message, $landing] = $this->changed($list, $saved[$list], $this->saved($league)[$list]);
-                $this->addFlash('success', $message);
-                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $landing);
+                $nightsOut = $list === 'divisions' && $saved['divisions'] === [] ? array_diff_key($eventOfNight, $this->eventOfNight($league)) : [];
+
+                if ($nightsOut !== []) {
+                    // The first division took the nights out of the weeks: the way back is the next thing to do
+                    $events = array_values(array_unique($nightsOut));
+                    $this->addFlash(ManageLeagueWeeksController::NOTICE_FLASH, [
+                        'tone' => 'attention',
+                        'title' => $message,
+                        'text' => $this->translator->trans('league_manage.divisions.nights_out', ['%count%' => count($nightsOut)]),
+                        'url' => count($events) === 1
+                            ? $this->generateUrl('league_add_rounds', ['leagueId' => $leagueId, 'competition' => $events[0]])
+                            : $this->generateUrl('league_weeks', ['leagueId' => $leagueId]),
+                        'link' => $this->translator->trans('league_manage.put_nights_back'),
+                    ]);
+                } else {
+                    $this->addFlash('success', $message);
+                    $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $landing);
+                }
 
                 if ($unlinked !== []) {
                     $this->addFlash('warning', $this->translator->trans('league_manage.divisions.unlinked', [
@@ -115,7 +133,7 @@ final class ManageLeagueDivisionsController extends AbstractController
 
                 return $this->redirectToRoute('league_divisions_groups', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused $refused) {
-                $errors[$list] = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => $list === 'divisions' ? League::MAX_DIVISIONS : League::MAX_GROUPS]);
+                $errors[$list] = $this->translator->trans('league_manage.errors.' . $refused->reason . ($refused->reason === LeagueInputRefused::DUPLICATE ? '_' . $list : ''), ['%max%' => $list === 'divisions' ? League::MAX_DIVISIONS : League::MAX_GROUPS]);
             } catch (LeagueDivisionsInUse $refused) {
                 $inUse = $refused;
             }
@@ -159,6 +177,20 @@ final class ManageLeagueDivisionsController extends AbstractController
         }
 
         return $saved;
+    }
+
+    /**
+     * @return array<string, string> round id of a night in a week => its event's id
+     */
+    private function eventOfNight(League $league): array
+    {
+        $events = [];
+
+        foreach ($this->leagueWeekRoundRepository->ofLeague($league) as $weekRound) {
+            $events[$weekRound->round->id->toString()] = $weekRound->round->competition->id->toString();
+        }
+
+        return $events;
     }
 
     /**

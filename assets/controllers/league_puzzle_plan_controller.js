@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { scrollBehavior } from '../reduced_motion.js';
 
 /*
  * A league's puzzle plan (templates/league_manage/puzzle_plan.html.twig, docs/features/leagues/puzzle-plan.md). The
@@ -115,6 +116,25 @@ export default class extends Controller {
         }
 
         this.setsToggleTarget.focus({ preventScroll: true });
+    }
+
+    // A division without puzzles: the form with "One set for the whole league" chosen - nothing is saved yet
+    useOneSet() {
+        const league = this.setsFormTarget.querySelector('[name=mode][value=league]');
+
+        if (this.setsFormTarget.hidden) {
+            this.toggleSets();
+        }
+
+        if (!league.checked) {
+            league.checked = true;
+            league.dispatchEvent(new Event('input', { bubbles: true }));
+            league.dispatchEvent(new Event('change', { bubbles: true }));
+            this.mode({ currentTarget: league });
+        }
+
+        this.setsFormTarget.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+        league.focus({ preventScroll: true });
     }
 
     mode(event) {

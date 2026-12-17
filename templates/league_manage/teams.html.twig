@@ -62,6 +62,14 @@
         <div class="mng-adds">{{ adds }}</div>
     {% endif %}
 
+    {# In a league with divisions a team without one is in no table #}
+    {% set without_division = league.divisions is empty ? 0 : live_teams|filter(t => not t.divisionId)|length %}
+    {% if without_division > 0 %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.no_division'|trans({'%count%': without_division}), attr: 'data-league-no-division'} %}
+            {% block actions %}<a href="#no-division" class="btn btn-outline-secondary" data-action="organizer-landing#show">{{ 'league_manage.overview.choose_division'|trans({'%count%': without_division}) }}</a>{% endblock %}
+        {% endembed %}
+    {% endif %}
+
     {# Partners who play with a team without being linked to it - while there is somebody to link; the others are in
        their team's row only #}
     {% if to_link is not empty %}
@@ -202,13 +210,14 @@
     {% if live_teams is not empty %}
         {% set chips = [{tag: '', label: 'league_link.teams.all'|trans, count: live_teams|length}] %}
         {% for division in league.divisions %}{% set chips = chips|merge([{tag: division.id, label: division.name, count: live_teams|filter(t => t.divisionId == division.id)|length}]) %}{% endfor %}
+        {% if without_division > 0 %}{% set chips = chips|merge([{tag: 'no-division', id: 'no-division', label: 'league_link.team.no_division'|trans, count: without_division}]) %}{% endif %}
         {% for side in league.groups %}{% set chips = chips|merge([{tag: side.id, label: side.name, count: live_teams|filter(t => t.groupId == side.id)|length}]) %}{% endfor %}
         {% if page.onePerson is not empty %}{% set chips = chips|merge([{tag: 'one-person', label: 'league_link.teams.chip_one_person'|trans, count: page.onePerson|length}]) %}{% endif %}
         {% if to_link is not empty %}{% set chips = chips|merge([{tag: 'partner', label: 'league_link.team.partner_not_linked'|trans, count: live_teams|filter(t => t.id in to_link)|length}]) %}{% endif %}
         <section class="mng-section" data-league-team-list data-controller="organizer-filter">
             {{ include('organizer/_section_head.html.twig', {title: 'league_link.teams.title'|trans({'%count%': live_teams|length})}, with_context: false) }}
             <div class="mng-card mng-card--list">
-                {% if live_teams|length > 8 %}
+                {% if live_teams|length > 8 or without_division > 0 %}
                     <noscript><style>.mng-toolbar--filter { display: none !important; }</style></noscript>
                     <div class="mng-toolbar mng-toolbar--filter">
                         <label class="mng-search"><i class="bi bi-search" aria-hidden="true"></i>
@@ -216,7 +225,7 @@
                         </label>
                         {% if chips|length > 1 %}
                             <div class="mng-chips" role="group">
-                                {% for chip in chips %}<button type="button" class="mng-chip" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-filter-target="chip" data-organizer-filter-tag="{{ chip.tag }}" data-action="organizer-filter#choose">{{ chip.label }} <span class="mng-chip-count">{{ chip.count }}</span></button>{% endfor %}
+                                {% for chip in chips %}<button type="button" class="mng-chip"{% if chip.id is defined %} id="{{ chip.id }}"{% endif %} aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-filter-target="chip" data-organizer-filter-tag="{{ chip.tag }}" data-action="organizer-filter#choose{% if chip.id is defined %} organizer-landing:shown->organizer-filter#choose{% endif %}">{{ chip.label }} <span class="mng-chip-count">{{ chip.count }}</span></button>{% endfor %}
                             </div>
                         {% endif %}
                     </div>
@@ -226,14 +235,15 @@
                         {% set people = team.people|map(p => p.name)|filter(n => n)|join(', ') %}
                         {% set tickets = league.tickets[team.id] ?? [] %}
                         {% set weeks_played = page.weeksPlayed[team.id] ?? 0 %}
-                        {% set tags = [team.divisionId, team.groupId, page.onePerson[team.id] is defined ? 'one-person' : '', team.id in to_link ? 'partner' : '']|filter(t => t) %}
+                        {% set tags = [team.divisionId ?? (without_division > 0 ? 'no-division' : ''), team.groupId, page.onePerson[team.id] is defined ? 'one-person' : '', team.id in to_link ? 'partner' : '']|filter(t => t) %}
                         <li data-organizer-filter-target="item" data-organizer-filter-text="{{ [team.name, people]|merge(tickets)|join(' ') }}" data-organizer-filter-tags="{{ tags|join(' ') }}">
                             <details class="mng-line-fold" id="team-{{ team.id }}" data-league-team="{{ team.id }}">
                                 <summary>
                                     <span class="mng-row-main">
                                         <span class="mng-row-title">{{ team.name }}
                                             <span class="mng-pills">
-                                                {% if team.divisionId and division_names[team.divisionId] is defined %}<span class="mng-pill">{{ division_names[team.divisionId] }}</span>{% endif %}
+                                                {% if team.divisionId and division_names[team.divisionId] is defined %}<span class="mng-pill">{{ division_names[team.divisionId] }}</span>
+                                                {% elseif without_division > 0 %}<span class="mng-pill mng-pill--warn">{{ 'league_link.team.no_division'|trans }}</span>{% endif %}
                                                 {% if team.groupId and side_names[team.groupId] is defined %}<span class="mng-pill">{{ side_names[team.groupId] }}</span>{% endif %}
                                             </span>
                                         </span>

@@ -62,7 +62,8 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
 | `mng-row-tick` | a row whose words tick it (nights to add); `mng-row-check` = a small tick beside a row that has its own "Edit" |
 | `mng-row-choices` | two or three short selects of a row, each `<label>` with its `form-label`; on a phone one line each |
-| `mng-bulk` in a `mng-card-foot` | one change for the ticked rows |
+| `mng-bulk` in a `mng-card-foot` | one change for the ticked rows (`mng-row-check`); in sight at the bottom while one is ticked, `organizer-selected` on the form counts them |
+| `mng-options--short` beside `mng-options` | option cards of a word or two side by side from sm ("Who plays") |
 | `mng-sum` > `mng-sum-lines` | what will happen, line by line (`is-ok`, `is-warn`), beside the button that does it (a preview before an import) |
 | `mng-form-end` | the end of a page's one form: its button and a line about what comes next |
 | `mng-choices` > `mng-choice` with `mng-toggle` | a choice switched in its row: the switch over its `<select>`, which stays the field (without JavaScript it is what one sees). `league_manage/puzzles.html.twig`, `league_puzzles_controller.js` |
@@ -101,25 +102,30 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   tab) - never after a save, never when nothing changed. Back needs `back_question.js`, imported before Turbo.
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
   holds its id): opened, lit up for a moment (of a whole `mng-section` its card), focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
-  `LeagueWeeksChange`), also as a toast when it is off the screen. Its `show` action does the same for a link to "#id".
+  `LeagueWeeksChange`), also as a toast when it is off the screen (gone once the message itself is seen). Its `show` action does the same for a link to "#id".
 - **A link to a row of another page** is "#id": `organizer-landing` opens the fold it stands in and lights it up.
 - **A link that leads out of a panel and back** (create what is missing in a list): `organizer-edit-form#carry` on the link
   takes what was typed in the panel's fields with `data-organizer-edit-form-carry="name"` along in its `return` address; the
   page fills them in from the query. With nothing else unsaved nobody is asked.
 - **Not a change**: fields inside `data-organizer-edit-form-ignore` (ticks that only select rows for a button) bring no bar and no
   question.
+- **A button that acts on what is saved** (the ticket preview's "Add 6 teams") waits: `data-organizer-waits-for="<form id>"` disables it
+  while the form holds something unsaved, `data-organizer-waits-hint="<form id>"` beside it says "Save your choices first".
 - `organizer-edit-form:restored` is told after Cancel and Undo: fields put back fire no `change`, so what is drawn from them
   listens to it.
 - `data-organizer-edit-form-order-value` names a new order in the bar once ("New order of the weeks") - one move shifts the
   neighbours too.
 - **`organizer-filter`** on a list of more than eight: a search field (target `input`, action `filter`) and chips (target `chip`,
   action `choose`, `data-organizer-filter-tag`) over its items (target `item`, `data-organizer-filter-text` and `-tags`); `league_manage/teams.html.twig` uses it.
+  A chip with an `id` can be linked to from another page ("…/teams#no-division") and, with `organizer-landing:shown->organizer-filter#choose`, from a link of the page.
 - **`organizer-switch`**: one of several panels at a time (the table of a division); without JavaScript all stand below
   each other.
 - (`organizer-form` is another, older controller: it shows a part of a form for another field's value - the wizards.)
 - **`organizer-confirm`**: `data-mng-confirm` (the question), `-text` (what goes, what stays), `-yes` (the button's word,
   else the pressed one's) and `data-mng-confirm-danger` on a form or on the submit button that removes something;
-  `-when` = a selector the form has to match at that moment (asks only for the choice that takes something away).
+  `-when` = a selector the form has to match at that moment (asks only for the choice that takes something away). Cancel has
+  the focus. What must never go at one press without JavaScript (deleting a league) is a `<details>` with its form in it: its
+  `<summary>` carries the attributes and `click->organizer-confirm#instead` - the question instead of the opened form.
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.

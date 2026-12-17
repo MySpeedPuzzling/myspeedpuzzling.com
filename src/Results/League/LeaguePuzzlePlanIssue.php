@@ -14,6 +14,7 @@ final readonly class LeaguePuzzlePlanIssue
 {
     /**
      * @param list<string> $weekIds
+     * @param list<string> $roundIds the nights a line names
      */
     public function __construct(
         public LeaguePuzzlePlanProblemKind $kind,
@@ -27,6 +28,7 @@ final readonly class LeaguePuzzlePlanIssue
         public int $needed = 0,
         public int $available = 0,
         public int $without = 0,
+        public array $roundIds = [],
     ) {
     }
 
@@ -35,6 +37,6 @@ final readonly class LeaguePuzzlePlanIssue
      */
     public function inWeeksToo(array $weekIds): self
     {
-        return new self($this->kind, [...$this->weekIds, ...$weekIds], $this->divisionId, $this->evening, $this->teamId, $this->teamName, $this->puzzle, $this->needed, $this->available, $this->without);
+        return new self($this->kind, [...$this->weekIds, ...$weekIds], $this->divisionId, $this->evening, $this->teamId, $this->teamName, $this->puzzle, $this->needed, $this->available, $this->without, $this->roundIds);
     }
 }

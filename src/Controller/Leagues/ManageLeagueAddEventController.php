@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetManagedLeagues;
+use SpeedPuzzling\Web\Results\LeagueManage\ManagedLeague;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -54,11 +55,15 @@ final class ManageLeagueAddEventController extends AbstractController
         assert($playerId !== null);
 
         $leagues = $this->getManagedLeagues->forPlayer($playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), competitionId: $competitionId);
+        $hasLeague = $leagues !== [];
+        // A pairs night never counts for a solo league
+        $leagues = array_values(array_filter($leagues, static fn (ManagedLeague $league): bool => $league->fitsEvent || $league->holdsEvent));
         usort($leagues, static fn (object $a, object $b): int => [$b->holdsEvent, $a->name] <=> [$a->holdsEvent, $b->name]);
 
         $response = $this->render('league_manage/add_event.html.twig', [
             'competition' => $competition,
             'leagues' => $leagues,
+            'has_league' => $hasLeague,
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

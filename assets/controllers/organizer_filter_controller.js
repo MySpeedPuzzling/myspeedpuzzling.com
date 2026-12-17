@@ -7,12 +7,21 @@ const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
  * Find in a long list of an organiser page: `input` searches the text of each `item` (data-organizer-filter-text, else all
  * of it), one `chip` at a time keeps the items wearing its tag (data-organizer-filter-tags, separated by spaces). `none` is
  * told when nothing is left. While something is typed the element carries `data-typed`: items that stand elsewhere on the
- * page as well can wait for it (CSS).
+ * page as well can wait for it (CSS). A chip with an id can be linked to ("#id" of the address, or a link of the page
+ * through organizer-landing:shown->organizer-filter#choose).
  */
 export default class extends Controller {
     static targets = ['input', 'chip', 'item', 'none'];
 
     connect() {
+        const linked = this.chipTargets.find(chip => chip.id !== '' && `#${chip.id}` === window.location.hash);
+
+        if (linked) {
+            this.choose({ currentTarget: linked });
+
+            return;
+        }
+
         this.filter();
     }
 

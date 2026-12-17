@@ -4,7 +4,8 @@
     A league's organiser page (ManageLeagueController): what its organiser does next (the nights that wait, the next one),
     what needs a look, the season week by week, then the table as it stands (LeagueReader::organiserView() - every number
     is CORE's; this page formats them by their LeagueValueFormat only). Variables: league (LeagueView), nights (round id =>
-    LeagueNight), now (LeagueNightsNow), partners_to_link (people the organiser can link to their team on the teams page).
+    LeagueNight), now (LeagueNightsNow), partners_to_link (people the organiser can link to their team on the teams page),
+    nights_in_no_week + put_back_event (while every week is empty: the nights that could fill them, their one event).
 #}
 
 {% set league_id = league.leagueId %}
@@ -102,6 +103,11 @@
                 {% if not league.published %}<a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_wizard.entry.continue_title'|trans }}</a>{% endif %}
             {% endblock %}
         {% endembed %}
+    {% elseif nights_in_no_week > 0 %}
+        {# The weeks stand there empty: the nights are waiting in their events #}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.in_no_week'|trans({'%count%': nights_in_no_week}), text: 'league_manage.overview.no_weeks'|trans, attr: 'data-league-nights-in-no-week'} %}
+            {% block actions %}<a href="{{ put_back_event ? path('league_add_rounds', {leagueId: league_id, competition: put_back_event}) : weeks_url }}" class="btn btn-primary">{{ 'league_manage.put_nights_back'|trans }}</a>{% endblock %}
+        {% endembed %}
     {% elseif to_do_shown is not empty %}
         <section class="mng-section" data-league-to-do>
             {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.to_do'|trans}, with_context: false) }}
@@ -143,6 +149,11 @@
     {% endfor %}
     {% if not_public_unnamed > 0 %}
         {% set problems = problems|merge([{kind: 'round_not_public', attr: {'data-league-event-not-public': ''}, text: 'league_manage.overview.events_not_public'|trans({'%count%': not_public_unnamed})}]) %}
+    {% endif %}
+    {# A team without a division in a league that has them plays, but for no table #}
+    {% set without_division = league.divisions is empty ? 0 : league.teams|filter(t => not t.removed and not t.divisionId)|length %}
+    {% if without_division > 0 %}
+        {% set problems = problems|merge([{kind: 'no_division', text: 'league_manage.overview.no_division'|trans({'%count%': without_division}), url: path('league_teams', {leagueId: league_id}) ~ '#no-division', link: 'league_manage.overview.choose_division'|trans({'%count%': without_division})}]) %}
     {% endif %}
     {# Once for the league, not per team and night - with the way to the button #}
     {% if partners_to_link > 0 %}

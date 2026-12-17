@@ -53,10 +53,10 @@ FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 LEFT JOIN LATERAL (
-    SELECT MIN(lr.starts_at) AS first_at, MAX(lr.starts_at) AS last_at
-    FROM league_week_round lwr
-    INNER JOIN league_week lw ON lw.id = lwr.week_id
-    INNER JOIN competition_round lr ON lr.id = lwr.round_id
+    SELECT COALESCE(MIN(lr.starts_at), MIN(lw.starts_on)::timestamp) AS first_at, COALESCE(MAX(lr.starts_at), MAX(lw.starts_on)::timestamp) AS last_at
+    FROM league_week lw
+    LEFT JOIN league_week_round lwr ON lwr.week_id = lw.id
+    LEFT JOIN competition_round lr ON lr.id = lwr.round_id
     WHERE lw.league_id::text = :windowOfLeagueId
 ) span ON TRUE
 WHERE cr.category = :category
@@ -66,7 +66,7 @@ WHERE cr.category = :category
       OR COALESCE(c.organization_id, cs.organization_id)::text = :organizationId
       OR c.id::text IN (:competitionIds)
   )
-  -- The weeks page's pickers: only nights near the league's own (its nights' span, or now without any) +- 8 weeks,
+  -- The weeks page's pickers: only nights near the league's own (its nights' span, its weeks' days while they are empty, or now) +- 8 weeks,
   -- so a busy organiser's years of rounds are not offered on every week card
   AND (
       :windowOfLeagueId = ''

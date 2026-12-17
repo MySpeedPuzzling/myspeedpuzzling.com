@@ -63,3 +63,8 @@ event_wizard_puzzle:
     brand_required: "Elige o escribe la marca."
     puzzle_required: "Elige el puzzle o escribe su nombre."
     pieces_required: "Escribe cuántas piezas tiene."
+competition:
+    participants:
+        import:
+            upload:
+                choose_file: "Elige primero un archivo."

@@ -31,6 +31,7 @@ final class LeaguePuzzlePlanChecks
         }
 
         [$teams, $issues] = self::conflicts($plan, $used);
+        $fillable = LeaguePuzzlePlanOpenPlaces::thatCanBeFilled($plan, $used);
 
         return new LeaguePuzzlePlan(
             $plan->leagueId,
@@ -45,8 +46,10 @@ final class LeaguePuzzlePlanChecks
             $plan->nights,
             $teams,
             $used,
-            [...$issues, ...self::whatDoesNotFit($plan)],
+            [...$issues, ...self::whatDoesNotFit($plan, $fillable), ...self::leftOut($plan)],
             self::nightsToPrepare($plan),
+            $plan->teamsWithoutDivision,
+            count($fillable),
         );
     }
 
@@ -115,7 +118,7 @@ final class LeaguePuzzlePlanChecks
                 );
             }
 
-            $teams[] = new LeaguePuzzlePlanTeam($team->id, $team->name, $team->divisionId, $team->evening, $cells, $team->unknownWeekIds, $team->alsoHad);
+            $teams[] = new LeaguePuzzlePlanTeam($team->id, $team->name, $team->divisionId, $team->evening, $cells, $team->unknownWeekIds, $team->alsoHad, $team->secondRoundIds);
         }
 
         array_push($issues, ...array_values($over));
@@ -135,11 +138,14 @@ final class LeaguePuzzlePlanChecks
     }
 
     /**
-     * Why places stay empty: more teams than copies on a night, more nights than puzzles - and what is left over.
+     * Why places stay empty: a division without puzzles, more teams than copies on a night, more nights than puzzles -
+     * and what is left over. Places "Fill" can give a puzzle are no problem.
+     *
+     * @param array<string, true> $fillable "team id|week id"
      *
      * @return list<LeaguePuzzlePlanIssue>
      */
-    private static function whatDoesNotFit(LeaguePuzzlePlan $plan): array
+    private static function whatDoesNotFit(LeaguePuzzlePlan $plan, array $fillable): array
     {
         if (array_all($plan->sets, static fn ($set): bool => $set->puzzles === [])) {
             return [];
@@ -147,34 +153,42 @@ final class LeaguePuzzlePlanChecks
 
         $issues = [];
         $tooManyNights = [];
+        $noPuzzles = [];
 
         foreach ($plan->divisions !== [] ? array_map(strval(...), array_keys($plan->divisions)) : [null] as $divisionId) {
             $ofDivision = array_values(array_filter($plan->teams, static fn (LeaguePuzzlePlanTeam $team): bool => $team->divisionId === $divisionId));
             $puzzles = count(($plan->sets[$plan->setKey($divisionId)] ?? null)->puzzles ?? []);
             $nights = $ofDivision !== [] ? max(array_map(static fn (LeaguePuzzlePlanTeam $team): int => count($team->cells), $ofDivision)) : 0;
 
-            if ($nights > $puzzles && array_any($ofDivision, self::hasOpen(...))) {
+            if ($puzzles === 0 && array_any($ofDivision, self::hasOpen(...))) {
+                $noPuzzles[(string) $divisionId] = true;
+                $issues[] = new LeaguePuzzlePlanIssue(LeaguePuzzlePlanProblemKind::NoPuzzles, divisionId: $divisionId, needed: $nights);
+            } elseif ($nights > $puzzles && array_any($ofDivision, self::hasOpen(...))) {
                 $tooManyNights[(string) $divisionId] = true;
                 $issues[] = new LeaguePuzzlePlanIssue(LeaguePuzzlePlanProblemKind::MoreNights, divisionId: $divisionId, needed: $nights, available: $puzzles, without: $nights - $puzzles);
             }
         }
 
-        /** @var array<string, array{weekId: string, divisionId: null|string, evening: string, teams: int, open: int, openExplained: int, copies: int, names: list<string>}> $tables */
+        /** @var array<string, array{weekId: string, divisionId: null|string, evening: string, teams: int, open: int, stuck: int, stuckExplained: int, copies: int, names: list<string>}> $tables */
         $tables = [];
 
         foreach (self::cells($plan) as [$team, $cell]) {
-            if ($cell->state->isOnTheNight() === false || $cell->madeUp) {
+            if ($cell->state->isOnTheNight() === false || $cell->madeUp || isset($noPuzzles[(string) $team->divisionId])) {
                 continue;
             }
 
             $key = self::tables($plan, $team, $cell);
-            $tables[$key] ??= ['weekId' => $cell->weekId, 'divisionId' => $plan->wholeLeague ? null : $team->divisionId, 'evening' => $team->evening, 'teams' => 0, 'open' => 0, 'openExplained' => 0, 'copies' => $plan->setOf($team)->copiesPerNight(), 'names' => []];
+            $tables[$key] ??= ['weekId' => $cell->weekId, 'divisionId' => $plan->wholeLeague ? null : $team->divisionId, 'evening' => $team->evening, 'teams' => 0, 'open' => 0, 'stuck' => 0, 'stuckExplained' => 0, 'copies' => $plan->setOf($team)->copiesPerNight(), 'names' => []];
             $tables[$key]['teams']++;
 
             if ($cell->isOpen()) {
                 $tables[$key]['open']++;
-                $tables[$key]['openExplained'] += isset($tooManyNights[(string) $team->divisionId]) ? 1 : 0;
-                $tables[$key]['names'][] = $team->name;
+
+                if (!isset($fillable[$team->id . '|' . $cell->weekId])) {
+                    $tables[$key]['stuck']++;
+                    $tables[$key]['stuckExplained'] += isset($tooManyNights[(string) $team->divisionId]) ? 1 : 0;
+                    $tables[$key]['names'][] = $team->name;
+                }
             }
         }
 
@@ -182,7 +196,7 @@ final class LeaguePuzzlePlanChecks
 
         foreach ($tables as $night) {
             $short = min($night['open'], max(0, $night['teams'] - $night['copies']));
-            $left = $night['open'] - max($short, $night['openExplained']);
+            $left = $night['stuck'] - max($short, $night['stuckExplained']);
 
             if ($short > 0) {
                 $issues[] = new LeaguePuzzlePlanIssue(LeaguePuzzlePlanProblemKind::NightShort, [$night['weekId']], $night['divisionId'], $night['evening'], needed: $night['teams'], available: $night['copies'], without: $short);
@@ -202,6 +216,39 @@ final class LeaguePuzzlePlanChecks
                 teamName: count($unknown) === 1 ? $unknown[0]->name : null,
                 without: count($unknown),
             );
+        }
+
+        return $issues;
+    }
+
+    /**
+     * What is in no row of the plan - never without a word.
+     *
+     * @return list<LeaguePuzzlePlanIssue>
+     */
+    private static function leftOut(LeaguePuzzlePlan $plan): array
+    {
+        $issues = [];
+        $secondNights = [];
+        $twice = 0;
+
+        foreach ($plan->teams as $team) {
+            $secondNights += array_fill_keys($team->secondRoundIds, true);
+            $twice += $team->secondRoundIds !== [] ? 1 : 0;
+        }
+
+        if ($twice > 0) {
+            $issues[] = new LeaguePuzzlePlanIssue(
+                LeaguePuzzlePlanProblemKind::SecondNight,
+                teamName: $twice === 1 ? array_find($plan->teams, static fn (LeaguePuzzlePlanTeam $team): bool => $team->secondRoundIds !== [])?->name : null,
+                without: $twice,
+                // In the season's order
+                roundIds: array_map(strval(...), array_keys(array_intersect_key($plan->nights, $secondNights))),
+            );
+        }
+
+        if ($plan->teamsWithoutDivision > 0) {
+            $issues[] = new LeaguePuzzlePlanIssue(LeaguePuzzlePlanProblemKind::NoDivision, without: $plan->teamsWithoutDivision);
         }
 
         return $issues;

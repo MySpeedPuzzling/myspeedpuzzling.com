@@ -187,6 +187,9 @@ final class ManageLeaguePagesTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-league-new]', 'Choose where the league belongs.');
+        self::assertSelectorTextContains('[data-league-new]', 'Give the league a name.');
+        self::assertSelectorTextContains('[data-league-new]', 'Choose who plays.');
+        self::assertStringNotContainsString('should not be blank', (string) $this->browser->getResponse()->getContent());
     }
 
     public function testAPlayerWithoutAHomeIsToldToCreateAnOrganization(): void
@@ -211,6 +214,28 @@ final class ManageLeaguePagesTest extends WebTestCase
         $this->browser->submit($page->filter('[data-league-publish-button]')->form());
         self::assertResponseStatusCodeSame(303);
         self::assertFalse($this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testPublishingNamesTheEventsThatStayHidden(): void
+    {
+        $this->database->executeStatement('UPDATE league SET published_at = NULL WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $question = (string) $this->browser->request('GET', self::PAIRS)->filter('[data-league-publish-button]')->closest('[data-mng-confirm-text]')?->attr('data-mng-confirm-text');
+        self::assertStringContainsString('team names, week dates and the table', $question);
+        self::assertStringNotContainsString('stays hidden', $question);
+
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+        $question = (string) $this->browser->request('GET', self::PAIRS)->filter('[data-league-publish-button]')->closest('[data-mng-confirm-text]')?->attr('data-mng-confirm-text');
+        self::assertStringContainsString('“' . LeagueFixture::VENUE_B_NAME . '” stays hidden until you publish it.', $question);
+    }
+
+    public function testTheDeleteQuestionCountsWhatGoes(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $text = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-delete] summary')->attr('data-mng-confirm-text');
+        $weeks = $this->number('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $teams = $this->number('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND removed_at IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertStringStartsWith(sprintf('Deleted with it: %d weeks, %d teams', $weeks, $teams), (string) $text);
     }
 
     public function testDeletingALeague(): void
@@ -367,6 +392,48 @@ SQL,
         self::assertSame('Open', $this->database->fetchOne('SELECT name FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
     }
 
+    public function testTheFirstDivisionSaysWhereTheNightsWentAndHowToPutThemBack(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->database->executeStatement('UPDATE league_week_round SET league_division_id = NULL');
+        $this->database->executeStatement('UPDATE league_entrant SET division_id = NULL WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $this->database->executeStatement('DELETE FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $nights = $this->number('SELECT COUNT(DISTINCT r.round_id) FROM league_week_round r INNER JOIN league_week w ON w.id = r.week_id WHERE w.league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertGreaterThan(1, $nights);
+
+        $form = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[0][name]'] = 'Competitive';
+        $page = $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        $this->browser->submit($page->filter('[data-league-divisions-confirm]')->form());
+
+        // Two venues = two events: the weeks page offers each
+        $told = $this->browser->followRedirect()->filter('[data-league-told]');
+        self::assertStringContainsString('Competitive is added.', $told->text());
+        self::assertStringContainsString($nights . ' nights are out of their weeks now', $told->text());
+        self::assertSame(self::PAIRS . '/weeks', $told->filter('a')->attr('href'));
+
+        $overview = $this->browser->request('GET', self::PAIRS)->filter('[data-league-nights-in-no-week]');
+        self::assertStringContainsString('of your events are in no week', $overview->text());
+        self::assertSame(self::PAIRS . '/weeks', $overview->filter('a')->attr('href'));
+
+        // The nights of one event only: straight to them
+        $this->database->executeStatement("UPDATE competition_round SET category = 'solo' WHERE competition_id = :id", ['id' => LeagueFixture::VENUE_B]);
+        $overview = $this->browser->request('GET', self::PAIRS)->filter('[data-league-nights-in-no-week]');
+        self::assertSame(self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A, $overview->filter('a')->attr('href'));
+    }
+
+    public function testTwoDivisionsOfOneNameAreNamedAsDivisions(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $form = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[1][name]'] = LeagueFixture::DIVISION_COMPETITIVE_NAME;
+        $page = $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Two divisions have the same name.', $page->filter('main')->text());
+    }
+
     public function testSavingSides(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -399,6 +466,36 @@ SQL,
         // Sam plays for Sky Pieces (Competitive, substitute) and Tea and Tiles (Relaxed) - one link goes
         self::assertSelectorTextContains('.alert-warning', 'Sam Stand-in');
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+    }
+
+    public function testTeamsWithoutADivisionAreNamedOnEveryPage(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS);
+        self::assertCount(0, $page->filter('[data-league-warning="no_division"]'));
+
+        // The question before a division goes says it already - with another division left
+        $page = $this->browser->request('GET', self::PAIRS . '/divisions');
+        $form = $page->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[1][name]'] = '';
+        $page = $this->browser->submit($form);
+        self::assertStringContainsString('3 teams stay in the league, without a division. They are in no table until you give them a division.', $page->filter('[data-league-divisions-in-use]')->text());
+        $this->browser->submit($page->filter('[data-league-divisions-confirm]')->form());
+        self::assertResponseStatusCodeSame(303);
+
+        $said = '3 teams have no division - they are in no table.';
+        $problem = $this->browser->request('GET', self::PAIRS)->filter('[data-league-warning="no_division"]');
+        self::assertStringContainsString($said, $problem->text());
+        self::assertStringEndsWith('/teams#no-division', (string) $problem->filter('a')->attr('href'));
+
+        $page = $this->browser->request('GET', self::PAIRS . '/teams');
+        self::assertStringContainsString($said, $page->filter('[data-league-no-division]')->text());
+        self::assertStringContainsString('3', $page->filter('button#no-division')->text());
+        self::assertCount(3, $page->filter('[data-organizer-filter-tags~="no-division"] .mng-pill--warn'));
+
+        // Visitors are told the teams they can find in a table
+        $page = $this->browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG);
+        self::assertStringContainsString('5 pairs', $page->filter('[data-league-fact="teams"]')->text());
     }
 
     public function testTheWayBackFromCreatingANightKeepsWhatWasChosen(): void
@@ -468,7 +565,8 @@ SQL,
 
         // Both things are told
         $page = $this->browser->followRedirect();
-        self::assertMatchesRegularExpression('/Week 1 is removed from the league\. .+ is now in .+\./', $page->text());
+        // The unnamed weeks after it have moved up - the date says which one it is
+        self::assertMatchesRegularExpression('/Week 1 is removed from the league\. [^.]+ is now in Week 1, from \w{3}, [^.]+\./', $page->text());
     }
 
     public function testANightMovedIntoAWeekRemovedInTheSameSaveStaysInItsOwnWeek(): void
@@ -602,6 +700,36 @@ SQL,
         self::assertSelectorExists('a[href^="/en/edit-event/' . $competitionId . '"]');
     }
 
+    public function testANightGetsTheDivisionItsNameSpeaksOfAndIsNotAddedWithoutOne(): void
+    {
+        $relaxed = $this->newNight('Week 9 · relaxed');
+        $unnamed = $this->newNight('Spring evening');
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        $form = $page->filter('[data-league-add-nights-save]')->form();
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_RELAXED, $form->getValues()['nights[' . $relaxed . '][divisionId]'] ?? null);
+        self::assertSame('', $form->getValues()['nights[' . $unnamed . '][divisionId]'] ?? null);
+
+        $form['nights[' . $relaxed . '][weekId]'] = LeagueFixture::week(2);
+        $before = $this->weekRounds(LeagueFixture::LEAGUE_PAIRS);
+        $page = $this->browser->submit($form);
+
+        // It says which night misses it, and nothing that was chosen is lost
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($before, $this->weekRounds(LeagueFixture::LEAGUE_PAIRS));
+        $error = $page->filter('[data-league-add-nights-error]')->text();
+        self::assertStringContainsString('Spring evening', $error);
+        self::assertStringNotContainsString('Week 9', $error);
+        self::assertCount(1, $page->filter('select.is-invalid'));
+        $form = $page->filter('[data-league-add-nights-save]')->form();
+        self::assertSame(LeagueFixture::week(2), $form->getValues()['nights[' . $relaxed . '][weekId]'] ?? null);
+
+        $form['nights[' . $unnamed . '][divisionId]'] = LeagueFixture::LEAGUE_DIVISION_COMPETITIVE;
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertCount(count($before) + 2, $this->weekRounds(LeagueFixture::LEAGUE_PAIRS));
+    }
+
     public function testChooseForMeMakesANightWithAnEarlierWeeksPuzzleItsMakeUp(): void
     {
         $roundId = Uuid::uuid7();
@@ -631,6 +759,12 @@ SQL,
         self::assertCount(1, $added);
         self::assertSame(LeagueFixture::week(2), $added[0]['week_id']);
         self::assertTrue($added[0]['make_up']);
+
+        // Said in the message, with the way to it
+        $told = $this->browser->followRedirect()->filter('[data-league-told]');
+        self::assertStringContainsString('1 of them as a make-up of Week 2.', $told->text());
+        self::assertStringEndsWith('/weeks#night-' . $roundId->toString(), (string) $told->filter('a')->attr('href'));
+        self::assertCount(1, $this->browser->getCrawler()->filter('#night-' . $roundId->toString()));
     }
 
     public function testAnEventOutsideTheHomeIsAddedByWhoEditsBoth(): void
@@ -638,9 +772,11 @@ SQL,
         // The Riverbend league (organization home) takes a Brookfield night - its organiser edits both
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $page = $this->browser->request('GET', '/en/add-to-league/' . LeagueFixture::VENUE_A);
-        self::assertCount(1, $page->filter(sprintf('[data-league-add-event-league="%s"]', LeagueFixture::LEAGUE_RIVERBEND)));
+        self::assertCount(0, $page->filter(sprintf('[data-league-add-event-league="%s"]', LeagueFixture::LEAGUE_RIVERBEND)), 'A solo league takes no pairs night');
 
         $this->database->executeStatement("UPDATE league SET category = 'duo' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        $page = $this->browser->request('GET', '/en/add-to-league/' . LeagueFixture::VENUE_A);
+        self::assertCount(1, $page->filter(sprintf('[data-league-add-event-league="%s"]', LeagueFixture::LEAGUE_RIVERBEND)));
         $page = $this->browser->request('GET', self::RIVERBEND . '/add-nights?competition=' . LeagueFixture::VENUE_A);
         self::assertResponseIsSuccessful();
         $form = $page->filter('[data-league-add-nights-save]')->form();
@@ -861,6 +997,24 @@ SQL,
         $weeks = array_keys(array_filter($values['weeks'], static fn (array $week): bool => $week['id'] !== ''));
 
         return [$values, $weeks[0], $weeks[1]];
+    }
+
+    private function newNight(string $name): string
+    {
+        $roundId = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddCompetitionRound(
+            roundId: $roundId,
+            competitionId: LeagueFixture::VENUE_A,
+            name: $name,
+            minutesLimit: 90,
+            startsAt: TestClock::now()->modify('-1 day 19:00'),
+            timezone: 'UTC',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Duo,
+        ));
+
+        return $roundId->toString();
     }
 
     private function weekOf(string $roundId): string

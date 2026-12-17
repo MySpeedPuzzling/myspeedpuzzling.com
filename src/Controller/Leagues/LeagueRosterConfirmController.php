@@ -127,6 +127,6 @@ final class LeagueRosterConfirmController extends AbstractController
             }
         }
 
-        return $this->redirectToRoute('league_roster_import', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('league_teams', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
     }
 }

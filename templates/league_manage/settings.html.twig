@@ -66,7 +66,7 @@
                     {% endembed %}
                     {% set category_locked = form.category.vars.disabled %}
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-category', title: 'league_manage.form.category'|trans, value: ('league_manage.form.category_choice.' ~ league.category.value)|trans, text: category_locked ? 'league_manage.form.category_locked'|trans : '', locked: category_locked, open: refused and not form.category.vars.valid} %}
-                        {% block panel %}{{ form_row(form.category, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
+                        {% block panel %}{{ include('league_manage/_category_options.html.twig', {field: form.category}, with_context: false) }}{% endblock %}
                     {% endembed %}
                     {% if category_locked %}{% do form.category.setRendered %}{% endif %}
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-home', title: 'league_manage.form.home'|trans, value: league.series is not null ? league.series.name : league.organization.name, open: refused and not form.home.vars.valid} %}
@@ -89,12 +89,21 @@
     {% if is_granted('LEAGUE_DELETE', league_id) %}
         <section class="mng-section" data-league-danger-zone>
             {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.danger_zone'|trans, help: 'league_manage.settings.delete_help'|trans}, with_context: false) }}
+            {% set goes = [] %}
+            {% if weeks_count > 0 %}{% set goes = goes|merge(['league_manage.list.weeks'|trans({'%count%': weeks_count})]) %}{% endif %}
+            {% if teams_count > 0 %}{% set goes = goes|merge(['league_manage.list.teams'|trans({'%count%': teams_count})]) %}{% endif %}
+            {% if has_puzzle_plan %}{% set goes = goes|merge(['league_manage.settings.the_puzzle_plan'|trans]) %}{% endif %}
+            {% set delete_what = goes is empty ? 'league_manage.settings.delete_help'|trans : 'league_manage.settings.delete_what'|trans({'%what%': goes|join(', ')}) %}
             {# Two steps without JavaScript too #}
             <details class="mng-add" data-league-delete>
-                <summary class="mng-quiet mng-quiet--danger">{{ 'league_manage.settings.delete'|trans }}</summary>
+                <summary class="mng-quiet mng-quiet--danger" data-action="click->organizer-confirm#instead"
+                    data-mng-confirm="{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league_name}) }}"
+                    data-mng-confirm-text="{{ delete_what }}"
+                    data-mng-confirm-yes="{{ 'league_manage.settings.delete_yes'|trans }}"
+                    data-mng-confirm-danger>{{ 'league_manage.settings.delete'|trans }}</summary>
                 <form method="post" action="{{ path('league_delete', {leagueId: league_id}) }}" class="mng-card mt-2">
                     <input type="hidden" name="_token" value="{{ csrf_token('league-delete-' ~ league_id) }}">
-                    <p>{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league_name}) }}</p>
+                    <p>{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league_name}) }} {{ delete_what }}</p>
                     <button type="submit" class="btn mng-danger-button" data-league-delete-confirm>{{ 'league_manage.settings.delete_yes'|trans }}</button>
                 </form>
             </details>

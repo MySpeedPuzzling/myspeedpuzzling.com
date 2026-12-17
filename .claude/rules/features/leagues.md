@@ -123,8 +123,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   hidden radios + labels (CSS only, ids by position; the live swap keeps the chosen radio, open `<details>` and scroll -
   `assets/live_swap_choices.js` in both adapters), per division `LeaguePublicTableState` (`LeaguePublicTablesBuilder`,
   clock-based): its season's weeks (`LeagueTable::$seasonWeekIds` / `$countedWeekIds`), gaps to the leader, next night,
-  "played but not published" notices, chips (scoring `explain()`, `LeagueCountPolicy::summary()`, missed week
-  `explain()`), "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`), the "without a place" line
+  "played but not published" notices, chips (scoring `explain()`, `LeagueCountPolicy::summary()`, a missed week),
+  "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`; **what a missed week does is said only by
+  `LeagueRulesInWords::missedWeek()`** - scoring, count and missed-week rule together, never the rule's own `explain()`;
+  settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "without a place" line
   from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
   `LeagueRow::$rank` is set); grid with place + team pinned left, total right; phones get one line per team with a
   week grid for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
@@ -177,6 +179,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   automatic value = automatic again (`league_puzzles_controller.js`); overview warning
   `puzzles_not_assigned` + "Nights" card; "Enter times" (`live_results`) next to a night only when the viewer may
   `COMPETITION_EDIT` its event (overview + weeks page).
+- **The first division takes the nights out of their weeks** (`SetLeagueDivisionsHandler`): the page answers with a notice
+  (`ManageLeagueWeeksController::NOTICE_FLASH`) "Put the nights back"; while every week is empty the overview counts the
+  nights that could fill them (`LeagueCandidateRounds::forEmptyWeeks()` - the home's events first, the season's days).
+- A team without a division in a league that has them is in no table: named on the overview, teams page and puzzle plan.
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
 
 ## Puzzle plan (2026-12) - as built

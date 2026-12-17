@@ -63,3 +63,8 @@ event_wizard_puzzle:
     brand_required: "Vyber nebo napiš značku."
     puzzle_required: "Vyber puzzle nebo napiš jeho název."
     pieces_required: "Vyplň, kolik má dílků."
+competition:
+    participants:
+        import:
+            upload:
+                choose_file: "Nejdřív vyber soubor."

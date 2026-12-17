@@ -2,8 +2,8 @@
 
 {#
     "Add these nights to my league" (ManageLeagueAddNightsController): every night of the event ticked, its week
-    chosen by itself; an unticked night hides its choices. Variables: league (League), competition (CompetitionEvent), rounds
-    (list<LeagueCandidateRound> - the event's nights not in the league yet), weeks (list<LeagueWeek>), divisions
+    chosen by itself, its division by its name; an unticked night hides its choices. Variables: league (League), competition (CompetitionEvent), rounds
+    (list<LeagueCandidateRound> - the event's nights not in the league yet), choices (what is chosen for each, by round id), weeks (list<LeagueWeek>), divisions
     (list<LeagueDivision>), error.
 #}
 
@@ -29,15 +29,17 @@
                 [data-league-add-night]:has(select[name$="[weekId]"] option[value="{{ automatic }}"]:checked) .mng-check,
                 [data-league-add-night]:has(input[name$="[add]"]:not(:checked)) .mng-row-choices { display: none; }
             </style>
-            <form method="post" action="{{ path('league_add_rounds', {leagueId: league_id, competition: competition.id}) }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-league-add-nights-form>
+            <form method="post" action="{{ path('league_add_rounds', {leagueId: league_id, competition: competition.id}) }}" data-controller="organizer-edit-form" {% if error %}data-organizer-edit-form-refused-value="true" {% endif %}data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-league-add-nights-form>
                 <input type="hidden" name="_token" value="{{ csrf_token('league-add-nights-' ~ league_id) }}">
                 <div class="mng-card mng-card--list">
                     <ul class="mng-list">
                         {% for round in rounds %}
                             {% set name = 'nights[' ~ round.roundId ~ ']' %}
+                            {% set chosen = choices[round.roundId] %}
+                            {% set division_missing = error and chosen.add and chosen.divisionId == '' %}
                             <li class="mng-row" data-league-add-night="{{ round.roundId }}">
                                 <label class="mng-row-tick">
-                                    <input type="checkbox" class="form-check-input" name="{{ name }}[add]" value="1" checked>
+                                    <input type="checkbox" class="form-check-input" name="{{ name }}[add]" value="1"{{ chosen.add ? ' checked' }}>
                                     <span><span class="mng-row-title">{{ round.localDay|events_date('MMMEd') }}</span>
                                         <span class="mng-row-sub">{{ round.roundName }}</span>
                                         {% if round.puzzles is not empty %}<span class="mng-row-sub" data-league-round-puzzles>{{ round.puzzles|map(p => p.name)|join(' · ') }}</span>{% endif %}
@@ -46,19 +48,20 @@
                                 <div class="mng-row-choices">
                                     {% if divisions is not empty %}
                                         <label><span class="form-label d-block">{{ 'league_manage.weeks.division'|trans }}</span>
-                                            <select class="form-select" name="{{ name }}[divisionId]">
-                                                {% for division in divisions %}<option value="{{ division.id.toString }}">{{ division.name }}</option>{% endfor %}
-                                                {% if divisions|length > 1 %}<option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') }}">{{ 'league_manage.weeks.all_divisions'|trans }}</option>{% endif %}
+                                            <select class="form-select{{ division_missing ? ' is-invalid' }}" name="{{ name }}[divisionId]"{{ division_missing ? ' aria-invalid="true"' }}>
+                                                {% if chosen.divisionId == '' %}<option value="">{{ 'league_manage.form.home_placeholder'|trans }}</option>{% endif %}
+                                                {% for division in divisions %}<option value="{{ division.id.toString }}"{{ chosen.divisionId == division.id.toString ? ' selected' }}>{{ division.name }}</option>{% endfor %}
+                                                {% if divisions|length > 1 %}<option value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') }}"{{ chosen.divisionId == constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::ALL_DIVISIONS') ? ' selected' }}>{{ 'league_manage.weeks.all_divisions'|trans }}</option>{% endif %}
                                             </select>
                                         </label>
                                     {% endif %}
                                     <label><span class="form-label d-block">{{ 'league_manage.add_nights.week'|trans }}</span>
                                         <select class="form-select" name="{{ name }}[weekId]">
                                             <option value="{{ automatic }}">{{ 'league_manage.add_nights.week_automatic'|trans }}</option>
-                                            {% for week in weeks %}<option value="{{ week.id.toString }}">{{ week.name ?: 'league_manage.week_label'|trans({'%n%': week.position}) }}{% if week.startsOn %} ({{ week.startsOn|events_date('MMMd') }}){% endif %}</option>{% endfor %}
+                                            {% for week in weeks %}<option value="{{ week.id.toString }}"{{ chosen.weekId == week.id.toString ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|trans({'%n%': week.position}) }}{% if week.startsOn %} ({{ week.startsOn|events_date('MMMd') }}){% endif %}</option>{% endfor %}
                                         </select>
                                     </label>
-                                    <label class="mng-check"><input type="checkbox" class="form-check-input" name="{{ name }}[makeUp]" value="1"><span>{{ 'league_manage.weeks.make_up'|trans }}</span></label>
+                                    <label class="mng-check"><input type="checkbox" class="form-check-input" name="{{ name }}[makeUp]" value="1"{{ chosen.makeUp ? ' checked' }}><span>{{ 'league_manage.weeks.make_up'|trans }}</span></label>
                                 </div>
                             </li>
                         {% endfor %}

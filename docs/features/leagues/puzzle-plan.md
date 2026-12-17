@@ -23,7 +23,9 @@ league: nothing is scored, published or refused because of it. [README.md](READM
 
 One place (cell) per team and week, from the league's regular nights. Which night of the week is the team's: the one it
 is entered in (one with a result first), else its side's, else the only one, else the one at the place it plays at; else
-"not known which night" - said above the plan, no guess. Make-up nights have no place of their own: a result from one
+"not known which night" - said above the plan, no guess. A team entered in two nights of one week (the roster import does
+that when the nights of a division have no place) is planned for the first; the other nights are named (`second_night`).
+Teams without a division in a league that has divisions are in no row and counted (`no_division`). Make-up nights have no place of their own: a result from one
 fills the missed place of its week.
 
 A week that never counts and has no regular night (the wizard's awards night) is left out; a practice week that never counts
@@ -52,7 +54,9 @@ has none.
 can repeat a puzzle or use a copy too many - saved, marked on the places and listed on top.
 
 - **Fill** ("Make the plan", "Fill N empty places") changes empty places only - a late team comes in without changing
-  anybody. Offered only when it can place somebody (`LeaguePuzzlePlan::canFill()`).
+  anybody. The button counts only the places it can fill
+  (`LeaguePuzzlePlanOpenPlaces`, night after night the most that fit at once) and is not there at 0; a place it can fill is
+  no problem line.
 - **Shuffle** plans the nights that have not started anew, around the places picked by hand (a tick includes them).
 
 `LeaguePuzzlePlannerTest`: hundreds of drawn leagues checked by a counter of its own, small impossible ones against trying

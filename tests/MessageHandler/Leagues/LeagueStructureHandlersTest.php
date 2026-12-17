@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueDivisionsInUse;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueWeeksChanged;
+use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddRoundsToLeague;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
 use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
 use SpeedPuzzling\Web\Value\League\LeagueWeekSetting;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
@@ -234,6 +236,75 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         );
     }
 
+    public function testASeasonOfTheSamePuzzlesIsAddedByItsDates(): void
+    {
+        $pool = [PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_1000_05];
+
+        // Into weeks that are there and empty
+        $this->emptySeason([1, 2, 3, 4, 5]);
+        $nights = array_map(fn (int $week): string => $this->night($week, 0, $pool), [1, 2, 3, 4, 5]);
+        self::assertSame([], $this->add($nights));
+        self::assertSame(array_map(LeagueFixture::week(...), [1, 2, 3, 4, 5]), array_map($this->weekOf(...), $nights));
+
+        // Into no weeks at all: a week for each
+        $this->emptySeason([]);
+        $nights = array_map(fn (int $week): string => $this->night($week, 0, $pool), [1, 2, 3, 4, 5, 6]);
+        self::assertSame([], $this->add($nights));
+        self::assertCount(6, array_unique(array_map($this->weekOf(...), $nights)));
+
+        // Two nights a week: both into it
+        $this->emptySeason([]);
+        $nights = [];
+
+        foreach ([1, 2, 3, 4, 5, 6] as $week) {
+            array_push($nights, $this->night($week, 0, $pool), $this->night($week, 1, $pool));
+        }
+
+        self::assertSame([], $this->add($nights));
+        $weekIds = array_map($this->weekOf(...), $nights);
+        self::assertCount(6, array_unique($weekIds));
+
+        foreach (array_chunk($weekIds, 2) as [$first, $second]) {
+            self::assertSame($first, $second);
+        }
+    }
+
+    public function testAMakeUpIsFoundWhenItIsAddedTogetherWithItsSeason(): void
+    {
+        $this->emptySeason([]);
+        $puzzles = [PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_1000_05, PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::PUZZLE_1000_02];
+        $nights = array_map(fn (int $week): string => $this->night($week, 0, [$puzzles[$week - 1]]), [1, 2, 3, 4, 5]);
+        $makeUp = $this->night(4, 2, [$puzzles[1]]);
+
+        $made = $this->add([...$nights, $makeUp]);
+        self::assertSame([['roundId' => $makeUp, 'weekId' => $this->weekOf($nights[1])]], $made);
+        self::assertSame($this->weekOf($nights[1]), $this->weekOf($makeUp));
+        self::assertCount(5, array_unique(array_map($this->weekOf(...), $nights)));
+    }
+
+    public function testAnotherNightOfAnEarlierWeeksPuzzlesAddedAloneIsItsMakeUpUntilTheyAreARotation(): void
+    {
+        $pool = [PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_6000];
+        $this->emptySeason([1, 2, 3, 4, 5]);
+        $this->add([$this->night(1, 0, $pool)]);
+
+        $second = $this->night(2, 0, $pool);
+        self::assertSame([['roundId' => $second, 'weekId' => LeagueFixture::week(1)]], $this->add([$second]));
+
+        // Each by its date, the third week with them is the season's way to play
+        $third = $this->night(3, 0, $pool);
+        self::assertSame([], $this->add([$third]));
+        self::assertSame(LeagueFixture::week(3), $this->weekOf($third));
+
+        // A week that plays something else: its night with the pool makes up for something
+        $this->add([$this->night(4, 0, [PuzzleFixture::PUZZLE_1000_01])]);
+        $this->connection->executeStatement('UPDATE league_week_round SET make_up = false, week_id = :two WHERE round_id = :second', ['two' => LeagueFixture::week(2), 'second' => $second]);
+        $this->clear();
+        $extra = $this->night(4, 1, $pool);
+        self::assertSame([], $this->add([$extra]), 'of three weeks with these puzzles none is the one - the organiser says which');
+        self::assertSame(LeagueFixture::week(4), $this->weekOf($extra));
+    }
+
     public function testTheDivisionOfAWeekRoundFollowsTheLeague(): void
     {
         $round = LeagueFixture::round('a', 'competitive', 1);
@@ -347,6 +418,82 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         self::assertSame(2, $rows[2]['rounds']);
         self::assertSame([LeagueFixture::week(4), 2], [$rows[3]['id'], $rows[3]['rounds']], 'the make-up into the week named');
         self::assertSame([1, 2, 3, 4, 5], array_column($rows, 'position'));
+    }
+
+    /**
+     * The league with these weeks of its own only, all empty
+     *
+     * @param list<int> $weeks
+     */
+    private function emptySeason(array $weeks): void
+    {
+        $this->connection->executeStatement('DELETE FROM league_week_round WHERE week_id IN (SELECT id FROM league_week WHERE league_id = :id)', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+
+        foreach (array_diff([1, 2, 3, 4, 5], $weeks) as $week) {
+            $this->connection->delete('league_week', ['id' => LeagueFixture::week($week)]);
+        }
+
+        $this->clear();
+    }
+
+    /**
+     * A new night of venue A, `$day` days into a week of the season
+     *
+     * @param list<string> $puzzleIds
+     */
+    private function night(int $week, int $day, array $puzzleIds): string
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $first = $entityManager->find(CompetitionRound::class, LeagueFixture::round('a', 'competitive', 1));
+        self::assertNotNull($first);
+        $roundId = Uuid::uuid7();
+        $this->messageBus->dispatch(new AddCompetitionRound(
+            roundId: $roundId,
+            competitionId: LeagueFixture::VENUE_A,
+            name: sprintf('Night %d-%d', $week, $day),
+            minutesLimit: 90,
+            startsAt: $first->startsAt->modify(sprintf('+%d days', ($week - 1) * 7 + $day)),
+            timezone: 'UTC',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Duo,
+        ));
+        $round = $entityManager->find(CompetitionRound::class, $roundId);
+        self::assertNotNull($round);
+
+        foreach ($puzzleIds as $puzzleId) {
+            $puzzle = $entityManager->find(Puzzle::class, $puzzleId);
+            self::assertNotNull($puzzle);
+            $entityManager->persist(new CompetitionRoundPuzzle(Uuid::uuid7(), $round, $puzzle));
+        }
+
+        $entityManager->flush();
+        $this->clear();
+
+        return $roundId->toString();
+    }
+
+    /**
+     * @param list<string> $roundIds into Competitive, "Choose for me"
+     */
+    private function add(array $roundIds): mixed
+    {
+        $envelope = $this->messageBus->dispatch(new AddRoundsToLeague(
+            LeagueFixture::LEAGUE_PAIRS,
+            array_map(static fn (string $roundId): LeagueRoundToAdd => new LeagueRoundToAdd(new LeagueWeekRoundSetting($roundId, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE)), $roundIds),
+            null,
+        ));
+        $this->clear();
+
+        return $envelope->last(HandledStamp::class)?->getResult();
+    }
+
+    private function weekOf(string $roundId): string
+    {
+        $weekId = $this->connection->fetchOne('SELECT week_id::text FROM league_week_round WHERE round_id = :id', ['id' => $roundId]);
+        self::assertIsString($weekId);
+
+        return $weekId;
     }
 
     private function startsOn(int $week): DateTimeImmutable

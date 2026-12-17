@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\EventWizard\WizardAnswers;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
-use SpeedPuzzling\Web\Services\Leagues\LeagueRulesResolver;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRulesInWords;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
 use SpeedPuzzling\Web\Value\League\LeagueWizardStep;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,7 +35,7 @@ final class LeagueWizardReviewController extends AbstractController
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly LeagueWizardPages $pages,
-        private readonly LeagueRulesResolver $leagueRulesResolver,
+        private readonly LeagueRulesInWords $leagueRulesInWords,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly WizardAnswers $wizardAnswers,
     ) {
@@ -76,8 +76,6 @@ final class LeagueWizardReviewController extends AbstractController
             return $this->redirectToRoute('league_wizard_done', ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
         }
 
-        $resolved = $this->leagueRulesResolver->resolve($state->rules);
-
         return LeagueWizardPages::private($this->render('league_wizard/review.html.twig', [
             'state' => $state,
             'step' => LeagueWizardStep::Review,
@@ -86,11 +84,7 @@ final class LeagueWizardReviewController extends AbstractController
                 [null, ...array_column($state->divisions, 'id')],
                 fn (null|string $divisionId): bool => $this->wizardAnswers->of($state->leagueId, LeagueWizardPuzzlesController::poolQuestion($divisionId)) === LeagueWizardPuzzleGroupFormData::POOL,
             ),
-            'rules_lines' => [
-                $resolved->scoring->rule->explain($resolved->scoring->params),
-                $resolved->count->rule->explain($resolved->count->params),
-                $resolved->missedWeek->rule->explain($resolved->missedWeek->params),
-            ],
+            'rules_lines' => $this->leagueRulesInWords->together($state->rules, $state->weeksCount),
         ]));
     }
 

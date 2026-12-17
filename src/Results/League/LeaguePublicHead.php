@@ -19,6 +19,7 @@ readonly final class LeaguePublicHead
     /**
      * @param list<string> $memberCompetitionIds every event holding a round of the league, lower case, sorted
      * @param list<string> $publicMemberCompetitionIds of them the publicly visible ones, lower case, sorted
+     * @param list<string> $draftMemberNames names of the draft ones - they stay hidden until they are published themselves; for the league's organiser only - never on a public page
      */
     public function __construct(
         public string $id,
@@ -32,6 +33,7 @@ readonly final class LeaguePublicHead
         public array $publicMemberCompetitionIds,
         public bool $hasCountedWeek,
         public LeagueSeasonFacts $season = new LeagueSeasonFacts(null, null, 0, null, null, [], false, 0, 0),
+        public array $draftMemberNames = [],
     ) {
     }
 

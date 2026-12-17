@@ -114,6 +114,20 @@ $lpp-tints: (
     color: $lpp-danger;
 }
 
+// The ways on from a line, under its words
+.lpp-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .375rem;
+
+    .btn {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+    }
+}
+
 .lpp-issues {
     display: grid;
     gap: .25rem;
@@ -172,7 +186,7 @@ $lpp-tints: (
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    @include media-breakpoint-up(lg) {
+    @include media-breakpoint-up(xl) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
@@ -262,20 +276,6 @@ $lpp-tints: (
     color: $lpp-muted;
     font-size: .875rem;
     white-space: nowrap;
-}
-
-.lpp-mode {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem 1.25rem;
-    margin-bottom: .75rem;
-}
-
-.lpp-mode-choice {
-    display: inline-flex;
-    gap: .5rem;
-    align-items: center;
-    cursor: pointer;
 }
 
 .lpp-set + .lpp-set {
@@ -694,7 +694,7 @@ button.lpp-chip {
     }
 }
 
-// ---- The picker and "Shuffle": a dialog, on phones a sheet from the bottom ----
+// ---- The picker: a dialog, on phones a sheet from the bottom ----
 .lpp-dialog {
     width: min(26rem, calc(100vw - 2rem));
     max-height: min(40rem, 85vh);
@@ -720,13 +720,6 @@ button.lpp-chip {
         padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
         border-radius: 1rem 1rem 0 0;
     }
-}
-
-.lpp-dialog-actions {
-    display: flex;
-    gap: .5rem;
-    justify-content: flex-end;
-    margin-top: 1rem;
 }
 
 .lpp-picker-head {

@@ -296,3 +296,341 @@ with its moment, publishing (waits, gives up after 30 minutes, never after an un
 
 **Cut first:** practice steps 2 and 4, the microphone test, message history. **Never:** live results, the window, the
 message to the hosts.
+
+## 3. Part E - stage and studio
+
+### The idea
+
+The **stage** is what hosts show to everybody in the hall: before the start, in the lounge, and to whoever hears the
+talk. It is not a video we mix. It is a small state on our server ("scene: presentation, slide 4, on air: Eva"), and
+every page lays the scene out itself from the pictures and cameras it already can load. So a scene changes in a second,
+costs nothing on a server, fits a phone and a computer, and slides work while the video is down.
+
+The **public watch page** (`online_watch`, the `studio` meeting per round) stays what it is, for events with spectators.
+One device is in one meeting, so a host on the stage is not in the studio at the same time. With a venue the host's
+Studio page opens on "Stage" and has "Public broadcast" as a second tab = today's page, unchanged.
+
+### Who sees what
+
+- **Hosts**: `online_stage`, `/en/online-competitions/{competitionId}/stage`. Scenes with a preview ("Next") beside what
+  is on air, "Go live" / "Off air", microphone and camera, Share my screen, the slides, the people asked to the stage,
+  the hosts' message form, counts (ready, solving, finished). Tabs Lounge - Stage - Moderation like the mockups.
+- **Puzzlers before the start**: the stage above the clock in the lobby; the round's clock and the countdown are always
+  in front of it. At "10" it goes away by itself.
+- **During the round**: no picture. Sound only with "Hear the talk".
+- **After Done**: the stage is the big tile of the lounge (view "Speaker").
+- A camera-only device never shows the stage; the Done device does, or the computer of the same person.
+
+### Scenes
+
+| Scene | What | When |
+|---|---|---|
+| Host | the host's camera, with people on the stage beside it | first |
+| Presentation | the slide or the shared screen big, the host small | first |
+| Results | the live results, drawn by the page itself from `board` | first |
+| Puzzle wall | up to 16 puzzle cameras the host picks, or "closest to the end" by hand | second |
+| Side by side, Winner | two cameras with their times; the winner's card and photo | cut first |
+
+Showing a wall to people **still solving** is impossible by design: they get no pictures during the round.
+
+### Showing something to everybody
+
+Three ways, in this order on the page:
+
+1. **Slides - work on every device, phones included, and without video.** The host uploads pictures (JPEG, PNG, WebP,
+   up to 60, 10 MB each) on the stage page at any time before the event and sorts them. A PDF is turned into pictures in
+   the host's browser (pdf.js, its own lazy chunk) and uploaded the same way; the page says how to save a PowerPoint or
+   Keynote file as PDF. No office files on our server, no converter. During the event: Next / Back, big enough for a
+   thumb. A slide deck belongs to the event and is copied by "Duplicate".
+2. **Share my screen** - the browser's own sharing (`getDisplayMedia`), video only.
+3. **The camera** - a phone's rear camera on a box or a paper.
+
+What can share a screen (browser-compat-data of MDN, December 2026):
+
+| Device | Share a screen | What else |
+|---|---|---|
+| Computer: Chrome, Edge, Firefox, Safari | yes | |
+| iPhone, iPad: Safari 27 or newer | **listed as supported since October 2026, not tried by us** | slides, rear camera |
+| iPhone, iPad: older | no | slides, rear camera |
+| Android phone or tablet: every browser | no | slides, rear camera |
+| Our iOS and Android apps | treat as no until tried; Android has none | slides, rear camera |
+
+The button appears only where the browser has the function, as in today's studio. Where it has not, the page does not
+stay silent: "Sharing a screen needs a computer. Use slides, or ask another host to share." **Any host can share while
+another one speaks**, so a host on a phone lets a colleague at a computer do it, and can still press Next for slides.
+One screen at a time: a second host sharing is asked to replace the first. The shared screen goes out in full size,
+5 pictures a second (the role of `LiveVideoRoles`); enough for slides and a website, not for a film. No computer sound.
+
+**Secrets.** A slide may hold the puzzle. So the hosts' page has all slides, but a puzzler's page is given **only the one
+on air**, by a signed address that lives for minutes, and nothing in advance. A slide can be marked "not before the
+start"; it then refuses to go on air earlier, with the reason. A shared screen cannot be checked: the first share says
+"Everybody sees this, also what is secret."
+
+### People on the stage
+
+The host taps "Ask to the stage" at a person who is done (in the lounge, the people list, raised hands). This reuses
+`StudioInvite` with its rules (one open invitation, 2 minutes, join / decline / thank you) plus `place = stage`: the
+guest stays in the hall, the page asks for camera and microphone, and on "Join" their voice is let in
+(`LiveVideoVoice`) and they stand in the scene. "Thank you" or "Leave the stage" takes both back. At most 4 people beside
+the hosts. Somebody still solving cannot be asked; the server refuses.
+
+### Rules and edge cases
+
+- Several hosts may steer. The state has a number; a click made on an old one is refused and the page shows the new state
+  - no two scenes fighting.
+- The host on air closes the page: after 30 s without them the scene falls to the next host with a camera, else to
+  "We'll be right back" with the event's logo. Slides stay.
+- Between two rounds of a day the stage stays on; it belongs to the event day, like the hall.
+- "Off air" mutes the hosts for everybody at once (pages mute the element).
+- Guests without an account: nothing is different.
+- Blocked host: voice stays, no name and no picture (the rule of venue.md §2).
+
+**Video down:** slides, results and messages go on. The stage page says "Video can't be reached. Slides and messages
+still work."
+
+### Data, messages, files
+
+- `online_stage` (one per event day: scene, slide, screen host, spotlight ids, number, changed at/by), `online_slide`
+  (event, position, file, size, `not_before_start`), files in the venue's store, deleted 30 days after the event.
+- `SetOnlineStage`, `AddOnlineSlides`, `ArrangeOnlineSlides`, `RemoveOnlineSlide`. The existing `InviteToStudio`,
+  `AnswerStudioInvite`, `EndStudioGuest` get the place.
+- Branch `venue-studio` owns `online_stage*` (PHP, templates), `assets/controllers/online_stage_controller.js`,
+  `assets/online/stage_panel.js`. Today's `online_studio_controller.js` is not rewritten: the publishing of camera and
+  screen is moved out of it into `assets/online/host_publisher.js`, used by both.
+
+### Tests
+
+State: order of clicks, fall-back, refusal before the start. `SecretPuzzleRoutesTest`: the `venue` read never holds the
+next slide or a held-back one. Draft events: hosts only. Browser walk with two hosts (computer + phone) and one puzzler.
+
+**Cut first:** side by side, winner, "Next" preview, the puzzle wall, the PDF conversion (pictures only, the page tells
+how to export). **Never:** slides, screen sharing from a computer, the host's camera and voice before the start.
+
+## 4. Part F - lounge, chat, tables, moderation
+
+### Who gets in
+
+Everybody whose run is over: own standing Done, time-up, or the round ended; people of the event who are not in the
+running round; hosts. Somebody **still solving cannot get in or write there**, the server refuses (`still_solving`). An
+undo takes the person back to the round: microphone closed, table left. It opens with the first round's start and closes
+2 hours after the last round (the host can close it sooner or keep it, at the latest when the venue's window ends).
+
+### The puzzler's lounge
+
+A panel of the compete page, after the mockups. On top the clock ("Round running 1:24:10"), so everybody knows who is
+still solving.
+
+- **Lounge**: "Speaker" (the stage or who talks), "Everyone" (finishers), "Puzzle wall" (those still solving; this is how
+  one watches the rest). Pages of 16 tiles on a computer, 4 on a phone, "Next". Only the shown page is loaded
+  (venue.md §2). On a tile: name, flag, time, the small puzzle picture when the person films it.
+- **Results**: the board and "My result" (the window after Done).
+- **Tables**, **Chat**, **People** (search by name, where they are, card on tap).
+- Bottom bar: Microphone, Camera, Raise hand, Applaud, Leave. Applause = a small animation, counted, at most one signal
+  per 2 s for everybody; no sound.
+
+A person comes in with **camera as it was and microphone off**. Their puzzle camera goes on showing the finished puzzle
+until they turn it or switch it off; the page says so in one line the first time.
+
+### Who may be heard
+
+The rule is venue.md's: freely until 12 microphones are open, then raise a hand.
+
+- "Microphone" asks the server (`AskToSpeak`). Under a lock per event day it counts open voices: fewer than 12 and hands
+  not forced → the voice is open; else the hand is raised and the page shows "You are 3rd in line".
+- The voice is open only when the server says so. A page that unmutes without it is heard by nobody, because nobody
+  subscribes to it. The button shows the truth: "Waiting for the host".
+- Turning the microphone off frees the place. A page gone for 45 s (heartbeat) frees it too. The first hand in line is
+  **not** let in by itself - hosts do that, or the person taps again when a place is free ("You can speak now").
+- Hosts are not counted. "Mute everyone" empties the list and turns hands on.
+- Pages learn of it by the `online.venue` signal; that is the push of voices missing in part V. Measured: the sound stops
+  at once in every page (muted there), the data after 14 s.
+
+### Chat
+
+- The lounge's chat for the event day, one chat per table, and "From the host" on top (the hosts' messages of part D).
+  Text only, 500 characters, no pictures, links are plain text. One message per 2 s per person; **slow** = one per
+  30 s; **closed** = hosts only.
+- Signed-in people chat with their player name, guests with the name of their entry. Names by `people`; messages of
+  somebody the reader blocked are missing. A blocked person is never told.
+- Own message: delete within the event. Somebody else's: **Report** and **Hide this person** (on this device, for this
+  event; for signed-in people "Block" is the real one and is offered beside it).
+- The chat is in our database and pruned after 30 days. RealtimeKit's chat stays off.
+- Somebody new in the lounge reads what was said since it opened, the newest 100 first.
+
+### Tables
+
+A table is its own meeting of at most 8 people, so a page leaves the hall and joins the table (2-3 s; the page says
+"Moving to Table 2"). At a table everybody hears everybody; no hands.
+
+- "Open a table": a name (40 characters), open or "Knock first". At most 25 open tables. It closes 2 minutes after the
+  last person left.
+- Join when there is a seat; knock = the people at the table see "Anna would like to join" and any of them answers; no
+  answer in 60 s = no.
+- Hosts visit any table, and **the table sees it at once** ("A moderator is here"). No silent listening.
+- Hosts' messages and the stage's results still arrive (they are ours); the stage's sound does not. "Call tables back"
+  closes all of them with a 30 s countdown; a new round does the same 5 minutes before its start.
+
+### Moderation
+
+Hosts: `online_moderation`, `/en/online-competitions/{competitionId}/moderation`, works on a phone (one column, the most
+urgent first). Blocks, each with its count:
+
+1. **Messages to the hosts** (part D) with "Use this time" and Reply (a message to that person only).
+2. **Raised hands**: Let speak, Lower.
+3. **Tapped Done, waiting**: only what waits for a host, with the photo → the review.
+4. **Reports**: Delete, Keep, Remove the person.
+5. Switches: Mute everyone, Hands only, Slow chat, Close chat, Call tables back, Close the lounge.
+6. **People**: where, microphone, camera; Mute, Ask to the stage, **Remove** → "Only take out" (may come back) /
+   "Take out for the rest of the event" (`LiveVideoBan`). A ban is by person: all rows and devices of the same player,
+   and chat and tables with it. It never touches the round: their clock, Done and result go on.
+7. Tables with Visit. 8. **What happened**: who did what when.
+
+The existing endpoints `online_live_video_voice` and `online_live_video_ban` do the voice and the ban; they are called
+from here and from a tile's menu. Their known gaps (other rows of the same player, a guest leaving) are closed here.
+
+**Reports and the app stores.** The stores want for content of others: a way to report, to block, and somebody who acts.
+During the event the hosts are first. A report of a signed-in person **also** becomes a `content_report` (new type
+`online_message` / `online_person`, with a copy of the text), so MySpeedPuzzling's admins see it as any other; a guest's
+report goes to the hosts and, when nobody answered within a day, to the same list.
+
+### Video down
+
+Chat, tables' chats, results, messages, hands (shown, without use) work. Cameras and microphone show "Video can't be
+reached" + Try again; a table without video is a chat.
+
+### Privacy
+
+The lounge asks nothing new: the get-ready page already says others may see the camera. Microphone and camera are
+off-able at any time. Nothing is recorded, and the lounge says so once. Private players are masked by `people`. The
+customary sentence in the consent text is part of the privacy branch.
+
+### Platforms
+
+Computer: tiles + side panel (Chat, Tables, People). Phone and apps: tabs Lounge / Results / Tables / Chat, host tile and
+2 × 2. iPhone: sound needs a tap ("Join the talk" is it); in the background iOS stops the camera, the page shows "Paused"
+and takes it again. Android: Back closes the sheet, then asks "Leave the lounge?". Pull to refresh is off on this page
+already. The keyboard of the chat follows the rule of the sheets above the keyboard.
+
+### Data, messages, files
+
+- `online_message` (part D), `online_message_report`, `online_raised_hand`, `online_table` (+ scope `table:{id}` in
+  `LiveVideoScope`), `online_table_seat` (sitting / knocking), `online_lounge` (per event day: chat open / slow / closed,
+  hands forced, closed at), `online_moderation_action` (log, 30 days).
+- `AskToSpeak`, `StopSpeaking`, `OpenOnlineTable`, `JoinOnlineTable`, `AnswerTableKnock`, `LeaveOnlineTable`,
+  `CallTablesBack`, `ChangeOnlineLounge`, `ReportOnlineMessage`, `AnswerOnlineMessageReport`, `DeleteOnlineMessage`,
+  `TakePersonOutOfVenue`.
+- Branch `venue-lounge` in three pull requests that can go live one by one: **F1** voices + chat + moderation, **F2**
+  cameras (Everyone, Puzzle wall, stage tile), **F3** tables. Owns `assets/online/lounge_*.js`,
+  `assets/controllers/online_moderation_controller.js`, `src/Services/Lounge/`, `templates/compete/lounge/`.
+
+### Tests
+
+12 voices at once from 20 parallel requests; a solver refused everywhere; undo; ban with two rows of one player; hands in
+order; blocked and private in chat, people, tables (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`,
+`HtmlEscapingCanaryTest` for names, table names and messages); prune; the report's copy. Load: §2.5's run includes 150
+pages with the chat open.
+
+**Cut first:** tables (F3), applause, "Knock first", the log's page. **Never:** voices with the limit, chat, report, take
+out.
+
+## 5. Part H - unofficial results
+
+Somebody who did not take part live: a time for the record, beside the ranking and never in it.
+
+### Who sees what
+
+- **Everybody**, on the round's results page after the official ones: "Unofficial results", sorted by time, **no
+  places**, a line what it means. Also on the board's full list once the round is published.
+- **Hosts**: a section of the results desk (`results_desk`) - Add (name or somebody from the list, time or pieces, note),
+  waiting ones with Accept / Refuse / Correct, take out.
+- **The absent participant**: "Send your time" on their personal link and on the venue's page `/play/{slug}`, after the
+  round's end. The second way is the usual one: passcode + name, as at check-in.
+
+### Steps of the absent one
+
+Which round (those that ended and that they have no result in) → time, or "not finished" with the pieces → optional photo
+and a note to the hosts → "Sent. The organiser will check it." They can change it until it is accepted. The answer is
+seen on the same page; a signed-in player also gets a notification.
+
+### Rules
+
+- Open from the round's end for 14 days (a number in the Online timing settings, 0 = off). Before the end nothing is
+  offered and nothing is said about the round - the puzzle may still be secret to others.
+- One per person and round. Somebody with an official result or a finish in the round cannot send one. A name nobody has
+  on the list may send (the passcode is the ticket), marked "not on the list" for the host. Limits as at check-in.
+- A pair or team sends one, with all names.
+- The host may turn an accepted one into an official result only by entering it on the desk as any result - a separate,
+  deliberate step. There is no button that does it by itself. (A checked solve in advance is part J.)
+- It never reaches places, qualification, leagues, the ranking (K), statistics, ratings or the profile. The person may
+  add the time to their profile by the normal form; the sent page links it.
+
+### Export, privacy
+
+- `results_desk_export`: Excel gets a second sheet "Unofficial results"; CSV gets the rows at the end with an empty place
+  and a last column "Unofficial". Both only when there are some, so every other export stays byte for byte what it is.
+- Public rows follow the official ones: private players masked, blocked left out (`OfficialEntrantsView` rules), shown
+  only with the published round, hidden for drafts. The photo and the note are for hosts only.
+
+### Data, messages, files
+
+- `round_unofficial_result` (round, participant?, player?, names, seconds or pieces, missing pieces?, note, photo,
+  `source` host / sent, `status` waiting / accepted / refused, decided by, at). **Its own table on purpose**: every reader
+  of official results - ranking, standings, leagues, displays, API - stays as it is.
+- `AddUnofficialResult`, `SendUnofficialResult`, `AnswerUnofficialResult`, `RemoveUnofficialResult`, under
+  `CompetitionParticipantsLock` (they look at participants and official results).
+- Branch `venue-extras` with part I. Owns these files, the desk's section, the exporter's addition, the results page's
+  section. Needs only part A (the venue's page) and nothing of the video.
+
+**Offline / video / platforms:** a plain form; the same on web and apps.
+**Tests:** `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`, `SecretPuzzleRoutesTest`,
+`HtmlEscapingCanaryTest`; places and standings unchanged with and without; export unchanged without.
+**Cut first:** sending it in (the host adds by hand), the photo. **Never:** the host's way.
+
+## 6. Part I - giveaways
+
+### Who sees what
+
+- **Hosts**: `online_giveaways`, `/en/online-competitions/{competitionId}/giveaways`, linked from Moderation and from the
+  event's menu. Any number of giveaways per event.
+- **Everybody**: "Giveaways" on the round's results page and on the event page: the prize, the winner's name as the
+  official results show it. No prize value, no address.
+- **The winner**: a card on the personal link ("You won! Choose your prize"), the venue's page, and the results page
+  (signed-in player: choose right there; guest: "Is it you? Choose on your personal link").
+- In the lounge the draw can be shown on the stage: the names roll for 3 s and stop at the one the server already drew.
+
+### Steps
+
+1. The host types a title and the prizes: name, number of pieces, optional picture. One prize or several to choose from.
+2. Who can win: **everybody who came** (default), everybody who finished, everybody on the list, unofficial ones too or
+   not. The page shows how many that is. Hosts are never in. Single names can be taken out.
+3. How many winners → **Draw**. The server draws with `random_int` under a lock and stores the order, the number of
+   people in the draw and the time. Nobody can draw again unseen: "Draw another one instead" (not here, already won)
+   marks the first as replaced and stays in the history.
+4. One prize = it is theirs. Several = winners choose **in the order of the draw**, each among what is left. The next one
+   can choose as soon as the earlier ones have; the host can choose for somebody ("told us by e-mail") or skip ahead.
+5. The host sees the list: winner, prize, chosen when, and the contact the event has anyway. Excel with the results: a
+   sheet "Giveaways".
+
+### Rules
+
+- A pair or team wins as single people; the pool holds people, each once, also with several entries.
+- Two winners tapping the last piece at once: the lock gives it to one, the other sees what is left.
+- Same person twice in one event: not by default, a tick allows it.
+- **Postal addresses are never asked for.** The organiser has them from their own ticketing.
+- A winner without an account chooses through the personal link. A lost link: check in again at the venue, or the host
+  chooses.
+- A private winner is masked in public, the hosts see the name. A blocked one is left out for the viewer.
+- The organiser runs the giveaway: the page says "A giveaway by {organisation}". Apple's rules want the sponsor and the
+  rules shown and a sentence that Apple is not involved; that sentence stands on the winner's card in the iOS app. Check
+  guideline 5.3 once more before shipping.
+
+### Data, messages, files
+
+- `online_giveaway`, `online_giveaway_prize` (name, count, picture), `online_giveaway_winner` (giveaway, participant,
+  order, prize?, chosen at, chosen by, replaced at).
+- `SaveOnlineGiveaway`, `DrawOnlineGiveaway`, `ReplaceGiveawayWinner`, `ChooseGiveawayPrize`, `RemoveOnlineGiveaway`.
+- Branch `venue-extras`. Nothing depends on video. Offline: choosing needs the network and says so.
+
+**Tests:** pool rules, parallel choices, replaced winners, the canaries for names, escaping of prize names, nothing for
+drafts. **Cut first:** the rolling names on the stage, pictures, choosing on the results page (the personal link stays).
+**Never:** draw, winners with the results, choice.

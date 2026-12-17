@@ -3544,6 +3544,17 @@ recap_progress:
 "navigation":
   "home": "Domů"
 "collections":
+  library:
+    lists: "Seznamy"
+    mine: "Moje sbírky"
+    theirs: "Sbírky"
+    reorder: "Změnit pořadí"
+    done: "Hotovo"
+    drag: "Přesuň tažením"
+    move_up: "Posunout nahoru"
+    move_down: "Posunout dolů"
+    moved: "%name%: %position%. místo z %total%"
+    failed: "Nové pořadí se nepodařilo uložit, sbírky jsou zpátky tam, kde byly. Zkus to prosím znovu."
   done:
     mark: "Označit jako hotové"
     marked: "Přesunuto mezi hotové."
@@ -3661,11 +3672,6 @@ recap_progress:
     "toast": "Vytváření sbírek vyžaduje aktivní členství."
     "help_text": "Chcete organizovat puzzle do více sbírek?"
     "unlock_link": "Odemknout s členstvím"
-  "empty":
-    "title": "Nemáte žádné sbírky"
-    "message": "Vytvořte svoji první sbírku a začněte organizovat vaše oblíbené puzzle."
-    "title_other": "Žádné veřejné sbírky"
-    "message_other": "%name% nemá žádné veřejné sbírky."
   "visibility":
     "public": "Veřejná"
     "private": "Soukromá"
@@ -3968,7 +3974,6 @@ recap_progress:
   "title": "Seznam k prodeji/výměně"
   "title_other": "Seznam k prodeji/výměně hráče %name%"
   "name": "Seznam k prodeji/výměně"
-  "description": "Puzzle k prodeji nebo výměně"
   "description_other": "Puzzle, která %name% prodává nebo vyměňuje"
   "items_count": "%count% puzzlí"
   "empty":

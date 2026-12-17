@@ -1,0 +1,83 @@
+{#
+    A collection on the library page (docs/features/collections/types-and-look.md "Library page"): one line with its look,
+    name, "type · who can see it", count, and for the owner ⋯ and the handle to move it. The main collection is `main`.
+    Parameters: collection (CollectionOverviewWithCount), player, isOwnProfile, default_collection_id (null = nothing to
+    choose from), shared_count, movable, first, last.
+#}
+{% set id = collection.collectionId ?? constant('SpeedPuzzling\\Web\\Value\\CollectionOrder::MAIN') %}
+{% set pickable_id = collection.collectionId ?? constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') %}
+{% set is_default = default_collection_id is not null and pickable_id == default_collection_id %}
+{% set is_shared = collection.visibility.value == 'shared' %}
+{% set return_params = {return: path('puzzle_library', {playerId: player.playerId}), return_title: 'collections.meta.title'|trans} %}
+<li class="library-item library-row" data-collection="{{ id }}" data-name="{{ collection.name }}" data-testid="library-collection">
+    <span class="library-mark" style="--collection-color: {{ collection.look.color.hex }}" aria-hidden="true"><i class="{{ collection.look.icon.cssClass }}"></i></span>
+    <span class="library-text">
+        <a href="{{ collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: player.playerId}) }}" class="library-name stretched-link" title="{{ collection.name }}">{{ collection.name }}</a>
+        {# "My puzzles" is the owner's word: a visitor sees the type only when it says something else. The default collection
+           always holds the owner's puzzles - "Default" says it, and the line fits a phone in every language #}
+        {% set type = collection.type.value|default('owned') %}
+        {% set type_name = (isOwnProfile and not is_default) or type != 'owned' ? ('collections.type.' ~ type ~ '.name')|trans : null %}
+        {% if type_name or is_shared or isOwnProfile %}
+            <span class="library-meta">
+                {% if type_name %}<span data-testid="library-collection-type">{{ type_name }}</span>{{ isOwnProfile or is_shared ? ' · ' }}{% endif %}
+                {% if isOwnProfile and is_shared %}
+                    {# Only people I choose: how many, one tap to the list (docs/features/collections/home-collection/sharing.md) #}
+                    <a href="{{ path('collection_sharing', {collectionId: id}) }}" class="library-shared text-primary text-decoration-none" data-testid="library-shared-with"><i class="bi bi-people" aria-hidden="true"></i> {{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}</a>
+                {% elseif isOwnProfile %}
+                    <i class="bi bi-{{ collection.isPublic ? 'eye' : 'lock' }}" aria-hidden="true"></i> {{ ('collections.visibility.' ~ (collection.isPublic ? 'public' : 'private'))|trans }}
+                {% elseif is_shared %}
+                    {# Only a chosen viewer is ever shown a shared collection here (CollectionAccess) #}
+                    <span class="text-primary" data-testid="library-shared-with-you"><i class="bi bi-people" aria-hidden="true"></i> {{ 'collection_sharing.shared_with_you'|trans }}</span>
+                {% endif %}
+                {% if is_default %}<span class="badge bg-primary rounded-pill fw-normal" data-testid="default-collection-badge">{{ 'collections.default.badge'|trans }}</span>{% endif %}
+            </span>
+        {% endif %}
+    </span>
+    <span class="library-count" title="{{ 'collections.items_count'|trans({'%count%': collection.itemCount}) }}"><span aria-hidden="true">{{ collection.itemCount }}</span><span class="visually-hidden">{{ 'collections.items_count'|trans({'%count%': collection.itemCount}) }}</span></span>
+    {% if isOwnProfile %}
+        {% if movable %}
+            {# The pointer's way to move it; keyboards and screen readers have "Move up" / "Move down" in ⋯ #}
+            <span class="library-handle" data-library-handle{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %} title="{{ 'collections.library.drag'|trans }}" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>
+        {% endif %}
+        {% embed 'puzzle_library/_menu.html.twig' with {name: collection.name} %}
+            {% block items %}
+                <li>
+                    <a class="dropdown-item" href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId}|merge(return_params)) : path('edit_system_collection', {playerId: player.playerId}|merge(return_params)) }}" data-turbo="true" data-turbo-frame="modal-frame">
+                        <i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'collections.edit.button'|trans }}
+                    </a>
+                </li>
+                {% if is_shared %}
+                    <li>
+                        <a class="dropdown-item" href="{{ path('collection_sharing', {collectionId: id}) }}">
+                            <i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'collections.form.who_sees'|trans }}
+                        </a>
+                    </li>
+                {% endif %}
+                {% if default_collection_id is not null and not is_default and (collection.collectionId is null or collection.type.countsAsOwned) %}
+                    <li>{{ include('collections/_make_default_button.html.twig', {icon_class: 'me-2', collection_id: pickable_id, return_path: path('puzzle_library', {playerId: player.playerId})}) }}</li>
+                {% endif %}
+                {% if movable %}
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button type="button" class="dropdown-item" data-move="up" data-action="library-order#up"{{ first ? ' disabled' }}>
+                            <i class="bi bi-arrow-up me-2" aria-hidden="true"></i>{{ 'collections.library.move_up'|trans }}
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="dropdown-item" data-move="down" data-action="library-order#down"{{ last ? ' disabled' }}>
+                            <i class="bi bi-arrow-down me-2" aria-hidden="true"></i>{{ 'collections.library.move_down'|trans }}
+                        </button>
+                    </li>
+                {% endif %}
+                {% if collection.collectionId %}
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ collection.collectionId }}">
+                            <i class="bi bi-trash me-2" aria-hidden="true"></i>{{ 'collections.delete.button'|trans }}
+                        </button>
+                    </li>
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+</li>

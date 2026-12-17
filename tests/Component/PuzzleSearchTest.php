@@ -158,7 +158,7 @@ final class PuzzleSearchTest extends WebTestCase
             self::ensureKernelShutdown();
             $client = self::createClient();
             foreach ($this->queriesOf($client, $viewer, ['search' => 'puzzle', 'list' => 'wishlist']) as $sql) {
-                self::assertDoesNotMatchRegularExpression('/FROM collection\s+WHERE/', $sql, 'GetPlayerCollections ran');
+                self::assertDoesNotMatchRegularExpression('/FROM collection\s+JOIN player owner/', $sql, 'GetPlayerCollections ran');
             }
         }
     }

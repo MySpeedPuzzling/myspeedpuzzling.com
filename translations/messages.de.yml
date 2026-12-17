@@ -3478,6 +3478,17 @@ badges:
   "no_activity": "Keine kürzlichen Aktivitäten"
   "title": "Kürzliche Aktivitäten"
 "collections":
+  library:
+    lists: "Listen"
+    mine: "Meine Sammlungen"
+    theirs: "Sammlungen"
+    reorder: "Sortieren"
+    done: "Fertig"
+    drag: "Zum Verschieben ziehen"
+    move_up: "Nach oben"
+    move_down: "Nach unten"
+    moved: "%name%: Platz %position% von %total%"
+    failed: "Die neue Reihenfolge konnte nicht gespeichert werden, deine Sammlungen stehen wieder wie vorher. Bitte versuch es noch einmal."
   done:
     mark: "Als erledigt markieren"
     marked: "Zu „Erledigt“ verschoben."
@@ -3595,11 +3606,6 @@ badges:
     "toast": "Das Erstellen von Sammlungen erfordert eine aktive Mitgliedschaft."
     "help_text": "Möchten Sie Puzzles in mehrere Sammlungen organisieren?"
     "unlock_link": "Mit Mitgliedschaft freischalten"
-  "empty":
-    "title": "Sie haben keine Sammlungen"
-    "message": "Erstellen Sie Ihre erste Sammlung und beginnen Sie, Ihre Lieblings-Puzzles zu organisieren."
-    "title_other": "Keine öffentlichen Sammlungen"
-    "message_other": "%name% hat keine öffentlichen Sammlungen."
   "visibility":
     "public": "Öffentlich"
     "private": "Privat"
@@ -3793,7 +3799,6 @@ badges:
     "title": "Verkauf/Tausch-Liste"
   "title": "Verkauf/Tausch-Liste"
   "title_other": "Verkauf/Tausch-Liste von %name%"
-  "description": "Puzzles zum Verkauf oder Tausch"
   "description_other": "Puzzles, die %name% verkauft oder tauscht"
   "items_count": "%count% Puzzles"
   "empty":

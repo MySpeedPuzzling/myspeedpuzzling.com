@@ -22203,8 +22203,8 @@ event_manage:
     rounds:
         empty_title: "Zatím žádná kola"
         empty: "Kolo je jedno skládání na čas. Má svůj začátek, časový limit a puzzle."
-        zone: "Všechny časy jsou v zóně"
-        zone_mostly: "Časy jsou v zóně %zone%, pokud u kola není uvedena jiná."
+        zone: "Pro všechna kola platí %zone%."
+        zone_mostly: "Pokud u kola není uvedeno jinak, platí %zone%."
     round:
         limit: "%minutes% min"
         screens: "Zpráva na obrazovkách"

@@ -139,11 +139,15 @@ final class OnlineLinksControllerTest extends WebTestCase
         $crawler = $browser->request('GET', self::LINKS);
         self::assertSame(['Open the participants sheet'], $crawler->filter('[data-online-links-page] .btn-primary')->each(static fn (Crawler $button): string => trim($button->text())));
         self::assertCount(1, $crawler->filter('a.btn-outline-primary[data-online-round-start-timer]'));
-        self::assertSame('Nobody is in this round yet', $crawler->filter('[data-online-round-empty] a')->text());
+        $empty = $crawler->filter('[data-online-round-empty] a');
+        self::assertSame('Nobody is in this round yet', $empty->text());
+        // The round's own tab: somebody added under "People" would not be in the round
+        self::assertStringContainsString('tab=' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, (string) $empty->attr('href'));
 
         // The same on the Round Stopwatch, whose start stays
         $stopwatch = $browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::assertSame('Nobody is in this round yet Open the participants sheet', $stopwatch->filter('[data-online-ready-target="nobody"]:not([hidden])')->text());
+        self::assertStringContainsString('tab=' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, (string) $stopwatch->filter('[data-online-ready-target="nobody"] a')->attr('href'));
         self::assertCount(1, $stopwatch->filter('[data-online-ready-target="count"][hidden]'));
         self::assertCount(1, $stopwatch->filter('form input[name="countdown"][value="10"]'));
     }

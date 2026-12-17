@@ -22207,8 +22207,8 @@ event_manage:
     rounds:
         empty_title: "Aún no hay rondas"
         empty: "Una ronda es un montaje contrarreloj, con su propio inicio, límite de tiempo y puzzles."
-        zone: "Todas las horas son en"
-        zone_mostly: "Las horas son en %zone%, salvo que una ronda indique otra zona."
+        zone: "Para todas las rondas: %zone%."
+        zone_mostly: "Salvo que una ronda indique otra zona: %zone%."
     round:
         limit: "%minutes% min"
         screens: "Mensaje en las pantallas"

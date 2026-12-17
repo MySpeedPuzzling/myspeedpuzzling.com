@@ -22168,7 +22168,7 @@ event_manage:
     rounds:
         empty_title: "まだラウンドがありません"
         empty: "ラウンドは時間を計って行う1回の組み立てです。開始時刻・制限時間・パズルをそれぞれ設定します。"
-        zone: "時刻の表示："
+        zone: "時刻の表示：%zone%。"
         zone_mostly: "時刻の表示：%zone%（別の表示があるラウンドを除く）。"
     round:
         limit: "%minutes%分"

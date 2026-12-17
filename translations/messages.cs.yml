@@ -22639,6 +22639,7 @@ online_devices:
         pair_button: "Použít druhé zařízení"
         pair_failed: "Kód se nepodařilo vytvořit. Zkontrolujte připojení a zkuste to znovu."
         partner: "Vaše druhé zařízení je připojené."
+        partner_silent: "Vaše druhé zařízení neodpovídá (od %time%)."
         paired_notice: "Vaše druhé zařízení je připojené."
         intro_timer: "Druhé zařízení ukazuje stejné hodiny a dokončení můžete zaznamenat na kterémkoli z nich."
         show_code: "Zobrazit kód"
@@ -22689,7 +22690,6 @@ online_devices:
     gone:
         camera: "Vaše druhé zařízení přestalo odpovídat. Teď se nepořizují žádné fotky."
         finish: "Vaše druhé zařízení přestalo odpovídat. Použijte tlačítko Hotovo tady."
-        short: "Vaše druhé zařízení přestalo odpovídat."
     ready:
         camera: "Kamera musí být zapnutá."
         detection: "Nejdřív vyzkoušejte zvednuté ruce, nebo zkoušku přeskočte."

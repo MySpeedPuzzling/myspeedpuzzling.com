@@ -22901,6 +22901,7 @@ online_devices:
         pair_button: "Use a second device"
         pair_failed: "We could not make a code. Check the connection and try again."
         partner: "Your second device is connected."
+        partner_silent: "Your other device is not answering (since %time%)."
         paired_notice: "Your second device is connected."
         intro_timer: "Your second device shows the same clock, and either one can record your finish."
         show_code: "Show the code"
@@ -22951,7 +22952,6 @@ online_devices:
     gone:
         camera: "Your other device stopped answering. No pictures are being taken."
         finish: "Your other device stopped answering. Use the Finished button here."
-        short: "Your other device stopped answering."
     ready:
         camera: "The camera must be on."
         detection: "Test the raised hands first, or skip the test."

@@ -461,7 +461,7 @@ scenario('the filming phone dies: the Done button says so after 45 s and no soon
 
     // A healthy phone beats every 15 s - a late answer on top of it is still nothing
     for (const phone of [0, 15_000, 19_000, PARTNER_GONE_MS - 1]) {
-        assert.deepEqual(notebook({ phone }), { look: 'controls', finish: 'full', gone: null, partnerGone: false }, String(phone));
+        assert.deepEqual(notebook({ phone }), { look: 'controls', partner: 'answers', silentSinceMs: null, finish: 'full', gone: null, partnerGone: false }, String(phone));
     }
 
     assert.equal(notebook({ phone: PARTNER_GONE_MS }).gone, 'camera');
@@ -474,13 +474,62 @@ scenario('the filming phone dies: the Done button says so after 45 s and no soon
 scenario('the Done button dies: the filming phone always has Finished, small while the other one answers, full once it does not', () => {
     const phone = (more) => deviceLook({ mode: 'camera', state: heardOf(more), deviceId: 'A' });
 
-    assert.deepEqual(phone(), { look: 'camera', finish: 'small', gone: null, partnerGone: false });
+    assert.deepEqual(phone(), { look: 'camera', partner: 'answers', silentSinceMs: null, finish: 'small', gone: null, partnerGone: false });
     assert.equal(phone({ notebook: PARTNER_SILENT_MS - 1 }).finish, 'small');
-    assert.deepEqual(phone({ notebook: PARTNER_SILENT_MS }), { look: 'camera', finish: 'full', gone: null, partnerGone: false });
+    assert.deepEqual(phone({ notebook: PARTNER_SILENT_MS }), { look: 'camera', partner: 'answers', silentSinceMs: null, finish: 'full', gone: null, partnerGone: false });
     assert.equal(phone({ notebook: PARTNER_GONE_MS }).gone, 'finish');
     assert.equal(phone({ notebook: null }).finish, 'small');
     // Its roles stay what they are: what the page shows never makes the two fight over the link
     assert.deepEqual(readyRoles({ mode: 'camera', paired: true, sound: false }).roles, { camera: true, controls: false, sound: false });
+});
+
+scenario('one fact per device: each goes silent and comes back - one warning that fits it, the panel and Finished agree', () => {
+    // What the page shows from deviceLook(): the warning (one at most), the panel's line, the size of Finished
+    const page = (look) => ({
+        warning: look.gone,
+        panel: look.partner === 'silent' ? `not answering since ${look.silentSinceMs}` : (look.partner === 'answers' ? 'connected' : null),
+        finish: look.finish,
+    });
+    const phone = (more, heard) => page(deviceLook({ mode: 'camera', state: heardOf(more), deviceId: 'A', heard }));
+    const notebook = (more, heard) => page(deviceLook({ mode: 'controls', state: heardOf(more), deviceId: 'B', heard }));
+
+    // Both answer
+    assert.deepEqual(phone(), { warning: null, panel: 'connected', finish: 'small' });
+    assert.deepEqual(notebook(), { warning: null, panel: 'connected', finish: 'full' });
+
+    // The notebook (Done button) goes silent: the phone films on - never "no pictures are taken" there
+    assert.deepEqual(phone({ notebook: PARTNER_SILENT_MS }), { warning: null, panel: 'connected', finish: 'full' }, 'the big button first, quietly');
+    assert.deepEqual(phone({ notebook: PARTNER_GONE_MS }), { warning: 'finish', panel: `not answering since ${1_000_000 - PARTNER_GONE_MS}`, finish: 'full' });
+    assert.deepEqual(phone({ notebook: 2_000 }), { warning: null, panel: 'connected', finish: 'small' }, 'back again');
+
+    // The phone (camera) goes silent: the notebook says nobody films and offers to
+    assert.deepEqual(notebook({ phone: PARTNER_GONE_MS + 10_000 }), { warning: 'camera', panel: `not answering since ${1_000_000 - PARTNER_GONE_MS - 10_000}`, finish: 'full' });
+    assert.deepEqual(notebook({ phone: 2_000 }), { warning: null, panel: 'connected', finish: 'full' }, 'back again');
+
+    // Each device judges only the other one - its own silence (its page was the one away) is nothing to warn about
+    assert.deepEqual(phone({ phone: 500_000 }), { warning: null, panel: 'connected', finish: 'small' });
+    assert.deepEqual(notebook({ notebook: 500_000 }), { warning: null, panel: 'connected', finish: 'full' });
+
+    // A page without answers of its own claims nothing new: no warning, and the panel does not say "not answering" either
+    assert.deepEqual(phone({ notebook: PARTNER_GONE_MS }, false), { warning: null, panel: 'connected', finish: 'full' });
+    assert.deepEqual(notebook({ phone: PARTNER_GONE_MS }, false), { warning: null, panel: 'connected', finish: 'full' });
+
+    // Never two warnings, never "no pictures" on a device that films, never "connected" beside a warning
+    for (const mode of ['camera', 'controls', 'both']) {
+        for (const deviceId of ['A', 'B']) {
+            for (const silence of [0, PARTNER_SILENT_MS, PARTNER_GONE_MS, 600_000, null]) {
+                for (const heard of [true, false]) {
+                    const look = deviceLook({ mode, state: heardOf({ phone: deviceId === 'B' ? silence : 1000, notebook: deviceId === 'A' ? silence : 1000 }), deviceId, heard });
+                    const what = `${mode} ${deviceId} ${silence} ${heard}`;
+                    assert.ok(look.gone === null || ['camera', 'finish'].includes(look.gone), what);
+                    assert.ok(!(look.gone === 'camera' && look.look !== 'controls'), what);
+                    assert.equal(look.gone !== null, look.partner === 'silent' && look.look !== 'both', what);
+                    assert.equal(look.silentSinceMs !== null, look.partner === 'silent', what);
+                    assert.equal(look.partnerGone, look.partner === 'silent', what);
+                }
+            }
+        }
+    }
 });
 
 scenario('a round without a camera: every device is simply a timer, whatever it was for', () => {
@@ -491,9 +540,9 @@ scenario('a round without a camera: every device is simply a timer, whatever it 
     }
 
     // Nobody needs the other one there - only the sound it may have
-    assert.deepEqual(deviceLook({ mode: 'camera', state: heardOf({ camera: 'none', notebook: 60_000 }), deviceId: 'A' }), { look: 'both', finish: 'full', gone: null, partnerGone: true });
+    assert.deepEqual(deviceLook({ mode: 'camera', state: heardOf({ camera: 'none', notebook: 60_000 }), deviceId: 'A' }), { look: 'both', partner: 'silent', silentSinceMs: 940_000, finish: 'full', gone: null, partnerGone: true });
     // Alone, in either round: exactly the page of before two devices
-    assert.deepEqual(deviceLook({ mode: 'both', state: alone, deviceId: 'A' }), { look: 'both', finish: 'full', gone: null, partnerGone: false });
+    assert.deepEqual(deviceLook({ mode: 'both', state: alone, deviceId: 'A' }), { look: 'both', partner: null, silentSinceMs: null, finish: 'full', gone: null, partnerGone: false });
 });
 
 scenario('a device that is missed is asked about more often for a moment, then as before', () => {

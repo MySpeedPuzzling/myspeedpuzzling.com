@@ -22643,6 +22643,7 @@ online_devices:
         pair_button: "Usar un segundo dispositivo"
         pair_failed: "No pudimos crear un código. Revisa la conexión y vuelve a intentarlo."
         partner: "Tu segundo dispositivo está conectado."
+        partner_silent: "Tu otro dispositivo no responde (desde las %time%)."
         paired_notice: "Tu segundo dispositivo está conectado."
         intro_timer: "Tu segundo dispositivo muestra el mismo reloj, y puedes registrar tu final en cualquiera de los dos."
         show_code: "Mostrar el código"
@@ -22693,7 +22694,6 @@ online_devices:
     gone:
         camera: "Tu otro dispositivo ha dejado de responder. No se está haciendo ninguna foto."
         finish: "Tu otro dispositivo ha dejado de responder. Usa el botón «Terminado» de aquí."
-        short: "Tu otro dispositivo ha dejado de responder."
     ready:
         camera: "La cámara tiene que estar encendida."
         detection: "Primero prueba a levantar las manos, o salta la prueba."

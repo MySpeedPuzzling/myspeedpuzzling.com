@@ -22640,6 +22640,7 @@ online_devices:
         pair_button: "Ein zweites Gerät nutzen"
         pair_failed: "Wir konnten keinen Code erstellen. Prüfen Sie die Verbindung und versuchen Sie es noch einmal."
         partner: "Ihr zweites Gerät ist verbunden."
+        partner_silent: "Ihr anderes Gerät antwortet nicht (seit %time%)."
         paired_notice: "Ihr zweites Gerät ist verbunden."
         intro_timer: "Ihr zweites Gerät zeigt dieselbe Uhr, und Sie können Ihr Ziel auf jedem der beiden erfassen."
         show_code: "Code anzeigen"
@@ -22690,7 +22691,6 @@ online_devices:
     gone:
         camera: "Ihr anderes Gerät antwortet nicht mehr. Es werden keine Fotos gemacht."
         finish: "Ihr anderes Gerät antwortet nicht mehr. Nutzen Sie den „Fertig“-Button hier."
-        short: "Ihr anderes Gerät antwortet nicht mehr."
     ready:
         camera: "Die Kamera muss an sein."
         detection: "Testen Sie zuerst die erhobenen Hände oder überspringen Sie den Test."

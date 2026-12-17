@@ -765,7 +765,12 @@ export default class extends Controller {
      * What this device shows as one of a pairing (compete_flow.js deviceLook())
      */
     look() {
-        return deviceLook({ mode: this.deviceMode, state: this.state, deviceId: this.deviceId });
+        // The other device's silence is judged by the server's answers - so never while this page has none, or only just
+        // got them back
+        const heard = navigator.onLine !== false && this.noAnswers < CONNECTION_FAILURES_SHOWN
+            && (this.reachableSince === null || performance.now() - this.reachableSince > PARTNER_SILENT_MS);
+
+        return deviceLook({ mode: this.deviceMode, state: this.state, deviceId: this.deviceId, heard });
     }
 
     /**
@@ -2913,8 +2918,9 @@ export default class extends Controller {
         this.setShown('devicesPairIntro', pairing === null && !linked && !timer);
         this.setShown('devicesPairIntroTimer', pairing === null && !linked && timer);
         this.setShown('devicesPairButton', pairing === null && !linked);
-        this.setShown('devicesPartner', linked && !look.partnerGone);
-        this.setShown('devicesPartnerGone', linked && look.partnerGone);
+        this.setShown('devicesPartner', linked && look.partner !== 'silent');
+        this.setShown('devicesPartnerGone', linked && look.partner === 'silent');
+        this.setField('devicesPartnerSilent', look.silentSinceMs === null ? '' : this.t('devices_partner_silent', { time: this.revealTime(look.silentSinceMs) }));
         this.setShown('devicesPairExpired', this.pairingExpired === true && pairing === null);
         this.setShown('devicesPairFailed', this.pairingFailed === true && pairing === null);
         this.setShown('devicesSoundHere', plan.paired && (plan.sound || look.partnerGone));
@@ -2937,11 +2943,9 @@ export default class extends Controller {
         // says it under "I'm ready")
         const cameraMissing = this.isCameraMissing();
         this.setShown('cameraMissing', onRound && cameraMissing && this.filmAsk === null);
-        // The other device stopped answering - judged by the server's answers, so never while this page has none
-        const heard = navigator.onLine !== false && this.noAnswers < CONNECTION_FAILURES_SHOWN
-            && (this.reachableSince === null || performance.now() - this.reachableSince > PARTNER_SILENT_MS);
-        this.setShown('partnerGoneCamera', onRound && heard && look.gone === 'camera' && !cameraMissing && this.filmAsk === null);
-        this.setShown('partnerGoneFinish', onRound && heard && look.gone === 'finish');
+        // The other device stopped answering: the one warning that fits this device (deviceLook() - the panel says the same)
+        this.setShown('partnerGoneCamera', onRound && look.gone === 'camera' && !cameraMissing && this.filmAsk === null);
+        this.setShown('partnerGoneFinish', onRound && look.gone === 'finish');
         this.setShown('filmConsent', !this.preview && this.filmAsk !== null && (onRound || ['checklist', 'finished', 'taken_over'].includes(screen)));
 
         if (pairing !== null) {

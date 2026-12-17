@@ -30,7 +30,7 @@
         </div>
 
         <p class="small mb-2" data-compete-show="devicesPartner" hidden><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>{{ 'online_devices.panel.partner'|trans }}</p>
-        <p class="small mb-2" data-compete-show="devicesPartnerGone" hidden><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ 'online_devices.gone.short'|trans }}</p>
+        <p class="small mb-2" data-compete-show="devicesPartnerGone" hidden><i class="bi bi-exclamation-circle text-warning me-1" aria-hidden="true"></i><span data-compete-field="devicesPartnerSilent"></span></p>
 
         <div class="compete-devices-roles">
             <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="devicesUseControls" data-action="compete#useAsControls" hidden>{{ 'online_devices.use_as_controls'|trans }}</button>

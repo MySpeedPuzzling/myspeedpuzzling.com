@@ -804,24 +804,34 @@ export function partnerSilenceMs({ mode, state, deviceId }) {
 }
 
 /**
- * What a device of a pairing shows (venue.md §4) - its mode is what it is *for*, this is what stands on the page:
+ * What a device of a pairing shows (venue.md §4) - its mode is what it is *for*, this is what stands on the page. **The one
+ * place that decides whether the other device answers**: the warning, the Devices panel's line and the size of Finished
+ * all read it, so they never disagree.
  * - `look`: `camera` (films: the picture and a Finished button), `controls` (the clock and Finished, no camera), `both` (a
  *   device alone). A round without a camera films nothing: every device is simply a timer (`both`), whatever it is for;
- * - `finish`: Finished is on every device - `small` only while this one films and its Done button answers;
- * - `gone`: the other device stopped answering, in words - `camera` (no pictures are taken any more), `finish` (use the
- *   button here). Never on a device that does both: it needs nobody.
+ * - `partner`: `answers` / `silent` (not heard of for PARTNER_GONE_MS, `silentSinceMs` = when it was last, on the server's
+ *   clock) / null (no partner, or the server does not say). `heard` false (this page itself has no answers, or got them
+ *   back only just now) claims nothing new: a partner that answered goes on answering;
+ * - `finish`: Finished is on every device - `small` only while this one films and its Done button answers (full from
+ *   PARTNER_SILENT_MS on, before anything is said);
+ * - `gone`: the one warning that fits this device, only while the partner is `silent` - `camera` on the Done button
+ *   (nobody films now: "no pictures are taken"), `finish` on the filming device (use Finished here). Never on a device
+ *   that does both: it needs nobody.
  */
-export function deviceLook({ mode, state, deviceId }) {
+export function deviceLook({ mode, state, deviceId, heard = true }) {
     const plan = devicePlan({ mode, state, deviceId });
     const look = cameraModeOf(state) === CAMERA_NONE ? 'both' : plan.mode;
     const silence = partnerSilenceMs({ mode: plan.mode, state, deviceId });
-    const gone = silence !== null && silence >= PARTNER_GONE_MS;
+    const silent = heard && silence !== null && silence >= PARTNER_GONE_MS;
+    const partner = silence === null ? null : (silent ? 'silent' : 'answers');
 
     return {
         look,
+        partner,
+        silentSinceMs: silent ? state.serverNowMs - silence : null,
         finish: look === 'camera' && (silence === null || silence < PARTNER_SILENT_MS) ? 'small' : 'full',
-        gone: !gone || look === 'both' ? null : (look === 'controls' ? 'camera' : 'finish'),
-        partnerGone: gone,
+        gone: !silent || look === 'both' ? null : (look === 'controls' ? 'camera' : 'finish'),
+        partnerGone: silent,
     };
 }
 

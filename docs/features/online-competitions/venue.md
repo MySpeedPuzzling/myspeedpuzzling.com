@@ -51,12 +51,12 @@ Headless Chromium against real meetings, `@cloudflare/realtimekit` 2.2.0, 4 peop
 | And stop loading? | `unsubscribe([peer], ['video', 'screenshareVideo'])` - both kinds, or nothing happens. The track goes 10-15 s later, so the page hides or mutes it at once itself |
 | Does the page know who speaks or films? | Not for peers it has not subscribed to (`audioEnabled` stayed false). That state comes from our server |
 
-Second round of tests the same day (branch `venue-video`, 4 people at most, about 20 connection minutes):
+Second round of tests the same day (branch `venue-video`, 4 people at most, about 35 connection minutes = wall time × connections):
 
 | Question | Answer |
 |---|---|
 | Does a role's `max_video_streams` limit `MANUAL`? | **No.** With `max_video_streams` 1 (phone and desktop) a host subscribed to two cameras and got both in full size. The value only sizes the SDK's own grid modes |
-| May a page ask for the small layer of one camera? | **Not directly**: there is no layer option. `participant.registerVideoElement(video)` picks it from the element's size: smaller than the received picture by more than 1.2 = the small layer, bigger by 0.8 = the larger one, per camera, 6-14 s after the change. The default layers are 320 / 640 / 1280 wide and the way back from the small one is 640, never the full one. **Our pages publish two layers** (`overrides.simulcastConfig.encodings`: 320 × 180 and the full picture): then a small tile gets 320 and a big one gets back 1280 |
+| May a page ask for the small layer of one camera? | **No public option, and not settled.** The SDK has a hint: `participant.registerVideoElement(video)` asks for the small layer when the element is more than 1.2 times smaller than the received picture and for the larger one below 0.8. But on our (overloaded) computer the server switched between the layers every 10-20 s by itself, **with or without** the hint and whatever the element's size - its own bandwidth guess. Every new subscription also starts on the top layer. To measure in §2.5 from rented servers. Meanwhile our pages publish two layers (`overrides.simulcastConfig.encodings`: 320 × 180 and the full picture, at most 1.5 Mbit/s) and give the hint through a hidden element sized to the wanted layer (a visible tile of another size makes the hint flip back and forth) |
 | Does a voice stop after `unsubscribe([peer], ['audio', 'screenshareAudio'])`? | **Yes, but 14 s later**: the sound kept arriving and playing for 14 s, then the track ended and `audioEnabled` went false. Cameras: 10 s. So the page silences a voice itself at once (element muted), the unsubscribe only saves the data |
 | Does the key refresh take `expires_on`? | **Yes**: `POST …/participants/{id}/token {expires_on}` gave a key ending exactly then; without it 100 days. Creating the participant takes `token: {expires_on}` too. An expired key is refused at join (`ERR0004`, "expired"). **A connected page stays in after its key expires, but cannot reconnect** - so the key covers the whole round, and the page asks for a new key when a reconnect fails |
 | Do peer ids change on reconnect? | **Yes, always**: a reload, and also a lost and regained connection of the same page (new peer id, `peerIdBeforeReconnect` empty). After a reload the old peer stays listed for about 10 s beside the new one, same `customParticipantId`. Subscriptions follow `customParticipantId` and are made again on `participantJoined`; on a short connection loss the SDK kept the subscription by itself |
@@ -134,6 +134,8 @@ month (December) together; read the used minutes from the provider's report.
 
 1. **Round**, 15 minutes: 150 puzzle cameras, 150 second devices, 5 hosts each watching pages of 16.
 2. **Lounge**, 10 minutes: 150 people watching 16 cameras each, 12 voices, people coming and going.
+
+Also watch which layer a page of 16 small tiles really receives (§2.1: not settled) and the burst when a page turns (every new subscription starts on the top layer).
 
 **Yes** when everybody joins within 60 s, 99 % stay connected, a page of 16 cameras fills within 5 s, 20 people can drop
 and rejoin, and the server's list of people stays right. Otherwise: the cameras move to Cloudflare's Realtime SFU, which has
@@ -276,7 +278,8 @@ not change the key controllers. New texts go under a top-level key of the branch
 ## 10. Open
 
 - [ ] 300 connections, round and lounge (§2.5) - by the orchestrator, not a branch
-- [x] Does a role's `max_video_streams` limit what `MANUAL` may load (pages of 16)? May a page ask for the small layer? - no limit; layer by element size (§2.1)
+- [x] Does a role's `max_video_streams` limit what `MANUAL` may load (pages of 16)? - no limit (§2.1)
+- [ ] May a page ask for the small layer? - only a hint by element size; the server switched layers by itself in our runs - measure in §2.5
 - [x] Does a voice really stop after `unsubscribe` (shown for cameras only)? - after 14 s; the page mutes it itself (§2.1)
 - [ ] Real iPhone and Android: own camera track, heat, battery, lost pictures, the app in the background
 - [ ] R2 upload with a real key

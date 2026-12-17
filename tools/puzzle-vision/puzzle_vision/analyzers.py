@@ -67,7 +67,7 @@ DERIVED_INPUTS: dict[str, tuple[str, ...]] = {
     "zeroshot": ("embed_siglip2", "embed_siglip2_full"),
     "neighbours": ("embed_siglip2", "embed_siglip2_full", "embed_dinov2"),
     "tags": ("describe", "zeroshot", "vision_labels", "colors", "traits", "segmentation", "ocr", "box_text", "artwork"),
-    "crop_trust": ("artwork", "embed_siglip2"),
+    "crop_trust": ("artwork", "embed_siglip2", "embed_siglip2_full"),
 }
 
 # Expected sustained seconds per image on the M3 Max (image-taxonomy.md §19) - `bench` compares against these (±30 %).

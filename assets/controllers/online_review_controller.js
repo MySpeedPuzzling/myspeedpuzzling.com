@@ -4,6 +4,7 @@ import { formatClock } from '../online/round_state.js';
 import {
     finishMoments,
     formatAdjustment,
+    formatDelay,
     formatElapsed,
     frameSlices,
     momentConfirmation,
@@ -68,7 +69,7 @@ const TAP_MEDIA = ['button', 'candidate', 'burst'];
 export default class extends Controller {
     static targets = [
         'initialState', 'progress', 'notice', 'list', 'listEmpty', 'detail', 'detailPlaceholder', 'detailLoading', 'detailError',
-        'detailBody', 'detailName', 'detailOfficial', 'detailStatus', 'detailFlags', 'notConnected', 'finishPanel', 'taps',
+        'detailBody', 'detailName', 'detailOfficial', 'detailStatus', 'detailFlags', 'late', 'notConnected', 'finishPanel', 'taps',
         'evidence', 'canvas', 'burstStatus', 'slider', 'frameButton', 'frameLabel', 'tapPhotoLink', 'tapPhoto',
         'tapPhotoPending', 'momentBox', 'momentTime', 'momentLine', 'confirmFinishButton', 'unfinishedPanel', 'reported',
         'pieces', 'piecesOf', 'piecesError', 'confirmUnfinishedButton', 'endPhotoBox', 'endPhotoLink', 'endPhoto', 'timeline',
@@ -337,6 +338,14 @@ export default class extends Controller {
 
         button.append(name, time, status);
 
+        // Not recorded by itself because it came late - the host is asked, in words
+        if (entry.late?.waiting === true) {
+            const late = document.createElement('span');
+            late.className = 'online-review-row-late small text-body';
+            late.textContent = this.t('late_row', { late: formatDelay(entry.late.lateMs) });
+            button.append(late);
+        }
+
         if (Array.isArray(entry.flags) && entry.flags.length > 0) {
             const flags = document.createElement('span');
             flags.className = 'online-review-row-flags text-warning';
@@ -594,10 +603,62 @@ export default class extends Controller {
             return item;
         }));
 
+        this.renderLate(entry.late ?? null);
+
         const connected = entry.onlineEntryId !== null;
         this.notConnectedTarget.hidden = connected;
         this.finishPanelTarget.hidden = !connected;
         this.unfinishedPanelTarget.hidden = !connected;
+    }
+
+    /**
+     * A Done (or the pieces) that came too late to be recorded by itself (OnlineLateReport): when it was made, when it
+     * arrived, how late, and the photos from around its moment - the host confirms as always
+     */
+    renderLate(late) {
+        this.lateTarget.hidden = late === null;
+        this.lateTarget.classList.toggle('alert-warning', late?.waiting === true);
+        this.lateTarget.classList.toggle('alert-secondary', late?.waiting !== true);
+
+        if (late === null) {
+            this.lateTarget.replaceChildren();
+
+            return;
+        }
+
+        const start = this.detail.round?.startedAtMs;
+        const nodes = [];
+
+        if (late.waiting === true) {
+            const title = document.createElement('p');
+            title.className = 'fw-semibold mb-1';
+            title.textContent = this.t('late_waiting');
+            nodes.push(title);
+        }
+
+        const line = document.createElement('p');
+        line.className = 'mb-1';
+        line.textContent = this.t(`late_${late.kind}`, {
+            moment: this.timeText(late.momentMs, start),
+            arrived: this.timeText(late.receivedAtMs, start),
+            late: formatDelay(late.lateMs),
+        });
+        const why = document.createElement('p');
+        why.className = 'small mb-0';
+        why.textContent = this.t('late_why');
+        nodes.push(line, why);
+
+        const { before, after } = this.cameraValue ? photosAround(this.detail.media, late.momentMs) : { before: null, after: null };
+        const photos = [before, after].filter((photo) => photo !== null);
+
+        if (photos.length > 0) {
+            const box = document.createElement('div');
+            box.className = 'online-review-late-photos';
+            box.append(...photos.map((media) => this.thumbnail({ atMs: media.takenMs, label: this.t(`photo_${media.kind}`), media }, start)));
+            nodes.push(box);
+        }
+
+        this.lateTarget.replaceChildren(...nodes);
     }
 
     /**

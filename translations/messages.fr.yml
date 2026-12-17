@@ -22563,7 +22563,7 @@ online_devices:
     use_both: "Utiliser seulement cet appareil"
     camera:
         filming: "Ça filme. Ton bouton Terminé est sur l'autre appareil."
-        missing: "Aucun autre appareil ne filme pour l'instant. Préparez d'abord l'autre, ou filmez avec celui-ci."
+        missing: "Aucun autre appareil ne filme pour l'instant. Prépare d'abord l'autre, ou filme avec celui-ci."
     finish:
         elsewhere: "Enregistré sur ton autre appareil."
     panel:
@@ -22598,6 +22598,15 @@ online_devices:
             not_usable: "Ce code ne fonctionne pas. Demandes-en un nouveau sur ton autre appareil."
             expired: "La page est restée ouverte trop longtemps. Réessaie."
             too_many: "Trop d'essais. Attends quelques minutes."
+    late:
+        waiting: "Ton résultat est enregistré et attend l'organisateur. Quand la connexion est coupée, un résultat nous arrive en retard et l'organisateur le confirme à la main. Ton temps ne change pas."
+        control: "T'attend dans la vérification : arrivé %late% plus tard"
+        review:
+            waiting: "T'attend : ce résultat n'a pas été enregistré tout seul"
+            done: "Terminé à %moment%, arrivé à %arrived% : %late% plus tard."
+            pieces: "Pièces indiquées à %moment%, arrivées à %arrived% : %late% plus tard."
+            why: "Un appareil sans connexion envoie un résultat en retard comme ici. Regarde les photos de ce moment, puis confirme-le."
+            row: "Arrivé %late% plus tard"
     review:
         earlier_tap_elsewhere: "{1}Un appui sur un autre appareil %seconds% s plus tôt n'a pas compté|[0,Inf[%count% appuis sur un autre appareil, jusqu'à %seconds% s plus tôt, n'ont pas compté"
         no_camera: "Personne n'a filmé cette manche : aucun appareil n'avait sa caméra allumée"

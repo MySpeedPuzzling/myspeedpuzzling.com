@@ -279,6 +279,28 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertSame($startMs + 120_000, $finish['momentMs']);
     }
 
+    public function testATapThatCameTooLateToBeRecordedByItselfWaitsForAHost(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->disableReboot();
+        $startMs = $this->startOnlineRound(600);
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 300_000, $startMs + 316_000);
+
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertArrayNotHasKey('waitsLateMs', $this->olivia($browser), 'a reviewed round: every result waits anyway');
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE online_round SET confirmation = :automatic', ['automatic' => 'automatic']);
+        $this->entityManager()->clear();
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(16_000, $this->olivia($browser)['waitsLateMs'] ?? null);
+
+        // Somebody entered a result meanwhile
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant_round SET result_seconds = 300 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertArrayNotHasKey('waitsLateMs', $this->olivia($browser));
+    }
+
     /**
      * Phase 2 (detection on): the latest finish candidate of the run with how many the run has - an earlier run's is
      * none -, the round's detection mode and the phone's detector as its heartbeat reports it (types checked again)

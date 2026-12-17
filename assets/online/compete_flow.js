@@ -75,7 +75,7 @@ export const DEVICE_KEY = 'msp-online-device';
  * @property {Finish[]} finishes      this run's Finished taps
  * @property {{eventId: string, momentMs: number}[]} detections   this run's finish candidates recorded on this device
  *                                    (Phase 2: raised hands - compete_detection_page.js; shown in `on` mode)
- * @property {{measure: string, pieces: number}|null} pieces   reported at this run's time-up
+ * @property {{measure: string, pieces: number, eventId?: string, momentMs?: number}|null} pieces   reported at this run's time-up
  * @property {boolean} emptyMat       the empty-mat photo was taken
  * @property {Object<string, boolean>} seen   once-per-start marks: `countdown:<startedAtMs>`, `start:<…>`, `startPhoto:<…>`, …
  * @property {Object<string, {how: string, atMs: number|null}>} takenBack   this run's undo ('undone') / "Keep
@@ -675,6 +675,8 @@ export const PAIRED_BUFFER_SECONDS = 60;
 export const PAIRED_BUFFER_MAX_BYTES = 16 * 1024 * 1024;
 // While a round of a pairing runs, every device fetches the state this often besides the push (with up to 2 s of jitter)
 export const PAIRED_POLL_MS = 15000;
+// A result that came late waits for the organiser: the page asks for their decision
+export const HOST_POLL_MS = 30000;
 // While the pairing code is on screen, the page looks this often whether the other device came
 export const PAIRING_POLL_MS = 3000;
 
@@ -853,14 +855,18 @@ export function pairingLive(pairing, serverNowMs) {
 /**
  * How often the page fetches its state because of a pairing, besides the push and the planned checks - null: not at all.
  * While a live pairing code is on screen often, while a paired round runs or the Done button waits for a camera now and
- * then.
+ * then, while a late result waits for the organiser seldom (nothing pushes their decision).
  */
-export function pairingPollMs({ pairing, serverNowMs, paired, running, waitsForCamera }) {
+export function pairingPollMs({ pairing, serverNowMs, paired, running, waitsForCamera, waitsForHost = false }) {
     if (pairingLive(pairing, serverNowMs)) {
         return PAIRING_POLL_MS;
     }
 
-    return (paired && running) || waitsForCamera ? PAIRED_POLL_MS : null;
+    if ((paired && running) || waitsForCamera) {
+        return PAIRED_POLL_MS;
+    }
+
+    return waitsForHost ? HOST_POLL_MS : null;
 }
 
 /**
@@ -964,18 +970,79 @@ export function autoConfirmOf(state) {
 /**
  * What the finished screen says under the time (join-link.md §3.2): `verifying` - the organiser's review decides
  * ("being verified"); `undo` - automatic, the tap may still be taken back (nothing more under the time, the undo button
- * counts down); `recorded` - automatic and the window has passed: "Your time is recorded".
+ * counts down); `recorded` - automatic and the window has passed: "Your time is recorded"; `waiting` - automatic, but it
+ * reached the server too late to be recorded by itself (waitsForHost()).
  *
  * @param {boolean} autoConfirm   autoConfirmOf()
  * @param {number} undoLeft       undoLeftMs() of the tap shown
- * @returns {'verifying'|'undo'|'recorded'}
+ * @param {boolean} [waiting]     waitsForHost()
+ * @returns {'verifying'|'undo'|'recorded'|'waiting'}
  */
-export function finishCaption(autoConfirm, undoLeft) {
+export function finishCaption(autoConfirm, undoLeft, waiting = false) {
     if (!autoConfirm) {
         return 'verifying';
     }
 
-    return undoLeft > 0 ? 'undo' : 'recorded';
+    if (undoLeft > 0) {
+        return 'undo';
+    }
+
+    return waiting ? 'waiting' : 'recorded';
+}
+
+// A Done (or the pieces at time-up) that reaches the server later than this after its moment is never recorded by itself
+// - the organiser decides (OnlineAutoConfirmTiming::MAX_LATE_MS, docs/features/online-competitions/venue.md §4)
+export const LATE_MAX_MS = 15000;
+// From here on an event still in the outbox may arrive too late - once it left, the state is asked how it was taken
+export const LATE_WATCH_MS = LATE_MAX_MS - 5000;
+
+/**
+ * What would become the result by itself now: the finish shown, else the pieces reported - its event and moment, null
+ * without one (pieces an older page kept have no event)
+ *
+ * @param {{eventId: string, momentMs: number}|null} finish   pageFinish()
+ * @param {object} progress
+ * @returns {{eventId: string, momentMs: number}|null}
+ */
+export function resultReport(finish, progress) {
+    if (finish !== null && finish !== undefined) {
+        return { eventId: finish.eventId, momentMs: finish.momentMs };
+    }
+
+    const pieces = progress?.pieces;
+
+    return typeof pieces?.eventId === 'string' && Number.isFinite(pieces.momentMs) ? { eventId: pieces.eventId, momentMs: pieces.momentMs } : null;
+}
+
+/**
+ * The result waits for the organiser (venue.md §4) in a round that records results by itself: the server got it too
+ * late (the state's `entry.waitsForHost` - its word about the same finish), or it is still on this device and can only
+ * arrive too late. The moment itself is never changed.
+ *
+ * @param {object} input
+ * @param {object} input.state
+ * @param {{eventId: string}|null} input.finish   pageFinish()
+ * @param {object} input.progress
+ * @param {(eventId: string) => boolean} input.isPending   the event is in this device's outbox
+ * @param {string|null} [input.arrivedLate]   the event that left the outbox too late, until the state knows
+ * @param {number} input.serverNowMs
+ */
+export function waitsForHost({ state, finish, progress, isPending, arrivedLate = null, serverNowMs }) {
+    if (!autoConfirmOf(state)) {
+        return false;
+    }
+
+    if (state?.entry?.waitsForHost === true && (state.entry.finish?.eventId ?? null) === (finish?.eventId ?? null)) {
+        return true;
+    }
+
+    const report = resultReport(finish, progress);
+
+    if (report === null) {
+        return false;
+    }
+
+    return report.eventId === arrivedLate || (isPending(report.eventId) && serverNowMs - report.momentMs > LATE_MAX_MS);
 }
 
 // Every code a checklist row can have - the page's texts are `check_<row>_<code>` (tests/CompeteTextsTest.php reads
@@ -1355,7 +1422,12 @@ function readTakenBack(stored) {
 
 function readReportedPieces(stored) {
     return stored && Number.isFinite(stored.pieces)
-        ? { measure: String(stored.measure ?? ''), pieces: stored.pieces }
+        ? {
+            measure: String(stored.measure ?? ''),
+            pieces: stored.pieces,
+            // Its event, to know when it reached the server (resultReport()) - an older page kept none
+            ...(typeof stored.eventId === 'string' && Number.isFinite(stored.momentMs) ? { eventId: stored.eventId, momentMs: stored.momentMs } : {}),
+        }
         : null;
 }
 

@@ -52,6 +52,8 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   the existing `online.settings` push). The mode is locked once the clock leaves `waiting` (like detection).
 
 ### 3.2 Automatic confirmation (`confirmation = automatic`)
+- **Not when it came late** (2026-12-17): a Done or the time-up pieces that reached the server more than 15 s after their
+  own moment wait for a host - [venue.md](venue.md) §4 "A late Done".
 - `RecordOnlineEntryEventsHandler`, on a newly stored `finish.button` or `timeup.pieces`, dispatches
   `AutoConfirmOnlineFinish {entryId}` with a `DelayStamp` of 30 s (widened from 12 s after review: undo on bad Wi-Fi) on the async transport (verify the transport supports
   delay - doctrine/redis both do).

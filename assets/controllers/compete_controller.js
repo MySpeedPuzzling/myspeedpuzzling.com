@@ -63,7 +63,10 @@ import {
     readiness,
     readPieces,
     recordingAllowed,
+    LATE_MAX_MS,
+    LATE_WATCH_MS,
     RELOAD_DECIDE_WITHIN_MS,
+    resultReport,
     reloadReported,
     runKeyOf,
     saveConsent,
@@ -76,6 +79,7 @@ import {
     undoAccepted,
     undoLeftMs,
     wakeTapNeeded,
+    waitsForHost,
     wakeTapText,
     pageNames,
     cameraMissing,
@@ -610,10 +614,7 @@ export default class extends Controller {
             return;
         }
 
-        this.progress.pieces = { measure: 'left', pieces: 0 };
-        this.saveProgress();
-        this.record('timeup.pieces', { measure: 'left', pieces: 0, complete: true });
-        this.render();
+        this.reportPieces({ measure: 'left', pieces: 0 }, { complete: true });
     }
 
     switchCamera() {
@@ -1033,10 +1034,57 @@ export default class extends Controller {
 
         this.piecesErrorTarget.hidden = true;
         const measure = this.measure();
-        this.progress.pieces = { measure, pieces: result.pieces };
+        this.reportPieces({ measure, pieces: result.pieces });
+    }
+
+    /**
+     * The answer at time-up - kept with its event, so the page knows when it reached the server (resultReport())
+     */
+    reportPieces(reported, more = {}) {
+        const stamp = this.clock.stamp();
+        const eventId = uuidv7(stamp.clientMs);
+        this.progress.pieces = { ...reported, eventId, momentMs: stamp.clientMs };
         this.saveProgress();
-        this.record('timeup.pieces', { measure, pieces: result.pieces });
+        this.record('timeup.pieces', { ...reported, ...more }, { stamp, id: eventId });
         this.render();
+    }
+
+    /**
+     * The result waits for the organiser: it reached the server too late to be recorded by itself (compete_flow.js
+     * waitsForHost(), venue.md §4)
+     */
+    isWaitingForHost(serverNow) {
+        return waitsForHost({
+            state: this.state,
+            finish: this.shownFinish(),
+            progress: this.progress,
+            isPending: (eventId) => this.eventsOutbox?.isPending(eventId) ?? false,
+            arrivedLate: this.arrivedLate ?? null,
+            serverNowMs: serverNow,
+        });
+    }
+
+    /**
+     * A Done (or the pieces) that stayed on this device for a while has left it: the state says how the server took it -
+     * until it does, one that was certainly too late waits for the organiser
+     */
+    watchLateReport() {
+        const serverNow = this.clock.serverNow();
+        const report = resultReport(this.shownFinish(), this.progress);
+
+        if (report !== null && this.eventsOutbox?.isPending(report.eventId) === true && serverNow - report.momentMs > LATE_WATCH_MS) {
+            this.lateReport = report;
+
+            return;
+        }
+
+        const late = this.lateReport ?? null;
+
+        if (late !== null && this.eventsOutbox?.isPending(late.eventId) === false) {
+            this.lateReport = null;
+            this.arrivedLate = serverNow - late.momentMs > LATE_MAX_MS ? late.eventId : null;
+            this.refreshState();
+        }
     }
 
     startPractice() {
@@ -1137,6 +1185,7 @@ export default class extends Controller {
             send: (events) => this.api.events({ deviceId: this.deviceId, events }),
             onChange: () => {
                 this.noteClaim();
+                this.watchLateReport();
                 this.requestRender();
             },
         }).then((outbox) => {
@@ -1357,6 +1406,8 @@ export default class extends Controller {
         }
 
         this.state = next;
+        // The server's word about the late report from here on
+        this.arrivedLate = null;
         this.afterStateChange(previous);
     }
 
@@ -1453,6 +1504,7 @@ export default class extends Controller {
             paired: plan.paired,
             running: this.view?.screen === 'running',
             waitsForCamera: this.isCameraMissing(),
+            waitsForHost: this.isWaitingForHost(serverNow),
         });
         const poll = every === PAIRED_POLL_MS ? every + Math.random() * 2000 : every;
 
@@ -2576,12 +2628,16 @@ export default class extends Controller {
         // Automatic confirmation (join-link.md §3.2): "Your time is recorded" once the undo window passed, never
         // "being verified"
         const autoConfirm = autoConfirmOf(this.state);
-        const caption = finishCaption(autoConfirm, undoLeft);
+        this.watchLateReport();
+        const waiting = this.isWaitingForHost(serverNow);
+        const caption = finishCaption(autoConfirm, undoLeft, waiting);
         this.setShown('finishVerifying', caption === 'verifying');
+        this.setShown('finishWaiting', caption === 'waiting');
         this.setShown('finishTitleTap', caption !== 'recorded');
         this.setShown('finishTitleRecorded', caption === 'recorded');
         this.setShown('afterVerifying', !autoConfirm);
-        this.setShown('afterRecorded', autoConfirm);
+        this.setShown('afterRecorded', autoConfirm && !waiting);
+        this.setShown('afterWaiting', waiting);
     }
 
     paintBanners(screen, view) {

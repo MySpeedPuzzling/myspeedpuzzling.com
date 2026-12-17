@@ -49,6 +49,9 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
         public null|int $candidateMomentMs = null,
         public null|int $candidateReceivedAtMs = null,
         public int $candidates = 0,
+        // How late the Done (else the pieces) came that now waits for a host (OnlineLateReport, venue.md §4) - null: it
+        // came in time, somebody decided, or the round does not confirm by itself
+        public null|int $waitsLateMs = null,
     ) {
     }
 
@@ -90,6 +93,8 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
                 'takenMs' => $this->photoTakenMs,
                 'url' => $this->photoUrl,
             ],
+            // Only then - every other row keeps its keys
+            ...($this->waitsLateMs === null ? [] : ['waitsLateMs' => $this->waitsLateMs]),
         ];
     }
 }

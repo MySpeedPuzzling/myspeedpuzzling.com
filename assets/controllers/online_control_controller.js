@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
+import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
@@ -745,6 +746,11 @@ export default class extends Controller {
 
         if (view.confirmed) {
             chips.push(['ok', this.t('tile_confirmed')]);
+        }
+
+        // Came too late to be recorded by itself (OnlineLateReport, venue.md §4) - somebody decides in the review
+        if (Number.isFinite(participant.waitsLateMs)) {
+            chips.push(['warn', this.t('tile_waits_late', { late: formatDelay(participant.waitsLateMs) })]);
         }
 
         let finish = '';

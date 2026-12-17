@@ -22863,6 +22863,15 @@ online_devices:
             not_usable: "This code does not work. Ask for a new one on your other device."
             expired: "The page was open too long. Please try again."
             too_many: "Too many tries. Please wait a few minutes."
+    late:
+        waiting: "Your result is saved and waits for the organiser. When the connection drops, a result reaches us late and the organiser confirms it by hand. Your time does not change."
+        control: "Waits for you in the review: came %late% late"
+        review:
+            waiting: "Waiting for you: this result was not recorded by itself"
+            done: "Done at %moment%, arrived at %arrived%: %late% later."
+            pieces: "Pieces reported at %moment%, arrived at %arrived%: %late% later."
+            why: "A device without a connection sends a result late like this. Look at the photos from that time, then confirm it."
+            row: "Came %late% late"
     review:
         earlier_tap_elsewhere: "{1}A tap on another device %seconds% s earlier did not count|[0,Inf[%count% taps on another device, up to %seconds% s earlier, did not count"
         no_camera: "Nobody filmed this round: no device had its camera on"

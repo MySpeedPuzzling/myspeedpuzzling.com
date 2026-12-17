@@ -85,8 +85,8 @@ readonly final class OnlineEntryEventRepository
 
     /**
      * The finish events of an online entry's run - from a moment on (the start of the round clock): every Finished tap,
-     * every undo and "Keep puzzling" naming one (from whichever device - venue.md §4: two devices of one entry) and the
-     * finish candidates. One statement - what the state and a round's open end read (OnlineFinishRule::tapsFromEvents()).
+     * every undo and "Keep puzzling" naming one (from whichever device - venue.md §4: two devices of one entry), the
+     * finish candidates and the pieces reported at time-up. One statement - what the state and a round's open end read (OnlineFinishRule::tapsFromEvents()).
      *
      * @return list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>}>
      */
@@ -106,6 +106,7 @@ readonly final class OnlineEntryEventRepository
                     OnlineEventType::FinishButtonUndone->value,
                     OnlineEventType::FinishButtonContinued->value,
                     OnlineEventType::FinishCandidate->value,
+                    OnlineEventType::TimeUpPieces->value,
                 ],
             ],
             ['fromMs' => ParameterType::INTEGER, 'types' => ArrayParameterType::STRING],

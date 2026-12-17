@@ -201,6 +201,15 @@ export function formatElapsed(ms) {
 }
 
 /**
+ * How much later something came - MM:SS, with hours only from an hour on
+ */
+export function formatDelay(ms) {
+    const text = formatClock(ms);
+
+    return text.startsWith('00:') ? text.slice(3) : text;
+}
+
+/**
  * An entry's events or photos split by run: this run's, and those of earlier runs (before a Reset or a countdown called
  * off - the server marks them `earlierRun`, OnlineEarlierRuns). The timeline shows the earlier ones apart, never mixed
  * into this run's moments.

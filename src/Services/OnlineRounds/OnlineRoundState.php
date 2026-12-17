@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryDevice;
 use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
@@ -16,9 +17,11 @@ use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundPuzzleNow;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
 use SpeedPuzzling\Web\Value\OnlineFinishTap;
+use SpeedPuzzling\Web\Value\OnlineLateReport;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
@@ -63,7 +66,9 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   over them and its taps not sent yet: compete_flow.js pageFinish()), `devices` the entry's devices in a pairing
  *   (`{deviceId, camera, controls, sound}` - empty for a device alone; with any, or any `pairs`, `mercure` also lists the entry's private
  *   signal topic, OnlineEntryLiveSignal), `pairs` which devices were paired with a code for this link - the device that
- *   showed it, the one that typed it (OnlineDevicePairs): a page whose device is in none is a device alone.
+ *   showed it, the one that typed it (OnlineDevicePairs): a page whose device is in none is a device alone. `waitsForHost: true`, only then: in
+ *   a round that confirms by itself, the finish (or the pieces) came too late after its own moment to be confirmed so
+ *   (OnlineLateReport) and nobody decided yet.
  * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
  *   one. `name` is its display name (RoundResultEntry::displayName(): the team's name, else the members' names joined by
  *   ", "), `members` the going members in the organiser's order - the organiser's names only, never a linked player's id,
@@ -97,6 +102,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     runTaps: list<array{eventId: string, momentMs: int, deviceId: string, receivedAtMs: int, undone: bool, continued: bool, takenBackAtMs: int|null}>,
  *     devices: list<array{deviceId: string, camera: bool, controls: bool, sound: bool}>,
  *     pairs: list<array{string, string}>,
+ *     waitsForHost?: bool,
  * }
  * @phpstan-type OnlineState array{
  *     serverNowMs: int,
@@ -228,10 +234,11 @@ readonly final class OnlineRoundState
             static fn (OnlineFinishTap $tap): bool => $tap->momentMs >= $fromMs && ($toMs === null || $tap->momentMs <= $toMs),
         ));
         usort($runTaps, static fn (OnlineFinishTap $a, OnlineFinishTap $b): int => [$a->arrivalMs, $a->momentMs, $a->eventId] <=> [$b->arrivalMs, $b->momentMs, $b->eventId]);
-        $finish = OnlineFinishRule::of($runTaps, keepPuzzlingTakesBack: true, confirmedMomentMs: $confirmed ? $onlineEntry->confirmedMomentMs : null)->finish;
+        $rule = OnlineFinishRule::of($runTaps, keepPuzzlingTakesBack: true, confirmedMomentMs: $confirmed ? $onlineEntry->confirmedMomentMs : null);
+        $finish = $rule->finish;
         $devices = $onlineEntry === null ? [] : $this->onlineEntryDeviceRepository->ofOnlineEntry($onlineEntry->id->toString());
 
-        return [
+        $data = [
             'confirmedMomentMs' => $onlineEntry?->confirmedMomentMs,
             'candidates' => $counts[OnlineEventType::FinishCandidate->value] ?? 0,
             'taps' => max(0, $taps),
@@ -255,6 +262,48 @@ readonly final class OnlineRoundState
             ], $devices),
             'pairs' => $this->onlinePairingCodeRepository->pairsOf($context->participant)->pairs,
         ];
+
+        // Only then - every other entry keeps its keys
+        if ($onlineEntry !== null && $runStartedAtMs !== null && $this->waitsForHost($context, $onlineEntry, $rule, $events, $runStartedAtMs)) {
+            $data['waitsForHost'] = true;
+        }
+
+        return $data;
+    }
+
+    /**
+     * The result would have come by itself, but reached the server too late after its own moment (OnlineLateReport,
+     * venue.md §4) and nobody decided yet: the page says it waits for the organiser.
+     *
+     * @param list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>}> $events
+     */
+    private function waitsForHost(OnlineAccessContext $context, OnlineEntry $onlineEntry, OnlineFinishRule $rule, array $events, int $runStartedAtMs): bool
+    {
+        $resultHolder = $context->team ?? $context->entry;
+
+        if ($context->onlineRound?->confirmsAutomatically() !== true || $resultHolder === null) {
+            return false;
+        }
+
+        $late = null;
+
+        if ($rule->finish === null) {
+            $late = $onlineEntry->reportedPieces === null ? null : OnlineLateReport::ofPieces($events, $runStartedAtMs);
+        } else {
+            foreach ($events as $event) {
+                if (strtolower($event['id']) === $rule->finish->eventId) {
+                    $late = OnlineLateReport::of(OnlineLateReport::DONE, $rule->finish->eventId, $event['client_ms'], $event['received_at_ms']);
+                }
+            }
+        }
+
+        return $late !== null && OnlineReviewAssessment::isOpen(
+            $resultHolder->officialResult(),
+            $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed,
+            $onlineEntry->autoConfirmedAt !== null && $onlineEntry->confirmedSource === OnlineConfirmedSource::Button ? $onlineEntry->confirmedMomentMs : null,
+            $rule->continuedMomentsMs,
+            $runStartedAtMs,
+        );
     }
 
     /**

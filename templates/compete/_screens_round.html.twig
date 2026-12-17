@@ -49,6 +49,7 @@
     <p class="compete-finished-title" id="compete-finished-title"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i><span data-compete-show="finishTitleTap">{{ 'compete.finish.recorded'|trans }}</span><span data-compete-show="finishTitleRecorded" hidden>{{ 'compete.finish.time_recorded'|trans }}</span></p>
     <div class="compete-clock compete-clock--result" data-compete-field="finishTime"></div>
     <p class="compete-clock-caption" data-compete-show="finishVerifying">{{ 'compete.finish.verifying'|trans }}</p>
+    <p class="compete-clock-caption" data-compete-show="finishWaiting" hidden>{{ 'online_devices.late.waiting'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishElsewhere" hidden>{{ 'online_devices.finish.elsewhere'|trans }}</p>
 
     <button type="button" class="btn btn-outline-danger btn-lg compete-undo" data-compete-show="undo" data-action="compete#undoFinish" hidden>
@@ -96,6 +97,7 @@
 
     <p data-compete-show="afterVerifying">{{ 'compete.timeup.after_text'|trans }}</p>
     <p data-compete-show="afterRecorded" hidden>{{ 'compete.timeup.after_text_recorded'|trans }}</p>
+    <p data-compete-show="afterWaiting" hidden>{{ 'online_devices.late.waiting'|trans }}</p>
     <p class="compete-alert" data-compete-show="afterPending" role="status" hidden>{{ 'compete.timeup.keep_open'|trans }}</p>
 
     {% if results_url is not null %}

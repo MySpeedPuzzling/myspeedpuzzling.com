@@ -22601,6 +22601,15 @@ online_devices:
             not_usable: "Tento kód nefunguje. Požádej o nový na druhém zařízení."
             expired: "Stránka byla otevřená moc dlouho. Zkus to prosím znovu."
             too_many: "Příliš mnoho pokusů. Počkej prosím pár minut."
+    late:
+        waiting: "Tvůj výsledek je uložený a čeká na organizátora. Když vypadne připojení, výsledek k nám dorazí pozdě a organizátor ho potvrdí ručně. Tvůj čas se nemění."
+        control: "Čeká na tebe v kontrole: dorazilo o %late% později"
+        review:
+            waiting: "Čeká na tebe: tento výsledek se nezapsal sám"
+            done: "Hotovo v %moment%, dorazilo v %arrived%: o %late% později."
+            pieces: "Počet dílků nahlášený v %moment%, dorazil v %arrived%: o %late% později."
+            why: "Takhle pozdě posílá výsledek zařízení bez připojení. Podívej se na fotky z té doby a pak ho potvrď."
+            row: "Dorazilo o %late% později"
     review:
         earlier_tap_elsewhere: "{1}Klepnutí na jiném zařízení o %seconds% s dřív se nepočítalo|[2,4]%count% klepnutí na jiném zařízení, až o %seconds% s dřív, se nepočítala|[0,Inf[%count% klepnutí na jiném zařízení, až o %seconds% s dřív, se nepočítalo"
         no_camera: "Toto kolo nikdo nenatáčel: žádné zařízení nemělo zapnutou kameru"

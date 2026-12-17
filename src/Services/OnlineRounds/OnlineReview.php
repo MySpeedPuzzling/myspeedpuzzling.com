@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
 use SpeedPuzzling\Web\Results\OnlineReviewTap;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEarlierRuns;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineEventType;
@@ -241,6 +242,8 @@ readonly final class OnlineReview
             check: $entry->check,
             autoConfirmedAtMs: $entry->autoConfirmedAtMs,
             notes: $entry->notes,
+            late: $entry->late,
+            waitsForHost: $entry->waitsForHost,
         );
     }
 
@@ -366,7 +369,9 @@ readonly final class OnlineReview
             gaps: $gaps,
             pairedDevices: $row['paired_devices'],
             cameraRound: $row['camera_round'],
+            automatic: $row['automatic'],
         );
+        $official = RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']);
 
         return [new OnlineReviewEntry(
             participantId: $row['participant_id'],
@@ -376,7 +381,7 @@ readonly final class OnlineReview
             country: $row['country'],
             status: $assessment->status,
             suggestion: $assessment->suggestion,
-            official: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
+            official: $official,
             confirmedMomentMs: $row['confirmed_moment_ms'],
             // Where the confirmed moment came from - an unfinished confirmation has no moment, so no source to show (it is
             // stored as `reviewer`, the one who decided - shown as "a frame picked in the review" it read wrong)
@@ -390,6 +395,14 @@ readonly final class OnlineReview
             detectionErrorMs: $assessment->detectionErrorMs,
             autoConfirmedAtMs: $row['auto_confirmed_at_ms'],
             notes: $assessment->notes,
+            late: $assessment->late,
+            waitsForHost: $assessment->late !== null && $clock->startedAtMs !== null && OnlineReviewAssessment::isOpen(
+                $official,
+                $assessment->status === OnlineReviewAssessment::STATUS_CONFIRMED,
+                $row['auto_confirmed_at_ms'] !== null && $row['confirmed_source'] === OnlineConfirmedSource::Button->value ? $row['confirmed_moment_ms'] : null,
+                $assessment->finishRule->continuedMomentsMs ?? [],
+                $clock->startedAtMs,
+            ),
         ), $assessment];
     }
 

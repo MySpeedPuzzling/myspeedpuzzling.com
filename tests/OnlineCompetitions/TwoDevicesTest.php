@@ -181,6 +181,12 @@ final class TwoDevicesTest extends KernelTestCase
             'type' => 'finish.button',
         ]);
         $this->autoConfirm();
+        self::assertSame('pending', $this->reviewStatus(), 'the tap whose moment counts came 22 s late - the other one in time');
+        self::assertTrue($this->reviewRow()->waitsForHost);
+        self::assertTrue($this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['waitsForHost'] ?? null);
+
+        $this->everythingArrivedAfter(14_000);
+        $this->autoConfirm();
 
         self::assertSame('confirmed', $this->reviewStatus());
         self::assertSame($nowMs - 22_000, $this->connection->fetchOne('SELECT confirmed_moment_ms FROM online_entry WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]));
@@ -313,6 +319,7 @@ final class TwoDevicesTest extends KernelTestCase
         $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
         $this->record(self::NOTEBOOK, [self::ready($startMs + 600_000, camera: true, controls: true, sound: true)]);
         $this->record(self::NOTEBOOK, [self::event('finish.button', $nowMs - 40_000)]);
+        $this->everythingArrivedAfter(300);
 
         $row = $this->reviewRow();
         self::assertNotContains(OnlineReviewFlag::TAKEOVER, $this->reviewCodes());
@@ -331,6 +338,7 @@ final class TwoDevicesTest extends KernelTestCase
         $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: false, controls: true, sound: false)]);
         $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
         $this->record(self::NOTEBOOK, [self::event('finish.button', TestClock::milliseconds() - 40_000)]);
+        $this->everythingArrivedAfter(300);
 
         self::assertNull($this->activeDevice());
         self::assertContains(OnlineReviewFlag::NO_CAMERA, $this->reviewCodes());
@@ -371,6 +379,7 @@ final class TwoDevicesTest extends KernelTestCase
             self::event('finish.button.continued', $startMs + 120_000, ['eventId' => $first['id']]),
             self::event('finish.button', $startMs + 590_000),
         ]);
+        $this->everythingArrivedAfter(300);
 
         // With detection on the review suggests the first tap - the participant went on from it, so a person decides
         self::assertSame($startMs + 100_000, $this->reviewRow()->suggestion->momentMs);
@@ -389,6 +398,7 @@ final class TwoDevicesTest extends KernelTestCase
             self::event('finish.button', $startMs + 300_000),
             self::finishCandidateEvent($startMs + 600_000),
         ]);
+        $this->everythingArrivedAfter(300);
 
         $this->autoConfirm();
         self::assertSame('confirmed', $this->reviewStatus());
@@ -518,6 +528,17 @@ final class TwoDevicesTest extends KernelTestCase
         assert($onlineRound !== null);
         $onlineRound->changeTimingMode($onlineRound->cameraMode === OnlineCameraMode::None ? OnlineCameraMode::None : OnlineCameraMode::Required, $confirmation);
         $this->entityManager()->flush();
+    }
+
+    /**
+     * The stored events as if each had reached the server so long after its own moment
+     */
+    private function everythingArrivedAfter(int $ms): void
+    {
+        $this->connection->executeStatement('UPDATE online_entry_event SET received_at_ms = client_ms + :ms WHERE online_entry_id = :id', [
+            'ms' => $ms,
+            'id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED,
+        ]);
     }
 
     private function autoConfirm(): void

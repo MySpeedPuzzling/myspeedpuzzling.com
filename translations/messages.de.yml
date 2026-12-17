@@ -22602,6 +22602,15 @@ online_devices:
             not_usable: "Dieser Code funktioniert nicht. Hol dir auf deinem anderen Gerät einen neuen."
             expired: "Die Seite war zu lange offen. Bitte versuche es noch einmal."
             too_many: "Zu viele Versuche. Bitte warte ein paar Minuten."
+    late:
+        waiting: "Dein Ergebnis ist gespeichert und wartet auf den Veranstalter. Wenn die Verbindung ausfällt, kommt ein Ergebnis spät bei uns an und der Veranstalter bestätigt es von Hand. Deine Zeit ändert sich nicht."
+        control: "Wartet in der Prüfung auf dich: kam %late% später an"
+        review:
+            waiting: "Wartet auf dich: Dieses Ergebnis wurde nicht von selbst erfasst"
+            done: "Fertig bei %moment%, angekommen bei %arrived%: %late% später."
+            pieces: "Teile gemeldet bei %moment%, angekommen bei %arrived%: %late% später."
+            why: "So spät schickt ein Gerät ohne Verbindung ein Ergebnis. Sieh dir die Fotos aus dieser Zeit an und bestätige es dann."
+            row: "Kam %late% später an"
     review:
         earlier_tap_elsewhere: "{1}Ein Tipp auf einem anderen Gerät %seconds% s früher zählte nicht|[0,Inf[%count% Tipps auf einem anderen Gerät, bis zu %seconds% s früher, zählten nicht"
         no_camera: "Diese Runde hat niemand gefilmt: Kein Gerät hatte die Kamera an"

@@ -22605,6 +22605,15 @@ online_devices:
             not_usable: "Este código no funciona. Pide uno nuevo en tu otro dispositivo."
             expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
             too_many: "Demasiados intentos. Espera unos minutos."
+    late:
+        waiting: "Tu resultado está guardado y espera al organizador. Cuando se corta la conexión, un resultado nos llega tarde y el organizador lo confirma a mano. Tu tiempo no cambia."
+        control: "Te espera en la revisión: llegó %late% tarde"
+        review:
+            waiting: "Te espera: este resultado no se registró solo"
+            done: "Terminado en %moment%, llegó en %arrived%: %late% después."
+            pieces: "Piezas indicadas en %moment%, llegaron en %arrived%: %late% después."
+            why: "Un dispositivo sin conexión envía así de tarde un resultado. Mira las fotos de ese momento y luego confírmalo."
+            row: "Llegó %late% tarde"
     review:
         earlier_tap_elsewhere: "{1}Un toque en otro dispositivo %seconds% s antes no contó|[0,Inf[%count% toques en otro dispositivo, hasta %seconds% s antes, no contaron"
         no_camera: "Nadie grabó esta ronda: ningún dispositivo tenía la cámara encendida"

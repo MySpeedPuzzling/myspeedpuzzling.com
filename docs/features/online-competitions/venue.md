@@ -34,8 +34,8 @@ venue's files:
 - **A Done made offline keeps its original moment** (saved on the device first, the same event sent until acknowledged -
   built). No client clock can be proven, so the gain is limited instead: the most anybody can win by claiming an earlier
   moment is *arrival minus claimed moment*. Up to **15 s** the result becomes official by itself; more = "waiting,
-  offline" and a host confirms it with the photos. The moment itself is never changed. Today `ARRIVED_LATE` (30 s, and
-  only when the device was heard meanwhile) does not hold the automatic confirmation.
+  offline" and a host confirms it with the photos. The moment itself is never changed. Built with part C - §4 "As built",
+  "A late Done".
 - The 300-connection test runs on rented servers (§2.5).
 - The solve recorded in advance (J) and the organisation ranking (K) are ready **before 24 February** too.
 
@@ -276,6 +276,21 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 - **The camera moving between two paired devices is a calm note** (Jan, 2026-12-17), no warning: "Camera moved to the
   other device at 23:41" (`OnlineReviewNote`, the entry's `notes`), a plain chip not counted as a flag, and in the
   timeline with the last photo before and the first one after it. Automatic results go through.
+- **A late Done waits for a host** (Jan, 2026-12-17), in **every** round that confirms by itself, the simple timer too:
+  `OnlineLateReport`, `OnlineAutoConfirmTiming::MAX_LATE_MS` = 15 000. How late = the server's **first** receipt
+  (`received_at_ms`; a resend of the same id changes nothing) minus the moment the event claims.
+  - Over 15 s it is never confirmed by itself - the Done the automatic confirmation would take (of two devices' taps the
+    one whose moment counts, also when the other came in time), or the pieces reported at time-up (the latest report by
+    its moment). The same after "Keep puzzling": the old automatic result then stays until somebody decides.
+  - The review shows a box: the claimed moment, the arrival, how late, the photos before and after that moment; the list
+    row says "Came 02:18 late"; confirmed as always, the lateness stays readable (`late` + `waiting` on the entry). The
+    control room's tile has a chip (`waitsLateMs`). A round the organiser reviews anyway is unchanged.
+  - The puzzler's page: "Your result is saved and waits for the organiser …" - from the state (`entry.waitsForHost`, only
+    then), and already offline once the event in the outbox can only arrive too late (`compete_flow.js waitsForHost()`,
+    `LATE_MAX_MS` pinned to the PHP constant). It asks for the state when the event left the outbox, then every 30 s.
+  - The event keeps its id and moment in IndexedDB over a reload or a closed page (`online-outbox-harness.mjs`).
+  - `ARRIVED_LATE` (30 s, the device heard meanwhile) stays a flag of the review only; a moment later than its arrival
+    (`clock_ahead`) is held as before. Part D's live results must show `waitsForHost` results as waiting.
 - **Hearing the other device:** a private Mercure topic `/online-entry/{entryId}` (signal `{type: "online.entry"}`,
   `OnlineEntryLiveSignal`), in the subscription **only while the entry has paired devices** - the characterisation test
   pins one device's topics; `round_state.js roundTopicCount()` leaves it out of "how many rounds", so a paired page of a

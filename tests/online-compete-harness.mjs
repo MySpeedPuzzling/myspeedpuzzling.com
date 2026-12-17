@@ -23,6 +23,9 @@ import {
     emptyProgress,
     fill,
     finishCaption,
+    LATE_MAX_MS,
+    resultReport,
+    waitsForHost,
     GO_SHOWN_MS,
     goneSince,
     loadConsent,
@@ -1260,6 +1263,44 @@ Object.assign(scenarios, {
         assert.equal(finishCaption(true, UNDO_WINDOW_MS), 'undo');
         assert.equal(finishCaption(true, 1), 'undo');
         assert.equal(finishCaption(true, 0), 'recorded');
+        assert.equal(finishCaption(true, 0, true), 'waiting');
+        assert.equal(finishCaption(true, 1, true), 'undo', 'the undo first');
+        assert.equal(finishCaption(false, 0, true), 'verifying', 'a reviewed round says what it always said');
+    },
+
+    async 'a Done made offline: the page says it waits for the organiser as soon as it can only arrive too late'() {
+        const auto = state({ round: { settings: { autoConfirm: true } } });
+        const finish = { eventId: 'tap-1', momentMs: START + 600_000 };
+        const ask = (afterMs, more = {}) => waitsForHost({
+            state: auto, finish, progress: emptyProgress(), isPending: () => true, serverNowMs: finish.momentMs + afterMs, ...more,
+        });
+
+        assert.equal(ask(LATE_MAX_MS), false, 'it may still come in time');
+        assert.equal(ask(LATE_MAX_MS + 1), true);
+        assert.equal(ask(LATE_MAX_MS + 1, { isPending: () => false }), false, 'it reached the server - the state says how');
+        assert.equal(ask(LATE_MAX_MS + 1, { isPending: () => false, arrivedLate: 'tap-1' }), true, 'until the state is here');
+        assert.equal(ask(LATE_MAX_MS + 1, { state: state() }), false, 'in a reviewed round the organiser confirms everything');
+
+        // The server's word - about the finish shown only
+        const held = { ...auto, entry: { ...auto.entry, waitsForHost: true, finish: { eventId: 'tap-1' } } };
+        assert.equal(ask(0, { state: held, isPending: () => false }), true);
+        assert.equal(ask(0, { state: held, isPending: () => false, finish: { eventId: 'tap-2', momentMs: START } }), false);
+
+        // The pieces at time-up too
+        const progress = { ...emptyProgress(), pieces: { measure: 'left', pieces: 12, eventId: 'pieces-1', momentMs: START } };
+        assert.equal(waitsForHost({ state: auto, finish: null, progress, isPending: (id) => id === 'pieces-1', serverNowMs: START + LATE_MAX_MS + 1 }), true);
+        assert.deepEqual(resultReport(null, progress), { eventId: 'pieces-1', momentMs: START });
+        assert.equal(resultReport(null, { pieces: { measure: 'left', pieces: 12 } }), null, 'pieces an older page kept');
+    },
+
+    async 'a Done and the pieces made offline survive a reload with their own event and moment'() {
+        const storage = memoryStorage();
+        const progress = { ...emptyProgress(), finishes: [{ eventId: 'tap-1', momentMs: START + 1, undone: false, continued: false }], pieces: { measure: 'left', pieces: 12, eventId: 'pieces-1', momentMs: START + 2 } };
+        saveProgress(storage, PARTICIPANT, 'round-1', progress, START);
+        const loaded = loadProgress(storage, PARTICIPANT, 'round-1', START);
+
+        assert.deepEqual([loaded.finishes[0].eventId, loaded.finishes[0].momentMs], ['tap-1', START + 1]);
+        assert.deepEqual(loaded.pieces, progress.pieces);
     },
 });
 

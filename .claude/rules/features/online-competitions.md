@@ -53,6 +53,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `RecordRoundResultsHandler`, `online_entry.auto_confirmed_at`; entered by nobody - `RecordRoundResults::$enteredAutomatically`,
   readers show "Automatic (online)" by the `OnlineAutomaticResult` rule, old rows too) or `review` (default with camera) - the organiser
   confirms in `online_review` (`ConfirmOnlineResult`, a result entered meanwhile is a 409). Any result stays correctable.
+  **More than 15 s late = a host decides** (`OnlineLateReport`, `MAX_LATE_MS`: the server's first receipt minus the claimed
+  moment; Done and time-up pieces, simple timer too; review box, control room chip, state `entry.waitsForHost` -
+  venue.md §4 "A late Done").
   "Keep puzzling" sends `finish.button.continued` (`{eventId}`). A continued tap is never auto-confirmed, and an
   automatic result of it gives way to the next tap or to the time-up pieces. This happens only while the official
   result is still exactly what the automatic confirmation wrote (join-link.md "As built: round ends…").

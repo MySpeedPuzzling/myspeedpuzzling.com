@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Query\GetOnlineLiveParticipants;
 use SpeedPuzzling\Web\Results\OnlineLiveParticipant;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Value\OnlineLateReport;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -37,6 +38,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *
  * Statements: the participants and their photos - two, constant in the number of participants (the presence is one
  * Redis call).
+ *
+ * @phpstan-import-type OnlineLiveRow from GetOnlineLiveParticipants
  */
 readonly final class OnlineLiveState
 {
@@ -112,6 +115,7 @@ readonly final class OnlineLiveState
                 candidateMomentMs: $row['candidate_ms'],
                 candidateReceivedAtMs: $row['candidate_received_ms'],
                 candidates: $row['candidate_count'],
+                waitsLateMs: $onlineRound->confirmsAutomatically() ? self::waitsLateMs($row) : null,
             );
         }
 
@@ -125,6 +129,26 @@ readonly final class OnlineLiveState
             'participants' => $participants,
             'mercure' => $this->officialResultsSubscription->forOnlineParticipant($roundId),
         ];
+    }
+
+    /**
+     * The Done shown (else the pieces) came too late to be confirmed by itself, and there is no result yet
+     *
+     * @param OnlineLiveRow $row
+     */
+    private static function waitsLateMs(array $row): null|int
+    {
+        if ($row['has_result'] || $row['review_status'] === OnlineReviewStatus::Confirmed->value) {
+            return null;
+        }
+
+        if ($row['tap_ms'] !== null && $row['tap_received_ms'] !== null) {
+            return OnlineLateReport::of(OnlineLateReport::DONE, $row['tap_id'] ?? '', $row['tap_ms'], $row['tap_received_ms'])?->lateMs();
+        }
+
+        return $row['pieces_ms'] === null || $row['pieces_received_ms'] === null
+            ? null
+            : OnlineLateReport::of(OnlineLateReport::PIECES, '', $row['pieces_ms'], $row['pieces_received_ms'])?->lateMs();
     }
 
     /**

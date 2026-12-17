@@ -46,6 +46,10 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *   or, without one, to the pieces they reported at time-up. Only while the official result is still exactly what the
  *   automatic confirmation wrote (`from` = that result: an organiser's edit meanwhile is a conflict, left alone) and no
  *   person confirmed anything (organiser guide feedback 2026-12-12: the second tap used to be ignored).
+ * - A Done or the pieces that reached the server more than MAX_LATE_MS (15 s) after the moment they claim are never
+ *   confirmed by themselves, in every round that confirms automatically (OnlineLateReport, venue.md §4): a device that was
+ *   offline and one that only says so look the same - a host decides. Judged by the tap whose moment counts and by the
+ *   server's first receipt of it.
  * - then OnlineResultConfirmation - the reviewer's own code path - without a reviewer: the official result's write goes
  *   through the organiser who turned online timing on (else the event's creator; neither = left for the review, logged)
  *   - they only authorise it, its "entered by" stays empty ("Automatic (online)", OnlineAutomaticResult) - the
@@ -175,51 +179,32 @@ readonly final class OnlineAutoConfirmation
         assert($entry->onlineEntryId !== null);
         $suggestion = $entry->suggestion;
         $confirmedMomentMs = $entry->confirmedMomentMs;
-        $automaticTap = $entry->status === OnlineReviewAssessment::STATUS_CONFIRMED
-            && $entry->autoConfirmedAtMs !== null
-            && $entry->confirmedSource === OnlineConfirmedSource::Button->value
-            && $confirmedMomentMs !== null;
-        $seenResult = null;
+        $confirmed = $entry->status === OnlineReviewAssessment::STATUS_CONFIRMED;
+        $automaticTap = $confirmed && $entry->autoConfirmedAtMs !== null && $entry->confirmedSource === OnlineConfirmedSource::Button->value && $confirmedMomentMs !== null;
 
-        if ($automaticTap) {
-            // What the automatic confirmation wrote - anything else there is a person's, and a person's result always wins
-            $seenResult = RoundEntryResult::finished(intdiv($confirmedMomentMs - $startedAtMs, 1000));
-
-            if ($entry->official->equals($seenResult) === false) {
-                return null;
-            }
-        } elseif ($entry->official->isNone() === false || $entry->status === OnlineReviewAssessment::STATUS_CONFIRMED) {
+        // What the automatic confirmation wrote stands unless the participant said its finish was not complete - anything
+        // else there is a person's, and a person's result always wins
+        if (OnlineReviewAssessment::isOpen($entry->official, $confirmed, $automaticTap ? $confirmedMomentMs : null, $assessment->finishRule->continuedMomentsMs ?? [], $startedAtMs) === false) {
             return null;
         }
 
+        // Claims a moment more than 15 s before it got here (venue.md §4): a host looks at the moment, the arrival and the
+        // photos - whatever it is, a Done or the pieces
+        if ($assessment->late !== null) {
+            return null;
+        }
+
+        $seenResult = $automaticTap ? $entry->official : null;
         $tapSuggested = $suggestion->kind === OnlineReviewSuggestion::FINISHED
             && $suggestion->source === OnlineReviewSuggestion::SOURCE_BUTTON
             && $suggestion->momentMs !== null;
-        // The finish as the participant's page stands on it (OnlineFinishRule, venue.md §4): of whichever device of the
-        // entry, "Keep puzzling" on any of them taking back every tap of that finish
-        $rule = $assessment->finishRule;
-        $continued = $rule->continuedMomentsMs ?? [];
-        $finish = $rule?->finish;
+        $tap = $tapSuggested || $automaticTap ? $assessment->automaticTap : null;
 
-        // The automatic result stands unless the participant said its finish was not complete
-        if ($automaticTap && in_array($confirmedMomentMs, $continued, true) === false) {
-            return null;
-        }
+        if ($tap !== null) {
+            $momentMs = $tap['momentMs'];
 
-        // Which tap, and the last one of its finish: with paired devices the finish their pages stand on - a device alone is
-        // exactly as before two devices, the tap the review suggests unless the participant continued from it
-        [$momentMs, $lastMomentMs] = match (true) {
-            $assessment->paired => ($tapSuggested || $automaticTap) && $finish !== null ? [$finish->momentMs, $finish->lastMomentMs] : [null, null],
-            $tapSuggested && in_array($suggestion->momentMs, $continued, true) === false => [
-                $suggestion->momentMs,
-                $finish?->momentMs === $suggestion->momentMs ? $finish->lastMomentMs : $suggestion->momentMs,
-            ],
-            default => [null, null],
-        };
-
-        if ($momentMs !== null) {
             // Until the undo window of its last tap has passed - a tap of the other device may still take it back
-            if ($lastMomentMs + OnlineAutoConfirmTiming::UNDO_WINDOW_MS > $nowMs) {
+            if ($tap['lastMomentMs'] + OnlineAutoConfirmTiming::UNDO_WINDOW_MS > $nowMs) {
                 return null;
             }
 

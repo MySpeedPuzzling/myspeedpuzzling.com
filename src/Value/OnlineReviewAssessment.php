@@ -46,6 +46,9 @@ use SpeedPuzzling\Web\Results\OnlineReviewTap;
  *   device for the takeover flag; the camera moving between two of them is a calm **note** (OnlineReviewNote), no flag;
  *   camera lost, hidden, offline and reloads of one of them are left out only while another one held the camera
  *   (cameraHolders()). A camera round (`$cameraRound`) in which no device filmed is flagged `no_camera`.
+ * - **Late** (OnlineLateReport, venue.md §4): in a round that confirms automatically (`$automatic`), the Done the
+ *   automatic confirmation would take - or the pieces reported, without one - that reached the server more than
+ *   OnlineAutoConfirmTiming::MAX_LATE_MS after its own moment: never confirmed by itself, a host decides.
  * - **Adjustment**: a confirmed moment against the tap of the run nearest to it - confirmed − tap, the reviewer's
  *   correction (the accuracy report).
  * - **Detection** (Phase 2, the accuracy report - README §5.9): the detected candidate is the counting candidate
@@ -139,6 +142,16 @@ final readonly class OnlineReviewAssessment
         public array $notes = [],
         // The entry has devices paired with a code
         public bool $paired = false,
+        /**
+         * The Done the automatic confirmation takes, and the last tap of its finish: with paired devices the finish their
+         * pages stand on - a device alone is exactly as before two devices, the tap the review suggests unless the
+         * participant continued from it
+         *
+         * @var null|array{eventId: string, momentMs: int, lastMomentMs: int}
+         */
+        public null|array $automaticTap = null,
+        // ... came too late to be confirmed by itself - null: in time, or the round does not confirm by itself
+        public null|OnlineLateReport $late = null,
     ) {
     }
 
@@ -148,6 +161,7 @@ final readonly class OnlineReviewAssessment
      * @param list<string> $gaps the event ids of the moments a reviewer marked as a gap (GetOnlineMomentVerdicts)
      * @param list<string> $pairedDevices the entry's devices paired with a code (the server's record, OnlineEntryDevice)
      * @param bool $cameraRound the round's participants film their puzzle
+     * @param bool $automatic the round confirms results by itself (OnlineRound::confirmsAutomatically())
      */
     public static function of(
         RoundClock $clock,
@@ -163,6 +177,7 @@ final readonly class OnlineReviewAssessment
         array $gaps = [],
         array $pairedDevices = [],
         bool $cameraRound = false,
+        bool $automatic = false,
     ): self {
         $marked = array_fill_keys(array_map(strtolower(...), $gaps), true);
         $isGap = static fn (string $eventId): bool => isset($marked[strtolower($eventId)]);
@@ -280,6 +295,8 @@ final readonly class OnlineReviewAssessment
         $paired = array_fill_keys($pairedDevices, true);
         $holders = self::cameraHolders($events, $paired);
 
+        $automaticTap = self::automaticTap($suggestion, $pageRule, $paired !== []);
+
         return new self(
             taps: $taps,
             suggestion: $suggestion,
@@ -302,6 +319,8 @@ final readonly class OnlineReviewAssessment
             finishRule: $pageRule,
             notes: self::cameraMoves($clock, $nowMs, $holders, $paired),
             paired: $paired !== [],
+            automaticTap: $automaticTap,
+            late: $automatic ? self::late($automaticTap, $suggestion, $taps, $events, $startMs, $reportedPieces) : null,
         );
     }
 
@@ -732,6 +751,74 @@ final readonly class OnlineReviewAssessment
         }
 
         return $least;
+    }
+
+    /**
+     * May the automatic confirmation still write a result - nobody decided anything yet, or its own result stands and the
+     * participant said the finish it took was not complete ("Keep puzzling")? A person's result always wins.
+     *
+     * @param null|int $automaticMomentMs the Done confirmed by itself - null: not confirmed, or by a person
+     * @param list<int> $continuedMomentsMs OnlineFinishRule::$continuedMomentsMs
+     */
+    public static function isOpen(RoundEntryResult $official, bool $confirmed, null|int $automaticMomentMs, array $continuedMomentsMs, int $startedAtMs): bool
+    {
+        if ($confirmed === false) {
+            return $official->isNone();
+        }
+
+        return $automaticMomentMs !== null
+            && in_array($automaticMomentMs, $continuedMomentsMs, true)
+            && $official->equals(RoundEntryResult::finished(intdiv($automaticMomentMs - $startedAtMs, 1000)));
+    }
+
+    /**
+     * @return null|array{eventId: string, momentMs: int, lastMomentMs: int}
+     */
+    private static function automaticTap(OnlineReviewSuggestion $suggestion, OnlineFinishRule $pageRule, bool $paired): null|array
+    {
+        $finish = $pageRule->finish;
+
+        if ($paired) {
+            return $finish === null ? null : ['eventId' => $finish->eventId, 'momentMs' => $finish->momentMs, 'lastMomentMs' => $finish->lastMomentMs];
+        }
+
+        if (
+            $suggestion->kind !== OnlineReviewSuggestion::FINISHED
+            || $suggestion->source !== OnlineReviewSuggestion::SOURCE_BUTTON
+            || $suggestion->momentMs === null
+            || $suggestion->tapEventId === null
+            || in_array($suggestion->momentMs, $pageRule->continuedMomentsMs, true)
+        ) {
+            return null;
+        }
+
+        return [
+            'eventId' => $suggestion->tapEventId,
+            'momentMs' => $suggestion->momentMs,
+            'lastMomentMs' => $finish?->momentMs === $suggestion->momentMs ? $finish->lastMomentMs : $suggestion->momentMs,
+        ];
+    }
+
+    /**
+     * @param null|array{eventId: string, momentMs: int, lastMomentMs: int} $automaticTap
+     * @param list<OnlineReviewTap> $taps
+     * @param list<OnlineReviewEventRow> $events
+     */
+    private static function late(null|array $automaticTap, OnlineReviewSuggestion $suggestion, array $taps, array $events, null|int $startMs, null|int $reportedPieces): null|OnlineLateReport
+    {
+        // A detected raise of hands is never confirmed by itself anyway
+        if ($startMs === null || $suggestion->source === OnlineReviewSuggestion::SOURCE_DETECTION) {
+            return null;
+        }
+
+        if ($automaticTap !== null) {
+            // The tap whose moment counts - a tap of the other device that came in time proves nothing about it
+            $tap = self::tapById($taps, $automaticTap['eventId']);
+
+            return $tap === null ? null : OnlineLateReport::of(OnlineLateReport::DONE, $tap->eventId, $tap->momentMs, $tap->receivedAtMs);
+        }
+
+        return $reportedPieces === null ? null : OnlineLateReport::ofPieces($events, $startMs);
     }
 
     /**

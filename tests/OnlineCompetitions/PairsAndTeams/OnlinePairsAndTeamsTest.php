@@ -186,6 +186,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertSame($sara['participantId'], $message->participantId, 'keyed by the pair\'s entry (its captain), not the phone that tapped');
         self::assertSame(OnlineAutoConfirmTiming::DELAY_MS, $queued[0]->last(DelayStamp::class)?->getDelay());
 
+        $this->arrivedAtOnce();
         // The delay is over: the worker handles it - and a second delivery, a tap queued for Tomas, the safety net
         $bus = self::getContainer()->get(MessageBusInterface::class);
         $bus->dispatch($message, [new ReceivedStamp('async')]);
@@ -267,6 +268,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertSame($tapMs, $review[0]->suggestion->momentMs);
         self::assertSame($hugo['participantId'], $review[0]->participantId, 'a current member stands for the pair');
 
+        $this->arrivedAtOnce();
         // The round's safety net confirms the pair's result
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new AutoConfirmOnlineRound($pair['competitionId'], $pair['roundId']), [new ReceivedStamp('async')]);
         self::assertSame(1234, $this->database()->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $pair['teamId']]));
@@ -343,6 +345,14 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         ]);
         self::assertSame($max['rowId'], $this->captainRow($pair));
         self::assertSame([$max['rowId']], $this->onlineEntryRows($pair));
+    }
+
+    /**
+     * The taps as if they had reached the server right after their moments - a late one waits for a host (venue.md §4)
+     */
+    private function arrivedAtOnce(): void
+    {
+        $this->database()->executeStatement('UPDATE online_entry_event SET received_at_ms = client_ms + 300 WHERE type = :tap', ['tap' => 'finish.button']);
     }
 
     /**

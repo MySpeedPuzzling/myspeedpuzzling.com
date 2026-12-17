@@ -20066,7 +20066,7 @@ league_ranking:
         review_title: "%count% person to look at|%count% people to look at"
         review_text: "Their events were joined by a name that turned out to be of two people."
         names_title: "The names of %count% list are not public yet|The names of %count% lists are not public yet"
-        names_text: "Its people and points show up once you say that you may show them."
+        names_text: "Their people and points show up once you say that you may show them."
         empty_title: "Your ranking is ready for its first points"
         empty_text: "Publish the official results of an individual event and its points appear here by themselves - or bring the points you already have."
         sources: "Where the points come from"

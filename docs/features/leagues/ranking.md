@@ -28,12 +28,21 @@ leagues of `README.md`) or **A ranking over time** (this). Design: `docs/feature
   source: a round + entry (made by us) or an import (`league_ranking_import`, file name, who, when). Unique per
   league + entry. `league_ranking_person` (name, shown name, player?), `league_ranking_decision` (an organiser's answer
   per line scope - kept across every recalculation and re-import), `league_ranking_shared_name` (a name proven to be two
-  people), `league_ranking_left_out_round`.
+  people), `league_ranking_left_out_round`, `league_ranking_event_pair` (one event from two sources, with the organiser's
+  answer), `league_ranking_taken_out` (somebody whose brought points the organiser removed - left out of every next list
+  until "Bring back"). A line found twice carries `double_key` + `double_rank` (which source counts).
+- **What counts as one event** (Jan, 2026-12-17; `RankingRules::$eventCounts`, settings "What counts as one event"):
+  preset **an event counts once, with the person's best result of it** (best = most points by the ranking's scoring); the
+  other choice is every round counts. The minimum, the best N and the words follow it (with every round counting the
+  sentences say "results", `RankingResolvedRules::words()` = `league_ranking.in_results.*`). The round that does not
+  count stays in the person's lines with "Does not count - only your best round of this event counts"
+  (`RankingLineStatus::OtherRound`).
 - **The calculator is pure** (`RankingCalculator::compute(RankingResolvedRules, list<RankingPersonInput>, today)`):
-  lines outside the period are out, then the leagues' count policy picks the best N as if every line were a week, then sum
+  a line of a source that does not count for an event found twice is out, lines outside the period are out, the best
+  round of each event (unless every round counts), then the leagues' count policy picks the best N as if every line were a week, then sum
   or average (`RankingTogether`), then the minimum. Same points = same place, the next place left out; no tie-breaks.
   `verdicts()` says per line why it counts or not (`RankingLineStatus`: counts, older than the period, not among the best,
-  partly counted).
+  partly counted, another round of the event, the published results / the organiser's points / a newer list count).
 - **Rules** (`RankingRuleBook`): scoring = every leagues scoring strategy that compares a round's field
   (`comparesInField()`: points by field size, points table, percent of the best, percent of the median, ...) plus
   **"We give the points"** (`PointsGivenRule`, ranking only - lines only from the import); period (`RankingPeriods`:
@@ -64,8 +73,11 @@ leagues of `README.md`) or **A ranking over time** (this). Design: `docs/feature
 
 `RankingWhoIsWho` (pure) decides for every line, strongest evidence first (Jan, 2026-12-17: "prevent name collisions"):
 
-1. The organiser's answer (`league_ranking_decision`) wins.
-2. The same account = the same person, always; two accounts are never one person.
+1. The same account = the same person, always; two accounts are never one person. **The account wins over an earlier
+   answer**: whom the organiser meant is kept as "may be one person" and asked about (merge or "Two people",
+   `KeepRankingPeopleApart`), never melted and never an exception. One account is given to one person in one write
+   (`RankingSettlement`), so the unique index never fails and one broken line never stops the count of the others.
+2. The organiser's answer (`league_ranking_decision`).
 3. The same name twice in one event (or round, or on one day at overlapping times) is proof of two people: both become
    persons and the name is **shared** from then on - nothing more is added to it by the name alone. A name that becomes
    shared later splits nothing by itself: the people joined before are listed for the organiser ("Joined by the name").
@@ -73,10 +85,13 @@ leagues of `README.md`) or **A ranking over time** (this). Design: `docs/feature
    data) = not joined; evidence that agrees (the same e-mail or ticket, the same MySpeedPuzzling code in an import) =
    joined. E-mails and tickets are compared inside one query (`GetRankingEvidence`) and never stored or shown.
 5. Only a full name (first name and surname or initial) with nothing against it = joined, marked "by name"
-   (`RankingMatch::Name`) and reversible. A first name alone is never joined by itself.
+   (`RankingMatch::Name`) and reversible. A first name alone is never joined by itself. The same names in another order
+   ("Novak Peter" / "Peter Novak") are compared without regard to the order and **asked about** (`RankingWait::OtherOrder`).
 
-What is left **waits** (`RankingWait`: shared name, another country, other contact, first name only): counted to nobody,
-listed on "Who is who?" (`ranking_who`) with the most likely person first and the reason, "Same person" / "Somebody
+What is left **waits** (`RankingWait`: shared name, another country, other contact, first name only, other order): counted
+to nobody, listed on "Who is who?" (`ranking_who`) with each person it may be told apart by their place, points, flag and
+events with days (`RankingCandidate`); "Most likely - the same country" only when exactly one of them has the line's
+country, "Same person" / "Somebody
 else" per row, several rows saved at once, remembered for the next events and for the other waiting lines of a first name
 ("Mia" answered once is answered for all). The lines are asked about in one order, `RankingWhoIsWho::inOrder()`, in the
 import's preview and in the real thing: accounts, then two of one name in one event, then by day. The overview and the settings' preview say
@@ -87,6 +102,26 @@ event), `ranking_person` (every line with how it got here, split chosen lines of
 its code, remove a person's imported lines). Two people of one shown name: the flag when the countries differ, else
 "Anna K. (2)".
 
+## Repairs hold
+
+`RankingSettlement` (pure) is the one place giving lines to people; `RankingPeople` writes it, `RankingDryRun` previews
+it, so a preview never promises something else. A line keeps its person until its own name, event or account changes;
+people keep their ids. Every answer of the organiser (confirm, merge, split, connect, name, who is who) is remembered for
+**all lines of everybody involved** (`RankingAnswers`), so it holds over the same list brought again, a corrected list, a
+round taken back and published again, and the nightly check (`RankingRepairsTest`: every repair, then the same file, then
+a corrected one, then the nightly check - nothing changes). Merging back, a person who stays after a merge, a replaced
+participant of an event with two rounds stay one person.
+
+## One event from two sources
+
+`RankingDoubles` (pure, on every write) finds the same person with points of a list and of published results - or of two
+lists - at most a day apart: names alike (`Monthly 3` and `Monthly 4` are not) = **counts once**, published results before
+a list, the newer list before an older one; another name, but the same day and mostly the same people (≥ 2 and ≥ half) =
+both count. Either way the organiser is asked (overview notice, "Points you bring" `#twice`, the tab's count): "One event,
+the published results count", "One event, my list counts", "Two events, both count". The answer is per pair of events,
+holds for everybody in them and over every next list, and can be changed. Found in both orders: a list whose event is
+published later, and a list brought after the results. The import's preview names them before anything is added.
+
 ## Import
 
 `ranking_import` → preview → apply (`docs/features/leagues/ranking.md` "Import"):
@@ -95,17 +130,27 @@ its code, remove a person's imported lines). Two people of one shown name: the f
   found by their headings in 6 languages (`RankingImportField`), the organiser can choose others, the sheet and whether
   the day or the month comes first (asked only when the file does not tell). Days as people write them (ISO, dots,
   slashes, words, Excel's numbers, `2026年3月7日`), points with a comma or a point.
-- The preview (`RankingImportPreviewer`, nothing written) shows lines refused with the problem per field, what is left
-  out of a line, who each line goes to, the rows that will wait (the same who-is-who rule), and "replaces N lines of
-  <file>, <date>". **The same file again** (the same file name by default, any earlier list chosen by hand) replaces
-  only that list's lines; another file adds beside it. The list keeps one id from the preview on, so a second tap adds
-  nothing twice (`ImportRankingPointsHandler`).
-- Imported names are public only after the organiser confirmed once that they may be shown (`league.imported_names_public_at`,
-  the checkbox on the first apply or the overview's card).
+- The workbook's first sheet with the needed columns is read (a cover sheet is skipped); headings such as "When",
+  "MSP ID", "Remarks" are known. "Surname, First" is turned around; "Names: the surname goes first" turns the whole file.
+  **One separator with three digits** ("1,234") is asked about once for the whole file when nothing else in it tells, and
+  nothing can be added before the answer.
+- The preview (`RankingImportPreviewer`, nothing written) says on top **which list it goes in place of** - preselected when
+  ≥ 80 % of a stored list's lines are in it again (≥ 50 % with the same file name), with "It is another list" and "In place
+  of …" as buttons - then the counts (lines ready, the same, corrected, new, going away, people new, waiting, refused,
+  counted without a value, left out because the person was taken out), events already in the ranking, all refused and
+  incomplete rows first (up to 1,000), then the lines.
+- **The same list again** (`RankingListComparison`, pure): rows are matched to the stored lines by name + event, then one
+  thing put right (the event's name or day, a typo in the name); only what differs is written, a line that stays keeps its
+  person, and lines no longer in the file go. The list keeps one id from the preview on, so a second tap adds nothing
+  twice; a new list is checked again under `LeagueLock` against the lists the preview saw (`RankingListsChanged`).
+- **Names are public list by list** (`league_ranking_import.names_public_at`, `ShowRankingImportedNames`): the checkbox on
+  apply (prefilled from the list it replaces), the switch on "Points you bring" and in the settings, the overview's notice
+  and the organisers' preview counting lists whose names are hidden; guests' cache key includes them.
 
 ## Settings
 
-`ranking_settings`: scoring, period, best N, the minimum, sum or average, the rounds (each can be left out), name,
+`ranking_settings`: scoring, period, what counts as one event, best N, the minimum, sum or average (a number out of
+range says the range: "Choose a number from 1 to 120."), the lists and whether their names may be shown, the rounds (each can be left out), name,
 address, description, home, delete. "See the table" answers the page with the table these rules would give (422, nothing
 saved - `RankingSettingsPreviewer`). Creating: `league_new` asks "A season" / "A ranking over time" (`?kind=rolling`;
 not offered from an event's page) and a ranking goes straight to its settings.

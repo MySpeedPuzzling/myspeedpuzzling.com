@@ -103,8 +103,8 @@
 
             {% if preview.twice is not empty %}
                 {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_ranking.import.twice_title'|trans({'%count%': preview.twice|length}), text: 'league_ranking.import.twice_text'|trans, attr: 'data-ranking-counted-already'} %}
-                    {% block actions %}
-                        <ul class="rk-facts w-100 mb-0">{% for pair in preview.twice|slice(0, 10) %}<li>{{ pair.brought.name }}, {{ pair.brought.day|format_date('medium', timezone: 'UTC') }} - {{ 'league_ranking.twice.people'|trans({'%count%': pair.people}) }} {{ ('league_ranking.twice.now_' ~ (not pair.alike ? 'both' : (pair.isResults ? 'results' : 'newer')))|trans }}</li>{% endfor %}</ul>
+                    {% block body %}
+                        <ul class="rk-facts mb-0">{% for pair in preview.twice|slice(0, 10) %}<li>{{ pair.brought.name }}, {{ pair.brought.day|format_date('medium', timezone: 'UTC') }} - {{ 'league_ranking.twice.people'|trans({'%count%': pair.people}) }} {{ ('league_ranking.twice.now_' ~ (not pair.alike ? 'both' : (pair.isResults ? 'results' : 'newer')))|trans }}</li>{% endfor %}</ul>
                     {% endblock %}
                 {% endembed %}
             {% endif %}

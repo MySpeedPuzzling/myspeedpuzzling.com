@@ -907,13 +907,22 @@ the table, people (merge, split, connect, shown name), "Who is who?", lines made
 the nightly check, and what was to be built last (preview of the rules, percent strategies, "counts as N", the personal
 line). Where it departs:
 
-- **One line per round, not per event.** Two individual rounds of one event give two lines; the organiser leaves a round
-  out in the settings. (Question for Jan: should an event count once, with its best or its last round?)
+- **What counts as one event** (Jan, 2026-12-17): a setting; preset = an event counts once, with the person's best result
+  of it (most points by the ranking's scoring), the other choice = every round counts. The minimum, the best N and the
+  words follow it; the round that does not count stays in the person's lines with "only your best round of this event
+  counts".
+- **After review (#1013):** the organiser's repairs hold over the same list again, a corrected one, a round taken back and
+  the nightly check (lines compared, never deleted and rebuilt; people keep their ids); the account wins over an earlier
+  answer and a conflict is a question; one event from two sources (a list and published results, or two lists, in either
+  order) counts once and is asked about; the same list under another file name is found and preselected to replace;
+  "Surname, First" is turned around and names in another order are asked; names are public list by list; "1,234" is
+  asked once per file; "Who is who?" tells two people of one name apart; opening a person uses the cached table.
 - **No tie-breaks** for a ranking: same points = same place, the next one left out, as written above. The leagues'
   tie-break family is not offered.
 - **The ticket** is agreeing evidence only, **an e-mail** joins only with the same name; another e-mail or ticket makes the
   line wait (never decides alone that two people are different, beyond "wait").
-- **"The same file"** = the same file name by default; the organiser can pick any earlier list to replace, or none.
+- **"The same list"** = the list most of whose lines are in the new file (≥ 80 %, ≥ 50 % with the same file name),
+  preselected on top of the preview; the organiser can pick any earlier list to replace, or none.
 - The organiser's answers are a table of their own (`league_ranking_decision`), and so are the shared names and the left
   out rounds - the rules jsonb stays rules only.
 - A ranking is left out of API v1 and the internal API's league list for now (their DTOs are a season's); its JSON is

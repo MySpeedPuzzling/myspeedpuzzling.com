@@ -1,6 +1,6 @@
 {#
     The lists of points an organiser brought, each with whether its names may be shown - said of one list, and to be taken back.
-    Variables: imports (list<LeagueRankingImport>), league_id, token, removable.
+    Variables: imports (list<LeagueRankingImport>), league_id, token, removable (on the points page, which is where a switch leads back to; else the settings).
 #}
 <div class="mng-card mng-card--list">
     <ul class="mng-list" data-ranking-imports>
@@ -16,6 +16,7 @@
                     <form method="post" action="{{ path('ranking_names_public', {leagueId: league_id, importId: import.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
                         <input type="hidden" name="shown" value="{{ shown ? '0' : '1' }}">
+                        {% if not removable %}<input type="hidden" name="back" value="settings">{% endif %}
                         <button type="submit" class="{{ shown ? 'mng-quiet' : 'btn btn-outline-secondary' }}">{{ ('league_ranking.names.' ~ (shown ? 'hide' : 'show'))|trans }}</button>
                     </form>
                     {% if removable %}

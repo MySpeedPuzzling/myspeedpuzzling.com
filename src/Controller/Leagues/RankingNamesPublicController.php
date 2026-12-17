@@ -34,6 +34,7 @@ final class RankingNamesPublicController extends RankingController
         $shown = $request->request->getBoolean('shown');
         $this->change(new ShowRankingImportedNames($leagueId, $importId, $shown), $leagueId, 'league_ranking.flash.' . ($shown ? 'names_public' : 'names_hidden'));
 
-        return $this->to('ranking_import', $leagueId);
+        // Back to the page it was switched on
+        return $this->to($request->request->getString('back') === 'settings' ? 'ranking_settings' : 'ranking_import', $leagueId);
     }
 }

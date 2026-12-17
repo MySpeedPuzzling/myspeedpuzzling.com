@@ -32,8 +32,8 @@ class LeagueRankingEventPair
     public null|RankingPairAnswer $answer = null;
 
     /**
-     * @param array{name: string, day: string} $brought
-     * @param array{name: string, day: string} $other
+     * @param array{name: string, day: string, list?: null|string} $brought
+     * @param array{name: string, day: string, list?: null|string} $other (list = its list's id, none = published results)
      */
     public function __construct(
         #[Id]

@@ -68,7 +68,7 @@ final class RankingDoubles
                 continue;
             }
 
-            $found[$pairKey] = new RankingPairFound($brought->eventKey, $other->eventKey, ['name' => $brought->eventName, 'day' => $brought->day], ['name' => $other->eventName, 'day' => $other->day], $other->listId === null, $alike, count($people));
+            $found[$pairKey] = new RankingPairFound($brought->eventKey, $other->eventKey, ['name' => $brought->eventName, 'day' => $brought->day, 'list' => $brought->listId], ['name' => $other->eventName, 'day' => $other->day, 'list' => $other->listId], $other->listId === null, $alike, count($people));
 
             if (isset($answers[$pairKey]) ? $answers[$pairKey] !== RankingPairAnswer::Both : $alike) {
                 $once[$pairKey] = $answers[$pairKey] ?? RankingPairAnswer::Same;

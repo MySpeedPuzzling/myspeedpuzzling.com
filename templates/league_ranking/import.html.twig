@@ -10,12 +10,14 @@
         {% if pairs is not empty %}
             <section class="mng-section" id="twice" data-ranking-pairs>
                 {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.twice.heading'|trans, help: 'league_ranking.twice.help'|trans}, with_context: false) }}
+                {% set file_of = {} %}
+                {% for import in imports %}{% set file_of = file_of|merge({(import.id.toString): import.fileName}) %}{% endfor %}
                 {% for pair in pairs %}
                     <form method="post" action="{{ path('ranking_event_pair', {leagueId: league_id, pairId: pair.id}) }}" class="mng-card rk-question" data-ranking-pair="{{ pair.answer ? pair.answer.value : 'open' }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
                         <ul class="rk-pair">
-                            <li><strong>{{ pair.other.name }}</strong><span class="rk-sub d-block">{{ pair.other.day|format_date('medium', timezone: 'UTC') }} · {{ (pair.isResults ? 'league_ranking.twice.from_results' : 'league_ranking.twice.from_list')|trans }}</span></li>
-                            <li><strong>{{ pair.brought.name }}</strong><span class="rk-sub d-block">{{ pair.brought.day|format_date('medium', timezone: 'UTC') }} · {{ 'league_ranking.twice.from_list'|trans }}</span></li>
+                            <li><strong>{{ pair.other.name }}</strong><span class="rk-sub d-block">{{ pair.other.day|format_date('medium', timezone: 'UTC') }} · {{ pair.isResults ? 'league_ranking.twice.from_results'|trans : file_of[pair.other.list ?? ''] ?? 'league_ranking.twice.from_list'|trans }}</span></li>
+                            <li><strong>{{ pair.brought.name }}</strong><span class="rk-sub d-block">{{ pair.brought.day|format_date('medium', timezone: 'UTC') }} · {{ file_of[pair.brought.list ?? ''] ?? 'league_ranking.twice.from_list'|trans }}</span></li>
                         </ul>
                         <p class="mb-2">{{ 'league_ranking.twice.people'|trans({'%count%': pair.people}) }} <strong data-ranking-pair-now>{{ ('league_ranking.twice.now_' ~ (not pair.countsOnce ? 'both' : (not pair.isResults ? 'newer' : (pair.answer and pair.answer.value == 'brought' ? 'brought' : 'results'))))|trans }}</strong></p>
                         <div class="rk-pair-answers">

@@ -11,8 +11,8 @@ namespace SpeedPuzzling\Web\Results\League\Ranking;
 readonly final class RankingPairFound
 {
     /**
-     * @param array{name: string, day: string} $brought
-     * @param array{name: string, day: string} $other
+     * @param array{name: string, day: string, list?: null|string} $brought
+     * @param array{name: string, day: string, list?: null|string} $other (list = its list's id, none = published results)
      * @param int $people who have points of both
      */
     public function __construct(

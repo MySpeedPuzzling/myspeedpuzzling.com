@@ -288,11 +288,19 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   season reader by hand elsewhere; the season readers that list leagues say `l.kind = 'season'` (API v1, internal API).
 - Lines are written only by `RankingRounds` (`RecalculateRanking`, `RecalculateRankingRound`, async, `LeagueLock`):
   triggers = `CountRankingsWhenRoundResultsPublished` + `RankingsFollowingResults` (from `CompetitionDisplayLiveUpdates`,
-  gated by a cached "any rankings"), nightly `myspeedpuzzling:recalculate-rankings`. Decisions of the organiser
-  (`league_ranking_decision`) survive every recalculation and re-import.
-- **Who is who** (`RankingWhoIsWho`, pure): answer > account > the same name twice in one event = two people and a shared
-  name > contradicting evidence waits > agreeing evidence joins > a full name alone joins "by name", a first name alone
-  never. Waiting lines count for nobody and are listed on "Who is who?". E-mails/tickets compared, never stored or shown.
+  gated by a cached "any rankings"), nightly `myspeedpuzzling:recalculate-rankings`.
+- **Repairs hold** (ranking.md): `RankingSettlement` (pure) is the one place giving lines to people - `RankingPeople`
+  writes it, `RankingDryRun` previews it. A list brought again is compared (`RankingListComparison`), never deleted and
+  rebuilt; people keep their ids; every answer is remembered for all lines of everybody involved (`RankingAnswers`).
+  Guard: `RankingRepairsTest` (every repair, then the same file, a corrected one, the nightly check).
+- **Who is who** (`RankingWhoIsWho`, pure): account (wins over an earlier answer - the rest is asked, never an exception;
+  one account = one person in one write) > answer > the same name twice in one event = two people and a shared name >
+  contradicting evidence waits > agreeing evidence joins > a full name alone joins "by name", a first name alone never,
+  names in another order are asked. Waiting lines count for nobody. E-mails/tickets compared, never stored or shown.
+- **One event from two sources** (`RankingDoubles`, `league_ranking_event_pair`): counts once (results > newer list) or,
+  for another name with the same people, both - the organiser answers per pair. **What counts as one event**
+  (`RankingEventCounts`): preset once with the best round, or every round (words say "results").
+- Never one bound parameter per entry (65,535): select by league or pass one JSON parameter (`GetPlayerIdsOfCodes`).
 - Public: rows at every width, a person's lines in a lazy frame addressed by the ranking person's id (never a player id),
   private = the recorded name without link/code/id, blocked = left out for the viewer (lines 404), drafts never counted
-  (`GetRankingRounds::sqlInRanking()` on every read). Imported names public only after the organiser confirmed once.
+  (`GetRankingRounds::sqlInRanking()` on every read). Imported names are public list by list (`league_ranking_import.names_public_at`).

@@ -938,7 +938,7 @@ comparison:
   "how_to_auth_title": "Jak se autentizovat"
   "what_is_good_for": "K čemu to slouží?"
   "pat_good_for": "Když chcete přistupovat pouze ke svým vlastním datům. Perfektní pro osobní automatizace — stahujte si výsledky do Home Assistant, zobrazujte statistiky na osobním dashboardu, sledujte svůj progres v tabulce nebo si vytvořte vlastní notifikační skript."
-  "pat_how_to": "Vygenerujte si token v <strong>Nastavení profilu</strong> a použijte ho v hlavičce <code>Authorization</code>:"
+  "pat_how_to": "Vygenerujte si token v <strong>Nastavení</strong> a použijte ho v hlavičce <code>Authorization</code>:"
   "pat_note": "PAT vám dává plný přístup ke všem endpointům <code>/api/v1/me/*</code>. Žádné scope nejsou potřeba. Nelze přistupovat k datům ostatních hráčů."
   "auth_code_flow_title": "OAuth2 Authorization Code Flow"
   "auth_code_good_for": "Když vytváříte aplikaci, kde se uživatelé přihlašují svým MySpeedPuzzling účtem. Vaše aplikace pak může přistupovat k jejich datům — zobrazovat jejich výsledky na vašem webu, umožnit jim přidávat časy skládání přes váš soutěžní nástroj nebo spravovat jejich sbírky z vlastního rozhraní."
@@ -971,7 +971,7 @@ comparison:
   "fup_description": "Před vygenerováním tokenů nebo požadavkem na přístup k API si prosím přečtěte a přijměte naše <a href=\"%link%\">Zásady přiměřeného použití API</a>."
   "get_started_title": "Začněte"
   "get_started_personal_title": "Osobní použití"
-  "get_started_personal_description": "Chcete přistupovat k vlastním datům? Vygenerujte si Personal Access Token okamžitě v nastavení profilu. Není potřeba žádné schválení."
+  "get_started_personal_description": "Chcete přistupovat k vlastním datům? Vygenerujte si Personal Access Token okamžitě v nastavení. Není potřeba žádné schválení."
   "get_started_personal_button": "Přejít do nastavení"
   "get_started_app_title": "Aplikace třetí strany"
   "get_started_app_description": "Vytváříte aplikaci, která potřebuje OAuth2 přístup? Odešlete žádost a my ji posoudíme. Po schválení obdržíte přístupové údaje."
@@ -1123,7 +1123,7 @@ competition_referees:
   "question_duplicate_accounts": "Omylem jsem si založil/a druhý účet (např. přihlášením přes Google, Microsoft, Apple nebo Facebook) – co teď?"
   "answer_duplicate_accounts": |
     <p>To se může stát, když se přes Google, Microsoft, Apple nebo Facebook přihlásíte s jinou e-mailovou adresou, než jakou používá váš účet na MySpeedPuzzling (třeba s adresou z funkce Apple „Skrýt můj e-mail“). Nemáme pak jak poznat, že jste to vy, a proto vznikne nový, samostatný účet.</p>
-    <p><strong>Jak tomu předejít:</strong> nejdřív se přihlaste ke svému stávajícímu účtu (e-mailem a heslem nebo odkazem pro přihlášení), otevřete <a href="%edit_profile_link%">Upravit profil</a> a v sekci <strong>Propojené způsoby přihlášení</strong> poskytovatele propojte. Od té chvíle vás přihlášení přes Google, Microsoft, Apple nebo Facebook dovede rovnou do vašeho účtu – i když poskytovatel používá jinou e-mailovou adresu.</p>
+    <p><strong>Jak tomu předejít:</strong> nejdřív se přihlaste ke svému stávajícímu účtu (e-mailem a heslem nebo odkazem pro přihlášení), otevřete <a href="%security_link%">Nastavení → Přihlášení a zabezpečení</a> a poskytovatele tam propojte. Od té chvíle vás přihlášení přes Google, Microsoft, Apple nebo Facebook dovede rovnou do vašeho účtu – i když poskytovatel používá jinou e-mailovou adresu.</p>
     <p class="mb-0"><strong>Když už se to stalo:</strong> nic se neztratilo. Napište nám na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, uveďte e-mailové adresy (nebo hráčské kódy) obou účtů a který z nich si chcete ponechat. Administrátor vám účty ručně sloučí.</p>
   "question_instagram_sign_in": "Můžu se přihlásit přes Instagram?"
   "answer_instagram_sign_in": |
@@ -1261,7 +1261,7 @@ competition_referees:
   "email_verified": "E-mailová adresa je potvrzená"
   "email_not_verified": "E-mailová adresa zatím není potvrzená"
   "email_verify_resend": "Poslat potvrzovací e-mail znovu"
-  "back": "Zpět na nastavení profilu"
+  "back": "Zpět na přihlášení a zabezpečení"
   "danger_zone":
     "title": "Nebezpečná zóna"
     "intro": "Přemýšlíte o odchodu? Mrzí nás to, ale chápeme — to se stává. Doufáme, že jste si čas s MySpeedPuzzling užili a že se jednoho dne, až budete mít zase chuť sledovat své časy, vrátíte."
@@ -2108,7 +2108,7 @@ xp:
             old_solves_question: "Počítají se stará složení?"
             old_solves_answer: "Ano. Každé puzzle zaznamenané před spuštěním XP vyneslo základ, bonus za obtížnost a bonus naslepo. Bonus za rychlost a týdenní boost platí jen pro složení zaznamenaná od spuštění — odměňují to, co děláš od teď."
             opt_out_question: "Nechci nic z toho."
-            opt_out_answer: "Rozumíme — zapni si v nastavení profilu „Skrýt XP a úrovně“ a tvoje úroveň, XP i oslavy zmizí z dohledu."
+            opt_out_answer: "Rozumíme — vypni „XP a úrovně“ v Nastavení → Funkce a tvoje úroveň, XP i oslavy zmizí z dohledu."
             friend_question: "Proč kamarád dostal za stejné puzzle víc XP?"
             fair_play_question: "Jak je zajištěná férovost?"
             fair_play_answer: "Čísla drží poctivá několik tichých automatických pojistek — vše o nich najdeš na stránce <a href=\"%fair_play_link%\">Fair play a důvěra</a>."
@@ -2287,7 +2287,7 @@ badges:
         cataloger: "Rozšiřuj katalog puzzlí — počítá se každé tvoje schválené přidané puzzle."
         muscle_memory: "Skládej stejné puzzle s 500 dílky sólo znovu a znovu, dokud ho ruce neznají nazpaměť — tvůj stupeň určuje nejčastěji složené puzzle, počítají se i relaxační složení."
         muscle_memory_unboxed: "Stejné puzzle s 500 dílky, sólo a bez koukání na krabici — tvůj stupeň určuje nejčastěji složené puzzle."
-        night_owl: "Skládej dlouho do noci — počítá se každý výsledek zapsaný mezi 22:00 a 4:00 v den, kdy bylo puzzle dokončeno. Potřebuje časové pásmo v nastavení profilu."
+        night_owl: "Skládej dlouho do noci — počítá se každý výsledek zapsaný mezi 22:00 a 4:00 v den, kdy bylo puzzle dokončeno. Potřebuje časové pásmo v nastavení."
         competitor: "Účastni se soutěží v puzzle osobně — počítá se každá skončená soutěž, ke které máš připojený profil nebo v ní máš výsledek."
         online_competitor: "Soutěž online — počítá se každý výsledek přiřazený k online soutěži."
     requirement:
@@ -2512,7 +2512,7 @@ badges:
     "ppm": "%ppm% dílků za minutu"
     prediction_unavailable_baseline: "Slož ještě pár puzzle s %pieces% dílky na první pokus a odemkneš si předpovědi časů."
     prediction_unavailable_difficulty: "Tohle puzzle zatím složilo málo lidí, proto k němu ještě nemáme předpověď."
-    prediction_unavailable_opted_out: "Hodnocení je vypnuté v nastavení tvého profilu."
+    prediction_unavailable_opted_out: "Hodnocení je vypnuté v nastavení."
   "history":
     "show_all": "Zobrazit všech %count% pokusů"
     "show_fewer": "Zobrazit méně"
@@ -3037,7 +3037,7 @@ recap_progress:
     <h3 class="h5">Účel a právní základ</h3>
     <p>Tyto údaje používáme výhradně k tomu, abychom vás přihlásili a ochránili váš účet. Právním základem je plnění smlouvy – poskytování služby, ke které jste se zaregistrovali (čl. 6 odst. 1 písm. b) GDPR). Nepoužíváme je k marketingu a nikomu je nepředáváme.</p>
     <h3 class="h5">Jak poskytovatele odpojit</h3>
-    <p>Poskytovatele můžete kdykoli odpojit v <a href="%edit_profile_link%">Upravit profil</a> → <strong>Propojené způsoby přihlášení</strong>, pokud vám zůstane jiný způsob přihlášení (například heslo). Odpojením se uložené propojení okamžitě smaže. Chcete-li nám odebrat přístup i na straně poskytovatele, odeberte MySpeedPuzzling v jeho nastavení:</p>
+    <p>Poskytovatele můžete kdykoli odpojit v <a href="%security_link%">Nastavení → Přihlášení a zabezpečení</a>, pokud vám zůstane jiný způsob přihlášení (například heslo). Odpojením se uložené propojení okamžitě smaže. Chcete-li nám odebrat přístup i na straně poskytovatele, odeberte MySpeedPuzzling v jeho nastavení:</p>
     <ul>
         <li><strong>Facebook:</strong> Nastavení a soukromí → Nastavení → Aplikace a weby</li>
         <li><strong>Google:</strong> <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com</a> → Zabezpečení → Vaše propojení s aplikacemi a službami třetích stran</li>
@@ -3056,7 +3056,7 @@ recap_progress:
     <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu.</p>
     <ul>
         <li>Každý záznam obsahuje druh události, kdy nastala, použitý způsob přihlášení, dotčenou e-mailovou adresu, IP adresu a identifikaci vašeho prohlížeče a zařízení (tzv. user agent).</li>
-        <li>Záznam nám slouží k odhalení a prošetření neoprávněného přístupu k účtům a vám k přehledu o vlastní historii – kdykoli si ji můžete prohlédnout na stránce <strong>Nedávná aktivita na účtu</strong> v nastavení profilu.</li>
+        <li>Záznam nám slouží k odhalení a prošetření neoprávněného přístupu k účtům a vám k přehledu o vlastní historii – kdykoli si ji můžete prohlédnout na stránce <strong>Nedávná aktivita na účtu</strong> v nastavení.</li>
         <li>Právním základem je náš oprávněný zájem na zabezpečení vašeho účtu i celé platformy (čl. 6 odst. 1 písm. f) GDPR).</li>
         <li>Záznamy se automaticky mažou po 24 měsících; ty, které patří k vašemu účtu, se smažou okamžitě spolu s ním. Záznamy, které nejsou spojené s žádným účtem (například pokus o přihlášení s adresou, pod kterou u nás žádný účet není), se smažou až po uplynutí 24 měsíců.</li>
     </ul>
@@ -3089,7 +3089,7 @@ recap_progress:
         <li><strong>Google Ireland Limited</strong> (Google Analytics) – statistiky návštěvnosti webu,</li>
         <li><strong>Cloudflare, Inc.</strong> (USA) – rychlé doručování obrázků (img.myspeedpuzzling.com).</li>
     </ul>
-    <p>Google, Microsoft, Apple a Meta (když se přes ně přihlašujete) a Světová federace skládání puzzle (když si propojíte účty) zpracovávají údaje jako samostatní správci. Pokud přes naše API povolíte přístup ke svému účtu aplikaci třetí strany, dostane údaje, které jste v té žádosti schválili; přístup jí můžete kdykoli odebrat v nastavení profilu.</p>
+    <p>Google, Microsoft, Apple a Meta (když se přes ně přihlašujete) a Světová federace skládání puzzle (když si propojíte účty) zpracovávají údaje jako samostatní správci. Pokud přes naše API povolíte přístup ke svému účtu aplikaci třetí strany, dostane údaje, které jste v té žádosti schválili; přístup jí můžete kdykoli odebrat v nastavení.</p>
     <h2>14. Cookies</h2>
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
     <ul>
@@ -3115,7 +3115,7 @@ recap_progress:
     <h2>17. Vaše práva</h2>
     <p>Podle GDPR máte právo:</p>
     <ul>
-        <li>na přístup ke svým osobním údajům a na jejich kopii – své časy skládání si můžete sami exportovat v nastavení profilu,</li>
+        <li>na přístup ke svým osobním údajům a na jejich kopii – své časy skládání si můžete sami exportovat v nastavení,</li>
         <li>na opravu nepřesných údajů – většinu z nich si můžete sami upravit v <a href="%edit_profile_link%">Upravit profil</a>,</li>
         <li>na výmaz údajů – svůj účet můžete kdykoli sami smazat,</li>
         <li>na omezení zpracování a na přenositelnost údajů,</li>
@@ -3202,7 +3202,7 @@ recap_progress:
     <h3 class="h5">Účel a právní základ</h3>
     <p>Tyto údaje používáme výhradně k tomu, abychom vás přihlásili a ochránili váš účet. Právním základem je plnění smlouvy – poskytování služby, ke které jste se zaregistrovali (čl. 6 odst. 1 písm. b) GDPR). Nepoužíváme je k marketingu a nikomu je nepředáváme.</p>
     <h3 class="h5">Jak poskytovatele odpojit</h3>
-    <p>Poskytovatele můžete kdykoli odpojit v <a href="%edit_profile_link%">Upravit profil</a> → <strong>Propojené způsoby přihlášení</strong>, pokud vám zůstane jiný způsob přihlášení (například heslo). Odpojením se uložené propojení okamžitě smaže. Chcete-li nám odebrat přístup i na straně poskytovatele, odeberte MySpeedPuzzling v jeho nastavení:</p>
+    <p>Poskytovatele můžete kdykoli odpojit v <a href="%security_link%">Nastavení → Přihlášení a zabezpečení</a>, pokud vám zůstane jiný způsob přihlášení (například heslo). Odpojením se uložené propojení okamžitě smaže. Chcete-li nám odebrat přístup i na straně poskytovatele, odeberte MySpeedPuzzling v jeho nastavení:</p>
     <ul>
         <li><strong>Facebook:</strong> Nastavení a soukromí → Nastavení → Aplikace a weby</li>
         <li><strong>Google:</strong> <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com</a> → Zabezpečení → Vaše propojení s aplikacemi a službami třetích stran</li>
@@ -3221,7 +3221,7 @@ recap_progress:
     <p>Abychom ochránili váš účet, zaznamenáváme události, které souvisejí s jeho zabezpečením: úspěšná i neúspěšná přihlášení, odhlášení, žádosti o odkaz pro přihlášení nebo pro obnovení hesla, změny hesla a e-mailové adresy, registraci, propojení a odpojení účtu Google, Microsoft, Apple nebo Facebook a žádosti o smazání účtu.</p>
     <ul>
         <li>Každý záznam obsahuje druh události, kdy nastala, použitý způsob přihlášení, dotčenou e-mailovou adresu, IP adresu a identifikaci vašeho prohlížeče a zařízení (tzv. user agent).</li>
-        <li>Záznam nám slouží k odhalení a prošetření neoprávněného přístupu k účtům a vám k přehledu o vlastní historii – kdykoli si ji můžete prohlédnout na stránce <strong>Nedávná aktivita na účtu</strong> v nastavení profilu.</li>
+        <li>Záznam nám slouží k odhalení a prošetření neoprávněného přístupu k účtům a vám k přehledu o vlastní historii – kdykoli si ji můžete prohlédnout na stránce <strong>Nedávná aktivita na účtu</strong> v nastavení.</li>
         <li>Právním základem je náš oprávněný zájem na zabezpečení vašeho účtu i celé platformy (čl. 6 odst. 1 písm. f) GDPR).</li>
         <li>Záznamy se automaticky mažou po 24 měsících; ty, které patří k vašemu účtu, se smažou okamžitě spolu s ním. Záznamy, které nejsou spojené s žádným účtem (například pokus o přihlášení s adresou, pod kterou u nás žádný účet není), se smažou až po uplynutí 24 měsíců.</li>
     </ul>
@@ -3259,7 +3259,7 @@ recap_progress:
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – doručování push notifikací do aplikace pro Android (bod 19) a oznámení Google Play o předplatném v ní zakoupeném,</li>
         <li><strong>jsDelivr</strong> (veřejná síť pro open-source kód) – jen když se nepodaří načíst naši vlastní kopii, stáhne si z ní čtečka čárových kódů svou knihovnu, a online soutěže z ní a od Googlu stahují soubory pro rozpoznání zvednuté ruky; vaše zařízení se k nim pak připojuje přímo a ony vidí jeho IP adresu.</li>
     </ul>
-    <p>Google, Microsoft, Apple a Meta (když se přes ně přihlašujete), Apple a Google (když si koupíte členství v aplikaci, bod 6) a Světová federace skládání puzzle (když si propojíte účty) zpracovávají údaje jako samostatní správci. Pokud přes naše API povolíte přístup ke svému účtu aplikaci třetí strany, dostane údaje, které jste v té žádosti schválili; přístup jí můžete kdykoli odebrat v nastavení profilu.</p>
+    <p>Google, Microsoft, Apple a Meta (když se přes ně přihlašujete), Apple a Google (když si koupíte členství v aplikaci, bod 6) a Světová federace skládání puzzle (když si propojíte účty) zpracovávají údaje jako samostatní správci. Pokud přes naše API povolíte přístup ke svému účtu aplikaci třetí strany, dostane údaje, které jste v té žádosti schválili; přístup jí můžete kdykoli odebrat v nastavení.</p>
     <p>Na ochranu webu před útoky náš server blokuje IP adresy, ze kterých na něj někdo útočí nebo ho prohledává, a hlásí je do sdíleného seznamu blokovaných adres společnosti CrowdSec SAS (Francie), který chrání i další weby. Právním základem je náš oprávněný zájem na bezpečné službě (čl. 6 odst. 1 písm. f) GDPR).</p>
     <h2>14. Cookies</h2>
     <p>Cookies a podobné úložiště ve vašem prohlížeči používáme k těmto účelům:</p>
@@ -3292,7 +3292,7 @@ recap_progress:
     <h2>17. Vaše práva</h2>
     <p>Podle GDPR máte právo:</p>
     <ul>
-        <li>na přístup ke svým osobním údajům a na jejich kopii – své časy skládání si můžete sami exportovat v nastavení profilu,</li>
+        <li>na přístup ke svým osobním údajům a na jejich kopii – své časy skládání si můžete sami exportovat v nastavení,</li>
         <li>na opravu nepřesných údajů – většinu z nich si můžete sami upravit v <a href="%edit_profile_link%">Upravit profil</a>,</li>
         <li>na výmaz údajů – svůj účet můžete kdykoli sami smazat,</li>
         <li>na omezení zpracování a na přenositelnost údajů,</li>
@@ -3457,7 +3457,7 @@ recap_progress:
     "bug": "Našli jste chybu? Pošlete zpětnou vazbu nebo nám napište - snímek obrazovky hodně pomůže."
   "delete":
     "title": "Smazání účtu"
-    "text": "Svůj účet včetně všech osobních údajů můžete kdykoli smazat sami: Upravit profil → Nebezpečná zóna. E-mailem vám pošleme odkaz pro potvrzení."
+    "text": "Svůj účet včetně všech osobních údajů můžete kdykoli smazat sami: Nastavení → Smazat účet. E-mailem vám pošleme odkaz pro potvrzení."
     "link": "Jak smazat svá data"
   "ideas":
     "title": "Nápady na nové funkce"
@@ -3517,10 +3517,9 @@ recap_progress:
     <p>Svůj účet na MySpeedPuzzling můžete i s osobními údaji smazat sami – kdykoli a na pár kliknutí. Na této stránce najdete postup, co přesně se smaže a co dělat, když chcete jen odpojit Google, Microsoft, Apple nebo Facebook.</p>
     <h2>1. Smazání účtu</h2>
     <ol>
-        <li>Přihlaste se a otevřete <a href="%edit_profile_link%">Upravit profil</a> (najdete v uživatelském menu).</li>
-        <li>Sjeďte úplně dolů do sekce <strong>Nebezpečná zóna</strong>.</li>
-        <li>Chcete si ponechat své časy skládání? Klikněte na <strong>Nejdřív si exportovat data</strong> – po smazání účtu už je nepůjde obnovit.</li>
-        <li>Klikněte na <strong>Poslat mi potvrzovací odkaz e-mailem</strong>. Odkaz pošleme na e-mailovou adresu vašeho účtu a platí jednu hodinu.</li>
+        <li>Přihlaste se a otevřete <a href="%delete_link%">Nastavení → Smazat účet</a> (Nastavení najdete v uživatelském menu).</li>
+        <li>Chcete si ponechat své časy skládání? Klikněte na <strong>Exportovat má data</strong> – po smazání účtu už je nepůjde obnovit.</li>
+        <li>Klikněte na <strong>Poslat mi odkaz</strong>. Odkaz pošleme na e-mailovou adresu vašeho účtu a platí jednu hodinu.</li>
         <li>Otevřete odkaz, zaškrtněte <strong>Rozumím, že je to trvalé a nelze to vrátit.</strong> a klikněte na <strong>Ano, trvale smazat můj účet</strong>.</li>
     </ol>
     <p>Účet se smaže okamžitě. Neexistuje žádná ochranná lhůta a cesta zpět už není.</p>
@@ -3541,7 +3540,7 @@ recap_progress:
     <p>Uchováváme je po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon. Záznamy o vašich platbách (platby, faktury a účtenky) uchovává Stripe, který pro nás zpracovává platby na webu, nebo u nákupu v aplikaci Apple či Google, a to po dobu, kterou vyžadují účetní a daňové předpisy. Naše zálohy se do 7 dní přepíšou, takže smazané údaje z nich do té doby zmizí také.</p>
     <p>Dále: vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři, zůstávají v akci pod jménem, pod kterým byly zadány, už bez vazby na vás; fotky z online soutěží uchováváme do konce jejich lhůty (30 dní u malých fotek, 12 měsíců u ostatních); kopie e-mailů, které jsme vám poslali, uchováváme 90 dní od odeslání; oficiální fotky, které jste zveřejnili jménem organizátorů akce, patří k akci a zůstávají v ní, už bez vazby na vás. Pokud jste koupili dárkové poukazy, záznam o nákupu zůstane, aby poukazy dál platily. Kopie bez jmen a e-mailů z účtů, na kterých vyvíjíme vlastní modely, smažeme nejpozději po 12 měsících.</p>
     <h2>4. Jen odpojení Googlu, Microsoftu, Applu nebo Facebooku</h2>
-    <p>Pokud si chcete účet ponechat a jen se přestat přihlašovat přes Google, Microsoft, Apple nebo Facebook, otevřete <a href="%edit_profile_link%">Upravit profil</a> → <strong>Propojené způsoby přihlášení</strong> a u poskytovatele klikněte na <strong>Odpojit</strong>. Uložené propojení (identifikátor od poskytovatele, e-mail z okamžiku propojení, údaj o tom, kdy jste účet propojili a naposledy použili, a u Applu token pro odebrání našeho přístupu) se okamžitě smaže. Pokud je to váš jediný způsob přihlášení, nastavte si nejdřív heslo, ať se nezamknete mimo svůj účet.</p>
+    <p>Pokud si chcete účet ponechat a jen se přestat přihlašovat přes Google, Microsoft, Apple nebo Facebook, otevřete <a href="%security_link%">Nastavení → Přihlášení a zabezpečení</a> a u poskytovatele klikněte na <strong>Odpojit</strong>. Uložené propojení (identifikátor od poskytovatele, e-mail z okamžiku propojení, údaj o tom, kdy jste účet propojili a naposledy použili, a u Applu token pro odebrání našeho přístupu) se okamžitě smaže. Pokud je to váš jediný způsob přihlášení, nastavte si nejdřív heslo, ať se nezamknete mimo svůj účet.</p>
     <h2>5. Odebrání MySpeedPuzzling na straně poskytovatele</h2>
     <p>Odpojení u nás na vašem účtu Google, Microsoft, Apple nebo Facebook nic nemění. Chcete-li nám odebrat přístup i tam, odeberte MySpeedPuzzling v nastavení poskytovatele:</p>
     <ul>
@@ -4894,7 +4893,7 @@ puzzle_intelligence:
         section_data_quality_outlier: "<strong>Filtr odlehlých hodnot:</strong> Indexy obtížnosti nad 5.0 jsou vyloučeny (pravděpodobně chyby stopek)"
         section_data_quality_recency: "<strong>Váhování aktuálnosti:</strong> Novější složení mají větší váhu — základy, úrovně dovedností a Rating používají časový úbytek, aby odrážely vaši aktuální schopnost"
         section_opt_out_title: "Odhlášení z hodnocení"
-        section_opt_out_desc: "Hráči se mohou odhlásit z hodnocení a sledování dovedností v <a href=\"%url%\">nastavení profilu</a>. Odhlášení hráči jsou stále zahrnuti ve všech výpočtech na pozadí — jejich výsledky přispívají ke skóre obtížnosti puzzlí a hodnocení ostatních hráčů. Jednoduše se nezobrazují na veřejném MSP Rating žebříčku a nevidí svou úroveň dovedností ani Rating hodnocení. Opětovné přihlášení okamžitě obnoví plnou viditelnost."
+        section_opt_out_desc: "Hráči se mohou odhlásit z hodnocení a sledování dovedností v <a href=\"%url%\">nastavení</a>. Odhlášení hráči jsou stále zahrnuti ve všech výpočtech na pozadí — jejich výsledky přispívají ke skóre obtížnosti puzzlí a hodnocení ostatních hráčů. Jednoduše se nezobrazují na veřejném MSP Rating žebříčku a nevidí svou úroveň dovedností ani Rating hodnocení. Opětovné přihlášení okamžitě obnoví plnou viditelnost."
         section_personality_title: "Metriky osobnosti puzzle"
         personality_box_dependence_detail: "Poměr obtížnosti bez krabice ku obtížnosti s krabicí. 1.0 = žádný rozdíl, 2.0 = dvakrát těžší bez krabice. Min: 10 hráčů naslepo + 5 hráčů s krabicí."
         personality_improvement_ceiling_detail: "Poměr mediánu času prvního pokusu k 10. percentilu všech pokusů. Vyšší hodnota znamená, že cvičení dramaticky zlepšuje časy. Min: 20 hráčů."
@@ -6961,7 +6960,7 @@ official_results:
     "pending_payout": "Čeká na výplatu"
     "your_supporters": "Vaši podporovatelé"
     "supporters_privacy_note": "Celkem %total% podporovatelů, %shown% zobrazeno veřejně"
-    "code_change_warning": "Váš doporučovací kód je váš hráčský kód. Pokud změníte kód hráče v Upravit profil, změní se i váš doporučovací odkaz."
+    "code_change_warning": "Váš doporučovací kód je váš hráčský kód. Pokud změníte kód hráče v Nastavení → Úprava profilu, změní se i váš doporučovací odkaz."
     "how_it_works_title": "Jak to funguje"
     "how_it_works_step1": "Sdílejte svůj doporučovací odkaz nebo kód se svou komunitou"
     "how_it_works_step2": "Když se někdo přihlásí k odběru pomocí vašeho odkazu nebo kódu, stane se vaším podporovatelem"
@@ -7232,10 +7231,10 @@ auth:
             message: "Děkujeme — vaše e-mailová adresa je potvrzená."
         expired:
             headline: "Platnost tohoto odkazu vypršela"
-            message: "Potvrzovací odkazy platí 24 hodin. Přihlaste se a pošlete si nový z nastavení profilu."
+            message: "Potvrzovací odkazy platí 24 hodin. Přihlaste se a pošlete si nový z nastavení."
         invalid:
             headline: "Tento odkaz nefunguje"
-            message: "Možná už byl použit, nebo se od jeho odeslání změnila adresa na účtu. Přihlaste se a pošlete si nový z nastavení profilu."
+            message: "Možná už byl použit, nebo se od jeho odeslání změnila adresa na účtu. Přihlaste se a pošlete si nový z nastavení."
         failed:
             headline: "Něco se pokazilo"
             message: "Vaši e-mailovou adresu se nepodařilo potvrdit. Zkuste to prosím za chvíli znovu."
@@ -7300,7 +7299,7 @@ auth:
     account_set_password:
         title: "Přidat heslo"
         intro: "Přihlašujete se přes propojený účet. Přidáním hesla si otevřete i klasickou cestu e-mail + heslo — hodí se jako záložní způsob přihlášení."
-        back: "Zpět na nastavení profilu"
+        back: "Zpět na přihlášení a zabezpečení"
     back_to_sign_in: "Zpět k přihlášení"
     password:
         show: "Zobrazit heslo"
@@ -7476,7 +7475,7 @@ account_deletion:
         switch_notice: "Smaže se jen účet %target%. Jako %current% zůstanete přihlášeni."
     dead_link:
         nothing_deleted: "Nic nebylo smazáno — váš účet je přesně tak, jak byl."
-        to_settings: "Požádat o nový odkaz v nastavení profilu"
+        to_settings: "Požádat o nový odkaz"
     expired:
         headline: "Platnost odkazu ke smazání vypršela"
         message: "Odkazy ke smazání platí jednu hodinu. Pokud chcete účet stále smazat, požádejte o nový odkaz a použijte ho hned."
@@ -7903,7 +7902,7 @@ blocklist:
     other_direction: "Potřebujete, aby někdo přestal vidět <strong>vás</strong>? Napište nám na <a href=\"mailto:%email%\">%email%</a> - vyřešíme to diskrétně."
     modal_title: "Zablokovat tohoto hráče?"
     modal_text: "Tohoto hráče přestanete vídat všude na MySpeedPuzzling - v žebříčcích, výsledcích, aktivitě i oznámeních - a nebude vám moci psát zprávy. Nikdy se to nedozví a na jeho straně se nic nezmění."
-    modal_undo: "Kdykoliv to můžete vrátit v úpravě profilu, v části Blokovaní hráči."
+    modal_undo: "Kdykoliv to můžete vrátit v Nastavení → Soukromí, v části Blokovaní hráči."
     cancel: "Zrušit"
     unblock: "Odblokovat"
     unblock_confirm: "Odblokovat tohoto hráče? Začnete ho znovu vídat."
@@ -7923,7 +7922,7 @@ private_profile_viewers:
     title: "Kdo vidí můj profil"
     intro: "Váš profil je soukromý, takže vás všichni vidí jako Utajeného Puzzlera. Hráči, které sem přidáte, vás uvidí, jako by byl váš profil veřejný: vaše jméno, profil a výsledky u puzzlí, v nedávné aktivitě i ve svých oznámeních. Nikdo jiný ne a kohokoli můžete kdykoli odebrat. Celkové žebříčky a žebříček MSP Rating zůstávají soukromým profilům uzavřené pro všechny."
     profile_is_public: "Váš profil je teď veřejný, takže tento seznam nemá žádný vliv. Zůstane uložený pro případ, že se k soukromému profilu vrátíte."
-    back_to_settings: "Nastavení profilu"
+    back_to_settings: "Soukromí"
     add_title: "Umožnit někomu, aby mě viděl"
     add_label: "Hráči"
     add_help: "Hledejte podle jména nebo kódu hráče."
@@ -8108,7 +8107,7 @@ onboarding:
         intro: "Aby vás ostatní poznali a objevili jste se v žebříčku své země."
         more: "Přidat další: město, o mně, sociální sítě"
         later: "Později"
-        everything_else: "Soukromí, oznámení a vše ostatní: menu u avataru → <a href=\"%link%\">Upravit profil</a>."
+        everything_else: "Soukromí, oznámení a vše ostatní: menu u avataru → <a href=\"%link%\">Nastavení</a>."
     checklist:
         title: "První kroky"
         progress: "%done% ze %total%"
@@ -8149,7 +8148,7 @@ onboarding:
         profile:
             title: "Udělejte si to po svém"
             text: "Přidejte jméno, fotku a zemi, aby vás ostatní poznali a objevili jste se v žebříčku své země."
-            where: "Menu u avataru → <strong>Upravit profil</strong>."
+            where: "Menu u avataru → <strong>Nastavení → Upravit profil</strong>."
             button: "Dokončit můj profil"
             more_title: "Co dalšího mohu změnit?"
             more_basics: "<strong>O vás</strong>: jméno, fotka, země, město, pár slov, sociální sítě."
@@ -8672,7 +8671,7 @@ result_emails:
         text: "Nechceš už dostávat e-maily o výsledcích, které se objevují dvakrát? Ostatní e-maily (souhrn zpráv, newsletter) zůstanou, jak jsou."
         confirm_button: "Už mi je neposílejte"
         done: "Hotovo – e-maily o tvých výsledcích už ti posílat nebudeme."
-        settings_hint: "Kdykoli je můžeš znovu zapnout v nastavení profilu v části „Zprávy a upozornění“."
+        settings_hint: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
 
 digest_emails:
     unsubscribe:
@@ -8680,7 +8679,7 @@ digest_emails:
         text: "Nechceš už dostávat e-maily o nových zprávách a žádostech o konverzaci? Ostatní e-maily (o tvých výsledcích, newsletter) zůstanou, jak jsou."
         confirm_button: "Už mi je neposílejte"
         done: "Hotovo – e-maily o nových zprávách už ti posílat nebudeme. Zprávy ti na MySpeedPuzzling budou chodit dál jako obvykle."
-        settings_hint: "Kdykoli je můžeš znovu zapnout v nastavení profilu v části „Zprávy a upozornění“."
+        settings_hint: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
 
 comparison_entry:
     add: "Přidat do porovnání"
@@ -8882,7 +8881,7 @@ puzzle_names:
 api_usage:
     title: "Využití API"
     description: "Všechny požadavky, které vaše osobní přístupové tokeny a připojené aplikace posílají do API MySpeedPuzzling, a všechny požadavky aplikací, které jste zaregistrovali. Aktualizuje se každých 5 minut, dny jsou v UTC."
-    back_to_profile: "Zpět na úpravu profilu"
+    back_to_profile: "Zpět na Pro vývojáře"
     previous_month: "Předchozí měsíc"
     next_month: "Další měsíc"
     nothing_to_show: "Zatím nemáte žádný osobní přístupový token, připojenou ani zaregistrovanou aplikaci."
@@ -11116,16 +11115,16 @@ leaderboards:
     not_on_board:
         guest: "Podívej se, kde v tomto žebříčku stojíš:"
         private: "Tvůj profil je soukromý, proto v žebříčcích nejsi."
-        experience_opted_out: "Úrovně a úspěchy máš vypnuté, proto tu nejsi. Znovu je zapneš v nastavení profilu."
-        karma_opted_out: "Karmu máš skrytou, proto tu nejsi. Znovu ji zobrazíš v nastavení profilu."
-        achievements_opted_out: "Svoje úspěchy máš skryté, proto tu nejsi. Znovu je zobrazíš v nastavení profilu."
+        experience_opted_out: "Úrovně a úspěchy máš vypnuté, proto tu nejsi. Znovu je zapneš v nastavení."
+        karma_opted_out: "Karmu máš skrytou, proto tu nejsi. Znovu ji zobrazíš v nastavení."
+        achievements_opted_out: "Svoje úspěchy máš skryté, proto tu nejsi. Znovu je zobrazíš v nastavení."
         xp: "Zapiš své první složené puzzle a dostaneš se do tohoto žebříčku."
         achievement-points: "Získej svůj první úspěch a dostaneš se do tohoto žebříčku."
         karma: "Tvůj první přijatý příspěvek do databáze puzzlí tě dostane do tohoto žebříčku."
         karma_filtered: "V tomto výběru se ti zatím nic nepočítá."
         not_member: "Body za úspěchy jsou součástí členství: najdeš tu členy."
         other_country: "Tento seznam ukazuje jen puzzlery ze země %country%."
-        settings: "Nastavení profilu"
+        settings: "Změnit v nastavení"
         membership: "Členství"
         sign_in: "Přihlásit se"
         xp_month: "Zapiš skládání tento měsíc a objevíš se v tomto seznamu."
@@ -13109,7 +13108,7 @@ feature_request_emails:
         text: "Už nechcete e-maily o dokončených a zamítnutých návrzích funkcí? Ostatní e-maily (o zprávách, o výsledcích, newsletter) zůstanou, jak jsou."
         confirm_button: "Vypnout tyto e-maily"
         done: "Hotovo – e-maily o návrzích funkcí už vám nepošleme, ani o vašich vlastních návrzích."
-        settings_hint: "Kdykoli je můžete znovu zapnout v nastavení profilu v části „Zprávy a upozornění“."
+        settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
 puzzles_needing_improvement:
     title: "Puzzle k vylepšení"
     footer_link: "Pomozte vylepšit puzzle"
@@ -13342,7 +13341,7 @@ partner_finder:
             text: "Už nechcete e-maily, když s vámi někdo chce skládat? Žádosti dál uvidíte v upozorněních a ostatní e-maily zůstanou, jak jsou."
             confirm_button: "Vypnout tyto e-maily"
             done: "Hotovo - e-maily z hledání parťáků už vám nepošleme. Žádosti dál uvidíte v upozorněních."
-            settings_hint: "Kdykoli je můžete znovu zapnout v nastavení profilu v části „Zprávy a upozornění“."
+            settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
 
 
     # Part D: gate.*
@@ -13426,7 +13425,7 @@ borrow_request:
             text: "Přestat posílat e-maily o tom, že si někdo chce půjčit puzzle z vaší sbírky? Žádosti uvidíte dál v upozorněních."
             confirm_button: "Už neposílat"
             done: "Hotovo. E-maily o žádostech o půjčení vám už posílat nebudeme."
-            settings_hint: "Znovu je zapnete v nastavení profilu."
+            settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
     notification:
         requested: "{1}%player% si od vás chce půjčit puzzle.|[2,4]%player% si od vás chce půjčit %count% puzzle.|[0,Inf[%player% si od vás chce půjčit %count% puzzlí."
         answered: "{0}Odpověď od %player% na vaši žádost o půjčení: tentokrát ne.|]0,Inf[Odpověď od %player% na vaši žádost o půjčení: ano u %count% z %total%."
@@ -13534,7 +13533,7 @@ listing_request:
             text: "Přestat posílat e-maily, když si někdo řekne o puzzle z tvého seznamu na prodej/výměnu? Žádosti dál uvidíš v upozorněních."
             confirm_button: "Přestat posílat tyto e-maily"
             done: "Hotovo. O žádostech o puzzle na prodej/výměnu ti už e-maily posílat nebudeme."
-            settings_hint: "Znovu je zapneš v nastavení profilu."
+            settings_hint: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
     notification:
         requested: "{1}%player% si říká o puzzle z tvého seznamu na prodej/výměnu.|[0,Inf[%player% si říká o %count% puzzle z tvého seznamu na prodej/výměnu."
         answered: "{0}%player% odpověděl(a) na tvou žádost - tentokrát ne.|]0,Inf[%player% odpověděl(a) na tvou žádost: ano u %count% z %total%."
@@ -13697,7 +13696,7 @@ my_fields:
     title: "Moje pole"
     intro: "Vlastní pole na to, co si chceš zapamatovat k výsledku nebo k puzzle ve své sbírce: poznámky, číslo, datum, hodnocení, štítky. Přidej hotové pole jedním klepnutím, nebo si vytvoř vlastní."
     private_note: "Svoje pole a to, co do nich napíšeš, vidíš jen ty - i u výsledku, který jsi skládal(a) ve dvojici nebo v týmu."
-    back_to_settings: "Nastavení profilu"
+    back_to_settings: "Nastavení"
     manage_link: "Spravovat moje pole"
     in_use_title: "Používaná pole (%count% z %limit%)"
     empty: "Zatím žádná pole. Přidej hotové pole níže, nebo si vytvoř vlastní."
@@ -15013,7 +15012,7 @@ data_import:
         text: "Nechcete už dostávat e-mail, když je import vaší tabulky hotový? V oznámeních to uvidíte dál a ostatní e-maily zůstanou, jak jsou."
         confirm_button: "Zastavit tyto e-maily"
         done: "Hotovo - e-maily o importu už nedostanete. V oznámeních to uvidíte dál."
-        settings_hint: "Kdykoli je znovu zapnete v nastavení profilu v části „Zprávy a oznámení“."
+        settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
     notification:
         done: "Import souboru %file% je hotový."
         added: "{0}Nic se nepřidalo|{1}přidán 1 řádek|[2,4]přidány %count% řádky|[5,Inf[přidáno %count% řádků"

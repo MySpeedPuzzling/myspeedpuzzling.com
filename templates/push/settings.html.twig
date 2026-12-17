@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'settings/_layout.html.twig' %}
 
 {#
     Notification settings (PushNotificationSettingsController, docs/features/notifications.md "Settings", 2026-12-12):
@@ -13,18 +13,13 @@
 
 {% import 'push/_settings_macros.html.twig' as ns %}
 
-{% set hide_comparison_launcher = true %}
-{% set ns_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
-{% set page_body_class = 'ns-body ns-body-' ~ ns_platform %}
+{% set settings_page = 'notifications' %}
 {% set push_app = is_native_app() and native_bridge_component('push') %}
 {% set this_phone_registered = push_app and push_device_registered(logged_user.profile.playerId) %}
 
-{% block title %}{{ 'notifications.settings'|trans }}{% endblock %}
+{% block settings_title %}{{ 'notifications.settings'|trans }}{% endblock %}
 
-{% block content %}
-    <div class="ns ns-{{ ns_platform }}" data-testid="notification-settings">
-        <h1 class="ns-title">{{ 'notifications.settings'|trans }}</h1>
-
+{% block settings_content %}
         {# In the app: the bell and its count are always there; the switches choose which kinds reach the bell (and so a
            phone - a push is a bell row on its way out) #}
         <section class="ns-section" id="in-app-notifications" aria-labelledby="ns-in-app">
@@ -162,11 +157,4 @@
                 {{ form_end(email_form) }}
             </div>
         </section>
-
-        {# "Saved" after every switch - one quiet line at the bottom of the screen, read out by screen readers #}
-        <div class="ns-toast" data-testid="ns-toast" role="status" aria-live="polite">
-            <span class="ns-toast-saved" hidden><i class="bi bi-check2" aria-hidden="true"></i>{{ 'notification_settings.saved'|trans }}</span>
-            <span class="ns-toast-failed" hidden><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'notification_settings.save_failed'|trans }}</span>
-        </div>
-    </div>
 {% endblock %}

@@ -353,7 +353,7 @@ oauth_identity_linked:
         <p>Si has sido tú, no tienes que hacer nada más.</p>
     not_you_title: "¿No has sido tú?"
     not_you: |
-        <p>Entonces otra persona podría iniciar sesión en tu cuenta. Inicia sesión, abre los ajustes de tu perfil y desconecta %provider% en «Connected sign-in methods», y por seguridad <a href="%resetPasswordUrl%">cambia tu contraseña</a>.</p>
+        <p>Entonces otra persona podría iniciar sesión en tu cuenta. Inicia sesión, abre los ajustes y desconecta %provider% en «Inicio de sesión y seguridad», y por seguridad <a href="%resetPasswordUrl%">cambia tu contraseña</a>.</p>
     button: "Revisar mis métodos de inicio de sesión"
 
 result_review:

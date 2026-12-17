@@ -358,7 +358,7 @@ oauth_identity_linked:
         <p>If this was you, there is nothing else to do.</p>
     not_you_title: "Wasn't you?"
     not_you: |
-        <p>Then someone else may be able to sign in to your account. Sign in, open your profile settings and disconnect %provider% under "Connected sign-in methods" - and <a href="%resetPasswordUrl%">change your password</a> to be safe.</p>
+        <p>Then someone else may be able to sign in to your account. Sign in, open your settings and disconnect %provider% under "Sign-in and security" - and <a href="%resetPasswordUrl%">change your password</a> to be safe.</p>
     button: "Review my sign-in methods"
 
 result_review:

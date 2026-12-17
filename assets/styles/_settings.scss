@@ -29,7 +29,7 @@
         align-items: start;
         padding-top: 1rem;
 
-        .settings-back {
+        .settings-back:not(.is-always) {
             display: none;
         }
 

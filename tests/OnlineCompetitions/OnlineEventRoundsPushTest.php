@@ -52,7 +52,7 @@ final class OnlineEventRoundsPushTest extends WebTestCase
 
     public function testEveryClockChangeOfAnotherRoundIsOnATopicThePageFollows(): void
     {
-        $afternoon = $this->afternoonRoundWithPia();
+        [$afternoon] = $this->afternoonRoundAndPia();
         $topics = $this->topicsOfThePage(self::ROUND_1);
 
         self::assertSame(['/round-stopwatch/' . self::ROUND_1, '/round-stopwatch/' . $afternoon], $topics, 'the shown round first, then the others');
@@ -75,10 +75,12 @@ final class OnlineEventRoundsPushTest extends WebTestCase
 
     public function testTheStateFetchedAfterThePushIsAboutTheStartedRoundAndTheHeartbeatNamesItAtOnce(): void
     {
-        $afternoon = $this->afternoonRoundWithPia();
+        [$afternoon, $pia] = $this->afternoonRoundAndPia();
         $this->topicsOfThePage(self::ROUND_1);
         // The heartbeat's view of the link, cached for a minute, names the morning round
         self::assertSame(self::ROUND_1, $this->heartbeatRound());
+        // The organiser adds her to the afternoon's round while her page is open
+        $this->enter($pia, $afternoon);
 
         $this->organiser('/en/start-round-stopwatch/' . $afternoon);
 
@@ -93,6 +95,20 @@ final class OnlineEventRoundsPushTest extends WebTestCase
             'the same topics, so the page keeps its one stream',
         );
         self::assertSame($afternoon, $this->heartbeatRound(), 'present in the started round with the next beat, not a minute later');
+    }
+
+    public function testWhoIsOnlyInALaterRoundIsOnItsPageFromTheStart(): void
+    {
+        [$afternoon, $pia] = $this->afternoonRoundAndPia();
+        $this->enter($pia, $afternoon);
+
+        $state = $this->state();
+        self::assertIsArray($state['round']);
+        self::assertSame($afternoon, $state['round']['id'], 'not "you are not entered in this round" of the morning one');
+        self::assertNotNull($state['entry']);
+        self::assertIsArray($state['mercure']);
+        self::assertSame(['/round-stopwatch/' . $afternoon, '/round-stopwatch/' . self::ROUND_1], $state['mercure']['topics']);
+        self::assertSame($afternoon, $this->heartbeatRound());
     }
 
     public function testARoundWithoutOnlineTimingIsNotFollowed(): void
@@ -114,9 +130,11 @@ final class OnlineEventRoundsPushTest extends WebTestCase
     }
 
     /**
-     * The afternoon's online round and Pia, who is entered only there - the id of the round
+     * The afternoon's online round and Pia, who is in no round yet
+     *
+     * @return array{string, string} the ids of the round and of Pia
      */
-    private function afternoonRoundWithPia(): string
+    private function afternoonRoundAndPia(): array
     {
         $entityManager = $this->entityManager();
         $morning = $this->onlineRound();
@@ -134,10 +152,20 @@ final class OnlineEventRoundsPushTest extends WebTestCase
         $entityManager->persist($afternoon);
         $entityManager->persist(new OnlineRound(Uuid::uuid7(), $afternoon, $startsAt->modify('-7 days'), null));
         $entityManager->persist($pia);
-        $entityManager->persist(new CompetitionParticipantRound(Uuid::uuid7(), $pia, $afternoon));
         $entityManager->flush();
 
-        return $afternoon->id->toString();
+        return [$afternoon->id->toString(), $pia->id->toString()];
+    }
+
+    private function enter(string $participantId, string $roundId): void
+    {
+        $entityManager = $this->entityManager();
+        $participant = $entityManager->find(CompetitionParticipant::class, $participantId);
+        $round = $entityManager->find(CompetitionRound::class, $roundId);
+        self::assertNotNull($participant);
+        self::assertNotNull($round);
+        $entityManager->persist(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round));
+        $entityManager->flush();
     }
 
     /**

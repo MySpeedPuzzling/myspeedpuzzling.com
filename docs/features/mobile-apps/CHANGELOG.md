@@ -30,6 +30,9 @@ version, next to the lines here.
   [types-and-look.md](../collections/types-and-look.md)
 - Adding puzzles to an event and the organiser's settings of its list do not reload when pulled down. The server's rules bring it to every
   installed version; the copy inside the app is in this one *(both)* - [event-collections.md](../collections/event-collections.md)
+- The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
+  rules bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [venue.md](../online-competitions/venue.md)
 
 ## 1.2.0 - Google Play 2026-12-17 (build 1577)
 

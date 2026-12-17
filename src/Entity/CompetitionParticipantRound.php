@@ -66,6 +66,16 @@ class CompetitionParticipantRound
         $this->division = $division;
     }
 
+    /**
+     * A substitute takes the person's place in the round (docs/features/online-competitions/venue.md §3, "I'm playing
+     * instead of …", AnswerVenueCheckInRequest): the entry - its team, captaincy, division and table - becomes theirs.
+     * Only for an entry that holds nothing yet (no online entry, no official data): the caller checks.
+     */
+    public function handOverTo(CompetitionParticipant $substitute): void
+    {
+        $this->participant = $substitute;
+    }
+
     public function assignToTeam(CompetitionTeam $team): void
     {
         $this->team = $team;

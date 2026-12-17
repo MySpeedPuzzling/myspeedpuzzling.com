@@ -37,6 +37,7 @@
             {icon: 'bi-pencil', label: 'organization.menu.edit', url: path('edit_organization', {organizationId: item.id}|merge(back))},
             {icon: 'bi-plus-lg', label: 'organizer_tools.menu.add_event', url: path('event_wizard', {organization: item.id})},
             {icon: 'bi-trophy', label: 'league_manage.menu.leagues', url: path('league_list', {organization: item.id}|merge(back))},
+            {icon: 'bi-door-open', label: 'online_venue.settings.title', url: path('online_venue_settings', {organizationId: item.id})},
         ] -%}
         {#- Its results import page - only where an admin set up a results source (docs/features/event-results-import/results-import-page.md) -#}
         {%- if item.resultsSourceCount > 0 and item.slug -%}
@@ -93,6 +94,10 @@
             the feature is on (ONLINE_ROUNDS_MANAGE; no statement - the permissions above answer it) -#}
         {%- if item.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', item.id) -%}
             {%- set links = links|merge([{icon: 'bi-broadcast', label: 'online_rounds.links.title', url: path('online_links', own)}]) -%}
+            {#- Who arrived through the organisation's online venue (venue.md §3) - only where there is one -#}
+            {%- if item.hasOnlineVenue -%}
+                {%- set links = links|merge([{icon: 'bi-person-check', label: 'online_venue.attendance.title', url: path('online_venue_attendance', {competitionId: item.id})}]) -%}
+            {%- endif -%}
         {%- endif -%}
         {#- Its Photos page (docs/features/galleries.md §6.3) - the Official tab, where the team adds its photos (E2) -#}
         {%- set links = links|merge([

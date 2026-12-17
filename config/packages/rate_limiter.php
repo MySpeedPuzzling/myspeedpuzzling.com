@@ -51,6 +51,26 @@ return App::config([
                 'limit' => 5,
                 'interval' => '1 hour',
             ],
+            // The online venue's check-in (docs/features/online-competitions/venue.md §3, OnlineVenueAttempts). An address =
+            // the client's IP, of IPv6 its /64. Wrong passcodes per address: a guessing run must not pass, a club's typos do.
+            'online_venue_wrong' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '10 minutes',
+            ],
+            // Every other attempt per address: a whole hall behind one connection checks in minutes before the start
+            'online_venue_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 300,
+                'interval' => '10 minutes',
+            ],
+            // Wrong passcodes per venue, from any address: refuses nobody, running out is logged as a warning. A fixed window
+            // runs out once; a sliding one hands attempts back one by one, so a long guessing run would warn for each
+            'online_venue_venue' => [
+                'policy' => 'fixed_window',
+                'limit' => 1500,
+                'interval' => '10 minutes',
+            ],
             // Brute force on a single account (keyed email + client IP)
             'login_email_ip' => [
                 'policy' => 'sliding_window',

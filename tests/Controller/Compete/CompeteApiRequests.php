@@ -81,8 +81,8 @@ trait CompeteApiRequests
 
         foreach ([OnlineRoundsFixture::TOKEN_CONNECTED, OnlineRoundsFixture::TOKEN_ANONYMOUS, ...$tokens] as $token) {
             $cache->delete(OnlineAccessLight::cacheKey($token));
-            $cache->delete(OnlineAccessLight::GENERATION_KEY_PREFIX . $token);
-            $cache->delete(OnlineAccessLight::UNKNOWN_KEY_PREFIX . $token);
+            $cache->delete(OnlineAccessLight::generationKey($token));
+            $cache->delete(OnlineAccessLight::unknownKey($token));
         }
 
         $cache->delete(OnlineAccessLight::ROUND_HASH_KEY_PREFIX . OnlineRoundsFixture::ROUND_ONLINE_SOLO);

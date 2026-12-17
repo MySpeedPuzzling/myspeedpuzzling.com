@@ -205,3 +205,49 @@
     letter-spacing: 0.3em;
     font-family: $font-family-monospace;
 }
+
+// The online venue's settings page: the QR code of its address (docs/features/online-competitions/venue.md §3)
+.online-venue-qr svg {
+    display: block;
+    width: 7.5rem;
+    height: 7.5rem;
+}
+
+// The hosts' attendance view: an answered row says in its own place (and at its own height, set by the script) what was done.
+// Undo stands at the far end of the first line, away from where the row's buttons were - and it asks first
+.online-venue-answered {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+
+    &:focus {
+        outline: 0;
+    }
+
+    form {
+        flex-shrink: 0;
+    }
+}
+
+.online-venue-answered-text {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+// Why an answer did nothing, under the row's buttons
+.online-venue-refused {
+    flex-basis: 100%;
+    margin: 0.5rem 0 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid $warning;
+    border-radius: 0.5rem;
+    font-size: $font-size-sm;
+}
+
+// "Let in as a new person" of a name somebody has already: a button beside "Don't let in", a whole row once it asks
+.online-venue-new[open] {
+    flex-basis: 100%;
+}

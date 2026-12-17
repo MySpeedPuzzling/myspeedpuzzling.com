@@ -37,6 +37,22 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            // The online venue's limits: out of the way of the tests - OnlineVenueAttemptsTest has its own factories
+            'online_venue_wrong' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'online_venue_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'online_venue_venue' => [
+                'policy' => 'fixed_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'login_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

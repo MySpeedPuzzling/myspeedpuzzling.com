@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The venue's lasting results link before any results are public (OnlineVenueResultsController). Variables: venue,
+    organization_public (the organisation's page is linked only then).
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.no_results.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-venue-state="no_results">
+        {{ include('online_venue/_head.html.twig') }}
+        <section class="online-join-card text-center">
+            <span class="online-join-check text-muted" aria-hidden="true"><i class="bi bi-trophy fs-1"></i></span>
+            <h2 class="h4">{{ 'online_venue.no_results.title'|trans }}</h2>
+            <p class="mb-0">{{ 'online_venue.no_results.line'|trans }}</p>
+            {% if organization_public %}
+                <a href="{{ path('organization_detail', {slug: venue.organization.slug}) }}" class="btn btn-outline-primary mt-3">{{ 'online_venue.no_results.organization'|trans }}</a>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

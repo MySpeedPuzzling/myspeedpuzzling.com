@@ -8,12 +8,17 @@ use DateTimeInterface;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\HiddenResult;
+use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
+use SpeedPuzzling\Web\Entity\OnlineVenue;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
+use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
 use SpeedPuzzling\Web\Message\SetCollectionItemsCustomValue;
 use SpeedPuzzling\Web\Message\SetSolvingTimeCustomValues;
+use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
+use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
 use SpeedPuzzling\Web\Value\CustomValues;
@@ -56,6 +61,13 @@ final class GenericObjectSerializer
         // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
         RegisterPushDevice::class => ['token'],
         RemovePushDevice::class => ['token'],
+        // The online venue (docs/features/online-competitions/venue.md §3): its passcode, the names guests typed and the
+        // waiting browser's secret
+        CheckInToVenue::class => ['passcode', 'typedName', 'insteadOfName', 'waitToken'],
+        WithdrawVenueCheckIn::class => ['waitToken'],
+        UpdateOnlineVenue::class => ['passcode'],
+        OnlineVenue::class => ['passcode'],
+        OnlineCheckInRequest::class => ['typedName', 'insteadOfName', 'waitToken'],
     ];
 
     /**

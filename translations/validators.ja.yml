@@ -81,3 +81,7 @@ organizer_form:
     brand_required: "ブランドを選んでください。"
     puzzle_required: "パズルを選んでください。"
     pieces_required: "ピース数を入力してください。"
+
+competition_standing:
+    refused:
+        no_rounds: "ラウンドを少なくとも1つ選んでください。"

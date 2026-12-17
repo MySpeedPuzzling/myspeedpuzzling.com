@@ -81,3 +81,7 @@ organizer_form:
     brand_required: "Vyber značku."
     puzzle_required: "Vyber puzzle."
     pieces_required: "Zadej, kolik má dílků."
+
+competition_standing:
+    refused:
+        no_rounds: "Vyber alespoň jedno kolo."

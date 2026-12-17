@@ -81,3 +81,7 @@ organizer_form:
     brand_required: "Choose a brand."
     puzzle_required: "Choose a puzzle."
     pieces_required: "Enter how many pieces it has."
+
+competition_standing:
+    refused:
+        no_rounds: "Choose at least one round."

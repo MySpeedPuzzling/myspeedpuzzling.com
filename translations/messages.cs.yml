@@ -16013,14 +16013,14 @@ competition_toolkit:
         rule_no_show_no_penalty: "kolo bez výsledku se počítá jako časový limit"
         no_show: "Neúčast"
         no_shows_wait: "Neúčasti se počítají, jakmile jsou zveřejněny výsledky kola - do té doby se soutěžící bez výsledku v něm ještě nepočítají."
-        substitutes_warning: "{0}%count% dvojic nebo týmů se objevuje jen v některých kolech - zkontrolujte náhradníky: změněná sestava je samostatný soutěžící a v kolech, která nehrála, dostane neúčast.|{1}1 dvojice nebo tým se objevuje jen v některých kolech - zkontrolujte náhradníky: změněná sestava je samostatný soutěžící a v kolech, která nehrála, dostane neúčast.|[2,4]%count% dvojice nebo týmy se objevují jen v některých kolech - zkontrolujte náhradníky: změněná sestava je samostatný soutěžící a v kolech, která nehrála, dostane neúčast.|[5,Inf[%count% dvojic nebo týmů se objevuje jen v některých kolech - zkontrolujte náhradníky: změněná sestava je samostatný soutěžící a v kolech, která nehrála, dostane neúčast."
+        substitutes_warning: "{0}%count% dvojic nebo týmů se objevuje jen v některých kolech - zkontroluj náhradníky: změněná sestava je samostatný soutěžící a v kolech, která nehrála, dostane neúčast.|{1}1 dvojice nebo tým se objevuje jen v některých kolech - zkontroluj náhradníky: změněná sestava je samostatný soutěžící a v kolech, která nehrála, dostane neúčast.|[2,4]%count% dvojice nebo týmy se objevují jen v některých kolech - zkontroluj náhradníky: změněná sestava je samostatný soutěžící a v kolech, která nehrála, dostane neúčast.|[5,Inf[%count% dvojic nebo týmů se objevuje jen v některých kolech - zkontroluj náhradníky: změněná sestava je samostatný soutěžící a v kolech, která nehrála, dostane neúčast."
         publish_no_shows: "{0}%count% záznamů bez výsledku se v %standing% započítá jako neúčast.|{1}1 záznam bez výsledku se v %standing% započítá jako neúčast.|[2,4]%count% záznamy bez výsledku se v %standing% započítají jako neúčast.|[5,Inf[%count% záznamů bez výsledku se v %standing% započítá jako neúčast."
         mode:
             label: "Jak se rozhoduje"
             sum: "Součet kol"
             sum_help: "Časy vybraných kol se sečtou - vyhrává nejnižší součet."
             stages: "Konečné pořadí podle pavouka"
-            stages_help: "Vpředu je ten, kdo se v pavouku dostal nejdál: nejdřív pořadí finále, pak všichni vyřazení v předchozí fázi podle svého místa v ní a tak dál. Kola se berou z kroků postupu - nevybíráte kola, penalizaci ani pořadí."
+            stages_help: "Vpředu je ten, kdo se v pavouku dostal nejdál: nejdřív pořadí finále, pak všichni vyřazení v předchozí fázi podle svého místa v ní a tak dál. Kola se berou z kroků postupu - nevybíráš kola, penalizaci ani pořadí."
             stages_no_steps: "Konečné pořadí potřebuje kroky postupu: nejdřív nastavte, jak se postupuje z kola do kola (skupiny → semifinále → finále)."
         numbered: "Očíslovat všechny napříč fázemi"
         numbered_help: "Seznam 1-200 jako na WJPC; jinak si každá fáze nechá místa svého kola."
@@ -16076,7 +16076,7 @@ competitor_page:
         pages: "Veřejné stránky soutěžících"
         pages_help: "Naskenování kódu otevře stránku soutěžícího s jeho koly a výsledky. Organizátoři a rozhodčí dál dostanou živé zadávání."
         live_results: "Ukazovat potvrzené výsledky před zveřejněním"
-        live_results_help: "Stránky soutěžících ukážou výsledek, jakmile ho rozhodčí potvrdí, s označením, že ještě není oficiální. Pořadí počká, dokud kolo nezveřejníte."
+        live_results_help: "Stránky soutěžících ukážou výsledek, jakmile ho rozhodčí potvrdí, s označením, že ještě není oficiální. Pořadí počká, dokud kolo nezveřejníš."
         time_proposals: "Umožnit soutěžícím navrhnout svůj čas"
         time_proposals_help: "Soutěžící přihlášený na své vlastní stránce může po dokončení klepnout na „Hotovo - navrhnout můj čas“. Čas potvrdí rozhodčí. Vyžaduje veřejné stránky soutěžících."
         save: "Uložit"
@@ -16173,12 +16173,12 @@ competition_display:
         current: "Aktuální kolo"
         current_help: "Samo přepne na kolo, které právě běží (nebo na další)."
         pinned: "Jedno kolo"
-        pinned_help: "Vždy ukazuje kolo, které zvolíte."
+        pinned_help: "Vždy ukazuje kolo, které zvolíš."
     form:
         new: "Nové zobrazení"
         kind: "Typ"
         name: "Název"
-        name_help: "Vidíte ho jen vy, například „Projektor v sále A“."
+        name_help: "Vidíš ho jen ty, například „Projektor v sále A“."
         locale: "Jazyk"
         locale_help: "Jazyk vlastních textů zobrazení."
         follow: "Zobrazované kolo"
@@ -16190,7 +16190,7 @@ competition_display:
         add: "Přidat zobrazení"
         save: "Uložit"
         preset: "Začít od"
-        preset_help: "Hotový design, který můžete upravit v editoru."
+        preset_help: "Hotový design, který můžeš upravit v editoru."
         preset_wrong_kind: "Tento design je pro druhý typ zobrazení."
     settings:
         pinned_round_required: "Vyberte kolo, které se má zobrazit."
@@ -16694,7 +16694,7 @@ competition_standing:
         add: "Nové celkové pořadí"
         delete: "Smazat"
         empty: "Tato událost zatím nemá žádná celková pořadí."
-        no_rounds: "Tato událost zatím nemá žádná kola. Nejdřív přidejte kola."
+        no_rounds: "Tato událost zatím nemá žádná kola. Nejdřív přidej kola."
     form:
         name: "Název"
         name_help: "Například „Celkově - jednotlivci“."
@@ -16740,7 +16740,7 @@ competition_standing:
         saved: "Celkové pořadí bylo uloženo."
         deleted: "Celkové pořadí „%name%“ bylo smazáno."
     refused:
-        no_rounds: "Vyberte alespoň jedno kolo."
+        no_rounds: "Vyber alespoň jedno kolo."
         too_many_rounds: "Celkové pořadí může sčítat nejvýše 50 kol."
         unknown_round: "Jedno z kol už nepatří k této události - načtěte stránku znovu."
         wrong_category: "Všechna kola celkového pořadí musí být z jeho kategorie."
@@ -17568,7 +17568,7 @@ analytics_studio:
   "page.gone": "Toto kolo už není dostupné."
   "organiser.link": "Analytické studio"
   "organiser.title": "Analytické studio"
-  "organiser.help": "Živý pohled na každé kolo pro komentátory: všichni soutěžící proti puzzle kola, jejich historie, predikce a výsledky, jak přicházejí. Otevřete ho na druhé obrazovce."
+  "organiser.help": "Živý pohled na každé kolo pro komentátory: všichni soutěžící proti puzzle kola, jejich historie, predikce a výsledky, jak přicházejí. Otevři ho na druhé obrazovce."
   "link": "Analytické studio"
 finished_missing:
     export_column: "Chybějící dílky (dokončeno)"
@@ -17665,7 +17665,7 @@ participant_claim_invitation:
         online_timing: "Tato akce používá online měření času: její osobní odkazy propojují lidi s profily – rozdejte raději ty."
     hub:
         send: "Poslat pozvánky všem nepropojeným s e-mailem (%count%)"
-        none: "Doplňte e-mailové adresy lidí v tabulce účastníků (sloupec E-mail) nebo ve svém souboru a pošlete jim propojovací odkazy e-mailem."
+        none: "Doplň e-mailové adresy lidí v tabulce účastníků (sloupec E-mail) nebo ve svém souboru a pošli jim propojovací odkazy e-mailem."
         form_expired: "Stránka byla otevřená příliš dlouho – zkuste to prosím znovu."
     refuse:
         headline: "Pozvánky pro tuto akci"
@@ -17735,10 +17735,10 @@ participant_claim_link:
         show_qr: "Ukázat QR"
         close: "Zavřít"
     hub:
-        help: "Dejte každé ještě nepropojené osobě její vlastní propojovací odkaz – propojí ji hned, bez ohledu na nastavení níže."
+        help: "Dej každé ještě nepropojené osobě její vlastní propojovací odkaz – propojí ji hned, bez ohledu na nastavení níže."
         print_slips: "Tisk propojovacích lístků"
         download_csv: "Stáhnout propojovací odkazy (CSV)"
-        online_help: "Osobní odkazy vaší online soutěže propojují lidi s profily také."
+        online_help: "Osobní odkazy tvé online soutěže propojují lidi s profily také."
 participant_linking:
     sheet_suffix:
         by_themselves: "sám/sama"
@@ -17777,7 +17777,7 @@ participant_linking:
     hub:
         title: "Účastníci a profily"
         linked_of: "%linked% z %people% propojeno s profilem"
-        waiting: "{0}Nikdo nečeká na vaše potvrzení|{1}%count% čeká na vaše potvrzení|[2,4]%count% čekají na vaše potvrzení|[5,Inf[%count% čeká na vaše potvrzení"
+        waiting: "{0}Nikdo nečeká na tvé potvrzení|{1}%count% čeká na tvé potvrzení|[2,4]%count% čekají na tvé potvrzení|[5,Inf[%count% čeká na tvé potvrzení"
         by_themselves: "{0}Nikdo se nepropojil sám|{1}%count% se propojil(a) sám/sama|[2,4]%count% se propojili sami|[5,Inf[%count% se propojilo samo"
         policy_label: "Když si někdo vybere jméno z vašeho seznamu"
         policy:
@@ -17787,7 +17787,7 @@ participant_linking:
             open: "Propojit hned"
             open_help: "Kdokoli přihlášený si může vybrat jméno z vašeho seznamu."
             approval: "Nejdřív se mě zeptat"
-            approval_help: "Každý výběr potvrzujete v tabulce účastníků."
+            approval_help: "Každý výběr potvrzuješ v tabulce účastníků."
         save: "Uložit"
         saved: "Uloženo – výběry z vašeho seznamu se řídí novým nastavením."
     sheet:
@@ -17924,11 +17924,11 @@ standing_embed:
     results_by: "Výsledky z MySpeedPuzzling"
     not_found: "Toto celkové pořadí není k dispozici."
     organiser:
-        title: "Vložit na váš web"
-        help: "Vložte tento kód na svůj web (do bloku HTML nebo vložení). Uvidí ho tam kdokoli; aktualizuje se sám, jak zveřejňujete výsledky. Výšku upravte podle své stránky."
+        title: "Vložit na tvůj web"
+        help: "Vlož tento kód na svůj web (do bloku HTML nebo vložení). Uvidí ho tam kdokoli; aktualizuje se sám, jak zveřejňuješ výsledky. Výšku uprav podle své stránky."
         copy: "Kopírovat kód"
         preview: "Náhled"
-        options: "Pro tmavou stránku přidejte na konec adresy ?theme=dark. Jazyk je poslední část adresy: /en, /cs, /de, /es, /fr nebo /ja (nic = angličtina)."
+        options: "Pro tmavou stránku přidej na konec adresy ?theme=dark. Jazyk je poslední část adresy: /en, /cs, /de, /es, /fr nebo /ja (nic = angličtina)."
 artists:
     # The artist filters (/puzzle, puzzle lists, marketplace, profile results) and the global search group (P5)
     filter:

@@ -411,7 +411,7 @@
 
     // Without a script nobody could ask for the rest
     @media (scripting: none) {
-        tr.is-more {
+        &:not(.is-all) tr.is-more {
             display: table-row;
 
             @include media-breakpoint-down(lg) {

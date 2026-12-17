@@ -81,3 +81,7 @@ organizer_form:
     brand_required: "Choisissez une marque."
     puzzle_required: "Choisissez un puzzle."
     pieces_required: "Indiquez le nombre de pièces."
+
+competition_standing:
+    refused:
+        no_rounds: "Choisissez au moins une manche."

@@ -305,7 +305,10 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 
 - **Organiser** (`LeagueEditVoter`, noindex, `src/Controller/Leagues/ManageLeague*`, `LeagueTeams*`, `templates/league_manage/`):
   your leagues, new league, overview (preview of the organiser view + warnings + publish), settings (the generic rules
-  form), divisions and sides, weeks, add nights, teams (needs a look, not in the league yet, set by hand, linked
+  form), divisions and sides, weeks (a night's "Edit" also sets its date and start time - `LeagueNightStarts`, the
+  event's own `EditCompetitionRound` after the weeks are saved, every other field kept; checked first, a 422 on the night
+  for a date or time that cannot be; a new start that would show a secret puzzle earlier keeps the old one and a warning
+  sends the organiser to the night's own page, which asks; the night stays in its week whatever the date), add nights, teams (needs a look, not in the league yet, set by hand, linked
   automatically, removed teams), roster import ([roster-import.md](roster-import.md)). Entry points: the event /
   series / organization ⋯ menus, the series page, the toolkit hub's league card, and the event wizard's "A league" card.
 - **Public** (`templates/league/`): `/{_locale}/leagues/{slug}` (localized prefixes), the table fragment, the JSON

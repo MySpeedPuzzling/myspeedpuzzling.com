@@ -6,14 +6,17 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Entity\LeagueWeek;
 use SpeedPuzzling\Web\Entity\LeagueWeekRound;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueNightStartRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueWeeksChanged;
+use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
@@ -31,6 +34,10 @@ use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
+use SpeedPuzzling\Web\Services\Leagues\LeagueNightStarts;
+use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
+use SpeedPuzzling\Web\Services\OrganizerMoment;
+use SpeedPuzzling\Web\Value\League\LeagueNightStart;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWeeksChange;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -59,6 +66,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Saved whole (SetLeagueWeeks) against the version read with the page (`version`, LeagueWeeksVersion): a change by
  * somebody else since answers 409 with the page read again. Every night already in a week rides along in the form, also
  * one of an event the organiser cannot edit - nothing is dropped by a save that did not touch it.
+ *
+ * A night's "Edit" also carries its date and start time (LeagueNightStarts): checked before anything is saved (a day or
+ * time that cannot be, 422 on the night), written after the weeks by the event's own round edit, one night at a time -
+ * the league lock and then the event's, never one inside the other. A night whose new day would show a secret puzzle
+ * earlier keeps its day and is named in a warning (the round's own page asks first).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ManageLeagueWeeksController extends AbstractController
@@ -89,6 +101,8 @@ final class ManageLeagueWeeksController extends AbstractController
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
+        private readonly OrganizerMoment $organizerMoment,
+        private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
     ) {
     }
 
@@ -123,6 +137,9 @@ final class ManageLeagueWeeksController extends AbstractController
         $refused = null;
         $refusedRoundId = null;
         $labels = [];
+        $rounds = LeagueNightStarts::roundsOf($weekRounds);
+        // A night's date and time as typed - shown again by a refused save
+        $typedStarts = [];
         // The "Add a night" panel that asks for more: its week and what was chosen there
         $add = null;
         $error = null;
@@ -143,12 +160,21 @@ final class ManageLeagueWeeksController extends AbstractController
                 $labels[$weekRound->round->id->toString()] = $this->leagueWeeksChange->labelOf($weekRound);
             }
 
+            $typedStarts = LeagueNightStarts::typed($request->request->all('weeks'), $rounds);
+
             try {
                 $add = self::addWithoutNight($request);
 
                 if ($add !== null) {
                     throw new LeagueInputRefused(self::ADD_FIELD, LeagueInputRefused::EMPTY);
                 }
+
+                // Before anything is written: a day or time that cannot be is said on its night
+                $starts = LeagueNightStarts::changes(
+                    $typedStarts,
+                    $rounds,
+                    fn (CompetitionRound $round): bool => $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $round->competition->id->toString()),
+                );
 
                 $this->messageBus->dispatch(new SetLeagueWeeks(
                     leagueId: $leagueId,
@@ -167,6 +193,7 @@ final class ManageLeagueWeeksController extends AbstractController
                     }
                 }
 
+                $moved = $this->saveStarts($starts, $rounds, $labels);
                 $this->leagueLiveUpdates->changed($leagueId);
                 $weekRoundsAfter = $this->leagueWeekRoundRepository->ofLeague($league);
                 $change = $this->leagueWeeksChange->of(
@@ -175,7 +202,16 @@ final class ManageLeagueWeeksController extends AbstractController
                     [...$weekRounds, ...$weekRoundsAfter],
                     self::changedPlaces($request, $placesBefore),
                 );
+
+                // A new day said on its own, or after what else changed
+                if ($moved !== []) {
+                    $change = $change['target'] === ''
+                        ? ['message' => count($moved) === 1 ? $moved[0]['message'] : $this->translator->trans('league_manage.weeks.saved'), 'target' => $moved[0]['target']]
+                        : ['message' => $change['message'] . (count($moved) === 1 ? ' ' . $moved[0]['message'] : ''), 'target' => $change['target']];
+                }
+
                 $this->addFlash('success', $change['message']);
+
                 $this->addFlash(self::LANDING_FLASH, $change['target']);
 
                 return $this->redirectToRoute('league_weeks', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
@@ -183,6 +219,11 @@ final class ManageLeagueWeeksController extends AbstractController
                 // Somebody saved the weeks meanwhile - the page shows what is saved now
                 $error = $this->translator->trans('league_manage.weeks.changed_meanwhile');
                 $status = Response::HTTP_CONFLICT;
+            } catch (LeagueNightStartRefused $startRefused) {
+                $status = Response::HTTP_UNPROCESSABLE_ENTITY;
+                $rows = self::rowsOfSettings($settings);
+                $refusedRoundId = $startRefused->roundId;
+                $error = $this->translator->trans('league_manage.weeks.start_refused.' . $startRefused->reason, ['%night%' => $labels[$refusedRoundId] ?? '']);
             } catch (LeagueRoundRefused | LeagueInputRefused | LeagueAccessDenied $refused) {
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
                 // What the organiser typed stays on the page; only a 409 shows what is saved now
@@ -266,6 +307,7 @@ final class ManageLeagueWeeksController extends AbstractController
             'other_events' => $otherEvents,
             'add' => $add ?? ($refused === null ? self::addFromAddress($request) : null),
             'refused_round_id' => $refusedRoundId,
+            'typed_starts' => $typedStarts,
             'version' => $version,
             'error' => $error,
             'unsaved' => $status === Response::HTTP_UNPROCESSABLE_ENTITY,
@@ -274,6 +316,46 @@ final class ManageLeagueWeeksController extends AbstractController
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    /**
+     * The nights' new days and times, each by its event's own round edit after the weeks are saved. A night whose new
+     * start would show a secret puzzle earlier keeps its day, named in a warning - the round's own page asks first.
+     *
+     * @param list<LeagueNightStart> $starts
+     * @param array<string, CompetitionRound> $rounds by round id (lower case)
+     * @param array<string, string> $labels round id => how a message names the night, as it was
+     *
+     * @return list<array{message: string, target: string}> the nights moved
+     */
+    private function saveStarts(array $starts, array $rounds, array $labels): array
+    {
+        $moved = [];
+
+        foreach ($starts as $start) {
+            $round = $rounds[$start->roundId];
+            $roundId = $round->id->toString();
+
+            try {
+                $this->messageBus->dispatch(LeagueNightStarts::edit($round, $start));
+            } catch (SecretPuzzlesWouldBeRevealed) {
+                $this->addFlash('warning', $this->translator->trans('league_manage.weeks.start_kept_secret', ['%night%' => $labels[$roundId] ?? $round->name]));
+
+                continue;
+            }
+
+            // The event's displays show the round's start
+            $this->displayLiveUpdates->roundChanged($roundId);
+            $moved[] = [
+                'message' => $this->translator->trans('league_manage.weeks.done.night_starts', [
+                    '%night%' => $labels[$roundId] ?? $round->name,
+                    '%when%' => $this->organizerMoment->format($start->startsAt, $round->displayTimezone(), $round->isTimezoneAssumed(), $start->timeKnown),
+                ]),
+                'target' => LeagueWeekRows::anchor($roundId),
+            ];
+        }
+
+        return $moved;
     }
 
     private function refusalText(LeagueRoundRefused|LeagueInputRefused|LeagueAccessDenied $refused, string $night, string $savedIn): string

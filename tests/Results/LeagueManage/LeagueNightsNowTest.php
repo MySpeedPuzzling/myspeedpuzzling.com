@@ -92,6 +92,7 @@ final class LeagueNightsNowTest extends TestCase
             entries: null,
             withResult: null,
             puzzles: new RoundPuzzlesNow([], null),
+            timezone: 'UTC',
         );
     }
 }

@@ -161,6 +161,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   moved to that week's index; a refused save marks what differs from the saved season `open`) + `LeagueNights` (state and
   counts only for events the viewer may `COMPETITION_EDIT`, puzzles via `RoundPuzzlesVisibleNow`, `LeagueNightName` = what
   a night's own name says beyond week, day, place and division). One form, saved whole, every input always in the page.
+  A night's "Edit" carries its date + start time (`LeagueNightStarts`): checked before the save, written after it by the
+  event's own `EditCompetitionRound` (keep every other field; a secret revealed earlier = kept + warning), the week stays.
 - **Settings** tell the rules as sentences (`LeagueRulesInWords`: `choices()` per family, `together()` for the whole; an
   unfinished puzzle too - the penalty per missing piece matters only where times are added up);
   while a choice is changed `league_rules_controller.js` posts the form with the header `X-League-Rules-In-Words` and gets
@@ -203,6 +205,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   the Teams page has the same "Confirm": `ConfirmParticipantLinks` makes the link the organiser's. Only people of events the
   viewer may edit are named, others counted; forms carry `ParticipantToConfirm::formValue()`, never a player id.
 - In the organiser's plan a secret puzzle is its letter; templates and JSON write `LeaguePuzzlePlanPuzzle::$key`, never `$id`.
+- Print: sheets per night, the season, or **cards for the boxes** (`?part=cards`, 8 to a US Letter / A4 sheet by language +
+  switch, by puzzle or team); a night's date on paper only through `puzzle_plan/_night_day.html.twig`.
 - Entry surfaces get `plannedPuzzles` ("pick 1" rounds, `PlannedRoundPuzzles`, absent when none) and only **start** from it
   (`assets/planned_puzzles.js`): saved record > draft > proposal > planned; never saved without a result, never "replaced".
   On a make-up night = the puzzle the team missed that week (`MissedNightPuzzles`, per team, nothing when unsure).

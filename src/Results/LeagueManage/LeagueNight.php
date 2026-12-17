@@ -42,6 +42,8 @@ readonly final class LeagueNight implements RoundToWorkOn
         public null|int $withResult,
         // As everybody may see them now - one still secret is only counted
         public RoundPuzzlesNow $puzzles,
+        // The zone its start is typed and shown in (the round's own, else its event's country's)
+        public string $timezone,
     ) {
     }
 

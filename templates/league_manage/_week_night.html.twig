@@ -3,8 +3,10 @@
     choices behind "Edit". A night shared by several divisions is ONE row (LeagueWeekRows). Variables: name (the field
     prefix), night (LeagueWeekRows night), fact (LeagueNight|null - null for a night that no longer exists), week_index,
     weeks, divisions, sides, places, many_events, league, error (the refused save's, when it is about this
-    night), is_main (the ONE night of the page with the solid button).
+    night), is_main (the ONE night of the page with the solid button), typed_start ({day, time} typed before a refused
+    save, else null).
 #}
+{% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
 {% set league_id = league.id.toString %}
 {% set night_places = fact ? (places[fact.competitionId].places ?? {}) : {} %}
 {# The place it is played at now; its own name stands in the facts when it says more #}
@@ -38,6 +40,24 @@
             {% if error %}<p class="mng-field-error mt-0 mb-3" data-league-week-round-error>{{ error }}</p>{% endif %}
             {% if quiet %}<a href="{{ path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="btn btn-outline-secondary mng-below-lg mb-3" data-turbo="false">{{ 'league_manage.enter_times'|trans }}</a>{% endif %}
             <div class="mng-fields">
+                {#- Its date and start time, at the night's place (LeagueNightStarts) - the night stays in its week -#}
+                {% if fact and fact.mayEdit and night.saved %}
+                    {% set shown = (typed_start ?? null) ?: {day: fact.day|date('Y-m-d', 'UTC'), time: fact.time ? fact.startsAt|date('H:i', fact.timezone) : ''} %}
+                    {% set zone_label = start_time_zone_label(fact.timezone) %}
+                    <label><span class="form-label d-block">{{ 'league_manage.weeks.night_day'|trans }}</span>
+                        <input type="text" class="form-control date-picker" name="{{ name }}[day]" value="{{ shown.day }}" autocomplete="off" data-league-week-round-day
+                               data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode }}">
+                        <span class="form-text d-block">{{ 'league_manage.weeks.night_day_help'|trans }}</span>
+                    </label>
+                    <div {{ start_time_hint.controller({label: zone_label}) }}>
+                        <label class="d-block"><span class="form-label d-block">{{ 'league_manage.weeks.night_time'|trans }}</span>
+                            <input type="text" class="form-control date-picker" name="{{ name }}[time]" value="{{ shown.time }}" placeholder="18:30" autocomplete="off" inputmode="numeric" data-league-week-round-time data-start-time-hint-target="field"
+                                   data-datepicker-options="{{ constant('SpeedPuzzling\\Web\\FormType\\LeagueWizardPlaceFormType::START_TIME_OPTIONS') }}">
+                        </label>
+                        {{ start_time_hint.help(zone_label) }}
+                        {{ start_time_hint.alert(shown.time, zone_label) }}
+                    </div>
+                {% endif %}
                 {% if divisions is not empty %}
                     <fieldset class="mng-field--wide" data-league-week-round-divisions>
                         <legend class="form-label">{{ 'league_manage.weeks.who_plays'|trans }}</legend>

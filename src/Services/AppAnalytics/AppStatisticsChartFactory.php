@@ -9,18 +9,15 @@ use DatePeriod;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\AppUserType;
 use SpeedPuzzling\Web\Value\ClientDevice;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 
 /**
- * The daily charts of /admin/apps. A colour belongs to a device or a user type, whatever else is in the chart; the same
- * numbers are in the tables beside them.
+ * The daily chart of /admin/apps and the English labels of its devices and app user types.
  */
 final readonly class AppStatisticsChartFactory
 {
     private const string UNKNOWN = 'unknown';
-    private const string UNKNOWN_COLOR = '#c3c8d1';
 
     private const array DEVICE_COLORS = [
         ClientDevice::IosApp->value => '#4e54c8',
@@ -30,48 +27,29 @@ final readonly class AppStatisticsChartFactory
         ClientDevice::WebComputer->value => '#8a5cd0',
     ];
 
-    private const array TYPE_COLORS = [
-        AppUserType::NewPlayer->value => '#4e54c8',
-        AppUserType::Free->value => '#3aa76d',
-        AppUserType::Trial->value => '#f0a33a',
-        AppUserType::Paid->value => '#2b9bd3',
-        AppUserType::Granted->value => '#8a5cd0',
+    /** The admin pages are English only */
+    public const array DEVICE_LABELS = [
+        ClientDevice::IosApp->value => 'iOS app',
+        ClientDevice::AndroidApp->value => 'Android app',
+        ClientDevice::WebIos->value => 'Web on an iPhone',
+        ClientDevice::WebAndroid->value => 'Web on Android',
+        ClientDevice::WebComputer->value => 'Web on a computer',
+        'web' => 'Web',
+        self::UNKNOWN => 'Web, device not recorded',
+    ];
+
+    public const array TYPE_LABELS = [
+        AppUserType::NewPlayer->value => 'New account',
+        AppUserType::Free->value => 'Free player',
+        AppUserType::Trial->value => 'On a free trial',
+        AppUserType::Paid->value => 'Paying member',
+        AppUserType::Granted->value => 'Member without a subscription',
+        self::UNKNOWN => 'Not recorded',
     ];
 
     public function __construct(
         private ChartBuilderInterface $chartBuilder,
-        private TranslatorInterface $translator,
     ) {
-    }
-
-    /**
-     * @param list<array{day: string, platform: string, type: string, players: int}> $rows
-     */
-    public function newAppPlayers(array $rows, DateTimeImmutable $from, DateTimeImmutable $to): Chart
-    {
-        return $this->stacked(
-            array_map(static fn (array $row): array => [$row['day'], $row['type'], $row['players']], $rows),
-            self::TYPE_COLORS,
-            'admin.apps.type.',
-            $from,
-            $to,
-        );
-    }
-
-    /**
-     * People per device: sign-ups, installs.
-     *
-     * @param list<array{day: string, device: string, players: int}> $rows
-     */
-    public function byDevice(array $rows, DateTimeImmutable $from, DateTimeImmutable $to): Chart
-    {
-        return $this->stacked(
-            array_map(static fn (array $row): array => [$row['day'], $row['device'], $row['players']], $rows),
-            self::DEVICE_COLORS,
-            'admin.apps.device.',
-            $from,
-            $to,
-        );
     }
 
     /**
@@ -87,7 +65,7 @@ final readonly class AppStatisticsChartFactory
 
         foreach (['web' => '#f0a33a', 'ios_app' => self::DEVICE_COLORS['ios_app'], 'android_app' => self::DEVICE_COLORS['android_app']] as $column => $color) {
             $datasets[] = [
-                'label' => $this->translator->trans('admin.apps.device.' . $column),
+                'label' => self::DEVICE_LABELS[$column],
                 'data' => array_map(static fn (string $day): int => $byDay[$day][$column] ?? 0, $days),
                 'borderColor' => $color,
                 'backgroundColor' => $color,
@@ -99,39 +77,6 @@ final readonly class AppStatisticsChartFactory
         }
 
         return $this->chart(Chart::TYPE_LINE, $days, $datasets, stacked: false);
-    }
-
-    /**
-     * @param list<array{string, string, int}> $rows day, group, value
-     * @param array<string, string> $colors group => colour, in the order they are stacked
-     */
-    private function stacked(array $rows, array $colors, string $labelPrefix, DateTimeImmutable $from, DateTimeImmutable $to): Chart
-    {
-        $values = [];
-
-        foreach ($rows as [$day, $group, $value]) {
-            $values[$group][$day] = ($values[$group][$day] ?? 0) + $value;
-        }
-
-        $days = self::days($from, $to);
-        $datasets = [];
-
-        foreach ([...$colors, self::UNKNOWN => self::UNKNOWN_COLOR] as $group => $color) {
-            if (!isset($values[$group])) {
-                continue;
-            }
-
-            $datasets[] = [
-                'label' => $this->translator->trans($labelPrefix . $group),
-                'data' => array_map(static fn (string $day): int => $values[$group][$day] ?? 0, $days),
-                'backgroundColor' => $color,
-                'borderColor' => '#fff',
-                'borderWidth' => ['top' => 1],
-                'maxBarThickness' => 24,
-            ];
-        }
-
-        return $this->chart(Chart::TYPE_BAR, $days, $datasets, stacked: true);
     }
 
     /**

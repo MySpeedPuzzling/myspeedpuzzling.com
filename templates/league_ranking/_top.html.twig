@@ -1,0 +1,15 @@
+{# Rows of people for the organiser, each leading to the person. Variables: people (list<RankingPersonView>), league_id #}
+<div class="mng-card mng-card--list">
+    <ul class="mng-list">
+        {% for person in people %}
+            <li class="mng-row mng-row--link">
+                <span class="rk-place">{{ person.row.place ?? '–' }}</span>
+                <div class="mng-row-main">
+                    <div class="mng-row-title"><a href="{{ path('ranking_person', {leagueId: league_id, personId: person.personId}) }}" class="mng-row-link" data-ranking-row="{{ person.personId }}">{{ person.name }}</a></div>
+                    <span class="mng-row-sub">{{ person.row.place is not null ? 'league_ranking.row.events'|trans({'%count%': person.row.played}) : 'league_ranking.row.has'|trans({'%count%': person.row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': person.row.toGo}) }}</span>
+                </div>
+                <div class="mng-row-aside"><strong>{{ include('league/ranking/_points.html.twig', {points: person.row.total}, with_context: false) }}</strong><i class="bi bi-chevron-right" aria-hidden="true"></i></div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>

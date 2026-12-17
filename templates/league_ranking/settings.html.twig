@@ -1,0 +1,147 @@
+{% extends 'league_ranking/_layout.html.twig' %}
+
+{#
+    The settings of a ranking (RankingSettingsController). Every option stands open - the rules are few and belong together -
+    with two ways to send the form: save, or see the table these rules would give. Variables: form (RankingSettingsFormType),
+    refused, rounds (id => RankingRound), words (list of sentences), preview (RankingSettingsPreview|null).
+#}
+
+{% set page_title = 'league_ranking.tabs.settings'|trans %}
+{% set active = 'settings' %}
+
+{% macro strategies(form, family) %}
+    {% set choices = form[family] %}
+    <div class="mng-options" data-ranking-family="{{ family }}">
+        {% for choice in choices %}
+            {% set params = form[family ~ 'Params'][choice.vars.value] %}
+            <div class="mng-option">
+                <label class="mng-option-label">
+                    <input type="radio" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}>
+                    <span><span class="mng-option-title">{{ choice.vars.label|trans }}</span><span class="mng-option-text">{{ choice.vars.attr['data-rule-help']|trans }}</span></span>
+                </label>
+                {% if params.children is not empty %}
+                    <div class="mng-option-more" data-ranking-params>{% for field in params %}{{ form_row(field, {row_attr: {class: 'mb-2'}}) }}{% endfor %}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {{ form_errors(choices) }}
+    {% do choices.setRendered %}
+    {% do form[family ~ 'Params'].setRendered %}
+{% endmacro %}
+
+{% block ranking_content %}
+    {% import _self as parts %}
+    <style>.mng-option:not(:has(> .mng-option-label > input:checked)) > [data-ranking-params] { display: none; }</style>
+    {% if refused %}
+        {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')}) }}
+        {% do form.setRendered %}
+    {% endif %}
+
+    {% if preview %}
+        <section class="mng-section" data-ranking-settings-preview>
+            {{ include('organizer/_notice.html.twig', {tone: 'info', title: 'league_ranking.settings.preview_title'|trans, text: 'league_ranking.settings.preview_text'|trans, icon: 'bi-eye'}) }}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list" data-ranking-preview-rows>
+                    {% for row in (preview.table.ranked|merge(preview.table.notRanked))|slice(0, 20) %}
+                        <li class="mng-row">
+                            <span class="rk-place">{{ row.place ?? '–' }}</span>
+                            <div class="mng-row-main"><div class="mng-row-title">{{ preview.names[row.personId] }}</div><span class="mng-row-sub">{{ row.place is not null ? 'league_ranking.row.events'|trans({'%count%': row.played}) : 'league_ranking.row.has'|trans({'%count%': row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': row.toGo}) }}</span></div>
+                            <div class="mng-row-aside"><strong>{{ include('league/ranking/_points.html.twig', {points: row.total}, with_context: false) }}</strong></div>
+                        </li>
+                    {% else %}
+                        <li class="mng-row">{{ 'league_ranking.settings.preview_empty'|trans }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <p class="mng-section-help mt-2">{{ 'league_ranking.manage.ranked'|trans({'%ranked%': preview.table.ranked|length, '%not_ranked%': preview.table.notRanked|length}) }}{% if preview.waiting > 0 %} {{ 'league_ranking.manage.waiting_title'|trans({'%count%': preview.waiting}) }}{% endif %}</p>
+        </section>
+    {% endif %}
+
+    {{ form_start(form, {attr: {'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-refused-value': refused or preview ? 'true' : 'false', 'data-ranking-settings': ''}}) }}
+        {# Enter in a field saves #}
+        <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ 'organizer.save'|trans }}</button>
+
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.form.scoring'|trans, help: 'league_ranking.form.scoring_help'|trans}, with_context: false) }}
+            {{ parts.strategies(form, 'scoring') }}
+        </section>
+
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.form.period'|trans}, with_context: false) }}
+            {{ parts.strategies(form, 'period') }}
+        </section>
+
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.form.count'|trans}, with_context: false) }}
+            <div class="mng-card">
+                {{ form_row(form.best, {row_attr: {class: 'mb-3'}}) }}
+                {{ form_row(form.needed, {row_attr: {class: 'mb-3'}}) }}
+                <fieldset>
+                    <legend class="form-label">{{ 'league_ranking.form.together'|trans }}</legend>
+                    <div class="mng-options mng-options--short">
+                        {% for choice in form.together %}{{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans}, with_context: false) }}{% endfor %}
+                    </div>
+                    {{ form_errors(form.together) }}
+                    {% do form.together.setRendered %}
+                </fieldset>
+            </div>
+        </section>
+
+        <section class="mng-section" id="setting-rounds">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.form.rounds'|trans, help: 'league_ranking.form.rounds_help'|trans}, with_context: false) }}
+            <div class="mng-card">
+                {{ form_errors(form.rounds) }}
+                {% for choice in form.rounds %}
+                    {% set round = rounds[choice.vars.value] %}
+                    <div class="form-check mb-2">
+                        <input type="checkbox" class="form-check-input" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}>
+                        <label class="form-check-label" for="{{ choice.vars.id }}">{{ round.eventName }} · {{ round.roundName }}<span class="rk-sub d-block">{{ round.day|format_date('medium', timezone: 'UTC') }}</span></label>
+                    </div>
+                {% else %}
+                    <p class="mb-0">{{ 'league_ranking.form.no_rounds'|trans }}</p>
+                {% endfor %}
+                {% do form.rounds.setRendered %}
+            </div>
+        </section>
+
+        <section class="mng-section" data-ranking-words>
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.how.title'|trans, help: 'league_ranking.settings.words_help'|trans}, with_context: false) }}
+            <div class="mng-card">
+                <ul class="mb-0">{% for sentence in words %}<li>{{ sentence|trans }}</li>{% endfor %}</ul>
+                <div class="mng-edit-actions mt-3"><button type="submit" name="preview" value="1" class="btn btn-outline-secondary" data-ranking-see-table><i class="bi bi-eye" aria-hidden="true"></i> {{ 'league_ranking.settings.see'|trans }}</button></div>
+            </div>
+        </section>
+
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.settings.basics'|trans}, with_context: false) }}
+            <div class="mng-card">
+                {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
+                {{ form_row(form.slug, {row_attr: {class: 'mb-3'}}) }}
+                {{ form_row(form.description, {row_attr: {class: 'mb-3'}}) }}
+                {{ form_row(form.home, {row_attr: {class: 'mb-0'}}) }}
+            </div>
+        </section>
+
+        {{ include('organizer/_save_bar.html.twig', {}, with_context: false) }}
+    {{ form_end(form) }}
+
+    {% if is_granted('LEAGUE_DELETE', league_id) %}
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.settings.delete'|trans, help: 'league_ranking.settings.delete_help'|trans}, with_context: false) }}
+            {# Two steps without JavaScript too #}
+            <details class="mng-add" data-ranking-delete>
+                <summary class="mng-quiet mng-quiet--danger" data-action="click->organizer-confirm#instead"
+                    data-mng-confirm="{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league.name}) }}" data-mng-confirm-text="{{ 'league_ranking.settings.delete_help'|trans }}"
+                    data-mng-confirm-yes="{{ 'league_ranking.settings.delete'|trans }}" data-mng-confirm-danger>{{ 'league_ranking.settings.delete'|trans }}</summary>
+                <form method="post" action="{{ path('league_delete', {leagueId: league_id}) }}" class="mng-card mt-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('league-delete-' ~ league_id) }}">
+                    <p>{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league.name}) }} {{ 'league_ranking.settings.delete_help'|trans }}</p>
+                    <button type="submit" class="btn mng-danger-button">{{ 'league_ranking.settings.delete'|trans }}</button>
+                </form>
+            </details>
+        </section>
+    {% else %}
+        <p class="mng-section-help">{{ 'league_ranking.settings.delete_owner_only'|trans({'%home%': league.series is not null ? league.series.name : league.organization.name}) }}</p>
+    {% endif %}
+{% endblock %}

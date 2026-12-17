@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\FormData\LeagueSettingsFormData;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
+use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -14,9 +15,12 @@ use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -68,8 +72,28 @@ final class LeagueSettingsFormType extends AbstractType
             'help' => $options['category_locked'] === true ? 'league_manage.form.category_locked' : null,
             'disabled' => $options['category_locked'] === true,
             'choice_label' => static fn (RoundCategory $category): string => 'league_manage.form.category_choice.' . $category->value,
-            'constraints' => [new NotBlank(message: $this->translator->trans('league_manage.form.category_required'))],
+            'constraints' => [
+                $options['kind'] === true
+                    ? new Callback(function (null|RoundCategory $category, ExecutionContextInterface $context): void {
+                        $root = $context->getRoot();
+
+                        // Only a season asks who plays
+                        if ($category === null && $root instanceof FormInterface && $root->get('kind')->getData() !== LeagueKind::Rolling) {
+                            $context->addViolation($this->translator->trans('league_manage.form.category_required'));
+                        }
+                    })
+                    : new NotBlank(message: $this->translator->trans('league_manage.form.category_required')),
+            ],
         ]);
+
+        if ($options['kind'] === true) {
+            $builder->add('kind', EnumType::class, [
+                'class' => LeagueKind::class,
+                'expanded' => true,
+                'label' => 'league_ranking.kind.label',
+                'choice_label' => static fn (LeagueKind $kind): string => 'league_ranking.kind.' . $kind->value,
+            ]);
+        }
 
         $builder->add('home', ChoiceType::class, [
             'label' => 'league_manage.form.home',
@@ -106,10 +130,12 @@ final class LeagueSettingsFormType extends AbstractType
             'slug' => false,
             'rules' => false,
             'category_locked' => false,
+            'kind' => false,
         ]);
         $resolver->setAllowedTypes('homes', 'array');
         $resolver->setAllowedTypes('slug', 'bool');
         $resolver->setAllowedTypes('rules', 'bool');
         $resolver->setAllowedTypes('category_locked', 'bool');
+        $resolver->setAllowedTypes('kind', 'bool');
     }
 }

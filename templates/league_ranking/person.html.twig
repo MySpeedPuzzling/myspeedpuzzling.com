@@ -1,0 +1,72 @@
+{% extends 'league_ranking/_layout.html.twig' %}
+
+{#
+    One person of the ranking for its organiser (RankingPersonController): where each line came from and how it got to this
+    person, taking lines apart, the shown name, the account. The same rows as on the public page (league/ranking/_lines).
+    Variables: person (LeagueRankingPerson), in_table (RankingPersonView|null), lines, best_n, by_name, imported (counts).
+#}
+
+{% set name = in_table ? in_table.name : (person.shownName ?? person.name) %}
+{% set page_title = name %}
+{% set active = 'people' %}
+{% set crumb = {label: 'league_ranking.tabs.people'|trans, url: path('ranking_people', {leagueId: league.id.toString})} %}
+
+{% block ranking_content %}
+    {% set person_id = person.id.toString %}
+    <section class="mng-section" data-ranking-person-manage>
+        {% embed 'organizer/_section_head.html.twig' with {title: name, help: in_table is null ? 'league_ranking.people.not_in_period'|trans : (in_table.row.place is not null ? 'league_ranking.person.ranked'|trans({'%place%': in_table.row.place}) : 'league_ranking.row.has'|trans({'%count%': in_table.row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': in_table.row.toGo}))} %}
+            {% block actions %}<a href="{{ path('ranking_people', {leagueId: league_id, merge: person_id}) }}" class="btn btn-outline-secondary" data-ranking-merge>{{ 'league_ranking.person.is_also'|trans }}</a>{% endblock %}
+        {% endembed %}
+
+        {% if by_name > 0 and lines|length > 1 %}
+            {% embed 'organizer/_notice.html.twig' with {tone: 'info', title: 'league_ranking.person.by_name_title'|trans({'%count%': by_name}), text: 'league_ranking.person.by_name_text'|trans, attr: 'data-ranking-by-name'} %}
+                {% block actions %}
+                    <form method="post" action="{{ path('ranking_person_confirm', {leagueId: league_id, personId: person_id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                        <button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.person.all_one'|trans }}</button>
+                    </form>
+                {% endblock %}
+            {% endembed %}
+        {% endif %}
+
+        <form method="post" action="{{ path('ranking_person_split', {leagueId: league_id, personId: person_id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+            <div class="rk-rows rk-rows--lines">{{ include('league/ranking/_lines.html.twig', {lines: lines, best_n: best_n, organiser: true}, with_context: false) }}</div>
+            {% if lines|length > 1 %}
+                <p class="mng-section-help mt-2 mb-2">{{ 'league_ranking.person.split_help'|trans }}</p>
+                <button type="submit" class="btn btn-outline-secondary" data-ranking-split>{{ 'league_ranking.person.split'|trans }}</button>
+            {% endif %}
+        </form>
+    </section>
+
+    <section class="mng-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.person.about'|trans}, with_context: false) }}
+        <div class="mng-card mb-3">
+            <form method="post" action="{{ path('ranking_person_name', {leagueId: league_id, personId: person_id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                <label class="form-label" for="ranking-person-name">{{ 'league_ranking.person.shown_name'|trans }}</label>
+                <div class="rk-inline"><input type="text" class="form-control" id="ranking-person-name" name="name" value="{{ person.shownName }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueRankingPerson::NAME_MAX_LENGTH') }}" placeholder="{{ person.name }}"><button type="submit" class="btn btn-outline-secondary">{{ 'organizer.save'|trans }}</button></div>
+                <p class="form-text mb-0">{{ 'league_ranking.person.shown_name_help'|trans }}</p>
+            </form>
+        </div>
+        <div class="mng-card">
+            {% if person.player %}
+                <p class="mb-0" data-ranking-connected><i class="bi bi-person-check" aria-hidden="true"></i> {{ (person.player.isPrivate ? 'league_ranking.person.connected_private' : 'league_ranking.person.connected')|trans }}{% if not person.player.isPrivate %} <a href="{{ path('player_profile', {playerId: person.player.id}) }}">{{ player_display_name(person.player.name, person.player.code) }}</a>{% endif %}</p>
+            {% else %}
+                <form method="post" action="{{ path('ranking_person_connect', {leagueId: league_id, personId: person_id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                    <label class="form-label" for="ranking-person-code">{{ 'league_ranking.person.code'|trans }}</label>
+                    <div class="rk-inline"><input type="text" class="form-control" id="ranking-person-code" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" required><button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.person.connect'|trans }}</button></div>
+                    <p class="form-text mb-0">{{ 'league_ranking.person.code_help'|trans }}</p>
+                </form>
+            {% endif %}
+        </div>
+        {% if imported > 0 %}
+            <form method="post" action="{{ path('ranking_person_remove_imported', {leagueId: league_id, personId: person_id}) }}" class="mt-3"
+                data-mng-confirm="{{ 'league_ranking.person.remove_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ 'league_ranking.person.remove_text'|trans({'%count%': imported}) }}" data-mng-confirm-danger>
+                <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'league_ranking.person.remove'|trans }}</button>
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}

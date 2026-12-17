@@ -20,8 +20,9 @@ console who gets the build (testers) and when it goes to review.
 ## Versions and changelog
 
 **One number for both apps**, in three places that `AppVersionTest` keeps equal: `MARKETING_VERSION` in `ios/project.yml`,
-`versionName` in `android/app/build.gradle.kts`, the newest heading in [CHANGELOG.md](CHANGELOG.md). A store may skip a
-version; the numbers stay together.
+`versionName` in `android/app/build.gradle.kts`, the newest heading in [CHANGELOG.md](CHANGELOG.md). **Both apps go out
+at the same time** (Jan, 2026-12-17): one version, built from the same commit of main, sent to both stores together. Never a
+version for one store only; a fix for one app waits for, or brings forward, the next version of both.
 
 - **Every pull request that changes `ios/` or `android/`** adds its line to the newest version in CHANGELOG.md. Is that
   version already released in a store? Then the pull request opens the next one: a new heading + both numbers.

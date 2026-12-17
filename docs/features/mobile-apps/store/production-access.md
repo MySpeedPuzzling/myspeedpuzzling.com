@@ -9,7 +9,7 @@ with the Santa hat. Google approved it in under 24 minutes: **public since 2026-
 - The store icon: "do not label" in Google's question about AI-made pictures was Jan's decision (own logo, the hat drawn in code).
 - **Switched on on lily the same evening**: `APP_PUBLIC_SINCE_ANDROID=2026-12-17`, `STREAK_WIDGET_PUBLIC=1` and
   `STORE_BILLING_DISCOUNTS_ANDROID=5,10,15,20`; `/get-app` leads to Google Play, the App Store or (on a computer) the app page.
-- **First days of January**: a normal Android version from main (normal icon) and the normal Play icon
+- **When Jan ends the hat** (some release in January, until then every build has it): the normal icon in both apps and the normal Play icon
   (`android/fastlane/metadata/android/en-US/images/icon.png`; the old one is still in the Console's asset library).
 - An upload through the Play API (a test build, store listings) also sends every change waiting in the Console's overview - look there first.
 

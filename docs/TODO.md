@@ -70,11 +70,18 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)
 - [ ] Puzzle plan on phones: the line under "Pair" sits about 10 px higher than the one under the week
 
-## iOS icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
+## App icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
-- [ ] First days of January 2027: the normal icon back in a January build after 1.2.0 (`build_icons.py --install prism --ios-only`,
-  compared with the icon before 046ed0157, a CHANGELOG line) and sent to Apple, also when nothing else is ready. 1.2.0 goes
-  out before January and keeps the hat (Jan, 2026-12-17).
+- [ ] **Every build of both apps has the hat until Jan says otherwise** (2026-12-17; some release in January, no version picked).
+  Then both apps in one pull request: `build_icons.py --install prism --ios-only` and `--android-only`, compared with the icons
+  before 046ed0157 (iPhone) and in `5686477de` (Android), a CHANGELOG line, and the normal Play icon by hand in the Console.
+
+## Apps 1.2.1: one release for both stores (docs/features/mobile-apps/releasing.md)
+
+- [ ] iOS build and Android build from the same commit of main, sent to Apple and Google together. The iPhone's 1.2.0 (TestFlight build
+  1476) is never sent; a 1.2.0 version already prepared in App Store Connect is renamed to 1.2.1
+- [ ] What's New on Google Play is still the launch text of build 1577: write one for 1.2.1 before the release. The iPhone's text
+  (faster sharing, month pictures) stays, it gets them with 1.2.1
 
 ## Apps 1.2.0: pictures straight to the app (docs/features/mobile-apps/share-studio.md)
 
@@ -125,10 +132,8 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Store numbers, set up 2026-12-14: Apple's reports ordered, the "Sales and Reports" key and the Google bucket in Infisical
 - [ ] Store numbers: Google answered 403 right after the permission was given (it may take a day) - does the 09:18 import read both stores by 2026-12-16? Then compare one day with both consoles
 - [x] iOS launch day 2026-12-14: `APP_PUBLIC_SINCE_IOS` on lily, the iPhone link leads to the App Store, buttons on the Puzzle Tracker App page
-- [ ] First days of January 2027: the Android icon without the Santa hat - a version from main + the normal Play icon (`docs/features/mobile-apps/store/production-access.md`)
 - [x] Android launch day 2026-12-17: `APP_PUBLIC_SINCE_ANDROID` + `STREAK_WIDGET_PUBLIC=1` + `STORE_BILLING_DISCOUNTS_ANDROID` on lily, `/get-app` leads to Google Play
 - [ ] Android: one test purchase with a percentage voucher (sold since 2026-12-17, none checked yet)
-- [ ] The next Android release needs a number above 1.2.0: build 1577 is `5686477de`, main has more
 - [ ] "Puzzle Tracker" in the App Store search: our place in us, gb, cz, de once a week (2026-12-14, release day: cz 58th, others not in the list yet); App Store 1.1.0 carries the new names
 - [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
 - [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
@@ -2215,6 +2220,12 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
         a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
       - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
         (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
+- [ ] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
+      on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
+      them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).
+- [ ] Photo tiles overlap on profiles and have card padding in every photo grid: the result page's .rp-tile
+      (_result-page.scss, #945) collides with the photo tiles' .rp-tile (components/_result-photos.scss) - rename or
+      scope the result page's one. Promised to Ana-Maria (MSP #694, follow-up F339).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

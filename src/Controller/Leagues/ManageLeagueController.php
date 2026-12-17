@@ -87,6 +87,12 @@ final class ManageLeagueController extends AbstractController
     private function shownBeside(LeagueView $view): array
     {
         $names = [...array_column($view->divisions, 'name'), ...array_column($view->groups, 'name')];
+        $places = [];
+
+        foreach ($view->weeks as $week) {
+            $places = [...$places, ...array_filter(array_column($week->rounds, 'place'), static fn (null|string $place): bool => $place !== null && $place !== '')];
+        }
+
         $shown = [];
 
         foreach ($view->weeks as $week) {
@@ -95,7 +101,8 @@ final class ManageLeagueController extends AbstractController
                     ...$shown[$round->roundId] ?? $names,
                     $week->label ?? '',
                     $this->translator->trans('league_manage.week_label', ['%n%' => $week->position]),
-                    $round->place ?? '',
+                    // Named after another of the league's places: the night has moved, its name has not
+                    ...($round->place ?? '') !== '' ? $places : [],
                     ...$round->makeUp ? ['make-up', $this->translator->trans('league_manage.weeks.make_up')] : [],
                 ];
             }

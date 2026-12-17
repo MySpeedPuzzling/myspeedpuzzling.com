@@ -18625,7 +18625,7 @@ league_manage:
         puzzles_not_assigned: "{1}Puzzle ze společného večera zatím není v žádné divizi.|[2,4]%count% puzzle ze společných večerů zatím nejsou v žádné divizi.|[0,Inf[%count% puzzle ze společných večerů zatím není v žádné divizi."
         warnings: "Potřebuje kontrolu"
         unlinked: "%count% výsledek ještě není v lize.|%count% výsledky ještě nejsou v lize.|%count% výsledků ještě není v lize."
-        no_weeks: "Liga zatím nemá žádné týdny. Rozdělte večery do týdnů a uvidíte tabulku."
+        no_weeks: "Rozděl večery do týdnů a tady začne vznikat tabulka."
         set_up_weeks: "Nastavit týdny"
         preview: "Tabulka teď"
         preview_help: "Se všemi dosud zadanými výsledky, i nezveřejněnými. Ostatní vidí jen zveřejněné."
@@ -18656,6 +18656,7 @@ league_manage:
         open_event: "Otevřít akci"
         table: "Tabulka"
         show_all_teams: "Zobrazit všech %count% týmů"
+        open_week: "Otevřít na stránce Týdny: %week%"
     publish:
         title: "Veřejná stránka"
         publish: "Zveřejnit ligu"
@@ -18673,13 +18674,14 @@ league_manage:
         basics: "Liga"
         rules: "Jak se výsledky sčítají"
         rules_intro: "Všechno níže můžete kdykoli změnit - tabulka se z výsledků spočítá znovu."
-        save: "Uložit"
         danger_zone: "Smazat ligu"
         delete_help: "Smaže ligu i s jejími týdny, týmy a propojeními. Akce, jejich večery a výsledky zůstanou, jak jsou."
         delete: "Smazat ligu…"
         delete_confirm: "Opravdu natrvalo smazat „%name%“?"
         delete_yes: "Ano, smazat"
         delete_owner_only: "Tuto ligu může smazat jen vlastník „%home%“."
+        row_name: "Název a adresa"
+        no_description: "Zatím bez popisu"
     rules:
         family:
             scoring: "Jak se hodnotí týden"
@@ -18713,6 +18715,12 @@ league_manage:
             int_list: "Zadejte celá čísla od %min% do %max% oddělená čárkami, nejvýš %items%."
             invalid: "Tuto hodnotu nelze použít."
             newer_version: "Toto nastavení uložila novější verze MySpeedPuzzling. Načtěte stránku znovu a zkuste to ještě jednou."
+        together: "Co to znamená"
+        more: "Další možnosti"
+        nothing:
+            tieBreaks: "Týmy se stejným součtem sdílejí místo"
+            awards: "Žádné"
+        round_score_now: "{0}Bez přirážky za chybějící dílky|{1}Za každý nepoložený dílek 1 sekunda navíc|[2,4]Za každý nepoložený dílek %count% sekundy navíc|[0,Inf[Za každý nepoložený dílek %count% sekund navíc"
     warnings:
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
@@ -18824,10 +18832,12 @@ league_manage:
             week_removed: "%week% – odebráno z ligy."
             order_saved: "Nové pořadí týdnů je uložené."
             place_renamed: "Místo se teď jmenuje „%place%“."
+            night_at_place: "%night%: nové místo je %place%."
         place_new_hint: "Nové místo? Napiš ho, když přidáváš večer."
         already_in: "už je tady: %week%"
         already_in_league: "Už v lize"
         other_events: "Jiné akce"
+        new_order: "Nové pořadí týdnů"
     add_nights:
         title: "Přidat tyto večery"
         heading: "Večery akce %event%"

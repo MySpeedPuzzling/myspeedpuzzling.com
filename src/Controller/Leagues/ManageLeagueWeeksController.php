@@ -242,9 +242,7 @@ final class ManageLeagueWeeksController extends AbstractController
             'in_weeks' => $inWeeks,
             'events' => $events,
             'other_events' => $otherEvents,
-            'add' => $add,
-            // Back from creating a night: the week it was meant for opens its "Add a night"
-            'add_to' => $request->query->getString('add'),
+            'add' => $add ?? ($refused === null ? self::addFromAddress($request) : null),
             'refused_round_id' => $refusedRoundId,
             'version' => $version,
             'error' => $error,
@@ -332,6 +330,31 @@ final class ManageLeagueWeeksController extends AbstractController
         }
 
         return null;
+    }
+
+    /**
+     * Back from creating a night: the week it was meant for opens its "Add a night" with what was chosen there
+     * (organizer_edit_form_controller.js `carry`)
+     *
+     * @return null|array{week: string, divisionIds: list<string>, place: string, sideId: string, makeUp: bool}
+     */
+    private static function addFromAddress(Request $request): null|array
+    {
+        // Typed by hand, a parameter may be a list: read without getString(), which would answer 400
+        $query = $request->query->all();
+        $text = static fn (string $name): string => is_string($query[$name] ?? null) ? $query[$name] : '';
+
+        if ($text('add') === '') {
+            return null;
+        }
+
+        return [
+            'week' => strtolower($text('add')),
+            'divisionIds' => array_map(strtolower(...), array_values(array_filter(is_array($query['add_divisions'] ?? null) ? $query['add_divisions'] : [], is_string(...)))),
+            'place' => mb_substr($text('add_place'), 0, LeagueWeekRound::PLACE_MAX_LENGTH),
+            'sideId' => strtolower($text('add_side')),
+            'makeUp' => $text('add_make_up') === '1',
+        ];
     }
 
     /**

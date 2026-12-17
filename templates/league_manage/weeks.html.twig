@@ -7,8 +7,8 @@
     (LeagueWeekRows), nights (round id => LeagueNight), now (LeagueNightsNow), divisions (list<LeagueDivision>), sides
     (list<LeagueGroup>), places (event id => {name, places: key => name}), candidates (list<LeagueCandidateRound>), in_weeks
     (round id => the weeks it is in), events and other_events (competition id => name - where a new night can be created:
-    the league's own, the organiser's others), add (null or what was chosen in an "Add a night" that names no night),
-    add_to (the week whose "Add a night" opens), version (LeagueWeeksVersion as read), error, refused_round_id, unsaved (a
+    the league's own, the organiser's others), add (null, or the week whose "Add a night" opens and what was
+    chosen there: a save that named no night, or the way back from creating one), version (LeagueWeeksVersion as read), error, refused_round_id, unsaved (a
     refused save: what was typed stands here and is not saved).
 #}
 
@@ -18,7 +18,7 @@
 {% set active = 'weeks' %}
 {# A refused save lands at the first panel it is about #}
 {% set refused_nights = unsaved ? weeks|reduce((all, week) => all|merge(week.nights|filter(n => n.open)), [])|sort((a, b) => (b.roundId == refused_round_id) <=> (a.roundId == refused_round_id)) : [] %}
-{% set landing = not unsaved ? (add_to is not empty ? 'add-' ~ add_to : null) : (add ? 'add-' ~ add.week : (refused_nights is not empty ? (refused_nights|first).anchor ~ '-edit' : null)) %}
+{% set landing = not unsaved ? (add ? 'add-' ~ add.week : null) : (add ? 'add-' ~ add.week : (refused_nights is not empty ? (refused_nights|first).anchor ~ '-edit' : null)) %}
 {# Every event of the list is the organiser's: its nights in the order "this league's, others, already in" #}
 {% set free = candidates|filter(c => in_weeks[c.roundId] is empty) %}
 {% set taken = candidates|filter(c => in_weeks[c.roundId] is not empty) %}
@@ -58,7 +58,7 @@
     {{ include('league_manage/_nights_now.html.twig', {now: now, page: ''}, with_context: false) }}
 
     <form method="post" action="{{ weeks_url }}" data-league-weeks-form data-controller="organizer-edit-form"{% if unsaved %} data-organizer-edit-form-refused-value="true"{% endif %}
-        data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-moved-value="{{ 'league_manage.weeks.now_position'|trans({'%n%': '%n%'}) }}">
+        data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-moved-value="{{ 'league_manage.weeks.now_position'|trans({'%n%': '%n%'}) }}" data-organizer-edit-form-order-value="{{ 'league_manage.weeks.new_order'|trans }}">
         {# Enter in a field saves - never the first button of the page that happens to remove something #}
         <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" data-league-weeks-save>{{ 'organizer.save'|trans }}</button>
         <input type="hidden" name="_token" value="{{ csrf_token('league-weeks-' ~ league_id) }}">
@@ -164,13 +164,14 @@
                     <div class="mng-card-foot">
                         {# What was chosen in a panel that named no night stands there again #}
                         {% set chosen = add and add.week == week.id|lower ? add : null %}
-                        <details class="mng-add" id="add-{{ week.id }}" data-organizer-edit-form-panel data-league-week-add{{ chosen or (add_to is not empty and add_to|lower == week.id|lower) ? ' open' }}>
+                        {% set add_error = chosen and unsaved %}
+                        <details class="mng-add" id="add-{{ week.id }}" data-organizer-edit-form-panel data-league-week-add{{ chosen ? ' open' }}>
                             <summary class="mng-quiet"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'league_manage.weeks.add_night'|trans }}</summary>
                             <div class="mng-edit-panel">
                                 {% if candidates is empty %}<p class="mb-2">{{ 'league_manage.weeks.add_none'|trans }}</p>{% else %}
                                 <div class="mng-fields">
                                     <label class="mng-field--wide"><span class="form-label d-block">{{ 'league_manage.weeks.which_night'|trans }}</span>
-                                        <select class="form-select" name="{{ name }}[add][roundId]"{% if chosen %} aria-invalid="true" aria-describedby="add-error"{% endif %}>
+                                        <select class="form-select" name="{{ name }}[add][roundId]"{% if add_error %} aria-invalid="true" aria-describedby="add-error"{% endif %}>
                                             <option value="">{{ 'league_manage.weeks.choose_night'|trans }}</option>
                                             {% for group in [events, other_events] %}{% for event_id, event_name in group %}
                                                 {% set of_event = free|filter(c => c.competitionId == event_id) %}
@@ -186,30 +187,30 @@
                                                 </optgroup>
                                             {% endif %}
                                         </select>
-                                        {% if chosen %}<span class="mng-field-error d-block" id="add-error" data-league-week-add-error>{{ error }}</span>{% endif %}
+                                        {% if add_error %}<span class="mng-field-error d-block" id="add-error" data-league-week-add-error>{{ error }}</span>{% endif %}
                                     </label>
                                     {% if divisions is not empty %}
                                         <fieldset class="mng-field--wide">
                                             <legend class="form-label">{{ 'league_manage.weeks.who_plays'|trans }}</legend>
                                             <input type="hidden" name="{{ name }}[add][divisionIds][]" value="">
                                             <div class="mng-ticks">
-                                                {% for division in divisions %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ name }}[add][divisionIds][]" value="{{ division.id.toString }}"{{ chosen and division.id.toString|lower in chosen.divisionIds ? ' checked' }}>{{ division.name }}</label>{% endfor %}
+                                                {% for division in divisions %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ name }}[add][divisionIds][]" value="{{ division.id.toString }}" data-organizer-edit-form-carry="add_divisions[]"{{ chosen and division.id.toString|lower in chosen.divisionIds ? ' checked' }}>{{ division.name }}</label>{% endfor %}
                                             </div>
                                         </fieldset>
                                     {% endif %}
                                     <label><span class="form-label d-block">{{ 'league_manage.weeks.place'|trans }}</span>
-                                        <input type="text" class="form-control" name="{{ name }}[add][place]" value="{{ chosen ? chosen.place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" placeholder="{{ 'league_manage.weeks.place_placeholder'|trans }}" list="league-week-places" data-league-week-add-place>
+                                        <input type="text" class="form-control" name="{{ name }}[add][place]" value="{{ chosen ? chosen.place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" placeholder="{{ 'league_manage.weeks.place_placeholder'|trans }}" list="league-week-places" data-organizer-edit-form-carry="add_place" data-league-week-add-place>
                                     </label>
                                     {% if sides is not empty %}
                                         <label><span class="form-label d-block">{{ 'league_manage.weeks.side'|trans }}</span>
-                                            <select class="form-select" name="{{ name }}[add][sideId]">
+                                            <select class="form-select" name="{{ name }}[add][sideId]" data-organizer-edit-form-carry="add_side">
                                                 <option value="">{{ 'league_manage.weeks.no_side'|trans }}</option>
                                                 {% for side in sides %}<option value="{{ side.id.toString }}"{{ chosen and side.id.toString|lower == chosen.sideId ? ' selected' }}>{{ side.name }}</option>{% endfor %}
                                             </select>
                                         </label>
                                     {% endif %}
                                     <label class="mng-check mng-field--wide">
-                                        <input type="checkbox" class="form-check-input" name="{{ name }}[add][makeUp]" value="1"{{ chosen and chosen.makeUp ? ' checked' }}>
+                                        <input type="checkbox" class="form-check-input" name="{{ name }}[add][makeUp]" value="1" data-organizer-edit-form-carry="add_make_up"{{ chosen and chosen.makeUp ? ' checked' }}>
                                         <span>{{ 'league_manage.weeks.make_up_night'|trans }}<small>{{ 'league_manage.weeks.make_up_note'|trans }}</small></span>
                                     </label>
                                 </div>
@@ -224,13 +225,13 @@
                                     <div class="mng-create">
                                         <p>{{ 'league_manage.weeks.not_there'|trans }}</p>
                                         <ul>
-                                            {% for competition_id, competition_name in events %}<li><a href="{{ path('add_competition_round', {competitionId: competition_id}|merge(back)) }}" data-league-make-up-add-night>{{ 'league_manage.weeks.create_night'|trans({'%event%': competition_name}) }}</a></li>{% endfor %}
+                                            {% for competition_id, competition_name in events %}<li><a href="{{ path('add_competition_round', {competitionId: competition_id}|merge(back)) }}" data-action="organizer-edit-form#carry" data-league-make-up-add-night>{{ 'league_manage.weeks.create_night'|trans({'%event%': competition_name}) }}</a></li>{% endfor %}
                                         </ul>
                                         {% if other_events is not empty %}
                                             <details class="mng-more"{{ events is empty ? ' open' }}>
                                                 <summary>{{ 'league_manage.weeks.other_events'|trans }}</summary>
                                                 <ul>
-                                                    {% for competition_id, competition_name in other_events %}<li><a href="{{ path('add_competition_round', {competitionId: competition_id}|merge(back)) }}" data-league-make-up-add-night>{{ 'league_manage.weeks.create_night'|trans({'%event%': competition_name}) }}</a></li>{% endfor %}
+                                                    {% for competition_id, competition_name in other_events %}<li><a href="{{ path('add_competition_round', {competitionId: competition_id}|merge(back)) }}" data-action="organizer-edit-form#carry" data-league-make-up-add-night>{{ 'league_manage.weeks.create_night'|trans({'%event%': competition_name}) }}</a></li>{% endfor %}
                                                 </ul>
                                             </details>
                                         {% endif %}

@@ -2,7 +2,8 @@
     What every list of a league's nights says of one: the day, the place, for whom, when, its puzzles, its state and the
     way to enter its times or publish them. Variables: fact (LeagueNight|null), title, full_name (with the day - read
     aloud with the buttons), division_names, side_names, make_up, many_events (the event is named), works (the viewer may
-    enter its times), quiet (nothing to do there now), back (return, return_title), is_main (the ONE solid button of the
+    enter its times), quiet (nothing to do there now), keep_work (a quiet
+    night's button stays on a phone too: the page has no "Edit" to hold it), back (return, return_title), is_main (the ONE solid button of the
     page), not_saved, waiting_in_table (its teams show as waiting), plain (a list to look things up: quiet buttons, no
     puzzles).
 #}
@@ -42,12 +43,12 @@
             </li>
         {% endif %}
         {% if waiting_in_table|default(false) %}<li data-league-warning="waiting_for_night"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'league_manage.overview.waiting_in_table'|trans }}</li>{% endif %}
-        {% if quiet %}<li class="mng-below-lg">{{ ('league_manage.night.state.' ~ fact.state.value)|trans }}</li>{% endif %}
+        {% if quiet and not keep_work|default(false) %}<li class="mng-below-lg">{{ ('league_manage.night.state.' ~ fact.state.value)|trans }}</li>{% endif %}
     </ul>
 </div>
 
 {% if works %}
-    <div class="mng-row-work{{ quiet ? ' mng-row-work--quiet' }}">
+    <div class="mng-row-work{{ quiet and not keep_work|default(false) ? ' mng-row-work--quiet' }}">
         <div>{{ include('league_manage/_night_state.html.twig', {night: fact}, with_context: false) }}</div>
         <div class="mng-row-actions">
             {# Every time is in: what is left is publishing them, and that is done on the Results desk #}

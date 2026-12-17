@@ -18627,7 +18627,7 @@ league_manage:
         puzzles_not_assigned: "{1}Ein Puzzle eines gemeinsamen Abends ist noch in keiner Division.|[0,Inf[%count% Puzzles gemeinsamer Abende sind noch in keiner Division."
         warnings: "Bitte prüfen"
         unlinked: "1 Ergebnis ist noch nicht in der Liga.|%count% Ergebnisse sind noch nicht in der Liga."
-        no_weeks: "Die Liga hat noch keine Wochen. Teile deine Abende in Wochen ein, um die Tabelle zu sehen."
+        no_weeks: "Ordne deine Abende in Wochen ein, dann beginnt hier die Tabelle."
         set_up_weeks: "Wochen einrichten"
         preview: "Die Tabelle jetzt"
         preview_help: "Mit allen bisher eingetragenen Ergebnissen, auch unveröffentlichten. Alle anderen sehen nur veröffentlichte."
@@ -18658,6 +18658,7 @@ league_manage:
         open_event: "Event öffnen"
         table: "Tabelle"
         show_all_teams: "Alle %count% Teams zeigen"
+        open_week: "In „Wochen“ öffnen: %week%"
     publish:
         title: "Öffentliche Seite"
         publish: "Liga veröffentlichen"
@@ -18675,13 +18676,14 @@ league_manage:
         basics: "Die Liga"
         rules: "Wie Ergebnisse zusammengezählt werden"
         rules_intro: "Alles unten lässt sich jederzeit ändern - die Tabelle wird aus den Ergebnissen neu berechnet."
-        save: "Speichern"
         danger_zone: "Liga löschen"
         delete_help: "Löscht die Liga mit ihren Wochen, Teams und Verknüpfungen. Die Events, ihre Abende und Ergebnisse bleiben, wie sie sind."
         delete: "Liga löschen…"
         delete_confirm: "„%name%“ endgültig löschen?"
         delete_yes: "Ja, löschen"
         delete_owner_only: "Nur der Inhaber von „%home%“ kann diese Liga löschen."
+        row_name: "Name und Adresse"
+        no_description: "Noch keine Beschreibung"
     rules:
         family:
             scoring: "Wie eine Woche gewertet wird"
@@ -18715,6 +18717,12 @@ league_manage:
             int_list: "Gib ganze Zahlen von %min% bis %max% durch Kommas getrennt ein, höchstens %items%."
             invalid: "Dieser Wert kann nicht verwendet werden."
             newer_version: "Diese Einstellungen wurden von einer neueren Version von MySpeedPuzzling gespeichert. Lade die Seite neu und versuche es noch einmal."
+        together: "Das bedeutet"
+        more: "Weitere Optionen"
+        nothing:
+            tieBreaks: "Teams mit gleicher Summe teilen sich den Platz"
+            awards: "Keine"
+        round_score_now: "{0}Kein Zeitaufschlag für fehlende Teile|{1}1 Sekunde Aufschlag je nicht gelegtem Teil|[0,Inf[%count% Sekunden Aufschlag je nicht gelegtem Teil"
     warnings:
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."
         conflict: "In %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
@@ -18826,10 +18834,12 @@ league_manage:
             week_removed: "%week% ist nicht mehr in der Liga."
             order_saved: "Die neue Reihenfolge der Wochen ist gespeichert."
             place_renamed: "Der Ort heißt jetzt „%place%“."
+            night_at_place: "%night%: Der neue Ort ist %place%."
         place_new_hint: "Ein neuer Ort? Gib ihn ein, wenn du einen Abend hinzufügst."
         already_in: "schon in %week%"
         already_in_league: "Schon in der Liga"
         other_events: "Andere Events"
+        new_order: "Neue Reihenfolge der Wochen"
     add_nights:
         title: "Diese Abende hinzufügen"
         heading: "Abende von %event%"

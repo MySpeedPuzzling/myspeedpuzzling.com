@@ -18881,7 +18881,7 @@ league_manage:
         puzzles_not_assigned: "{1}A puzzle of a shared night is not in any division yet.|[0,Inf[%count% puzzles of shared nights are not in any division yet."
         warnings: "Needs a look"
         unlinked: "1 result is not in the league yet.|%count% results are not in the league yet."
-        no_weeks: "The league has no weeks yet. Put your nights into weeks to see the table."
+        no_weeks: "Put your nights into weeks and the table starts here."
         set_up_weeks: "Set up weeks"
         preview: "The table now"
         preview_help: "With every result entered so far, published or not. Everyone else sees only published results."
@@ -18912,6 +18912,7 @@ league_manage:
         open_event: "Open the event"
         table: "Table"
         show_all_teams: "Show all %count% teams"
+        open_week: "Open %week% on Weeks"
     publish:
         title: "Public page"
         publish: "Publish the league"
@@ -18929,13 +18930,14 @@ league_manage:
         basics: "The league"
         rules: "How results add up"
         rules_intro: "Every option below can be changed at any time - the table is worked out again from the results."
-        save: "Save"
         danger_zone: "Delete the league"
         delete_help: "Deletes the league with its weeks, teams and links. The events, their nights and results stay as they are."
         delete: "Delete the league…"
         delete_confirm: "Delete “%name%” for good?"
         delete_yes: "Yes, delete it"
         delete_owner_only: "Only the owner of %home% can delete this league."
+        row_name: "Name and address"
+        no_description: "No description yet"
     rules:
         family:
             scoring: "How a week is scored"
@@ -18969,6 +18971,12 @@ league_manage:
             int_list: "Enter whole numbers from %min% to %max% separated by commas, at most %items%."
             invalid: "This value cannot be used."
             newer_version: "These settings were saved by a newer version of MySpeedPuzzling. Reload the page and try again."
+        together: "What this means"
+        more: "More options"
+        nothing:
+            tieBreaks: "Teams with equal totals share the place"
+            awards: "None"
+        round_score_now: "{0}No extra time for missing pieces|{1}1 second added for each piece not placed|[0,Inf[%count% seconds added for each piece not placed"
     warnings:
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
@@ -19080,10 +19088,12 @@ league_manage:
             week_removed: "%week% is removed from the league."
             order_saved: "The new order of the weeks is saved."
             place_renamed: "The place is now called “%place%”."
+            night_at_place: "%night% is now at %place%."
         place_new_hint: "A new place? Type it when you add a night."
         already_in: "already in %week%"
         already_in_league: "In the league already"
         other_events: "Other events"
+        new_order: "New order of the weeks"
     add_nights:
         title: "Add these nights"
         heading: "Nights of %event%"

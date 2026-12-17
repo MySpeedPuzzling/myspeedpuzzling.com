@@ -18623,7 +18623,7 @@ league_manage:
         puzzles_not_assigned: "{1}Un puzzle d'une soirée partagée n'est encore dans aucune division.|[0,Inf[%count% puzzles de soirées partagées ne sont encore dans aucune division."
         warnings: "À vérifier"
         unlinked: "1 résultat n'est pas encore dans la ligue.|%count% résultats ne sont pas encore dans la ligue."
-        no_weeks: "La ligue n'a pas encore de semaines. Répartissez vos soirées en semaines pour voir le tableau."
+        no_weeks: "Répartissez vos soirées en semaines et le tableau commencera ici."
         set_up_weeks: "Configurer les semaines"
         preview: "Le tableau actuel"
         preview_help: "Avec tous les résultats saisis jusqu’ici, publiés ou non. Les autres ne voient que les résultats publiés."
@@ -18654,6 +18654,7 @@ league_manage:
         open_event: "Ouvrir l’événement"
         table: "Tableau"
         show_all_teams: "Afficher les %count% équipes"
+        open_week: "Ouvrir dans Semaines : %week%"
     publish:
         title: "Page publique"
         publish: "Publier la ligue"
@@ -18671,13 +18672,14 @@ league_manage:
         basics: "La ligue"
         rules: "Comment les résultats s'additionnent"
         rules_intro: "Tout ce qui suit peut être modifié à tout moment : le tableau est recalculé à partir des résultats."
-        save: "Enregistrer"
         danger_zone: "Supprimer la ligue"
         delete_help: "Supprime la ligue avec ses semaines, équipes et liens. Les événements, leurs soirées et résultats restent tels quels."
         delete: "Supprimer la ligue…"
         delete_confirm: "Supprimer « %name% » définitivement ?"
         delete_yes: "Oui, supprimer"
         delete_owner_only: "Seul le propriétaire de %home% peut supprimer cette ligue."
+        row_name: "Nom et adresse"
+        no_description: "Pas encore de description"
     rules:
         family:
             scoring: "Comment une semaine est notée"
@@ -18711,6 +18713,12 @@ league_manage:
             int_list: "Saisissez des nombres entiers de %min% à %max% séparés par des virgules, %items% au plus."
             invalid: "Cette valeur ne peut pas être utilisée."
             newer_version: "Ces paramètres ont été enregistrés par une version plus récente de MySpeedPuzzling. Rechargez la page et réessayez."
+        together: "Ce que cela signifie"
+        more: "Plus d’options"
+        nothing:
+            tieBreaks: "Les équipes à égalité partagent la place"
+            awards: "Aucune"
+        round_score_now: "{0}Pas de temps ajouté pour les pièces manquantes|{1}1 seconde ajoutée par pièce non posée|[0,Inf[%count% secondes ajoutées par pièce non posée"
     warnings:
         unlinked: "Un résultat de %week% n'est pas encore dans la ligue."
         conflict: "En %week%, les personnes d'un même résultat jouent pour des équipes différentes : le résultat est écarté."
@@ -18822,10 +18830,12 @@ league_manage:
             week_removed: "%week% n’est plus dans la ligue."
             order_saved: "Le nouvel ordre des semaines est enregistré."
             place_renamed: "Le lieu s’appelle maintenant « %place% »."
+            night_at_place: "%night% : le nouveau lieu est %place%."
         place_new_hint: "Un nouveau lieu ? Saisissez-le en ajoutant une soirée."
         already_in: "déjà ici : %week%"
         already_in_league: "Déjà dans la ligue"
         other_events: "Autres événements"
+        new_order: "Nouvel ordre des semaines"
     add_nights:
         title: "Ajouter ces soirées"
         heading: "Soirées de %event%"

@@ -122,6 +122,7 @@ final class LeagueWeekRows
     {
         $names = array_map(static fn (LeagueDivision|LeagueGroup $item): string => $item->name, [...$divisions, ...$sides]);
         $shown = [];
+        $places = array_values(array_unique(array_merge(...array_map(static fn (array $week): array => array_column($week['nights'], 'place'), $weeks))));
 
         foreach ($weeks as $position => $week) {
             foreach ($week['nights'] as $night) {
@@ -129,7 +130,8 @@ final class LeagueWeekRows
                     ...$shown[$night['roundId']] ?? $names,
                     $week['name'],
                     $translator->trans('league_manage.week_label', ['%n%' => $position + 1]),
-                    $night['place'],
+                    // Named after another of the league's places: the night has moved, its name has not
+                    ...$night['place'] !== '' ? $places : [],
                     ...$night['makeUp'] ? ['make-up', $translator->trans('league_manage.weeks.make_up')] : [],
                 ];
             }

@@ -97,7 +97,10 @@
     {% if now.next and not now.next.today %}{% set to_do_shown = to_do_shown|merge([now.next]) %}{% endif %}
     {% if league.weeks is empty %}
         {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|trans, text: 'league_manage.overview.no_weeks'|trans, attr: 'data-league-no-weeks'} %}
-            {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_manage.overview.set_up_weeks'|trans }}</a>{% endblock %}
+            {% block actions %}
+                <a href="{{ weeks_url }}" class="btn btn-primary">{{ 'league_manage.overview.set_up_weeks'|trans }}</a>
+                {% if not league.published %}<a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_wizard.entry.continue_title'|trans }}</a>{% endif %}
+            {% endblock %}
         {% endembed %}
     {% elseif to_do_shown is not empty %}
         <section class="mng-section" data-league-to-do>
@@ -118,6 +121,7 @@
                                 many_events: many_events,
                                 works: night.mayEdit,
                                 quiet: night.mayEdit and night.toCome,
+                                keep_work: true,
                                 back: back,
                                 is_main: now.main and now.main.roundId == night.roundId,
                                 waiting_in_table: night.roundId in warned,
@@ -145,7 +149,7 @@
         {% set problems = problems|merge([{kind: 'partner_not_linked', text: 'league_manage.warnings.partner_not_linked'|trans({'%count%': partners_to_link}), url: path('league_teams', {leagueId: league_id}) ~ '#partners', link: 'league_manage.overview.link_partners'|trans}]) %}
     {% endif %}
     {% if league.unlinked is not empty %}
-        {% set problems = problems|merge([{kind: 'unlinked', attr: {'data-league-unlinked-count': league.unlinked|length}, text: 'league_manage.overview.unlinked'|trans({'%count%': league.unlinked|length}), url: path('league_teams', {leagueId: league_id}), link: 'organizer.show'|trans}]) %}
+        {% set problems = problems|merge([{kind: 'unlinked', attr: {'data-league-unlinked-count': league.unlinked|length}, text: 'league_manage.overview.unlinked'|trans({'%count%': league.unlinked|length}), url: path('league_teams', {leagueId: league_id}) ~ '#not-in-league', link: 'organizer.show'|trans}]) %}
     {% endif %}
     {# The other warnings, one row per kind: the first in words, the rest of the kind behind "and 4 more". A night's own
        "its teams wait" stands with the night above; the results not in the league are counted in one row #}
@@ -239,6 +243,7 @@
                                         </li>
                                     {% endfor %}
                                 </ul>
+                                <div class="mng-card-foot"><a href="{{ weeks_url }}#week-{{ week.id }}" class="mng-quiet">{{ 'league_manage.overview.open_week'|trans({'%week%': week_labels[week.id]}) }}</a></div>
                             </details>
                         </li>
                     {% endfor %}

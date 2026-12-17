@@ -129,7 +129,7 @@
     {# Not in the league yet - organiser only (J6). The ticks belong to the form under the list (form="…"), so a row can
        hold its own "Decide" too #}
     {% if page.unlinked is not empty %}
-        <section class="mng-section" data-league-unlinked>
+        <section class="mng-section" id="not-in-league" data-league-unlinked>
             {{ include('organizer/_section_head.html.twig', {title: 'league_link.unlinked.title'|trans, help: 'league_link.unlinked.help'|trans}, with_context: false) }}
             <div class="mng-card mng-card--list">
                 {# "Add all N as new teams" per division: one team per pair (the same people or the same name) #}

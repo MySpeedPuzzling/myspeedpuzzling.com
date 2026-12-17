@@ -18591,7 +18591,7 @@ league_manage:
         puzzles_not_assigned: "{1}共有の夜のパズル1つがまだどのディビジョンにも入っていません。|[0,Inf[共有の夜のパズル%count%個がまだどのディビジョンにも入っていません。"
         warnings: "確認が必要"
         unlinked: "%count%件の結果がまだリーグに入っていません。"
-        no_weeks: "リーグにはまだ週がありません。夜を週に振り分けると表が表示されます。"
+        no_weeks: "夜を週に振り分けると、ここに表が表示されます。"
         set_up_weeks: "週を設定"
         preview: "現在の順位表"
         preview_help: "公開・未公開を問わず、入力済みのすべての結果を含みます。ほかの人には公開済みの結果だけが表示されます。"
@@ -18622,6 +18622,7 @@ league_manage:
         open_event: "イベントを開く"
         table: "順位表"
         show_all_teams: "全%count%チームを表示"
+        open_week: "「週」で開く：%week%"
     publish:
         title: "公開ページ"
         publish: "リーグを公開"
@@ -18639,13 +18640,14 @@ league_manage:
         basics: "リーグ"
         rules: "結果の集計方法"
         rules_intro: "以下はいつでも変更できます。表は結果から計算し直されます。"
-        save: "保存"
         danger_zone: "リーグを削除"
         delete_help: "リーグを週、チーム、リンクとともに削除します。イベント、その夜、結果はそのまま残ります。"
         delete: "リーグを削除…"
         delete_confirm: "「%name%」を完全に削除しますか？"
         delete_yes: "はい、削除します"
         delete_owner_only: "このリーグを削除できるのは %home% のオーナーだけです。"
+        row_name: "名前とアドレス"
+        no_description: "説明はまだありません"
     rules:
         family:
             scoring: "週の採点方法"
@@ -18679,6 +18681,12 @@ league_manage:
             int_list: "%min%から%max%までの整数をカンマ区切りで入力してください（最大%items%個）。"
             invalid: "この値は使えません。"
             newer_version: "この設定はMySpeedPuzzlingの新しいバージョンで保存されました。ページを再読み込みしてもう一度お試しください。"
+        together: "つまり"
+        more: "その他の設定"
+        nothing:
+            tieBreaks: "合計が同じチームは同順位"
+            awards: "なし"
+        round_score_now: "{0}足りないピースの加算なし|[0,Inf[置けなかったピース1つにつき%count%秒加算"
     warnings:
         unlinked: "%week%の結果がまだリーグに入っていません。"
         conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
@@ -18790,10 +18798,12 @@ league_manage:
             week_removed: "%week%をリーグから外しました。"
             order_saved: "週の新しい順番を保存しました。"
             place_renamed: "場所の名前を「%place%」に変更しました。"
+            night_at_place: "%night%の会場は%place%になりました。"
         place_new_hint: "新しい場所は、夜を追加するときに入力してください。"
         already_in: "%week%に登録済み"
         already_in_league: "すでにリーグに登録済み"
         other_events: "その他のイベント"
+        new_order: "週の新しい並び順"
     add_nights:
         title: "この夜を追加"
         heading: "%event%の夜"

@@ -38,9 +38,12 @@ readonly final class LeagueWeeksChange
     public function of(array $before, array $after, array $weekRounds, array $renames): array
     {
         $labels = [];
+        $days = [];
 
+        // The night's place as it is now - the one before only for a night that is gone
         foreach ($weekRounds as $weekRound) {
-            $labels[$weekRound->round->id->toString()] ??= $this->labelOf($weekRound);
+            $labels[$weekRound->round->id->toString()] = $this->labelOf($weekRound);
+            $days[$weekRound->round->id->toString()] = $this->dayOf($weekRound);
         }
 
         $changes = [];
@@ -61,14 +64,15 @@ readonly final class LeagueWeeksChange
         foreach ($nightsAfter as $roundId => $night) {
             $was = $nightsBefore[$roundId] ?? null;
 
-            if ($was !== null && $was === $night) {
+            if ($was !== null && $was['weeks'] === $night['weeks'] && $was['choices'] === $night['choices']) {
                 continue;
             }
 
             $moved = $was === null || $was['weeks'] !== $night['weeks'];
+            $elsewhere = !$moved && count($night['places']) === 1 && $night['places'] !== $was['places'] && reset($night['places']) !== '';
             $changes[] = [
-                $moved ? 'night_in_week' : 'night_saved',
-                ['%night%' => $labels[$roundId] ?? '', '%week%' => implode(', ', array_map(fn (string $id): string => $this->nameOf($weeksAfter[$id]), $night['weeks']))],
+                $moved ? 'night_in_week' : ($elsewhere ? 'night_at_place' : 'night_saved'),
+                ['%night%' => ($elsewhere ? $days[$roundId] ?? null : $labels[$roundId] ?? null) ?? '', '%place%' => reset($night['places']), '%week%' => implode(', ', array_map(fn (string $id): string => $this->nameOf($weeksAfter[$id]), $night['weeks']))],
                 LeagueWeekRows::anchor($roundId),
             ];
         }
@@ -114,12 +118,14 @@ readonly final class LeagueWeeksChange
      */
     public function labelOf(LeagueWeekRound $weekRound): string
     {
+        return implode(', ', array_filter([$this->dayOf($weekRound), $weekRound->place ?? ''], static fn (string $part): bool => $part !== ''));
+    }
+
+    private function dayOf(LeagueWeekRound $weekRound): string
+    {
         $day = $weekRound->round->startsAt->setTimezone(new DateTimeZone($weekRound->round->displayTimezone()))->format('Y-m-d');
 
-        return implode(', ', array_filter([
-            $this->eventsPageDates->format(new DateTimeImmutable($day, new DateTimeZone('UTC')), 'MMMEd'),
-            $weekRound->place ?? '',
-        ], static fn (string $part): bool => $part !== ''));
+        return $this->eventsPageDates->format(new DateTimeImmutable($day, new DateTimeZone('UTC')), 'MMMEd');
     }
 
     public function labelOfNew(LeagueNight $night): string
@@ -178,7 +184,7 @@ readonly final class LeagueWeeksChange
      * @param array<string, array{rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool, place: string, sideId: null|string}>, ...}> $weeks
      * @param array<string, string> $renames a renamed place is no change of its nights
      *
-     * @return array<string, array{weeks: list<string>, choices: list<string>}>
+     * @return array<string, array{weeks: list<string>, choices: list<string>, places: array<string, string>}>
      */
     private static function nights(array $weeks, array $renames): array
     {
@@ -188,6 +194,7 @@ readonly final class LeagueWeeksChange
             foreach ($week['rounds'] as $round) {
                 $place = $renames[LeaguePlaceName::key($round['place'])] ?? $round['place'];
                 $nights[$round['roundId']]['weeks'][$weekId] = $weekId;
+                $nights[$round['roundId']]['places'][LeaguePlaceName::key($place)] = $place;
                 $nights[$round['roundId']]['choices'][] = implode('|', [$round['divisionId'] ?? '', $round['makeUp'] ? '1' : '0', LeaguePlaceName::key($place), $round['sideId'] ?? '']);
             }
         }
@@ -195,7 +202,7 @@ readonly final class LeagueWeeksChange
         return array_map(static function (array $night): array {
             sort($night['choices']);
 
-            return ['weeks' => array_values($night['weeks']), 'choices' => $night['choices']];
+            return ['weeks' => array_values($night['weeks']), 'choices' => $night['choices'], 'places' => $night['places']];
         }, $nights);
     }
 }

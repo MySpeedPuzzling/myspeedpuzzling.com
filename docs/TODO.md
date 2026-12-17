@@ -122,7 +122,10 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Store numbers, set up 2026-12-14: Apple's reports ordered, the "Sales and Reports" key and the Google bucket in Infisical
 - [ ] Store numbers: Google answered 403 right after the permission was given (it may take a day) - does the 09:18 import read both stores by 2026-12-16? Then compare one day with both consoles
 - [x] iOS launch day 2026-12-14: `APP_PUBLIC_SINCE_IOS` on lily, the iPhone link leads to the App Store, buttons on the Puzzle Tracker App page
-- [ ] Android launch day: `APP_PUBLIC_SINCE_ANDROID` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
+- [ ] First days of January 2027: the Android icon without the Santa hat - a version from main + the normal Play icon (`docs/features/mobile-apps/store/production-access.md`)
+- [x] Android launch day 2026-12-17: `APP_PUBLIC_SINCE_ANDROID` + `STREAK_WIDGET_PUBLIC=1` + `STORE_BILLING_DISCOUNTS_ANDROID` on lily, `/get-app` leads to Google Play
+- [ ] Android: one test purchase with a percentage voucher (sold since 2026-12-17, none checked yet)
+- [ ] The next Android release needs a number above 1.2.0: build 1577 is `5686477de`, main has more
 - [ ] "Puzzle Tracker" in the App Store search: our place in us, gb, cz, de once a week (2026-12-14, release day: cz 58th, others not in the list yet); App Store 1.1.0 carries the new names
 - [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
 - [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
@@ -301,8 +304,6 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
 - [ ] My puzzling (2026-12-15, widget.md "My puzzling"), Android built for 1.1.0: the same walk on a real phone with a
   release build - place it, Reconfigure, the upgrade from 1.0.0 with a widget placed, one night offline
-- [ ] Once 1.1.0 is out in both stores: `STREAK_WIDGET_PUBLIC=1` on lily, so the list of members' benefits (website and
-  apps from 1.1.0 on) names the streak on the home screen (`docs/features/feature_flags.md`)
 
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
 
@@ -971,9 +972,8 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
       their own in its picker from 1.1.0 on (`widget.md`). Left: iOS - My puzzling comes in its own pull request for
       1.1.0, Puzzlers I follow there is not planned yet (the endpoint is ready).
 - [ ] Launch checklist from the production purchase test (2026-12-03, `billing-runbook.md`; all store paths passed:
-      Android test + real charge with refund, iOS TestFlight): right before the Play production release untick the
-      "MSP closed testers" list in Play Console → License testing (else those testers get free test purchases in
-      production - Jan agreed); delete the three purchase-test accounts on production (Jan's +aliases / company
+      Android test + real charge with refund, iOS TestFlight): ~~untick the "MSP closed testers" list in
+      Play Console → License testing~~ (done 2026-12-17 after the release, "MSP team" stays for our own free test purchases); delete the three purchase-test accounts on production (Jan's +aliases / company
       address, Jan agreed to keep them until then); after the App Store release drop `--store=google_play`
       from the lily reconcile cron row (the marker is `.on` again since 2026-12-04, Google Play only), re-run the Apple production test
       notification and turn Streamlined Purchasing off once an approved binary has the purchase-intent APIs. Selling
@@ -2155,7 +2155,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       to its date. Shipped #805 (2026-12-12). Allison's mail #638 went out before it shipped and does not mention it
       (F303 cancelled) - tell her in a later mail if wanted.
 - [x] Online events with a country show its flag next to "Online" (events page, organization/series pages, event search)
-      - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built in #829
+      - an organisation's virtual events for one country only. Promised to the organiser (MSP #644, follow-up F305). Built in #829
       (2026-12-12).
 - [x] Predictions for repeats learn each player's own miss after a long break - v10 (PR #873), shown since 2026-12-15:
       ~0.55 % closer on all repeats, ~1.7 % after 3-12 month breaks (10-gap-experiments.md E9). The player who
@@ -2196,11 +2196,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       "Wrong crops".
 - [ ] Online rounds: a time-lapse per participant, rendered after the round from pictures the phone sends straight to S3
       - event timer in the corner stopping at the official time, organiser + MSP logo, download for the puzzler,
-      optional short-lived viewing on the results page (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to
-      Amanda (MSP #689, follow-up F333).
+      optional short-lived viewing on the results page (wanted for an organiser's test events in February 2027). Promised to
+      them (MSP #689, follow-up F333).
 - [ ] Online rounds: an after-room for finished puzzlers - video, voice and chat, muted by default with raised hands,
       optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
-      (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to Amanda (MSP #689, follow-up F334).
+      (wanted for an organiser's test events in February 2027). Promised to them (MSP #689, follow-up F334).
 - [ ] Collection types: the types, the form and the Wishlist type (a part of the wishlist for chosen people, with "Ask to
       borrow") are built. Left: tell the member who asked (MSP #691, follow-up F336), the library page with its order, and
       adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.

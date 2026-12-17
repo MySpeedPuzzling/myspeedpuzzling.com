@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Value;
 
 /**
  * A round's start typed between 0:00 and 6:59 - the organiser is asked to double-check it (an afternoon start typed as
- * 2:00 instead of 14:00, Canadian Jigsaw Puzzle Association 2026-12-12). Only a nudge: night starts are real (24-hour
+ * 2:00 instead of 14:00, an organiser's report 2026-12-12). Only a nudge: night starts are real (24-hour
  * marathons, other continents), nothing is ever refused. The time is the last "H:MM" of the value, so "2:00",
  * "02:00", "2026-12-14T02:00" and "14.12.2026 02:00" all read as 2:00.
  *

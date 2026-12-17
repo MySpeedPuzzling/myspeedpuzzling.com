@@ -55,7 +55,7 @@ $PY -B tools/store-assets/icon/build_icons.py --install prism --android-only --s
 
 Android: logo and hat together are fitted into the same 34 dp circle as the normal icon, so no launcher shape cuts the
 bobble; the themed (one-colour) icon has the hat's lines too. The hat lives only on the release branch
-`android-1-1-0-santa` (build 1496 = build 1495 + the icon), never in main: the next Android version from main brings the
+`android-1-2-0-santa` (build 1577 = the testers' build 1539 + the icon), never in main: the next Android version from main brings the
 normal icon back by itself. The Play listing icon is changed by hand in the Console, and back with that version.
 
 ## Launch / splash screen - `icon/build_splash.py`

@@ -140,7 +140,7 @@ never here.
   production as a `store_notification` row with outcome `test`.
 - `play-api` invited with the app permissions: view app information, view app quality information, view financial
   data, manage orders and subscriptions.
-- License testing: the e-mail lists "MSP closed testers" and "MSP team".
+- License testing: only the e-mail list "MSP team" since 2026-12-17 ("MSP closed testers" would buy for free in the public app).
 - Subscription **`membership`**: base plans `monthly` and `yearly`, offers `monthly-trial` and `yearly-trial`
   (developer determined, tag `trial`, 1 week), all active, 175 countries; pause **off**.
   - Prices entered tax-inclusive per country: the 23 euro countries €6 / €60, CZ 150 / 1,500 Kč, US $6 / $60, UK and

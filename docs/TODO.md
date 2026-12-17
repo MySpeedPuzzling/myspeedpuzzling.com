@@ -911,7 +911,7 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
 - [ ] Ranking over time (`leagues/ranking.md`): the nightly `myspeedpuzzling:recalculate-rankings` needs its cron line on lily (`30 3 * * *`)
 - [ ] Ranking over time: API v1 and the internal API list seasons only - add rankings (lines, people) once somebody asks
-- [ ] Ranking over time: two lists' events found twice are named by their file; a list renamed in the file itself (not the event) is not told apart beyond that
+- [ ] Ranking over time (`leagues/ranking.md` "One event from two sources"): two different events of one day with mostly the same people (≥ 2 and ≥ half) both count until the organiser answers - measure on real lists whether this asks too often, and lower or raise the share in `RankingDoubles`
 - [ ] Ranking over time: "It starts at the door" (venue-parts §8) - asking for more than a first name at check-in when the name is on the event's list already belongs to `venue-teams-check-in`
 - [ ] Puzzle plan, "Who sees the plan": the internal API neither reads nor sets it; an open league page shows "Your puzzle" on its next load, not at the night's start by itself; the competitor page (QR tag) does not show it
 - [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,

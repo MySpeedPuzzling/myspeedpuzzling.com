@@ -292,6 +292,7 @@ final class RankingPagesTest extends WebTestCase
         self::assertSame('shown', $crawler->filter('[data-ranking-names]')->attr('data-ranking-names'));
         $this->browser->submit($crawler->filter('[data-ranking-imports] form')->form());
         self::assertResponseStatusCodeSame(303);
+        self::assertStringEndsWith('/en/manage-ranking/' . $ranking . '/settings', (string) $this->browser->getResponse()->headers->get('Location'), 'back where it was switched');
         $this->get($page);
         self::assertStringNotContainsString('Kim Marsh', $this->text());
         self::assertSelectorNotExists('[data-ranking-names-hidden]', 'the note is for the organisers of a preview');
@@ -341,6 +342,7 @@ final class RankingPagesTest extends WebTestCase
         $crawler = $this->get('/en/manage-ranking/' . $ranking);
         $crawler = $this->browser->click($crawler->filter('[data-ranking-twice] a')->link());
         self::assertSame('open', $crawler->filter('[data-ranking-pair]')->attr('data-ranking-pair'));
+        self::assertStringContainsString('points.csv', $crawler->filter('[data-ranking-pair]')->text(), 'the list is named by its file');
         $this->browser->submit($crawler->filter('[data-ranking-pair] button[value="brought"]')->form());
         self::assertResponseStatusCodeSame(303, $this->text());
         $crawler = $this->browser->followRedirect();

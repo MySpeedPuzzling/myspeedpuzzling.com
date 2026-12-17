@@ -52,6 +52,12 @@ final class RankingDoubles
                 [$brought, $other] = [$theirs[$key], $theirs[$otherKey]];
                 $pairKey = RankingPairFound::keyOf($brought->eventKey, $other->eventKey);
                 $pairs[$pairKey] ??= [$brought, $other, []];
+
+                // One event in three lists is one pair: the same two lists name it at every count, whatever the order of the lines
+                if ([$brought->listId ?? '', $other->listId ?? ''] < [$pairs[$pairKey][0]->listId ?? '', $pairs[$pairKey][1]->listId ?? '']) {
+                    [$pairs[$pairKey][0], $pairs[$pairKey][1]] = [$brought, $other];
+                }
+
                 $pairs[$pairKey][2][$personId] = true;
                 $meetings[$personId][] = [$key, $otherKey, $pairKey];
             }

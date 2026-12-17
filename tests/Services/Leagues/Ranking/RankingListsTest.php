@@ -138,6 +138,24 @@ final class RankingListsTest extends KernelTestCase
         self::assertSame([], $this->pairs($ranking));
     }
 
+    public function testOneEventInThreeListsIsOnePairThatStaysAsItIsAtTheNextCount(): void
+    {
+        $ranking = $this->data->ranking();
+        $list = [RankingData::imported('Robin Vale', 'Cup 1', '2026-01-10', 40), RankingData::imported('Kim Marsh', 'Cup 1', '2026-01-10', 30)];
+        $lists = [$this->import($ranking, $list), $this->import($ranking, $list), $this->import($ranking, $list)];
+        sort($lists);
+        $stored = fn (): array => $this->data->database->fetchAllNumeric('SELECT brought, other, people FROM league_ranking_event_pair WHERE league_id = :league', ['league' => $ranking]);
+
+        self::assertSame(['Cup 1 / Cup 1 (2), open'], $this->pairs($ranking));
+        $pair = array_values($this->data->repository->eventPairs($this->data->league($ranking)))[0];
+        self::assertSame([$lists[0], $lists[1]], [$pair->brought['list'] ?? null, $pair->other['list'] ?? null], 'the same two lists name it, whatever the order of the lines');
+        self::assertSame(['Robin Vale 40 (1)', 'Kim Marsh 30 (1)'], $this->totals($ranking));
+
+        $before = $stored();
+        $this->data->bus->dispatch(new RecalculateRanking($ranking), [new TransportNamesStamp(['sync'])]);
+        self::assertSame($before, $stored());
+    }
+
     public function testTheSamePeopleOnOneDayAtAnEventOfAnotherNameAreOnlyAskedAbout(): void
     {
         $this->data->event('Riverbend Evening', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900, 'Zoe Field' => 2000]);

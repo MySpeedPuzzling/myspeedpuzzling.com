@@ -52,6 +52,6 @@ readonly final class ConnectRankingPersonHandler
             throw new RankingAccountTaken($theirs->id->toString());
         }
 
-        $this->answers->connect($league, $person, $player);
+        $this->answers->account($league, $person, $player);
     }
 }

@@ -87,7 +87,7 @@ readonly final class RankingAnswers
         $league->rankingChanged($this->clock->now());
     }
 
-    public function connect(League $league, LeagueRankingPerson $person, Player $player): void
+    public function account(League $league, LeagueRankingPerson $person, Player $player): void
     {
         $person->linkAccount($player, byOrganiser: true);
         $all = $this->repository->points($league);

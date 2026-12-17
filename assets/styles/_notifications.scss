@@ -363,6 +363,18 @@ $ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
     }
 }
 
+// The dropdown on a 360 px phone: two pills still share the line with the hands and the bubble
+@container (max-width: 339.98px) {
+    .ntf-facts {
+        column-gap: 4px;
+    }
+
+    .ntf-result .social-compact {
+        gap: 4px;
+        min-width: 70px;
+    }
+}
+
 // --- The puzzle -------------------------------------------------------------------------------------------------------
 
 .ntf-side {

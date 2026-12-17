@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\DoneItemResponder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SelectedPuzzlesCollectionTarget;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
 use SpeedPuzzling\Web\Value\PuzzleSelection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -86,14 +87,13 @@ final class ReceiveOrderedPuzzleController extends AbstractController
             throw new NotPossibleOnThisList();
         }
 
-        $choices = [$this->translator->trans('collections.system_name') => Collection::SYSTEM_ID];
+        $choices = [];
         $collections = $player->activeMembership ? $this->getPlayerCollections->byPlayerId($player->playerId, true) : [];
 
-        if ($player->activeMembership) {
-            foreach ($collections as $collection) {
-                if ($collection->collectionId !== null && $collection->countsAsOwned()) {
-                    $choices[$collection->name] = $collection->collectionId;
-                }
+        // Own puzzles only, in the library's order (null = the system collection)
+        foreach (CollectionOrder::withMain($collections) as $collection) {
+            if ($collection === null || $collection->countsAsOwned()) {
+                $choices[$collection->name ?? $this->translator->trans('collections.system_name')] = $collection->collectionId ?? Collection::SYSTEM_ID;
             }
         }
 

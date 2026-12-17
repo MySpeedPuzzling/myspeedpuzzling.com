@@ -56,6 +56,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
 use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\ScanSurface;
 use SpeedPuzzling\Web\Services\Barcode\EanScanMissRecorder;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
@@ -1683,6 +1684,16 @@ final class MultiscanTray
     }
 
     /**
+     * The target picker's options in the library's order, null = the system collection
+     *
+     * @return list<null|CollectionOverview>
+     */
+    public function targetOptions(): array
+    {
+        return CollectionOrder::withMain($this->collectionOptions());
+    }
+
+    /**
      * @return list<CollectionOverview>
      */
     public function collectionOptions(): array
@@ -1951,12 +1962,11 @@ final class MultiscanTray
             }
         }
 
-        $options = [['id' => Collection::SYSTEM_ID, 'name' => null, 'count' => $counts[Collection::SYSTEM_ID] ?? 0]];
+        $options = [];
 
-        foreach ($this->collectionOptions() as $collection) {
-            if ($collection->collectionId !== null) {
-                $options[] = ['id' => $collection->collectionId, 'name' => $collection->name, 'count' => $counts[$collection->collectionId] ?? 0];
-            }
+        foreach (CollectionOrder::withMain($this->collectionOptions()) as $collection) {
+            $id = $collection->collectionId ?? Collection::SYSTEM_ID;
+            $options[] = ['id' => $id, 'name' => $collection?->name, 'count' => $counts[$id] ?? 0];
         }
 
         return $options;

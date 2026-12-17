@@ -11,68 +11,27 @@
     {# The header names the player and its Library tab the page - the title stays for search engines and screen readers #}
     <h1 class="visually-hidden">{{ isOwnProfile ? 'collections.title'|trans : 'collections.title_other'|trans({'%name%': profile_name(player)}) }}</h1>
     {% if isOwnProfile and is_native_app() %}
-        {# The apps (R4-21, polish.md "Night 2026-12-04"): the two everyday actions as buttons, the rest behind ⋯ instead of
-           seven small buttons in three rows #}
-        <div class="d-flex gap-2 mb-4 native-library-toolbar" data-testid="native-library-toolbar">
-            <a href="{{ path('puzzle_add') }}?mode=collection" class="btn btn-outline-primary flex-grow-1">
+        {{ include('puzzle_library/_toolbar_menu.html.twig', {testid: 'native-library-toolbar', extra_class: 'mb-3'}) }}
+    {% elseif isOwnProfile %}
+        {{ include('puzzle_library/_toolbar_menu.html.twig', {testid: 'library-toolbar-phone', extra_class: 'mb-3 d-md-none'}) }}
+        <div class="d-none d-md-flex flex-wrap justify-content-end gap-2 mb-4">
+            <a href="{{ path('puzzle_picker') }}" class="btn btn-sm btn-outline-primary puzzle-picker-entry" title="{{ 'puzzle_picker.title'|trans }}">
+                <i class="bi bi-shuffle me-1"></i>{{ 'puzzle_picker.menu_label'|trans }}
+            </a>
+            <a href="{{ path('puzzle_add') }}?mode=collection" class="btn btn-sm btn-outline-primary">
                 {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'collections.add_puzzle_form.button'|trans }}
             </a>
-            {{ include('multiscan/_entry_button.html.twig', {extra_class: 'flex-grow-1 btn-native-library'}) }}
-            <div class="dropdown">
-                <button type="button" class="btn btn-outline-secondary h-100" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
-                    <i class="bi bi-three-dots" aria-hidden="true"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="{{ path('puzzle_picker') }}"><i class="bi bi-shuffle me-2"></i>{{ 'puzzle_picker.menu_label'|trans }}</a></li>
-                    <li>
-                        {% if logged_user.profile.activeMembership %}
-                            <a class="dropdown-item" href="{{ path('create_collection') }}" data-turbo="true" data-turbo-frame="modal-frame"><i class="bi bi-plus-lg me-2"></i>{{ 'collections.create.button'|trans }}</a>
-                        {% else %}
-                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"><i class="ci-locked me-2"></i>{{ 'collections.create.button'|trans }}</button>
-                        {% endif %}
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item" href="{{ path('my_data', {tab: 'puzzles'}) }}" data-testid="library-my-data"><i class="bi bi-table me-2"></i>{{ 'my_data.title'|trans }}</a></li>
-                    <li><a class="dropdown-item" href="{{ path('data_imports') }}" data-testid="library-import"><i class="bi bi-file-earmark-spreadsheet me-2"></i>{{ 'data_import.home.import_button'|trans }}</a></li>
-                    <li><a class="dropdown-item" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library"><i class="bi bi-download me-2"></i>{{ 'collections.export_button'|trans }}</a></li>
-                </ul>
-            </div>
-        </div>
-    {% elseif isOwnProfile %}
-        <div class="d-flex justify-content-md-end mb-4">
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{{ path('puzzle_picker') }}" class="btn btn-sm btn-outline-primary puzzle-picker-entry" title="{{ 'puzzle_picker.title'|trans }}">
-                    <i class="bi bi-shuffle me-1"></i>{{ 'puzzle_picker.menu_label'|trans }}
-                </a>
-                <a href="{{ path('puzzle_add') }}?mode=collection" class="btn btn-sm btn-outline-primary">
-                    {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'collections.add_puzzle_form.button'|trans }}
-                </a>
-                {{ include('multiscan/_entry_button.html.twig', {}) }}
-                <a href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library" class="btn btn-sm btn-outline-secondary" title="{{ 'export.library.heading'|trans }}">
-                    <i class="bi bi-download me-1"></i>{{ 'collections.export_button'|trans }}
-                </a>
-                {# The owner's puzzles as a table, and the way in for a spreadsheet (docs/features/data-import/entry-points.md) - links only #}
-                <a href="{{ path('my_data', {tab: 'puzzles'}) }}" class="btn btn-sm btn-outline-secondary" data-testid="library-my-data">
-                    <i class="bi bi-table me-1"></i>{{ 'my_data.title'|trans }}
-                </a>
-                <a href="{{ path('data_imports') }}" class="btn btn-sm btn-outline-secondary" data-testid="library-import">
-                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>{{ 'data_import.home.import_button'|trans }}
-                </a>
-                {% if logged_user.profile.activeMembership %}
-                    <a href="{{ path('create_collection') }}" class="btn btn-sm btn-primary" data-turbo="true" data-turbo-frame="modal-frame">
-                        <i class="bi bi-plus-lg me-1"></i>{{ 'collections.create.button'|trans }}
-                    </a>
-                {% else %}
-                    <button
-                        type="button"
-                        class="btn btn-sm btn-outline-primary"
-                        data-bs-toggle="modal"
-                        data-bs-target="#membersExclusiveModal"
-                    >
-                        <i class="ci-locked me-1"></i>{{ 'collections.create.button'|trans }}
-                    </button>
-                {% endif %}
-            </div>
+            {{ include('multiscan/_entry_button.html.twig', {}) }}
+            <a href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library" class="btn btn-sm btn-outline-secondary" title="{{ 'export.library.heading'|trans }}">
+                <i class="bi bi-download me-1"></i>{{ 'collections.export_button'|trans }}
+            </a>
+            {# The owner's puzzles as a table, and the way in for a spreadsheet (docs/features/data-import/entry-points.md) - links only #}
+            <a href="{{ path('my_data', {tab: 'puzzles'}) }}" class="btn btn-sm btn-outline-secondary" data-testid="library-my-data">
+                <i class="bi bi-table me-1"></i>{{ 'my_data.title'|trans }}
+            </a>
+            <a href="{{ path('data_imports') }}" class="btn btn-sm btn-outline-secondary" data-testid="library-import">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i>{{ 'data_import.home.import_button'|trans }}
+            </a>
         </div>
     {% endif %}
 
@@ -81,230 +40,58 @@
         <twig:Collections:BarcodesHint />
     {% endif %}
 
-    {# The collection the pickers preselect (docs/features/collections/default-collection.md) - the owner's, members with own collections #}
-    {% set default_collection_id = null %}
-    {% if isOwnProfile and logged_user.profile.activeMembership and collections|filter(c => c.collectionId is not null)|length > 0 %}
-        {% set default_collection_id = logged_user.profile.defaultCollectionId ?? constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') %}
-    {% endif %}
-
-    {% if collections|length > 0 %}
-        <div class="row">
-            {% for collection in collections %}
-                {% set pickable_id = collection.collectionId ?? (collection.isSystemCollection ? constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') : null) %}
-                {# The main collection and custom ones wear their look; the built-in lists keep theirs #}
-                {% set look = collection.look %}
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card shadow-lg border-start border-5 {% if collection.isSolvedPuzzles %} border-teal{% elseif collection.isLendBorrowList %} border-purple{% elseif collection.isSellSwapList %} border-success{% elseif collection.isWishList %} border-info{% elseif collection.isUnsolvedPuzzles %} border-warning{% endif %}"{% if look %} style="border-left-color: {{ look.color.hex }} !important"{% endif %}>
-                        <div class="card-header d-flex justify-content-between align-items-start px-3">
-                            <h5 class="card-title mb-0">
-                                {% if collection.isSolvedPuzzles %}
-                                    <a href="{{ path('solved_puzzles_detail', {playerId: player.playerId}) }}" class="text-decoration-none">
-                                        <i class="bi bi-check2-circle me-1"></i>{{ collection.name }}
-                                    </a>
-                                {% elseif collection.isLendBorrowList %}
-                                    <a href="{{ path('lend_borrow_list_detail', {playerId: player.playerId}) }}" class="text-decoration-none">
-                                        <i class="bi bi-box-arrow-right me-1"></i>{{ collection.name }}
-                                    </a>
-                                    {% if isOwnProfile and not logged_user.profile.activeMembership %}
-                                        <button type="button"
-                                                class="btn btn-outline-secondary btn-xs ms-2"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#membersExclusiveModal">
-                                            <i class="ci-locked me-1"></i>{{ 'membership.members_exclusive_short'|trans }}
-                                        </button>
-                                    {% endif %}
-                                {% elseif collection.isSellSwapList %}
-                                    <a href="{{ path('sell_swap_list_detail', {playerId: player.playerId}) }}" class="text-decoration-none">
-                                        <i class="bi bi-shop me-1"></i>{{ collection.name }}
-                                    </a>
-                                    {% if isOwnProfile and not logged_user.profile.activeMembership %}
-                                        <button type="button"
-                                                class="btn btn-outline-secondary btn-xs ms-2"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#membersExclusiveModal">
-                                            <i class="ci-locked me-1"></i>{{ 'membership.members_exclusive_short'|trans }}
-                                        </button>
-                                    {% endif %}
-                                {% elseif collection.isWishList %}
-                                    <a href="{{ path('wish_list_detail', {playerId: player.playerId}) }}" class="text-decoration-none">
-                                        <i class="bi bi-heart me-1"></i>{{ collection.name }}
-                                    </a>
-                                {% elseif collection.isUnsolvedPuzzles %}
-                                    <a href="{{ path('unsolved_puzzles_detail', {playerId: player.playerId}) }}" class="text-decoration-none">
-                                        <i class="ci-time me-1"></i>{{ collection.name }}
-                                    </a>
-                                {% elseif collection.isSystemCollection %}
-                                    <a href="{{ path('system_collection_detail', {playerId: player.playerId}) }}" class="text-decoration-none">
-                                        {{ include('collections/_look_tile.html.twig', {look: look, size: 'xs'}) }} {{ collection.name }}
-                                    </a>
-                                {% else %}
-                                    <a href="{{ path('collection_detail', {collectionId: collection.collectionId}) }}" class="text-decoration-none">
-                                        {{ include('collections/_look_tile.html.twig', {look: look, size: 'xs'}) }} {{ collection.name }}
-                                    </a>
-                                {% endif %}
-                                {% if default_collection_id is not null and pickable_id == default_collection_id %}
-                                    <span class="badge bg-primary rounded-pill fs-xs fw-normal align-middle ms-1" data-testid="default-collection-badge">{{ 'collections.default.badge'|trans }}</span>
-                                {% endif %}
-                            </h5>
-                            {% if isOwnProfile %}
-                                <div class="dropdown">
-                                    <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
-                                            type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}">
-                                        <i class="ci-menu" aria-hidden="true"></i>
-                                    </button>
-                                    <ul class="dropdown-menu">
-                                        {% if collection.collectionId %}
-                                            <li>
-                                                <a class="dropdown-item" href="{{ path('edit_collection', {'collectionId': collection.collectionId, 'return': path('puzzle_library', {playerId: player.playerId}), 'return_title': 'collections.meta.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                                                    <i class="bi bi-pencil me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                </a>
-                                            </li>
-                                            {% if default_collection_id is not null and pickable_id is not null and pickable_id != default_collection_id %}
-                                                <li>{{ include('collections/_make_default_button.html.twig', {collection_id: pickable_id, return_path: path('puzzle_library', {playerId: player.playerId})}) }}</li>
-                                            {% endif %}
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li>
-                                                <button class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ collection.collectionId }}">
-                                                    <i class="bi bi-trash me-1"></i>{{ 'collections.delete.button'|trans }}
-                                                </button>
-                                            </li>
-                                        {% elseif collection.isLendBorrowList %}
-                                            {% if logged_user.profile.activeMembership %}
-                                                <li>
-                                                    <a class="dropdown-item" href="{{ path('edit_lend_borrow_list_settings', {'playerId': player.playerId, 'return': path('puzzle_library', {playerId: player.playerId}), 'return_title': 'collections.meta.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                                                        <i class="bi bi-pencil me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                    </a>
-                                                </li>
-                                            {% else %}
-                                                <li>
-                                                    <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                                        <i class="ci-locked me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                    </button>
-                                                </li>
-                                            {% endif %}
-                                        {% elseif collection.isSellSwapList %}
-                                            {% if logged_user.profile.activeMembership %}
-                                                <li>
-                                                    <a class="dropdown-item" href="{{ path('edit_sell_swap_list_settings', {'playerId': player.playerId, 'return': path('puzzle_library', {playerId: player.playerId}), 'return_title': 'collections.meta.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                                                        <i class="bi bi-pencil me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a class="dropdown-item" href="{{ path('sold_swapped_history', {'playerId': player.playerId}) }}">
-                                                        <i class="bi bi-clock-history me-1"></i>{{ 'sell_swap_list.history.menu'|trans }}
-                                                    </a>
-                                                </li>
-                                            {% else %}
-                                                <li>
-                                                    <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                                        <i class="ci-locked me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                    </button>
-                                                </li>
-                                            {% endif %}
-                                        {% elseif collection.isWishList %}
-                                            <li>
-                                                <a class="dropdown-item" href="{{ path('edit_wish_list', {'playerId': player.playerId, 'return': path('puzzle_library', {playerId: player.playerId}), 'return_title': 'collections.meta.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                                                    <i class="bi bi-pencil me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                </a>
-                                            </li>
-                                        {% elseif collection.isUnsolvedPuzzles %}
-                                            <li>
-                                                <a class="dropdown-item" href="{{ path('edit_unsolved_puzzles', {'playerId': player.playerId, 'return': path('puzzle_library', {playerId: player.playerId}), 'return_title': 'collections.meta.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                                                    <i class="bi bi-pencil me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                </a>
-                                            </li>
-                                        {% elseif collection.isSolvedPuzzles %}
-                                            <li>
-                                                <a class="dropdown-item" href="{{ path('edit_solved_puzzles', {'playerId': player.playerId, 'return': path('puzzle_library', {playerId: player.playerId}), 'return_title': 'collections.meta.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                                                    <i class="bi bi-pencil me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                </a>
-                                            </li>
-                                        {% else %}
-                                            <li>
-                                                <a class="dropdown-item" href="{{ path('edit_system_collection', {'playerId': player.playerId, 'return': path('puzzle_library', {playerId: player.playerId}), 'return_title': 'collections.meta.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                                                    <i class="bi bi-pencil me-1"></i>{{ 'collections.edit.button'|trans }}
-                                                </a>
-                                            </li>
-                                            {% if default_collection_id is not null and pickable_id is not null and pickable_id != default_collection_id %}
-                                                <li>{{ include('collections/_make_default_button.html.twig', {collection_id: pickable_id, return_path: path('puzzle_library', {playerId: player.playerId})}) }}</li>
-                                            {% endif %}
-                                        {% endif %}
-                                    </ul>
-                                </div>
-                            {% endif %}
-                        </div>
-                        <div class="card-body py-2">
-                            <div class="d-flex justify-content-between align-items-center">
-                                {% if isOwnProfile and collection.visibility.value == 'shared' %}
-                                    {# Only people I choose: how many, one tap to the list (docs/features/collections/home-collection/sharing.md) #}
-                                    {% set shared_count = shared_with_counts[collection.collectionId ?? 'main']|default(0) %}
-                                    <a href="{{ path('collection_sharing', {collectionId: collection.collectionId ?? 'main'}) }}" class="text-primary small text-decoration-none" data-testid="library-shared-with">
-                                        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}
-                                    </a>
-                                {% elseif isOwnProfile %}
-                                    <div class="{{ collection.isPublic() ? 'text-primary' }} small">
-                                        <i class="bi bi-{{ collection.isPublic() ? 'eye' : 'lock' }} me-1"></i>
-                                        {% if collection.isPublic() %}
-                                            {{ 'collections.visibility.public'|trans }}
-                                        {% else %}
-                                            {{ 'collections.visibility.private'|trans }}
-                                        {% endif %}
-                                    </div>
-                                {% elseif collection.visibility.value == 'shared' %}
-                                    {# Only a chosen viewer is ever shown a shared collection here (CollectionAccess) #}
-                                    <div class="text-primary small" data-testid="library-shared-with-you">
-                                        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.shared_with_you'|trans }}
-                                    </div>
-                                {% endif %}
-
-                                <div class="small">
-                                    {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
-                                    {% if collection.isLendBorrowList %}
-                                        {{ 'lend_borrow.lent_count'|trans({'%count%': collection.lentCount}) }}
-                                        <span class="text-muted">·</span>
-                                        {{ 'lend_borrow.borrowed_count'|trans({'%count%': collection.borrowedCount}) }}
-                                    {% else %}
-                                        {{ 'collections.items_count'|trans({'%count%': collection.itemCount}) }}
-                                    {% endif %}
-                                </div>
-                            </div>
-
-                            {% if collection.description %}
-                                <p class="card-text text-muted mb-0 mt-2 small">{{ collection.description }}</p>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
+    {# Library page (docs/features/collections/types-and-look.md): the five lists as tiles, the collections as rows in the
+       owner's order (CollectionOrder) #}
+    <section aria-labelledby="library-lists-title" class="mb-4">
+        <h2 class="visually-hidden" id="library-lists-title">{{ 'collections.library.lists'|trans }}</h2>
+        <ul class="library-tiles list-unstyled mb-0" data-testid="library-lists">
+            {% for list in lists %}
+                {{ include('puzzle_library/_list_tile.html.twig') }}
             {% endfor %}
-        </div>
-    {% else %}
-        <div class="text-center py-5">
-            <div class="mb-4">
-                <i class="bi bi-collection display-1 text-muted"></i>
-            </div>
-            {% if isOwnProfile %}
-                <h3 class="text-muted">{{ 'collections.empty.title'|trans }}</h3>
-                <p class="text-muted">{{ 'collections.empty.message'|trans }}</p>
-                <p class="fs-sm" data-testid="empty-list-import">{{ 'import_guide.entry.puzzles_question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></p>
-                {% if logged_user.profile.activeMembership %}
-                    <a href="{{ path('create_collection') }}" class="btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i>{{ 'collections.create.button'|trans }}
+        </ul>
+    </section>
+
+    {% if collections is not empty %}
+        {# The collection the pickers preselect (docs/features/collections/default-collection.md) - the owner's, members with own collections #}
+        {% set default_collection_id = null %}
+        {% if isOwnProfile and logged_user.profile.activeMembership and collections|filter(c => c.collectionId is not null)|length > 0 %}
+            {% set default_collection_id = logged_user.profile.defaultCollectionId ?? constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') %}
+        {% endif %}
+        {% set movable = isOwnProfile and collections|length > 1 %}
+        <section aria-labelledby="library-collections-title" class="library-collections mb-4"{% if movable %} {{ stimulus_controller('library-order', {
+            url: path('reorder_collections'),
+            token: csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Collections\\ReorderCollectionsController::CSRF_TOKEN_ID')),
+            moved: 'collections.library.moved'|trans({'%name%': '{name}', '%position%': '{position}', '%total%': '{total}'}),
+            failed: 'collections.library.failed'|trans,
+            reorder: 'collections.library.reorder'|trans,
+            done: 'collections.library.done'|trans,
+        }) }}{% endif %}>
+            <div class="library-collections-header">
+                <h2 class="h5 mb-0" id="library-collections-title">{{ (isOwnProfile ? 'collections.library.mine' : 'collections.library.theirs')|trans }}</h2>
+                {% if movable %}
+                    <button type="button" class="btn btn-link library-reorder" data-library-order-target="toggle" data-action="library-order#toggle" aria-pressed="false" data-testid="library-reorder">{{ 'collections.library.reorder'|trans }}</button>
+                {% endif %}
+                {% if isOwnProfile and logged_user.profile.activeMembership %}
+                    <a href="{{ path('create_collection') }}" class="btn btn-sm btn-primary library-create" data-turbo="true" data-turbo-frame="modal-frame" data-testid="library-create">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{{ 'collections.create.button'|trans }}</span>
                     </a>
-                {% else %}
-                    <button
-                        type="button"
-                        class="btn btn-outline-primary"
-                        data-bs-toggle="modal"
-                        data-bs-target="#membersExclusiveModal"
-                    >
-                        <i class="ci-locked me-1"></i>{{ 'collections.create.button'|trans }}
+                {% elseif isOwnProfile %}
+                    <button type="button" class="btn btn-sm btn-outline-primary library-create" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="library-create">
+                        <i class="bi bi-plus-lg d-md-none" aria-hidden="true"></i><i class="ci-locked d-none d-md-inline-block" aria-hidden="true"></i><span>{{ 'collections.create.button'|trans }}</span>
                     </button>
                 {% endif %}
-            {% else %}
-                <h3 class="text-muted">{{ 'collections.empty.title_other'|trans }}</h3>
-                <p class="text-muted">{{ 'collections.empty.message_other'|trans({'%name%': profile_name(player)}) }}</p>
-            {% endif %}
-        </div>
+            </div>
+            <ul class="library-rows list-unstyled mb-0" style="--rows-2: {{ (collections|length / 2)|round(0, 'ceil') }}; --rows-3: {{ (collections|length / 3)|round(0, 'ceil') }}" data-library-order-target="list" data-testid="library-collections">
+                {% for collection in collections %}
+                    {{ include('puzzle_library/_collection_row.html.twig', {
+                        shared_count: shared_with_counts[collection.collectionId ?? 'main']|default(0),
+                        first: loop.first,
+                        last: loop.last,
+                    }) }}
+                {% endfor %}
+            </ul>
+            {% if movable %}<p class="visually-hidden" aria-live="polite" data-library-order-target="status"></p>{% endif %}
+        </section>
     {% endif %}
 
     {% if isOwnProfile and shared_with_me is not empty %}

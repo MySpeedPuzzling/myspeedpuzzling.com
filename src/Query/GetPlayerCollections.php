@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Value\CollectionColor;
 use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 
@@ -21,6 +22,8 @@ readonly final class GetPlayerCollections
     }
 
     /**
+     * In the owner's order - CollectionOrder::withMain() puts the main collection among them.
+     *
      * The custom collections the current viewer may see (CollectionAccess): all of them for the owner, public ones
      * for guests and tokens without a player, plus the ones shared with a chosen viewer - in the same statement.
      *
@@ -57,7 +60,7 @@ readonly final class GetPlayerCollections
      */
     public function byPlayerId(string $playerId, bool $includePrivate = true): array
     {
-        return $this->fetch($playerId, $includePrivate ? '' : "AND visibility = 'public'", []);
+        return $this->fetch($playerId, $includePrivate ? '' : "AND collection.visibility = 'public'", []);
     }
 
     /**
@@ -67,11 +70,24 @@ readonly final class GetPlayerCollections
      */
     private function fetch(string $playerId, string $visibilityCondition, array $parameters): array
     {
+        $order = CollectionOrder::sql('collection', 'owner');
+        $beforeMain = CollectionOrder::sqlBeforeMain('collection', 'owner');
+
         $query = <<<SQL
-SELECT id, name, description, visibility, type, icon, color, created_at, player_id
+SELECT
+    collection.id,
+    collection.name,
+    collection.description,
+    collection.visibility,
+    collection.type,
+    collection.icon,
+    collection.color,
+    collection.player_id,
+    {$beforeMain} AS before_main
 FROM collection
-WHERE player_id = :playerId {$visibilityCondition}
-ORDER BY created_at DESC
+JOIN player owner ON owner.id = collection.player_id
+WHERE collection.player_id = :playerId {$visibilityCondition}
+ORDER BY {$order}
 SQL;
 
         $data = $this->database
@@ -90,8 +106,8 @@ SQL;
              *     type: string,
              *     icon: null|string,
              *     color: null|string,
-             *     created_at: string,
              *     player_id: string,
+             *     before_main: bool,
              * } $row
              */
 
@@ -104,6 +120,7 @@ SQL;
                 type: CollectionType::from($row['type']),
                 icon: CollectionIcon::tryFrom($row['icon'] ?? ''),
                 color: CollectionColor::tryFrom($row['color'] ?? ''),
+                beforeMain: $row['before_main'],
             );
         }, $data);
     }

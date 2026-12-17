@@ -218,3 +218,374 @@
         margin-right: .125rem;
     }
 }
+
+// The library page (templates/puzzle_library.html.twig): the five lists as tiles, the collections as one-line rows
+.library-toolbar .btn {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    // German: "Puzzle hinzufügen" and "Scannen" in one row at 375 px
+    padding-inline: .75rem;
+    font-size: .9375rem;
+    white-space: nowrap;
+
+    > i,
+    > svg {
+        flex: none;
+    }
+}
+
+.library-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+
+    // An odd number of tiles: the first one, with the longest line under its name, takes the whole row
+    > :first-child:nth-last-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    @include media-breakpoint-up(lg) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+
+        > :first-child:nth-last-child(odd) {
+            grid-column: auto;
+        }
+    }
+}
+
+.library-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-width: 0;
+    padding: .25rem .125rem .25rem .625rem;
+    background: var(--#{$prefix}body-bg);
+
+    &:hover .library-name {
+        color: var(--#{$prefix}primary);
+    }
+
+    .dropdown-menu {
+        max-width: calc(100vw - 2rem);
+    }
+}
+
+.library-tiles > li,
+.library-rows > li {
+    // The theme gives every <li> one
+    margin: 0;
+}
+
+.library-tile {
+    min-height: 3.375rem;
+    border-radius: .75rem;
+    box-shadow: $box-shadow-sm;
+
+    .library-menu-toggle {
+        width: 2rem;
+    }
+
+    // "6 lent · 0 borrowed" is long in some languages
+    .library-meta {
+        white-space: normal;
+    }
+
+    @include media-breakpoint-down(lg) {
+        gap: .375rem;
+        padding-left: .5rem;
+
+        .library-menu-toggle {
+            width: 1.75rem;
+        }
+
+        .library-mark {
+            width: 30px;
+            height: 30px;
+            font-size: .95rem;
+        }
+
+        .library-name {
+            font-size: .8125rem;
+        }
+    }
+}
+
+.library-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1.05rem;
+
+    &:not([class*="bg-"]) {
+        background: var(--collection-color, #d23a3e);
+    }
+}
+
+.library-text {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.library-name {
+    display: block;
+    color: var(--#{$prefix}heading-color);
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+
+    .library-row & {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: .9375rem;
+    }
+
+    // Short lines rather than half a name
+    .library-tile & {
+        font-size: .875rem;
+        line-height: 1.2;
+        overflow-wrap: break-word;
+        hyphens: auto;
+    }
+}
+
+// A clipped box clips its ::after too, so the whole item's link lies on the text box's level
+.library-item .stretched-link {
+    position: static;
+
+    &:focus-visible::after {
+        outline: 3px solid rgba(var(--#{$prefix}primary-rgb), .45);
+        outline-offset: -3px;
+        border-radius: .75rem;
+    }
+}
+
+.library-meta {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--#{$prefix}secondary-color, #{$text-muted});
+    font-size: .8125rem;
+    line-height: 1.35;
+
+    .badge {
+        margin-left: .25rem;
+        padding: .2em .6em;
+        font-size: .6875rem;
+    }
+
+    // The icon's width before the icon font arrives
+    .bi {
+        display: inline-block;
+        width: 1em;
+    }
+}
+
+// Above the whole item's link
+.library-shared {
+    position: relative;
+    z-index: 2;
+}
+
+// "Shared with you": whose it is
+.library-owner {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+}
+
+.library-count {
+    flex: none;
+    color: var(--#{$prefix}secondary-color, #{$text-muted});
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+
+    &:last-child {
+        padding-right: .625rem;
+    }
+}
+
+.library-menu-toggle,
+.library-handle {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.75rem;
+    padding: 0;
+    color: var(--#{$prefix}secondary-color, #{$text-muted});
+    font-size: 1.125rem;
+}
+
+.library-menu-toggle {
+    border: 0;
+
+    &:hover,
+    &.show {
+        color: var(--#{$prefix}primary);
+    }
+}
+
+.library-collections-header {
+    display: flex;
+    align-items: center;
+    gap: .25rem .75rem;
+    min-height: 2.75rem;
+    margin-bottom: .25rem;
+
+    h2 {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.library-reorder {
+    // Where a finger may be the pointer; a mouse has the handles on hover
+    display: none;
+    min-height: 2.75rem;
+    padding: 0 .5rem;
+
+    @media (any-pointer: coarse) {
+        display: inline-flex;
+        align-items: center;
+    }
+}
+
+.library-create {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+
+    > i {
+        width: 1em;
+    }
+
+    // A phone: the plus alone, the words are in the toolbar's ⋯ and for screen readers
+    @include media-breakpoint-down(md) {
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border-radius: 50%;
+        font-size: 1.25rem;
+
+        > span {
+            @include visually-hidden();
+        }
+    }
+}
+
+// Phones: one white card with lines between the rows. Wide screens: two or three columns of small cards that read from
+// the top down, like the list on a phone - so "Move up" is up.
+.library-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    @include media-breakpoint-down(lg) {
+        border-radius: .75rem;
+        box-shadow: $box-shadow-sm;
+    }
+
+    @include media-breakpoint-up(lg) {
+        grid-auto-flow: column;
+        grid-template-rows: repeat(var(--rows-2), auto);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+    }
+
+    @include media-breakpoint-up(xl) {
+        grid-template-rows: repeat(var(--rows-3), auto);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.library-row {
+    min-height: 3.375rem;
+
+    @include media-breakpoint-down(lg) {
+        + .library-row {
+            border-top: 1px solid var(--#{$prefix}border-color);
+        }
+
+        &:first-child {
+            border-radius: .75rem .75rem 0 0;
+        }
+
+        &:last-child {
+            border-radius: 0 0 .75rem .75rem;
+        }
+
+        &:only-child {
+            border-radius: .75rem;
+        }
+    }
+
+    @include media-breakpoint-up(lg) {
+        border-radius: .75rem;
+        box-shadow: $box-shadow-sm;
+    }
+}
+
+.library-handle {
+    display: none;
+    cursor: grab;
+    // Only here a finger drags the row instead of the page
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+
+    // Its place is kept, so nothing moves when it appears
+    @media (hover: hover) and (pointer: fine) {
+        display: grid;
+        width: 1.5rem;
+        margin-right: -.75rem;
+        opacity: 0;
+        transition: opacity .15s ease;
+
+        .library-row:hover & {
+            opacity: 1;
+        }
+    }
+}
+
+.library-collections.is-reordering {
+    .library-handle {
+        display: grid;
+        width: 2.5rem;
+        margin: 0;
+        opacity: 1;
+    }
+
+    .library-menu {
+        display: none;
+    }
+
+    // A tap beside the handle opens nothing
+    .library-row a {
+        pointer-events: none;
+    }
+}
+
+.library-row-place {
+    opacity: .35;
+}
+
+.library-row-dragged {
+    z-index: 1050;
+    border-radius: .75rem;
+    cursor: grabbing;
+    opacity: 1 !important;
+    box-shadow: $box-shadow !important;
+}

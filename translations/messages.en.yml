@@ -4088,6 +4088,17 @@ navigation:
     home: "Home"
 
 collections:
+    library:
+        lists: "Lists"
+        mine: "My collections"
+        theirs: "Collections"
+        reorder: "Reorder"
+        done: "Done"
+        drag: "Drag to move"
+        move_up: "Move up"
+        move_down: "Move down"
+        moved: "%name%: place %position% of %total%"
+        failed: "The new order couldn't be saved, so your collections are back where they were. Please try again."
     done:
         mark: "Mark as done"
         marked: "Moved to Done."

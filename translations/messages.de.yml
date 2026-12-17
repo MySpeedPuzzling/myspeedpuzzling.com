@@ -3478,6 +3478,17 @@ badges:
   "no_activity": "Keine kürzlichen Aktivitäten"
   "title": "Kürzliche Aktivitäten"
 "collections":
+  library:
+    lists: "Listen"
+    mine: "Meine Sammlungen"
+    theirs: "Sammlungen"
+    reorder: "Sortieren"
+    done: "Fertig"
+    drag: "Zum Verschieben ziehen"
+    move_up: "Nach oben"
+    move_down: "Nach unten"
+    moved: "%name%: Platz %position% von %total%"
+    failed: "Die neue Reihenfolge konnte nicht gespeichert werden, deine Sammlungen stehen wieder wie vorher. Bitte versuch es noch einmal."
   done:
     mark: "Als erledigt markieren"
     marked: "Zu „Erledigt“ verschoben."

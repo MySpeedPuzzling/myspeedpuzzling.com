@@ -1128,6 +1128,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     overflow-wrap: anywhere;
 }
 
+// Room for the × beside the arrow
+.mng .ts-wrapper.single.plugin-clear_button .ts-control {
+    padding-right: 4rem !important;
+}
+
 // Several of a few: ticks that look like the pills they become
 .mng-ticks {
     display: flex;

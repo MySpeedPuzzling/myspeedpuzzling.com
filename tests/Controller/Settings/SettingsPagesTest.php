@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -159,7 +160,7 @@ final class SettingsPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET fair_use_policy_accepted_at = NOW() WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET fair_use_policy_accepted_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
 
         $browser->request('POST', '/en/create-personal-access-token', ['token_name' => 'From elsewhere']);
         self::assertResponseRedirects('/en/settings/developers');

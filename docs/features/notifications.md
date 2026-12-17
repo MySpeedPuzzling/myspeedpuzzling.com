@@ -16,7 +16,7 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
   frame. The first page marks everything read; the later pages read only and keep the marks of the visit (`?since=`).
 - **All / About you** over the page's list (`_filter.html.twig`, the feed's chips; Android with the check): the second
-  leaves the finishes out (`?filter=you`). Links that replace the page (no history entry - Back from a result in the
+  leaves the finishes out (`?filter=you`) and leaves them unread (`MarkNotificationsAsRead::$onlyAboutYou`). Links that replace the page (no history entry - Back from a result in the
   apps returns to the same filter) and carry the look, so new rows stay marked. The chip counts what is new in it. Not
   in the dropdown, and not over an empty page.
 - The page and the dropdown show the same list, `notifications/_sections.html.twig` ("The headings", "The rows").
@@ -69,15 +69,20 @@ of `Value\NotificationSection`, in this order:
 
 - **The page is picked in that order in SQL** (`firstOfTheLook()`, the same two rules), so news is on the first page
   however many finishes came after it. The union gives the rows back by time; `forPlayer()` sorts them again.
-- "Show more" reads one row before its offset: a section that goes on gets no second heading (`is-continued`).
+- "Show more" reads one row before its offset: a section that goes on gets no second heading (`is-continued`). It is cut
+  from the order of the page before, **however late it is asked** (an app's tab stays open for hours): for a further page
+  `NotificationsSeen::since()` takes the look of any age, and "today" is the look's day, not the request's.
+- **The dropdown keeps up to 3 of its 8 rows for new finishes** (`ROWS_FOR_NEW_FINISHES`): news of today that was seen
+  before gives way, news that is new never does - the bell's dot never opens a list without a new finish.
 - Sticky while its rows scroll: in the dropdown and on the page from `lg` up - not on phones (iOS Safari moves a sticky
-  line every frame). The list closed = "New for you" turns into "For you", "New finishes" goes (`data-new-heading`).
+  line every frame). The list closed = "New for you" turns into "For you", "New finishes" into the day of
+  its newest one (`data-new-heading`; the same heading is never there twice).
 
 ## Folding (2026-12-17)
 
 One puzzler's finishes of one day in one section are **one row from three on** (`NotificationListBuilder::FOLD_FROM`; on
 production 39 % fewer rows, and two finishes keep their own applause in sight): how many, the puzzles' names, two
-pictures. A click on the row or its round button opens the list under it (`_fold.html.twig`,
+pictures (a puzzle solved twice = "Rolling Hills ×2"). A click on the row or its round button opens the list under it (`_fold.html.twig`,
 `notification_fold_controller.js`), each finish with its time, pills, applause and comments. **Never folded**: pairs and
 teams, a Hidden Puzzler's (a folded row would say that the three are one person), a secret puzzle. Everything is in the
 answer already - opening asks for nothing.
@@ -240,9 +245,11 @@ much more is new than the dropdown shows. Never use the bell for that - with a d
 - **Until 2026-12-17** the bell was that count: an index-only scan of `custom_notification_unread`, 0.08 ms however many
   (2026-10-26), as long as the table's visibility map is current. So `notification` is vacuumed and analyzed every ~1 % of
   changed rows (`Version20261026235000`) instead of the server's 20 % / 10 %.
-- **The new number must look at the type**, which that index does not hold: a reader's unread rows are all visited.
-  Production, 2026-12-17: a typical player 0.11 ms; of 2,430 active players 54 hold more than 1,000 unread (p50 1 ms, the
-  heaviest 16 ms).
+- **The new number must look at the type**, which that index does not hold. On production (2026-12-17) every unread row of
+  the reader was read for it: 0.11 ms for a typical player, but p50 1 ms and up to 16 ms for the 54 (of 2,430 active)
+  players with more than 1,000 unread. So it has an index of its own, `custom_notification_unread_about_you`
+  (`Version20261217061748`, 4,616 rows; docs/database-indexes.md) - the query says the type with the literal, like the
+  index.
 
 ## Live badge (2026-12-11)
 

@@ -430,6 +430,9 @@ function createCustomIndexes(): void
     // Unread notifications badge (Version20260930163000)
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_notification_unread ON notification (player_id) WHERE read_at IS NULL');
 
+    // The bell's number: unread news about the reader (Version20261217061748)
+    $pdo->exec("CREATE INDEX IF NOT EXISTS custom_notification_unread_about_you ON notification (player_id) WHERE read_at IS NULL AND type <> 'SubscribedPlayerAddedTime'");
+
     // The notification foreign keys that are nearly always NULL: a partial index instead of Doctrine's full one
     // (Version20261117170000). schema:create built the full ones - the migration drops them, so does this
     $notificationPartialIndexes = [

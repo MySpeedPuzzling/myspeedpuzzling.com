@@ -14,6 +14,6 @@
     {% if sections is empty %}
         <p class="text-muted fs-sm text-center px-3 py-4 mb-0">{{ 'notifications.no_notifications'|trans }}</p>
     {% else %}
-        {{ include('notifications/_sections.html.twig', {position_offset: 0, only_about_you: false}) }}
+        {{ include('notifications/_sections.html.twig', {position_offset: 0, only_about_you: false, surface: 'bell'}) }}
     {% endif %}
 </turbo-frame>

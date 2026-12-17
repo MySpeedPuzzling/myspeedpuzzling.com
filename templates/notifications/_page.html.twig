@@ -4,7 +4,7 @@
       - sections, look, position_offset (int), next_offset (null|int: null = nothing more), new_since, only_about_you
 #}
 <div class="ntf-page">
-    {{ include('notifications/_sections.html.twig') }}
+    {{ include('notifications/_sections.html.twig', {surface: 'notifications'}) }}
 </div>
 
 {% if next_offset is not null %}

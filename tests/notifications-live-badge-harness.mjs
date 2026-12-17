@@ -76,7 +76,7 @@ frame().setAttribute = (name, value) => {
 const requests = () => loads;
 const answer = async (newRows, lookedAt) => {
     frame().innerHTML = `<data hidden data-looked-at="${lookedAt}" data-all="Show all, 14 more new" data-all-url="/en/notifications?since=${lookedAt}"></data>`
-        + (newRows > 0 ? '<h2 class="ntf-heading is-new" data-new-heading="For you">New for you</h2><h2 class="ntf-heading is-new" data-new-heading="">New finishes</h2>' : '')
+        + (newRows > 0 ? '<h2 class="ntf-heading is-new" data-new-heading="For you">New for you</h2><h2 class="ntf-heading is-new" data-new-heading="Today">New finishes</h2>' : '')
         + '<h2 class="ntf-heading">Today</h2><ul class="ntf-list">'
         + '<li class="ntf-row is-new" data-new></li>'.repeat(newRows) + '<li class="ntf-row"></li></ul>';
     frame().dispatchEvent(new window.Event('turbo:frame-load', { bubbles: true }));

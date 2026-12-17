@@ -2,19 +2,21 @@
     All / About you over the page's list (docs/features/notifications.md "The page"): the feed's chips. Links that take the
     place of the page - no history entry, and in the apps Back from a result returns to the same filter. They carry the
     look (`since`), so what is new stays marked.
-      - only_about_you (bool), new_since, sections, look
+      - only_about_you (bool), new_since, sections, look, next_offset
 #}
 {%- set look_on = new_since is not null ? {since: new_since.timestamp} : {} -%}
 {%- set new_for_you = 0 -%}
 {%- for section in sections|filter(s => s.section.value == 'for_you') -%}
     {%- set new_for_you = section.groups|filter(g => look.isNew(g.first.readAt))|length -%}
+    {#- More of it may wait under "Show more" -#}
+    {%- set new_for_you_more = next_offset is not null and new_for_you == section.groups|length and sections|length == 1 -%}
 {%- endfor -%}
 <nav class="ntf-filter hf-chips{{ is_android() ? ' hf-chips-android' }}" aria-label="{{ 'notifications.filter.label'|trans }}">
     {%- for you in [false, true] -%}
         <a class="hf-chip{{ you == only_about_you ? ' is-selected' }}" href="{{ path('notifications', look_on|merge(you ? {filter: 'you'} : {})) }}" rel="nofollow" data-turbo-action="replace"{% if you == only_about_you %} aria-current="page"{% endif %}>
             {%- if is_android() %}<i class="bi bi-check2 hf-chip-check" aria-hidden="true"></i>{% endif -%}
             <span>{{ (you ? 'notifications.filter.about_you' : 'notifications.filter.all')|trans }}</span>
-            {%- if you and new_for_you > 0 %}<span class="ntf-chip-count">{{ new_for_you }}<span class="visually-hidden"> {{ 'new_badge'|trans }}</span></span>{% endif -%}
+            {%- if you and new_for_you > 0 %}<span class="ntf-chip-count">{{ new_for_you }}{{ new_for_you_more|default(false) ? '+' }}<span class="visually-hidden"> {{ 'new_badge'|trans }}</span></span>{% endif -%}
         </a>
     {%- endfor -%}
 </nav>

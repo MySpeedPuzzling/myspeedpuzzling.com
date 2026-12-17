@@ -87,6 +87,60 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertCount(1, $next->filter('.ntf-section.is-continued'));
     }
 
+    public function testShowMoreGoesOnInTheSameOrderHoursLater(): void
+    {
+        for ($i = 0; $i <= NotificationsController::PAGE_SIZE; $i++) {
+            $this->add(self::FINISH, minutesAgo: 60 * 24 * ($i + 2));
+        }
+        $this->add(self::NEWS, minutesAgo: 60 * 24 * 60);
+        $this->add(self::NEWS, minutesAgo: 0, read: true);
+
+        // Opened yesterday at 23:00, when all were new and the last one was seen and of that day; the app's tab stayed open
+        $look = TestClock::now()->setTimezone(new \DateTimeZone('UTC'))->setTime(0, 0)->modify('-1 hour');
+        $this->db()->executeStatement("UPDATE player SET timezone = 'UTC' WHERE id = :reader", ['reader' => self::READER]);
+        $this->db()->executeStatement('UPDATE notification SET read_at = :look WHERE player_id = :reader AND read_at IS NULL', ['reader' => self::READER, 'look' => $look->format('Y-m-d H:i:s')]);
+        $this->db()->executeStatement('UPDATE notification SET notified_at = :day, read_at = :day WHERE player_id = :reader AND read_at <> :look', [
+            'reader' => self::READER,
+            'look' => $look->format('Y-m-d H:i:s'),
+            'day' => $look->modify('-5 hours')->format('Y-m-d H:i:s'),
+        ]);
+
+        $next = $this->browser->request(
+            'GET',
+            '/en/notifications?offset=' . NotificationsController::PAGE_SIZE . '&since=' . $look->getTimestamp(),
+            server: ['HTTP_TURBO_FRAME' => 'notifications-from-' . NotificationsController::PAGE_SIZE],
+        );
+
+        // The page before had both news and 28 of the 31 finishes
+        self::assertSame(['' => [self::FINISH, self::FINISH, self::FINISH]], $this->sections($next));
+    }
+
+    public function testTheDotNeverOpensAListWithoutANewFinish(): void
+    {
+        for ($i = 0; $i < NotificationsDropdownController::SIZE; $i++) {
+            $this->add(self::NEWS, minutesAgo: 0, read: true);
+        }
+        $this->add(self::FINISH, minutesAgo: 1);
+
+        $sections = $this->sections($this->dropdown());
+        self::assertSame(['For you', 'New finishes *'], array_keys($sections));
+        self::assertCount(NotificationsDropdownController::SIZE - 1, $sections['For you']);
+    }
+
+    public function testAboutYouLeavesTheFinishesUnread(): void
+    {
+        $this->add(self::FINISH, minutesAgo: 1);
+        $this->add(self::NEWS, minutesAgo: 2);
+
+        $you = $this->page('?filter=you');
+        self::assertNotNull($you->filter('#notifications-unread-count')->attr('data-finishes'), 'The dot stays');
+        self::assertSame('0', $you->filter('#notifications-unread-count')->attr('value'));
+        self::assertSame(
+            [self::FINISH],
+            $this->db()->fetchFirstColumn('SELECT type FROM notification WHERE player_id = :reader AND read_at IS NULL', ['reader' => self::READER]),
+        );
+    }
+
     public function testThreeFinishesOfOneDayAreOneRowAndTwoStayTwo(): void
     {
         $john = $this->timesOf(PlayerFixture::PLAYER_REGULAR, 3);

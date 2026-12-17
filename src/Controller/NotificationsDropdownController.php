@@ -54,7 +54,7 @@ final class NotificationsDropdownController extends AbstractController
 
         $now = $this->clock->now();
         $since = NotificationsSeen::since($request, $now);
-        $look = new NotificationLook($since, $now, HomeFeedReader::zoneOf($player));
+        $look = new NotificationLook($since, HomeFeedReader::zoneOf($player));
         $isLook = PrefetchRequest::is($request) === false;
 
         // A prefetch is not the bell opening: nothing is read yet. Marked first, listed after: a row that arrives in

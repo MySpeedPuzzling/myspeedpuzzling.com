@@ -766,6 +766,10 @@ td.rank {
 
         .navbar-tool-label {
             top: 1.35rem;
+
+            &.navbar-tool-label-dot.navbar-tool-label-dot {
+                top: 1.6rem;
+            }
         }
     }
 

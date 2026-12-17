@@ -63,15 +63,12 @@ final class NotificationsController extends AbstractController
         // A prefetch (docs/features/mobile-apps/native-chrome.md "Considered and not done") is no visit: nothing is
         // marked read, and the bell keeps its own count
         $isVisit = $isMore === false && PrefetchRequest::is($request) === false;
-        $now = $this->clock->now();
-        $since = NotificationsSeen::since($request, $now);
-        $look = new NotificationLook($since, $now, HomeFeedReader::zoneOf($player));
+        $since = NotificationsSeen::since($request, $this->clock->now(), goesOn: $isMore);
+        $look = new NotificationLook($since, HomeFeedReader::zoneOf($player));
         $onlyAboutYou = $request->query->getString('filter') === self::FILTER_ABOUT_YOU;
 
         // Marked first, listed after: a row that arrives in between is in the list and still unread
-        if ($isVisit) {
-            $this->markAllRead($player->playerId);
-        }
+        $bell = $isVisit ? $this->markRead($player->playerId, $onlyAboutYou) : null;
 
         // One row more than the page tells whether "Show more" has anything to show; a later page also reads the last
         // row of the one before: their section goes on without a second heading
@@ -93,21 +90,31 @@ final class NotificationsController extends AbstractController
             return $this->render('notifications/_more.html.twig', $parameters);
         }
 
-        if ($isVisit === false) {
-            return $this->render('notifications.html.twig', $parameters);
-        }
-
-        return $this->render('notifications.html.twig', $parameters + [
-            // Everything unread was just marked read (handled synchronously), so the layout's
-            // bell shows nothing - without counting the player's notifications a second time
-            'notifications_bell' => BellCount::nothingNew(),
-        ]);
+        // What was just marked read is known here: the layout's bell does not ask a second time
+        return $this->render('notifications.html.twig', $parameters + ($bell === null ? [] : ['notifications_bell' => $bell]));
     }
 
-    private function markAllRead(string $playerId): void
+    /**
+     * What the list shows is read (handled synchronously). "About you" lists no finishes: they stay unread
+     *
+     * @return BellCount what the bell shows afterwards
+     */
+    private function markRead(string $playerId, bool $onlyAboutYou): BellCount
     {
+        if ($onlyAboutYou) {
+            $bell = $this->getNotifications->bellForPlayer($playerId);
+
+            if ($bell->aboutYou > 0) {
+                $this->bus->dispatch(new MarkNotificationsAsRead($playerId, onlyAboutYou: true));
+            }
+
+            return new BellCount(0, $bell->finishes);
+        }
+
         if ($this->getNotifications->countUnreadForPlayer($playerId) > 0) {
             $this->bus->dispatch(new MarkNotificationsAsRead($playerId));
         }
+
+        return BellCount::nothingNew();
     }
 }

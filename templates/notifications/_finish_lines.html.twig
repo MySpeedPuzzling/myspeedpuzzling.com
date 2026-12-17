@@ -2,7 +2,8 @@
     A finish without its puzzler: the puzzle's name + pieces / time, badges, applause and comments - in its own row
     (_finish.html.twig) and under a folded one (_fold.html.twig).
       - notification (PlayerNotification), social: result_social_for() of the whole list
-      - people (array of people or Puzzler), result_url (null|string: the row opens nothing)
+      - people (array of people or Puzzler), result_url (null|string: the row opens nothing), surface (string: `bell` or
+        `notifications` - both lists can be on one page)
 #}
 <div class="ntf-puzzle">
     {%- if notification.puzzleIsSecret -%}
@@ -38,7 +39,7 @@
             rc: social.rc[notification.resultTimeId|lower] ?? null,
             people: people,
             return_url: path('notifications'),
-            surface: 'bell',
+            surface: surface,
         }) }}
     {%- endif -%}
 </div>

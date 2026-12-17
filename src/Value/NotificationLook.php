@@ -13,15 +13,14 @@ use DateTimeZone;
  */
 final readonly class NotificationLook
 {
-    /** The reader's midnight */
+    /** The reader's midnight before the look began - a list left open over midnight goes on in its own order */
     public DateTimeImmutable $today;
 
     public function __construct(
         public DateTimeImmutable $since,
-        DateTimeImmutable $now,
         public DateTimeZone $zone,
     ) {
-        $this->today = $now->setTimezone($zone)->setTime(0, 0);
+        $this->today = $since->setTimezone($zone)->setTime(0, 0);
     }
 
     public function isNew(null|DateTimeImmutable $readAt): bool
@@ -37,6 +36,16 @@ final readonly class NotificationLook
             // The same two rules pick the page in SQL (GetNotifications::firstOfTheLook())
             $isFinish === false && ($isNew || $notifiedAt >= $this->today) => NotificationSection::ForYou,
             $isFinish && $isNew => NotificationSection::NewFinishes,
+            default => $this->daysOf($notifiedAt),
+        };
+    }
+
+    /**
+     * Where a finish belongs once it was seen
+     */
+    public function daysOf(DateTimeImmutable $notifiedAt): NotificationSection
+    {
+        return match (true) {
             $notifiedAt >= $this->today => NotificationSection::Today,
             $notifiedAt >= $this->today->modify('-6 days') => NotificationSection::ThisWeek,
             default => NotificationSection::Earlier,

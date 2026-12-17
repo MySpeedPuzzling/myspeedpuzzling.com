@@ -220,16 +220,19 @@ export default class extends Controller {
             row.removeAttribute('data-new');
             row.querySelector('[data-new-word]')?.remove();
         });
-        // "New for you" is "For you" from now on, the finishes of "New finishes" are just finishes
+        // "New for you" is "For you" from now on, "New finishes" is the day of its newest one
         this.frameTarget.querySelectorAll('[data-new-heading]').forEach((heading) => {
-            if (heading.dataset.newHeading === '') {
-                heading.remove();
-                return;
-            }
-
             heading.textContent = heading.dataset.newHeading;
             heading.classList.remove('is-new');
             heading.removeAttribute('data-new-heading');
+        });
+        // ... and the same day is not said twice
+        let before = null;
+        this.frameTarget.querySelectorAll('.ntf-heading').forEach((heading) => {
+            if (heading.textContent === before) {
+                heading.remove();
+            }
+            before = heading.textContent;
         });
     }
 

@@ -1,13 +1,13 @@
 {#
     One puzzler's finishes of one day folded into one row (docs/features/notifications.md "Folding"): how many, the names,
     two pictures. Opened (notification_fold_controller.js) each has its own line with time, applause and comments.
-      - group (NotificationGroup: all of one puzzler the reader may see, no secret puzzle), position, is_new, social
+      - group (NotificationGroup: all of one puzzler the reader may see, no secret puzzle), position, is_new, social, surface
 #}
 {%- set first = group.first -%}
 {%- set name = player_display_name(first.targetPlayerName, null) -%}
 {%- set count = group.notifications|length -%}
 {%- set pictures = group.notifications|filter(n => n.puzzleImage is not null)|slice(0, 2) -%}
-{%- set list_id = 'ntf-fold-' ~ first.resultTimeId -%}
+{%- set list_id = 'ntf-fold-' ~ surface ~ '-' ~ first.resultTimeId -%}
 <li class="ntf-row ntf-fold{{ is_new ? ' is-new' }}" data-notification-kind="fold"{% if is_new %} data-new{% endif %} data-controller="notification-fold" data-action="click->notification-fold#tapped">
     <div class="ntf-who">
         {{ include('notifications/_who.html.twig', {player_id: first.targetPlayerId, name: name, avatar: first.targetPlayerAvatar, country: first.targetPlayerCountry}) }}
@@ -21,7 +21,7 @@
             </span>
             {{ include('home_feed/_when.html.twig', {at: first.notifiedAt}) }}
         </div>
-        <p class="ntf-fold-names">{{ group.notifications|map(n => n.puzzleName)|reduce((seen, n) => n in seen ? seen : seen|merge([n]), [])|join(', ') }}</p>
+        <p class="ntf-fold-names">{{ group.puzzleNames|join(', ') }}</p>
     </div>
 
     <div class="ntf-side ntf-stack{{ pictures|length < 2 ? ' ntf-stack-one' }}">

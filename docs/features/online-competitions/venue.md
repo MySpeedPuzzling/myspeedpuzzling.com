@@ -4,7 +4,7 @@ An organisation runs a whole online competition inside MySpeedPuzzling: one last
 studio, a lounge after the round, time-lapses. Web, iOS and Android; guests and players with an account. First real use:
 end of February 2027, 150 puzzlers.
 
-**Status:** plan, reviewed 2026-12-17. Part C (two devices, §4) is built on branch `venue-devices` - see §4 "As built"; the rest is not built yet. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
+**Status:** plan, reviewed 2026-12-17. Part V is on main (behind `LIVE_VIDEO_PROVIDER`), C (two devices) is built - §4 "As built" -, A is in review, the rest is not built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
 
 **Decisions (Jan, 2026-12-17)** - they replace the rule "open source and self-hosted only" for live video and for the
 venue's files:
@@ -488,6 +488,9 @@ turns the venue on. Full test runs on CI.
 | 2 | `venue-timelapse` (G + §6) | media kinds, outbox, worker | |
 | 2 | `venue-round` (B + D + §8) | `compete_controller.js` | starts after C and V |
 | 3 | `venue-lounge` (F), `venue-studio` (E), `venue-extras` (H + I) | | after V |
+| 3 | `venue-teams-check-in` | check-in of a pair or team in one go: one person types the partners' names, as the join link does (today the typed-name check-in is solo only) | after A |
+| 3 | `venue-ranking` (K) | an organisation's ranking over `LeagueRules`, a minimum number of individual events in a period, every point explained, points worked out elsewhere can be imported | needs nothing of the other branches |
+| 4 | `venue-recorded` (J) | a solve recorded in advance, checked by a host | after G |
 
 **Agreed between the branches:** `OnlineEntry::$activeDeviceId` stays and means *the camera device*. A device of the entry
 without that role asks for a video key as `screen` and may not publish the puzzle camera. V does not change this rule, C does
@@ -506,3 +509,18 @@ not change the key controllers. New texts go under a top-level key of the branch
 - [ ] Real iPhone and Android: own camera track, heat, battery, lost pictures, the app in the background
 - [ ] R2 upload with a real key
 - [ ] Seconds of rendering per time-lapse
+
+## 11. Before it is called done
+
+In this order; a part is not done while one of its points is open.
+
+1. **Design first.** B, D, E, F, H, I, J and K have no section here yet, only their row in §1. Each gets one (pages, rules, data,
+   messages, what a guest can do, web / iOS / Android) before its branch starts.
+2. **Every requirement, done for real.** The organiser's list is walked line by line in the sandbox: as a host, as a
+   guest, as a signed-in player, as a pair; on a computer and on a phone, with one device and with two. A line counts
+   only when somebody did it there - "the code exists" is not enough.
+3. **UX and UI reviews by two separate reviewers** who did not build it. UX: can a first-time guest get from the address
+   on the box to the start without help, can a host run the event alone, what happens when something fails. UI: look,
+   spacing, words, small phones, long names, all 6 languages, iOS and Android conventions, accessibility. After each
+   wave for its own pages, and once at the end for the whole way through.
+4. **Fix what they found**, then walk the changed lines of step 2 again.

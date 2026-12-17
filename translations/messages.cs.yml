@@ -18994,6 +18994,23 @@ league_manage:
             no_puzzles: "%division% zatím nemá žádná puzzle - použij jednu sadu pro celou ligu, nebo přidej puzzle k jejím večerům."
             second_night: "%count% tým je zapsaný na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj je: %nights%. Odeber ho z večera, který nehraje.|%count% týmy jsou zapsané na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje.|%count% týmů je zapsaných na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje."
             second_night_one: "%team%: zapsáno na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
+        visibility:
+            title: "Kdo vidí plán"
+            who: "Vidí ho jen přihlášení hráči propojení s týmem, a to jen puzzle svého týmu. Puzzle, které je zatím tajné, zůstane tajné."
+            organisers:
+                title: "Jen organizátoři"
+                help: "Týmy z plánu nevidí nic - ani to, že nějaký existuje."
+            night_start:
+                title: "Týmy uvidí své puzzle, až jejich večer začne"
+                help: "Objeví se na stránce ligy se začátkem večera."
+            before_night:
+                title: "Týmy uvidí své puzzle už před večerem"
+                help: "Puzzle jejich příštího večera je na stránce ligy hned, jak je naplánované. Můžou si ho natrénovat."
+            now:
+                organisers: "Týmy z něj teď nevidí nic."
+                not_public: "Týmy zatím nevidí nic - stránka ligy není veřejná."
+                none: "Právě teď nevidí své puzzle žádný tým."
+                some: "Právě teď vidí své puzzle %count% tým (celkem týmů: %teams%).|Právě teď vidí své puzzle %count% týmy (celkem týmů: %teams%).|Právě teď vidí své puzzle %count% týmů (celkem týmů: %teams%)."
         error:
             no_puzzles: "Nastav počet kusů aspoň u jednoho puzzle."
             changed: "Liga se mezitím změnila. Tohle je teď uložené - udělej změnu znovu."
@@ -19032,6 +19049,7 @@ league_manage:
 
 league_public:
     manage: "Spravovat ligu"
+    your_puzzle: "Tvoje puzzle|Tvoje puzzle|Tvoje puzzle"
     title: "Tabulka ligy"
     week: "%number%. týden"
     week_short: "T%number%"

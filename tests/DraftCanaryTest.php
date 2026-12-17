@@ -217,6 +217,10 @@ final class DraftCanaryTest extends WebTestCase
         yield 'league JSON - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league embed - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         // The page's season facts box: the place of a draft member event's nights is not named
+        // "Your puzzle" of the plan (puzzle-plan.md "Who sees the plan"): nothing of a night of a draft member event, not even
+        // to a player of the team
+        yield 'league page, your puzzle - a draft member event\'s night' => [...$venueB, $league, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_1000_01, '[data-league-your-puzzle]', LeagueFixture::yourPuzzle(LeagueFixture::VENUE_B, LeagueFixture::ENTRANT_NIGHT_OWLS, PlayerFixture::PLAYER_REGULAR)];
+
         // A team's people from day one (leagues UI2): a participant of a draft member event is not named on its team
         $roster = [
             "INSERT INTO competition_participant (id, name, source, competition_id) VALUES ('018d0060-0000-0000-0000-000000009921', 'Rory Roster', 'imported', '" . LeagueFixture::VENUE_B . "')",

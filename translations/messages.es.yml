@@ -18999,6 +18999,23 @@ league_manage:
             no_puzzles: "%division% aún no tiene puzzles: usa un conjunto para toda la liga o añade puzzles a sus noches."
             second_night: "{1}1 equipo está inscrito en dos noches de una semana. El plan le da un puzzle por semana, para la primera noche; sin puzzle: %nights%. Quítalo de la noche que no juega.|[0,Inf[%count% equipos están inscritos en dos noches de una semana. El plan da a cada equipo un puzzle por semana, para la primera noche; sin puzzle: %nights%. Quita cada equipo de la noche que no juega."
             second_night_one: "%team% está en dos noches de una semana. El plan da a cada equipo un puzzle por semana, para la primera noche; sin puzzle: %nights%. Quítalo de la noche que no juega."
+        visibility:
+            title: "Quién ve el plan"
+            who: "Solo lo ven los jugadores con la sesión iniciada que están vinculados a un equipo, y solo el puzzle de su propio equipo. Un puzzle aún secreto sigue siendo secreto."
+            organisers:
+                title: "Solo los organizadores"
+                help: "Los equipos no ven nada, ni siquiera que existe un plan."
+            night_start:
+                title: "Los equipos ven su puzzle cuando empieza su noche"
+                help: "Aparece en la página de la liga al empezar la noche."
+            before_night:
+                title: "Los equipos ven su puzzle antes de la noche"
+                help: "El puzzle de su próxima noche está en la página de la liga en cuanto se planifica. Podrían practicarlo."
+            now:
+                organisers: "Los equipos no ven nada ahora."
+                not_public: "Los equipos aún no ven nada: la página de la liga no es pública."
+                none: "Ahora mismo ningún equipo ve un puzzle."
+                some: "Ahora mismo 1 de %teams% equipos ve su puzzle.|Ahora mismo %count% de %teams% equipos ven su puzzle."
         error:
             no_puzzles: "Indica cuántas copias tienes de al menos un puzzle."
             changed: "La liga ha cambiado mientras tanto. Esto es lo que está guardado ahora: vuelve a hacer tu cambio."
@@ -19037,6 +19054,7 @@ league_manage:
 
 league_public:
     manage: "Gestionar la liga"
+    your_puzzle: "Tu puzzle|Tus puzzles"
     title: "Tabla de la liga"
     week: "Semana %number%"
     week_short: "S%number%"

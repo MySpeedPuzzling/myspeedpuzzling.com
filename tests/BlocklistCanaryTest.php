@@ -1897,6 +1897,31 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * "Your puzzle" of the league's plan (leagues/puzzle-plan.md "Who sees the plan"): the viewer's own team, so its puzzle is
+     * there - but with a teammate they blocked the team is not named: a pair is often called by its people. LeagueFixture:
+     * PLAYER_REGULAR blocks PLAYER_PRIVATE of Tea & Tiles.
+     */
+    public function testYourPuzzleOfALeagueNamesNoTeamWithABlockedTeammate(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach (LeagueFixture::yourPuzzle(LeagueFixture::VENUE_A, LeagueFixture::ENTRANT_TEA_AND_TILES, PlayerFixture::PLAYER_REGULAR) as $statement) {
+            $database->executeStatement($statement);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $block = $browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG)->filter('[data-league-your-puzzle]');
+        self::assertStringContainsString(PuzzleFixture::PUZZLE_1000_01, $block->html(), 'No canary: the block is not there.');
+        self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString('Ivy Brook', (string) $browser->getResponse()->getContent());
+
+        $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :viewer', ['viewer' => PlayerFixture::PLAYER_REGULAR]);
+        $block = $browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG)->filter('[data-league-your-puzzle]');
+        self::assertStringContainsString('Tea & Tiles', $block->text(), 'No canary: the team is not named without the block either.');
+    }
+
+    /**
      * "Puzzles this season" (league-division-puzzles): a team with a member the viewer blocked is not among the fastest
      * teams under a puzzle for them; guests (cached) and others see it. Relaxed's nights get a puzzle so Tea & Tiles has
      * times on it.

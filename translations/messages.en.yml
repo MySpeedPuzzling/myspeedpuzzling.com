@@ -19250,6 +19250,23 @@ league_manage:
             no_puzzles: "%division% has no puzzles yet - use one set for the whole league, or add puzzles to its nights."
             second_night: "{1}1 team is entered in two nights of one week. The plan gives it one puzzle a week, for the first night - without one is: %nights%. Take it out of the night it does not play.|[0,Inf[%count% teams are entered in two nights of one week. The plan gives a team one puzzle a week, for the first night - without one are: %nights%. Take each team out of the night it does not play."
             second_night_one: "%team% is entered in two nights of one week. The plan gives a team one puzzle a week, for the first night - without one: %nights%. Take it out of the night it does not play."
+        visibility:
+            title: "Who sees the plan"
+            who: "Only signed-in players who are linked to a team see it, and only their own team's puzzle. A puzzle that is still secret stays secret."
+            organisers:
+                title: "Only organisers"
+                help: "Teams see nothing of it - not even that there is a plan."
+            night_start:
+                title: "Teams see their own puzzle when their night starts"
+                help: "It appears on the league's page at the start of the night."
+            before_night:
+                title: "Teams see their own puzzle before the night"
+                help: "The puzzle of their next night is on the league's page as soon as it is planned. They could practise it."
+            now:
+                organisers: "Teams see nothing of it now."
+                not_public: "Teams see nothing yet - the league's page is not public."
+                none: "No team sees a puzzle right now."
+                some: "Right now 1 of %teams% teams sees its puzzle.|Right now %count% of %teams% teams see their puzzle."
         error:
             no_puzzles: "Give at least one puzzle a number of copies."
             changed: "The league changed in the meantime. This is what is saved now - make your change again."
@@ -19288,6 +19305,7 @@ league_manage:
 
 league_public:
     manage: "Manage this league"
+    your_puzzle: "Your puzzle|Your puzzles"
     title: "League table"
     week: "Week %number%"
     week_short: "W%number%"

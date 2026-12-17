@@ -18996,6 +18996,23 @@ league_manage:
             no_puzzles: "%division% hat noch keine Puzzles - nimm einen Satz für die ganze Liga oder füge den Abenden der Division Puzzles hinzu."
             second_night: "{1}1 Team ist an zwei Abenden einer Woche eingetragen. Der Plan gibt ihm ein Puzzle pro Woche, für den ersten Abend - ohne eines: %nights%. Nimm es aus dem Abend heraus, an dem es nicht spielt.|[0,Inf[%count% Teams sind an zwei Abenden einer Woche eingetragen. Der Plan gibt einem Team ein Puzzle pro Woche, für den ersten Abend - ohne eines: %nights%. Nimm jedes Team aus dem Abend heraus, an dem es nicht spielt."
             second_night_one: "%team% ist an zwei Abenden einer Woche eingetragen. Der Plan gibt einem Team ein Puzzle pro Woche, für den ersten Abend - ohne eines: %nights%. Nimm das Team aus dem Abend heraus, an dem es nicht spielt."
+        visibility:
+            title: "Wer den Plan sieht"
+            who: "Nur angemeldete Spieler, die mit einem Team verknüpft sind, sehen ihn - und nur das Puzzle ihres eigenen Teams. Ein noch geheimes Puzzle bleibt geheim."
+            organisers:
+                title: "Nur Organisatoren"
+                help: "Die Teams sehen nichts davon - nicht einmal, dass es einen Plan gibt."
+            night_start:
+                title: "Teams sehen ihr Puzzle, wenn ihr Abend beginnt"
+                help: "Es erscheint zu Beginn des Abends auf der Seite der Liga."
+            before_night:
+                title: "Teams sehen ihr Puzzle schon vor dem Abend"
+                help: "Das Puzzle ihres nächsten Abends steht auf der Seite der Liga, sobald es geplant ist. Sie könnten es üben."
+            now:
+                organisers: "Die Teams sehen jetzt nichts davon."
+                not_public: "Die Teams sehen noch nichts - die Seite der Liga ist nicht öffentlich."
+                none: "Gerade sieht kein Team ein Puzzle."
+                some: "Gerade sieht 1 von %teams% Teams sein Puzzle.|Gerade sehen %count% von %teams% Teams ihr Puzzle."
         error:
             no_puzzles: "Gib mindestens bei einem Puzzle eine Anzahl an."
             changed: "Die Liga hat sich inzwischen geändert. So ist es jetzt gespeichert - mach deine Änderung noch einmal."
@@ -19034,6 +19051,7 @@ league_manage:
 
 league_public:
     manage: "Liga verwalten"
+    your_puzzle: "Dein Puzzle|Deine Puzzles"
     title: "Ligatabelle"
     week: "Woche %number%"
     week_short: "W%number%"

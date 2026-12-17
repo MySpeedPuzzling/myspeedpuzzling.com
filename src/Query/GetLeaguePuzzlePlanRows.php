@@ -14,7 +14,8 @@ use SpeedPuzzling\Web\Value\RoundEntryRef;
 
 /**
  * What the puzzle plan stores and what the nights recorded (docs/features/leagues/puzzle-plan.md), for
- * LeaguePuzzlePlanReader - organiser tooling, never read by a public page. Ids and puzzle facts only, no names of people.
+ * LeaguePuzzlePlanReader: the organiser's pages, and one team's own puzzle for its player (LeagueTeamPuzzles) - never
+ * anything guests share. Ids and puzzle facts only, no names of people.
  *
  * @phpstan-type LeaguePlanEntry array{ref: string, participantIds: list<string>, recorded: bool, didNotStart: bool, roundPuzzleIds: list<string>}
  */

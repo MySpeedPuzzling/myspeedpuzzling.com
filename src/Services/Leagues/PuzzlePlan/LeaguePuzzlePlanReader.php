@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetLeagueParticipantEntrants;
 use SpeedPuzzling\Web\Query\GetLeaguePuzzlePlanRows;
 use SpeedPuzzling\Web\Query\GetLeagueStructure;
 use SpeedPuzzling\Web\Results\League\LeagueEntryResolution;
+use SpeedPuzzling\Web\Results\League\LeaguePlanTeamsView;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlan;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanCell;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanNight;
@@ -20,6 +21,7 @@ use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanSet;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanTeam;
 use SpeedPuzzling\Web\Services\Leagues\LeagueHomeAccess;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanCellState;
 
 /**
@@ -57,10 +59,35 @@ readonly final class LeaguePuzzlePlanReader
      */
     public function read(string $leagueId, null|string $viewerPlayerId): LeaguePuzzlePlan
     {
+        $source = $this->source($leagueId);
+
+        return LeaguePuzzlePlanChecks::checked($this->planOf($source, $viewerPlayerId))->withTeamsView($this->teamsView($source));
+    }
+
+    /**
+     * Everything the plan is made of, whoever asks (four statements, one less with the participants at hand).
+     *
+     * @param null|array{identity: LeagueIdentity, teams: array<string, array{name: string, divisionId: null|string, groupId: null|string, removed: bool}>, ...} $participants GetLeagueParticipantEntrants::read()
+     * @throws LeagueNotFound
+     */
+    public function source(string $leagueId, null|array $participants = null): LeaguePuzzlePlanSource
+    {
         $structure = $this->getLeagueStructure->byId($leagueId);
-        ['identity' => $identity, 'teams' => $teams] = $this->getLeagueParticipantEntrants->read($leagueId);
-        $stored = $this->getLeaguePuzzlePlanRows->stored($leagueId);
-        $entriesOfRound = $this->getLeaguePuzzlePlanRows->entries($leagueId);
+        $participants ??= $this->getLeagueParticipantEntrants->read($leagueId);
+
+        return new LeaguePuzzlePlanSource($structure, $participants['identity'], $participants['teams'], $this->getLeaguePuzzlePlanRows->stored($leagueId), $this->getLeaguePuzzlePlanRows->entries($leagueId));
+    }
+
+    /**
+     * The plan as a viewer may read it, without its checks (copies in use, conflicts, what does not fit).
+     */
+    public function planOf(LeaguePuzzlePlanSource $source, null|string $viewerPlayerId): LeaguePuzzlePlan
+    {
+        $structure = $source->structure;
+        $identity = $source->identity;
+        $teams = $source->teams;
+        $stored = $source->stored;
+        $entriesOfRound = $source->entries;
         $now = $this->clock->now();
 
         $divisions = [];
@@ -163,7 +190,7 @@ readonly final class LeaguePuzzlePlanReader
         ))));
         $sets = static fn (bool $whole): array => self::sets($whole, $divisions, $stored['set'], $ofDivision, $structure['division_puzzles'], $facts, $plannedIds);
 
-        return LeaguePuzzlePlanChecks::checked(new LeaguePuzzlePlan(
+        return new LeaguePuzzlePlan(
             leagueId: strtolower($structure['id']),
             name: $structure['name'],
             category: match ($structure['category']) {
@@ -180,7 +207,21 @@ readonly final class LeaguePuzzlePlanReader
             nights: $nights,
             teams: $planTeams,
             teamsWithoutDivision: $withoutDivision,
-        ));
+        );
+    }
+
+    private function teamsView(LeaguePuzzlePlanSource $source): LeaguePlanTeamsView
+    {
+        $visibility = $source->structure['plan_visibility'];
+        $public = $source->structure['published'] && $source->structure['home_public'];
+        $plan = $visibility !== LeaguePlanVisibility::Organisers && $public ? $this->planOf($source, null) : null;
+
+        return new LeaguePlanTeamsView(
+            $visibility,
+            $public,
+            $plan !== null ? new TeamPuzzlesNow($source, $plan, $visibility, $this->clock->now())->teamsSeeing() : 0,
+            count($plan->teams ?? []),
+        );
     }
 
     /**

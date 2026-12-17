@@ -305,6 +305,8 @@ when it lands.
 - Tests: `LeaguePuzzlePlannerTest`, `LeaguePuzzlePlanHandlersTest`, `LeaguePuzzlePlanPagesTest`,
   `PlannedPuzzlesInEntryTest`, `LeaguePuzzlePlanInternalApiTest`, `tests/participants-sheet-round/puzzles.mjs`.
 - Walked in Chrome (1280 px and 375 px, made-up leagues). Left: `docs/TODO.md` "Leagues".
+- "Who sees the plan" (2026-12-17): organisers only (default), a team's own puzzle from its night's start, or before it -
+  "Your puzzle" on the league's page (puzzle-plan.md "Who sees the plan"). Migration `Version20261217074649`.
 
 ## An organiser sets it up alone (2026-12-16) - as built
 

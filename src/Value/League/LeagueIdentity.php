@@ -181,6 +181,27 @@ final readonly class LeagueIdentity
     }
 
     /**
+     * The teams a player belongs to, whichever event says so: an organiser's link or the ticket, (a) non-substitute and
+     * (b) - somebody who only stood in once is not one of the team. Removed teams are left out.
+     *
+     * @return list<string>
+     */
+    public function teamsOfPlayer(string $playerId): array
+    {
+        return array_values(array_filter($this->playerTeams[strtolower($playerId)] ?? [], fn (string $entrantId): bool => ($this->teams[$entrantId]['removed'] ?? true) === false));
+    }
+
+    /**
+     * teamsOfPlayer() the other way round.
+     *
+     * @return list<string>
+     */
+    public function playersOfTeam(string $entrantId): array
+    {
+        return array_map(strval(...), array_keys(array_filter($this->playerTeams, static fn (array $teams): bool => in_array($entrantId, $teams, true))));
+    }
+
+    /**
      * (a) non-substitute and (b) of one participant - what seeds (c) for its MSP player.
      *
      * @return list<string>

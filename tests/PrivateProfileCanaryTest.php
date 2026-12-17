@@ -1668,6 +1668,32 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Your puzzle" of the league's plan (leagues/puzzle-plan.md "Who sees the plan"), for a teammate of hers: the team, no
+     * people - neither her name nor her profile, to a stranger or a friend.
+     */
+    public function testYourPuzzleOfALeagueNamesNoTeammate(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach (LeagueFixture::yourPuzzle(LeagueFixture::VENUE_A, LeagueFixture::ENTRANT_TEA_AND_TILES, self::FRIEND) as $statement) {
+            $database->executeStatement($statement);
+        }
+
+        foreach ([self::FRIEND, array_values(self::STRANGERS)[0]] as $teammate) {
+            $database->executeStatement("UPDATE competition_participant SET player_id = :player WHERE name = 'Robin Vale'", ['player' => $teammate]);
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $teammate);
+            $block = $browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG)->filter('[data-league-your-puzzle]');
+            self::assertStringContainsString('Tea & Tiles', $block->text(), 'No canary: the block is not there.');
+
+            foreach (['Ivy Brook', 'Robin Vale', self::OWNER_NAME, self::OWNER, 'player-profile'] as $hers) {
+                self::assertStringNotContainsString($hers, $block->outerHtml());
+            }
+        }
+    }
+
+    /**
      * A team's people from day one (leagues UI2): her participant on a team that has played nothing yet is the
      * organiser's name ("Hidden Hal") - her profile linked for the allowed friend only, never her profile name, id or
      * #code for anybody else, on the page, fragment, JSON and embed.

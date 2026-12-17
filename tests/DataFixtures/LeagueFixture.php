@@ -231,6 +231,29 @@ final class LeagueFixture extends Fixture implements DependentFixtureInterface
         );
     }
 
+    /**
+     * "Your puzzle" on the page of LEAGUE_PAIRS (docs/features/leagues/puzzle-plan.md "Who sees the plan"), as SQL to run:
+     * the plan is open to the teams before the night, a team of the Relaxed division plays PUZZLE_1000_01 next week at the
+     * venue ("Week 6", in no other week), and the player is one of its people.
+     *
+     * @return list<string>
+     */
+    public static function yourPuzzle(string $venueId, string $entrantId, string $playerId): array
+    {
+        [$league, $division, $puzzle] = [self::LEAGUE_PAIRS, self::LEAGUE_DIVISION_RELAXED, PuzzleFixture::PUZZLE_1000_01];
+        $id = static fn (int $number): string => '018d0060-0000-0000-0000-0000000098' . $number;
+
+        return [
+            "UPDATE league SET plan_visibility = 'before_night' WHERE id = '{$league}'",
+            "INSERT INTO league_week (id, league_id, position) VALUES ('{$id(10)}', '{$league}', 6)",
+            "INSERT INTO competition_round (id, competition_id, name, starts_at) VALUES ('{$id(11)}', '{$venueId}', 'Week 6', " . TestClock::SQL_NOW . " + INTERVAL '7 days')",
+            "INSERT INTO league_week_round (id, week_id, round_id, league_division_id, make_up) VALUES ('{$id(12)}', '{$id(10)}', '{$id(11)}', '{$division}', false)",
+            "INSERT INTO league_planned_puzzle (id, league_id, entrant_id, round_id, puzzle_id, by_hand) VALUES ('{$id(13)}', '{$league}', '{$entrantId}', '{$id(11)}', '{$puzzle}', false)",
+            "INSERT INTO competition_participant (id, name, source, player_id, competition_id) VALUES ('{$id(14)}', 'Robin Vale', 'imported', '{$playerId}', '{$venueId}')",
+            "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES ('{$id(15)}', 'linked', 'organiser', " . TestClock::SQL_NOW . ", false, '{$league}', '{$entrantId}', '{$id(14)}')",
+        ];
+    }
+
     public function load(ObjectManager $manager): void
     {
         $now = $this->clock->now();

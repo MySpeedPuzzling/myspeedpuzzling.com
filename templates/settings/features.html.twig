@@ -23,7 +23,7 @@
 {% block settings_content %}
     <p class="ns-lead">{{ 'settings.features.lead'|trans }}</p>
 
-    {{ form_start(form, {action: path('settings_features'), attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'settings-features-form'}}) }}
+    {{ form_start(form, {action: path('settings_features'), attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-testid': 'settings-features-form'}}) }}
         <section class="ns-section" aria-labelledby="features-profile">
             <h2 class="ns-section-title" id="features-profile">{{ 'settings.features.on_profile'|trans }}</h2>
             <p class="ns-section-lead">{{ 'settings.features.on_profile_lead'|trans }}</p>

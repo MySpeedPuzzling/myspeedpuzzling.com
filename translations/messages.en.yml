@@ -5485,7 +5485,7 @@ puzzle_intelligence:
         section_recalculation_note: "All insights metrics are recalculated every 15 minutes."
         section_recalculation_countdown: "Next recalculation in"
         section_opt_out_title: "Opting Out"
-        section_opt_out_desc: "Players can opt out of ranking and skill tracking in their <a href=\"%url%\">profile settings</a>. Opted-out players are still included in all background calculations — their results contribute to puzzle difficulty scores and other players' rankings. They simply don't appear on the public MSP Rating ladder and don't see their own skill tier or Rating. Opting back in restores full visibility immediately."
+        section_opt_out_desc: "Players can opt out of ranking and skill tracking in their <a href=\"%url%\">settings</a>. Opted-out players are still included in all background calculations — their results contribute to puzzle difficulty scores and other players' rankings. They simply don't appear on the public MSP Rating ladder and don't see their own skill tier or Rating. Opting back in restores full visibility immediately."
         overview_difficulty_desc: "How hard is each puzzle? We compare your time to your personal average to find out."
         overview_skill_desc: "How skilled are you? We rank you against other solvers on each puzzle, weighted by difficulty and recency."
         overview_elo_desc: "Portfolio-based competitive rating. Your best results from the last 24 months, difficulty-weighted with time decay."
@@ -9290,7 +9290,7 @@ secret_puzzle:
 api_usage:
     title: "API usage"
     description: "Every request your personal access tokens and connected apps make to the MySpeedPuzzling API, and every request of the apps you registered. Updated every 5 minutes, days in UTC."
-    back_to_profile: "Back to For developers"
+    back_to_profile: "For Developers"
     previous_month: "Previous month"
     next_month: "Next month"
     nothing_to_show: "You have no personal access token, connected app or registered app yet."
@@ -21888,7 +21888,7 @@ settings:
         messages:
             label: "Messages from others"
             'on': "Puzzlers can send you a message request"
-            'off': "Only people you already chat with, and replies about marketplace or requests"
+            'off': "Only people you already chat with, buyers asking about your listings, and answers to requests you sent"
         photos_help: "The starting choice. You still decide on every result"
         older_photos: "1 older photo|%count% older photos"
         older_photos_help: "Now only you and the others in each result see them"
@@ -21901,7 +21901,7 @@ settings:
             yes: "Make private"
         ask_public:
             title: "Make your profile public?"
-            text: "Everyone will see your name and results. Your membership has ended, so you cannot make your profile private again without a new one."
+            text: "Everyone will see your name and results. Your membership has ended, so going private again will need a new one."
             yes: "Make public"
     features:
         title: "Features"
@@ -21934,10 +21934,10 @@ settings:
             more: "Switched off, predictions disappear from puzzle pages and time recaps, and nobody sees them in event studios. Good if you just want to enjoy puzzling without a number to beat."
         reactions:
             label: "Applause"
-            help: "Off: hidden only for you, others still see it"
+            help: "Off: hidden for you, with no notifications. Others still see it"
         comments:
             label: "Comments"
-            help: "Off: hidden only for you, others can still write"
+            help: "Off: hidden for you, with no notifications. Others can still write"
     security:
         title: "Sign-in and security"
         how: "How you sign in"
@@ -21953,10 +21953,9 @@ settings:
         only_way: "Your only way to sign in. Add a password before you disconnect it."
         connect: "Connect"
         access: "Who has access"
-        apps: "Apps connected to your account"
+        apps: "Connected apps"
         apps_lead: "Applications you allowed into your account. Revoke ends their access at once."
         no_apps: "None"
-        activity: "Recent sign-ins and changes"
     developers:
         lead: "Tokens let scripts and apps read your data and manage competitions you organise. Most puzzlers never need this."
         start: "Start here"

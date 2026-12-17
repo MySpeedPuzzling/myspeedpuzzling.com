@@ -19,7 +19,7 @@
         <div class="ns-group">
             {% if can_turn_private or player.isPrivate %}
                 <div data-controller="settings-ask conditional-field" data-settings-ask-when-value="{{ can_turn_private ? 'on' : 'off' }}">
-                    {{ form_start(visibility_form, {action: path('settings_privacy'), attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-settings-autosave-reload-value': can_turn_private ? 'false' : 'true', 'data-testid': 'settings-visibility-form'}}) }}
+                    {{ form_start(visibility_form, {action: path('settings_privacy'), attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-settings-autosave-reload-value': can_turn_private ? 'false' : 'true', 'data-testid': 'settings-visibility-form'}}) }}
                         {{ ns.errors(visibility_form) }}
                         {{ rows.field(visibility_form.isPrivate, 'settings.privacy.private.label'|trans, {
                             help_on: 'settings.privacy.private.on'|trans,
@@ -39,7 +39,10 @@
                                 </span>
                             </div>
                         {% endif %}
-                        {{ rows.open(path('private_profile_viewers'), 'private_profile_viewers.title'|trans, {help: 'settings.privacy.viewers_help'|trans, value: viewers_count > 0 ? viewers_count : 'settings.privacy.nobody'|trans, testid: 'settings-viewers'}) }}
+                        {# The list is a members' page, like the private profile itself (PrivateProfileViewersController) #}
+                        {% if can_turn_private %}
+                            {{ rows.open(path('private_profile_viewers'), 'private_profile_viewers.title'|trans, {help: 'settings.privacy.viewers_help'|trans, value: viewers_count > 0 ? viewers_count : 'settings.privacy.nobody'|trans, testid: 'settings-viewers'}) }}
+                        {% endif %}
                         {% if unconfirmed_gallery_links > 0 %}
                             {{ rows.open(path('my_galleries'), 'settings.privacy.links_paused'|trans({'%count%': unconfirmed_gallery_links}), {help: 'settings.privacy.links_paused_help'|trans({'%count%': unconfirmed_gallery_links}), testid: 'settings-gallery-links'}) }}
                         {% endif %}
@@ -71,7 +74,7 @@
     <section class="ns-section" aria-labelledby="privacy-contact">
         <h2 class="ns-section-title" id="privacy-contact">{{ 'settings.privacy.contact'|trans }}</h2>
         <div class="ns-group">
-            {{ form_start(messaging_form, {action: path('settings_privacy'), attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'settings-messages-form'}}) }}
+            {{ form_start(messaging_form, {action: path('settings_privacy'), attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-testid': 'settings-messages-form'}}) }}
                 {{ ns.errors(messaging_form) }}
                 {{ rows.field(messaging_form.allowDirectMessages, 'settings.privacy.messages.label'|trans, {
                     help_on: 'settings.privacy.messages.on'|trans,
@@ -89,7 +92,7 @@
     <section class="ns-section" id="result-photos" aria-labelledby="privacy-photos" data-testid="result-photos-settings">
         <h2 class="ns-section-title" id="privacy-photos">{{ 'edit_profile.result_photos.title'|trans }}</h2>
         <div class="ns-group">
-            <form class="ns-form" method="post" action="{{ path('result_photos_default') }}" data-controller="settings-autosave">
+            <form class="ns-form" method="post" action="{{ path('result_photos_default') }}" autocomplete="off" data-controller="settings-autosave">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResultPhotosDefaultController::CSRF_TOKEN_ID')) }}">
                 <input type="hidden" name="show_new_photos" value="0">
                 {{ rows.switch('show_new_result_photos', 'show_new_photos', player.showNewResultPhotos, 'edit_profile.result_photos.default_label'|trans, {help: 'settings.privacy.photos_help'|trans}) }}

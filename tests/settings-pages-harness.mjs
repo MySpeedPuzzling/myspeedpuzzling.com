@@ -80,7 +80,16 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 }
 
 const visits = [];
-window.Turbo = { visit: (url, options) => visits.push({ url, ...options }) };
+// Turbo listens to the browser's Back before any controller does; browsers call the window's listeners in that order
+let heard = 0;
+const turboHears = () => { heard += 1; };
+const turboHistory = {
+    currentIndex: 5,
+    start: () => window.addEventListener('popstate', turboHears),
+    stop: () => window.removeEventListener('popstate', turboHears),
+};
+turboHistory.start();
+window.Turbo = { visit: (url, options) => visits.push({ url, ...options }), session: { history: turboHistory } };
 
 const requests = [];
 globalThis.fetch = window.fetch = (url, options) => new Promise((resolve) => {
@@ -146,6 +155,8 @@ await check('"Saved" stands next to the switch and the help follows it', async (
     flip('streak');
     if (helpOf('streak') !== 'off') return 'the help still speaks of the old position';
     await tick();
+    const named = requests.at(-1).form.filter(([name]) => name === 'changed[]').map(([, value]) => value).join();
+    if (named !== 'f[streak]') return `named as changed: ${named}`;
     requests.at(-1).answer(true);
     await tick();
     if ($('row-streak').querySelector('.ns-row-head .ns-row-saved')?.textContent !== 'Saved') return 'no "Saved" in the row';
@@ -246,6 +257,45 @@ await check('Discard in the dialog goes where the player was going', async () =>
     if (visits.pop()?.url !== 'https://msp.test/en/puzzle') return 'did not leave';
     if (!beforeVisit()) return 'asked again on the way';
     $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+});
+
+await check('the browser\'s Back asks before Turbo hears of it, the address stays', async () => {
+    const { history } = window;
+    const page = window.location.pathname;
+    history.replaceState({ turbo: { restorationIndex: 4 } }, '', '/en/settings');
+    history.pushState({ turbo: { restorationIndex: 5 } }, '', page);
+
+    history.back();
+    await tick(60);
+    if (heard !== 0) return 'Turbo fetches the other page';
+    if (window.location.pathname !== page) return `the address stayed at ${window.location.pathname}`;
+    if (!isOpen('leave-dialog')) return 'no question';
+    $('stay').click();
+    await tick(60);
+    if (heard !== 0 || window.location.pathname !== page) return 'Keep editing left';
+
+    history.back();
+    await tick(60);
+    $('leave').click();
+    await tick(60);
+    if (window.location.pathname !== '/en/settings' || heard !== 1) return 'Discard did not go back';
+    history.forward();
+    await tick(60);
+    $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+});
+
+await check('the question waits until an open window is closed', async () => {
+    const other = window.document.createElement('div');
+    other.className = 'modal show';
+    window.document.body.append(other);
+    Modal.getOrCreateInstance(other).show();
+    beforeVisit();
+    if (isOpen('leave-dialog')) return 'asked behind the open window';
+    if (Modal.getInstance(other).open) return 'the open window stayed';
+    other.dispatchEvent(new window.CustomEvent('hidden.bs.modal'));
+    if (!isOpen('leave-dialog')) return 'no question';
+    $('stay').click();
+    other.remove();
 });
 
 await check('Discard puts every field back', async () => {

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SettingsAutosave;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -59,7 +60,7 @@ final class FeatureSettingsController extends AbstractController
         $autosave = SettingsAutosave::isAskedBy($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->messageBus->dispatch($data->toMessage($player->playerId, $experienceShown));
+            $this->messageBus->dispatch($data->toMessage($player->playerId, $experienceShown, $this->changedSwitches($request, $form)));
 
             if ($autosave) {
                 return SettingsAutosave::answer(true);
@@ -77,5 +78,23 @@ final class FeatureSettingsController extends AbstractController
         return $this->render('settings/features.html.twig', [
             'form' => $form,
         ]);
+    }
+
+    /**
+     * @param FormInterface<FeatureSwitchesFormData> $form
+     * @return null|list<string>
+     */
+    private function changedSwitches(Request $request, FormInterface $form): null|array
+    {
+        $changed = $request->request->all()['changed'] ?? null;
+
+        if (!is_array($changed)) {
+            return null;
+        }
+
+        return array_values(array_filter(
+            array_map(static fn (int|string $name): string => (string) $name, array_keys($form->all())),
+            static fn (string $name): bool => in_array("{$form->getName()}[{$name}]", $changed, true),
+        ));
     }
 }

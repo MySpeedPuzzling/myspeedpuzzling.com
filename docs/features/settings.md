@@ -27,7 +27,8 @@ the apps have their own Back (`web-back`).
   `FeatureSwitchesFormData` is the one place that turns them around. Never a label with "Hide" or "Disable".
 - **A switch saves at once, typed text waits for Save.** Switches and choices: `settings_autosave_controller.js` +
   `Services/SettingsAutosave` (header `X-Settings-Autosave` → `{"saved": true}`; without JavaScript the same form posts and
-  redirects). "✓ Saved" stands next to the switch; a failure puts the switch back and says so under it until a save works.
+  redirects). `changed[]` names what was flipped: Features changes only that and keeps the rest as stored, so a page opened
+  before a change on the phone does not undo it. "✓ Saved" stands next to the switch; a failure puts the switch back and says so under it until a save works.
 - **Every row says what it does in one short line.** The line may depend on the switch (`data-ns-when="on|off"`); the long
   explanation is behind ⓘ.
 - **A feature the player is not shown keeps its stored value**: a switch that is not on the page (XP before its launch) is
@@ -35,9 +36,11 @@ the apps have their own Back (`web-back`).
 - **Making the profile private asks first** and says what changes; making it public does not - except after a membership has
   ended, when there is no way back (`settings_ask_controller.js`). Private needs a membership: the server refuses to turn it
   on without one, turning it off is always allowed.
-- **Edit profile never loses typed text in silence**: Save sticks to the bottom with "Not saved yet" and Discard, a link asks
-  "Leave without saving?", a reload asks the browser's own question (`profile_form_controller.js`). Not held: the apps'
-  native Back.
+- **Edit profile never loses typed text in silence**: Save sticks to the bottom with "Not saved yet" and Discard, a link and
+  the browser's Back ask "Leave without saving?", a reload asks the browser's own question (`profile_form_controller.js`).
+  Back changes the address before anybody is asked: the script listens before Turbo does (browsers call the window's
+  listeners in the order they were added, capture or not), puts the address back and then asks. Not held: the apps' native
+  Back.
 - The profile link (player code) saves in its own dialog: it is a members' feature and changes an address, not a text.
 
 ## Old addresses

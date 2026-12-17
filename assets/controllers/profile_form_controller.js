@@ -7,8 +7,9 @@ import { disposeBootstrapInstance } from '../left_page_release.js';
  * when something is not saved yet.
  * - Changed = a field differs from what the page came with. Save then sticks to the bottom of the screen, with Discard.
  *   A time zone or country guessed by a script is no change (their `msp:settled`).
- * - Leaving with changes asks "Leave without saving?" - a Turbo visit by the page's own dialog, anything else (a reload, the
- *   browser's Back, closing) by the browser. The apps' Me tab asks the `beforeunload` guard too (native_unsaved_work.js).
+ * - Leaving with changes asks "Leave without saving?" - a Turbo visit and the browser's Back by the page's own dialog,
+ *   anything else (a reload, closing) by the browser. The apps' Me tab asks the `beforeunload` guard too
+ *   (native_unsaved_work.js).
  * - The card "How others see you" follows what is typed (a computer only).
  */
 export default class extends Controller {
@@ -21,7 +22,7 @@ export default class extends Controller {
 
     connect() {
         this.saving = false;
-        this.leavingTo = null;
+        this.leaving = null;
         this.before = this.state();
         this.avatars = this.avatarTargets.map((avatar) => avatar.innerHTML);
         this.photoUrl = null;
@@ -41,6 +42,9 @@ export default class extends Controller {
             this.saving = event.detail?.success === true;
         };
         this.onVisit = (event) => this.askBeforeVisit(event);
+        this.path = window.location.pathname;
+        this.steppingBackIn = false;
+        this.onPopState = (event) => this.askBeforeBack(event);
         this.onUnload = (event) => {
             if (this.isUnsaved()) {
                 event.preventDefault();
@@ -54,6 +58,13 @@ export default class extends Controller {
         this.formTarget.addEventListener('turbo:submit-start', this.onSubmitStart);
         this.formTarget.addEventListener('turbo:submit-end', this.onSubmitEnd);
         document.addEventListener('turbo:before-visit', this.onVisit);
+        if (!window.isNativeApp) {
+            window.addEventListener('popstate', this.onPopState);
+            // Browsers call the window's listeners in the order they were added (capture or not): Turbo's goes after ours
+            const turboHistory = window.Turbo?.session?.history;
+            turboHistory?.stop?.();
+            turboHistory?.start?.();
+        }
         window.addEventListener('beforeunload', this.onUnload);
         this.refresh();
     }
@@ -63,6 +74,7 @@ export default class extends Controller {
         this.element.removeEventListener('change', this.onInput);
         this.element.removeEventListener('msp:settled', this.onSettled);
         document.removeEventListener('turbo:before-visit', this.onVisit);
+        window.removeEventListener('popstate', this.onPopState);
         window.removeEventListener('beforeunload', this.onUnload);
 
         if (this.hasDialogTarget) {
@@ -124,24 +136,66 @@ export default class extends Controller {
         }
 
         event.preventDefault();
-        this.leavingTo = event.detail.url;
-        Modal.getOrCreateInstance(this.dialogTarget).show();
+        const to = event.detail.url;
+        this.ask(() => this.leave(to, 'advance'));
+    }
+
+    // The browser's Back (and Forward) changes the address first and Turbo starts to fetch the other page at once, so the
+    // question of the browser would come too late: Turbo never hears of it, the address comes back, then the page asks.
+    // In the apps Back belongs to the shell.
+    askBeforeBack(event) {
+        if (this.steppingBackIn) {
+            this.steppingBackIn = false;
+            event.stopImmediatePropagation();
+
+            return;
+        }
+
+        // The same address = an entry of an open window (dynamic_modal_controller.js)
+        if (!this.isUnsaved() || window.location.pathname === this.path) {
+            return;
+        }
+
+        event.stopImmediatePropagation();
+        const here = window.Turbo?.session?.history?.currentIndex;
+        const there = event.state?.turbo?.restorationIndex;
+        const steps = Number.isInteger(here) && Number.isInteger(there) && here !== there ? there - here : -1;
+
+        this.steppingBackIn = true;
+        window.history.go(-steps);
+        this.ask(() => {
+            this.saving = true;
+            window.history.go(steps);
+        });
+    }
+
+    ask(leave) {
+        this.leaving = leave;
+        const question = () => Modal.getOrCreateInstance(this.dialogTarget).show();
+        // A link inside an open window (the members' one): the question would stand behind it
+        const open = [...document.querySelectorAll('.modal.show')].find((modal) => modal !== this.dialogTarget);
+        const instance = open ? Modal.getInstance(open) : null;
+
+        if (instance) {
+            open.addEventListener('hidden.bs.modal', question, { once: true });
+            instance.hide();
+        } else {
+            question();
+        }
     }
 
     // "Keep editing"
     yes() {
-        this.leavingTo = null;
+        this.leaving = null;
         Modal.getInstance(this.dialogTarget)?.hide();
     }
 
     // "Discard" in the dialog
     no() {
-        const to = this.leavingTo;
+        const leave = this.leaving;
+        this.leaving = null;
         Modal.getInstance(this.dialogTarget)?.hide();
-
-        if (to !== null) {
-            this.leave(to, 'advance');
-        }
+        leave?.();
     }
 
     leave(to, action = 'replace') {

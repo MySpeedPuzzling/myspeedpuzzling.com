@@ -80,6 +80,20 @@ final class EditPlayerCodeControllerTest extends WebTestCase
         }
     }
 
+    public function testAnEmptiedCodeIsSaidAtTheField(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::MEMBER);
+        $before = $this->codeOf($browser, self::MEMBER);
+
+        $crawler = $browser->request('GET', '/en/edit-player-code', server: self::IN_MODAL);
+        $browser->submit($crawler->filter('form[name="player_code_form"]')->form(), ['player_code_form[code]' => ''], self::IN_MODAL);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('form[name="player_code_form"] .invalid-feedback');
+        self::assertSame($before, $this->codeOf($browser, self::MEMBER));
+    }
+
     public function testOnItsOwnPageSavingLeadsBackToTheProfile(): void
     {
         $browser = self::createClient();

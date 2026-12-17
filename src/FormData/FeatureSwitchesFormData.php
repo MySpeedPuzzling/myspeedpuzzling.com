@@ -40,19 +40,23 @@ final class FeatureSwitchesFormData
     /**
      * @param bool $experienceShown XP, achievements and karma launch together: while they are hidden from the player, the
      *     page has no switch for them and the stored choice is kept (null) - never read as "switched off"
+     * @param null|list<string> $changed the switches the player flipped, the others stay as they are stored (the page may be
+     *     older than a change made on the phone); null = the whole form was sent (no script)
      */
-    public function toMessage(string $playerId, bool $experienceShown): EditFeaturesOptions
+    public function toMessage(string $playerId, bool $experienceShown, null|array $changed = null): EditFeaturesOptions
     {
+        $optedOut = static fn (string $switch, bool $on): null|bool => $changed === null || in_array($switch, $changed, true) ? !$on : null;
+
         return new EditFeaturesOptions(
             playerId: $playerId,
-            streakOptedOut: !$this->streak,
-            rankingOptedOut: !$this->ranking,
-            timePredictionsOptedOut: !$this->timePredictions,
-            experienceSystemOptedOut: $experienceShown ? !$this->experienceSystem : null,
-            karmaOptedOut: $experienceShown ? !$this->karma : null,
-            achievementsOptedOut: $experienceShown ? !$this->achievements : null,
-            commentsOptedOut: !$this->comments,
-            reactionsOptedOut: !$this->reactions,
+            streakOptedOut: $optedOut('streak', $this->streak),
+            rankingOptedOut: $optedOut('ranking', $this->ranking),
+            timePredictionsOptedOut: $optedOut('timePredictions', $this->timePredictions),
+            experienceSystemOptedOut: $experienceShown ? $optedOut('experienceSystem', $this->experienceSystem) : null,
+            karmaOptedOut: $experienceShown ? $optedOut('karma', $this->karma) : null,
+            achievementsOptedOut: $experienceShown ? $optedOut('achievements', $this->achievements) : null,
+            commentsOptedOut: $optedOut('comments', $this->comments),
+            reactionsOptedOut: $optedOut('reactions', $this->reactions),
         );
     }
 

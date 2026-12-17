@@ -50,6 +50,22 @@ final class SettingsSwitchesTest extends WebTestCase
         }
     }
 
+    public function testAPageOpenedEarlierChangesOnlyTheSwitchThatWasFlipped(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::FREE_PLAYER);
+        // Open on the computer, then comments and the streak go off on the phone
+        $form = $browser->request('GET', '/en/settings/features')->filter('form[name="feature_switches_form"]')->form();
+        $this->flip($browser, '/en/settings/features', 'feature_switches_form', 'comments', false);
+        $this->flip($browser, '/en/settings/features', 'feature_switches_form', 'streak', false);
+
+        $this->set($form['feature_switches_form[karma]'], false);
+        $browser->request('POST', $form->getUri(), [...$form->getPhpValues(), 'changed' => ['feature_switches_form[karma]']], server: $this->script());
+
+        self::assertSame('{"saved":true}', $browser->getResponse()->getContent());
+        self::assertSame(['streak', 'karma', 'comments'], $this->featuresOff($browser));
+    }
+
     public function testTheListSaysHowManyFeaturesAreOff(): void
     {
         $browser = self::createClient();
@@ -145,6 +161,8 @@ final class SettingsSwitchesTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
         self::assertTrue($this->player($browser, PlayerFixture::PLAYER_PRIVATE)['is_private']);
+        // Its page is for members and would send them straight back
+        self::assertCount(0, $browser->request('GET', '/en/settings/privacy')->filter('[data-testid="settings-viewers"]'));
 
         $this->flip($browser, '/en/settings/privacy', 'player_visibility_form', 'isPrivate', false);
 

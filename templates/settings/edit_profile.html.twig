@@ -47,7 +47,7 @@
         <div class="set-profile-form">
             {# The apps: saving replaces this form by its result instead of stacking profile → form → profile
                (native-chrome.md "You page") #}
-            {{ form_start(form, {attr: {'data-profile-form-target': 'form', 'data-testid': 'edit-profile-form'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})}) }}
+            {{ form_start(form, {action: path('edit_profile'), attr: {'data-profile-form-target': 'form', 'data-testid': 'edit-profile-form'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})}) }}
                 {{ form_errors(form) }}
 
                 <div class="set-photo">

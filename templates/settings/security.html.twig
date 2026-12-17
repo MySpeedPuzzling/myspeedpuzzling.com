@@ -95,7 +95,7 @@
         <h2 class="ns-section-title" id="security-access">{{ 'settings.security.access'|trans }}</h2>
         <div class="ns-group">
             {{ rows.open(path('settings_connected_apps'), 'settings.security.apps'|trans, {value: connected_apps_count > 0 ? connected_apps_count : 'settings.security.no_apps'|trans, row_id: 'connected-apps', testid: 'settings-connected-apps'}) }}
-            {{ rows.open(path('account_recent_activity'), 'settings.security.activity'|trans, {testid: 'settings-recent-activity'}) }}
+            {{ rows.open(path('account_recent_activity'), 'account_activity.title'|trans, {testid: 'settings-recent-activity'}) }}
         </div>
     </section>
 {% endblock %}

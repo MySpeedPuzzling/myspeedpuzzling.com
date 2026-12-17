@@ -8,6 +8,8 @@ import { Controller } from '@hotwired/stimulus';
  * - **One request at a time on the whole page** (a module-level chain, not one per form): the sections share stored
  *   rows, so two saves never overlap. A change made while a save of the same form waits in the chain rides with it (the
  *   form is read when its turn comes).
+ * - **Only what was flipped is meant**: `changed[]` names the controls, so a form that knows it (Settings → Features)
+ *   leaves the others as they are stored - this page may be older than a change made on the phone.
  * - **Saved means the server said so**: a 2xx that was not redirected (a signed-out player is sent to /login, which
  *   answers 200) and whose body is `{"saved": true}`. Anything else - offline, 422, 500, a redirect - is a failure.
  * - **A failure puts the form back** to what was last stored (switches, selects, radios), so the page never shows a value
@@ -84,6 +86,8 @@ export default class extends Controller {
     async send() {
         this.queued = false;
         const sent = stateOf(this.element);
+        const body = new FormData(this.element);
+        this.changed.forEach((control) => body.append('changed[]', control.name));
         const rows = this.changedRows();
         let saved = false;
 
@@ -92,7 +96,7 @@ export default class extends Controller {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'X-Settings-Autosave': '1', Accept: 'application/json' },
-                body: new FormData(this.element),
+                body,
             });
 
             if (response.ok && !response.redirected) {
@@ -108,7 +112,8 @@ export default class extends Controller {
             // Nothing here waits to be saved any more (native_unsaved_work.js)
             this.element.dispatchEvent(new CustomEvent('msp:settled', { bubbles: true }));
 
-            if (this.reloadValue) {
+            // Not when the player moved on meanwhile - another page would be loaded again
+            if (this.reloadValue && this.element.isConnected) {
                 window.Turbo.visit(window.location.href, { action: 'replace' });
 
                 return;

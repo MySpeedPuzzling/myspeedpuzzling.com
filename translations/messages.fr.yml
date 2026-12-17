@@ -961,7 +961,7 @@
   "get_started_title": "Pour commencer"
   "get_started_personal_title": "Usage personnel"
   "get_started_personal_description": "Vous souhaitez accéder à vos propres données ? Générez un Personal Access Token instantanément depuis les réglages. Aucune approbation nécessaire."
-  "get_started_personal_button": "Aller aux paramètres"
+  "get_started_personal_button": "Aller aux réglages"
   "get_started_app_title": "Application tierce"
   "get_started_app_description": "Vous développez une application nécessitant un accès OAuth2 ? Soumettez une demande et nous l'examinerons. Vous recevrez vos identifiants une fois approuvé."
   "get_started_app_button": "Demander l'accès API"
@@ -1225,7 +1225,7 @@ competition_referees:
     "failed": "Nous n'avons pas pu envoyer l'e-mail de confirmation. Veuillez réessayer dans un instant."
   "result_photos":
     "title": "Photos de vos résultats"
-    "default_label": "Montrer les nouvelles photos aux autres"
+    "default_label": "Montrer mes nouvelles photos"
     "older_confirm": "Montrer 1 photo plus ancienne aux autres ? Vous pourrez la masquer à nouveau sur son résultat.|Montrer les %count% photos plus anciennes aux autres ? Vous pourrez les masquer à nouveau sur chaque résultat."
     "older_shown": "Les photos d'1 résultat sont maintenant visibles par les autres.|Les photos de %count% résultats sont maintenant visibles par les autres."
   notify_reactions: "Réactions à mes résultats"
@@ -1629,7 +1629,7 @@ competition_referees:
   "all_brands": "Toutes les marques"
   "timed_count": "%count% chronométré|%count% chronométrés"
   "relax_count": "%count% relax"
-  "change_in_settings": "Modifier dans les paramètres"
+  "change_in_settings": "Modifier dans les réglages"
   "no_results": "Nous savons que vous adorez résoudre des puzzles — vous êtes pratiquement un chuchotteur de puzzles. Mais pour la période sélectionnée… rien. Zéro. Zilch. Nada.<br> \nSoit vous n'en avez résolu aucun, soit vous avez oublié de les ajouter à la plateforme (ce qui est encore plus déconcertant, honnêtement).<br>\nIl est temps de prendre un puzzle et de corriger ce retournement de situation tragique ! Vos statistiques pleurent dans le coin — allez leur montrer un peu d'amour.\n"
   "page":
     "period": "Période"
@@ -8832,7 +8832,7 @@ puzzle_names:
 api_usage:
     title: "Utilisation de l'API"
     description: "Toutes les requêtes que vos jetons d'accès personnels et vos applications connectées envoient à l'API MySpeedPuzzling, et toutes les requêtes des applications que vous avez enregistrées. Mis à jour toutes les 5 minutes, jours en UTC."
-    back_to_profile: "Retour à Pour développeurs"
+    back_to_profile: "Pour développeurs"
     previous_month: "Mois précédent"
     next_month: "Mois suivant"
     nothing_to_show: "Vous n'avez encore aucun jeton d'accès personnel, aucune application connectée ni enregistrée."
@@ -10877,7 +10877,7 @@ karma:
         previous: "Page précédente"
         next: "Page suivante"
         hidden_note: "Votre karma est masqué pour les autres : il n'apparaît pas sur votre profil et vous ne figurez pas dans la liste du karma. Vos contributions comptent toujours."
-        hidden_change: "Modifier dans les paramètres"
+        hidden_change: "Modifier dans les réglages"
     explainer:
         title: "Comment fonctionne le karma"
         intro: "Le karma remercie celles et ceux qui gardent la base de données de puzzles exacte. Un point pour chaque contribution acceptée - un décompte public de qui donne un coup de main."
@@ -11021,7 +11021,7 @@ my_activity:
 
 achievements_opt_out:
     hidden_note: "Vous avez masqué vos succès : personne ne les voit, vous non plus, et vous n'apparaissez pas dans le classement des points de succès. Ils continuent de s'accumuler discrètement."
-    hidden_change: "Modifier dans les paramètres"
+    hidden_change: "Modifier dans les réglages"
 
 page_crumbs:
     label: "Fil d'Ariane"
@@ -12534,7 +12534,7 @@ insights:
     expected:
         question: "Quels puzzles ai-je faits plus vite ou plus lentement que prévu ?"
         title: "Prévu ou réel"
-        predictions_off: "Les prédictions de temps sont désactivées dans vos paramètres, il n'y a donc pas de temps prévus ici."
+        predictions_off: "Les prédictions de temps sont désactivées dans vos réglages, il n'y a donc pas de temps prévus ici."
         not_sure_yet: "Les temps prévus s'affichent dès que vos résultats de cette sélection ont des prédictions enregistrées."
         takeaway:
             better: "[0,1]Par rapport à ce que nous attendons de vous, <b>%count%</b> résultat s'est passé plus de 10 % mieux.|]1,Inf[Par rapport à ce que nous attendons de vous, <b>%count%</b> résultats se sont passés plus de 10 % mieux."
@@ -12657,7 +12657,7 @@ insights:
         action:
             add: "Ajouter un temps"
             results: "Vos résultats"
-            settings: "Paramètres"
+            settings: "Réglages"
         more_results:
             title: "[0,1]Enregistrez encore %count% résultat|]1,Inf[Enregistrez encore %count% résultats"
             text_10: "À partir de 10 résultats solo, vos analyses démarrent."
@@ -12677,7 +12677,7 @@ insights:
             text: "Un puzzle en reçoit une dès qu'assez de puzzleurs l'ont fait. Ses résultats comptent quand même dans vos graphiques de forme et de médiane."
         predictions_off:
             title: "Les prédictions de temps sont désactivées"
-            text: "Sans elles, il n'y a pas de temps prévus sur cette page. Vous pouvez les réactiver dans vos paramètres."
+            text: "Sans elles, il n'y a pas de temps prévus sur cette page. Vous pouvez les réactiver dans vos réglages."
     chart:
         results: "[0,1]%count% résultat|]1,Inf[%count% résultats"
         table:
@@ -12736,7 +12736,7 @@ insights:
             first_tries: "Premiers essais : %have% sur %needed%"
             results: "Résultats : %have% sur %needed%"
             note: "[0,1]1 nouveau résultat suffit – un premier essai compte pour les deux. Avec vos entrées d'aujourd'hui, ce serait #%place% au classement d'aujourd'hui.|]1,Inf[%count% nouveaux résultats suffisent – un premier essai compte pour les deux. Avec vos entrées d'aujourd'hui, ce serait #%place% au classement d'aujourd'hui."
-        predictions_off: "Les prédictions de temps sont désactivées dans vos paramètres, il n'y a donc pas de coups ici : un coup vaut ce que donne son temps prévu."
+        predictions_off: "Les prédictions de temps sont désactivées dans vos réglages, il n'y a donc pas de coups ici : un coup vaut ce que donne son temps prévu."
         moves:
             title: "Meilleurs prochains coups"
             none: "Aucun coup n'ajouterait de point pour l'instant."
@@ -12788,7 +12788,7 @@ insights:
             stop: "Arrêter"
             keep_pace: "Garder votre rythme"
             best_moves: "Votre rythme + les 10 meilleurs coups"
-        predictions_off: "Les prédictions de temps sont désactivées dans vos paramètres, la ligne avec les meilleurs coups est donc absente."
+        predictions_off: "Les prédictions de temps sont désactivées dans vos réglages, la ligne avec les meilleurs coups est donc absente."
         milestones:
             title: "Jalons à votre tendance actuelle"
             ladder:
@@ -12824,7 +12824,7 @@ insights:
         ask: "Que refaire ?"
         question: "Que devrais-je refaire ?"
         title: "Radar à refaire"
-        predictions_off: "Les prédictions de temps sont désactivées dans vos paramètres. Le radar à refaire en est fait, il reste donc vide."
+        predictions_off: "Les prédictions de temps sont désactivées dans vos réglages. Le radar à refaire en est fait, il reste donc vide."
         lock:
             title: "{0}Puzzles faits il y a 12+ mois que vous battriez maintenant|{1}1 ancien puzzle que vous battriez probablement maintenant|]1,Inf[%count% anciens puzzles que vous battriez probablement maintenant"
             text: "Des puzzles faits quand vous étiez plus lent, triés selon le temps que vous gagneriez probablement."
@@ -12949,7 +12949,7 @@ insights:
         ask: "Qu'est-ce qui me convient sur mon étagère ?"
         question: "Qu'est-ce qui me convient sur mon étagère ?"
         title: "À essayer sur votre étagère"
-        predictions_off: "Les prédictions de temps sont désactivées dans vos paramètres. La sélection de votre étagère en est faite, elle reste donc vide."
+        predictions_off: "Les prédictions de temps sont désactivées dans vos réglages. La sélection de votre étagère en est faite, elle reste donc vide."
         empty: "Rien de non fait sur votre étagère dans cette sélection."
         lock:
             title: "{0}Des puzzles de votre étagère choisis pour vous|{1}1 puzzle non fait sur votre étagère – voyez s'il vous convient|]1,Inf[%count% puzzles non faits sur votre étagère – voyez lesquels vous conviennent"
@@ -20723,7 +20723,7 @@ result_comments:
   entry_label_unread: "%label%, %unread%"
   back_to_result: "Retour au résultat"
   mine:
-    title: "Tes commentaires"
+    title: "Vos commentaires"
     intro: "Tous les commentaires que tu as écrits sur les résultats des autres. Tu peux en supprimer n'importe lequel ici, même quand les commentaires sont masqués pour toi."
     empty: "Tu n'as encore écrit aucun commentaire."
     on_result: "Sur un résultat de %puzzle% (%date%)"
@@ -20846,7 +20846,7 @@ online_join:
 
 puzzle_qa:
     mine:
-        title: "Tes questions et astuces"
+        title: "Vos questions et astuces"
         intro: "Ce que tu as demandé, répondu et partagé comme astuce sur les puzzles, et les questions qui t'ont été envoyées. Tu peux supprimer ici tout ce que tu as écrit."
         asked_title: "Questions pour toi"
         asked_intro: "Des questions sur des puzzles que tu as terminés, envoyées ces 30 derniers jours, y compris celles que tu as remises à plus tard. Tes réponses sont dans « Ce que tu as écrit »."
@@ -21623,7 +21623,7 @@ settings:
         messages:
             label: "Messages des autres"
             'on': "Les puzzleurs peuvent vous envoyer une demande de message"
-            'off': "Uniquement les personnes avec qui vous discutez déjà, et les réponses sur le marché ou les demandes"
+            'off': "Uniquement les personnes avec qui vous discutez déjà, les intéressés par vos annonces et les réponses à vos propres demandes"
         photos_help: "Le choix de départ. Vous décidez toujours pour chaque résultat"
         older_photos: "1 photo plus ancienne|%count% photos plus anciennes"
         older_photos_help: "Pour l'instant, seuls vous et les autres participants du résultat les voyez"
@@ -21632,47 +21632,47 @@ settings:
         ask_private:
             title: "Rendre votre profil privé ?"
             text: "Vos résultats afficheront « Puzzleur masqué » à la place de votre nom, et vous quitterez le classement MSP Rating et le classement des XP. Votre nom restera visible dans les annonces du marché, les évaluations, les messages, les prêts et les demandes de fonctionnalités."
-            links: "1 lien de galerie que vous partagez ne fonctionnera plus tant que vous ne l'aurez pas confirmé.|%count% liens de galerie que vous partagez ne fonctionneront plus tant que vous ne les aurez pas confirmés."
+            links: "1 lien de galerie que vous partagez sera mis en pause jusqu'à ce que vous le confirmiez.|%count% liens de galerie que vous partagez seront mis en pause jusqu'à ce que vous les confirmiez."
             yes: "Rendre privé"
         ask_public:
             title: "Rendre votre profil public ?"
-            text: "Tout le monde verra votre nom et vos résultats. Votre adhésion a pris fin : sans une nouvelle, vous ne pourrez plus rendre votre profil privé."
+            text: "Tout le monde verra votre nom et vos résultats. Votre adhésion a pris fin : pour rendre à nouveau votre profil privé, il en faudra une nouvelle."
             yes: "Rendre public"
     features:
         title: "Fonctionnalités"
         lead: "Gardez ce qui vous plaît, désactivez le reste. Rien n'est supprimé, et vous pouvez tout réactiver à tout moment."
         on_profile: "Sur votre profil"
-        on_profile_lead: "Désactivé, personne ne le voit, vous non plus."
+        on_profile_lead: "Ce que vous désactivez est masqué pour tous, vous compris."
         you_see: "Ce que vous voyez"
         streak:
             label: "Série"
             help: "Sur votre page de statistiques"
         ranking:
             label: "Rating et compétences"
-            help: "Votre niveau et votre place au classement MSP Rating"
-            more: "Désactivé, votre niveau et votre rating sont masqués et vous quittez le classement MSP Rating. Vos temps servent toujours à calculer la difficulté des puzzles et les classements des autres joueurs."
+            help: "Votre niveau de compétence et votre place au classement MSP Rating"
+            more: "Si vous désactivez cette option, votre niveau de compétence et votre rating sont masqués et vous quittez le classement MSP Rating. Vos temps servent toujours à calculer la difficulté des puzzles et les classements des autres joueurs."
         experience_system:
             label: "XP et niveaux"
             help: "Votre niveau et le classement des XP"
-            more: "Désactivé, votre niveau et vos XP disparaissent de vos pages et de vos e-mails, et vous quittez les classements des XP et des points de succès. Ils continuent de s'accumuler discrètement. Les succès ont leur propre interrupteur."
+            more: "Si vous désactivez cette option, votre niveau de compétence et vos XP disparaissent de vos pages et de vos e-mails, et vous quittez les classements des XP et des points de succès. Ils continuent de s'accumuler discrètement. Les succès ont leur propre interrupteur."
         achievements:
             label: "Succès"
             help: "Sur votre profil et vos résultats"
-            more: "Désactivé, personne ne voit vos succès, vous non plus, et vous quittez le classement des points de succès. Ils continuent de s'accumuler discrètement."
+            more: "Si vous désactivez cette option, personne ne voit vos succès, vous non plus, et vous quittez le classement des points de succès. Ils continuent de s'accumuler discrètement."
         karma:
             label: "Karma"
             help: "Pour votre aide à la base de données de puzzles"
-            more: "Désactivé, votre karma est masqué sur votre profil et vous quittez la liste du karma. Vos contributions comptent toujours."
+            more: "Si vous désactivez cette option, votre karma est masqué sur votre profil et vous quittez la liste du karma. Vos contributions comptent toujours."
         time_predictions:
             label: "Prédictions de temps"
             help: "Notre estimation de votre temps sur un puzzle"
-            more: "Désactivé, les prédictions disparaissent des pages de puzzles et des récapitulatifs, et personne ne les voit dans le studio des événements. Idéal pour simplement profiter du puzzle, sans chiffre à battre."
+            more: "Si vous désactivez cette option, les prédictions disparaissent des pages de puzzles et des récapitulatifs, et personne ne les voit dans le studio des événements. Idéal pour simplement profiter du puzzle, sans chiffre à battre."
         reactions:
             label: "Applaudissements"
-            help: "Désactivé : masqués uniquement pour vous, les autres les voient toujours"
+            help: "Désactivé : masqués pour vous, sans notifications. Les autres les voient toujours"
         comments:
             label: "Commentaires"
-            help: "Désactivé : masqués uniquement pour vous, les autres peuvent toujours écrire"
+            help: "Désactivé : masqués pour vous, sans notifications. Les autres peuvent toujours écrire"
     security:
         title: "Connexion et sécurité"
         how: "Comment vous vous connectez"
@@ -21681,17 +21681,16 @@ settings:
         not_confirmed: "Pas encore confirmé"
         not_confirmed_help: "Ouvrez le lien que nous avons envoyé à cette adresse"
         send_again: "Renvoyer"
-        password_help: "Changez-le avec l'actuel"
+        password_help: "Il vous faudra le mot de passe actuel"
         add_password_help: "Vous pourrez alors aussi vous connecter avec votre e-mail"
         one_tap: "Connexion en un geste"
-        one_tap_footer: "Vous êtes connecté à ce même compte, même si l'adresse e-mail est différente."
+        one_tap_footer: "Vous accédez à ce même compte, même si l'adresse e-mail est différente."
         only_way: "Votre seul moyen de vous connecter. Ajoutez un mot de passe avant de le dissocier."
         connect: "Associer"
         access: "Qui a accès"
-        apps: "Applications connectées à votre compte"
+        apps: "Applications connectées"
         apps_lead: "Les applications que vous avez autorisées à accéder à votre compte. La révocation met fin à l'accès immédiatement."
         no_apps: "Aucune"
-        activity: "Connexions et modifications récentes"
     developers:
         lead: "Les jetons permettent à des scripts et applications de lire vos données et de gérer les compétitions que vous organisez. La plupart des puzzleurs n'en ont jamais besoin."
         start: "Commencez ici"
@@ -21718,7 +21717,7 @@ settings:
         export_text: "Si vous revenez un jour, vous pourrez rapporter vos temps."
         export_button: "Exporter mes données"
         confirm_title: "2. Confirmez par e-mail"
-        confirm_text: "Nous envoyons un lien à %email%, valable une heure. Rien n'est supprimé tant que vous n'avez pas confirmé sur la page qu'il ouvre."
+        confirm_text: "Nous envoyons un lien à %email%, valable une heure. La suppression a lieu seulement après votre confirmation sur la page qu'il ouvre."
         confirm_button: "M'envoyer le lien"
     profile:
         add_photo: "Ajouter une photo"
@@ -21731,13 +21730,13 @@ settings:
         find_me: "Retrouvez-moi sur"
         social_placeholder: "Nom ou lien"
         just_you: "Rien que pour vous"
-        timezone_help: "Affiche les heures selon votre heure locale. Vous seul la voyez."
+        timezone_help: "Affiche les heures selon votre heure locale. Visible uniquement par vous."
         birth_year_help: "Facultatif. Les autres peuvent voir votre tranche d'âge, par exemple 40–49, jamais l'année."
         not_saved: "Pas encore enregistré"
-        discard: "Annuler"
+        discard: "Abandonner"
         leave_title: "Quitter sans enregistrer ?"
         leave_text: "Les modifications de votre profil ne sont pas encore enregistrées."
-        keep_editing: "Continuer"
+        keep_editing: "Continuer à modifier"
         preview: "Comment les autres vous voient"
     profile_link:
         title: "Le lien de votre profil"

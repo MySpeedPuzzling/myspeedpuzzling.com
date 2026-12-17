@@ -575,6 +575,11 @@ form.ns-row-action {
     }
 }
 
+// The iOS keyboard covers the bottom of the page without making it shorter: the bar waits in its place at the form's end
+html.native-keyboard-up .set-save.is-stuck {
+    position: static;
+}
+
 .set-save-state {
     flex: 1 1 auto;
     font-size: .875rem;
@@ -802,6 +807,7 @@ form.ns-row-action {
 
     .ts-wrapper .ts-control {
         justify-content: flex-end;
+        padding-right: 2.25rem !important; // the arrow's room, the same for every field
         border: 0;
         background: transparent;
         box-shadow: none;

@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Settings → Sign-in and security → Apps connected to your account (docs/features/settings.md): the applications the
+ * Settings → Sign-in and security → Connected apps (docs/features/settings.md): the applications the
  * player allowed into their account, each with Revoke.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

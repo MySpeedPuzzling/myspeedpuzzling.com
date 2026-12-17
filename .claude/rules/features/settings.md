@@ -26,7 +26,7 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
 - **Switches are positive**: on = the player has it. Stored opt-outs (`*_opted_out`) are turned around only in
   `FeatureSwitchesFormData`; a switch that is not shown is sent as null = keep. Never "Hide …" / "Disable …".
 - **Switches save at once** (`settings_autosave_controller.js` + `SettingsAutosave`, rows from `settings/_rows.html.twig`),
-  typed text has a Save. One line of help per row, the long text behind ⓘ (`more`).
+  typed text has a Save; `changed[]` = only the flipped switch changes (Features). One line of help per row, the long text behind ⓘ (`more`).
 - **Private profile** asks before it is turned on; after an ended membership it asks before it is turned off (no way back).
   The server never turns it on without a membership, always allows off (`PrivacySettingsController`).
 - **Link to a setting with its row's id** (`path('settings_features')#feature-ranking`, `settings_privacy#private-profile`):
@@ -34,6 +34,6 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
 - **Old addresses keep working**: the anchors of the old page are forwarded in the browser (`moved` in
   `settings/edit_profile.html.twig`), its old forms are refused with a message, never saved (`EditProfileController`).
 - **Edit profile guards typed text** (`profile_form_controller.js`): a script that fills a field dispatches `msp:settled`
-  on it, or the page thinks the player changed it.
+  on it, or the page thinks the player changed it. The browser's Back is held by listening to `popstate` before Turbo.
 - A settings route that shows a modal-free page goes into `ResolveAnnouncementModal::QUIET_ROUTES`.
 - Tests: `tests/Controller/Settings/`, `SettingsPagesScriptTest`, `SettingsAutosaveScriptTest`.

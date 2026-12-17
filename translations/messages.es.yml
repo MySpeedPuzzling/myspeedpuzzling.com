@@ -900,7 +900,7 @@
     "failed": "No hemos podido enviar el correo de confirmación. Inténtalo de nuevo en un momento."
   "result_photos":
     "title": "Fotos de tus resultados"
-    "default_label": "Mostrar las fotos nuevas a los demás"
+    "default_label": "Mostrar fotos nuevas"
     "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
   notify_reactions: "Reacciones a mis resultados"
@@ -1071,7 +1071,7 @@
   "how_to_auth_title": "Cómo autenticarse"
   "what_is_good_for": "¿Para qué sirve?"
   "pat_good_for": "Cuando quieres acceder solo a tus propios datos. Perfecto para automatizaciones personales — importa tus resultados en Home Assistant, muestra tus estadísticas en un dashboard personal, registra tu progreso en una hoja de cálculo o crea un script de notificaciones personalizado."
-  "pat_how_to": "Genera un token desde tu <strong>Ajustes</strong> y úsalo en la cabecera <code>Authorization</code>:"
+  "pat_how_to": "Genera un token desde <strong>Ajustes</strong> y úsalo en la cabecera <code>Authorization</code>:"
   "pat_note": "PAT te da acceso completo a todos los endpoints <code>/api/v1/me/*</code>. No se necesitan scopes. No se puede acceder a datos de otros jugadores."
   "auth_code_flow_title": "OAuth2 Authorization Code Flow"
   "auth_code_good_for": "Cuando estás creando una app donde los usuarios inician sesión con su cuenta de MySpeedPuzzling. Tu app puede acceder a sus datos en su nombre — mostrar sus resultados en tu sitio web, permitirles añadir tiempos de resolución a través de tu herramienta de competición o gestionar sus colecciones desde una interfaz personalizada."
@@ -1105,7 +1105,7 @@
   "get_started_title": "Empezar"
   "get_started_personal_title": "Uso personal"
   "get_started_personal_description": "¿Quieres acceder a tus propios datos? Genera un Personal Access Token al instante desde los ajustes. No se necesita aprobación."
-  "get_started_personal_button": "Ir a configuración"
+  "get_started_personal_button": "Ir a Ajustes"
   "get_started_app_title": "Aplicación de terceros"
   "get_started_app_description": "¿Estás creando una app que necesita acceso OAuth2? Envía una solicitud y la revisaremos. Recibirás las credenciales una vez aprobada."
   "get_started_app_button": "Solicitar acceso API"
@@ -1599,7 +1599,7 @@ competition_referees:
   "all_brands": "Todas las marcas"
   "timed_count": "%count% con tiempo"
   "relax_count": "%count% relax"
-  "change_in_settings": "Cambiar en ajustes"
+  "change_in_settings": "Cambiar en los ajustes"
   "no_results": "Sabemos que amas resolver rompecabezas — básicamente eres un susurrador de rompecabezas. Pero para el período de tiempo seleccionado… nada. Cero. Zilch. Nada.<br> \nO no resolviste ninguno, o te olvidaste de añadirlos a la plataforma (lo cual es aún más desconcertante, honestamente).<br>\n¡Es hora de tomar un rompecabezas y arreglar este giro trágico de la trama! Tus estadísticas están llorando en la esquina — ve a mostrarles algo de amor.\n"
   "page":
     "period": "Periodo"
@@ -8762,7 +8762,7 @@ puzzle_names:
 api_usage:
     title: "Uso de la API"
     description: "Todas las solicitudes que tus tokens de acceso personal y aplicaciones conectadas hacen a la API de MySpeedPuzzling, y todas las solicitudes de las aplicaciones que registraste. Se actualiza cada 5 minutos, días en UTC."
-    back_to_profile: "Volver a Para desarrolladores"
+    back_to_profile: "Para desarrolladores"
     previous_month: "Mes anterior"
     next_month: "Mes siguiente"
     nothing_to_show: "Todavía no tienes ningún token de acceso personal, aplicación conectada ni aplicación registrada."
@@ -10882,7 +10882,7 @@ karma:
         previous: "Página anterior"
         next: "Página siguiente"
         hidden_note: "Tu karma está oculto para los demás: no aparece en tu perfil y no estás en la lista de karma. Tus contribuciones siguen contando."
-        hidden_change: "Cambiar en la configuración"
+        hidden_change: "Cambiar en los ajustes"
     explainer:
         title: "Cómo funciona el karma"
         intro: "El karma agradece a quienes mantienen correcta la base de datos de puzzles. Un punto por cada contribución aceptada: un recuento público de quién ayuda."
@@ -11026,7 +11026,7 @@ my_activity:
 
 achievements_opt_out:
     hidden_note: "Ocultaste tus logros: nadie los ve, tampoco tú, y no apareces en la clasificación de Puntos de Logro. Siguen contándose en silencio."
-    hidden_change: "Cambiar en la configuración"
+    hidden_change: "Cambiar en los ajustes"
 
 page_crumbs:
     label: "Ruta de navegación"
@@ -21630,10 +21630,10 @@ settings:
         messages:
             label: "Mensajes de otros"
             'on': "Otros puzzleros pueden enviarte una solicitud de mensaje"
-            'off': "Solo personas con las que ya hablas y respuestas sobre el mercado o las solicitudes"
+            'off': "Solo personas con las que ya hablas, interesados en tus anuncios y respuestas a solicitudes que enviaste"
         photos_help: "La opción inicial. Sigues decidiendo en cada resultado"
         older_photos: "1 foto anterior|%count% fotos anteriores"
-        older_photos_help: "Ahora solo las veis tú y los demás de cada resultado"
+        older_photos_help: "Por ahora solo pueden verlas tú y los demás de cada resultado"
         older_photos_button: "Mostrar a los demás"
         wrote: "Lo que has escrito"
         ask_private:
@@ -21643,7 +21643,7 @@ settings:
             yes: "Hacer privado"
         ask_public:
             title: "¿Hacer público tu perfil?"
-            text: "Todos verán tu nombre y tus resultados. Tu membresía ha terminado, así que sin una nueva no podrás volver a hacerlo privado."
+            text: "Todos verán tu nombre y tus resultados. Tu membresía ha terminado: para volver a hacerlo privado necesitarás una nueva."
             yes: "Hacer público"
     features:
         title: "Funciones"
@@ -21656,7 +21656,7 @@ settings:
             help: "En tu página de estadísticas"
         ranking:
             label: "Rating y habilidad"
-            help: "Tu nivel y tu puesto en la clasificación MSP Rating"
+            help: "Tu nivel de habilidad y tu puesto en la clasificación MSP Rating"
             more: "Si lo desactivas, tu nivel de habilidad y tu rating se ocultan y sales de la clasificación MSP Rating. Tus tiempos siguen ayudando a calcular la dificultad de los puzzles y las clasificaciones de otros jugadores."
         experience_system:
             label: "XP y niveles"
@@ -21676,10 +21676,10 @@ settings:
             more: "Si lo desactivas, las predicciones desaparecen de las páginas de puzzles y de los resúmenes de tiempos, y nadie las ve en el estudio de eventos. Ideal si solo quieres disfrutar sin un número que superar."
         reactions:
             label: "Aplausos"
-            help: "Desactivado: se oculta solo para ti, los demás los siguen viendo"
+            help: "Desactivado: se ocultan para ti, sin notificaciones. Los demás los siguen viendo"
         comments:
             label: "Comentarios"
-            help: "Desactivado: se ocultan solo para ti, los demás pueden seguir escribiendo"
+            help: "Desactivado: se ocultan para ti, sin notificaciones. Los demás pueden seguir escribiendo"
     security:
         title: "Inicio de sesión y seguridad"
         how: "Cómo inicias sesión"
@@ -21691,14 +21691,13 @@ settings:
         password_help: "Cámbiala con la actual"
         add_password_help: "Así también podrás iniciar sesión con tu correo"
         one_tap: "Inicia sesión con un toque"
-        one_tap_footer: "Inicia sesión en esta misma cuenta, aunque use otra dirección de correo."
+        one_tap_footer: "Entrarás en esta misma cuenta, aunque allí uses otra dirección de correo."
         only_way: "Tu única forma de iniciar sesión. Añade una contraseña antes de desconectarla."
         connect: "Conectar"
         access: "Quién tiene acceso"
-        apps: "Apps conectadas a tu cuenta"
+        apps: "Apps conectadas"
         apps_lead: "Aplicaciones a las que diste acceso a tu cuenta. Al revocarlo, termina al instante."
         no_apps: "Ninguna"
-        activity: "Inicios de sesión y cambios recientes"
     developers:
         lead: "Con los tokens, scripts y apps pueden leer tus datos y gestionar las competiciones que organizas. La mayoría de los puzzleros nunca los necesita."
         start: "Empieza aquí"

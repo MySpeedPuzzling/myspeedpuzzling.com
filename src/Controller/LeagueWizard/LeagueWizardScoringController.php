@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\FormData\LeagueWizardScoringFormData;
 use SpeedPuzzling\Web\FormType\LeagueWizardScoringFormType;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
@@ -86,7 +87,7 @@ final class LeagueWizardScoringController extends AbstractController
 
         $form = $this->createForm(LeagueWizardScoringFormType::class, $data, [
             'weeks' => $state->weeksCount,
-            'action' => $this->generateUrl('league_wizard_scoring', ['leagueId' => $state->leagueId]),
+            'action' => $this->generateUrl('league_wizard_scoring', ['leagueId' => $state->leagueId, ...ReviewReturn::parameters($request)]),
         ]);
         $form->handleRequest($request);
         $bestN = $rules->count->key === BestNCountPolicy::KEY;
@@ -111,7 +112,7 @@ final class LeagueWizardScoringController extends AbstractController
                 ));
                 $this->leagueLiveUpdates->changed($state->leagueId);
 
-                return $this->redirectToRoute(LeagueWizardStep::Puzzles->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute((ReviewReturn::isAsked($request) ? LeagueWizardStep::Review : LeagueWizardStep::Puzzles)->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused | UnknownLeagueRule | InvalidLeagueRules) {
                 $form->addError(new FormError($this->translator->trans('league_wizard.scoring.refused')));
             }

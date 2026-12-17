@@ -12,22 +12,26 @@ use SpeedPuzzling\Web\Exceptions\OrganizationNotManaged;
 use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\FormType\EventWizardSeriesBasicsFormType;
 use SpeedPuzzling\Web\Message\AddCompetitionSeries;
+use SpeedPuzzling\Web\Message\AssignEventToOrganization;
 use SpeedPuzzling\Web\Message\EditCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetEventWizardSeries;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Results\EventWizardProgress;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardSeriesAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardSteps;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardPath;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
+use SpeedPuzzling\Web\Value\OrganizationItemKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\FormError;
@@ -94,7 +98,8 @@ final class EventWizardSeriesBasicsController extends AbstractController
 
             $series = $this->seriesRepository->get($seriesId);
             $formData = self::formData($series);
-            $organizationName = $series->organization?->name;
+            $organizationName = null;
+            $organizationChoices = $this->organizationSelectChoices->forPlayer($player->playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), $formData->organizationId);
         } else {
             $progress = $this->eventWizardSteps->forNewEvent(EventWizardPath::Series);
             $series = null;
@@ -112,11 +117,19 @@ final class EventWizardSeriesBasicsController extends AbstractController
             // The organization's country, else the player's
             $organizationCountry = $formData->organizationId !== null ? $this->organizationRepository->get($formData->organizationId)->countryCode : null;
             $formData->locationCountryCode = CountryCode::fromCode($organizationCountry)->name ?? CountryCode::fromCode($player->country)?->name;
+
+            // Named by the address (the organization's own "Add event"): said, not asked
+            if ($organizationName !== null) {
+                $organizationChoices = [];
+            }
         }
+
+        $currentOrganizationId = $formData->organizationId;
 
         $currentLogo = $series?->logo;
         $form = $this->createForm(EventWizardSeriesBasicsFormType::class, $formData, [
             'action' => $request->getRequestUri(),
+            'organization_choices' => $organizationChoices !== [] ? $organizationChoices : null,
         ]);
 
         // A new series' id travels with the page (kept on a refused submit): a second submit creates nothing twice
@@ -128,6 +141,15 @@ final class EventWizardSeriesBasicsController extends AbstractController
         $restoredPhotos = $this->formPhotoStash->restore($request, $form, $player->playerId);
         $form->handleRequest($request);
         $this->formPhotoStash->reportLost($form, $restoredPhotos);
+
+        // Off the organization's team since the page was opened - its choices came with the team
+        if (
+            $form->isSubmitted() && $form->has('organizationId') && $series !== null
+            && $formData->organizationId !== null && $formData->organizationId !== $currentOrganizationId
+            && $this->isGranted(OrganizationEditVoter::ORGANIZATION_EDIT, $formData->organizationId) === false
+        ) {
+            $form->get('organizationId')->addError(new FormError($this->translator->trans('organizer_tools.form.organization_not_managed')));
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
@@ -168,6 +190,10 @@ final class EventWizardSeriesBasicsController extends AbstractController
                         eventTypes: EventTypes::of($data->eventTypes),
                     ));
                     $seriesId = $series->id->toString();
+
+                    if ($data->organizationId !== $currentOrganizationId) {
+                        $this->messageBus->dispatch(new AssignEventToOrganization(OrganizationItemKind::Series, $seriesId, $data->organizationId, $player->playerId));
+                    }
                 }
             } catch (HandlerFailedException | OrganizationNotManaged $failure) {
                 if (EventWizardRefusal::find($failure, OrganizationNotManaged::class) === null) {
@@ -193,7 +219,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
                     : $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId], Response::HTTP_SEE_OTHER);
             }
 
-            return $this->redirectToRoute(EventWizardStep::Dates->route(), ['seriesId' => $seriesId], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute((ReviewReturn::isAsked($request) ? EventWizardStep::SeriesReview : EventWizardStep::Dates)->route(), ['seriesId' => $seriesId], Response::HTTP_SEE_OTHER);
         }
 
         return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $currentLogo);

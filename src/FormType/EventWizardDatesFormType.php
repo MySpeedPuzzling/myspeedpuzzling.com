@@ -212,6 +212,8 @@ final class EventWizardDatesFormType extends AbstractType
             'data_class' => EventWizardDatesFormData::class,
             // the series' country (lower-case code) - see the class comment
             'country' => null,
+            // `kept` beside the rule: what was changed by hand on the list (EventWizardSeriesDatesController)
+            'allow_extra_fields' => true,
         ]);
         $resolver->setAllowedTypes('country', ['null', 'string']);
     }

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\LeagueWizard;
 
+use SpeedPuzzling\Web\FormData\LeagueWizardPuzzleGroupFormData;
 use SpeedPuzzling\Web\Message\PublishCompetition;
 use SpeedPuzzling\Web\Message\PublishCompetitionSeries;
 use SpeedPuzzling\Web\Message\PublishLeague;
 use SpeedPuzzling\Web\Message\PublishLeagueWizard;
-use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Services\EventWizard\WizardAnswers;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesInWords;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
@@ -21,7 +22,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The league wizard's review (creation-wizard.md "A league"): every answer with a link back to its step, what is still
@@ -37,8 +37,7 @@ final class LeagueWizardReviewController extends AbstractController
         private readonly LeagueWizardPages $pages,
         private readonly LeagueRulesInWords $leagueRulesInWords,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
-        private readonly GetLeaguePublicHead $getLeaguePublicHead,
-        private readonly TranslatorInterface $translator,
+        private readonly WizardAnswers $wizardAnswers,
     ) {
     }
 
@@ -74,33 +73,19 @@ final class LeagueWizardReviewController extends AbstractController
                 $this->leagueLiveUpdates->changed($state->leagueId);
             }
 
-            $this->addFlash('success', $this->translator->trans($this->publishedText($state)));
-
-            return $this->redirectToRoute('league_manage', ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('league_wizard_done', ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
         }
 
         return LeagueWizardPages::private($this->render('league_wizard/review.html.twig', [
             'state' => $state,
             'step' => LeagueWizardStep::Review,
+            // "A pool to pick from" chosen while no night has a puzzle (LeagueWizardPuzzlesController)
+            'pool_waiting' => $state->nightsWithPuzzles() === 0 && array_any(
+                [null, ...array_column($state->divisions, 'id')],
+                fn (null|string $divisionId): bool => $this->wizardAnswers->of($state->leagueId, LeagueWizardPuzzlesController::poolQuestion($divisionId)) === LeagueWizardPuzzleGroupFormData::POOL,
+            ),
             'rules_lines' => $this->leagueRulesInWords->together($state->rules, $state->weeksCount, withSides: $state->sides !== []),
         ]));
-    }
-
-    /**
-     * What publishing changed for players, told truthfully: public now, public with some events still waiting (for the
-     * admins' check, or for their own organiser), waiting for the admins' check, or hidden behind a draft organization
-     */
-    private function publishedText(LeagueWizardState $state): string
-    {
-        $head = $this->getLeaguePublicHead->byId($state->leagueId);
-
-        return match (true) {
-            $head->isPublic() && count($head->publicMemberCompetitionIds) === count($head->memberCompetitionIds) => 'league_wizard.review.published',
-            $head->isPublic() => 'league_wizard.review.published_events_waiting',
-            // The wizard never publishes an organization: a draft one stays a draft
-            $state->organizationId !== null && $state->homeDraft => 'league_wizard.review.published_organization_draft',
-            default => 'league_wizard.review.published_waiting',
-        };
     }
 
     private function publish(LeagueWizardState $state): PublishLeagueWizard

@@ -9,6 +9,8 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -27,6 +29,16 @@ final class EventWizardSeriesBasicsFormType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // A page opened before the question was asked here: what the series has stays
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+            $submitted = $event->getData();
+
+            if (is_array($submitted) && $event->getForm()->has('organizationId') && array_key_exists('organizationId', $submitted) === false) {
+                $submitted['organizationId'] = $event->getForm()->get('organizationId')->getData();
+                $event->setData($submitted);
+            }
+        });
+
         // A new series' id, made when the page is shown: a second submit of the same page finds the series the first one
         // created (EventWizardSeriesBasicsController, like W1's Basics)
         $builder->add('draftId', HiddenType::class, [

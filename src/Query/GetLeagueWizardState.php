@@ -68,7 +68,7 @@ SELECT lw.id::text AS week_id, lw.position AS week, cr.id::text AS round_id, cr.
     cr.starts_at, cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country,
     cr.minutes_limit, lwr.league_division_id::text AS division_id, lwr.make_up, lwr.place, lwr.league_group_id::text AS side_id, cr.puzzle_format, cr.puzzles_to_solve,
     COALESCE((
-        SELECT json_agg(json_build_object('id', p.id::text, 'name', p.name, 'pieces', p.pieces_count) ORDER BY crp.position, crp.id)
+        SELECT json_agg(json_build_object('id', p.id::text, 'row', crp.id::text, 'name', p.name, 'pieces', p.pieces_count, 'secret', crp.hide_until_round_starts) ORDER BY crp.position, crp.id)
         FROM competition_round_puzzle crp
         INNER JOIN puzzle p ON p.id = crp.puzzle_id
         WHERE crp.round_id = cr.id
@@ -85,7 +85,7 @@ SQL, ['leagueId' => strtolower($leagueId)]);
         $nights = [];
 
         foreach ($rows as $row) {
-            /** @var list<array{id: string, name: string, pieces: int}> $puzzles */
+            /** @var list<array{id: string, row: string, name: string, pieces: int, secret: bool}> $puzzles */
             $puzzles = json_decode($row['puzzles'], true);
 
             $nights[] = new LeagueWizardNightState(
@@ -107,6 +107,8 @@ SQL, ['leagueId' => strtolower($leagueId)]);
                 puzzleNames: array_map(static fn (array $puzzle): string => sprintf('%s (%d)', $puzzle['name'], $puzzle['pieces']), $puzzles),
                 place: $row['place'],
                 sideId: $row['side_id'],
+                secretPuzzleIds: array_values(array_map(static fn (array $puzzle): string => $puzzle['id'], array_filter($puzzles, static fn (array $puzzle): bool => $puzzle['secret']))),
+                puzzleRows: array_column($puzzles, 'id', 'row'),
             );
         }
 

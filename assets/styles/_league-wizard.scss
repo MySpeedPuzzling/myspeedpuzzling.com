@@ -1,14 +1,6 @@
 // The league wizard's "Where and when do you play?" (templates/league_wizard/places.html.twig, _season.html.twig):
 // a card per place, the sides typed so far as one-tap picks, the season as a strip of weeks.
 
-.lw-place {
-    margin-bottom: .75rem;
-    padding: .875rem;
-    border-radius: $border-radius-lg;
-    background: $white;
-    box-shadow: 0 .125rem .75rem rgba($gray-900, .1);
-}
-
 .lw-side-picks {
     display: flex;
     flex-wrap: wrap;

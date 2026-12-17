@@ -25,7 +25,7 @@
     minutesLimit: template ? null : (prefix is null ? 'minutesLimit' : prefix ~ '[minutesLimit]'),
     teamSize: template ? null : (prefix is null ? 'teamSize' : prefix ~ '[teamSize]'),
 } -%}
-{%- set label_class = labels|default(false) ? 'form-label small mb-1' : 'visually-hidden' -%}
+{%- set label_class = labels|default(false) ? 'form-label' : 'visually-hidden' -%}
 <div class="ev-round-row{% if labels|default(false) %} has-labels{% endif %}" data-round-row{% if hint is defined %} {{ start_time_hint.controller(hint) }}{% endif %}>
     <div class="ev-round-row-category">
         <label class="{{ label_class }}" for="{{ id }}_category" data-for-field="category">{{ 'event_wizard.puzzle.who_competes'|trans }}</label>

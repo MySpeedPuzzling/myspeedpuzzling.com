@@ -19,30 +19,37 @@ use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\FormType\EventWizardBasicsFormType;
 use SpeedPuzzling\Web\Message\AddCompetition;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
+use SpeedPuzzling\Web\Message\AssignEventToOrganization;
 use SpeedPuzzling\Web\Message\EditCompetition;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\SaveEventWizardBasics;
 use SpeedPuzzling\Web\Message\StartEventWizardDraft;
 use SpeedPuzzling\Web\Query\GetEventWizardState;
+use SpeedPuzzling\Web\Query\GetManagedSeries;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Results\EventWizardProgress;
 use SpeedPuzzling\Web\Results\OrganizationChoice;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardSteps;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
+use SpeedPuzzling\Web\Services\EventWizard\WizardAnswers;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\EventType;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardPath;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStructureTemplate;
+use SpeedPuzzling\Web\Value\OrganizationItemKind;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -81,6 +88,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EventWizardBasicsController extends AbstractController
 {
+    // WizardAnswers: the series the draft becomes a date of, '' = an event on its own
+    public const string PART_OF_SERIES = 'part_of_series';
+
     public function __construct(
         private readonly EventWizardAccess $access,
         private readonly EventWizardSteps $eventWizardSteps,
@@ -94,6 +104,8 @@ final class EventWizardBasicsController extends AbstractController
         private readonly CompetitionDetailUrl $competitionDetailUrl,
         private readonly EventWizardDefaults $defaults,
         private readonly GetEventWizardState $getEventWizardState,
+        private readonly GetManagedSeries $getManagedSeries,
+        private readonly WizardAnswers $wizardAnswers,
     ) {
     }
 
@@ -123,7 +135,8 @@ final class EventWizardBasicsController extends AbstractController
             $competition = $this->competitionRepository->get($competitionId);
             $round = $progress->state?->singleRoundId !== null ? $this->competitionRoundRepository->get($progress->state->singleRoundId) : null;
             $formData = CompetitionFormData::fromCompetition($competition);
-            $organizationName = $competition->organization?->name;
+            $organizationChoices = $this->organizationChoices($player->playerId, $formData->organizationId);
+            $organizationName = null;
         } else {
             $path = EventWizardPath::tryFrom($request->query->getString('path')) ?? EventWizardPath::OneRound;
             $progress = $this->eventWizardSteps->forNewEvent($path);
@@ -134,7 +147,7 @@ final class EventWizardBasicsController extends AbstractController
 
             $competition = null;
             $round = null;
-            $organizationChoices = $this->organizationSelectChoices->forPlayer($player->playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS));
+            $organizationChoices = $this->organizationChoices($player->playerId);
             $formData = new CompetitionFormData();
             $formData->isOnline = false;
             $formData->organizationId = OrganizationSelectChoices::pick($organizationChoices, $request->query->getString('organization'));
@@ -142,7 +155,19 @@ final class EventWizardBasicsController extends AbstractController
             // The organization's country, else the player's
             $organizationCountry = $formData->organizationId !== null ? $this->organizationRepository->get($formData->organizationId)->countryCode : null;
             $formData->locationCountryCode = CountryCode::fromCode($organizationCountry)->name ?? CountryCode::fromCode($player->country)?->name;
+
+            // Named by the address (the organization's own "Add event"): said, not asked
+            if ($organizationName !== null) {
+                $organizationChoices = [];
+            }
+
+            // "A competition" was the answer already
+            if ($progress->path !== EventWizardPath::Calendar) {
+                $formData->eventTypes = [EventType::Competition];
+            }
         }
+
+        $currentOrganizationId = $formData->organizationId;
 
         // Several rounds (W5): no round is created here and no start time asked - the organiser types every round's start
         // on the Structure step; once the rounds exist a new date moves them along. The calendar path has no round at all
@@ -154,6 +179,8 @@ final class EventWizardBasicsController extends AbstractController
             'start_time' => $withoutRound === false,
             'calendar' => $calendar,
             'country' => $formData->locationCountryCode,
+            'organization_choices' => $organizationChoices !== [] ? $organizationChoices : null,
+            'series_choices' => $this->getManagedSeries->forPlayer($player->playerId, $currentOrganizationId),
         ];
         $form = $this->createForm(EventWizardBasicsFormType::class, $formData, $formOptions);
 
@@ -171,7 +198,12 @@ final class EventWizardBasicsController extends AbstractController
             $form->get('draftId')->setData(Uuid::uuid7()->toString());
         }
 
-        if ($round !== null) {
+        if ($competition !== null && $form->has('partOfSeries')) {
+            $form->get('partOfSeries')->setData($this->wizardAnswers->of($competition->id->toString(), self::PART_OF_SERIES));
+        }
+
+        // Only the day is known (CompetitionRound::$startTimeKnown): the time is asked, never noon offered as if it was typed
+        if ($round !== null && $round->startTimeKnown) {
             $form->get('startTime')->setData(RoundTimezone::toLocal($round->startsAt, $round->displayTimezone())->format('H:i'));
         }
 
@@ -189,8 +221,17 @@ final class EventWizardBasicsController extends AbstractController
         $form->handleRequest($request);
         $this->formPhotoStash->reportLost($form, $restoredPhotos);
 
+        // Off the organization's team since the page was opened - its choices came with the team
+        if (
+            $form->isSubmitted() && $form->has('organizationId') && $competition !== null
+            && $formData->organizationId !== null && $formData->organizationId !== $currentOrganizationId
+            && $this->isGranted(OrganizationEditVoter::ORGANIZATION_EDIT, $formData->organizationId) === false
+        ) {
+            $form->get('organizationId')->addError(new FormError($this->translator->trans('organizer_tools.form.organization_not_managed')));
+        }
+
         if ($form->isSubmitted() && $form->isValid() && $withoutRound) {
-            return $this->saveWithoutRound($request, $form, $progress, $competition, $player->playerId, $restoredPhotos, $organizationName);
+            return $this->saveWithoutRound($request, $form, $progress, $competition, $player->playerId, $restoredPhotos, $organizationName, $currentOrganizationId);
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -236,6 +277,7 @@ final class EventWizardBasicsController extends AbstractController
                     // where it is when the other fields are saved
                     $roundMoved = $round !== null && (
                         $competition->dateFrom?->format('Y-m-d') !== $data->dateFrom->format('Y-m-d')
+                        || $round->startTimeKnown === false
                         || RoundTimezone::toLocal($round->startsAt, $round->displayTimezone())->format('H:i') !== $startTime
                         || $timezone !== $round->displayTimezone()
                     );
@@ -245,6 +287,7 @@ final class EventWizardBasicsController extends AbstractController
                         competition: $this->editCompetition($competition, $data),
                         roundEdit: $roundMoved ? self::roundStart($round, $competitionId, $startsAt, $timezone) : null,
                         newRound: $round === null ? $this->newRound($competitionId, $startsAt, $timezone) : null,
+                        organization: self::assignOrganization($competitionId, $data, $currentOrganizationId, $player->playerId),
                     ));
                 }
             } catch (HandlerFailedException | SecretPuzzlesWouldBeRevealed | OnlineTimingInUse | OrganizationNotManaged $failure) {
@@ -267,6 +310,7 @@ final class EventWizardBasicsController extends AbstractController
             }
 
             $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
+            $this->rememberSeries($request, $form, $competitionId);
 
             if (self::clicked($form, 'later')) {
                 $this->addFlash('success', $this->translator->trans('event_wizard.flash.saved_for_later'));
@@ -274,7 +318,7 @@ final class EventWizardBasicsController extends AbstractController
                 return $this->redirect($this->competitionDetailUrl->of($competitionId), Response::HTTP_SEE_OTHER);
             }
 
-            $next = $progress->next(EventWizardStep::Basics) ?? EventWizardStep::Review;
+            $next = ReviewReturn::isAsked($request) ? EventWizardStep::Review : $progress->next(EventWizardStep::Basics) ?? EventWizardStep::Review;
 
             return $this->redirectToRoute($next->route(), ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
         }
@@ -293,7 +337,7 @@ final class EventWizardBasicsController extends AbstractController
      * @param FormInterface<CompetitionFormData> $form
      * @param array<string, null|string> $restoredPhotos
      */
-    private function saveWithoutRound(Request $request, FormInterface $form, EventWizardProgress $progress, null|Competition $competition, string $playerId, array $restoredPhotos, null|string $organizationName): Response
+    private function saveWithoutRound(Request $request, FormInterface $form, EventWizardProgress $progress, null|Competition $competition, string $playerId, array $restoredPhotos, null|string $organizationName, null|string $currentOrganizationId): Response
     {
         $data = $form->getData();
 
@@ -316,6 +360,7 @@ final class EventWizardBasicsController extends AbstractController
                 $this->messageBus->dispatch(new SaveEventWizardBasics(
                     competitionId: $competitionId,
                     competition: $this->editCompetition($competition, $data, moveRoundsWithDate: ($progress->state->roundsCount ?? 0) > 0),
+                    organization: self::assignOrganization($competitionId, $data, $currentOrganizationId, $playerId),
                 ));
             }
         } catch (HandlerFailedException | SecretPuzzlesWouldBeRevealed | OnlineTimingInUse | OrganizationNotManaged $failure) {
@@ -332,6 +377,7 @@ final class EventWizardBasicsController extends AbstractController
         }
 
         $this->formPhotoStash->forget($restoredPhotos, $playerId);
+        $this->rememberSeries($request, $form, $competitionId);
 
         if (self::clicked($form, 'later')) {
             $this->addFlash('success', $this->translator->trans('event_wizard.flash.saved_for_later'));
@@ -349,7 +395,7 @@ final class EventWizardBasicsController extends AbstractController
     private function nextAfterBasics(Request $request, string $competitionId, EventWizardProgress $previous): Response
     {
         $state = $this->getEventWizardState->of($competitionId);
-        $next = $this->eventWizardSteps->of($state)->next(EventWizardStep::Basics) ?? EventWizardStep::Review;
+        $next = ReviewReturn::isAsked($request) ? EventWizardStep::Review : $this->eventWizardSteps->of($state)->next(EventWizardStep::Basics) ?? EventWizardStep::Review;
 
         return $this->redirectToRoute($next->route(), array_filter([
             'competitionId' => $competitionId,
@@ -400,6 +446,37 @@ final class EventWizardBasicsController extends AbstractController
         }
 
         return RoundTimezone::resolve(null, $countryCode);
+    }
+
+    /**
+     * @return list<OrganizationChoice>
+     */
+    private function organizationChoices(string $playerId, null|string $currentOrganizationId = null): array
+    {
+        return $this->organizationSelectChoices->forPlayer($playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), $currentOrganizationId);
+    }
+
+    private static function assignOrganization(string $competitionId, CompetitionFormData $data, null|string $currentOrganizationId, string $playerId): null|AssignEventToOrganization
+    {
+        return $data->organizationId === $currentOrganizationId
+            ? null
+            : new AssignEventToOrganization(OrganizationItemKind::Competition, $competitionId, $data->organizationId, $playerId);
+    }
+
+    /**
+     * "Part of one of your series?" - used by Review's two buttons. A page opened before it was asked here says nothing:
+     * Review asks.
+     *
+     * @param FormInterface<CompetitionFormData> $form
+     */
+    private function rememberSeries(Request $request, FormInterface $form, string $competitionId): void
+    {
+        $sent = $request->request->all()[$form->getName()] ?? null;
+
+        if ($form->has('partOfSeries') && is_array($sent) && array_key_exists('partOfSeries', $sent)) {
+            $seriesId = $form->get('partOfSeries')->getData();
+            $this->wizardAnswers->remember($competitionId, self::PART_OF_SERIES, is_string($seriesId) ? $seriesId : '');
+        }
     }
 
     private function addCompetition(string $competitionId, string $playerId, CompetitionFormData $data): AddCompetition

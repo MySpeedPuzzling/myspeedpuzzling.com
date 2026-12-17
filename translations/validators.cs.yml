@@ -6,9 +6,9 @@ competition_referees_choose_player: "Vyberte alespoň jednoho hráče."
 competition_date_to_before_date_from: "Datum konce nemůže být před datem začátku."
 competition_registration_closes_before_opens: "Registrace se nemůže uzavřít dřív, než se otevře."
 
-competition_duration_too_long: "Událost nemůže trvat déle než %limit% dní. Zadejte prosím skutečné datum konání."
-competition_round_badge_color_invalid: "Zadejte barvu ve tvaru #1e88e5, nebo pole nechte prázdné a barva se vybere automaticky."
-competition_round_reveal_delay_range: "Zadejte celé minuty od {{ min }} do {{ max }}."
+competition_duration_too_long: "Událost nemůže trvat déle než %limit% dní. Zadej prosím skutečné datum konání."
+competition_round_badge_color_invalid: "Zadej barvu ve tvaru #1e88e5, nebo pole nech prázdné a barva se vybere automaticky."
+competition_round_reveal_delay_range: "Zadej celé minuty od {{ min }} do {{ max }}."
 finished_at_required_for_speed: "Datum doskládání je povinné pro speed puzzling."
 duplicate_puzzle_or_url_required: "Vyberte prosím duplicitní puzzle nebo zadejte odkaz na puzzle."
 ean_invalid: "„%code%“ není platný kód EAN ani UPC. Opište číslice pod čárovým kódem na krabici - jeden kód do každého pole."
@@ -30,15 +30,15 @@ organization_fields:
     social_link_invalid: "{{ value }} není webová adresa (http:// nebo https://)."
     team_too_many: "Tým může mít kromě vás nejvýše {{ limit }} lidí."
 add_editions:
-    dates_invalid: "Některé termíny nelze přečíst – vyberte je v kalendáři nebo je napište ve tvaru 2026-10-05."
-    dates_missing: "Vyberte alespoň jeden termín."
+    dates_invalid: "Některé termíny nelze přečíst – vyber je v kalendáři nebo je napiš ve tvaru 2026-10-05."
+    dates_missing: "Vyber alespoň jeden termín."
     too_many: "Najednou nejvýše %max% termínů."
-    rule_missing: "Vyberte, jak se termíny opakují."
-    weekday_missing: "Vyberte den v týdnu."
-    nth_missing: "Vyberte týden v měsíci."
-    starting_missing: "Vyberte den, od kterého termíny začínají."
-    count_range: "Vyberte 1 až %max% termínů."
-    none_selected: "Zaškrtněte alespoň jeden termín."
+    rule_missing: "Vyber, jak se termíny opakují."
+    weekday_missing: "Vyber den v týdnu."
+    nth_missing: "Vyber týden v měsíci."
+    starting_missing: "Vyber den, od kterého termíny začínají."
+    count_range: "Vyber 1 až %max% termínů."
+    none_selected: "Zaškrtni alespoň jeden termín."
 registration_terms_required: "Pro vytvoření účtu prosím souhlaste s obchodními podmínkami a zásadami ochrany osobních údajů."
 auth:
     email_required: "Zadejte svou e-mailovou adresu."
@@ -48,6 +48,11 @@ auth:
     password_required: "Zadejte heslo."
     password_too_short: "Použijte alespoň {{ limit }} znaků."
     current_password_required: "Zadejte své současné heslo."
+league_wizard:
+    category_required: "Vyber, kdo hraje."
+    country_required: "Vyber zemi."
+    first_night_required: "Vyber první týden."
+    weeks_required: "Zadej, kolik týdnů se bude skládat."
 competition:
     participants:
         import:
@@ -75,3 +80,4 @@ organizer_form:
     round_target_required: "Vyber, kam se má kolo přesunout."
     brand_required: "Vyber značku."
     puzzle_required: "Vyber puzzle."
+    pieces_required: "Zadej, kolik má dílků."

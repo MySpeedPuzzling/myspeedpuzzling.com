@@ -1,0 +1,7 @@
+{#- "Online event" with its country's flag, or the place with its flag - the country's name is there for screen readers.
+    `item` (isOnline, location, locationCountryCode) -#}
+{%- if item.isOnline -%}
+    {{- 'competition.form.event_type_online'|trans -}}{% if item.locationCountryCode is not null %}<span class="visually-hidden">, {{ item.locationCountryCode.localizedName(app.request.locale) }}</span> <span class="fi fi-{{ item.locationCountryCode.name }}" aria-hidden="true"></span>{% endif %}
+{%- else -%}
+    {{- item.location -}}{% if item.locationCountryCode is not null %}{% if item.location is not empty %}<span class="visually-hidden">, </span> {% endif %}<span class="fi fi-{{ item.locationCountryCode.name }}" aria-hidden="true"></span><span class="visually-hidden">{{ item.locationCountryCode.localizedName(app.request.locale) }}</span>{% endif %}
+{%- endif -%}

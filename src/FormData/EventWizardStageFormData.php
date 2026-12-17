@@ -56,7 +56,7 @@ final class EventWizardStageFormData
         }
 
         if (mb_strlen(trim((string) $this->name)) > 80) {
-            $context->buildViolation('This value is too long. It should have {{ limit }} characters or less.')
+            $context->buildViolation('organizer_form.too_long')
                 ->setParameter('{{ limit }}', '80')->atPath('name')->addViolation();
         }
 

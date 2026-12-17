@@ -75,9 +75,9 @@ final class EventWizardScheduleRowFormData
         $name = trim((string) $this->name);
 
         if ($name === '') {
-            $context->buildViolation('This value should not be blank.')->atPath('name')->addViolation();
+            $context->buildViolation('organizer_form.name_required')->atPath('name')->addViolation();
         } elseif (mb_strlen($name) > 255) {
-            $context->buildViolation('This value is too long. It should have {{ limit }} characters or less.')
+            $context->buildViolation('organizer_form.too_long')
                 ->setParameter('{{ limit }}', '255')->atPath('name')->addViolation();
         }
 

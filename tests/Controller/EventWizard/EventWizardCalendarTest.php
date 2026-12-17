@@ -93,11 +93,14 @@ final class EventWizardCalendarTest extends WebTestCase
         self::assertResponseRedirects('/en/manage-event/' . $competitionId);
 
         $this->browser->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
 
         // "Published - here's what's left" asks nothing about rounds or judges - a workshop has none
         $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-wizard-done-thing]');
+        $this->browser->request('GET', '/en/manage-event/' . $competitionId);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-get-ready-row="details"]');
         self::assertSelectorNotExists('[data-get-ready-row="rounds"]');

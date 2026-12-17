@@ -48,6 +48,11 @@ auth:
     password_required: "パスワードを入力してください。"
     password_too_short: "{{ limit }}文字以上にしてください。"
     current_password_required: "現在のパスワードを入力してください。"
+league_wizard:
+    category_required: "参加する形を選んでください。"
+    country_required: "国を選んでください。"
+    first_night_required: "最初の週を選んでください。"
+    weeks_required: "週の数を入力してください。"
 competition:
     participants:
         import:
@@ -75,3 +80,4 @@ organizer_form:
     round_target_required: "ラウンドの移動先を選んでください。"
     brand_required: "ブランドを選んでください。"
     puzzle_required: "パズルを選んでください。"
+    pieces_required: "ピース数を入力してください。"

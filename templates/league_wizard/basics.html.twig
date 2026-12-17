@@ -2,29 +2,133 @@
 
 {% block wizard_title %}{{ 'league_wizard.basics.title'|trans }}{% endblock %}
 
-{% block wizard_content %}
-    <p class="text-muted">{{ 'league_wizard.basics.intro'|trans }}</p>
+{% block wizard_intro %}{{ 'league_wizard.basics.intro'|trans }}{% endblock %}
 
-    {{ form_start(form, {attr: {'data-controller': 'organizer-form', 'data-action': 'change->organizer-form#update', 'data-league-wizard-basics': ''}}) }}
+{% macro home(home) -%}
+    {{- (home.kind == 'series' ? 'league_wizard.basics.home_kind_series' : 'league_wizard.basics.home_kind_organization')|trans -}}
+    {%- if home.isDraft %} · {{ 'restructure.draft_mark'|trans }}{% endif -%}
+{%- endmacro %}
+
+{% block wizard_content %}
+    {{ form_start(form, {attr: {
+        novalidate: 'novalidate',
+        'data-controller': 'organizer-form wizard-step',
+        'data-action': 'change->organizer-form#update',
+        'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
+        'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
+        'data-league-wizard-basics': '',
+    }}) }}
         {{ form_errors(form) }}
-        {{ form_row(form.name) }}
-        {{ form_row(form.category) }}
+
+        <section class="mng-card wz-q">
+            <div class="wz-q-head">
+                <h2 class="wz-q-title">{{ form_label(form.name, null, {label_attr: {class: 'wz-q-label'}}) }}</h2>
+                <p class="wz-q-help" id="{{ form.name.vars.id }}_help">{{ form.name.vars.help|trans }}</p>
+            </div>
+            <div class="wz-q-body">
+                {{ form_widget(form.name) }}
+                {{ form_errors(form.name) }}
+            </div>
+        </section>
+
+        <section class="mng-card wz-q wz-q--wide">
+            <div class="wz-q-head">
+                <h2 class="wz-q-title" id="league-wizard-category">{{ 'league_wizard.basics.category'|trans }}</h2>
+                {% if form.category.vars.help is not empty %}<p class="wz-q-help">{{ form.category.vars.help|trans }}</p>{% endif %}
+            </div>
+            <div class="wz-q-body">
+                {{ include('event_wizard/_choices.html.twig', {
+                    field: form.category,
+                    labelledby: 'league-wizard-category',
+                    icons: {solo: 'bi-person', duo: 'bi-people', team: 'bi-people-fill'},
+                    texts: {solo: 'league_wizard.basics.category_help.solo'|trans, duo: 'league_wizard.basics.category_help.duo'|trans, team: 'league_wizard.basics.category_help.team'|trans},
+                }, with_context = false) }}
+            </div>
+        </section>
 
         {% if form.home is defined %}
-            {{ form_row(form.home) }}
-            {#- The country of a new series (its nights' time zone) -#}
-            <div data-organizer-form-target="part" data-show-field="home" data-show-values="new">
-                {{ form_row(form.country) }}
-            </div>
+            {%- set views = {} -%}
+            {%- for choice in form.home -%}{%- set views = views|merge({(choice.vars.value): choice}) -%}{%- endfor -%}
+            <section class="mng-card wz-q wz-q--wide" data-league-wizard-home>
+                <div class="wz-q-head">
+                    <h2 class="wz-q-title" id="league-wizard-home">{{ 'league_wizard.basics.home'|trans }}</h2>
+                    <p class="wz-q-help">{{ 'league_wizard.basics.home_help'|trans }}</p>
+                </div>
+                <div class="wz-q-body" role="radiogroup" aria-labelledby="league-wizard-home" data-controller="wizard-fold" data-action="change->wizard-fold#picked">
+                    <div class="wz-choices wz-choices--names">
+                        {{ _self.home_card(views['new'], 'league_wizard.basics.home_new'|trans, 'league_wizard.basics.home_new_help'|trans) }}
+                        {% for home in homes|filter(home => home.value in first_homes) %}
+                            {{ _self.home_card(views[home.value], home.name, _self.home(home)) }}
+                        {% endfor %}
+                    </div>
+                    {#- The rest of a long list, found by typing - the same field, so one answer and no script needed. The closed
+                        line says what is chosen in it; the search finds the cards above too (a label of the card's own choice) -#}
+                    {%- set rest = homes|filter(home => home.value not in first_homes) -%}
+                    {%- set chosen = rest|filter(home => views[home.value].vars.checked)|first -%}
+                    {% if rest is not empty %}
+                        <details class="mng-more wz-rest"{% if chosen is not empty %} open{% endif %} data-controller="organizer-filter" data-wizard-fold-target="list" data-league-wizard-more-homes>
+                            <summary><span class="wz-rest-words"><span class="wz-rest-now" data-wizard-fold-target="now">{% if chosen is not empty %}{{ chosen.name }} · {{ _self.home(chosen) }}{% endif %}</span><span class="wz-rest-all">{{ 'league_wizard.basics.home_rest'|trans({'%count%': rest|length}) }}</span></span></summary>
+                            <div class="wz-rest-find">
+                                <div class="mng-search">
+                                    <i class="bi bi-search" aria-hidden="true"></i>
+                                    <input type="search" class="form-control" placeholder="{{ 'league_wizard.basics.home_find'|trans }}" aria-label="{{ 'league_wizard.basics.home_find'|trans }}" autocomplete="off" data-organizer-filter-target="input" data-action="organizer-filter#filter keydown.enter->organizer-filter#keep">
+                                </div>
+                            </div>
+                            <ul class="wz-rest-list">
+                                {% for home in homes|filter(home => home.value in first_homes) %}
+                                    <li class="wz-again" data-organizer-filter-target="item" data-organizer-filter-text="{{ home.name }}">
+                                        <label for="{{ views[home.value].vars.id }}">
+                                            <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                                            <span class="wz-rest-name">{{ home.name }}</span>
+                                            <span class="wz-rest-kind">{{ _self.home(home) }}</span>
+                                        </label>
+                                    </li>
+                                {% endfor %}
+                                {% for home in rest %}
+                                    {%- set view = views[home.value].vars -%}
+                                    <li data-organizer-filter-target="item" data-organizer-filter-text="{{ home.name }}">
+                                        <label for="{{ view.id }}" data-wizard-fold-text="{{ home.name }} · {{ _self.home(home) }}">
+                                            <input type="radio" class="form-check-input" id="{{ view.id }}" name="{{ view.full_name }}" value="{{ view.value }}"{{ view.checked ? ' checked' }} required>
+                                            <span class="wz-rest-name">{{ home.name }}</span>
+                                            <span class="wz-rest-kind">{{ _self.home(home) }}</span>
+                                        </label>
+                                        {% do views[home.value].setRendered %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            <p class="wz-rest-none" data-organizer-filter-target="none" hidden>{{ 'league_wizard.basics.home_not_found'|trans }}</p>
+                        </details>
+                    {% endif %}
+                    {% do form.home.setRendered %}
+                    {{ form_errors(form.home) }}
+
+                    {#- The country of a new page (its nights' time zone) -#}
+                    <div class="wz-part mng-field-country" data-organizer-form-target="part" data-show-field="home" data-show-values="new">
+                        {{ form_row(form.country, {row_attr: {class: 'mb-0'}}) }}
+                    </div>
+                </div>
+            </section>
         {% elseif state is not null %}
-            <p class="small text-muted">{{ 'league_wizard.basics.home_is'|trans({'%name%': state.homeName}) }}</p>
+            <section class="mng-card wz-q">
+                <div class="wz-q-head"><h2 class="wz-q-title">{{ 'league_wizard.basics.home'|trans }}</h2></div>
+                <div class="wz-q-body"><p>{{ 'league_wizard.basics.home_is'|trans({'%name%': state.homeName}) }}</p></div>
+            </section>
         {% endif %}
 
-        <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
-            <button type="submit" class="btn btn-primary">{{ 'event_wizard.continue'|trans }} <i class="ci-arrow-right ms-1"></i></button>
-            {% if state is null %}
-                <a href="{{ path('event_wizard') }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
-            {% endif %}
-        </div>
+        {{ include('event_wizard/_bar.html.twig', {back: state is null ? path('event_wizard') : null, review: state is null ? null : path('league_wizard_review', {leagueId: state.leagueId})}, with_context = false) }}
     {{ form_end(form) }}
 {% endblock %}
+
+{% macro home_card(choice, title, text) %}
+    {%- set view = choice.vars -%}
+    <div class="mng-option">
+        <label class="mng-option-label" for="{{ view.id }}">
+            <input type="radio" class="form-check-input" id="{{ view.id }}" name="{{ view.full_name }}" value="{{ view.value }}"{{ view.checked ? ' checked' }} required>
+            <span>
+                <span class="mng-option-title">{{ title }}</span>
+                <span class="mng-option-text">{{ text }}</span>
+            </span>
+        </label>
+    </div>
+    {% do choice.setRendered %}
+{% endmacro %}

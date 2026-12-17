@@ -59,20 +59,18 @@ final class LeagueWizardBasicsFormType extends AbstractType
 
         /** @var list<LeagueHomeChoice> $homes */
         $homes = $options['homes'];
-        $choices = [$this->translator->trans('league_wizard.basics.home_new') => LeagueWizardBasicsFormData::NEW_SERIES];
+        $names = [LeagueWizardBasicsFormData::NEW_SERIES => $this->translator->trans('league_wizard.basics.home_new')];
 
         foreach ($homes as $home) {
-            $label = $this->translator->trans(
-                $home->kind === LeagueHomeChoice::SERIES ? 'league_wizard.basics.home_series' : 'league_wizard.basics.home_organization',
-                ['%name%' => $home->name],
-            );
-            $choices[$label] = $home->value();
+            $names[$home->value()] = $home->name;
         }
 
         $builder->add('home', ChoiceType::class, [
             'label' => 'league_wizard.basics.home',
             'help' => 'league_wizard.basics.home_help',
-            'choices' => $choices,
+            // The values alone: two pages of one name stay two choices
+            'choices' => array_keys($names),
+            'choice_label' => static fn (string $value): string => $names[$value],
             'expanded' => true,
             'choice_translation_domain' => false,
             'constraints' => [new NotBlank()],

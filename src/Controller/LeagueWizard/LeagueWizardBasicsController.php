@@ -16,9 +16,11 @@ use SpeedPuzzling\Web\Message\CreateLeague;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\StartLeagueWizard;
 use SpeedPuzzling\Web\Query\GetLeagueHomeChoices;
+use SpeedPuzzling\Web\Query\GetManagedSeries;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
+use SpeedPuzzling\Web\Results\ManagedSeries;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
@@ -47,10 +49,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class LeagueWizardBasicsController extends AbstractController
 {
+    private const int HOMES_AS_CARDS = 7;
+    private const int FIRST_HOMES = 5;
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly EventWizardAccess $access,
         private readonly GetLeagueHomeChoices $getLeagueHomeChoices,
+        private readonly GetManagedSeries $getManagedSeries,
         private readonly LeagueRepository $leagueRepository,
         private readonly LeagueWizardPages $pages,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
@@ -163,7 +169,7 @@ final class LeagueWizardBasicsController extends AbstractController
             }
         }
 
-        return $this->page($form, null);
+        return $this->page($form, null, $homes, $player->playerId, $organizationId);
     }
 
     private function existing(Request $request, LeagueWizardState $state): Response
@@ -211,14 +217,45 @@ final class LeagueWizardBasicsController extends AbstractController
 
     /**
      * @param FormInterface<LeagueWizardBasicsFormData> $form
+     * @param list<LeagueHomeChoice> $homes
      */
-    private function page(FormInterface $form, null|LeagueWizardState $state): Response
+    private function page(FormInterface $form, null|LeagueWizardState $state, array $homes = [], string $playerId = '', null|string $organizationId = null): Response
     {
         return LeagueWizardPages::private($this->render('league_wizard/basics.html.twig', [
             'form' => $form,
             'state' => $state,
             'step' => LeagueWizardStep::Basics,
+            'homes' => $homes,
+            'first_homes' => $homes === [] ? [] : $this->firstHomes($homes, $playerId, $organizationId),
         ]));
+    }
+
+    /**
+     * The pages shown as cards under "Where does it belong?": all of a few, else the one the player came from, the series
+     * with the latest dates and an organization or two - the rest stands in a searchable list below them
+     *
+     * @param list<LeagueHomeChoice> $homes
+     * @return list<string> LeagueHomeChoice::value() of each
+     */
+    private function firstHomes(array $homes, string $playerId, null|string $organizationId): array
+    {
+        $values = array_map(static fn (LeagueHomeChoice $home): string => $home->value(), $homes);
+
+        if (count($homes) <= self::HOMES_AS_CARDS) {
+            return $values;
+        }
+
+        $first = $organizationId !== null ? [LeagueHomeChoice::ORGANIZATION . ':' . $organizationId] : [];
+        $series = array_map(
+            static fn (ManagedSeries $managed): string => LeagueHomeChoice::SERIES . ':' . $managed->id,
+            $this->getManagedSeries->forPlayer($playerId, $organizationId),
+        );
+        $organizations = array_filter($values, static fn (string $value): bool => str_starts_with($value, LeagueHomeChoice::ORGANIZATION . ':'));
+
+        return array_values(array_intersect(
+            $values,
+            array_slice(array_unique([...$first, ...array_slice($series, 0, 3), ...$organizations]), 0, self::FIRST_HOMES),
+        ));
     }
 
     /**

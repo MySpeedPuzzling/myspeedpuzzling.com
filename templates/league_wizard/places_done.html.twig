@@ -4,16 +4,15 @@
 
 {% block wizard_content %}
     {#- The nights exist: shown, never created again here - they are changed on the league's weeks page -#}
-    <div data-league-wizard-places-done>
-        {{ include('league_wizard/_nights_summary.html.twig', {state: state}, with_context = false) }}
-        <p class="small text-muted">
-            {{ 'league_wizard.places.change_on_weeks_page'|trans }}
-            <a href="{{ path('league_weeks', {leagueId: state.leagueId}) }}">{{ 'league_wizard.places.weeks_page'|trans }}</a>
-        </p>
-    </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
-        <a href="{{ path('league_wizard_scoring', {leagueId: state.leagueId}) }}" class="btn btn-primary">{{ 'event_wizard.continue'|trans }} <i class="ci-arrow-right ms-1"></i></a>
-        <a href="{{ path('league_wizard_basics', {league: state.leagueId}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
-    </div>
+    <section class="mng-card mng-card--list" data-league-wizard-places-done>
+        <header class="mng-card-head">
+            <h2 class="mng-card-title">{{ 'league_wizard.review.nights'|trans }}</h2>
+            <a class="mng-quiet mng-push" href="{{ path('league_weeks', {leagueId: state.leagueId}) }}">{{ 'league_wizard.places.weeks_page'|trans }}</a>
+        </header>
+        <div class="wz-card-body">
+            {{ include('league_wizard/_nights_summary.html.twig', {state: state}, with_context = false) }}
+            <p class="form-text mb-0">{{ 'league_wizard.places.change_on_weeks_page'|trans }}</p>
+        </div>
+    </section>
+    {{ include('event_wizard/_bar.html.twig', {back: path('league_wizard_basics', {league: state.leagueId}), href: path('league_wizard_scoring', {leagueId: state.leagueId})}, with_context = false) }}
 {% endblock %}

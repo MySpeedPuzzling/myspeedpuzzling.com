@@ -807,8 +807,6 @@ every modal and sheet on the site and in the apps and unify:
       answer a `replaced` count, or ask for a confirm flag on a published round
 - [ ] The live entry's question and "Enter into … instead" were walked in desktop Chrome and its phone emulation only - look at
       them once in the iOS and Android apps
-- [ ] The live entry's header and round picker show a round's day in the device's time zone (`roundDay()` in
-      `assets/live_entry_page.js`) - an evening round in the US reads as the next day from Europe; use the round's own zone
 
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
@@ -823,7 +821,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
 - [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
-- [ ] Puzzle plan: the planned puzzle of a missed night is not chosen on the make-up night yet (the organiser sees it on the plan)
 - [ ] Puzzle plan: competitors do not see it - a team's own puzzle on its competitor page once it is not secret
 - [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
       `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the
@@ -2113,6 +2110,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Promised to Allison (MSP #670, follow-up F321).
 - [ ] iPhone app: the page in front first when all tabs load again after a long break - after 1.1.0 is out and measured on a
       real iPhone ([performance.md](features/mobile-apps/performance.md) "iOS: the tab in front after a long break").
+- [ ] Puzzles needing improvement: wrong "Small in the photo" / "Low resolution" badges on clean pictures - the artwork
+      analyzer takes a box-like shape inside the artwork (book, map, frame, screen) for the whole artwork (3 reported:
+      Classroom Kitten, Arcade Game Pac-Man, 1960 Mickey Anniversary; ~50 found by eye 2026-12-17, in artwork kind
+      "assembled" and in firstPass flat turned into box_front by kindCheck); "Picture is fine" does not clear this
+      badge. Promised to Allison (MSP #685, follow-up F330).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

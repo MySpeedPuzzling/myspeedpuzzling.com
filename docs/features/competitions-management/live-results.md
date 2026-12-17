@@ -29,8 +29,8 @@ device's own pick wins while it is fresh (12 hours) and that round is not stoppe
 
 Its own lean layout (`templates/live_results/_layout.html.twig`, competition toolkit C2): no site header, footer,
 flashes, banners, modals or Turbo - its own Encore entry `live_entry`; every link is a plain page load. A sticky bar with
-back, **the round's name as the page's heading** (the round picker lies transparent over it; its options say day, results
-and "Published"; a switch loads the other round's page) and the **sync pill**; below it the round's line "Tue 1 Dec ·
+back, **the round's name as the page's heading** (the round picker lies transparent over it; its options say the day at the venue -
+the round's `timezone`, not the device's - results and "Published"; a switch loads the other round's page) and the **sync pill**; below it the round's line "Tue 1 Dec ·
 21 of 21 entered · Published" (counted on the device, unsent results too) and the stopwatch
 ("Running 0:47:12") and "Tables: 18 / 20" (in-person rounds that use table numbers). **The page carries no data of the
 round, its event or its reader** (C1): it says "Loading the round…" and fills itself from one fetch of

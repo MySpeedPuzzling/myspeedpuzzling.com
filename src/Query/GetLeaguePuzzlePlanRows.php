@@ -103,18 +103,23 @@ SQL, [
 
     /**
      * The planned places of rounds where each entry solves one of the round's puzzles - the round puzzle planned, and
-     * the divisions the night is for. A planned puzzle the round does not hold is no plan for it.
+     * the divisions the night is for. A planned puzzle the round does not hold is no plan for it, and neither is a row
+     * left on a night that only makes up for others by now. Those make-up nights of a league with a plan come along in
+     * the same statement (makeUpNights() has their facts), so a round of no league never costs more than this one.
      *
      * @param list<string> $roundIds
-     * @return list<array{leagueId: string, entrantId: string, roundId: string, roundPuzzleId: string, divisionIds: list<string>}>
+     * @return array{
+     *     planned: list<array{leagueId: string, entrantId: string, roundId: string, roundPuzzleId: string, divisionIds: list<string>}>,
+     *     makeUps: array<string, list<string>>,
+     * } makeUps = league id => its make-up nights among the rounds
      */
     public function plannedInRounds(array $roundIds): array
     {
         if ($roundIds === []) {
-            return [];
+            return ['planned' => [], 'makeUps' => []];
         }
 
-        /** @var list<array{league_id: string, entrant_id: string, round_id: string, round_puzzle_id: string, divisions: null|string}> $rows */
+        /** @var list<array{league_id: string, entrant_id: null|string, round_id: string, round_puzzle_id: null|string, divisions: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT planned.league_id, planned.entrant_id, planned.round_id, crp.id AS round_puzzle_id,
     (
@@ -123,21 +128,104 @@ SELECT planned.league_id, planned.entrant_id, planned.round_id, crp.id AS round_
         INNER JOIN league_week w ON w.id = lwr.week_id AND w.league_id = planned.league_id
         INNER JOIN league_division division ON division.league_id = planned.league_id AND division.id = COALESCE(lwr.league_division_id, division.id)
         WHERE lwr.round_id = planned.round_id
-    ) AS divisions
+    ) AS divisions,
+    planned.id
 FROM league_planned_puzzle planned
 INNER JOIN competition_round cr ON cr.id = planned.round_id AND cr.puzzle_format = 'pick' AND cr.puzzles_to_solve = 1
 INNER JOIN competition_round_puzzle crp ON crp.round_id = planned.round_id AND crp.puzzle_id = planned.puzzle_id
 WHERE planned.round_id IN (:roundIds)
-ORDER BY planned.id
+    AND COALESCE((
+        SELECT bool_and(lwr.make_up)
+        FROM league_week_round lwr
+        INNER JOIN league_week w ON w.id = lwr.week_id AND w.league_id = planned.league_id
+        WHERE lwr.round_id = planned.round_id
+    ), false) = false
+UNION ALL
+SELECT DISTINCT w.league_id, NULL::uuid, lwr.round_id, NULL::uuid, NULL::text, NULL::uuid
+FROM league_week_round lwr
+INNER JOIN league_week w ON w.id = lwr.week_id
+INNER JOIN competition_round cr ON cr.id = lwr.round_id AND cr.puzzle_format = 'pick' AND cr.puzzles_to_solve = 1
+WHERE lwr.round_id IN (:roundIds)
+    AND lwr.make_up
+    AND EXISTS (SELECT 1 FROM league_planned_puzzle planned WHERE planned.league_id = w.league_id)
+ORDER BY id, league_id, round_id
 SQL, ['roundIds' => $roundIds], ['roundIds' => ArrayParameterType::STRING]);
 
-        return array_map(static fn (array $row): array => [
-            'leagueId' => strtolower($row['league_id']),
-            'entrantId' => strtolower($row['entrant_id']),
-            'roundId' => strtolower($row['round_id']),
-            'roundPuzzleId' => strtolower($row['round_puzzle_id']),
-            'divisionIds' => $row['divisions'] !== null ? explode(',', strtolower($row['divisions'])) : [],
-        ], $rows);
+        $planned = [];
+        $makeUps = [];
+
+        foreach ($rows as $row) {
+            $leagueId = strtolower($row['league_id']);
+            $roundId = strtolower($row['round_id']);
+
+            if ($row['entrant_id'] === null || $row['round_puzzle_id'] === null) {
+                $makeUps[$leagueId][] = $roundId;
+
+                continue;
+            }
+
+            $planned[] = [
+                'leagueId' => $leagueId,
+                'entrantId' => strtolower($row['entrant_id']),
+                'roundId' => $roundId,
+                'roundPuzzleId' => strtolower($row['round_puzzle_id']),
+                'divisionIds' => $row['divisions'] !== null ? explode(',', strtolower($row['divisions'])) : [],
+            ];
+        }
+
+        return ['planned' => $planned, 'makeUps' => $makeUps];
+    }
+
+    /**
+     * What tells which puzzle a team missed: every night of the league per week and division (a night for every division
+     * is one per division; null = a league without divisions), the planned puzzles, and what the make-up nights hold.
+     *
+     * @param list<string> $makeUpRoundIds
+     * @return array{
+     *     nights: list<array{roundId: string, weekId: string, divisionId: null|string, makeUp: bool}>,
+     *     planned: array<string, string>,
+     *     roundPuzzles: array<string, array<string, string>>,
+     * } planned = "team id|round id" => puzzle id; roundPuzzles = make-up night => puzzle id => round puzzle id
+     */
+    public function makeUpNights(string $leagueId, array $makeUpRoundIds): array
+    {
+        /** @var list<array{kind: string, round_id: string, a: string, b: null|string, make_up: null|bool}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT 'night' AS kind, lwr.round_id, lwr.week_id AS a, division.id AS b, lwr.make_up
+FROM league_week_round lwr
+INNER JOIN league_week w ON w.id = lwr.week_id
+LEFT JOIN league_division division ON division.league_id = w.league_id AND division.id = COALESCE(lwr.league_division_id, division.id)
+WHERE w.league_id = :leagueId
+UNION ALL
+SELECT 'planned', planned.round_id, planned.entrant_id, planned.puzzle_id, NULL
+FROM league_planned_puzzle planned
+WHERE planned.league_id = :leagueId
+UNION ALL
+SELECT 'round_puzzle', crp.round_id, crp.puzzle_id, crp.id, NULL
+FROM competition_round_puzzle crp
+WHERE crp.round_id IN (:roundIds)
+ORDER BY 1, 2, 3, 4
+SQL, ['leagueId' => $leagueId, 'roundIds' => $makeUpRoundIds], ['roundIds' => ArrayParameterType::STRING]);
+
+        $nights = [];
+        $planned = [];
+        $roundPuzzles = [];
+
+        foreach ($rows as $row) {
+            $roundId = strtolower($row['round_id']);
+            $a = strtolower($row['a']);
+            $b = $row['b'] !== null ? strtolower($row['b']) : null;
+
+            if ($row['kind'] === 'night') {
+                $nights[] = ['roundId' => $roundId, 'weekId' => $a, 'divisionId' => $b, 'makeUp' => $row['make_up'] === true];
+            } elseif ($b !== null && $row['kind'] === 'planned') {
+                $planned[$a . '|' . $roundId] = $b;
+            } elseif ($b !== null) {
+                $roundPuzzles[$roundId][$a] = $b;
+            }
+        }
+
+        return ['nights' => $nights, 'planned' => $planned, 'roundPuzzles' => $roundPuzzles];
     }
 
     /**

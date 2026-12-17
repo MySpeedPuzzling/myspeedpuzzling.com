@@ -71,7 +71,7 @@ struct EndedPageLoop {
 /// (docs/features/mobile-apps/crash-reporting.md). Hotwire Native 1.3.1 hears it as the web view's navigation delegate
 /// (`Session`, during a cold boot `ColdBootVisit`) and reloads the page itself, but it tells the app nothing. MspWebView
 /// puts this proxy between WebKit and whichever delegate Hotwire sets: the termination is reported, then passed on when
-/// Hotwire is the one to load the page again (EndedPage.Recovery); every other call goes straight to Hotwire's delegate. The web view's `navigationDelegate` still answers Hotwire's delegate
+/// Hotwire is the one to load the page again (EndedPage.Recovery); every other call goes straight to Hotwire's delegate, or to GoneDelegate once that is gone. The web view's `navigationDelegate` still answers Hotwire's delegate
 /// (ColdBootVisit checks `navigationDelegate === self` before it lets go).
 final class NavigationDelegateProxy: NSObject, WKNavigationDelegate {
     /// Weak, as WebKit holds a navigation delegate

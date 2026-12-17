@@ -142,6 +142,62 @@ and rejoin, and the server's list of people stays right. Otherwise: the cameras 
 no rooms and no published limit of tracks, and the voices stay here. Before both runs: one real iPhone publishing its
 camera in the app for 30 minutes.
 
+### 2.6 As built: branch `venue-video` (2026-12-17)
+
+**Switch.** `LIVE_VIDEO_PROVIDER` = `livekit` (default) or `realtimekit` (`LiveVideoSettings`); video is available when the
+chosen provider's settings are complete (`REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN`). Every
+place that asked `LiveKitSettings::isAvailable()` asks `LiveVideoSettings` now (LiveKit's webhook excepted). Every key
+answer names its `provider` (LiveKit's too: `{provider, url, token, identity, room}`; RealtimeKit's
+`{provider, token, identity, room, voices}`). The pages import `assets/online/live_session.js` only; it loads
+`livekit_session.js` or `realtimekit_session.js` (a chunk of its own, the SDK another, `@cloudflare/realtimekit` 2.2.0
+pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168 kB gzipped as UMD).
+
+**Server** (`src/Services/LiveVideo/`):
+- `RealtimeKitApi` (3 s timeout; meetings, participants, keys with a required expiry, delete, live count, presets),
+  `LiveVideoRooms` (meeting on first need under a lock, `live_video_room`), `RealtimeKitKeys` (one participant per
+  person and room under a lock, `live_video_member`; a second participant made in a race is deleted at once; keys
+  expire at the round's end + 3 h, at least 30 min and at most 12 h from now), `LiveVideoKeys` (the provider-neutral
+  entry of the three key controllers; the ban check for both providers), `LiveVideoVoices`, `LiveVideoNames`.
+- Ids in a room: `p:{participantId}` for **every** device of a participant (the camera device and a second screen are
+  one participant - the page tells the camera by what is published), `h:{random}` for hosts (`live_video_host`, one per
+  player and event), `s:{random}` for hidden viewers. Names: the participant's name, `Hidden Puzzler` for a private
+  player, `Host` for a private host; no pictures; meeting titles carry ids only.
+- **Rooms - a decision of this branch:** the hall is one meeting per event day (`hall:{competitionId}:{Y-m-d}` in the
+  round's zone), **but the studio stays a meeting per round** (`studio:{roundId}`): the public watch page gives a key to
+  anybody, and in RealtimeKit any key may subscribe to any camera of its meeting - a hall key for strangers would show
+  them every puzzle camera. A table of the lounge will be a meeting of its own (venue-lounge).
+- Roles: `myspeedpuzzling:live-video:roles [--dry-run]` creates or updates `puzzler`, `host`, `viewer` from
+  `LiveVideoRoles` (no chat, polls, plugins, recording, stage; `viewer` hidden).
+- Bans: `POST online_live_video_ban` `{participantId, minutes?}` (control-room rules) stores `live_video_ban` and deletes
+  the participant in every room of the event (`RemoveFromLiveVideo`, outside a transaction); every key afterwards is
+  `video_banned` 403. No page has a button for it yet.
+- Voices: hall = every host (`h:*`) + `live_video_voice` rows, studio = everybody (`*`: only hosts, guests on air and
+  hidden viewers are in it). `POST online_live_video_voice` `{participantId, allowed}` changes the hall's list; pages
+  read it with their key - pushing a change to connected pages comes with venue-lounge.
+- No webhooks: a guest's studio key records them on air (`RecordStudioGuestPresence`) - the heartbeat stays untouched
+  and Postgres-free; the host's "Thank you" deletes their studio participant (out at once, every key refused). An
+  invitation reaches the phone by the heartbeat as before plus a public hint `{type: "online.studio", roundId}` on the
+  stopwatch topic (no ids) - the phone acting on it needs one line in `compete_controller.js` (after venue-devices).
+- The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).
+- RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection.
+
+**Browser** (`realtimekit_session.js`, harness `tests/online-realtimekit-harness.mjs`; checked once against the real
+service in two headless browsers: join, camera published as a clone, a host subscribing in MANUAL mode and getting
+frames, a voice allowed then muted at once, the camera following a reload to the new peer within about 4 s, leave):
+- entries per person with LiveKit-shaped publications (`setSubscribed`, `setVideoDimensions`, `isMuted`, `track`
+  with `attach` / `detach` / `setVolume`); subscriptions follow the person, re-made on every peer change and every 2 s;
+- auto-subscribe for the studio and the watch page, MANUAL for the console and the participant page;
+- a microphone not on `voices` is not shown; `setVoices()` mutes a voice taken away at once;
+- own tracks always as clones; mute = disable + a fresh clone on unmute; another camera = off and on with a clone;
+  a screen share hands `getDisplayMedia` our own track for that one call;
+- the puzzle camera goes out in two layers (320 × 180 and full); the layer hint is a hidden element of the asked size;
+- `roomLeft: disconnected` = `reconnecting`, given up after 20 s (the page asks for a new key); deleted = LiveKit's
+  `PARTICIPANT_REMOVED`; there is no `DUPLICATE_IDENTITY` (two tabs of one moderator both stay); `setSubscribers()` and
+  `onData()` do nothing.
+
+**Not done here:** the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run
+with LiveKit fakes, the adapter is the same interface); push of the voices list; a ban button; real phones; §2.5.
+
 ## 3. Address and check-in (A)
 
 - `OnlineVenue`: organisation (unique), `slug` (unique, 3-20 characters, typed from a label), `passcode` (organisers see

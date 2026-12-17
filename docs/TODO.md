@@ -99,6 +99,17 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The Christmas voucher modal's snow animates `top` (layout every frame while open) - `transform` if it comes back
 - [ ] First real reports of IOS-3 / ANDROID-3 after this ships: still only background reclaim?
 
+## Online venue - live video on RealtimeKit (`docs/features/online-competitions/venue.md` §2.6, branch `venue-video`, 2026-12-17)
+
+- [ ] `compete_controller.js` (after venue-devices): on the stopwatch topic's `{type: "online.studio"}` ask the heartbeat at
+  once, so a studio invitation arrives without waiting for the next beat.
+- [ ] Push the hall's voices list to connected pages (`session.setVoices()`) - today a page reads it with its key only.
+- [ ] A ban button in the control room (`online_live_video_ban` exists) and a text for a banned participant's page.
+- [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was).
+- [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
+- [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
+  privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
+
 ## Online timing - everybody starts at the same instant (`docs/features/online-competitions/start-precision.md`, 2026-12-16)
 
 - [ ] Jan decides: while a round a person is not entered in runs, their page stays on it, so they can't get ready for their

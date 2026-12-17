@@ -2702,7 +2702,7 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, jedna z nich předvybraná při přidávání puzzle, u každého puzzle tvé časy a odhady - a sdílené s lidmi, které si vybereš."
+        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
@@ -3309,7 +3309,7 @@ recap_progress:
         <li><strong>Váš výsledek a jeho fotka v profilu</strong>, v kolech, která výsledky do profilů přidávají: pokud máte účet, přidá se váš výsledek do profilu sám – pro sebe to můžete vypnout a jeden přepínač platí pro výsledek i jeho fotku. Fotka je nejostřejší fotka v plném rozlišení, kterou kamera pořídí v prvních sekundách po dokončení. Uvidíte ji hned po dokončení a můžete ji odebrat nebo vybrat jinou. Ostatní ji vidí, jen když jim ji ukážete, jako každou fotku svých výsledků (bod 23): pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, vidí ji každý, kdo vidí výsledek; pokud ne, vidíte ji tam jen vy a ostatní z daného výsledku, dokud přepínač nezapnete – najdete ho hned po dokončení vedle fotky. Kdykoli ho můžete zase vypnout nebo fotku odebrat; fotky, které slouží jako doklad vašeho času, zůstávají do konce své lhůty. Pokud soutěžíte jako host, fotka půjde s výsledkem, až si ho později přihlásíte ke svému účtu, a pak pro ni platí stejné pravidlo.</li>
         <li><strong>Rozpoznání dokončení</strong>, pokud ho organizátor zapne, poznává zvednuté ruce přímo v telefonu: analýza probíhá jen v telefonu a nám se posílá jen okamžik, který rozpoznala, spolu s výše uvedenými fotkami. Rozpoznává polohu těla, ne to, kdo jste. Náš vlastní server může fotky dokončení také zkontrolovat, zda v puzzle nechybějí dílky; výsledek slouží jen jako rada lidem, kteří kolo kontrolují.</li>
         <li><strong>Údaje o kole:</strong> kdy byl váš telefon připravený, klepnutí a další okamžiky, které hlásí, s jejich přesným časem (i když byla stránka na pozadí nebo ztratila kameru či připojení), kvalita připojení a synchronizace hodin, identifikátor, který stránka pro vaše zařízení vytvoří, identifikace vašeho prohlížeče, velikost obrazovky a nastavení kamery a to, co nahlásíte po uplynutí času (zbývající nebo složené dílky). Tyto údaje uchováváme u vašeho záznamu v soutěži.</li>
-        <li><strong>Živé video</strong>, pokud ho organizátor zapne: od chvíle, kdy klepnete na „Jsem připraven(a)“, jde kamera nad vaším puzzle živě do video místnosti akce, kde ji organizátoři sledují v řídicí místnosti. <strong>Ve stejné video místnosti jsou všichni, kdo se akce ten den účastní, i lidé z jejích ostatních kol.</strong> Naše stránky jim kameru nad vaším puzzle ukazují, jen kde to organizátor povolí, ale video služba technicky nedokáže zabránit, aby ji některý účastník přijal – počítejte proto s tím, že ji mohou vidět všichni. Hlas moderátora slyší všichni účastníci. Moderátor vás může pozvat do <strong>studia</strong>, kde mluvíte s kamerou a mikrofonem před veřejností; objevíte se tam, jen když klepnete na Připojit se, a kdykoli můžete odejít. Se soukromým profilem ostatní účastníci ve video místnosti neuvidí vaše jméno ani profilový obrázek. Živé video běží přes Cloudflare (bod 13): ten dostává obraz a zvuk, jméno zobrazené v místnosti, identifikátor vašeho záznamu v soutěži (ne vašeho účtu) a jako u každého videohovoru IP adresu vašeho zařízení. Stránka s videem také posílá Cloudflaru statistiky hovoru (kvalitu připojení a údaje o vašem zařízení a prohlížeči). Živé video nenahráváme a nenecháváme ho nahrávat ani Cloudflare; jako u každého videohovoru si ale jiný účastník může nahrát svou obrazovku.</li>
+        <li><strong>Živé video</strong>, pokud ho organizátor zapne: od chvíle, kdy klepnete na „Jsem připraven(a)“, jde kamera nad vaším puzzle živě do video místnosti akce, kde ji organizátoři sledují v řídicí místnosti. <strong>Ve stejné video místnosti jsou všichni, kdo se akce ten den účastní, i lidé z jejích ostatních kol.</strong> Naše stránky jim kameru nad vaším puzzle ukazují, jen kde to organizátor povolí, ale video služba technicky nedokáže zabránit, aby ji některý účastník přijal – počítejte proto s tím, že ji mohou vidět všichni. Hlas moderátora slyší všichni účastníci. Moderátor vás může pozvat do <strong>studia</strong>, kde mluvíte s kamerou a mikrofonem před veřejností; objevíte se tam, jen když klepnete na Připojit se, a kdykoli můžete odejít. Se soukromým profilem ostatní účastníci ve video místnosti neuvidí vaše jméno ani profilový obrázek. Pokud si profil nastavíte jako soukromý nebo se vaše jméno změní, když už jste připojeni, ostatní vidí staré jméno, dokud se nepřipojíte znovu, například obnovením stránky; totéž platí pro salonek. Živé video běží přes Cloudflare (bod 13): ten dostává obraz a zvuk, jméno zobrazené v místnosti, identifikátor vašeho záznamu v soutěži (ne vašeho účtu) a jako u každého videohovoru IP adresu vašeho zařízení. Stránka s videem také posílá Cloudflaru statistiky hovoru (kvalitu připojení a údaje o vašem zařízení a prohlížeči). Živé video nenahráváme a nenecháváme ho nahrávat ani Cloudflare; jako u každého videohovoru si ale jiný účastník může nahrát svou obrazovku.</li>
         <li><strong>Salonek</strong>, pokud ho organizátor otevře: po dokončení se do něj můžete připojit a zapnout kameru a mikrofon – jen pokud chcete. Ostatní v salonku vás pak vidí a slyší; stejně jako u kamery nad puzzle počítejte s tím, že to mohou všichni ve video místnosti akce. Salonek má i psaný chat, který vidí lidé v salonku a organizátoři. Moderátoři mohou komukoli vypnout mikrofon a člověka ze salonku vyvést. Ze salonku se nenahrává žádné video ani zvuk – běží živě přes Cloudflare jako ostatní živé video. Chat ukládáme na našich vlastních serverech, ne u Cloudflaru. Se soukromým profilem vaše jméno a profilový obrázek ostatní účastníci neuvidí ani v salonku a jeho chatu.</li>
         <li><strong>Kdo co vidí:</strong> fotky a údaje o kole vidí jen organizátoři soutěže a tým MySpeedPuzzling – nikdy nejsou veřejné, kromě fotky z dokončení ve vašem profilu, dokud u ní máte zapnuté „Ukázat ostatním“ (viz výše); můžete nás požádat o jejich kopii (bod 17). Organizátoři podle nich potvrzují oficiální výsledky, které se pak zveřejňují stejně jako výsledky každé jiné soutěže (bod 21). Pokud organizátor zvolil automatické výsledky, stane se čas, který odklepnete, oficiálním výsledkem sám a organizátoři ho mohou opravit. Studio je veřejné: sledovat ho může kdokoli na stránce akce pro diváky. Kdo další uvidí váš časosběr, rozhodujete vy (viz výše).</li>
         <li><strong>YouTube:</strong> organizátor může studio vysílat na svém vlastním kanálu na YouTube a stránka pro diváky může na tento přenos odkazovat. Takový přenos i jeho záznam na YouTube jsou organizátorovy vlastní a řídí se podmínkami YouTube. Pokud se připojíte do studia, můžete se v tomto přenosu i v jeho záznamu objevit.</li>
@@ -3647,6 +3647,18 @@ recap_progress:
     "name": "Název"
     "description": "Popis"
     "visibility_help": "Veřejné sbírky jsou viditelné pro všechny uživatele, soukromé pouze pro vás."
+    "type": "Co v ní je?"
+    "icon": "Ikona"
+    "color": "Barva"
+    "who_sees": "Kdo ji uvidí?"
+    "visibility":
+      "private": "Jen já"
+      "shared": "Jen lidé, které vyberu"
+      "public": "Všichni"
+    "people": "Kdo ji uvidí"
+    "people_help": "Nikdo jiný sbírku neuvidí a nikomu nepřijde zpráva, když ho přidáš."
+    "people_placeholder": "Hledej podle jména nebo #kódu"
+    "preview_name": "Nová sbírka"
   "flash":
     "default_changed": "Výchozí sbírka byla změněna."
     "puzzle_added_to": "Puzzle bylo přidáno do sbírky %collection%."
@@ -3737,6 +3749,66 @@ recap_progress:
     "description": "Vyberte existující puzzle nebo přidejte nové do své sbírky."
     "submit": "Přidat do sbírky"
     "success": "Puzzle bylo úspěšně přidáno do sbírky."
+  type:
+    "owned":
+      "name": "Moje puzzle"
+      "short": "Mám je doma"
+    "wishlist":
+      "name": "Seznam přání"
+      "short": "Chci je"
+    "ordered":
+      "name": "Objednané"
+      "short": "Jsou na cestě ke mně"
+    "to_do":
+      "name": "Ke složení"
+      "short": "Chystám se je složit"
+    "practice":
+      "name": "Trénink"
+      "short": "Odvety a trénink"
+    "sold":
+      "name": "Prodané nebo darované"
+      "short": "Už je nemám"
+    "list":
+      "name": "Jen seznam"
+      "short": "Cokoli jiného"
+  counts_as_yours: "Počítá se mezi tvoje puzzle"
+  counts_as_yours_change: "Změnit"
+  icon:
+    "collection": "Hromádka"
+    "heart": "Srdce"
+    "card_list": "Seznam"
+    "star": "Hvězda"
+    "trophy": "Pohár"
+    "stopwatch": "Stopky"
+    "house": "Dům"
+    "box_seam": "Krabice"
+    "cart": "Košík"
+    "gift": "Dárek"
+    "truck": "Dodávka"
+    "bookmark": "Záložka"
+    "flag": "Vlajka"
+    "lightning": "Blesk"
+    "moon": "Měsíc"
+    "sun": "Slunce"
+    "snow": "Vločka"
+    "flower1": "Květina"
+    "tree": "Strom"
+    "cup_hot": "Horký nápoj"
+    "palette": "Paleta"
+    "archive": "Archiv"
+    "check2_circle": "Fajfka"
+    "people": "Lidé"
+  color:
+    "coral": "Korálová"
+    "orange": "Oranžová"
+    "gold": "Zlatá"
+    "green": "Zelená"
+    "teal": "Modrozelená"
+    "blue": "Modrá"
+    "indigo": "Indigová"
+    "purple": "Fialová"
+    "pink": "Růžová"
+    "grey": "Šedá"
 "unsolved_puzzles":
   "description": "Puzzle ve vaší sbírce, které jste ještě nesložili"
   "description_other": "Puzzle, které %name% vlastní, ale ještě nesložil/a"
@@ -4084,6 +4156,7 @@ recap_progress:
   "borrowed": "Půjčeno"
   "lent": "Půjčeno"
   "for_sale": "Na prodej"
+  "ordered": "Objednané"
 "image_editor":
   "title": "Upravit obrázek"
   "rotate_left": "Otočit doleva"
@@ -11504,7 +11577,6 @@ online_rounds:
             enabled: "Živé video"
             enabled_help: "Telefony účastníků ukazují kameru na puzzle živě ve velíně. Moderátor může mluvit ke všem a zvát do studia ty, kdo dokončili."
             see_each_other: "Účastníci se vidí navzájem"
-            see_each_other_help: "Se zapnutým živým videem mohou účastníci sledovat i kamery ostatních, jako při videohovoru. Vypnuto: vidí je jen moderátoři."
         live_note: "Otevřené telefony účastníků převezmou změnu během několika sekund."
         save: "Uložit nastavení"
         reference:
@@ -22518,3 +22590,6 @@ event_collection:
         chosen: "Přidávají vybraní lidé"
         attendees: "Přidávají účastníci"
         everybody: "Přidávají všichni přihlášení"
+
+live_video:
+    see_each_other_help: "Zapnuto: stránky účastníků ukazují i kamery ostatních, jako při videohovoru. Vypnuto: ukazují je jen stránky moderátorů. Rozhoduje to jen o tom, co ukazují naše stránky - ostatní lidé ve video místnosti kola mohou kameru nad puzzle vidět i tak."

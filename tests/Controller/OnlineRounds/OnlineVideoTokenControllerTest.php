@@ -47,7 +47,7 @@ final class OnlineVideoTokenControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
         $hall = $this->json($browser);
-        self::assertSame(['url', 'token', 'identity', 'room'], array_keys($hall));
+        self::assertSame(['provider', 'url', 'token', 'identity', 'room'], array_keys($hall));
         self::assertSame(self::LIVEKIT_TEST_PUBLIC_URL, $hall['url']);
         self::assertSame('m:' . PlayerFixture::PLAYER_ADMIN, $hall['identity']);
         self::assertSame('round-' . self::ROUND, $hall['room']);

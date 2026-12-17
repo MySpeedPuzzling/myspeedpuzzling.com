@@ -8,6 +8,11 @@ use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
+use SpeedPuzzling\Web\Repository\LiveVideoRoomRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Exceptions\LiveKitRequestFailed;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
@@ -22,7 +27,7 @@ use Symfony\Component\Lock\LockInterface;
  * phase-1b.md §5 `online_watch_token`). Until Phase 4 brings HLS every spectator is a WebRTC subscriber of the studio
  * room, so the watch page lets in a limited number of them (OnlineWatchTokenController).
  *
- * - The count is LiveKit's own: the studio room's `s:*` participants (LiveKitApi::listParticipants()), asked at most
+ * - The count is the provider's own (RealtimeKit: the live count of the studio's meeting, listedAtRealtimeKit()): the studio room's `s:*` participants (LiveKitApi::listParticipants()), asked at most
  *   once per COUNT_TTL_SECONDS per studio and kept in the `online_watch_spectators` pool. Every place handed out
  *   meanwhile adds one, so a crowd arriving within those seconds cannot pass the limit before LiveKit has seen it
  *   join; the next listing replaces the estimate with the truth (a token that never joined frees its place again).
@@ -54,6 +59,9 @@ final readonly class StudioSpectators
         private LockFactory $lockFactory,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private LiveVideoSettings $liveVideoSettings,
+        private LiveVideoRoomRepository $liveVideoRoomRepository,
+        private RealtimeKitApi $realtimeKitApi,
     ) {
     }
 
@@ -172,6 +180,10 @@ final readonly class StudioSpectators
      */
     private function listed(string $roundId): int
     {
+        if ($this->liveVideoSettings->isRealtimeKit()) {
+            return $this->listedAtRealtimeKit($roundId);
+        }
+
         try {
             $participants = $this->liveKitApi->listParticipants(LiveKitRoomKind::Studio->roomName($roundId));
         } catch (LiveKitRequestFailed $e) {
@@ -196,5 +208,30 @@ final readonly class StudioSpectators
         }
 
         return $spectators;
+    }
+
+    /**
+     * RealtimeKit's live count of the studio's meeting - everybody connected, the host and the guests too (hidden viewers
+     * are not listed apart): a few places fewer than the limit says, never more. 0 for a studio without a meeting yet,
+     * and 0 when RealtimeKit cannot say.
+     */
+    private function listedAtRealtimeKit(string $roundId): int
+    {
+        $room = $this->liveVideoRoomRepository->ofScope(LiveVideoScope::studio($roundId)->value);
+
+        if ($room === null) {
+            return 0;
+        }
+
+        try {
+            return $this->realtimeKitApi->liveParticipantCount($room->providerMeetingId);
+        } catch (RealtimeKitRequestFailed $e) {
+            $this->logger->warning('Could not count the people in a studio - letting them in', [
+                'round_id' => $roundId,
+                'exception' => $e,
+            ]);
+
+            return 0;
+        }
     }
 }

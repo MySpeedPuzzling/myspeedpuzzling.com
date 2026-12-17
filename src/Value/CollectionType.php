@@ -113,6 +113,58 @@ enum CollectionType: string
     }
 
     /**
+     * What it wears until the member picks their own (CollectionLook)
+     */
+    public function defaultIcon(): CollectionIcon
+    {
+        return match ($this) {
+            self::Owned => CollectionIcon::Collection,
+            self::Wishlist => CollectionIcon::Heart,
+            self::Ordered => CollectionIcon::Truck,
+            self::ToDo => CollectionIcon::Flag,
+            self::Practice => CollectionIcon::Stopwatch,
+            self::Sold => CollectionIcon::Archive,
+            self::List => CollectionIcon::CardList,
+        };
+    }
+
+    public function defaultColor(): CollectionColor
+    {
+        return match ($this) {
+            self::Owned => CollectionColor::Coral,
+            self::Wishlist => CollectionColor::Pink,
+            self::Ordered => CollectionColor::Teal,
+            self::ToDo => CollectionColor::Indigo,
+            self::Practice => CollectionColor::Gold,
+            self::Sold => CollectionColor::Grey,
+            self::List => CollectionColor::Blue,
+        };
+    }
+
+    /**
+     * May the player have its puzzles at hand? A list of puzzles they wish for, wait for or gave away does not offer
+     * "Add to event…" (docs/features/collections/event-collections.md); To do, Practice and a plain list say nothing
+     * about owning and keep it.
+     */
+    public function mayBeAtHand(): bool
+    {
+        return match ($this) {
+            self::Owned, self::ToDo, self::Practice, self::List => true,
+            self::Wishlist, self::Ordered, self::Sold => false,
+        };
+    }
+
+    /**
+     * Offered in the collection form and through API v1. The Wishlist type waits (the doc's "Status", step 1c).
+     *
+     * @return list<self> in the form's order
+     */
+    public static function offered(): array
+    {
+        return [self::Owned, self::Ordered, self::ToDo, self::Practice, self::Sold, self::List];
+    }
+
+    /**
      * Offered as the place for a puzzle the player just sold, swapped or gave away.
      */
     public function takesSoldPuzzles(): bool

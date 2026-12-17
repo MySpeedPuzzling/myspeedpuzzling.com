@@ -79,6 +79,10 @@ return App::config([
                 'online_watch_spectators' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                // A RealtimeKit failure one test queued never pauses the next one
+                'live_video_pause' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
                 // Built from the rows a test seeds and DAMA rolls back - never what an earlier test computed
                 'insights_cache' => [
                     'adapters' => ['cache.adapter.array'],

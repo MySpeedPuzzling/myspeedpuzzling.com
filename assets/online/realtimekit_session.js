@@ -1,0 +1,1193 @@
+/**
+ * Live video of the online competitions on Cloudflare RealtimeKit (docs/features/online-competitions/venue.md §2.4): the
+ * same session as livekit_session.js - joinRoom() resolves to {room, identity, setSubscribers, setVoices, onData,
+ * onParticipants, onConnectionState, attach, publish, unpublish, replaceTrack, leave} with participant entries and
+ * publications shaped like LiveKit's - so the participant page, the console, the studio and the watch page change
+ * little. live_session.js picks this adapter when the key answer says `provider: "realtimekit"`. The SDK
+ * (@cloudflare/realtimekit, Apache-2.0, about 680 kB) is loaded only here, a chunk of its own.
+ *
+ * What RealtimeKit does differently, measured on 2026-12-17 (venue.md §2.1) and handled here:
+ * - **MANUAL mode**: nothing arrives that was not asked for. A publication's setSubscribed(true) asks; pages that
+ *   auto-subscribe (the studio, the watch page: `connectOptions.autoSubscribe` not false) get every camera and screen
+ *   and every voice that may be heard.
+ * - **Who may be heard** comes from our server (`voices` of the key; setVoices() later): `*` everybody, `h:*` every
+ *   host, else exact identities. A microphone of anybody else is not even shown to the page; a voice taken off the
+ *   list is muted on the page at once - RealtimeKit keeps delivering it for about 14 s after an unsubscribe.
+ * - **Peer ids change** on every reconnect and reload, and one person's devices share one `customParticipantId`: an
+ *   entry is a person (identity), its camera / microphone / screen comes from whichever of their peers publishes it,
+ *   and subscriptions follow the person (re-made whenever peers come and go).
+ * - **Nobody can be kept from watching** (setSubscribers() does nothing): the server never gives a key to somebody
+ *   who may not be in the room, and our pages show only what they should.
+ * - **The page's tracks stay the page's**: RealtimeKit stops what it is given, so it gets a clone - stopped here when
+ *   unpublished, when the page's own track ends, and before camera.js opens a camera again (track_copies.js: a clone
+ *   keeps the lens busy). The puzzle camera goes out in two layers (CAMERA_LAYERS).
+ * - **Turning a track on can fail silently**: the SDK ignores enableVideo() / enableAudio() while the source is still on
+ *   and swallows what goes wrong inside, so what a failure left on is turned off first, the result is read back, and a
+ *   failed track leaves nothing behind - the page's next try starts from nothing. One change per source at a time.
+ * - **Muting never waits for the SDK**: the clone is silenced and stopped first - whatever the SDK answers.
+ * - **Voices play through the page's AudioContext** when it has one (`roomOptions.webAudioMix`, as with LiveKit): iOS
+ *   ignores `element.volume`, and the host's voice is lowered under the beeps.
+ * - **`hidden`** (the key's, our server's): people the viewer blocked - not listed, never asked for, never heard; a host
+ *   among them keeps the voice (instructions of the round), without a name or a camera.
+ * - **Layers**: no option picks one; registerVideoElement() of a hidden element sized to what the page asked
+ *   (setVideoDimensions()) is RealtimeKit's hint. The server also switches layers by itself (venue.md §2.1).
+ * - **No data messages**: the studio invitation reaches the phone through the heartbeat and a Mercure hint
+ *   (StudioLiveUpdates) - onData() never fires.
+ * - **Connection**: `roomLeft` `disconnected` is RealtimeKit reconnecting by itself (state `reconnecting`); still not
+ *   back after reconnectGiveUpMs, the session reports `disconnected` and the page asks for a new key (a key that
+ *   expired lets a connected page stay, never reconnect). Deleted by the server (a ban, the host's "Thank you") =
+ *   LiveKit's PARTICIPANT_REMOVED; there is no DUPLICATE_IDENTITY - two tabs of one moderator both stay in.
+ *
+ * Plain module, no DOM at import: the SDK, the window and the document are injected - pinned by
+ * tests/online-realtimekit-harness.mjs against a fake SDK.
+ */
+
+import { onTrackRelease } from './track_copies.js';
+
+export const SOURCE_CAMERA = 'camera';
+export const SOURCE_MICROPHONE = 'microphone';
+export const SOURCE_SCREEN_SHARE = 'screen_share';
+
+// LiveKit's DisconnectReason values the pages understand
+export const CLIENT_INITIATED = 1;
+export const PARTICIPANT_REMOVED = 4;
+
+// The puzzle camera's two layers: 320 x 180 for tiles, the camera's own picture for the spotlight (venue.md §2.1)
+export const CAMERA_LAYERS = [
+    { rid: 'q', scaleResolutionDownBy: 4, maxBitrate: 150_000, maxFramerate: 20 },
+    { rid: 'h', scaleResolutionDownBy: 1, maxBitrate: 1_500_000, maxFramerate: 24 },
+];
+
+export const EVERYBODY = '*';
+export const EVERY_HOST = 'h:*';
+export const DEFAULT_RECONNECT_GIVE_UP_MS = 20_000;
+// Producers of peers nobody subscribed to change without an event: looked at this often
+export const PEERS_POLL_MS = 2000;
+
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const PARTICIPANT_IDENTITY = new RegExp(`^p:(${UUID})$`, 'i');
+const HOST_IDENTITY = /^h:([0-9a-z]+)$/i;
+const VIEWER_IDENTITY = /^s:([0-9a-z]+)$/i;
+
+const KINDS = ['video', 'audio', 'screen'];
+const SOURCE_OF_KIND = { video: SOURCE_CAMERA, audio: SOURCE_MICROPHONE, screen: SOURCE_SCREEN_SHARE };
+const SDK_KINDS = { video: ['video'], audio: ['audio'], screen: ['screenshareVideo', 'screenshareAudio'] };
+// RealtimeKit unsubscribes a camera only with both video kinds (venue.md §2.1)
+const SDK_UNSUBSCRIBE_KINDS = { video: ['video', 'screenshareVideo'], audio: ['audio', 'screenshareAudio'], screen: ['screenshareVideo', 'screenshareAudio'] };
+
+/**
+ * Who an identity is (src/Value/LiveVideoIdentity.php): {kind: 'participant' | 'moderator' | 'spectator' | 'unknown',
+ * id} - a host is a `moderator` for the pages, as LiveKit's `m:` was
+ */
+export function parseIdentity(identity) {
+    if (typeof identity !== 'string') {
+        return { kind: 'unknown', id: null };
+    }
+
+    let match = PARTICIPANT_IDENTITY.exec(identity);
+
+    if (match !== null) {
+        return { kind: 'participant', id: match[1].toLowerCase() };
+    }
+
+    match = HOST_IDENTITY.exec(identity);
+
+    if (match !== null) {
+        return { kind: 'moderator', id: match[1].toLowerCase() };
+    }
+
+    match = VIEWER_IDENTITY.exec(identity);
+
+    if (match !== null) {
+        return { kind: 'spectator', id: match[1].toLowerCase() };
+    }
+
+    return { kind: 'unknown', id: null };
+}
+
+/**
+ * May this identity be heard, by the server's list (`*`, `h:*` or exact identities)?
+ */
+export function voiceAllowed(identity, voices) {
+    if (typeof identity !== 'string' || !Array.isArray(voices)) {
+        return false;
+    }
+
+    return voices.includes(EVERYBODY)
+        || voices.includes(identity)
+        || (voices.includes(EVERY_HOST) && parseIdentity(identity).kind === 'moderator');
+}
+
+/**
+ * What a peer publishes now: {video, audio, screen} each `null` (nothing), `'open'` or `'paused'` - from its producers
+ * (known also before subscribing), else from what a subscription showed
+ */
+export function publishedBy(peer) {
+    const found = { video: null, audio: null, screen: null };
+
+    for (const producer of Array.isArray(peer?.producers) ? peer.producers : []) {
+        const kind = producer?.screenShare ? (producer.kind === 'video' ? 'screen' : null) : producer?.kind;
+
+        if (kind === 'video' || kind === 'audio' || kind === 'screen') {
+            const state = producer.pause ? 'paused' : 'open';
+            found[kind] = found[kind] === 'open' ? 'open' : state;
+        }
+    }
+
+    found.video ??= peer?.videoEnabled ? 'open' : null;
+    found.audio ??= peer?.audioEnabled ? 'open' : null;
+    found.screen ??= peer?.screenShareEnabled ? 'open' : null;
+
+    return found;
+}
+
+/**
+ * The peer of a person that carries one kind: an open one before a paused one, the latest to join on a tie (a reload
+ * leaves the old peer listed for about 10 s)
+ */
+export function pickPeer(peers, kind) {
+    let paused = null;
+
+    for (let i = peers.length - 1; i >= 0; i--) {
+        const state = publishedBy(peers[i])[kind];
+
+        if (state === 'open') {
+            return peers[i];
+        }
+
+        if (state === 'paused' && paused === null) {
+            paused = peers[i];
+        }
+    }
+
+    return paused;
+}
+
+/**
+ * The peers of the room by person (customParticipantId), in the SDK's order
+ */
+export function peersByIdentity(peers) {
+    const byIdentity = new Map();
+
+    for (const peer of peers) {
+        const identity = typeof peer?.customParticipantId === 'string' && peer.customParticipantId !== '' ? peer.customParticipantId : `peer:${peer?.id}`;
+
+        if (!byIdentity.has(identity)) {
+            byIdentity.set(identity, []);
+        }
+
+        byIdentity.get(identity).push(peer);
+    }
+
+    return byIdentity;
+}
+
+function sdkTrackOf(peer, kind) {
+    if (!peer) {
+        return null;
+    }
+
+    const track = kind === 'video' ? peer.videoTrack : kind === 'audio' ? peer.audioTrack : peer.screenShareTracks?.video;
+
+    return track && track.readyState !== 'ended' ? track : null;
+}
+
+/**
+ * @param {object} options
+ * @param {string} options.token                    the key's `token`
+ * @param {string} [options.identity]               the key's `identity` (this device's person)
+ * @param {string[]} [options.voices]               the key's `voices`
+ * @param {string[]} [options.hidden]               the key's `hidden`: identities the viewer must not see
+ * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
+ * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
+ * @param {object} [options.connectOptions]        `autoSubscribe: false` = only what the page asks for
+ * @param {function(): Promise<object>} [options.loadClient]   @cloudflare/realtimekit - its own chunk
+ * @param {number} [options.reconnectGiveUpMs]
+ * @param {Window|null} [options.window]
+ * @param {Document|null} [options.document]
+ */
+export async function joinRoom({
+    token,
+    identity: ownIdentity = null,
+    voices: initialVoices = [EVERY_HOST],
+    hidden: hiddenIdentities = [],
+    roomOptions = {},
+    publishTrack = null,
+    connectOptions = {},
+    loadClient = () => import(/* webpackChunkName: "realtimekit" */ '@cloudflare/realtimekit'),
+    reconnectGiveUpMs = DEFAULT_RECONNECT_GIVE_UP_MS,
+    window: win = globalThis.window ?? null,
+    document: doc = globalThis.document ?? null,
+}) {
+    const module = await loadClient();
+    const Client = module?.default ?? module;
+    const meeting = await Client.init({
+        authToken: token,
+        defaults: { audio: false, video: false, viewMode: 'MANUAL' },
+        overrides: { simulcastConfig: { encodings: CAMERA_LAYERS.map((layer) => ({ ...layer })) } },
+    });
+
+    const autoSubscribe = connectOptions?.autoSubscribe !== false;
+    let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];
+    let left = false;
+    let canPlaybackAudio = true;
+    let giveUpTimer = null;
+
+    const roomListeners = new Map();
+    const emitRoom = (event, ...args) => [...(roomListeners.get(event) ?? [])].forEach((listener) => listener(...args));
+    const participantListeners = new Set();
+    const connectionListeners = new Set();
+    const sdkOffs = [];
+
+    // Who the page wants: `${identity}|${kind}` → true
+    const wanted = new Set();
+    // What is asked of RealtimeKit now: `${peerId}|${kind}`
+    const subscribed = new Set();
+    // Elements a publication's track plays in: `${identity}|${kind}` → Set<element>
+    const attached = new Map();
+    const volumes = new Map();
+    const hidden = new Set(Array.isArray(hiddenIdentities) ? hiddenIdentities : []);
+    const voiceContext = roomOptions?.webAudioMix?.audioContext ?? null;
+    // Voices playing in the page's AudioContext: `${identity}|audio` → {sdkTrack, source, gain}
+    const voiceNodes = new Map();
+    const facades = new Map();
+    // The hint elements of the layer a page asked for: identity → {element, peer}
+    const hints = new Map();
+    let hintBox = null;
+    let lastSignature = null;
+    let applying = null;
+
+    const peersNow = () => (typeof meeting.participants?.joined?.toArray === 'function' ? meeting.participants.joined.toArray() : []);
+    const keyOf = (identity, kind) => `${identity}|${kind}`;
+    // Another device of this page's own person is in the room under the same identity: never its voice (an echo)
+    const isHidden = (identity) => hidden.has(identity) && parseIdentity(identity).kind !== 'moderator';
+    const mayHear = (identity) => identity !== ownIdentity && !isHidden(identity) && voiceAllowed(identity, voices);
+    const maySee = (identity, kind) => !hidden.has(identity) || (kind === 'screen' && !isHidden(identity));
+    const isWanted = (identity, kind) => {
+        if (kind === 'audio' ? !mayHear(identity) : !maySee(identity, kind)) {
+            return false;
+        }
+
+        return wanted.has(keyOf(identity, kind)) || (autoSubscribe && parseIdentity(identity).kind !== 'spectator');
+    };
+
+    // One facade per SDK track: pages compare `publication.track` by identity (console_video.js)
+    const trackFacades = new Map();
+    const trackFacade = (identity, kind, sdkTrack) => {
+        const key = keyOf(identity, kind);
+        const cached = trackFacades.get(key);
+
+        if (cached?.sdkTrack === sdkTrack) {
+            return cached.facade;
+        }
+
+        const facade = makeTrackFacade(identity, kind, sdkTrack);
+        trackFacades.set(key, { sdkTrack, facade });
+
+        return facade;
+    };
+    const makeTrackFacade = (identity, kind, sdkTrack) => ({
+        kind: kind === 'audio' ? 'audio' : 'video',
+        mediaStreamTrack: sdkTrack,
+        attach(element) {
+            attachElement(identity, kind, element);
+
+            return element;
+        },
+        detach(element) {
+            detachElement(identity, kind, element);
+        },
+        setVolume(volume) {
+            const key = keyOf(identity, kind);
+            volumes.set(key, Math.max(0, Math.min(1, volume)));
+
+            if (voiceNodes.has(key)) {
+                voiceNodes.get(key).gain.gain.value = volumes.get(key);
+
+                return;
+            }
+
+            (attached.get(key) ?? new Set()).forEach((element) => {
+                element.volume = volumes.get(key);
+
+                // iOS ignores `volume` - off is off there too
+                if (kind === 'audio' && currentTrack(identity, kind) !== null) {
+                    element.muted = volumes.get(key) === 0;
+                }
+            });
+        },
+    });
+
+    const dropVoice = (key) => {
+        const voice = voiceNodes.get(key);
+
+        if (voice === undefined) {
+            return;
+        }
+
+        voiceNodes.delete(key);
+        voice.gain.gain.value = 0;
+
+        try {
+            voice.source.disconnect();
+            voice.gain.disconnect();
+        } catch (e) {
+            // The context is closed
+        }
+    };
+
+    // The voice through the page's context, at the volume the page asked for - false: it plays in its element instead
+    const playVoice = (key, sdkTrack) => {
+        if (voiceContext === null || voiceContext.state === 'closed') {
+            return false;
+        }
+
+        if (voiceNodes.get(key)?.sdkTrack === sdkTrack) {
+            return true;
+        }
+
+        dropVoice(key);
+
+        try {
+            const source = voiceContext.createMediaStreamSource(new MediaStream([sdkTrack]));
+            const gain = voiceContext.createGain();
+            gain.gain.value = volumes.get(key) ?? 1;
+            source.connect(gain);
+            gain.connect(voiceContext.destination);
+            voiceNodes.set(key, { sdkTrack, source, gain });
+
+            return true;
+        } catch (e) {
+            return false;
+        }
+    };
+
+    const publicationOf = (identity, kind) => {
+        const key = keyOf(identity, kind);
+
+        if (facades.has(key)) {
+            return facades.get(key);
+        }
+
+        const publication = {
+            kind: kind === 'audio' ? 'audio' : 'video',
+            source: SOURCE_OF_KIND[kind],
+            trackSid: key,
+            identity,
+            get isDesired() {
+                return isWanted(identity, kind);
+            },
+            get isSubscribed() {
+                return currentTrack(identity, kind) !== null;
+            },
+            get isMuted() {
+                const peer = pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], kind);
+
+                return peer !== null && publishedBy(peer)[kind] === 'paused';
+            },
+            get track() {
+                const sdkTrack = currentTrack(identity, kind);
+
+                return sdkTrack === null ? undefined : trackFacade(identity, kind, sdkTrack);
+            },
+            setSubscribed(on) {
+                if (on) {
+                    wanted.add(key);
+                } else {
+                    wanted.delete(key);
+                    silence(identity, kind);
+                }
+
+                scheduleApply();
+            },
+            setVideoDimensions(dimensions) {
+                hint(identity, kind, dimensions);
+            },
+        };
+
+        facades.set(key, publication);
+
+        return publication;
+    };
+
+    const currentTrack = (identity, kind) => {
+        if (!isWanted(identity, kind)) {
+            return null;
+        }
+
+        const peer = pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], kind);
+
+        return sdkTrackOf(peer, kind);
+    };
+
+    // A voice nobody may hear any more is silent at once - RealtimeKit keeps sending it for a while
+    const silence = (identity, kind) => {
+        if (kind !== 'audio') {
+            return;
+        }
+
+        dropVoice(keyOf(identity, kind));
+        (attached.get(keyOf(identity, kind)) ?? new Set()).forEach((element) => {
+            element.muted = true;
+        });
+    };
+
+    const play = (element) => {
+        const result = element.play?.();
+
+        if (result && typeof result.catch === 'function') {
+            result.catch(() => {
+                if (canPlaybackAudio && element.tagName?.toLowerCase?.() === 'audio') {
+                    canPlaybackAudio = false;
+                    emitRoom('audioPlaybackChanged', false);
+                }
+            });
+        }
+    };
+
+    const fillElement = (identity, kind, element) => {
+        const sdkTrack = currentTrack(identity, kind);
+        const playing = element.srcObject?.getTracks?.()?.[0] ?? null;
+        const key = keyOf(identity, kind);
+
+        if (sdkTrack === null) {
+            if (kind === 'audio') {
+                dropVoice(key);
+                element.muted = true;
+            }
+
+            return;
+        }
+
+        // In the page's context the element stays silent - still attached: a browser may hand a remote track's sound to
+        // the context only while an element plays it
+        const inContext = kind === 'audio' && playVoice(key, sdkTrack);
+
+        if (kind === 'audio') {
+            element.muted = inContext || volumes.get(key) === 0;
+
+            if (volumes.has(key)) {
+                element.volume = volumes.get(key);
+            }
+        }
+
+        if (playing !== sdkTrack) {
+            element.srcObject = new MediaStream([sdkTrack]);
+            play(element);
+        }
+    };
+
+    const attachElement = (identity, kind, element) => {
+        const key = keyOf(identity, kind);
+
+        if (!attached.has(key)) {
+            attached.set(key, new Set());
+        }
+
+        attached.get(key).add(element);
+        fillElement(identity, kind, element);
+    };
+
+    const detachElement = (identity, kind, element) => {
+        const key = keyOf(identity, kind);
+        attached.get(key)?.delete(element);
+
+        if (kind === 'audio') {
+            element.muted = true;
+
+            if ((attached.get(key)?.size ?? 0) === 0) {
+                dropVoice(key);
+            }
+        }
+
+        element.srcObject = null;
+    };
+
+    const hint = (identity, kind, dimensions) => {
+        if (kind !== 'video' || !doc?.createElement) {
+            return;
+        }
+
+        const width = Math.max(1, Math.round(Number(dimensions?.width) || 0));
+        const height = Math.max(1, Math.round(Number(dimensions?.height) || 0));
+        let entry = hints.get(identity);
+
+        if (!entry) {
+            if (hintBox === null) {
+                hintBox = doc.createElement('div');
+                hintBox.setAttribute?.('aria-hidden', 'true');
+                hintBox.style.cssText = 'position:fixed;left:-20000px;top:0;opacity:0;pointer-events:none;overflow:hidden';
+                doc.body?.appendChild?.(hintBox);
+            }
+
+            const element = doc.createElement('video');
+            element.muted = true;
+            element.playsInline = true;
+            hintBox.appendChild?.(element);
+            entry = { element, peer: null };
+            hints.set(identity, entry);
+        }
+
+        entry.element.style.width = `${width}px`;
+        entry.element.style.height = `${height}px`;
+        followHint(identity);
+    };
+
+    // The hint element sits with whichever peer of the person carries the camera now
+    const followHint = (identity) => {
+        const entry = hints.get(identity);
+
+        if (!entry) {
+            return;
+        }
+
+        const peer = isWanted(identity, 'video') ? pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], 'video') : null;
+
+        if (peer === entry.peer) {
+            return;
+        }
+
+        try {
+            entry.peer?.deregisterVideoElement?.(entry.element);
+        } catch (e) {
+            // The peer is gone
+        }
+
+        entry.peer = peer;
+
+        try {
+            peer?.registerVideoElement?.(entry.element);
+        } catch (e) {
+            entry.peer = null;
+        }
+    };
+
+    const entries = () => {
+        const list = [];
+
+        for (const [identity, peers] of peersByIdentity(peersNow())) {
+            if (isHidden(identity)) {
+                continue;
+            }
+
+            const published = { video: null, audio: null, screen: null };
+
+            for (const kind of KINDS) {
+                const peer = pickPeer(peers, kind);
+
+                if (peer !== null && (kind === 'audio' ? mayHear(identity) : maySee(identity, kind))) {
+                    published[kind] = publicationOf(identity, kind);
+                }
+            }
+
+            const named = peers.find((peer) => typeof peer.name === 'string' && peer.name !== '');
+
+            list.push({
+                identity,
+                name: hidden.has(identity) ? '' : (named?.name ?? ''),
+                ...parseIdentity(identity),
+                camera: published.video,
+                microphone: published.audio,
+                screen: published.screen,
+                participant: peers[peers.length - 1],
+            });
+        }
+
+        return list.sort((a, b) => (a.identity < b.identity ? -1 : a.identity > b.identity ? 1 : 0));
+    };
+
+    // What RealtimeKit should send: per person and kind the peer that carries it, if the page wants it
+    const applySubscriptions = async () => {
+        const desired = new Map();
+        const peers = peersNow();
+        const joined = new Set(peers.map((peer) => peer.id));
+
+        for (const [identity, group] of peersByIdentity(peers)) {
+            for (const kind of KINDS) {
+                if (!isWanted(identity, kind)) {
+                    continue;
+                }
+
+                const peer = pickPeer(group, kind);
+
+                if (peer !== null) {
+                    desired.set(`${peer.id}|${kind}`, { peerId: peer.id, kind });
+                }
+            }
+        }
+
+        const toSubscribe = [...desired.entries()].filter(([key]) => !subscribed.has(key));
+        const toDrop = [...subscribed].filter((key) => !desired.has(key));
+
+        for (const key of toDrop) {
+            subscribed.delete(key);
+            const [peerId, kind] = key.split('|');
+
+            if (joined.has(peerId)) {
+                const keepScreen = kind === 'video' && desired.has(`${peerId}|screen`);
+
+                try {
+                    await meeting.participants.unsubscribe([peerId], keepScreen ? ['video'] : SDK_UNSUBSCRIBE_KINDS[kind]);
+                } catch (e) {
+                    // Gone meanwhile
+                }
+            }
+        }
+
+        for (const [key, { peerId, kind }] of toSubscribe) {
+            subscribed.add(key);
+
+            try {
+                await meeting.participants.subscribe([peerId], SDK_KINDS[kind]);
+            } catch (e) {
+                subscribed.delete(key);
+            }
+        }
+    };
+
+    const refresh = () => {
+        if (left) {
+            return;
+        }
+
+        for (const identity of hints.keys()) {
+            followHint(identity);
+        }
+
+        for (const [key, elements] of attached) {
+            const [identity, kind] = key.split('|');
+            elements.forEach((element) => fillElement(identity, kind, element));
+        }
+
+        const list = entries();
+        const signature = JSON.stringify(list.map((entry) => [
+            entry.identity,
+            entry.name,
+            entry.camera !== null,
+            entry.microphone !== null,
+            entry.screen !== null,
+            ...KINDS.map((kind) => {
+                const peer = pickPeer(peersByIdentity(peersNow()).get(entry.identity) ?? [], kind);
+
+                return [peer?.id ?? null, peer ? publishedBy(peer)[kind] : null, sdkTrackOf(peer, kind)?.id ?? null];
+            }),
+        ]));
+
+        if (signature !== lastSignature) {
+            lastSignature = signature;
+            participantListeners.forEach((listener) => listener(list));
+        }
+    };
+
+    const scheduleApply = () => {
+        if (applying !== null) {
+            applying.again = true;
+
+            return;
+        }
+
+        applying = { again: false };
+        Promise.resolve().then(async () => {
+            try {
+                do {
+                    applying.again = false;
+                    await applySubscriptions();
+                    refresh();
+                } while (applying.again && !left);
+            } finally {
+                applying = null;
+            }
+        });
+    };
+
+    const peersChanged = () => {
+        scheduleApply();
+        refresh();
+    };
+
+    const onSdk = (emitter, event, listener) => {
+        if (typeof emitter?.on !== 'function') {
+            return;
+        }
+
+        emitter.on(event, listener);
+        sdkOffs.push(() => emitter.off?.(event, listener) ?? emitter.removeListener?.(event, listener));
+    };
+
+    const joined = meeting.participants?.joined;
+    ['participantJoined', 'participantLeft', 'videoUpdate', 'audioUpdate', 'screenShareUpdate'].forEach((event) => onSdk(joined, event, peersChanged));
+
+    const reportConnection = (state, reason = null) => connectionListeners.forEach((listener) => listener({ state, reason }));
+
+    const clearGiveUp = () => {
+        if (giveUpTimer !== null) {
+            (win ?? globalThis).clearTimeout(giveUpTimer);
+            giveUpTimer = null;
+        }
+    };
+
+    onSdk(meeting.self, 'roomJoined', () => {
+        clearGiveUp();
+        subscribed.clear();
+        reportConnection('connected');
+        emitRoom('connectionQualityChanged', 'good', roomFacade.localParticipant);
+        peersChanged();
+    });
+
+    onSdk(meeting.self, 'roomLeft', (event) => {
+        const state = event?.state ?? null;
+
+        if (state === 'disconnected') {
+            reportConnection('reconnecting');
+
+            if (giveUpTimer === null) {
+                giveUpTimer = (win ?? globalThis).setTimeout(() => {
+                    giveUpTimer = null;
+                    reportConnection('disconnected', null);
+                }, reconnectGiveUpMs);
+            }
+
+            return;
+        }
+
+        clearGiveUp();
+
+        if (state === 'left') {
+            reportConnection('disconnected', CLIENT_INITIATED);
+        } else if (state === 'kicked' || state === 'ended') {
+            reportConnection('disconnected', PARTICIPANT_REMOVED);
+        } else {
+            reportConnection('disconnected', null);
+        }
+    });
+
+    // What peers publish changes without an event for the peers nobody subscribed to: looked at, and subscribed, again
+    const pollTimer = (win ?? globalThis).setInterval?.(() => peersChanged(), PEERS_POLL_MS) ?? null;
+
+    // ---- the page's own tracks
+
+    const sdkEnable = async (source, clone) => {
+        if (source === SOURCE_MICROPHONE) {
+            await meeting.self.enableAudio(clone);
+
+            return meeting.self.audioEnabled === true;
+        }
+
+        if (source === SOURCE_SCREEN_SHARE) {
+            const devices = win?.navigator?.mediaDevices ?? globalThis.navigator?.mediaDevices;
+            const had = devices ? Object.prototype.hasOwnProperty.call(devices, 'getDisplayMedia') : false;
+            const own = devices?.getDisplayMedia;
+
+            if (devices) {
+                devices.getDisplayMedia = async () => new MediaStream([clone]);
+            }
+
+            try {
+                await meeting.self.enableScreenShare();
+            } finally {
+                if (devices) {
+                    if (had) {
+                        devices.getDisplayMedia = own;
+                    } else {
+                        delete devices.getDisplayMedia;
+                    }
+                }
+            }
+
+            return meeting.self.screenShareEnabled === true;
+        }
+
+        await meeting.self.enableVideo(clone);
+
+        return meeting.self.videoEnabled === true;
+    };
+
+    const sdkDisable = async (source) => {
+        if (source === SOURCE_MICROPHONE) {
+            await meeting.self.disableAudio();
+        } else if (source === SOURCE_SCREEN_SHARE) {
+            await meeting.self.disableScreenShare();
+        } else {
+            await meeting.self.disableVideo();
+        }
+    };
+
+    const isOn = (source) => {
+        if (source === SOURCE_MICROPHONE) {
+            return meeting.self.audioEnabled === true;
+        }
+
+        return source === SOURCE_SCREEN_SHARE ? meeting.self.screenShareEnabled === true : meeting.self.videoEnabled === true;
+    };
+
+    // One change per source at a time: the SDK drops an enable that comes while another one runs
+    const changes = new Map();
+    const inOrder = (source, change) => {
+        const run = (changes.get(source) ?? Promise.resolve()).then(change);
+        changes.set(source, run.catch(() => {}));
+
+        return run;
+    };
+    // Whose clone the SDK has, per source
+    const owners = new Map();
+
+    // Silent and dark at once, whatever the SDK does afterwards - the device is free for another lens
+    const dropClone = (entry) => {
+        const clone = entry.clone;
+        entry.clone = null;
+
+        if (clone !== null) {
+            clone.enabled = false;
+            clone.stop();
+        }
+    };
+
+    const refused = () => Object.assign(new Error('RealtimeKit refused the track'), { name: 'PublishRefused' });
+
+    const turnOn = (entry) => inOrder(entry.source, async () => {
+        const { source } = entry;
+
+        // Muted or let go before its turn came
+        if (entry.off) {
+            return;
+        }
+
+        if (left || entry.track.readyState === 'ended') {
+            throw refused();
+        }
+
+        // Another track's, or left on by a failure: the SDK would ignore the new one and say it is on
+        if (isOn(source)) {
+            await sdkDisable(source);
+
+            if (isOn(source)) {
+                throw refused();
+            }
+        }
+
+        owners.set(source, entry);
+        const clone = entry.track.clone();
+        entry.clone = clone;
+
+        try {
+            if (!(await sdkEnable(source, clone))) {
+                throw refused();
+            }
+        } catch (e) {
+            clone.enabled = false;
+            clone.stop();
+
+            if (entry.clone === clone) {
+                entry.clone = null;
+            }
+
+            if (isOn(source)) {
+                await sdkDisable(source).catch(() => {});
+            }
+
+            if (!isOn(source)) {
+                owners.delete(source);
+            }
+
+            throw e;
+        }
+    });
+
+    const turnOff = (entry) => inOrder(entry.source, async () => {
+        if (owners.get(entry.source) !== entry) {
+            return;
+        }
+
+        // Asked for even when the SDK says it is off already (a clone stopped while it was being turned on)
+        await sdkDisable(entry.source);
+        owners.delete(entry.source);
+    });
+
+    const published = new Map();
+
+    const watchTrack = (entry) => {
+        const { track } = entry;
+        published.set(track, entry);
+        // The page stopped its own track (unplugged, the browser took it): the clone goes too
+        entry.onEnded = () => dropClone(entry);
+        track.addEventListener?.('ended', entry.onEnded);
+        // camera.js is about to open a camera: the clone lets the lens go first
+        entry.offRelease = onTrackRelease(track, () => {
+            dropClone(entry);
+
+            return turnOff(entry);
+        });
+    };
+
+    // Nothing of the track stays: published again, it starts from nothing
+    const forget = (entry) => {
+        if (published.get(entry.track) === entry) {
+            published.delete(entry.track);
+        }
+
+        entry.track.removeEventListener?.('ended', entry.onEnded);
+        entry.offRelease?.();
+        dropClone(entry);
+    };
+
+    const localPublication = (track, source) => {
+        // `off`: the page wants it silent (mute) or gone - `muted` is what the page is told
+        const entry = { track, source, clone: null, muted: false, off: false, onEnded: null, offRelease: null, ready: null };
+
+        entry.publication = {
+            kind: track.kind,
+            source,
+            trackSid: `local|${source}`,
+            track: { mediaStreamTrack: track, kind: track.kind },
+            get isMuted() {
+                return entry.muted;
+            },
+            async mute() {
+                entry.off = true;
+                entry.muted = true;
+                dropClone(entry);
+                await turnOff(entry);
+            },
+            async unmute() {
+                if (!entry.muted) {
+                    return;
+                }
+
+                entry.off = false;
+                entry.track.enabled = true;
+                await turnOn(entry);
+
+                // Muted again meanwhile: it stays muted
+                if (!entry.off) {
+                    entry.muted = false;
+                }
+            },
+        };
+
+        return entry;
+    };
+
+    const publish = (track, { source = track.kind === 'audio' ? SOURCE_MICROPHONE : SOURCE_CAMERA } = {}) => {
+        if (published.has(track)) {
+            return published.get(track).ready;
+        }
+
+        const entry = localPublication(track, source);
+        watchTrack(entry);
+        entry.ready = turnOn(entry).then(() => entry.publication, (e) => {
+            forget(entry);
+
+            throw e;
+        });
+
+        return entry.ready;
+    };
+
+    const unpublish = async (track) => {
+        const entry = published.get(track);
+
+        if (entry === undefined) {
+            return;
+        }
+
+        entry.off = true;
+        forget(entry);
+        await turnOff(entry);
+    };
+
+    const onPageHide = () => {
+        meeting.leave?.()?.catch?.(() => {});
+    };
+
+    win?.addEventListener?.('pagehide', onPageHide);
+
+    const roomFacade = {
+        on(event, listener) {
+            if (!roomListeners.has(event)) {
+                roomListeners.set(event, new Set());
+            }
+
+            roomListeners.get(event).add(listener);
+        },
+        off(event, listener) {
+            roomListeners.get(event)?.delete(listener);
+        },
+        localParticipant: {
+            get identity() {
+                return ownIdentity ?? meeting.self?.customParticipantId ?? null;
+            },
+            connectionQuality: 'good',
+        },
+        get canPlaybackAudio() {
+            return canPlaybackAudio;
+        },
+        async startAudio() {
+            canPlaybackAudio = true;
+
+            for (const [key, elements] of attached) {
+                if (key.endsWith('|audio')) {
+                    elements.forEach((element) => play(element));
+                }
+            }
+
+            emitRoom('audioPlaybackChanged', canPlaybackAudio);
+        },
+        // Everybody the page can see, itself included - hidden viewers are not counted (RealtimeKit hides them)
+        get numParticipants() {
+            return [...peersByIdentity(peersNow()).keys()].filter((identity) => !isHidden(identity)).length + 1;
+        },
+        get remoteParticipants() {
+            return new Map(peersNow().map((peer) => [peer.id, peer]));
+        },
+        meeting,
+    };
+
+    try {
+        await meeting.join();
+
+        if (publishTrack !== null) {
+            await publish(publishTrack, { source: SOURCE_CAMERA });
+        }
+    } catch (e) {
+        sdkOffs.splice(0).forEach((off) => off());
+        win?.removeEventListener?.('pagehide', onPageHide);
+
+        if (pollTimer !== null) {
+            (win ?? globalThis).clearInterval(pollTimer);
+        }
+
+        await meeting.leave?.()?.catch?.(() => {});
+
+        throw e;
+    }
+
+    peersChanged();
+
+    return {
+        room: roomFacade,
+        provider: 'realtimekit',
+        get identity() {
+            return roomFacade.localParticipant.identity;
+        },
+
+        // RealtimeKit cannot keep anybody from subscribing (venue.md §2.1) - the server decides who is in the room
+        setSubscribers() {},
+
+        setVoices(list) {
+            voices = Array.isArray(list) ? [...list] : [];
+
+            for (const key of attached.keys()) {
+                const [identity, kind] = key.split('|');
+
+                if (kind === 'audio' && !mayHear(identity)) {
+                    silence(identity, kind);
+                }
+            }
+
+            peersChanged();
+        },
+
+        // No data messages with RealtimeKit: the server's messages come by Mercure and the heartbeat
+        onData() {
+            return () => {};
+        },
+
+        onParticipants(fn) {
+            participantListeners.add(fn);
+            fn(entries());
+
+            return () => participantListeners.delete(fn);
+        },
+
+        onConnectionState(fn) {
+            connectionListeners.add(fn);
+
+            return () => connectionListeners.delete(fn);
+        },
+
+        attach(publication, element) {
+            if (!publication || typeof publication.trackSid !== 'string' || publication.trackSid.startsWith('local|')) {
+                return () => {};
+            }
+
+            const [identity, kind] = publication.trackSid.split('|');
+            attachElement(identity, kind, element);
+
+            return () => detachElement(identity, kind, element);
+        },
+
+        publish,
+        unpublish,
+
+        /**
+         * The page opened its camera again: RealtimeKit ignores a second enableVideo(), so off and on with a clone of
+         * the new track - watchers keep their subscription (2 ms, venue.md §2.1)
+         */
+        async replaceTrack(oldTrack, newTrack) {
+            const entry = published.get(oldTrack);
+
+            if (entry === undefined) {
+                return publish(newTrack);
+            }
+
+            forget(entry);
+            entry.track = newTrack;
+            entry.publication.track = { mediaStreamTrack: newTrack, kind: newTrack.kind };
+            watchTrack(entry);
+
+            if (!entry.off) {
+                try {
+                    await turnOn(entry);
+                } catch (e) {
+                    // The page's next try publishes the new track from nothing
+                    forget(entry);
+
+                    throw e;
+                }
+            }
+
+            return entry.publication;
+        },
+
+        async leave() {
+            if (left) {
+                return;
+            }
+
+            left = true;
+            clearGiveUp();
+
+            if (pollTimer !== null) {
+                (win ?? globalThis).clearInterval(pollTimer);
+            }
+
+            win?.removeEventListener?.('pagehide', onPageHide);
+
+            [...published.values()].forEach((entry) => {
+                entry.off = true;
+                forget(entry);
+            });
+            [...voiceNodes.keys()].forEach((key) => dropVoice(key));
+
+            for (const entry of hints.values()) {
+                try {
+                    entry.peer?.deregisterVideoElement?.(entry.element);
+                } catch (e) {
+                    // Leaving anyway
+                }
+            }
+
+            hints.clear();
+            hintBox?.remove?.();
+            participantListeners.clear();
+
+            try {
+                await meeting.leave();
+            } finally {
+                // `roomLeft: left` was reported by the SDK before this - nothing listens any more
+                connectionListeners.clear();
+                sdkOffs.splice(0).forEach((off) => off());
+            }
+        },
+    };
+}

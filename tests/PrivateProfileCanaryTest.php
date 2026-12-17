@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -2678,6 +2679,28 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString('/player-profile/' . self::OWNER, $html, "{$url}: a profile link");
             }
         }
+    }
+
+    /**
+     * The collection form names the people chosen already (docs/features/collections/types-and-look.md, step 1b): a
+     * member who chose her by code sees the masked row there too - "Hidden Puzzler" and her code, never her name.
+     */
+    public function testTheCollectionFormShowsHerMaskedToAMemberWhoChoseHer(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $member = self::STRANGERS['member'];
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\ShareCollectionWith($member, CollectionFixture::COLLECTION_STRIPE_TREFL, self::OWNER));
+        $connection->executeStatement("UPDATE collection SET visibility = 'shared' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        TestingLogin::asPlayer($browser, $member);
+
+        $page = $this->get($browser, '/en/edit-collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL, ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        $field = (new Crawler($page))->filter('input[name="collection_form[players]"]');
+        self::assertCount(1, $field, 'No canary: the people field is not drawn');
+        self::assertSame(self::OWNER, $field->attr('value'));
+        self::assertStringContainsString('Hidden Puzzler #PLAYER2', $page);
+        self::assertStringNotContainsString(self::OWNER_NAME, $page);
     }
 
     /**

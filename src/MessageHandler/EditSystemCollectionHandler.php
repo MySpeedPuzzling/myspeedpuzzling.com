@@ -25,5 +25,6 @@ readonly final class EditSystemCollectionHandler
         $player = $this->playerRepository->get($message->playerId);
 
         $player->changePuzzleCollectionVisibility($message->visibility);
+        $player->changeMainCollectionLook($message->icon, $message->color);
     }
 }

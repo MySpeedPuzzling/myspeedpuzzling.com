@@ -2694,7 +2694,7 @@ competition_referees:
         "text": "Voyez comment vous vous en sortez avec les personnes avec qui vous faites des puzzles."
       "collections":
         "title": "Vos propres collections"
-        "text": "Autant que vous voulez, l'une d'elles choisie par défaut quand vous ajoutez un puzzle, avec vos temps et prédictions sur chaque puzzle - et partagées avec les personnes de votre choix."
+        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix."
         "short": "Autant que vous voulez"
       "multiscan":
         "title": "Scan multiple"
@@ -3301,7 +3301,7 @@ competition_referees:
         <li><strong>Votre résultat et sa photo sur votre profil</strong>, dans les manches qui ajoutent les résultats aux profils : si vous avez un compte, votre résultat est ajouté de lui-même à votre profil – vous pouvez désactiver cela pour vous, et un seul interrupteur vaut pour le résultat et sa photo. La photo est la photo en haute résolution la plus nette que la caméra prend dans les premières secondes après la fin. Vous la voyez juste après avoir terminé et pouvez la retirer ou en choisir une autre. Les autres ne la voient que si vous la leur montrez, comme toute photo de vos résultats (section 23) : si « Montrer aux autres » est déjà activé pour vos nouvelles photos, toute personne qui peut voir le résultat voit la photo ; sinon, seuls vous et les autres du résultat l'y voyez jusqu'à ce que vous activiez l'interrupteur, placé à côté de la photo juste après la fin. Vous pouvez le désactiver ou retirer la photo à tout moment ; les photos conservées comme preuve de votre temps restent jusqu'à la fin de leur durée de conservation. Si vous participez en tant qu'invité, la photo suit le résultat lorsque vous le revendiquez plus tard pour votre compte, et la même règle s'y applique alors.</li>
         <li><strong>La détection de fin</strong>, si l'organisateur l'active, reconnaît les mains levées dans le téléphone lui-même : l'analyse se fait uniquement sur le téléphone, et seul le moment reconnu nous est envoyé, avec les photos décrites ci-dessus. Elle reconnaît une posture, pas qui vous êtes. Notre propre serveur peut aussi vérifier sur les photos de fin s'il manque des pièces ; le résultat n'est qu'une indication pour les personnes qui contrôlent la manche.</li>
         <li><strong>Données de la manche :</strong> le moment où votre téléphone était prêt, les appuis et autres moments qu'il signale avec leur heure exacte (y compris quand la page était en arrière-plan ou a perdu la caméra ou la connexion), la qualité de la connexion et de la synchronisation de l'horloge, un identifiant que la page crée pour votre appareil, l'identification de votre navigateur, la taille de l'écran et les réglages de la caméra, et ce que vous indiquez quand le temps est écoulé (pièces restantes ou posées). Ces données sont conservées avec votre inscription à la compétition.</li>
-        <li><strong>Vidéo en direct</strong>, si l'organisateur l'active : dès que vous appuyez sur « Je suis prêt(e) », la caméra filmant votre puzzle est envoyée en direct dans la salle vidéo de l'événement, où les organisateurs la regardent dans la salle de contrôle. <strong>Toutes les personnes qui participent à l'événement ce jour-là sont dans la même salle vidéo, y compris celles de ses autres manches.</strong> Nos pages ne leur montrent la caméra filmant votre puzzle que là où l'organisateur l'autorise, mais le service vidéo ne peut pas techniquement empêcher un participant de la recevoir – partez donc du principe que toutes peuvent la voir. Tous les participants entendent la voix de l'animateur. L'animateur peut vous inviter dans le <strong>studio</strong>, où vous parlez avec votre caméra et votre micro devant le public ; vous n'y apparaissez que si vous appuyez sur « Rejoindre », et vous pouvez en partir à tout moment. Avec un profil privé, les autres participants ne voient ni votre nom ni votre photo de profil dans la salle vidéo. La vidéo en direct passe par Cloudflare (section 13), qui reçoit l'image et le son, le nom affiché dans la salle, un identifiant de votre inscription (pas de votre compte) et, comme pour tout appel vidéo, l'adresse IP de votre appareil. La page vidéo envoie aussi à Cloudflare des statistiques sur l'appel (la qualité de la connexion et des informations sur votre appareil et votre navigateur). Nous n'enregistrons pas la vidéo en direct et ne la faisons pas enregistrer par Cloudflare ; comme pour tout appel vidéo, un autre participant pourrait toutefois enregistrer son propre écran.</li>
+        <li><strong>Vidéo en direct</strong>, si l'organisateur l'active : dès que vous appuyez sur « Je suis prêt(e) », la caméra filmant votre puzzle est envoyée en direct dans la salle vidéo de l'événement, où les organisateurs la regardent dans la salle de contrôle. <strong>Toutes les personnes qui participent à l'événement ce jour-là sont dans la même salle vidéo, y compris celles de ses autres manches.</strong> Nos pages ne leur montrent la caméra filmant votre puzzle que là où l'organisateur l'autorise, mais le service vidéo ne peut pas techniquement empêcher un participant de la recevoir – partez donc du principe que toutes peuvent la voir. Tous les participants entendent la voix de l'animateur. L'animateur peut vous inviter dans le <strong>studio</strong>, où vous parlez avec votre caméra et votre micro devant le public ; vous n'y apparaissez que si vous appuyez sur « Rejoindre », et vous pouvez en partir à tout moment. Avec un profil privé, les autres participants ne voient ni votre nom ni votre photo de profil dans la salle vidéo. Si vous rendez votre profil privé ou si votre nom change pendant que vous êtes connecté, les autres continuent de voir l'ancien nom jusqu'à ce que vous rejoigniez la salle à nouveau, par exemple en rechargeant la page ; il en va de même pour le salon. La vidéo en direct passe par Cloudflare (section 13), qui reçoit l'image et le son, le nom affiché dans la salle, un identifiant de votre inscription (pas de votre compte) et, comme pour tout appel vidéo, l'adresse IP de votre appareil. La page vidéo envoie aussi à Cloudflare des statistiques sur l'appel (la qualité de la connexion et des informations sur votre appareil et votre navigateur). Nous n'enregistrons pas la vidéo en direct et ne la faisons pas enregistrer par Cloudflare ; comme pour tout appel vidéo, un autre participant pourrait toutefois enregistrer son propre écran.</li>
         <li><strong>Salon</strong>, si l'organisateur en ouvre un : une fois que vous avez terminé, vous pouvez le rejoindre et allumer votre caméra et votre micro – seulement si vous le souhaitez. Les autres personnes du salon vous voient et vous entendent alors ; comme pour la caméra du puzzle, partez du principe que toutes les personnes de la salle vidéo de l'événement le peuvent. Le salon a un chat écrit, que voient les personnes du salon et les organisateurs. Les animateurs peuvent couper le micro de n'importe qui et faire sortir une personne du salon. Aucune image ni aucun son du salon n'est enregistré : il passe en direct par Cloudflare, comme le reste de la vidéo en direct. Le chat est stocké sur nos propres serveurs, pas chez Cloudflare. Avec un profil privé, les autres participants ne voient pas non plus votre nom ni votre photo de profil dans le salon et son chat.</li>
         <li><strong>Qui voit quoi :</strong> les photos et les données de la manche ne sont vues que par les organisateurs de la compétition et l'équipe MySpeedPuzzling – jamais publiquement, sauf la photo de fin sur votre profil tant que « Montrer aux autres » est activé pour elle (ci-dessus) ; vous pouvez nous en demander une copie (section 17). Les organisateurs s'en servent pour confirmer les résultats officiels, qui sont ensuite publiés comme ceux de toute autre compétition (section 21). Si l'organisateur a choisi les résultats automatiques, le temps que vous validez devient de lui-même le résultat officiel, et les organisateurs peuvent le corriger. Le studio est public : tout le monde peut le regarder sur la page spectateurs de l'événement. C'est vous qui décidez qui d'autre voit votre timelapse (ci-dessus).</li>
         <li><strong>YouTube :</strong> un organisateur peut diffuser le studio sur sa propre chaîne YouTube, et la page spectateurs peut renvoyer vers ce direct. Cette diffusion et son enregistrement sur YouTube appartiennent à l'organisateur et relèvent des conditions de YouTube. Si vous rejoignez le studio, vous pouvez apparaître dans cette diffusion et son enregistrement.</li>
@@ -3683,6 +3683,18 @@ competition_referees:
     "description": "Description"
     "name": "Nom"
     "visibility_help": "Les collections publiques sont visibles par tous les utilisateurs, les privées seulement par vous."
+    "type": "Qu'y a-t-il dedans ?"
+    "icon": "Icône"
+    "color": "Couleur"
+    "who_sees": "Qui peut la voir ?"
+    "visibility":
+      "private": "Seulement moi"
+      "shared": "Seulement les personnes que je choisis"
+      "public": "Tout le monde"
+    "people": "Qui peut la voir"
+    "people_help": "Personne d'autre ne voit la collection, et personne n'est prévenu quand tu l'ajoutes."
+    "people_placeholder": "Cherche par nom ou #code"
+    "preview_name": "Nouvelle collection"
   "items_count": "%count% puzzles"
   "membership_required":
     "help_text": "Vous voulez organiser les puzzles en plusieurs collections ?"
@@ -3728,6 +3740,66 @@ competition_referees:
   "visibility":
     "private": "Privée"
     "public": "Publique"
+  type:
+    "owned":
+      "name": "Mes puzzles"
+      "short": "Je les ai chez moi"
+    "wishlist":
+      "name": "Liste d'envies"
+      "short": "Je les veux"
+    "ordered":
+      "name": "Commandés"
+      "short": "En route vers moi"
+    "to_do":
+      "name": "À faire"
+      "short": "Je compte les faire"
+    "practice":
+      "name": "Entraînement"
+      "short": "Revanches et entraînement"
+    "sold":
+      "name": "Vendus ou donnés"
+      "short": "Je ne les ai plus"
+    "list":
+      "name": "Juste une liste"
+      "short": "Tout le reste"
+  counts_as_yours: "Compte parmi tes puzzles"
+  counts_as_yours_change: "Modifier"
+  icon:
+    "collection": "Pile"
+    "heart": "Cœur"
+    "card_list": "Liste"
+    "star": "Étoile"
+    "trophy": "Trophée"
+    "stopwatch": "Chronomètre"
+    "house": "Maison"
+    "box_seam": "Carton"
+    "cart": "Chariot"
+    "gift": "Cadeau"
+    "truck": "Camion"
+    "bookmark": "Marque-page"
+    "flag": "Drapeau"
+    "lightning": "Éclair"
+    "moon": "Lune"
+    "sun": "Soleil"
+    "snow": "Flocon"
+    "flower1": "Fleur"
+    "tree": "Arbre"
+    "cup_hot": "Boisson chaude"
+    "palette": "Palette"
+    "archive": "Archives"
+    "check2_circle": "Coche"
+    "people": "Personnes"
+  color:
+    "coral": "Corail"
+    "orange": "Orange"
+    "gold": "Doré"
+    "green": "Vert"
+    "teal": "Bleu canard"
+    "blue": "Bleu"
+    "indigo": "Indigo"
+    "purple": "Violet"
+    "pink": "Rose"
+    "grey": "Gris"
 "unsolved_puzzles":
   "description": "Puzzles dans votre collection que vous n'avez pas encore résolus"
   "description_other": "Puzzles que %name% possède mais n'a pas encore résolus"
@@ -4050,6 +4122,7 @@ competition_referees:
   "solved": "Résolu"
   "unsolved": "Non résolu"
   "wishlist": "Liste de souhaits"
+  "ordered": "Commandé"
 "solved_puzzles":
   "name": "Puzzles Résolus"
   "meta":
@@ -11501,7 +11574,6 @@ online_rounds:
             enabled: "Vidéo en direct"
             enabled_help: "Les téléphones des participants montrent leur caméra sur le puzzle en direct dans la salle de contrôle. L'animateur peut parler à tout le monde et inviter au studio ceux qui ont terminé."
             see_each_other: "Les participants se voient entre eux"
-            see_each_other_help: "Avec la vidéo en direct, les participants peuvent aussi voir les caméras des autres, comme dans un appel vidéo. Désactivé : seuls les modérateurs les voient."
         live_note: "Les téléphones des participants déjà ouverts prennent en compte un changement en quelques secondes."
         save: "Enregistrer les paramètres"
         reference:
@@ -22515,3 +22587,6 @@ event_collection:
         chosen: "Des personnes choisies ajoutent"
         attendees: "Les participants ajoutent"
         everybody: "Toute personne connectée ajoute"
+
+live_video:
+    see_each_other_help: "Activé : les pages des participants montrent aussi les caméras des autres, comme dans un appel vidéo. Désactivé : seules les pages des modérateurs les montrent. Cela décide seulement de ce que montrent nos pages - d'autres personnes dans la salle vidéo de la manche pourraient tout de même voir une caméra."

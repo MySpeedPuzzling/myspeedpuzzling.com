@@ -93,6 +93,8 @@ final class PuzzleLibraryController extends AbstractController
                 createdAt: $this->clock->now(),
                 itemCount: $systemCollectionPuzzleCount,
                 isSystemCollection: true,
+                icon: $player->collectionIcon,
+                color: $player->collectionColor,
             ));
         }
 

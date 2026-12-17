@@ -3174,7 +3174,7 @@ membership:
                 text: "See how you perform with the people you puzzle with."
             collections:
                 title: "Your own collections"
-                text: "As many as you like, one of them picked by default when you add a puzzle, with your times and predictions on every puzzle - and shared with the people you choose."
+                text: "As many as you like, each for what it holds - your puzzles, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose."
                 short: "As many as you like"
             multiscan:
                 title: "Multiscan"
@@ -3833,7 +3833,7 @@ privacy_policy:
             <li><strong>Your result and its photo on your profile</strong>, in rounds that add results to profiles: when you have an account, your result is added to your profile by itself – you can turn this off for yourself, and one switch covers the result and its photo. The photo is the sharpest full photo the camera takes in the first seconds after you finish. You see it right after you finish and can remove it or choose another one. Others see it only if you show it to them, as with every photo of your results (section 23): if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there until you turn the switch on – it is next to the photo right after you finish. You can turn it off again or remove the photo at any time; the photos kept as evidence of your time stay until their time limit ends. If you take part as a guest, the photo goes along when you later claim the result for your account, and the same rule then applies to it.</li>
             <li><strong>Finish detection</strong>, if the organiser turns it on, recognises raised hands in the phone itself: the analysis runs only on the phone, and only the moment it recognised is sent to us, with the photos above. It recognises a pose, not who you are. Our own server can also check the finish photos for missing pieces; the result only advises the people who review the round.</li>
             <li><strong>Data about the round:</strong> when your phone was ready, the taps and other moments it reports with their exact time (also when the page was in the background or lost the camera or the connection), the quality of the connection and of the clock synchronisation, an identifier the page creates for your device, your browser identification, screen size and camera settings, and what you report when the time is up (pieces left or placed). This data is kept with your entry in the competition.</li>
-            <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is sent live into the event's video room, where the organisers watch it in the control room. <strong>Everybody who takes part in the event that day is in the same video room, also people from its other rounds.</strong> Our pages show them your puzzle camera only where the organiser allows it, but the video service cannot technically stop a participant from receiving it – so count on all of them being able to see it. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. With a private profile, the other participants see neither your name nor your profile picture in the video room. The live video runs through Cloudflare (section 13): it receives the picture and sound, the name shown in the room, an identifier of your entry (not of your account) and, as in any video call, your device's IP address. The video page also sends Cloudflare statistics about the call (the quality of the connection and information about your device and browser). We do not record the live video and do not have Cloudflare record it; as in any video call, though, another participant could record their own screen.</li>
+            <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is sent live into the event's video room, where the organisers watch it in the control room. <strong>Everybody who takes part in the event that day is in the same video room, also people from its other rounds.</strong> Our pages show them your puzzle camera only where the organiser allows it, but the video service cannot technically stop a participant from receiving it – so count on all of them being able to see it. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. With a private profile, the other participants see neither your name nor your profile picture in the video room. If you make your profile private or your name changes while you are connected, the others keep seeing the old name until you join again, for example by reloading the page; the same goes for the lounge. The live video runs through Cloudflare (section 13): it receives the picture and sound, the name shown in the room, an identifier of your entry (not of your account) and, as in any video call, your device's IP address. The video page also sends Cloudflare statistics about the call (the quality of the connection and information about your device and browser). We do not record the live video and do not have Cloudflare record it; as in any video call, though, another participant could record their own screen.</li>
             <li><strong>Lounge</strong>, where the organiser opens one: after you finish, you can join it and turn your camera and microphone on – only if you want to. The others in the lounge then see and hear you; as with the puzzle camera, count on everybody in the event's video room being able to. The lounge has a written chat, seen by the people in the lounge and the organisers. The hosts can mute anybody and remove a person from the lounge. No video or sound of the lounge is recorded – it runs live through Cloudflare like the rest of the live video. The chat is stored on our own servers, not at Cloudflare. With a private profile, your name and profile picture are hidden from the other participants in the lounge and its chat too.</li>
             <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly, except the finish photo on your profile while “Show to others” is on for it (above); you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. The studio is public: anyone can watch it on the event's watch page. Who else sees your time-lapse is your choice (above).</li>
             <li><strong>YouTube:</strong> an organiser can broadcast the studio on their own YouTube channel, and the watch page can link to that stream. Such a broadcast, and its recording on YouTube, are the organiser's own, under YouTube's terms. If you join the studio, you can appear in that broadcast and its recording.</li>
@@ -4191,6 +4191,18 @@ collections:
         name: "Name"
         description: "Description"
         visibility_help: "Public collections are visible to all users, private collections only to you."
+        type: "What is in it?"
+        icon: "Icon"
+        color: "Colour"
+        who_sees: "Who can see it?"
+        visibility:
+            private: "Only me"
+            shared: "Only people I choose"
+            public: "Everybody"
+        people: "People who can see it"
+        people_help: "Nobody else sees the collection, and nobody is told when you add them."
+        people_placeholder: "Search by name or #code"
+        preview_name: "New collection"
     flash:
         default_changed: "Default collection changed."
         puzzle_added_to: "Puzzle added to %collection%."
@@ -4287,6 +4299,66 @@ collections:
         submit: "Add to Collection"
         success: "Puzzle has been successfully added to the collection."
 
+    type:
+        owned:
+            name: "My puzzles"
+            short: "I have them at home"
+        wishlist:
+            name: "Wishlist"
+            short: "I want them"
+        ordered:
+            name: "Ordered"
+            short: "On the way to me"
+        to_do:
+            name: "To do"
+            short: "I plan to solve them"
+        practice:
+            name: "Practice"
+            short: "Rematches and training"
+        sold:
+            name: "Sold or given away"
+            short: "I don't have them any more"
+        list:
+            name: "Just a list"
+            short: "Anything else"
+    counts_as_yours: "Counts as your puzzles"
+    counts_as_yours_change: "Change"
+    icon:
+        collection: "Stack"
+        heart: "Heart"
+        card_list: "List"
+        star: "Star"
+        trophy: "Trophy"
+        stopwatch: "Stopwatch"
+        house: "House"
+        box_seam: "Box"
+        cart: "Cart"
+        gift: "Gift"
+        truck: "Truck"
+        bookmark: "Bookmark"
+        flag: "Flag"
+        lightning: "Lightning"
+        moon: "Moon"
+        sun: "Sun"
+        snow: "Snowflake"
+        flower1: "Flower"
+        tree: "Tree"
+        cup_hot: "Hot drink"
+        palette: "Palette"
+        archive: "Archive box"
+        check2_circle: "Tick"
+        people: "People"
+    color:
+        coral: "Coral"
+        orange: "Orange"
+        gold: "Gold"
+        green: "Green"
+        teal: "Teal"
+        blue: "Blue"
+        indigo: "Indigo"
+        purple: "Purple"
+        pink: "Pink"
+        grey: "Grey"
 unsolved_puzzles:
     name: "Unsolved Puzzles"
     meta:
@@ -4642,6 +4714,7 @@ status:
     lent: "Lent"
     for_sale: "For Sale"
 
+    ordered: "Ordered"
 image_editor:
     title: "Edit Image"
     rotate_left: "Rotate Left"
@@ -11752,7 +11825,6 @@ online_rounds:
             enabled: "Live video"
             enabled_help: "The participants' phones show their puzzle camera live in the control room. The host can talk to everybody and invite finishers to the studio."
             see_each_other: "Participants see each other"
-            see_each_other_help: "With live video on, participants can also watch each other's puzzle cameras, like in a video call. Off: only the moderators see them."
         live_note: "Participants' phones that are open pick up a change within seconds."
         save: "Save settings"
         reference:
@@ -22780,3 +22852,6 @@ event_collection:
         chosen: "Chosen people add"
         attendees: "Attendees add"
         everybody: "Everybody signed in adds"
+
+live_video:
+    see_each_other_help: "On: the participants' pages also show each other's puzzle cameras, like in a video call. Off: only the moderators' pages show them. This only decides what our pages show - other people in the round's video room could still see a puzzle camera."

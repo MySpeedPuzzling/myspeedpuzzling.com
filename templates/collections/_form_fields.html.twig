@@ -1,0 +1,106 @@
+{#
+    The collection form's fields (docs/features/collections/types-and-look.md): name, type cards, icon, colour, who can see
+    it with the people right there, default. Shared by the create/edit page and modal. The type, look and people are
+    members only (CollectionFormType `with_look`, `with_people`).
+    Parameters: form, sharing_url (the sharing page - without a membership the people are chosen there; null on create).
+#}
+{% set has_look = form.type is defined %}
+{% set shared_value = constant('SpeedPuzzling\\Web\\Value\\CollectionVisibility::Shared').value %}
+<div class="collection-form"
+     data-controller="collection-form"
+     data-collection-form-shared-value="{{ shared_value }}"
+     data-collection-form-own-icon-value="{{ has_look and form.icon.vars.data is not null ? 'true' : 'false' }}"
+     data-collection-form-own-color-value="{{ has_look and form.color.vars.data is not null ? 'true' : 'false' }}">
+
+    {% if has_look %}
+        {% set data = form.vars.data %}
+        {% set look = data.look %}
+        {# The library card it becomes - updated while picking #}
+        <div class="card shadow collection-preview mb-4" style="--collection-color: {{ look.color.hex|default('#d23a3e') }}" data-collection-form-target="preview" aria-hidden="true">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <span class="collection-tile collection-tile-md" data-collection-form-target="previewTile"><i class="{{ look.icon.cssClass|default('bi bi-collection') }}"></i></span>
+                <span class="min-w-0">
+                    <span class="d-block fw-medium text-truncate" data-collection-form-target="previewName" data-placeholder="{{ 'collections.form.preview_name'|trans }}">{{ data.name ?: 'collections.form.preview_name'|trans }}</span>
+                    <span class="d-block small text-muted text-truncate" data-collection-form-target="previewMeta"></span>
+                </span>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="mb-3">
+        {{ form_row(form.name, {attr: {'data-collection-form-target': 'name', 'data-action': 'input->collection-form#update'}}) }}
+    </div>
+
+    {% if has_look %}
+        <fieldset class="mb-4">
+            <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.type'|trans }}</legend>
+            <div class="collection-type-cards">
+                {% for choice in form.type %}
+                    {% set type = choice.vars.value %}
+                    <label class="collection-type-card">
+                        <input type="radio" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ type }}"
+                               class="form-check-input"
+                               {{ choice.vars.checked ? 'checked' }}
+                               data-icon="{{ choice.vars.attr['data-icon'] }}" data-color="{{ choice.vars.attr['data-color'] }}"
+                               data-owned="{{ type == 'owned' ? 'true' : 'false' }}"
+                               data-collection-form-target="type" data-action="change->collection-form#typeChanged">
+                        <span class="min-w-0">
+                            <span class="d-block fw-medium" data-collection-form-target="typeName">{{ ('collections.type.' ~ type ~ '.name')|trans }}</span>
+                            <small class="d-block text-muted">{{ ('collections.type.' ~ type ~ '.short')|trans }}</small>
+                        </span>
+                    </label>
+                    {% do choice.setRendered %}
+                {% endfor %}
+            </div>
+            {{ form_errors(form.type) }}
+        </fieldset>
+
+        {{ include('collections/_look_fields.html.twig', {form: form, look: look}) }}
+    {% endif %}
+
+    <fieldset class="mb-4">
+        <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.who_sees'|trans }}</legend>
+        <div class="collection-visibility-cards">
+            {% for choice in form.visibility %}
+                {% set value = choice.vars.value %}
+                <label class="collection-type-card">
+                    <input type="radio" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ value }}"
+                           class="form-check-input" {{ choice.vars.checked ? 'checked' }}
+                           data-collection-form-target="visibility" data-action="change->collection-form#visibilityChanged">
+                    <span class="min-w-0">
+                        <span class="d-block fw-medium" data-collection-form-target="visibilityName"><i class="bi bi-{{ value == 'private' ? 'lock' : (value == 'public' ? 'eye' : 'people') }} me-1" aria-hidden="true"></i>{{ choice.vars.label|trans }}</span>
+                    </span>
+                </label>
+                {% do choice.setRendered %}
+            {% endfor %}
+        </div>
+        {{ form_errors(form.visibility) }}
+
+        {% if form.players is defined %}
+            {# Drawn only once "Only people I choose" is picked: TomSelect loads only then (ux-autocomplete is lazy) #}
+            {% set people_field %}
+                <div class="mt-3" data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}" data-testid="collection-form-people">
+                    {{ form_row(form.players) }}
+                </div>
+            {% endset %}
+            {% if form.visibility.vars.data is not null and form.visibility.vars.data.value == shared_value %}
+                <div data-collection-form-target="people">{{ people_field }}</div>
+            {% else %}
+                <div data-collection-form-target="people"></div>
+                <template data-collection-form-target="peopleTemplate">{{ people_field }}</template>
+            {% endif %}
+        {% else %}
+            {{ include('collection_sharing/_visibility_help.html.twig', {sharing_url: sharing_url|default(null), is_shared: form.visibility.vars.data is not null and form.visibility.vars.data.value == shared_value}) }}
+        {% endif %}
+    </fieldset>
+
+    <div class="mb-3">
+        {{ form_row(form.description) }}
+    </div>
+
+    {% if form.isDefault is defined %}
+        <div class="mb-4" data-collection-form-target="defaultRow">
+            {{ form_row(form.isDefault) }}
+        </div>
+    {% endif %}
+</div>

@@ -2628,7 +2628,7 @@ badges:
         "text": "Sieh, wie gut du mit den Leuten puzzelst, mit denen du puzzelst."
       "collections":
         "title": "Eigene Sammlungen"
-        "text": "So viele du willst, eine davon beim Hinzufügen eines Puzzles vorausgewählt, mit deinen Zeiten und Prognosen bei jedem Puzzle - und geteilt mit den Leuten, die du auswählst."
+        "text": "So viele du willst, jede für das, was drin ist - deine Puzzles, Bestelltes, deine To-do-Liste, Training oder was du nicht mehr hast - mit eigenem Symbol und eigener Farbe. Eine ist beim Hinzufügen eines Puzzles vorausgewählt, bei jedem Puzzle siehst du deine Zeiten und Prognosen, und du teilst sie mit den Leuten, die du auswählst."
         "short": "So viele du willst"
       "multiscan":
         "title": "Multiscan"
@@ -3235,7 +3235,7 @@ badges:
         <li><strong>Ihr Ergebnis und sein Foto in Ihrem Profil</strong>, in Runden, die Ergebnisse in Profile übernehmen: Wenn Sie ein Konto haben, wird Ihr Ergebnis von selbst in Ihr Profil übernommen – Sie können das für sich ausschalten, und ein Schalter gilt für das Ergebnis und sein Foto. Das Foto ist das schärfste große Foto, das die Kamera in den ersten Sekunden nach dem Fertigwerden aufnimmt. Sie sehen es gleich danach und können es entfernen oder ein anderes wählen. Andere sehen es nur, wenn Sie es ihnen zeigen, wie jedes Foto Ihrer Ergebnisse (Abschnitt 23): Ist „Anderen zeigen“ für Ihre neuen Fotos schon eingeschaltet, sieht jeder das Foto, der das Ergebnis sehen kann; wenn nicht, sehen es dort nur Sie und die anderen im Ergebnis, bis Sie den Schalter einschalten – er steht gleich nach dem Fertigwerden neben dem Foto. Sie können ihn jederzeit wieder ausschalten oder das Foto entfernen; die Fotos, die als Nachweis Ihrer Zeit dienen, bleiben bis zum Ende ihrer Frist. Wenn Sie als Gast teilnehmen, kommt das Foto mit, wenn Sie das Ergebnis später für Ihr Konto beanspruchen, und dann gilt dafür dieselbe Regel.</li>
         <li><strong>Die Fertig-Erkennung</strong> erkennt, wenn der Veranstalter sie einschaltet, gehobene Hände im Telefon selbst: Die Auswertung läuft nur auf dem Telefon, und an uns wird nur der erkannte Moment gesendet, zusammen mit den oben genannten Fotos. Sie erkennt eine Körperhaltung, nicht, wer Sie sind. Unser eigener Server kann die Fotos beim Fertigwerden außerdem auf fehlende Teile prüfen; das Ergebnis ist nur ein Hinweis für die Personen, die die Runde prüfen.</li>
         <li><strong>Daten zur Runde:</strong> wann Ihr Telefon bereit war, die Tipps und anderen Momente, die es meldet, mit ihrer genauen Zeit (auch wenn die Seite im Hintergrund war oder die Kamera oder die Verbindung verloren hat), die Qualität der Verbindung und der Uhrsynchronisierung, eine Kennung, die die Seite für Ihr Gerät erzeugt, Ihre Browserkennung, Bildschirmgröße und Kameraeinstellungen und was Sie nach Ablauf der Zeit angeben (übrige oder gelegte Teile). Diese Daten werden bei Ihrem Eintrag im Wettbewerb aufbewahrt.</li>
-        <li><strong>Live-Video</strong>, wenn der Veranstalter es einschaltet: Ab dem Moment, in dem Sie auf „Ich bin bereit“ tippen, geht Ihre Puzzle-Kamera live in den Videoraum der Veranstaltung, wo die Veranstalter sie im Kontrollraum sehen. <strong>Alle, die an diesem Tag an der Veranstaltung teilnehmen, sind im selben Videoraum, auch Personen aus ihren anderen Runden.</strong> Unsere Seiten zeigen ihnen Ihre Puzzle-Kamera nur, wo der Veranstalter es erlaubt, aber der Videodienst kann technisch nicht verhindern, dass ein Teilnehmer sie empfängt – rechnen Sie also damit, dass alle sie sehen können. Die Stimme des Moderators hören alle Teilnehmer. Der Moderator kann Sie ins <strong>Studio</strong> einladen, wo Sie mit Kamera und Mikrofon vor Publikum sprechen; Sie erscheinen dort nur, wenn Sie auf „Beitreten“ tippen, und können es jederzeit verlassen. Mit einem privaten Profil sehen die anderen Teilnehmer im Videoraum weder Ihren Namen noch Ihr Profilbild. Das Live-Video läuft über Cloudflare (Abschnitt 13): Cloudflare erhält Bild und Ton, den im Raum gezeigten Namen, eine Kennung Ihres Eintrags (nicht Ihres Kontos) und, wie bei jedem Videoanruf, die IP-Adresse Ihres Geräts. Die Videoseite sendet Cloudflare außerdem Statistiken zum Anruf (die Qualität der Verbindung und Angaben zu Ihrem Gerät und Browser). Wir zeichnen das Live-Video nicht auf und lassen es auch nicht von Cloudflare aufzeichnen; wie bei jedem Videoanruf könnte aber ein anderer Teilnehmer seinen eigenen Bildschirm aufnehmen.</li>
+        <li><strong>Live-Video</strong>, wenn der Veranstalter es einschaltet: Ab dem Moment, in dem Sie auf „Ich bin bereit“ tippen, geht Ihre Puzzle-Kamera live in den Videoraum der Veranstaltung, wo die Veranstalter sie im Kontrollraum sehen. <strong>Alle, die an diesem Tag an der Veranstaltung teilnehmen, sind im selben Videoraum, auch Personen aus ihren anderen Runden.</strong> Unsere Seiten zeigen ihnen Ihre Puzzle-Kamera nur, wo der Veranstalter es erlaubt, aber der Videodienst kann technisch nicht verhindern, dass ein Teilnehmer sie empfängt – rechnen Sie also damit, dass alle sie sehen können. Die Stimme des Moderators hören alle Teilnehmer. Der Moderator kann Sie ins <strong>Studio</strong> einladen, wo Sie mit Kamera und Mikrofon vor Publikum sprechen; Sie erscheinen dort nur, wenn Sie auf „Beitreten“ tippen, und können es jederzeit verlassen. Mit einem privaten Profil sehen die anderen Teilnehmer im Videoraum weder Ihren Namen noch Ihr Profilbild. Wenn Sie Ihr Profil auf privat stellen oder sich Ihr Name ändert, während Sie verbunden sind, sehen die anderen den alten Namen, bis Sie erneut beitreten, zum Beispiel durch Neuladen der Seite; das gilt auch für die Lounge. Das Live-Video läuft über Cloudflare (Abschnitt 13): Cloudflare erhält Bild und Ton, den im Raum gezeigten Namen, eine Kennung Ihres Eintrags (nicht Ihres Kontos) und, wie bei jedem Videoanruf, die IP-Adresse Ihres Geräts. Die Videoseite sendet Cloudflare außerdem Statistiken zum Anruf (die Qualität der Verbindung und Angaben zu Ihrem Gerät und Browser). Wir zeichnen das Live-Video nicht auf und lassen es auch nicht von Cloudflare aufzeichnen; wie bei jedem Videoanruf könnte aber ein anderer Teilnehmer seinen eigenen Bildschirm aufnehmen.</li>
         <li><strong>Lounge</strong>, wenn der Veranstalter eine öffnet: Nachdem Sie fertig sind, können Sie ihr beitreten und Kamera und Mikrofon einschalten – nur wenn Sie möchten. Die anderen in der Lounge sehen und hören Sie dann; wie bei der Puzzle-Kamera sollten Sie damit rechnen, dass alle im Videoraum der Veranstaltung das können. Die Lounge hat einen schriftlichen Chat, den die Personen in der Lounge und die Veranstalter sehen. Die Moderatoren können jeden stummschalten und eine Person aus der Lounge entfernen. Aus der Lounge wird weder Bild noch Ton aufgezeichnet – sie läuft live über Cloudflare wie das übrige Live-Video. Den Chat speichern wir auf unseren eigenen Servern, nicht bei Cloudflare. Mit einem privaten Profil sehen die anderen Teilnehmer Ihren Namen und Ihr Profilbild auch in der Lounge und ihrem Chat nicht.</li>
         <li><strong>Wer was sieht:</strong> Die Fotos und die Daten zur Runde sehen nur die Veranstalter des Wettbewerbs und das MySpeedPuzzling-Team – nie öffentlich, außer dem Foto beim Fertigwerden in Ihrem Profil, solange dafür „Anderen zeigen“ eingeschaltet ist (siehe oben); Sie können bei uns eine Kopie anfordern (Abschnitt 17). Die Veranstalter bestätigen damit die offiziellen Ergebnisse, die dann wie die Ergebnisse jedes anderen Wettbewerbs veröffentlicht werden (Abschnitt 21). Wenn der Veranstalter automatische Ergebnisse gewählt hat, wird die Zeit, die Sie antippen, von selbst zum offiziellen Ergebnis, und die Veranstalter können sie korrigieren. Das Studio ist öffentlich: Jeder kann es auf der Zuschauerseite der Veranstaltung ansehen. Wer Ihren Zeitraffer sonst noch sieht, entscheiden Sie (siehe oben).</li>
         <li><strong>YouTube:</strong> Ein Veranstalter kann das Studio auf seinem eigenen YouTube-Kanal übertragen, und die Zuschauerseite kann auf diesen Stream verlinken. Eine solche Übertragung und ihre Aufzeichnung auf YouTube sind die des Veranstalters und unterliegen den Bedingungen von YouTube. Wenn Sie ins Studio kommen, können Sie in dieser Übertragung und ihrer Aufzeichnung zu sehen sein.</li>
@@ -3581,6 +3581,18 @@ badges:
     "name": "Name"
     "description": "Beschreibung"
     "visibility_help": "Öffentliche Sammlungen sind für alle Benutzer sichtbar, private nur für Sie."
+    "type": "Was ist drin?"
+    "icon": "Symbol"
+    "color": "Farbe"
+    "who_sees": "Wer kann sie sehen?"
+    "visibility":
+      "private": "Nur ich"
+      "shared": "Nur Leute, die ich auswähle"
+      "public": "Alle"
+    "people": "Wer sie sehen kann"
+    "people_help": "Sonst sieht niemand die Sammlung, und niemand wird benachrichtigt, wenn du jemanden hinzufügst."
+    "people_placeholder": "Nach Name oder #Code suchen"
+    "preview_name": "Neue Sammlung"
   "flash":
     "default_changed": "Standardsammlung geändert."
     "puzzle_added_to": "Puzzle zu %collection% hinzugefügt."
@@ -3671,6 +3683,66 @@ badges:
   "no_copy_target": "Keine verfügbaren Sammlungen"
   "no_copy_target_message": "Es gibt keine anderen Sammlungen, in die dieses Puzzle kopiert werden kann. Erstellen Sie eigene Sammlungen, um Ihre Puzzles zu organisieren."
   "comment_help": "Fügen Sie einen optionalen Kommentar zu diesem Puzzle in Ihrer Sammlung hinzu."
+  type:
+    "owned":
+      "name": "Meine Puzzles"
+      "short": "Habe ich zu Hause"
+    "wishlist":
+      "name": "Wunschliste"
+      "short": "Die will ich"
+    "ordered":
+      "name": "Bestellt"
+      "short": "Auf dem Weg zu mir"
+    "to_do":
+      "name": "To-do"
+      "short": "Will ich puzzeln"
+    "practice":
+      "name": "Training"
+      "short": "Revanchen und Training"
+    "sold":
+      "name": "Verkauft oder verschenkt"
+      "short": "Habe ich nicht mehr"
+    "list":
+      "name": "Einfach eine Liste"
+      "short": "Alles andere"
+  counts_as_yours: "Zählt zu deinen Puzzles"
+  counts_as_yours_change: "Ändern"
+  icon:
+    "collection": "Stapel"
+    "heart": "Herz"
+    "card_list": "Liste"
+    "star": "Stern"
+    "trophy": "Pokal"
+    "stopwatch": "Stoppuhr"
+    "house": "Haus"
+    "box_seam": "Karton"
+    "cart": "Einkaufswagen"
+    "gift": "Geschenk"
+    "truck": "Lieferwagen"
+    "bookmark": "Lesezeichen"
+    "flag": "Flagge"
+    "lightning": "Blitz"
+    "moon": "Mond"
+    "sun": "Sonne"
+    "snow": "Schneeflocke"
+    "flower1": "Blume"
+    "tree": "Baum"
+    "cup_hot": "Heißgetränk"
+    "palette": "Farbpalette"
+    "archive": "Archiv"
+    "check2_circle": "Häkchen"
+    "people": "Personen"
+  color:
+    "coral": "Koralle"
+    "orange": "Orange"
+    "gold": "Gold"
+    "green": "Grün"
+    "teal": "Petrol"
+    "blue": "Blau"
+    "indigo": "Indigo"
+    "purple": "Lila"
+    "pink": "Rosa"
+    "grey": "Grau"
 "unsolved_puzzles":
   "description": "Puzzles in deiner Sammlung, die du noch nicht gelöst hast"
   "description_other": "Puzzles, die %name% besitzt, aber noch nicht gelöst hat"
@@ -4018,6 +4090,7 @@ badges:
   "solved": "Gelöst"
   "unsolved": "Ungelöst"
   "wishlist": "Wunschliste"
+  "ordered": "Bestellt"
 "image_editor":
   "title": "Bild bearbeiten"
   "rotate_left": "Nach links drehen"
@@ -11506,7 +11579,6 @@ online_rounds:
             enabled: "Live-Video"
             enabled_help: "Die Handys der Teilnehmer zeigen ihre Puzzle-Kamera live im Kontrollraum. Der Moderator kann mit allen sprechen und Teilnehmer, die fertig sind, ins Studio einladen."
             see_each_other: "Teilnehmer sehen sich gegenseitig"
-            see_each_other_help: "Mit Live-Video können sich die Teilnehmer auch gegenseitig über die Puzzle-Kameras sehen, wie in einem Videoanruf. Aus: Nur die Moderatoren sehen sie."
         live_note: "Geöffnete Handys der Teilnehmer übernehmen eine Änderung innerhalb weniger Sekunden."
         save: "Einstellungen speichern"
         reference:
@@ -22519,3 +22591,6 @@ event_collection:
         chosen: "Ausgewählte Personen fügen hinzu"
         attendees: "Teilnehmende fügen hinzu"
         everybody: "Alle Angemeldeten fügen hinzu"
+
+live_video:
+    see_each_other_help: "An: Die Seiten der Teilnehmer zeigen auch die Puzzle-Kameras der anderen, wie in einem Videoanruf. Aus: Nur die Seiten der Moderatoren zeigen sie. Das entscheidet nur, was unsere Seiten zeigen - andere Personen im Videoraum der Runde könnten eine Puzzle-Kamera trotzdem sehen."

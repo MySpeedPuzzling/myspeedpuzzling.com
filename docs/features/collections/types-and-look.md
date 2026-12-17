@@ -106,6 +106,14 @@ As built (1b part A):
   finishes the item and adds nothing. Without a membership it arrives in the main collection.
 - Merged puzzles: finished on either = finished.
 - Moved or copied into another To do list it starts open there.
+- **A list switched to To do** (decided 2026-12-17) checks the results there are already, by the same rule: a result counts
+  when it is dated on or after the day the puzzle came onto the list (`added_at`, or `open_since` where it was opened
+  again). `EditCollectionHandler` queues `SettleToDoList` (async, after the commit) and the worker settles the whole list
+  (`ToDoItems::settleList()`); nothing of it runs in the request. So a list switched to To do shows the October duo result
+  as done at once. A puzzle *put onto* a To do list needs nothing: it comes onto the list now, so only later results can
+  count, and those queue `SettleToDoItems` anyway. Switching away keeps `done_at`; switching back settles again.
+  An item finished without a result - by hand, or "It arrived" on an Ordered list - stays done in the new type too, so
+  an arrived puzzle of a list switched from Ordered to To do sits under "Done" until its owner opens it.
 - `Component\Collections\DoneSection` checks the signed-in owner itself and is refreshed by every stream that changes the
   list. "Mark as done" is in a To do card's menu; Ordered has "It arrived" as a button; a Wishlist has no button of its
   own, its section is called "Got it" (`CollectionType::doneTexts()`).
@@ -122,12 +130,23 @@ and `CreateSolvingTimePredictionEndpointTest`:
 - Only `done_by_result_id` got an index (the worker finds what a changed or deleted result had finished). The others are
   not needed: every list is read through `collection_item.player_id`.
 
+Choices made where the design was silent (1b part A, accepted 2026-12-17): `done_at` is when the item was finished on the
+list, not the result's day; on the day a puzzle was listed only a result written down after it counts; a month or year
+known only compares the month or year; an unknown time zone gets a day of tolerance; "It arrived" for a puzzle at home
+already finishes the item without a second copy; without a membership it arrives in the main collection; Practice costs a
+statement only when "My times" is off (that display shows the times already); the sold dialog offers the Sold list
+unticked; a list's puzzle can still be lent or sold from the puzzle's own page.
+
 ## What a list does not offer (as built, 1b part A)
 
 - Copies, photos of a copy, lend, sell and shelf labels are not shown on the page of a list that does not count as owned -
   in the card's menu and in the selection bar - and refused: copies and photos in their handlers, lending and selling when
   asked from that page (`Services\OwnedListGuard`, 422), labels 404. From elsewhere (the puzzle's page) the owner can still
   lend or sell a puzzle that is on a list as before: the list says nothing about it.
+- "Add to event…" (`event-collections.md`) is not offered on a list of puzzles the player does not have -
+  `CollectionType::mayBeAtHand()` false: Wishlist, Ordered, Sold or given away - and refused (403) when asked from such a
+  page (`AddSelectedPuzzlesToEventController`, the page's id travels as `from`). To do, Practice and Just a list keep it
+  (decided 2026-12-17).
 - "Your copy" is called "Details" there. What an item holds is kept, "Your copy" says nothing about it.
 - The sold / swapped dialog offers the member's "Sold or given away" list, never ticked by itself; a list that is gone by
   then changes nothing about the sale.
@@ -154,6 +173,44 @@ member names and shares, usually with "Only people I choose".
 - White icon on every colour ≥ 4.5:1 (a test computes it); the type is always written out as well.
 - Shown on library rows, the collection page's header, every collection picker, the puzzle's badges, "Shared with you".
 - A lapsed membership keeps the look; changing it needs a membership.
+
+As built (1b part B):
+
+- `Value\CollectionIcon` (24, value = the Bootstrap Icons name) and `Value\CollectionColor` (10, `hex()`); the type's
+  default is `CollectionType::defaultIcon()` / `defaultColor()`; `Value\CollectionLook::of()` is what a collection wears.
+  Coral of the mock-up (`#e0484b`, 4.04:1) failed white text: it is `#d23a3e` (4.6:1). `CollectionLookTest` computes the
+  contrast of every colour.
+- **What equals the type's default is stored as null** (`CollectionLook::stored()`, in `Collection::changeLook()` and
+  `Player::changeMainCollectionLook()`), in one place for the web and the API: a radio can not be unchecked, so a radio
+  left at (or put back to) the default keeps following the type. The form's script moves the icon and colour with the
+  type until the member picks their own.
+- The form (`collections/_form_fields.html.twig`, `collection_form_controller.js`): type cards in two columns (seven fit;
+  `CollectionType::offered()` lists six, Wishlist second comes in 1c), icon and colour as real radios with labels for
+  screen readers, "Who can see it?" as three cards one under the other starting at "Only me", the default switch only for "My puzzles", a
+  preview card of the library. Create opens in the modal (`_create_modal.html.twig`, explicit `action`), the full pages
+  stay for errors (422) and without JavaScript; the apps show it as a modal already (path configuration).
+- **People in the same submit**: the player search of the sharing page (TomSelect + `player-search-autocomplete`) sits in
+  a `<template>` and is drawn when "Only people I choose" is picked, so `ux-autocomplete` (lazy) loads only then; on a
+  shared collection it is drawn at once with the chosen people (`Services\CollectionPeople::chosen()`, a private person as
+  the sharing page's masked row - `PrivateProfileCanaryTest`). Saving adds and removes through `ShareCollectionWith` /
+  `StopSharingCollectionWith`; **a form without the field changes nobody** (no JavaScript, a cached modal). The limit is
+  a flash. No detour to the sharing page any more; it stays for the main collection and for lapsed members.
+- Members only: type, icon, colour and people; a lapsed member's form keeps what is stored (extra fields are refused). The
+  main collection's form (`edit_system_collection`) gets icon and colour.
+- Where it shows: library cards (border colour + a small tile; built-in lists unchanged), the collection page's header
+  (tile; the type in words for others and for lists), every collection picker (`CollectionLook::pickerLooks()` from what
+  the page read, drawn by `assets/tom_select_default_option.js`), "Shared with you", the puzzle's badges: **"Ordered"** for
+  an open item of an Ordered list, every other list that is not owned **by its name** with its icon - never "In
+  Collection" (`UserPuzzleStatuses::isOrdered()` / `listsOf()`, from the statuses statement already there).
+- The owner of a custom collection of own puzzles sees "Counts as your puzzles · Change" under its header (members, no
+  e-mail, no pop-up).
+- API v1: `type`, `icon`, `color`, `color_hex` in every collection answer (the main collection: `owned` and its look);
+  accepted on POST / PUT `/v1/me/collections` (PUT: left out = unchanged; the type's own icon or colour = follow the type
+  again); `wishlist` and anything unknown = 422 naming the allowed values (`Api\V1\CollectionLookValues`). The viewer
+  rules of `sharing.md` are untouched.
+- Export: collections get `type`, `icon`, `color`, items `done_at` - new columns, `FORMAT_VERSION` stays 1.
+- The collection page's header buttons got their icon width fixed before the icon font arrives
+  (`.collection-header-actions`), so no button grows after the first paint and wraps (CLS 0.155 of 1b part A).
 
 ## Library page
 
@@ -199,7 +256,7 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 |---|---|
 | 1a type column, one "owned" rule, no visible change | built 2026-12-17 (#993): `collection.type`, `Value\OwnedCollectionItem`, every reader and writer of `collection_item` classified. Left for 1b: no page offers a type yet, and a list's own page still shows the tools of owned puzzles (copies, copy photos, lend, sell) |
 | 1b part A: what each type does | built 2026-12-17 (#993): Done, "It arrived", Practice, the Sold list, no tools of own puzzles on other lists - no form offers a type yet |
-| 1b part B: form, icon, colour, player search | |
+| 1b part B: form, icon, colour, player search | built 2026-12-17 (#993): the type, icon and colour in the form and API, the people in the same submit, the look on cards, header, pickers, badges, "Shared with you"; a list switched to To do checks old results; "Add to event…" off on Wishlist / Ordered / Sold lists |
 | 2 library page, order | |
 | 3 event collections (`event-collections.md`) | built 2026-12-17 |
 | 4 adding together | |

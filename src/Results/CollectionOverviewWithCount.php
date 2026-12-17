@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\CollectionColor;
+use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 
@@ -27,7 +30,23 @@ readonly final class CollectionOverviewWithCount
         public int $borrowedCount = 0,
         // Null = a built-in list
         public null|CollectionType $type = null,
+        // Null = what the type brings (look())
+        public null|CollectionIcon $icon = null,
+        public null|CollectionColor $color = null,
     ) {
+    }
+
+    /**
+     * Custom collections and the main one (`isSystemCollection`, its look from the player); null = a built-in list,
+     * which keeps its own look
+     */
+    public function look(): null|CollectionLook
+    {
+        if ($this->type === null && $this->isSystemCollection === false) {
+            return null;
+        }
+
+        return CollectionLook::of($this->type ?? CollectionType::Owned, $this->icon, $this->color);
     }
 
     public function isPublic(): bool

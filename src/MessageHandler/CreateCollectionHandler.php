@@ -45,7 +45,9 @@ readonly final class CreateCollectionHandler
             description: $message->description,
             visibility: $message->visibility,
             createdAt: $this->clock->now(),
+            type: $message->type,
         );
+        $collection->changeLook($message->icon, $message->color);
 
         $this->collectionRepository->save($collection);
     }

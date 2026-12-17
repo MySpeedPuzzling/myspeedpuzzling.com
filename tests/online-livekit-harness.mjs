@@ -20,6 +20,7 @@ import {
     TOP_LAYER_ENCODING,
     trackPermissions,
 } from '../assets/online/livekit_session.js';
+import { joinRoom as joinLive, keyOptions } from '../assets/online/live_session.js';
 
 const PARTICIPANT = '018d0050-0000-0000-0000-000000000201';
 const OTHER_PARTICIPANT = '018d0050-0000-0000-0000-000000000202';
@@ -286,6 +287,34 @@ async function joined({ client = fakeClient(), camera = new FakeMediaStreamTrack
 }
 
 const scenarios = {
+    async 'live_session.js: the people the viewer blocked are nowhere in a LiveKit room, the rest of the session stays'() {
+        const client = fakeClient();
+        const key = keyOptions({ provider: 'livekit', url: 'wss://livekit.test', token: 't', identity: 'p:' + PARTICIPANT, room: 'round-1', hidden: ['p:' + OTHER_PARTICIPANT] });
+        const camera = new FakeMediaStreamTrack();
+        const session = await joinLive({
+            ...key,
+            publishTrack: camera,
+            loadClient: async () => client,
+            window: new FakeEventTarget(),
+            document: new FakeEventTarget({ visibilityState: 'visible' }),
+        });
+        const seen = [];
+        const off = session.onParticipants((list) => seen.push(list.map((entry) => entry.identity)));
+
+        client.rooms[0].join('p:' + OTHER_PARTICIPANT, ['camera']);
+        client.rooms[0].join('p:' + OTHER_PARTICIPANT + ':screen');
+        client.rooms[0].join('m:' + PLAYER, ['camera']);
+        await settle();
+
+        assert.deepEqual(seen.at(-1), ['m:' + PLAYER]);
+        assert.ok(seen.every((list) => !list.some((identity) => identity.includes(OTHER_PARTICIPANT))), 'never, not for a moment');
+
+        off();
+        await session.leave();
+        assert.equal(client.rooms[0].state, 'disconnected');
+        assert.equal(camera.readyState, 'live');
+    },
+
     async 'identities: participant, second screen, moderator, spectator - anything else is unknown'() {
         assert.deepEqual(parseIdentity('p:' + PARTICIPANT), { kind: 'participant', id: PARTICIPANT });
         assert.deepEqual(parseIdentity('p:' + PARTICIPANT.toUpperCase() + ':screen'), { kind: 'screen', id: PARTICIPANT });

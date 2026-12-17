@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -45,7 +45,7 @@ final class OnlineStudioController extends AbstractController
         private readonly CompetitionRoundRepository $competitionRoundRepository,
         private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly OnlineOrganiserApi $api,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly GetStudioInvites $getStudioInvites,
         private readonly ClockInterface $clock,
     ) {
@@ -85,7 +85,7 @@ final class OnlineStudioController extends AbstractController
             'online_round' => $onlineRound,
             // Why there is no studio: no media server, or the round's live video is off - null: there is one
             'video_missing' => match (true) {
-                $this->liveKitSettings->isAvailable() === false => 'unavailable',
+                $this->liveVideoSettings->isAvailable() === false => 'unavailable',
                 $onlineRound->videoEnabled === false => 'off',
                 default => null,
             },
@@ -105,7 +105,7 @@ final class OnlineStudioController extends AbstractController
             return $access;
         }
 
-        if ($this->liveKitSettings->isAvailable() === false || $access['onlineRound']->videoEnabled === false) {
+        if ($this->liveVideoSettings->isAvailable() === false || $access['onlineRound']->videoEnabled === false) {
             return OfficialResultsApi::error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 

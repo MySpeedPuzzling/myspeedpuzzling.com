@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLiveState;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -44,7 +44,7 @@ final class OnlineControlRoomController extends AbstractController
         private readonly CompetitionRoundRepository $competitionRoundRepository,
         private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly OnlineLiveState $onlineLiveState,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly ClockInterface $clock,
         private readonly SecretRevealPreview $secretRevealPreview,
     ) {
@@ -94,7 +94,7 @@ final class OnlineControlRoomController extends AbstractController
             // An unboxed puzzle's picture waits for the results, not for the reveal (spws-demo-ux-leftovers.md §7)
             'stopwatch_reveal_unboxed' => $stopwatchReveal !== [] ? SecretRevealPreview::unboxedPuzzleIds($round) : [],
             // The puzzle cameras, push-to-talk and the studio's invitations (templates/online_rounds/control_video*.html.twig)
-            'video_console' => $this->liveKitSettings->isAvailable() && $onlineRound->videoEnabled,
+            'video_console' => $this->liveVideoSettings->isAvailable() && $onlineRound->videoEnabled,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 

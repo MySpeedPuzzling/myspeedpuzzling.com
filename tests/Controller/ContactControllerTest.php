@@ -272,6 +272,8 @@ final class ContactControllerTest extends WebTestCase
         // the organisers can see the puzzle camera; the time-lapse has its own consent and its own time limits
         self::assertStringContainsString('The live video runs through Cloudflare (section 13)', $text);
         self::assertStringContainsString('We do not record the live video and do not have Cloudflare record it', $text);
+        // An open connection keeps the name it joined with (venue.md §2.6 "Names")
+        self::assertStringContainsString('the others keep seeing the old name until you join again', $text);
         self::assertStringContainsString('the video service cannot technically stop a participant from receiving it', $text);
         self::assertStringContainsString('For the time-lapse, your consent (Art. 6(1)(a) GDPR)', $text);
         self::assertStringContainsString('7 days after they were taken', $text);

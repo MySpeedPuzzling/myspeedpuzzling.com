@@ -20,6 +20,10 @@ use SpeedPuzzling\Web\Message\MovePuzzleToCollection;
 use SpeedPuzzling\Web\Message\OpenCollectionItemAgain;
 use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SettleToDoItems;
+use SpeedPuzzling\Web\Message\SettleToDoList;
+use SpeedPuzzling\Web\Message\EditCollection;
+use SpeedPuzzling\Web\Value\CollectionType;
+use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -85,6 +89,33 @@ final class ToDoListTest extends KernelTestCase
         $this->settle();
         self::assertNull($this->finishedBy(CollectionItemFixture::ITEM_30));
         self::assertFalse($this->isDone(CollectionItemFixture::ITEM_30));
+    }
+
+    /**
+     * Decided 2026-12-17: a list switched to To do checks the results there are already - by the same rule, from the day
+     * each puzzle came onto it. Queued; nothing of it in the request that switches.
+     */
+    public function testSwitchingAListToToDoChecksTheResultsThereAre(): void
+    {
+        $this->database->update('collection', ['type' => 'list'], ['id' => self::LIST]);
+        $result = $this->solve(self::PUZZLE, '-3 days');
+        $this->solve(PuzzleFixture::PUZZLE_1000_05, '-1 year');
+        $this->settle();
+        self::assertFalse($this->isDone(self::ITEM), 'Just a list: nothing is done');
+
+        $this->switchTo(CollectionType::ToDo);
+        self::assertFalse($this->isDone(self::ITEM), 'Switching only queues the work');
+
+        $this->settle();
+        self::assertSame($result, $this->finishedBy(self::ITEM));
+        // Solved long before it came onto the list (ITEM_30, 65 days ago): not done
+        self::assertFalse($this->isDone(CollectionItemFixture::ITEM_30));
+
+        // Switched away and back: Done stays what the results say, nothing is queued twice for a type it had
+        $this->switchTo(CollectionType::Practice);
+        $this->switchTo(CollectionType::ToDo);
+        $this->settle();
+        self::assertSame($result, $this->finishedBy(self::ITEM));
     }
 
     public function testAnOldResultFinishesNothing(): void
@@ -314,12 +345,26 @@ final class ToDoListTest extends KernelTestCase
         assert($transport instanceof InMemoryTransport);
 
         foreach ($transport->getSent() as $envelope) {
-            if ($envelope->getMessage() instanceof SettleToDoItems) {
+            if ($envelope->getMessage() instanceof SettleToDoItems || $envelope->getMessage() instanceof SettleToDoList) {
                 $this->messageBus->dispatch($envelope->getMessage(), [new ReceivedStamp('async')]);
             }
         }
 
         $transport->reset();
+    }
+
+    private function switchTo(CollectionType $type): void
+    {
+        $this->messageBus->dispatch(new EditCollection(
+            collectionId: self::LIST,
+            playerId: self::PLAYER,
+            name: 'Trefl to do',
+            description: null,
+            visibility: CollectionVisibility::Private,
+            type: $type,
+            icon: null,
+            color: null,
+        ));
     }
 
     private function finishedBy(string $itemId): mixed

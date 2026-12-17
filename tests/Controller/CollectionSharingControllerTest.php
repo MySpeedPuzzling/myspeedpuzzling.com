@@ -163,7 +163,11 @@ final class CollectionSharingControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="collection-sharing-not-on-profile-list"]');
     }
 
-    public function testSavingOnlyPeopleIChooseWithNobodyChosenLeadsToThePage(): void
+    /**
+     * A member picks the people right in the collection form (types-and-look.md, 1b part B) - no detour to this page; the
+     * main collection's form still leads here while nobody is chosen
+     */
+    public function testSavingOnlyPeopleIChooseNeedsNoDetourAnyMore(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::MEMBER);
@@ -173,8 +177,13 @@ final class CollectionSharingControllerTest extends WebTestCase
         $form = $crawler->filter('form[name="collection_form"]')->form();
         $form['collection_form[visibility]'] = 'shared';
         $browser->submit($form);
+        self::assertResponseRedirects('/en/puzzle-library/' . self::MEMBER);
 
-        self::assertResponseRedirects(self::COLLECTION_URL);
+        $crawler = $browser->request('GET', '/en/edit-puzzle-collection/' . self::MEMBER);
+        $form = $crawler->filter('form[name="edit_system_collection_form"]')->form();
+        $form['edit_system_collection_form[visibility]'] = '2';
+        $browser->submit($form);
+        self::assertResponseRedirects(self::MAIN_URL);
     }
 
     public function testTheCollectionPageCarriesTheSharedWithPillForTheOwner(): void

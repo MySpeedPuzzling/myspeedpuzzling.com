@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
  * @phpstan-type Section array{count: int, visibility: string}
  * @phpstan-type Library array{
  *     player_id: string,
- *     collections: list<array{collection_id: string, name: string, description: null|string, visibility: string, item_count: int}>,
+ *     collections: list<array{collection_id: string, name: string, description: null|string, visibility: string, item_count: int, type: string, icon: string, color: string, color_hex: string}>,
  *     unsolved: Section,
  *     wishlist: Section,
  *     lend_borrow: array{lent_count: int, borrowed_count: int, visibility: string},
@@ -43,6 +43,9 @@ final class LibraryEndpointTest extends WebTestCase
 {
     use PuzzleLibraryEndpointTestHelpers;
     use QueryCountAssertions;
+
+    // The look every collection of the fixtures wears: none restyled, all "My puzzles" (docs/features/collections/types-and-look.md)
+    private const array LOOK_OWNED = ['type' => 'owned', 'icon' => 'collection', 'color' => 'coral', 'color_hex' => '#d23a3e'];
 
     public function testAuthentication(): void
     {
@@ -89,9 +92,9 @@ final class LibraryEndpointTest extends WebTestCase
         // the system collection first, then the custom ones newest first, each with its count
         $this->assertSame(
             [
-                ['collection_id' => 'default', 'name' => 'Default Collection', 'description' => null, 'visibility' => 'public', 'item_count' => 5],
-                ['collection_id' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'name' => 'My Trefl Collection', 'description' => 'All my Trefl puzzles', 'visibility' => 'public', 'item_count' => 3],
-                ['collection_id' => CollectionFixture::COLLECTION_PUBLIC, 'name' => 'My Ravensburger Collection', 'description' => 'All my favorite Ravensburger puzzles', 'visibility' => 'public', 'item_count' => 8],
+                ['collection_id' => 'default', 'name' => 'Default Collection', 'description' => null, 'visibility' => 'public', 'item_count' => 5] + self::LOOK_OWNED,
+                ['collection_id' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'name' => 'My Trefl Collection', 'description' => 'All my Trefl puzzles', 'visibility' => 'public', 'item_count' => 3] + self::LOOK_OWNED,
+                ['collection_id' => CollectionFixture::COLLECTION_PUBLIC, 'name' => 'My Ravensburger Collection', 'description' => 'All my favorite Ravensburger puzzles', 'visibility' => 'public', 'item_count' => 8] + self::LOOK_OWNED,
             ],
             $library['collections'],
         );
@@ -109,9 +112,9 @@ final class LibraryEndpointTest extends WebTestCase
         $this->assertSame(PlayerFixture::PLAYER_REGULAR, $library['player_id']);
         $this->assertSame(
             [
-                ['collection_id' => 'default', 'name' => 'Default Collection', 'description' => null, 'visibility' => 'private', 'item_count' => 3],
-                ['collection_id' => CollectionFixture::COLLECTION_FAVORITES, 'name' => 'Completed Favorites', 'description' => null, 'visibility' => 'private', 'item_count' => 2],
-                ['collection_id' => CollectionFixture::COLLECTION_PRIVATE, 'name' => 'Wishlist', 'description' => 'Puzzles I want to buy', 'visibility' => 'private', 'item_count' => 4],
+                ['collection_id' => 'default', 'name' => 'Default Collection', 'description' => null, 'visibility' => 'private', 'item_count' => 3] + self::LOOK_OWNED,
+                ['collection_id' => CollectionFixture::COLLECTION_FAVORITES, 'name' => 'Completed Favorites', 'description' => null, 'visibility' => 'private', 'item_count' => 2] + self::LOOK_OWNED,
+                ['collection_id' => CollectionFixture::COLLECTION_PRIVATE, 'name' => 'Wishlist', 'description' => 'Puzzles I want to buy', 'visibility' => 'private', 'item_count' => 4] + self::LOOK_OWNED,
             ],
             $library['collections'],
         );
@@ -181,7 +184,7 @@ final class LibraryEndpointTest extends WebTestCase
         $this->setPuzzleCollectionVisibility($browser, PlayerFixture::PLAYER_REGULAR, CollectionVisibility::Public);
         $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_REGULAR));
         $this->assertSame(
-            [['collection_id' => 'default', 'name' => 'Default Collection', 'description' => null, 'visibility' => 'public', 'item_count' => 3]],
+            [['collection_id' => 'default', 'name' => 'Default Collection', 'description' => null, 'visibility' => 'public', 'item_count' => 3] + self::LOOK_OWNED],
             $this->library($browser)['collections'],
         );
 

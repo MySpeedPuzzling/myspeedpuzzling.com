@@ -21,6 +21,10 @@ use SpeedPuzzling\Web\Exceptions\PlayerIsNotInFavorites;
 use SpeedPuzzling\Web\Doctrine\SellSwapListSettingsDoctrineType;
 use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 use SpeedPuzzling\Web\Exceptions\ListCanNotBeShared;
+use SpeedPuzzling\Web\Value\CollectionColor;
+use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionLook;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
@@ -149,6 +153,17 @@ class Player
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::STRING, enumType: CollectionVisibility::class, options: ['default' => 'private'])]
     public CollectionVisibility $puzzleCollectionVisibility = CollectionVisibility::Private;
+
+    /**
+     * The main collection's look - null = the look of "My puzzles" (CollectionLook::ofMainCollection())
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::STRING, nullable: true, enumType: CollectionIcon::class)]
+    public null|CollectionIcon $collectionIcon = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::STRING, nullable: true, enumType: CollectionColor::class)]
+    public null|CollectionColor $collectionColor = null;
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::STRING, enumType: CollectionVisibility::class, options: ['default' => 'private'])]
@@ -595,6 +610,11 @@ class Player
     public function changePuzzleCollectionVisibility(CollectionVisibility $visibility): void
     {
         $this->puzzleCollectionVisibility = $visibility;
+    }
+
+    public function changeMainCollectionLook(null|CollectionIcon $icon, null|CollectionColor $color): void
+    {
+        [$this->collectionIcon, $this->collectionColor] = CollectionLook::stored(CollectionType::Owned, $icon, $color);
     }
 
     /**

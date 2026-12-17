@@ -113,12 +113,23 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch display for an online event.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Live video moves to Cloudflare RealtimeKit, the venue's
   files to Cloudflare R2** (Jan, 2026-12-17 - replaces "open source + self-hosted only" for these two; plan:
-  `docs/features/online-competitions/venue.md`, read it before any work on the venue; the privacy texts for it - policy
-  section 22, the consent card's time-lapse box and result photo, gated by `timelapse_offered` / `result_to_profile` -
-  are venue.md §7). Until then live
-  video runs on our own LiveKit (`src/Services/LiveKit/`, empty `LIVEKIT_*` = video off, dev server in compose profile
-  `video`, `StudioInvite`; after `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the
-  video server" + Try again and keeps trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
+  `docs/features/online-competitions/venue.md`, read it before any work on the venue; its privacy
+  texts - policy section 22, the consent card's time-lapse box and result photo, gated by `timelapse_offered` /
+  `result_to_profile` - are venue.md §7). `LIVE_VIDEO_PROVIDER`
+  (`LiveVideoSettings`) picks who carries it: `livekit` (default, our own LiveKit: `src/Services/LiveKit/`, empty
+  `LIVEKIT_*` = video off, dev server in compose profile `video`) or `realtimekit` (`src/Services/LiveVideo/`, empty
+  `REALTIMEKIT_*` = off; venue.md §2 "As built"). Every key goes through `LiveVideoKeys` (a `LiveVideoBan` refuses it,
+  `video_banned` 403) and its answer names its `provider`; pages import `assets/online/live_session.js` only, never an
+  adapter (`livekit_session.js` / `realtimekit_session.js`, each SDK its own lazy chunk). RealtimeKit: hall per event
+  day + studio per round (`LiveVideoScope`, `live_video_room`), one participant per person and room
+  (`live_video_member`, `p:` / `h:{random}` / `s:` - never a player id, a private player's name masked), keys always
+  expire, who may be heard = `voices` (`LiveVideoVoices`), whom the participant blocked = `hidden`
+  (`GetLiveVideoHiddenIdentities`), nobody queues behind a slow API (`LiveVideoLocks`, `RealtimeKitPause` → 503, pages
+  retry), our own camera reaches an SDK as a clone only and its copies go before the lens does (`track_copies.js`), roles from `LiveVideoRoles` by
+  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant). The switch
+  "Participants see each other" only decides what our pages show (`live_video.*` texts). `StudioInvite`; after
+  `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the video server" + Try again and keeps
+  trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
   CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →
   `online_media_check`, `myspeedpuzzling:online-cv:check-round <roundId> [--force]`; nothing decides by it).
 - Online page styles are their own Encore entries (`compete`, `online_rounds`, `online_join`, `online_watch`) through

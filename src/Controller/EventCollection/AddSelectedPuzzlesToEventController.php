@@ -20,6 +20,9 @@ use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
+use SpeedPuzzling\Web\Repository\CollectionRepository;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Turbo\TurboBundle;
@@ -36,6 +39,7 @@ final class AddSelectedPuzzlesToEventController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly CollectionRepository $collectionRepository,
     ) {
     }
 
@@ -49,6 +53,22 @@ final class AddSelectedPuzzlesToEventController extends AbstractController
     public function __invoke(Request $request): Response
     {
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
+
+        // The page it comes from: a list of puzzles the player wishes for, waits for or gave away takes no part in an
+        // event (CollectionType::mayBeAtHand()) - the bar does not offer it there
+        $from = $request->query->getString('from');
+
+        if (Uuid::isValid($from)) {
+            try {
+                $source = $this->collectionRepository->get($from);
+
+                if ($source->player->id->toString() === $player->playerId && $source->type->mayBeAtHand() === false) {
+                    throw $this->createAccessDeniedException();
+                }
+            } catch (CollectionNotFound) {
+                // Deleted meanwhile - nothing to refuse
+            }
+        }
         $selection = PuzzleSelection::fromRequest($request);
         // The event the player came from (the adding page's "From my collection"), picked for them
         $preselected = $request->request->getString('eventCollection', $request->query->getString('event_collection'));

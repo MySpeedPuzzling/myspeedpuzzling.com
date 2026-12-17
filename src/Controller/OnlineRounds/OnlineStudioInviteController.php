@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Results\StudioInviteState;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
@@ -40,7 +40,7 @@ final class OnlineStudioInviteController extends AbstractController
 {
     public function __construct(
         private readonly OnlineOrganiserApi $api,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly MessageBusInterface $messageBus,
         private readonly StudioLiveUpdates $studioLiveUpdates,
         private readonly ClockInterface $clock,
@@ -68,7 +68,7 @@ final class OnlineStudioInviteController extends AbstractController
             return $access;
         }
 
-        if ($this->liveKitSettings->isAvailable() === false || $access['onlineRound']->videoEnabled === false) {
+        if ($this->liveVideoSettings->isAvailable() === false || $access['onlineRound']->videoEnabled === false) {
             return OfficialResultsApi::error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 

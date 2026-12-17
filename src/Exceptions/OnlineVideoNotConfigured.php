@@ -8,7 +8,7 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /**
  * The internal API asked to change a round's live video switches (`videoEnabled`, `participantsSeeEachOther`) while no
- * media server is configured (LiveKitSettings) - the "Online timing" page does not even show them then and keeps their
+ * media server is configured (LiveVideoSettings) - the "Online timing" page does not even show them then and keeps their
  * values. Answered 422, nothing changed (docs/features/internal-api.md "Online timing").
  */
 final class OnlineVideoNotConfigured extends UnprocessableEntityHttpException implements InternalApiErrorCode
